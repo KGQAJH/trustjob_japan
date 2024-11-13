@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'components/big_ads.dart'; // AdSlider 컴포넌트를 참조하는 import
+import '../account_user/account_user_screen.dart';
+import '../account_corp/account_corp_screen.dart';
 
 void main() {
   runApp(const LoginApp());
 }
 
 class LoginApp extends StatelessWidget {
-  const LoginApp({Key? key}) : super(key: key);
+  const LoginApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +21,7 @@ class LoginApp extends StatelessWidget {
 }
 
 class LoginScreen extends StatelessWidget {
-  const LoginScreen({Key? key}) : super(key: key);
+  const LoginScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +50,7 @@ class LoginScreen extends StatelessWidget {
 }
 
 class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
+  const FixedBar({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +62,7 @@ class FixedBar extends StatelessWidget {
 }
 
 class Header extends StatelessWidget {
-  const Header({Key? key}) : super(key: key);
+  const Header({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +72,8 @@ class Header extends StatelessWidget {
           padding: const EdgeInsets.only(left: 10, top: 35),
           child: Row(
             children: [
-              SvgPicture.asset('assets/icon_img/back_btn.svg', width: 24, height: 24), // 에셋 이미지 사용
+              SvgPicture.asset('assets/icon_img/back_btn.svg',
+                  width: 24, height: 24), // 에셋 이미지 사용
               const SizedBox(width: 16),
               const Text(
                 '로그인',
@@ -94,7 +97,7 @@ class Header extends StatelessWidget {
 }
 
 class MemberTypeSelector extends StatefulWidget {
-  const MemberTypeSelector({Key? key}) : super(key: key);
+  const MemberTypeSelector({super.key});
 
   @override
   _MemberTypeSelectorState createState() => _MemberTypeSelectorState();
@@ -138,7 +141,9 @@ class _MemberTypeSelectorState extends State<MemberTypeSelector> {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: isSelected ? const Color(0xFF7851A9) : const Color(0xFF9E9E9E),
+              color: isSelected
+                  ? const Color(0xFF7851A9)
+                  : const Color(0xFF9E9E9E),
             ),
           ),
           const SizedBox(height: 10),
@@ -155,7 +160,7 @@ class _MemberTypeSelectorState extends State<MemberTypeSelector> {
 }
 
 class LoginForm extends StatefulWidget {
-  const LoginForm({Key? key}) : super(key: key);
+  const LoginForm({super.key});
 
   @override
   _LoginFormState createState() => _LoginFormState();
@@ -165,6 +170,7 @@ class _LoginFormState extends State<LoginForm> {
   bool _rememberMe = false;
   final _idController = TextEditingController();
   final _pwController = TextEditingController();
+  final bool _isPersonal = true; // 개인회원이 기본 선택
 
   @override
   void initState() {
@@ -182,7 +188,8 @@ class _LoginFormState extends State<LoginForm> {
           const SizedBox(height: 20),
           _buildTextField('아이디', 'assets/icon_img/login/id.svg', _idController),
           const SizedBox(height: 15),
-          _buildTextField('비밀번호', 'assets/icon_img/login/pw.svg', _pwController),
+          _buildTextField(
+              '비밀번호', 'assets/icon_img/login/pw.svg', _pwController),
           const SizedBox(height: 15),
           Row(
             children: [
@@ -205,7 +212,8 @@ class _LoginFormState extends State<LoginForm> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF7851A9),
                 padding: const EdgeInsets.symmetric(vertical: 15),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.zero),
               ),
               child: const Text(
                 '로그인',
@@ -216,9 +224,28 @@ class _LoginFormState extends State<LoginForm> {
           const SizedBox(height: 14),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
-              Text('아이디 찾기 / 비밀번호 찾기', style: TextStyle(color: Color(0xFF929292))),
-              Text('회원가입', style: TextStyle(color: Color(0xFF929292))),
+            children: [
+              const Text('아이디 찾기 / 비밀번호 찾기',
+                  style: TextStyle(color: Color(0xFF929292))),
+              InkWell(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => _isPersonal
+                          ? const AccountUserScreen() // 개인회원일 때
+                          : const AccountCorpScreen(), // 기업회원일 때
+                    ),
+                  );
+                },
+                child: const Text(
+                  '회원가입',
+                  style: TextStyle(
+                    color: Color(0xFF929292),
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
             ],
           ),
         ],
@@ -226,7 +253,8 @@ class _LoginFormState extends State<LoginForm> {
     );
   }
 
-  Widget _buildTextField(String hint, String iconPath, TextEditingController controller) {
+  Widget _buildTextField(
+      String hint, String iconPath, TextEditingController controller) {
     return Row(
       children: [
         SvgPicture.asset(
@@ -239,7 +267,9 @@ class _LoginFormState extends State<LoginForm> {
           child: TextField(
             controller: controller,
             style: TextStyle(
-              color: controller.text.isEmpty ? const Color(0xFF929292) : Colors.black,
+              color: controller.text.isEmpty
+                  ? const Color(0xFF929292)
+                  : Colors.black,
             ),
             decoration: InputDecoration(
               hintText: hint,
@@ -247,7 +277,8 @@ class _LoginFormState extends State<LoginForm> {
                 color: Color(0xFF929292),
                 fontSize: 13,
               ),
-              contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+              contentPadding:
+                  const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: const BorderSide(color: Color(0xFF929292)),
@@ -265,7 +296,7 @@ class _LoginFormState extends State<LoginForm> {
 }
 
 class SnsLogin extends StatelessWidget {
-  const SnsLogin({Key? key}) : super(key: key);
+  const SnsLogin({super.key});
 
   @override
   Widget build(BuildContext context) {
