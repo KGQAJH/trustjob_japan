@@ -1,0 +1,71 @@
+name: trustjob
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  shared_preferences: ^2.0.6  # 앱 실행 시 로그인 상태 값 저장 및 가져오기
+  flutter_svg: ^2.0.11  # svg 확장자 패키지
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon_img/btn_menu.svg
+    - assets/icon_img/btn_search.svg
+    - assets/icon_img/logo.svg
+    - assets/icon_img/btn_drop_menu.svg
+    - assets/icon_img/back_btn.svg
+    - assets/icon_img/btn_chat.svg
+    - assets/icon_img/btn_chat_nomal.svg
+    - assets/icon_img/btn_info_nomal.svg
+    - assets/icon_img/btn_match_nomal.svg
+    - assets/icon_img/btn_home_cheked.svg
+    - assets/icon_img/community_like.svg
+    - assets/icon_img/more.svg
+    - assets/ads/big/ads_1.svg
+    - assets/ads/big/ads_2.svg
+    - assets/icon_img/items/category_1/item_icon_1.svg
+    - assets/icon_img/items/category_1/item_icon_2.svg
+    - assets/icon_img/items/category_1/item_icon_3.svg
+    - assets/icon_img/items/category_1/item_icon_4.svg
+    - assets/icon_img/items/category_1/item_icon_5.svg
+    - assets/icon_img/items/category_1/item_icon_6.svg
+    - assets/icon_img/items/category_1/item_icon_7.svg
+    - assets/icon_img/items/category_1/item_icon_8.svg
+    - assets/icon_img/items/category_2/item_icon_1.svg
+    - assets/icon_img/items/category_2/item_icon_2.svg
+    - assets/icon_img/items/category_2/item_icon_3.svg
+    - assets/icon_img/items/category_2/item_icon_4.svg
+    - assets/icon_img/items/category_3/item_icon_1.svg
+    - assets/icon_img/items/category_3/item_icon_2.svg
+    - assets/icon_img/items/category_3/item_icon_3.svg
+    - assets/icon_img/items/category_4/item_icon_1.svg
+    - assets/icon_img/items/category_4/item_icon_2.svg
+    - assets/icon_img/items/category_4/item_icon_3.svg
+    - assets/icon_img/items/placeholder.svg
+    - assets/icon_img/login/id.svg
+    - assets/icon_img/login/pw.svg
+    - assets/icon_img/login/apple.svg
+    - assets/icon_img/login/naver.svg
+    - assets/icon_img/login/kakao.svg
+    - assets/icon_img/login/google.svg
+    - assets/icon_corp/item_nomal.svg
+  fonts:
+    - family: NotoSansKR
+      fonts:
+        - asset: assets/fonts/NotoSansKR-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/NotoSansKR-Regular.ttf
+          weight: 400

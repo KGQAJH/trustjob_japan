@@ -1,0 +1,188 @@
+import 'package:flutter/material.dart';
+import 'dart:async';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'popup/popup_access.dart';
+import 'popup/popup_noti.dart';
+import 'popup/popup_login.dart';
+import 'home.dart';
+
+void main() {
+  runApp(const FigmaToCodeApp());
+}
+
+class FigmaToCodeApp extends StatelessWidget {
+  const FigmaToCodeApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      theme: ThemeData.dark().copyWith(
+        scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
+      ),
+      home: AppEntryScreen(),
+    );
+  }
+}
+
+class AppEntryScreen extends StatefulWidget {
+  @override
+  _AppEntryScreenState createState() => _AppEntryScreenState();
+}
+
+class _AppEntryScreenState extends State<AppEntryScreen> {
+  bool? isLoggedIn;
+  bool? isFirstRun;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      checkFirstRun();
+      checkLoginStatus();
+    });
+  }
+
+  Future<void> checkFirstRun() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    bool firstRun = prefs.getBool('first_run') ?? true;
+
+    if (firstRun) {
+      await showPermissionPopups();
+      await prefs.setBool('first_run', false);
+    }
+  }
+
+  Future<void> showPermissionPopups() async {
+    await showDialog(
+      context: context,
+      builder: (context) => PopupAccess(
+        onConfirm: () {
+          Navigator.of(context).pop();
+        },
+      ),
+    );
+
+    await showDialog(
+      context: context,
+      builder: (context) => MarketingConsentPopup(
+        onAccept: () {
+          Navigator.of(context).pop();
+        },
+        onDecline: () {
+          Navigator.of(context).pop();
+        },
+      ),
+    );
+
+    await showDialog(
+      context: context,
+      builder: (context) => LoginPopup(
+        onConfirm: () {
+          Navigator.of(context).pop();
+        },
+      ),
+    );
+  }
+
+  Future<void> checkLoginStatus() async {
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    bool loggedIn = prefs.getBool('isLoggedIn') ?? false;
+    setState(() {
+      isLoggedIn = loggedIn;
+    });
+
+    if (isLoggedIn == false) {
+      navigateToMainBeLoginScreen();
+    } else {
+      navigateToHomeScreen();
+    }
+  }
+
+  Future<void> navigateToMainBeLoginScreen() async {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (context) => HomeScreen()),
+    );
+  }
+
+  Future<void> navigateToHomeScreen() async {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (context) => HomeScreen()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (isLoggedIn == null) {
+      return Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return Scaffold(
+      body: SingleChildScrollView(
+        child: AosRun(), // 화면 전체에 표시되도록 구성
+      ),
+    );
+  }
+}
+
+class AosRun extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
+
+    return Container(
+      width: screenWidth,
+      height: screenHeight,
+      color: const Color(0xFF2F2043),
+      child: Stack(
+        children: [
+          // White Oval Decoration
+          Positioned(
+            left: screenWidth * 0.12,
+            top: screenHeight * 0.28,
+            child: Container(
+              width: screenWidth * 0.75,
+              height: screenHeight * 0.27,
+              decoration: const ShapeDecoration(
+                color: Colors.white,
+                shape: OvalBorder(),
+              ),
+            ),
+          ),
+          // TRUST JOB Title
+          Positioned(
+            left: screenWidth * 0.31,
+            top: screenHeight * 0.35,
+            child: Text(
+              'TRUST\nJOB',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: const Color(0xFF7851A9),
+                fontSize: screenWidth * 0.11,
+                fontFamily: 'NotoSansKR-Bold',
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          // AI Matching Subtitle
+          Positioned(
+            left: screenWidth * 0.2,
+            top: screenHeight * 0.64,
+            child: Text(
+              'AI 기반 채용 매칭!\nTRUST JOB!',
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: screenWidth * 0.09,
+                fontFamily: 'NotoSansKR-Bold',
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
