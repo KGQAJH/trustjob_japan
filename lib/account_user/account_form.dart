@@ -3,7 +3,7 @@ import '../account_user_info1/account_user_info1.dart';
 import 'package:daum_postcode_view/daum_postcode_view.dart';
 
 class AccountForm extends StatefulWidget {
-  const AccountForm({Key? key}) : super(key: key);
+  const AccountForm({super.key});
 
   @override
   AccountFormState createState() => AccountFormState();
@@ -22,8 +22,15 @@ class AccountFormState extends State<AccountForm> {
   String selectedForeignerStatus = '국내';
 
   // 추가된 필드 변수
-  String _address = ''; // 주소 정보를 저장할 변수
+  final String _address = ''; // 주소 정보를 저장할 변수
   String _detailedAddress = ''; // 상세 주소 정보를 저장할 변수
+  final TextEditingController _addressController = TextEditingController();
+
+  @override
+  void dispose() {
+    _addressController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -258,12 +265,20 @@ class AccountFormState extends State<AccountForm> {
 
             if (result != null) {
               setState(() {
-                _address = result;
+                _addressController.text = result; // 주소 입력란에 직접 설정
               });
             }
           },
           child: AbsorbPointer(
-            child: _buildTextField('주소', '클릭해서 [시·도] 찾기', _address),
+            child: TextFormField(
+              controller: _addressController, // controller로 주소를 반영
+              decoration: const InputDecoration(
+                labelText: '주소',
+                labelStyle: TextStyle(color: Colors.black), // 검정색으로 설정
+                hintText: '클릭해서 [시·도] 찾기',
+                border: OutlineInputBorder(),
+              ),
+            ),
           ),
         ),
         _buildTextField('상세주소', '나머지 주소 입력', _detailedAddress, (value) {
