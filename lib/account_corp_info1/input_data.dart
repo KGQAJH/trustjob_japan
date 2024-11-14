@@ -1,22 +1,27 @@
-import 'package:flutter/foundation.dart'; // kIsWeb을 사용하기 위한 import
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
+import 'package:webview_flutter/webview_flutter.dart';
 
 class InputData extends StatefulWidget {
-  const InputData({Key? key}) : super(key: key);
+  const InputData({super.key});
 
   @override
   State<InputData> createState() => _InputDataState();
 }
 
 class _InputDataState extends State<InputData> {
-  final List<dynamic> _selectedImages =
-      []; // File과 URL을 모두 지원하기 위해 dynamic 타입으로 설정
+  final List<dynamic> _selectedImages = []; // 이미지 선택 저장 리스트
   final ImagePicker _picker = ImagePicker();
   final TextEditingController _companyNameController = TextEditingController();
   final TextEditingController _locationController = TextEditingController();
+  WebViewController? _controller; // WebViewController를 위한 변수
   String? _mapUrl;
+
+  @override
+  void initState() {
+    super.initState();
+  }
 
   Future<void> _pickImages() async {
     if (_selectedImages.length >= 6) {
@@ -28,12 +33,11 @@ class _InputDataState extends State<InputData> {
       return;
     }
 
-    final pickedFiles =
-        await _picker.pickMultiImage(); // 여러 이미지 선택을 위한 pickMultiImage 사용
+    final pickedFiles = await _picker.pickMultiImage();
     setState(() {
       for (var pickedFile in pickedFiles) {
         if (_selectedImages.length < 6) {
-          _selectedImages.add(kIsWeb ? pickedFile.path : File(pickedFile.path));
+          _selectedImages.add(File(pickedFile.path));
         }
       }
     });
@@ -43,9 +47,11 @@ class _InputDataState extends State<InputData> {
     final location = _locationController.text;
     if (location.isEmpty) return;
 
-    const apiKey = 'YOUR_DAUM_MAP_API_KEY';
+    const apiKey = 'ed69126b87625ccd6f432cbc1635c95f';
+    _mapUrl = 'https://map.kakao.com/?q=$location&apikey=$apiKey';
+
     setState(() {
-      _mapUrl = 'https://map.kakao.com/?q=$location&apikey=$apiKey';
+      _controller?.loadRequest(Uri.parse(_mapUrl!)); // WebView URL 업데이트
     });
   }
 
@@ -77,7 +83,7 @@ class _InputDataState extends State<InputData> {
                     ),
                   ),
                   GestureDetector(
-                    onTap: _pickImages, // 여러 이미지 선택 함수로 변경
+                    onTap: _pickImages,
                     child: Container(
                       color: const Color(0xFF7851A9),
                       padding: const EdgeInsets.symmetric(
@@ -99,7 +105,7 @@ class _InputDataState extends State<InputData> {
             // 이미지 미리보기 영역
             Container(
               width: 300,
-              height: 220, // 높이를 증가시켜 두 줄로 표시
+              height: 205,
               decoration: BoxDecoration(
                 color: Colors.white,
                 border: Border.all(color: const Color(0xFFC2C2C2)),
@@ -107,24 +113,34 @@ class _InputDataState extends State<InputData> {
               child: GridView.builder(
                 itemCount: _selectedImages.isEmpty ? 1 : _selectedImages.length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3, // 한 줄에 3개의 이미지가 보이도록 설정
+                  crossAxisCount: 3,
                   mainAxisSpacing: 5,
                   crossAxisSpacing: 5,
                 ),
+                shrinkWrap: true,
+                padding: const EdgeInsets.all(8.0),
+                physics: const NeverScrollableScrollPhysics(),
                 itemBuilder: (context, index) {
-                  if (_selectedImages.isEmpty) {
-                    return _buildImagePlaceholder();
-                  } else {
-                    return _buildImageThumbnail(_selectedImages[index]);
-                  }
+                  return _selectedImages.isEmpty
+                      ? _buildImagePlaceholder()
+                      : _buildImageThumbnail(_selectedImages[index]);
                 },
-                physics:
-                    const NeverScrollableScrollPhysics(), // 스크롤을 비활성화하여 고정된 그리드 사용
               ),
             ),
             const SizedBox(height: 20),
             _buildTextInputField('업체명', _companyNameController),
             _buildLocationInput(),
+            if (_mapUrl != null)
+              Container(
+                width: 300,
+                height: 300,
+                margin: const EdgeInsets.only(top: 10),
+                child: WebViewWidget(
+                  controller: WebViewController()
+                    ..loadRequest(Uri.parse(_mapUrl!))
+                    ..setJavaScriptMode(JavaScriptMode.unrestricted),
+                ),
+              ),
           ],
         ),
       ),
@@ -155,9 +171,7 @@ class _InputDataState extends State<InputData> {
       decoration: BoxDecoration(
         color: const Color(0xFFF5F5F5),
         image: DecorationImage(
-          image: kIsWeb
-              ? NetworkImage(image) // 웹에서 URL을 사용하여 이미지 표시
-              : FileImage(image) as ImageProvider, // 모바일에서는 File 사용
+          image: FileImage(image),
           fit: BoxFit.cover,
         ),
       ),

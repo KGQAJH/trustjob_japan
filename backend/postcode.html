@@ -1,0 +1,25 @@
+<!-- public/postcode.html -->
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>우편번호 검색</title>
+  </head>
+  <body>
+    <h2>주소 검색</h2>
+    <div id="postcode"></div>
+
+    <script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+    <script>
+      new daum.Postcode({
+        oncomplete: function (data) {
+          // 주소 검색 결과를 /address-result로 전달
+          window.location.href = `/address-result?address=${encodeURIComponent(
+            data.address
+          )}`;
+        },
+      }).open();
+    </script>
+  </body>
+</html>
