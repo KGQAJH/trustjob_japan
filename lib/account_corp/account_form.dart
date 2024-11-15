@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 import '../account_corp_info1/account_corp_info1.dart';
 
 class AccountForm extends StatefulWidget {
-  const AccountForm({Key? key}) : super(key: key);
+  const AccountForm({super.key});
 
   @override
   AccountFormState createState() => AccountFormState();
@@ -16,6 +18,53 @@ class AccountFormState extends State<AccountForm> {
   bool _optionalInfoCollection = false;
   bool _emailMarketing = false;
   bool _smsMarketing = false;
+
+  final TextEditingController _businessNumberController =
+      TextEditingController();
+
+  @override
+  void dispose() {
+    _businessNumberController.dispose();
+    super.dispose();
+  }
+
+  // 사업자 등록번호 체크 함수
+  Future<void> _checkBusinessRegistration() async {
+    final businessNumber = _businessNumberController.text.trim();
+
+    if (businessNumber.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('사업자 등록번호를 입력해주세요.')),
+      );
+      return;
+    }
+
+    const url = 'http://localhost:3000/businessNumberCheck';
+
+    try {
+      final response = await http.post(
+        Uri.parse(url),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: json.encode({'businessNumber': businessNumber}),
+      );
+
+      if (response.statusCode == 200) {
+        final result = json.decode(response.body);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result['message'])),
+        );
+      } else {
+        throw Exception('서버 응답에 실패했습니다.');
+      }
+    } catch (error) {
+      print('사업자 등록번호 조회 오류: $error');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('사업자 정보를 불러오는데 실패했습니다.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +129,7 @@ class AccountFormState extends State<AccountForm> {
         children: [
           Expanded(
             child: TextFormField(
+              controller: _businessNumberController,
               decoration: const InputDecoration(
                 labelText: '사업자등록번호',
                 labelStyle: TextStyle(color: Color(0xFF9E9E9E), fontSize: 15),
@@ -92,9 +142,7 @@ class AccountFormState extends State<AccountForm> {
             ),
           ),
           TextButton(
-            onPressed: () {
-              // 전송 버튼의 클릭 이벤트 처리
-            },
+            onPressed: _checkBusinessRegistration,
             style: TextButton.styleFrom(
               foregroundColor: const Color(0xFF434343),
               backgroundColor: Colors.white,

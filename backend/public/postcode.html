@@ -1,4 +1,3 @@
-<!-- public/postcode.html -->
 <!DOCTYPE html>
 <html lang="ko">
   <head>
@@ -14,12 +13,10 @@
     <script>
       new daum.Postcode({
         oncomplete: function (data) {
-          // 주소 검색 결과를 /address-result로 전달
-          window.location.href = `/address-result?address=${encodeURIComponent(
-            data.address
-          )}`;
+          // Flutter로 주소 데이터를 전송
+          onAddressSelected.postMessage(data.address);
         },
-      }).open();
+      }).embed(document.getElementById("postcode")); // 페이지 내에서 직접 우편번호 검색
     </script>
   </body>
 </html>

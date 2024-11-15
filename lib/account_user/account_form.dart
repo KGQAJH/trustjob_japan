@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import '../account_user_info1/account_user_info1.dart';
-import 'package:daum_postcode_view/daum_postcode_view.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 class AccountForm extends StatefulWidget {
   const AccountForm({super.key});
@@ -21,15 +20,34 @@ class AccountFormState extends State<AccountForm> {
   String selectedGender = '남';
   String selectedForeignerStatus = '국내';
 
-  // 추가된 필드 변수
-  final String _address = ''; // 주소 정보를 저장할 변수
-  String _detailedAddress = ''; // 상세 주소 정보를 저장할 변수
   final TextEditingController _addressController = TextEditingController();
+  String _detailedAddress = '';
 
   @override
   void dispose() {
     _addressController.dispose();
     super.dispose();
+  }
+
+  Future<void> _openAddressSearch(BuildContext context) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddressSearchScreen(
+          onAddressSelected: (address) {
+            setState(() {
+              _addressController.text = address;
+            });
+          },
+        ),
+      ),
+    );
+
+    if (result != null) {
+      setState(() {
+        _addressController.text = result;
+      });
+    }
   }
 
   @override
@@ -57,13 +75,7 @@ class AccountFormState extends State<AccountForm> {
               const SizedBox(height: 22),
               ElevatedButton(
                 onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const AccountUserInfo1(),
-                    ),
-                  ); // AccountUserInfo1 페이지로 이동
-                  // Handle form submission
+                  // 가입하기 버튼을 눌렀을 때 동작
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF7851A9),
@@ -243,38 +255,13 @@ class AccountFormState extends State<AccountForm> {
     return Column(
       children: [
         GestureDetector(
-          onTap: () async {
-            final result = await Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => Scaffold(
-                  appBar: AppBar(title: const Text('주소 검색')),
-                  body: DaumPostcodeView(
-                    onComplete: (data) {
-                      Navigator.pop(context, data.address);
-                    },
-                    options: const DaumPostcodeOptions(
-                      animation: true,
-                      hideEngBtn: true,
-                      themeType: DaumPostcodeThemeType.darknessTheme,
-                    ),
-                  ),
-                ),
-              ),
-            );
-
-            if (result != null) {
-              setState(() {
-                _addressController.text = result; // 주소 입력란에 직접 설정
-              });
-            }
-          },
+          onTap: () => _openAddressSearch(context),
           child: AbsorbPointer(
             child: TextFormField(
-              controller: _addressController, // controller로 주소를 반영
+              controller: _addressController,
               decoration: const InputDecoration(
                 labelText: '주소',
-                labelStyle: TextStyle(color: Colors.black), // 검정색으로 설정
+                labelStyle: TextStyle(color: Colors.black),
                 hintText: '클릭해서 [시·도] 찾기',
                 border: OutlineInputBorder(),
               ),
@@ -391,5 +378,32 @@ class AccountFormState extends State<AccountForm> {
           _emailMarketing &&
           _smsMarketing;
     });
+  }
+}
+
+class AddressSearchScreen extends StatelessWidget {
+  final Function(String) onAddressSelected;
+
+  const AddressSearchScreen({required this.onAddressSelected, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = WebViewController();
+
+    controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+    controller.loadRequest(Uri.parse('http://127.0.0.1:3000/postcode.html'));
+
+    controller.addJavaScriptChannel(
+      'onAddressSelected',
+      onMessageReceived: (message) {
+        onAddressSelected(message.message);
+        Navigator.pop(context);
+      },
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('주소 검색')),
+      body: WebViewWidget(controller: controller),
+    );
   }
 }
