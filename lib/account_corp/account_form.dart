@@ -39,7 +39,7 @@ class AccountFormState extends State<AccountForm> {
       return;
     }
 
-    const url = 'http://localhost:3000/businessNumberCheck';
+    const url = 'http://localhost:3000/api/check-business-number';
 
     try {
       final response = await http.post(
@@ -49,13 +49,14 @@ class AccountFormState extends State<AccountForm> {
         },
         body: json.encode({'businessNumber': businessNumber}),
       );
-
       if (response.statusCode == 200) {
         final result = json.decode(response.body);
+        print("서버 응답: ${result['message']}");
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(result['message'])),
         );
       } else {
+        print("서버 응답 상태 코드: ${response.statusCode}");
         throw Exception('서버 응답에 실패했습니다.');
       }
     } catch (error) {
