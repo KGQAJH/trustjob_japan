@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'components/big_ads.dart'; // AdSlider 컴포넌트를 참조하는 import
-import '../account_user/account_user_screen.dart';
-import '../account_corp/account_corp_screen.dart';
+import 'components/big_ads.dart'; // AdSlider import
+import 'function/account_act_btn.dart'; // 회원가입 버튼 import
+import 'components/top_navigation_bar_nomal_form.dart';
+import 'components/member_select.dart';
 
 void main() {
   runApp(const LoginApp());
 }
 
 class LoginApp extends StatelessWidget {
-  const LoginApp({super.key});
+  const LoginApp({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +22,7 @@ class LoginApp extends StatelessWidget {
 }
 
 class LoginScreen extends StatelessWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -29,14 +30,23 @@ class LoginScreen extends StatelessWidget {
       backgroundColor: Colors.white,
       body: SingleChildScrollView(
         child: Container(
-          constraints: const BoxConstraints(maxWidth: 680), // 페이지 크기 설정
+          constraints: const BoxConstraints(maxWidth: 680),
           child: Column(
             children: [
               const FixedBar(),
-              const Header(),
+              TopNavigationBarNomalForm(title : "로그인"),
               const SizedBox(height: 40), // 광고와 탭 메뉴 사이 간격
               AdSlider(), // 광고 슬라이더
               const SizedBox(height: 20), // 탭 메뉴와 ID 입력 필드 사이 간격
+              MemberTypeSelector(
+                personalText: '개인회원',
+                businessText: '기업회원',
+                onSelectionChanged: (isPersonal) {
+                  print(isPersonal ? '개인회원 선택됨' : '기업회원 선택됨');
+                },
+                horizontalPadding: 25.0, // 원하는 horizontal padding 값
+                buttonMargin: 15.0, // 원하는 button margin 값
+              ),
               const LoginForm(),
               const SizedBox(height: 40), // 로그인 필드와 소셜 로그인 사이 간격
               const SnsLogin(),
@@ -49,110 +59,84 @@ class LoginScreen extends StatelessWidget {
 }
 
 class FixedBar extends StatelessWidget {
-  const FixedBar({super.key});
+  const FixedBar({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 40,
+      height: 30,
       color: Colors.white,
     );
   }
 }
 
-class Header extends StatelessWidget {
-  const Header({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 10, top: 35),
-          child: Row(
-            children: [
-              SvgPicture.asset('assets/icon_img/back_btn.svg',
-                  width: 24, height: 24), // 에셋 이미지 사용
-              const SizedBox(width: 16),
-              const Text(
-                '로그인',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF7851A9),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        Container(
-          height: 1,
-          color: const Color(0xFF7851A9),
-        ),
-      ],
-    );
-  }
-}
 
 class LoginForm extends StatefulWidget {
-  const LoginForm({super.key});
+  const LoginForm({Key? key}) : super(key: key);
 
   @override
-  LoginFormState createState() => LoginFormState();
+  _LoginFormState createState() => _LoginFormState();
 }
 
-class LoginFormState extends State<LoginForm> {
-  bool _isPersonal = true; // 개인회원이 기본 선택
+class _LoginFormState extends State<LoginForm> {
   bool _rememberMe = false;
+  final _idController = TextEditingController();
+  final _pwController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _idController.addListener(() => setState(() {}));
+    _pwController.addListener(() => setState(() {}));
+  }
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 40),
       child: Column(
         children: [
-          const SizedBox(height: 64),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildMemberTypeButton('개인회원', true),
-              _buildMemberTypeButton('기업회원', false),
-            ],
-          ),
           const SizedBox(height: 20),
-          _buildTextField('아이디', 'assets/icon_img/login/id.svg'),
+          _buildTextField('아이디', 'assets/icon_img/login/id.svg', _idController),
           const SizedBox(height: 15),
-          _buildTextField('비밀번호', 'assets/icon_img/login/pw.svg'),
-          const SizedBox(height: 17),
+          _buildTextField('비밀번호', 'assets/icon_img/login/pw.svg', _pwController),
+          const SizedBox(height: 5),
           Row(
             children: [
               Checkbox(
                 value: _rememberMe,
                 onChanged: (value) {
                   setState(() {
-                    _rememberMe = value!;
+                    _rememberMe = value ?? false;
                   });
                 },
               ),
-              const Text('자동 로그인'),
+              const Text(
+                '자동 로그인',
+                style: TextStyle(
+                  fontFamily: 'NotoSans',
+                  color: Color(0xFF929292),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: () {
-              // 로그인 처리
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF7851A9),
-              minimumSize: const Size(250, 50),
-            ),
-            child: const Text(
-              '로그인',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {},
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF7851A9),
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+              ),
+              child: const Text(
+                '로그인',
+                style: TextStyle(
+                  fontFamily: 'NotoSans',
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),
@@ -160,27 +144,14 @@ class LoginFormState extends State<LoginForm> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('아이디 찾기 / 비밀번호 찾기'),
-              InkWell(
-                onTap: () {
-                  // 회원가입 버튼 클릭 시, 개인회원인지 기업회원인지에 따라 이동 페이지 결정
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => _isPersonal
-                          ? const AccountUserScreen() // 개인회원일 때
-                          : const AccountCorpScreen(), // 기업회원일 때
-                    ),
-                  );
-                },
-                child: const Text(
-                  '회원가입',
-                  style: TextStyle(
-                    color: Colors.blue,
-                    decoration: TextDecoration.underline,
-                  ),
+              const Text(
+                '아이디 찾기 / 비밀번호 찾기',
+                style: TextStyle(
+                  fontFamily: 'NotoSans',
+                  color: Color(0xFF929292),
                 ),
               ),
+              const AccountActBtn(), // AccountActBtn을 여기에 추가
             ],
           ),
         ],
@@ -188,54 +159,37 @@ class LoginFormState extends State<LoginForm> {
     );
   }
 
-  Widget _buildMemberTypeButton(String text, bool isPersonal) {
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _isPersonal = isPersonal;
-        });
-      },
-      child: Column(
-        children: [
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: _isPersonal == isPersonal
-                  ? const Color(0xFF7851A9)
-                  : const Color(0xFF9E9E9E),
-            ),
-          ),
-          if (_isPersonal == isPersonal)
-            Container(
-              height: 2,
-              width: 100,
-              color: const Color(0xFF7851A9),
-              margin: const EdgeInsets.only(top: 7),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTextField(String hint, String iconUrl) {
+  Widget _buildTextField(String hint, String iconPath, TextEditingController controller) {
     return Row(
       children: [
-        SvgPicture.asset(iconUrl, width: 24, height: 24),
+        SvgPicture.asset(
+          iconPath,
+          width: 24,
+          height: 24,
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: TextField(
+            controller: controller,
+            style: TextStyle(
+              fontFamily: 'NotoSans',
+              color: controller.text.isEmpty ? const Color(0xFF929292) : Colors.black,
+            ),
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: const TextStyle(
-                color: Color(0xFFD7D7D7),
+                fontFamily: 'NotoSans',
+                color: Color(0xFF929292),
                 fontSize: 13,
-                fontWeight: FontWeight.w300,
               ),
+              contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(5),
-                borderSide: const BorderSide(color: Color(0xFFCDCDCD)),
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Color(0xFF929292)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Color(0xFF7851A9)),
               ),
             ),
           ),
@@ -246,30 +200,52 @@ class LoginFormState extends State<LoginForm> {
 }
 
 class SnsLogin extends StatelessWidget {
-  const SnsLogin({super.key});
+  const SnsLogin({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return Stack(
+      alignment: Alignment.center,
       children: [
-        const Text(
-          '간편 로그인',
-          style: TextStyle(
-            fontSize: 15,
-            color: Color(0xFF364135),
+        // 스트라이프
+        Positioned(
+          top: 12, // 텍스트보다 아래에 배치
+          left: 0,
+          right: 0,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 30),
+            height: 1, // 스트라이프 높이
+            color: const Color(0xFF7851A9), // 스트라이프 색상
           ),
         ),
-        const SizedBox(height: 7),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        // 간편 로그인 텍스트와 소셜 로그인 버튼들
+        Column(
           children: [
-            _buildSnsButton('assets/icon_img/login/naver.svg', 'Naver'),
-            const SizedBox(width: 8),
-            _buildSnsButton('assets/icon_img/login/kakao.svg', '카카오'),
-            const SizedBox(width: 8),
-            _buildSnsButton('assets/icon_img/login/google.svg', '구글'),
-            const SizedBox(width: 8),
-            _buildSnsButton('assets/icon_img/login/apple.svg', '애플'),
+            Container(
+              color: Colors.white, // 배경색을 흰색으로 설정하여 스트라이프와 겹치는 부분을 끊어 보이게 만듭니다
+              padding: const EdgeInsets.symmetric(horizontal: 5), // 텍스트 주변에 여백 추가
+              child: const Text(
+                '간편 로그인',
+                style: TextStyle(
+                  fontFamily: 'NotoSans',
+                  fontSize: 15,
+                  color: Color(0xFF364135),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10), // 텍스트와 소셜 버튼 사이 간격
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _buildSnsButton('assets/icon_img/login/naver.svg', '네이버'),
+                const SizedBox(width: 8),
+                _buildSnsButton('assets/icon_img/login/kakao.svg', '카카오'),
+                const SizedBox(width: 8),
+                _buildSnsButton('assets/icon_img/login/google.svg', '구글'),
+                const SizedBox(width: 8),
+                _buildSnsButton('assets/icon_img/login/apple.svg', '애플'),
+              ],
+            ),
           ],
         ),
       ],
@@ -288,6 +264,7 @@ class SnsLogin extends StatelessWidget {
         Text(
           text,
           style: const TextStyle(
+            fontFamily: 'NotoSans',
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: Color(0xFF929292),

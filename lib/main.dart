@@ -4,7 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'popup/popup_access.dart';
 import 'popup/popup_noti.dart';
 import 'popup/popup_login.dart';
-import 'home.dart';
+import 'home.dart'; // HomeScreen
+import 'signup.dart'; // SignUpScreen
+import 'account.dart'; // AccountForm
 
 void main() {
   runApp(const FigmaToCodeApp());
@@ -19,14 +21,17 @@ class FigmaToCodeApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
-      home: const AppEntryScreen(),
+      initialRoute: '/home', // 기본 화면을 HomeScreen으로 설정
+      routes: {
+        '/home': (context) => HomeScreen(), // 기본 화면
+        '/signup': (context) => const SignUpScreen(), // 가입 완료 화면
+        '/account': (context) => const AccountForm(), // 회원가입 폼 화면
+      },
     );
   }
 }
 
 class AppEntryScreen extends StatefulWidget {
-  const AppEntryScreen({super.key});
-
   @override
   _AppEntryScreenState createState() => _AppEntryScreenState();
 }
@@ -102,7 +107,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
 
   Future<void> navigateToMainBeLoginScreen() async {
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (context) => HomeScreen()),
+      MaterialPageRoute(builder: (context) => const AccountForm()),
     );
   }
 
@@ -115,12 +120,12 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
   @override
   Widget build(BuildContext context) {
     if (isLoggedIn == null) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(child: CircularProgressIndicator()),
       );
     }
 
-    return const Scaffold(
+    return Scaffold(
       body: SingleChildScrollView(
         child: AosRun(), // 화면 전체에 표시되도록 구성
       ),
@@ -129,8 +134,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
 }
 
 class AosRun extends StatelessWidget {
-  const AosRun({super.key});
-
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;

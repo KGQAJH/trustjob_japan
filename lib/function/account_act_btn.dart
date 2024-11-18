@@ -1,0 +1,28 @@
+import 'package:flutter/material.dart';
+import '../account.dart'; // 회원가입 페이지 import
+
+class AccountActBtn extends StatelessWidget {
+  const AccountActBtn({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        // 회원 가입 페이지로 이동
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => AccountForm()),
+        );
+      },
+      child: Text(
+        '회원가입',
+        style: TextStyle(
+          fontFamily: 'NotoSans',
+          color: Color(0xFF929292),
+        ),
+      ),
+    );
+  }
+}
+
+

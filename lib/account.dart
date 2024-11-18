@@ -1,0 +1,317 @@
+import 'package:flutter/material.dart';
+import 'package:trustjob/components/infomation_check.dart';
+import 'components/top_navigation_bar_nomal_form.dart';
+import 'components/textedit_txt.dart';
+import 'components/textedit_check.dart';
+import 'components/textedit_btn.dart';
+import 'components/member_select.dart';
+import 'components/sns_btn.dart';
+import 'api/corp_number_check.dart'; // 사업자 번호 체크 기능 호출
+
+class AccountForm extends StatelessWidget {
+  const AccountForm({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return const AccountScreen();
+  }
+}
+
+class AccountScreen extends StatefulWidget {
+  const AccountScreen({Key? key}) : super(key: key);
+
+  @override
+  State<AccountScreen> createState() => _AccountScreenState();
+}
+
+class _AccountScreenState extends State<AccountScreen> {
+  // 회원 유형 및 체크박스 상태
+  bool _isPersonal = true;
+  bool _allAgreed = false;
+  bool _is15YearsOld = false;
+  bool _termsAgreed = false;
+  bool _privacyAgreed = false;
+
+  // 컨트롤러 관리
+  final Map<String, TextEditingController> _controllers = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeControllers();
+  }
+
+  @override
+  void dispose() {
+    _controllers.forEach((_, controller) => controller.dispose());
+    super.dispose();
+  }
+
+  // 컨트롤러 초기화
+  void _initializeControllers() {
+    final fieldsWithSubTexts = {
+      '아이디': '8~16자 영문, 숫자, 특수문자',
+      '암호': '6~16자 영문소문자, 숫자',
+      '암호 확인': '동일한 비밀번호 입력',
+      '이름': '이름 입력',
+      '생년월일': 'YYYYMMDD (- 제외)',
+      '회사명': '회사명을 입력해주세요',
+      '사업자 번호': '사업자 등록번호 10자리 입력',
+      '휴대전화': '- 제외하고 번호만 입력',
+      '인증번호': '인증번호 4자리 입력',
+      '주소': '클릭해서 주소 찾기',
+      '상세주소': '상세주소 입력',
+    };
+
+    fieldsWithSubTexts.forEach((field, subText) {
+      final controller = TextEditingController();
+      controller.text = subText; // 초기값으로 서브 텍스트 설정
+      _controllers[field] = controller;
+    });
+  }
+
+  // 사업자 번호 확인 버튼 로직
+  Future<void> _handleBusinessCheck() async {
+    final controller = _controllers['사업자 번호'];
+    if (controller == null || controller.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('사업자 등록번호를 입력해주세요.')),
+      );
+      return;
+    }
+
+    final businessNumber = controller.text.trim();
+    await checkBusinessRegistration(
+      businessNumber: businessNumber,
+      onSuccess: (message) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      },
+      onError: (error) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error)),
+        );
+      },
+    );
+  }
+  // 체크박스 관련 업데이트
+  void _updateAllCheckboxes(bool? value) {
+    setState(() {
+      final isChecked = value ?? false;
+      _allAgreed = isChecked;
+      _is15YearsOld = isChecked;
+      _termsAgreed = isChecked;
+      _privacyAgreed = isChecked;
+    });
+  }
+  
+  void _updateIndividualCheckboxes() {
+  setState(() {
+    _allAgreed = _is15YearsOld && _termsAgreed && _privacyAgreed;
+  });
+}
+
+
+  // 가입하기 버튼 클릭 시 공백 확인
+  void _validateAndProceed() {
+    final allFieldsValid = _controllers.values.every(
+      (controller) => controller.text.trim().isNotEmpty,
+    );
+
+    if (!allFieldsValid) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('모든 정보를 입력해주세요.')),
+      );
+      return;
+    }
+
+    // 모든 필드가 유효한 경우, 다음 페이지로 이동
+    Navigator.pushNamed(context, '/signup');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Column(
+        children: [
+          const FixedBar(),
+          TopNavigationBarNomalForm(title: "회원가입"),
+          MemberTypeSelector(
+            personalText: '개인회원',
+            businessText: '기업회원',
+            onSelectionChanged: (isPersonal) {
+              setState(() {
+                _isPersonal = isPersonal;
+              });
+            },
+            horizontalPadding: 0,
+            buttonMargin: 0,
+            verticalPadding: 0,
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Container(
+                color: const Color(0xFFF3F3F3),
+                padding: const EdgeInsets.symmetric(vertical: 0),
+                child: Column(
+                  children: [
+                    const SizedBox(height: 30),
+                    _buildTextEdit('아이디', '8~16자 영문, 숫자, 특수문자'),
+                    _buildTextEdit('암호', '6~16자 영문소문자, 숫자', privacy: true),
+                    _buildTextEdit('암호 확인', '동일한 비밀번호 입력', privacy: true),
+                    if (_isPersonal) ...[
+                      _buildTextEdit('이름', '이름 입력'),
+                      _buildTextEdit('생년월일', 'YYYYMMDD (- 제외)'),
+                    ],
+                    if (!_isPersonal) ...[
+                      _buildTextEdit('회사명', '회사명을 입력해주세요'),
+                      _buildTextEditBtn(
+                        '사업자 번호',
+                        '사업자 등록번호 10자리',
+                        '확인',
+                        onPressed: _handleBusinessCheck,
+                      ),
+                    ],
+                    TextEditBtn(labelText:"휴대전화",hintText: "- 제외하고 입력",buttonText: "전송",timer: 300,guideText: "제한시간 내 입력해주세요."),
+                    _buildTextEditBtn(
+                      '인증번호',
+                      '인증번호 4자리 입력',
+                      '확인',
+                    ),
+                    _buildTextEditBtn('주소', '클릭해서 주소 찾기','찾기'),
+                    _buildTextEdit('상세주소', '상세주소 입력'),
+                    const SizedBox(height: 30),
+                    GuideCheck(
+                      isRequired: false,
+                      label: "필수동의 항목, 개인정보 수집, 이용동의(선택), 광고성 정보 수신(선택)에 모두 동의합니다.",
+                      fontsize: 15,
+                      bold: true,
+                      onChecked: _updateAllCheckboxes,
+                      isChecked: _allAgreed,
+                    ),
+                    GuideCheck(
+                      isRequired: true,
+                      label: "만 15세 이상입니다",
+                      fontsize: 13,
+                      bold: false,
+                      guide: true,
+                      onChecked: (value) {
+                        setState(() {
+                          _is15YearsOld = value ?? false;
+                          _updateIndividualCheckboxes();
+                        });
+                      },
+                      isChecked: _is15YearsOld,
+                    ),
+                    GuideCheck(
+                      isRequired: true,
+                      label: "이용약관 동의",
+                      fontsize: 13,
+                      bold: false,
+                      guide: true,
+                      onChecked: (value) {
+                        setState(() {
+                          _termsAgreed = value ?? false;
+                          _updateIndividualCheckboxes();
+                        });
+                      },
+                      isChecked: _termsAgreed,
+                    ),
+                    GuideCheck(
+                      isRequired: true,
+                      label: "개인정보 수집 및 이용 동의",
+                      fontsize: 13,
+                      bold: false,
+                      guide: true,
+                      onChecked: (value) {
+                        setState(() {
+                          _privacyAgreed = value ?? false;
+                          _updateIndividualCheckboxes();
+                        });
+                      },
+                      isChecked: _privacyAgreed,
+                    ),
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 40),
+                      child: ElevatedButton(
+                        onPressed: _validateAndProceed,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF7851A9),
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                          minimumSize: const Size(double.infinity, 50),
+                        ),
+                        child: const Text(
+                          '가입하기',
+                          style: TextStyle(
+                            fontFamily: 'NotoSans',
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 30),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // TextEdit 생성
+  Widget _buildTextEdit(String label, String placeholder, {bool privacy = false}) {
+    return TextEdit(
+      mainText: label,
+      subText: placeholder,
+      privacy: privacy,
+      controller: _controllers[label],
+    );
+  }
+
+  // TextEditBtn 생성
+  Widget _buildTextEditBtn(String label, String placeholder, String buttonText,
+      {VoidCallback? onPressed}) {
+    return TextEditBtn(
+      labelText: label,
+      hintText: placeholder,
+      buttonText: buttonText,
+      controller: _controllers[label],
+      onPressed: onPressed,
+    );
+  }
+}
+
+class FixedBar extends StatelessWidget {
+  const FixedBar({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 30,
+      color: Colors.white,
+    );
+  }
+}
+
+// SNS 로그인 API 연결
+void _handleNaverLogin() {
+  print('네이버 로그인 API 호출');
+}
+
+void _handleKakaoLogin() {
+  print('카카오 로그인 API 호출');
+}
+
+void _handleGoogleLogin() {
+  print('구글 로그인 API 호출');
+}
+
+void _handleAppleLogin() {
+  print('애플 로그인 API 호출');
+}

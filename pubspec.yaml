@@ -1,6 +1,6 @@
 name: trustjob
 description: "A new Flutter project."
-publish_to: "none"
+publish_to: 'none'
 
 version: 1.0.0+1
 
@@ -11,20 +11,9 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
-  shared_preferences: ^2.0.6 # 앱 실행 시 로그인 상태 값 저장 및 가져오기
-  flutter_svg: ^2.0.11 # svg 확장자 패키지
-  image_picker: ^0.8.7+3
-  http: ^1.2.2
-  path_provider: ^2.0.2
-  file_picker: ^5.0.0 # 최신 버전 확인 후 적용
-  url_launcher: ^6.0.20 # 최신 버전 확인 후 사용
   daum_postcode_view: ^0.1.2
-  grouped_list: ^5.1.2
-  bitsdojo_window: ^0.1.6
-  intl: ^0.17.0 # 여기 intl 패키지를 추가합니다.
-  webview_flutter: ^4.10.0
-  webview_flutter_android: ^4.0.0
-  webview_flutter_wkwebview: ^3.16.2
+  shared_preferences: ^2.0.6  # 앱 실행 시 로그인 상태 값 저장 및 가져오기
+  flutter_svg: ^2.0.11  # svg 확장자 패키지
 
 dev_dependencies:
   flutter_test:
@@ -34,7 +23,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - images/
     - assets/icon_img/btn_menu.svg
     - assets/icon_img/btn_search.svg
     - assets/icon_img/logo.svg
@@ -75,7 +63,7 @@ flutter:
     - assets/icon_img/login/kakao.svg
     - assets/icon_img/login/google.svg
     - assets/icon_corp/item_nomal.svg
-
+    - assets/icon_img/infomation.svg
   fonts:
     - family: NotoSansKR
       fonts:

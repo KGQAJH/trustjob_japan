@@ -29,7 +29,7 @@ class ActionButton extends StatelessWidget {
           fontSize: 20,
           fontWeight: FontWeight.bold,
           color: Colors.white,
-          fontFamily: 'Inter',
+          fontFamily: 'NotoSansKR-Bold',
         ),
       ),
     );
