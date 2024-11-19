@@ -49,52 +49,62 @@ class _AccountScreenState extends State<AccountScreen> {
 
   // 컨트롤러 초기화
   void _initializeControllers() {
-    final fieldsWithSubTexts = {
-      '아이디': '8~16자 영문, 숫자, 특수문자',
-      '암호': '6~16자 영문소문자, 숫자',
-      '암호 확인': '동일한 비밀번호 입력',
-      '이름': '이름 입력',
-      '생년월일': 'YYYYMMDD (- 제외)',
-      '회사명': '회사명을 입력해주세요',
-      '사업자 번호': '사업자 등록번호 10자리 입력',
-      '휴대전화': '- 제외하고 번호만 입력',
-      '인증번호': '인증번호 4자리 입력',
-      '주소': '클릭해서 주소 찾기',
-      '상세주소': '상세주소 입력',
-    };
-
-    fieldsWithSubTexts.forEach((field, subText) {
-      final controller = TextEditingController();
-      controller.text = subText; // 초기값으로 서브 텍스트 설정
-      _controllers[field] = controller;
-    });
+    for (final field in _placeholders.keys) {
+      _controllers[field] = TextEditingController(); // 초기값은 빈 문자열
+    }
   }
+
+
+  // 필드별 서브 텍스트
+  final Map<String, String> _placeholders = {
+    '아이디': '8~16자 영문, 숫자, 특수문자',
+    '암호': '6~16자 영문소문자, 숫자',
+    '암호 확인': '동일한 비밀번호 입력',
+    '이름': '이름 입력',
+    '생년월일': 'YYYYMMDD (- 제외)',
+    '업체명': '업체명을 입력해주세요',
+    '사업자 번호': '사업자 등록번호 10자리 입력',
+    '휴대전화': '- 제외하고 번호만 입력',
+    '인증번호': '인증번호 4자리 입력',
+    '주소': '클릭해서 주소 찾기',
+    '상세주소': '상세주소 입력',
+    '업체주소': '클릭해서 업체 주소 찾기',
+    '대표이름': '업체 대표 이름 입력'
+  };
+
 
   // 사업자 번호 확인 버튼 로직
   Future<void> _handleBusinessCheck() async {
-    final controller = _controllers['사업자 번호'];
-    if (controller == null || controller.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('사업자 등록번호를 입력해주세요.')),
-      );
-      return;
-    }
-
-    final businessNumber = controller.text.trim();
-    await checkBusinessRegistration(
-      businessNumber: businessNumber,
-      onSuccess: (message) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
-      },
-      onError: (error) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error)),
-        );
-      },
+  final controller = _controllers['사업자 번호'];
+  if (controller == null || controller.text.trim().isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('사업자 등록번호를 입력해주세요.')),
     );
+    return;
   }
+
+  void _handleTabChange(bool isPersonal) {
+  setState(() {
+    _isPersonal = isPersonal;
+    _initializeControllers(); // 탭 전환 시 컨트롤러 초기화
+  });
+}
+
+  final businessNumber = controller.text.trim();
+  await checkBusinessRegistration(
+    businessNumber: businessNumber,
+    onSuccess: (message) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    },
+    onError: (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error)),
+      );
+    },
+  );
+}
   // 체크박스 관련 업데이트
   void _updateAllCheckboxes(bool? value) {
     setState(() {
@@ -115,8 +125,10 @@ class _AccountScreenState extends State<AccountScreen> {
 
   // 가입하기 버튼 클릭 시 공백 확인
   void _validateAndProceed() {
-    final allFieldsValid = _controllers.values.every(
-      (controller) => controller.text.trim().isNotEmpty,
+    final allFieldsValid = _controllers.entries.every(
+      (entry) =>
+          entry.value.text.trim().isNotEmpty &&
+          entry.value.text != _placeholders[entry.key], // placeholder와 다른지 확인
     );
 
     if (!allFieldsValid) {
@@ -126,7 +138,6 @@ class _AccountScreenState extends State<AccountScreen> {
       return;
     }
 
-    // 모든 필드가 유효한 경우, 다음 페이지로 이동
     Navigator.pushNamed(context, '/signup');
   }
 
@@ -157,31 +168,66 @@ class _AccountScreenState extends State<AccountScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 0),
                 child: Column(
                   children: [
-                    const SizedBox(height: 30),
-                    _buildTextEdit('아이디', '8~16자 영문, 숫자, 특수문자'),
-                    _buildTextEdit('암호', '6~16자 영문소문자, 숫자', privacy: true),
-                    _buildTextEdit('암호 확인', '동일한 비밀번호 입력', privacy: true),
-                    if (_isPersonal) ...[
-                      _buildTextEdit('이름', '이름 입력'),
-                      _buildTextEdit('생년월일', 'YYYYMMDD (- 제외)'),
-                    ],
-                    if (!_isPersonal) ...[
-                      _buildTextEdit('회사명', '회사명을 입력해주세요'),
-                      _buildTextEditBtn(
-                        '사업자 번호',
-                        '사업자 등록번호 10자리',
-                        '확인',
-                        onPressed: _handleBusinessCheck,
+                    Container(
+                      color: Colors.white,
+                      child: Column(
+                        children: const [
+                          SizedBox(height: 10),
+                          SnsBtn(
+                            mainText: "간편 회원가입",
+                            snsButtons: [
+                              {
+                                'icon': 'assets/icon_img/login/naver.svg',
+                                'text': '네이버',
+                                'onPressed': _handleNaverLogin,
+                              },
+                              {
+                                'icon': 'assets/icon_img/login/kakao.svg',
+                                'text': '카카오',
+                                'onPressed': _handleKakaoLogin,
+                              },
+                              {
+                                'icon': 'assets/icon_img/login/google.svg',
+                                'text': '구글',
+                                'onPressed': _handleGoogleLogin,
+                              },
+                              {
+                                'icon': 'assets/icon_img/login/apple.svg',
+                                'text': '애플',
+                                'onPressed': _handleAppleLogin,
+                              },
+                            ],
+                          ),
+                        SizedBox(height: 10),
+                        ],
                       ),
-                    ],
-                    TextEditBtn(labelText:"휴대전화",hintText: "- 제외하고 입력",buttonText: "전송",timer: 300,guideText: "제한시간 내 입력해주세요."),
+                    ),
+                    const SizedBox(height: 30),
+                    _buildTextEdit('아이디'),
+                    _buildTextEdit('암호', privacy: true, group: "main"),
+                    _buildTextEdit('암호 확인', privacy: true, group: "sub"),
+                    const SizedBox(height: 30),
+                    if (_isPersonal) ...[
+                      _buildTextEdit('이름'),
+                      _buildTextEdit('생년월일'),
+                      TextEditCheck(mainText: "성별", domesticText: "남자", overseasText: "여자"),
+                      TextEditCheck(mainText: "국적", domesticText: "국내", overseasText: "외국인"),
+                      TextEditBtn(labelText:"휴대전화",hintText: "- 제외하고 입력",buttonText: "전송",timer: 300,guideText: "제한시간 내 입력해주세요."),
                     _buildTextEditBtn(
                       '인증번호',
-                      '인증번호 4자리 입력',
                       '확인',
                     ),
-                    _buildTextEditBtn('주소', '클릭해서 주소 찾기','찾기'),
-                    _buildTextEdit('상세주소', '상세주소 입력'),
+                    _buildTextEditBtn('주소','찾기'),
+                    ],
+                    if (!_isPersonal) ...[
+                      _buildTextEdit('대표이름'),
+                      _buildTextEdit('업체명'),
+                      _buildTextEditBtn(
+                        '사업자 번호',
+                        '확인',onPressed: _handleBusinessCheck),
+                      _buildTextEditBtn('업체주소', '찾기')
+                    ],
+                    _buildTextEdit('상세주소'),
                     const SizedBox(height: 30),
                     GuideCheck(
                       isRequired: false,
@@ -233,6 +279,48 @@ class _AccountScreenState extends State<AccountScreen> {
                       },
                       isChecked: _privacyAgreed,
                     ),
+                    GuideCheck(
+                      isRequired: false,
+                      label: "[선택] 개인정보 수집 및 이용 동의",
+                      fontsize: 13,
+                      bold: false,
+                      guide: true,
+                      onChecked: (value) {
+                        setState(() {
+                          _privacyAgreed = value ?? false;
+                          _updateIndividualCheckboxes();
+                        });
+                      },
+                      isChecked: _privacyAgreed,
+                    ),
+                    GuideCheck(
+                      isRequired: false,
+                      label: "[선택] 광고성 정보 이메일 수신 동의",
+                      fontsize: 13,
+                      bold: false,
+                      guide: true,
+                      onChecked: (value) {
+                        setState(() {
+                          _privacyAgreed = value ?? false;
+                          _updateIndividualCheckboxes();
+                        });
+                      },
+                      isChecked: _privacyAgreed,
+                    ),
+                    GuideCheck(
+                      isRequired: false,
+                      label: "[선택] 광고성 정보 SMS 수신 동의",
+                      fontsize: 13,
+                      bold: false,
+                      guide: true,
+                      onChecked: (value) {
+                        setState(() {
+                          _privacyAgreed = value ?? false;
+                          _updateIndividualCheckboxes();
+                        });
+                      },
+                      isChecked: _privacyAgreed,
+                    ),
                     Container(
                       margin: const EdgeInsets.symmetric(horizontal: 40),
                       child: ElevatedButton(
@@ -265,21 +353,23 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   // TextEdit 생성
-  Widget _buildTextEdit(String label, String placeholder, {bool privacy = false}) {
-    return TextEdit(
-      mainText: label,
-      subText: placeholder,
-      privacy: privacy,
-      controller: _controllers[label],
-    );
-  }
+  Widget _buildTextEdit(String label, {bool privacy = false, String? group}) {
+  return TextEdit(
+    mainText: label,
+    subText: _placeholders[label] ?? '', // _placeholders에서 서브 텍스트 전달
+    privacy: privacy,
+    group: group,
+    controller: _controllers[label],
+  );
+}
+
 
   // TextEditBtn 생성
-  Widget _buildTextEditBtn(String label, String placeholder, String buttonText,
+  Widget _buildTextEditBtn(String label, String buttonText,
       {VoidCallback? onPressed}) {
     return TextEditBtn(
       labelText: label,
-      hintText: placeholder,
+      hintText: _placeholders[label] ?? '', // _placeholders에서 서브 텍스트 전달
       buttonText: buttonText,
       controller: _controllers[label],
       onPressed: onPressed,

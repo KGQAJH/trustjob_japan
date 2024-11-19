@@ -21,9 +21,10 @@ class FigmaToCodeApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
-      initialRoute: '/home', // 기본 화면을 HomeScreen으로 설정
+      initialRoute: '/loading', // 로딩 화면을 초기 화면으로 설정
       routes: {
-        '/home': (context) => HomeScreen(), // 기본 화면
+        '/loading': (context) => const AppEntryScreen(), // 로딩 화면
+        '/home': (context) => HomeScreen(), // 메인 화면
         '/signup': (context) => const SignUpScreen(), // 가입 완료 화면
         '/account': (context) => const AccountForm(), // 회원가입 폼 화면
       },
@@ -32,6 +33,8 @@ class FigmaToCodeApp extends StatelessWidget {
 }
 
 class AppEntryScreen extends StatefulWidget {
+  const AppEntryScreen({Key? key}) : super(key: key);
+
   @override
   _AppEntryScreenState createState() => _AppEntryScreenState();
 }
@@ -44,8 +47,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      checkFirstRun();
-      checkLoginStatus();
+      checkFirstRun().then((_) => checkLoginStatus());
     });
   }
 
@@ -94,101 +96,19 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
   Future<void> checkLoginStatus() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     bool loggedIn = prefs.getBool('isLoggedIn') ?? false;
-    setState(() {
-      isLoggedIn = loggedIn;
-    });
 
-    if (isLoggedIn == false) {
-      navigateToMainBeLoginScreen();
+    if (!loggedIn) {
+      Navigator.of(context).pushReplacementNamed('/home');
     } else {
-      navigateToHomeScreen();
+      Navigator.of(context).pushReplacementNamed('/home');
     }
-  }
-
-  Future<void> navigateToMainBeLoginScreen() async {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (context) => const AccountForm()),
-    );
-  }
-
-  Future<void> navigateToHomeScreen() async {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (context) => HomeScreen()),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (isLoggedIn == null) {
-      return Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-
     return Scaffold(
-      body: SingleChildScrollView(
-        child: AosRun(), // 화면 전체에 표시되도록 구성
-      ),
-    );
-  }
-}
-
-class AosRun extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
-
-    return Container(
-      width: screenWidth,
-      height: screenHeight,
-      color: const Color(0xFF2F2043),
-      child: Stack(
-        children: [
-          // White Oval Decoration
-          Positioned(
-            left: screenWidth * 0.12,
-            top: screenHeight * 0.28,
-            child: Container(
-              width: screenWidth * 0.75,
-              height: screenHeight * 0.27,
-              decoration: const ShapeDecoration(
-                color: Colors.white,
-                shape: OvalBorder(),
-              ),
-            ),
-          ),
-          // TRUST JOB Title
-          Positioned(
-            left: screenWidth * 0.31,
-            top: screenHeight * 0.35,
-            child: Text(
-              'TRUST\nJOB',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: const Color(0xFF7851A9),
-                fontSize: screenWidth * 0.11,
-                fontFamily: 'NotoSansKR-Bold',
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          // AI Matching Subtitle
-          Positioned(
-            left: screenWidth * 0.2,
-            top: screenHeight * 0.64,
-            child: Text(
-              'AI 기반 채용 매칭!\nTRUST JOB!',
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: screenWidth * 0.09,
-                fontFamily: 'NotoSansKR-Bold',
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
+      body: Center(
+        child: CircularProgressIndicator(), // 로딩 화면 표시
       ),
     );
   }

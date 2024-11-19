@@ -16,11 +16,6 @@ class TextEdit extends StatefulWidget {
     this.controller,
   }) : super(key: key);
 
-  // 입력값이 비어 있는지 확인하는 정적 메서드
-  static bool isFilled(TextEditingController controller) {
-    return controller.text.trim().isNotEmpty;
-  }
-
   @override
   _TextEditState createState() => _TextEditState();
 }
@@ -28,48 +23,39 @@ class TextEdit extends StatefulWidget {
 class _TextEditState extends State<TextEdit> {
   late TextEditingController _controller;
   late FocusNode _focusNode;
-  bool _hasUserTyped = false; // 사용자 입력 여부
   static final Map<String, String> _groupValues = {}; // 그룹별 입력 값 저장
-  bool _showError = false; // 안내 메시지 표시 여부
+  bool _showError = false;
+  bool _showInfo = false; // 안내 메시지 표시 여부
+  bool _hasUserTyped = false; // 사용자 입력 여부를 추적
 
   @override
   void initState() {
     super.initState();
-    _controller = widget.controller ?? TextEditingController(text: widget.subText);
+    _controller = widget.controller ?? TextEditingController();
     _focusNode = FocusNode();
 
+    // 포커스 이벤트 리스너
     _focusNode.addListener(() {
-      if (_focusNode.hasFocus && !_hasUserTyped) {
-        // 포커스를 받을 때 서브 텍스트 제거
-        setState(() {
-          if (_controller.text == widget.subText) {
-            _controller.clear();
-          }
-        });
-      } else if (!_focusNode.hasFocus && _controller.text.isEmpty) {
-        // 포커스를 잃었고 텍스트가 비어 있으면 서브 텍스트 복원
-        setState(() {
-          _controller.text = widget.subText;
-          _hasUserTyped = false;
-        });
-      } else if (!_focusNode.hasFocus && widget.group != null && widget.group == 'sub') {
-        // sub 그룹에 대해서만 비교 수행
+      if (!_focusNode.hasFocus && widget.group == 'sub') {
+        // 포커스를 잃었을 때 sub 그룹 비교
         _compareValues();
       }
     });
   }
 
   void _compareValues() {
-    final currentValue = _controller.text;
+    final currentValue = _controller.text.trim();
     final mainValue = _groupValues['main']; // main 그룹 값 가져오기
 
     if (mainValue != null && currentValue != mainValue) {
       setState(() {
         _showError = true; // 값이 다르면 안내 메시지 표시
+        _showInfo = false;
       });
     } else {
       setState(() {
-        _showError = false; // 값이 같으면 안내 메시지 숨김
+        _showInfo = true; // 값이 같으면 안내 메시지 숨김
+        _showError = false;
       });
     }
   }
@@ -112,10 +98,10 @@ class _TextEditState extends State<TextEdit> {
                 child: TextField(
                   controller: _controller,
                   focusNode: _focusNode,
-                  obscureText: widget.privacy && _hasUserTyped, // 입력 중일 때만 숨김
+                  obscureText: widget.privacy, // 텍스트 숨김 여부
                   onChanged: (value) {
                     setState(() {
-                      _hasUserTyped = value.isNotEmpty;
+                      _hasUserTyped = value.trim().isNotEmpty; // 사용자 입력 여부 업데이트
                       if (widget.group != null) {
                         _groupValues[widget.group!] = value; // 그룹별 값 저장
                       }
@@ -123,16 +109,23 @@ class _TextEditState extends State<TextEdit> {
                   },
                   style: TextStyle(
                     color: _hasUserTyped
-                        ? Colors.black // 텍스트가 입력된 경우 검은색
-                        : const Color(0xFFC2C2C2), // 기본 회색
+                        ? Colors.black // 입력값이 있으면 검은색
+                        : const Color(0xFFC2C2C2), // 입력값이 없으면 서브 텍스트 색상
                     fontSize: 14,
                     fontFamily: 'NotoSans',
                     fontWeight: FontWeight.w400,
                   ),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
+                    hintText: widget.subText, // 서브 텍스트를 hintText로 설정
+                    hintStyle: const TextStyle(
+                      color: Color(0xFFC2C2C2), // 서브 텍스트 색상
+                      fontSize: 14,
+                      fontFamily: 'NotoSans',
+                      fontWeight: FontWeight.w400,
+                    ),
                     border: InputBorder.none,
                     isDense: true, // 줄 간격 줄이기
-                    contentPadding: EdgeInsets.symmetric(vertical: 5),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 5),
                   ),
                 ),
               ),
@@ -140,10 +133,10 @@ class _TextEditState extends State<TextEdit> {
           ),
         ),
         if (_showError) // 오류 메시지 표시
-          Padding(
-            padding: const EdgeInsets.only(left: 40, top: 5),
+          const Padding(
+            padding: EdgeInsets.only(left: 40, top: 5),
             child: Row(
-              children: const [
+              children: [
                 Icon(
                   Icons.error_outline,
                   color: Colors.red,
@@ -155,6 +148,31 @@ class _TextEditState extends State<TextEdit> {
                     '입력값이 일치하지 않습니다.',
                     style: TextStyle(
                       color: Colors.red,
+                      fontSize: 13,
+                      fontFamily: 'NotoSans',
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (_showInfo) // 일치 메시지 표시
+          const Padding(
+            padding: EdgeInsets.only(left: 40, top: 5),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.check,
+                  color: Color.fromARGB(255, 1, 141, 78),
+                  size: 20,
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '암호가 일치합니다!',
+                    style: TextStyle(
+                      color: Color.fromARGB(255, 0, 157, 78),
                       fontSize: 13,
                       fontFamily: 'NotoSans',
                       fontWeight: FontWeight.w400,
