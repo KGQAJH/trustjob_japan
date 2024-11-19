@@ -7,6 +7,7 @@ import 'popup/popup_login.dart';
 import 'home.dart'; // HomeScreen
 import 'signup.dart'; // SignUpScreen
 import 'account.dart'; // AccountForm
+import 'user_career_input.dart';
 
 void main() {
   runApp(const FigmaToCodeApp());
@@ -24,7 +25,8 @@ class FigmaToCodeApp extends StatelessWidget {
       initialRoute: '/loading', // 로딩 화면을 초기 화면으로 설정
       routes: {
         '/loading': (context) => const AppEntryScreen(), // 로딩 화면
-        '/home': (context) => HomeScreen(), // 메인 화면
+        '/career_user':(context) => const UserCareerInput(), // 로딩 화면
+        '/home': (context) => HomeScreen(), // 메인 화면 (메인)
         '/signup': (context) => const SignUpScreen(), // 가입 완료 화면
         '/account': (context) => const AccountForm(), // 회원가입 폼 화면
       },

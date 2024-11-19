@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.example.trustjob"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 34 // Flutter SDK 값을 무시하고 Android 13을 명시적으로 지정
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -20,20 +20,15 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.trustjob"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        targetSdk = 34 // Flutter SDK 값을 무시하고 Android 13을 명시적으로 지정
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.debug
         }
     }
