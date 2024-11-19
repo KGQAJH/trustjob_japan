@@ -1,6 +1,7 @@
 const express = require("express");
 const path = require("path");
-const fetch = require("node-fetch"); // Node.js에서 fetch 사용을 위한 라이브러리
+const axios = require("axios");
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -26,53 +27,43 @@ app.post("/api/check-business-number", async (req, res) => {
   const { businessNumber } = req.body;
 
   if (!businessNumber) {
-    return res.status(400).json({ error: "사업자 등록번호를 입력해주세요." });
+    return res
+      .status(400)
+      .json({ success: false, error: "사업자 등록번호를 입력해주세요." });
   }
 
   const data = { b_no: [businessNumber] };
   const apiUrl =
-    "https://api.odcloud.kr/api/nts-businessman/v1/status?serviceKey=NAnDJmVVo6kF%2Fx%2BIcRWhSW%2BWP2gSrJhLgKw4LnQZcEWNRzhLX%2FpMdmuL75XFrMZ07p3%2BFdVBVQ7PAEGhF3pnOw%3D%3D";
+    "https://api.odcloud.kr/api/nts-businessman/v1/status?serviceKey=YOUR_SERVICE_KEY";
 
   try {
-    const response = await fetch(apiUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(data),
+    const response = await axios.post(apiUrl, data, {
+      headers: { "Content-Type": "application/json" },
     });
 
-    if (!response.ok) {
-      throw new Error("API 호출에 실패했습니다.");
-    }
-
-    const result = await response.json();
-    const businessData = result.data?.[0];
+    const businessData = response.data?.data?.[0];
 
     if (businessData?.b_stt_cd === "01") {
-      res.json({ status: "registered", message: "업체가 등록되어 있습니다." });
+      res.json({
+        success: true,
+        status: "registered",
+        message: "업체가 등록되어 있습니다.",
+      });
     } else {
       res.json({
+        success: true,
         status: "not_registered",
         message: "업체가 등록되어 있지 않습니다.",
       });
     }
   } catch (error) {
-    console.error("API 호출 에러:", error);
-    res.status(500).json({ error: "사업자 정보를 불러오는데 실패했습니다." });
+    res.status(500).json({
+      success: false,
+      error: "사업자 정보를 불러오는데 실패했습니다.",
+    });
   }
 });
 
-// 버튼 클릭 이벤트 설정
-document.getElementById("check-business-btn").addEventListener("click", () => {
-  const businessNumber = document
-    .getElementById("business-number-input")
-    .value.trim();
-  checkBusinessNumber(businessNumber);
-});
-
-// 서버 시작
 app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
+  console.log(`Server running on http://localhost:${PORT}`);
 });
