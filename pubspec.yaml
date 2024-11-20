@@ -1,6 +1,6 @@
 name: trustjob
 description: "A new Flutter project."
-publish_to: 'none'
+publish_to: "none"
 
 version: 1.0.0+1
 
@@ -12,9 +12,10 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.8
   daum_postcode_view: ^0.1.2
-  shared_preferences: ^2.0.6  # 앱 실행 시 로그인 상태 값 저장 및 가져오기
-  flutter_svg: ^2.0.11  # svg 확장자 패키지
+  shared_preferences: ^2.0.6 # 앱 실행 시 로그인 상태 값 저장 및 가져오기
+  flutter_svg: ^2.0.11 # svg 확장자 패키지
   intl: ^0.18.0
+  geolocator: ^9.0.2
 
 dev_dependencies:
   flutter_test:

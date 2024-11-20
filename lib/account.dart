@@ -52,7 +52,8 @@ class _AccountScreenState extends State<AccountScreen> {
   // 컨트롤러 초기화
   void _initializeControllers() {
     for (final field in _placeholders.keys) {
-      _controllers[field] = TextEditingController(); // 초기값은 빈 문자열
+      _controllers[field] = TextEditingController();
+      debugPrint('컨트롤러 초기화: $field');
     }
   }
 
@@ -76,6 +77,10 @@ class _AccountScreenState extends State<AccountScreen> {
   // 사업자 번호 확인 버튼 로직
   Future<void> _handleBusinessCheck() async {
     final controller = _controllers['사업자 번호'];
+
+    debugPrint('사업자 번호 컨트롤러 상태: ${controller?.toString()}');
+    debugPrint('입력된 값: ${controller?.text}');
+
     if (controller == null || controller.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('사업자 등록번호를 입력해주세요.')),
@@ -83,14 +88,9 @@ class _AccountScreenState extends State<AccountScreen> {
       return;
     }
 
-    void handleTabChange(bool isPersonal) {
-      setState(() {
-        _isPersonal = isPersonal;
-        _initializeControllers(); // 탭 전환 시 컨트롤러 초기화
-      });
-    }
-
     final businessNumber = controller.text.trim();
+    debugPrint('사업자 번호 입력값: $businessNumber');
+
     await checkBusinessRegistration(
       businessNumber: businessNumber,
       onSuccess: (message) {
@@ -378,11 +378,16 @@ class _AccountScreenState extends State<AccountScreen> {
   // TextEditBtn 생성
   Widget _buildTextEditBtn(String label, String buttonText,
       {VoidCallback? onPressed}) {
+    final controller = _controllers[label]; // 정확한 컨트롤러 가져오기
+    if (controller == null) {
+      debugPrint('컨트롤러가 초기화되지 않았습니다: $label');
+    }
+
     return TextEditBtn(
       labelText: label,
-      hintText: _placeholders[label] ?? '', // _placeholders에서 서브 텍스트 전달
+      hintText: _placeholders[label] ?? '',
       buttonText: buttonText,
-      controller: _controllers[label],
+      controller: controller, // 컨트롤러 전달
       onPressed: onPressed,
     );
   }

@@ -4,12 +4,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'popup/popup_access.dart';
 import 'popup/popup_noti.dart';
 import 'popup/popup_login.dart';
-import 'home.dart'; // HomeScreen
-import 'signup.dart'; // SignUpScreen
-import 'account.dart'; // AccountForm
-import 'user_career_input.dart';
+import 'home.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized(); // 플러그인 초기화
+
   runApp(const FigmaToCodeApp());
 }
 
@@ -22,20 +21,13 @@ class FigmaToCodeApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
-      initialRoute: '/loading', // 로딩 화면을 초기 화면으로 설정
-      routes: {
-        '/loading': (context) => const AppEntryScreen(), // 로딩 화면
-        '/career_user':(context) => const UserCareerInput(), // 로딩 화면
-        '/home': (context) => HomeScreen(), // 메인 화면 (메인)
-        '/signup': (context) => const SignUpScreen(), // 가입 완료 화면
-        '/account': (context) => const AccountForm(), // 회원가입 폼 화면
-      },
+      home: const AppEntryScreen(),
     );
   }
 }
 
 class AppEntryScreen extends StatefulWidget {
-  const AppEntryScreen({Key? key}) : super(key: key);
+  const AppEntryScreen({super.key});
 
   @override
   _AppEntryScreenState createState() => _AppEntryScreenState();
@@ -49,7 +41,8 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      checkFirstRun().then((_) => checkLoginStatus());
+      checkFirstRun();
+      checkLoginStatus();
     });
   }
 
@@ -98,19 +91,103 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
   Future<void> checkLoginStatus() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     bool loggedIn = prefs.getBool('isLoggedIn') ?? false;
+    setState(() {
+      isLoggedIn = loggedIn;
+    });
 
-    if (!loggedIn) {
-      Navigator.of(context).pushReplacementNamed('/home');
+    if (isLoggedIn == false) {
+      navigateToMainBeLoginScreen();
     } else {
-      Navigator.of(context).pushReplacementNamed('/home');
+      navigateToHomeScreen();
     }
+  }
+
+  Future<void> navigateToMainBeLoginScreen() async {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (context) => HomeScreen()),
+    );
+  }
+
+  Future<void> navigateToHomeScreen() async {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (context) => HomeScreen()),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: CircularProgressIndicator(), // 로딩 화면 표시
+    if (isLoggedIn == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return const Scaffold(
+      body: SingleChildScrollView(
+        child: AosRun(), // 화면 전체에 표시되도록 구성
+      ),
+    );
+  }
+}
+
+class AosRun extends StatelessWidget {
+  const AosRun({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
+
+    return Container(
+      width: screenWidth,
+      height: screenHeight,
+      color: const Color(0xFF2F2043),
+      child: Stack(
+        children: [
+          // White Oval Decoration
+          Positioned(
+            left: screenWidth * 0.12,
+            top: screenHeight * 0.28,
+            child: Container(
+              width: screenWidth * 0.75,
+              height: screenHeight * 0.27,
+              decoration: const ShapeDecoration(
+                color: Colors.white,
+                shape: OvalBorder(),
+              ),
+            ),
+          ),
+          // TRUST JOB Title
+          Positioned(
+            left: screenWidth * 0.31,
+            top: screenHeight * 0.35,
+            child: Text(
+              'TRUST\nJOB',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: const Color(0xFF7851A9),
+                fontSize: screenWidth * 0.11,
+                fontFamily: 'NotoSansKR-Bold',
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          // AI Matching Subtitle
+          Positioned(
+            left: screenWidth * 0.2,
+            top: screenHeight * 0.64,
+            child: Text(
+              'AI 기반 채용 매칭!\nTRUST JOB!',
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: screenWidth * 0.09,
+                fontFamily: 'NotoSansKR-Bold',
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
