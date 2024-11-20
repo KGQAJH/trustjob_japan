@@ -8,13 +8,13 @@ class ComboBox extends StatefulWidget {
   final String? initialValue; // 초기값
 
   const ComboBox({
-    Key? key,
+    super.key,
     required this.mainText,
     required this.subText,
     required this.items,
     this.onItemSelected,
     this.initialValue,
-  }) : super(key: key);
+  });
 
   @override
   _ComboBoxState createState() => _ComboBoxState();
@@ -56,14 +56,16 @@ class _ComboBoxState extends State<ComboBox> {
   }
 
   void _createOverlay() {
-    final RenderBox renderBox = _dropdownKey.currentContext!.findRenderObject() as RenderBox;
+    final RenderBox renderBox =
+        _dropdownKey.currentContext!.findRenderObject() as RenderBox;
     final Offset offset = renderBox.localToGlobal(Offset.zero);
     final double fullWidth = renderBox.size.width; // 컴포넌트의 전체 가로 길이
     const double internalPadding = 10.0; // 컴포넌트 내부의 패딩
     const double externalMargin = 40.0; // 컴포넌트 외부의 마진 값
 
     // 드롭다운 목록의 가로 크기: 전체 너비에서 내부 패딩과 외부 마진을 뺀 값
-    final double dropdownWidth = fullWidth - (internalPadding * 4) - externalMargin;
+    final double dropdownWidth =
+        fullWidth - (internalPadding * 4) - externalMargin;
 
     // 드롭다운 위치: 컴포넌트의 시작 위치 + 외부 마진 + 내부 패딩
     final double dropdownLeft = offset.dx + externalMargin;
@@ -108,7 +110,8 @@ class _ComboBoxState extends State<ComboBox> {
                             _removeOverlay();
                           },
                           child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: internalPadding),
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 10, horizontal: internalPadding),
                             child: Text(
                               item,
                               style: const TextStyle(
@@ -130,7 +133,7 @@ class _ComboBoxState extends State<ComboBox> {
       ),
     );
 
-    Overlay.of(context)?.insert(_overlayEntry!);
+    Overlay.of(context).insert(_overlayEntry!);
   }
 
   void _removeOverlay() {
@@ -145,7 +148,8 @@ class _ComboBoxState extends State<ComboBox> {
       onTap: _toggleDropdown,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 40), // 좌우 외부 마진
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), // 내부 패딩
+        padding:
+            const EdgeInsets.symmetric(horizontal: 10, vertical: 8), // 내부 패딩
         decoration: BoxDecoration(
           color: Colors.white,
           border: Border.all(color: const Color(0xFFF3F3F3), width: 1),

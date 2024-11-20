@@ -11,7 +11,7 @@ class TextEditBtn extends StatefulWidget {
   final VoidCallback? onPressed; // 버튼 클릭 시 호출할 함수
 
   const TextEditBtn({
-    Key? key,
+    super.key,
     required this.labelText,
     required this.hintText,
     required this.buttonText,
@@ -19,7 +19,7 @@ class TextEditBtn extends StatefulWidget {
     this.timer,
     this.controller,
     this.onPressed,
-  }) : super(key: key);
+  });
 
   // 입력값이 비어 있는지 확인하는 정적 메서드
   static bool isFilled(TextEditingController controller) {
@@ -103,6 +103,12 @@ class _TextEditBtnState extends State<TextEditBtn> {
               Expanded(
                 child: TextField(
                   controller: _internalController,
+                  onChanged: (value) {
+                    debugPrint('입력 중 값: $value'); // 사용자가 입력하는 값을 출력
+                    if (widget.controller != null) {
+                      widget.controller!.text = value; // 외부 컨트롤러와 동기화
+                    }
+                  },
                   focusNode: _focusNode,
                   style: const TextStyle(
                     color: Color(0xFF434343),
@@ -132,15 +138,6 @@ class _TextEditBtnState extends State<TextEditBtn> {
                         _startTimer();
                       }
                     },
-                child: Text(
-                  widget.buttonText,
-                  style: const TextStyle(
-                    color: Color(0xFF434343),
-                    fontSize: 13,
-                    fontFamily: 'Inter',
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.white,
                   foregroundColor: const Color(0xFF434343),
@@ -150,6 +147,15 @@ class _TextEditBtnState extends State<TextEditBtn> {
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   minimumSize: const Size(5, 30),
+                ),
+                child: Text(
+                  widget.buttonText,
+                  style: const TextStyle(
+                    color: Color(0xFF434343),
+                    fontSize: 13,
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
               ),
             ],
@@ -170,7 +176,7 @@ class _TextEditBtnState extends State<TextEditBtn> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '${widget.guideText} ${_remainingTime > 0 ? '(${_remainingTime}초)' : ''}',
+                    '${widget.guideText} ${_remainingTime > 0 ? '($_remainingTime초)' : ''}',
                     style: const TextStyle(
                       color: Colors.red,
                       fontSize: 13,
