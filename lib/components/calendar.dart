@@ -58,16 +58,16 @@ class _CareerDurationPickerState extends State<CareerDurationPicker> {
         decoration: BoxDecoration(
           color: Colors.white,
           border: Border.all(color: const Color(0xFFF3F3F3), width: 0),
-          borderRadius: BorderRadius.circular(0),
         ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center, // 세로 중앙 정렬
           children: [
-            Expanded(
-              flex: 1,
-              child: Text(
-                "기간 선택",
-                style: const TextStyle(
+            Container(
+              width: 80, // 메인 텍스트 고정 너비
+              alignment: Alignment.centerLeft,
+              child: const Text(
+                "기간 선택", // 메인 텍스트
+                style: TextStyle(
                   color: Color(0xFF9E9E9E),
                   fontSize: 15,
                   fontFamily: 'NotoSans',
@@ -75,9 +75,8 @@ class _CareerDurationPickerState extends State<CareerDurationPicker> {
                 ),
               ),
             ),
-            const SizedBox(width: 16), // 간격 추가
+            const SizedBox(width: 16), // 메인 텍스트와 서브 텍스트 간격
             Expanded(
-              flex: 2,
               child: Text(
                 _startDate != null && _endDate != null
                     ? "${_formatDate(_startDate)} ~ ${_formatDate(_endDate)}"
@@ -86,7 +85,7 @@ class _CareerDurationPickerState extends State<CareerDurationPicker> {
                   color: _startDate != null && _endDate != null
                       ? Colors.black // 값이 선택된 경우 검정색
                       : const Color(0xFFC2C2C2), // 값이 없는 경우 회색
-                  fontSize: 14,
+                  fontSize: 15,
                   fontFamily: 'NotoSans',
                   fontWeight: FontWeight.w400,
                 ),

@@ -75,8 +75,12 @@ class _TextEditState extends State<TextEdit> {
       children: [
         Container(
           margin: const EdgeInsets.symmetric(horizontal: 40), // 좌우 여백 추가
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          color: Colors.white, // 내부 흰색 배경
+          padding: const EdgeInsets.symmetric(horizontal: 10), // 내부 패딩
+          height: 42, // CareerDurationPicker와 동일한 높이
+          decoration: BoxDecoration(
+            color: Colors.white, // 내부 흰색 배경
+            border: Border.all(color: const Color(0xFFF3F3F3), width: 1),
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center, // 세로 중앙 정렬
             children: [
@@ -111,7 +115,7 @@ class _TextEditState extends State<TextEdit> {
                     color: _hasUserTyped
                         ? Colors.black // 입력값이 있으면 검은색
                         : const Color(0xFFC2C2C2), // 입력값이 없으면 서브 텍스트 색상
-                    fontSize: 14,
+                    fontSize: 15,
                     fontFamily: 'NotoSans',
                     fontWeight: FontWeight.w400,
                   ),
@@ -119,13 +123,13 @@ class _TextEditState extends State<TextEdit> {
                     hintText: widget.subText, // 서브 텍스트를 hintText로 설정
                     hintStyle: const TextStyle(
                       color: Color(0xFFC2C2C2), // 서브 텍스트 색상
-                      fontSize: 14,
+                      fontSize: 15,
                       fontFamily: 'NotoSans',
                       fontWeight: FontWeight.w400,
                     ),
                     border: InputBorder.none,
                     isDense: true, // 줄 간격 줄이기
-                    contentPadding: const EdgeInsets.symmetric(vertical: 5),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10), // 높이 조정
                   ),
                 ),
               ),

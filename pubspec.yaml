@@ -15,6 +15,7 @@ dependencies:
   shared_preferences: ^2.0.6  # 앱 실행 시 로그인 상태 값 저장 및 가져오기
   flutter_svg: ^2.0.11  # svg 확장자 패키지
   intl: ^0.18.0
+  image_picker: ^0.8.5+3
 
 dev_dependencies:
   flutter_test:
