@@ -4,7 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'popup/popup_access.dart';
 import 'popup/popup_noti.dart';
 import 'popup/popup_login.dart';
-import 'home.dart';
+import 'home.dart'; // HomeScreen
+import 'signup.dart'; // SignUpScreen
+import 'account.dart'; // AccountForm
+import 'user_career_input.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized(); // 플러그인 초기화
@@ -21,7 +24,14 @@ class FigmaToCodeApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
-      home: const AppEntryScreen(),
+      initialRoute: '/career_user', // 작업할 화면 설정
+      routes: {
+        '/loading': (context) => const AppEntryScreen(), // 로딩 화면
+        '/career_user':(context) => const UserCareerInput(), // 로딩 화면
+        '/home': (context) => HomeScreen(), // 메인 화면 (메인)
+        '/signup': (context) => const SignUpScreen(), // 가입 완료 화면
+        '/account': (context) => const AccountForm(), // 회원가입 폼 화면
+      },
     );
   }
 }

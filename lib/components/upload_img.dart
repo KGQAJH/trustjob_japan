@@ -2,16 +2,18 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+
+
 class UploadImg extends StatefulWidget {
   final String main; // 메인 텍스트
   final String sub; // 서브 텍스트
-  final bool multi; // 다중 업로드 여부
+  final int numbers; // 업로드 가능한 이미지 최대 개수
 
   const UploadImg({
     Key? key,
     required this.main,
     required this.sub,
-    this.multi = false,
+    required this.numbers, // 최대 업로드 개수
   }) : super(key: key);
 
   @override
@@ -26,7 +28,7 @@ class _UploadImgState extends State<UploadImg> {
     final ImagePicker picker = ImagePicker();
     List<XFile>? pickedFiles;
 
-    if (widget.multi) {
+    if (widget.numbers > 1) {
       pickedFiles = await picker.pickMultiImage(); // 여러 이미지 선택
     } else {
       final XFile? pickedFile =
@@ -36,8 +38,12 @@ class _UploadImgState extends State<UploadImg> {
 
     if (pickedFiles != null) {
       setState(() {
-        if (!widget.multi) _imageFiles.clear(); // 단일 업로드의 경우 이전 이미지 초기화
-        _imageFiles.addAll(pickedFiles as Iterable<XFile>);
+        if (widget.numbers == 1) {
+          _imageFiles.clear(); // 단일 업로드의 경우 이전 이미지 초기화
+        }
+        // 최대 개수를 초과하지 않도록 제한
+        final int availableSlots = widget.numbers - _imageFiles.length;
+      _imageFiles.addAll(pickedFiles!.take(availableSlots)); // Null 안전하게 사용
       });
     }
   }
@@ -68,7 +74,17 @@ class _UploadImgState extends State<UploadImg> {
                 ),
               ),
               GestureDetector(
-                onTap: _pickImages,
+                onTap: () {
+                  if (_imageFiles.length < widget.numbers) {
+                    _pickImages();
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text("최대 ${widget.numbers}개의 이미지만 업로드할 수 있습니다."),
+                      ),
+                    );
+                  }
+                },
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
                   decoration: BoxDecoration(
