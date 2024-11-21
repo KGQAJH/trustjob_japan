@@ -9,6 +9,8 @@ import 'components/sns_btn.dart';
 import 'api/corp_number_check.dart'; // 사업자 번호 체크 기능 호출
 import 'api/address_search.dart'; // 주소 가져오기 api
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 class AccountForm extends StatelessWidget {
   const AccountForm({super.key});
@@ -34,6 +36,12 @@ class _AccountScreenState extends State<AccountScreen> {
   bool _termsAgreed = false;
   bool _privacyAgreed = false;
 
+  // Firebase SMS 인증 관련 상태
+  String? _verificationId; // 인증 ID
+  bool _isCodeSent = false; // 인증 코드 전송 여부
+  final TextEditingController _smsCodeController =
+      TextEditingController(); // 인증번호 입력 컨트롤러
+
   // 컨트롤러 관리
   final Map<String, TextEditingController> _controllers = {};
 
@@ -41,6 +49,11 @@ class _AccountScreenState extends State<AccountScreen> {
   void initState() {
     super.initState();
     _initializeControllers();
+    _initializeFirebase();
+  }
+
+  Future<void> _initializeFirebase() async {
+    await Firebase.initializeApp(); // Firebase 초기화
   }
 
   @override
@@ -73,6 +86,66 @@ class _AccountScreenState extends State<AccountScreen> {
     '업체주소': '클릭해서 업체 주소 찾기',
     '대표이름': '업체 대표 이름 입력'
   };
+
+// SMS 전송 버튼 클릭 시 실행
+  Future<void> _sendSmsCode() async {
+    final phoneNumber = _controllers['휴대전화']?.text.trim();
+    if (phoneNumber == null || phoneNumber.isEmpty) {
+      _showSnackBar('휴대전화 번호를 입력해주세요.');
+      return;
+    }
+
+    try {
+      await FirebaseAuth.instance.verifyPhoneNumber(
+        phoneNumber: '+82$phoneNumber', // 한국 국가 번호
+        timeout: const Duration(seconds: 60),
+        verificationCompleted: (PhoneAuthCredential credential) async {
+          _showSnackBar('자동 인증 완료');
+        },
+        verificationFailed: (FirebaseAuthException e) {
+          _showSnackBar('인증 실패: ${e.message}');
+        },
+        codeSent: (String verificationId, int? resendToken) {
+          setState(() {
+            _verificationId = verificationId;
+            _isCodeSent = true;
+          });
+          _showSnackBar('인증 코드가 전송되었습니다.');
+        },
+        codeAutoRetrievalTimeout: (String verificationId) {
+          _verificationId = verificationId;
+        },
+      );
+    } catch (e) {
+      _showSnackBar('SMS 전송 실패: $e');
+    }
+  }
+
+  // 인증번호 확인 버튼 클릭 시 실행
+  Future<void> _verifySmsCode() async {
+    final smsCode = _smsCodeController.text.trim();
+    if (_verificationId == null || smsCode.isEmpty) {
+      _showSnackBar('인증번호를 입력해주세요.');
+      return;
+    }
+
+    try {
+      final credential = PhoneAuthProvider.credential(
+        verificationId: _verificationId!,
+        smsCode: smsCode,
+      );
+      await FirebaseAuth.instance.signInWithCredential(credential);
+      _showSnackBar('휴대전화 인증 완료');
+    } catch (e) {
+      _showSnackBar('인증 실패: $e');
+    }
+  }
+
+  // 스낵바 메시지 표시
+  void _showSnackBar(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
 
   // 사업자 번호 확인 버튼 로직
   Future<void> _handleBusinessCheck() async {
@@ -218,15 +291,50 @@ class _AccountScreenState extends State<AccountScreen> {
                           mainText: "국적",
                           domesticText: "국내",
                           overseasText: "외국인"),
-                      const TextEditBtn(
-                          labelText: "휴대전화",
-                          hintText: "- 제외하고 입력",
-                          buttonText: "전송",
-                          timer: 300,
-                          guideText: "제한시간 내 입력해주세요."),
-                      _buildTextEditBtn(
-                        '인증번호',
-                        '확인',
+                      TextEditBtn(
+                        labelText: "휴대전화",
+                        hintText: "- 제외하고 입력",
+                        buttonText: "전송",
+                        timer: 300,
+                        guideText: "제한시간 내 입력해주세요.",
+                        controller: _controllers['휴대전화'], // 컨트롤러 연결
+                        onPressed: () async {
+                          final phoneNumber = _controllers['휴대전화']
+                              ?.text
+                              .trim(); // 컨트롤러에서 값 가져오기
+                          if (phoneNumber == null || phoneNumber.isEmpty) {
+                            _showSnackBar('휴대전화 번호를 입력해주세요.');
+                            return;
+                          }
+
+                          try {
+                            await FirebaseAuth.instance.verifyPhoneNumber(
+                              phoneNumber: '+82$phoneNumber', // 한국 국가 번호 포함
+                              timeout: const Duration(seconds: 60),
+                              verificationCompleted:
+                                  (PhoneAuthCredential credential) async {
+                                _showSnackBar('자동 인증 완료');
+                              },
+                              verificationFailed: (FirebaseAuthException e) {
+                                _showSnackBar('인증 실패: ${e.message}');
+                              },
+                              codeSent:
+                                  (String verificationId, int? resendToken) {
+                                setState(() {
+                                  _verificationId = verificationId;
+                                  _isCodeSent = true;
+                                });
+                                _showSnackBar('인증 코드가 전송되었습니다.');
+                              },
+                              codeAutoRetrievalTimeout:
+                                  (String verificationId) {
+                                _verificationId = verificationId;
+                              },
+                            );
+                          } catch (e) {
+                            _showSnackBar('SMS 전송 실패: $e');
+                          }
+                        },
                       ),
                       _buildAddressEditBtn('주소', '찾기'),
                     ],
