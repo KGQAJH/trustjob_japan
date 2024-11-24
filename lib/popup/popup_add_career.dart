@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
-
-
+import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
 
 class PopupAddCareer extends StatefulWidget {
-  const PopupAddCareer({Key? key}) : super(key: key);
+  final Map<String, String>? existingCareer;
+
+  const PopupAddCareer({Key? key, this.existingCareer}) : super(key: key);
 
   @override
   State<PopupAddCareer> createState() => _PopupAddCareerState();
@@ -14,6 +16,18 @@ class _PopupAddCareerState extends State<PopupAddCareer>
   late AnimationController _animationController;
   late Animation<Offset> _slideAnimation;
 
+  final TextEditingController _taskController = TextEditingController();
+  final TextEditingController _companyController = TextEditingController();
+  final FocusNode _taskFocusNode = FocusNode();
+  final FocusNode _companyFocusNode = FocusNode();
+
+  DateTimeRange _selectedDateRange = DateTimeRange(
+    start: DateTime(2000, 1, 1),
+    end: DateTime.now(),
+  );
+
+  String? _displayText;
+
   @override
   void initState() {
     super.initState();
@@ -23,47 +37,94 @@ class _PopupAddCareerState extends State<PopupAddCareer>
     );
 
     _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 1), // 화면 아래에서 시작
-      end: Offset.zero, // 화면 위치로 이동
+      begin: const Offset(0, 1),
+      end: Offset.zero,
     ).animate(CurvedAnimation(
       parent: _animationController,
       curve: Curves.easeOut,
     ));
 
-    _animationController.forward(); // 애니메이션 실행
+    _animationController.forward();
+    _displayText = "근무 기간을 선택해주세요";
+
+    if (widget.existingCareer != null) {
+      _companyController.text = widget.existingCareer!['company'] ?? '';
+      _taskController.text = widget.existingCareer!['task'] ?? '';
+      _displayText = widget.existingCareer!['duration'] ?? "근무 기간을 선택해주세요";
+    }
   }
 
   @override
   void dispose() {
-    _animationController.dispose(); // 컨트롤러 해제
+    _animationController.dispose();
+    _taskController.dispose();
+    _companyController.dispose();
+    _taskFocusNode.dispose();
+    _companyFocusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _showDateRangePicker() async {
+    DateTimeRange? picked = await showDateRangePicker(
+      context: context,
+      initialDateRange: _selectedDateRange,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
+    );
+
+    if (picked != null && mounted) {
+      setState(() {
+        _selectedDateRange = picked;
+        _displayText =
+            "${DateFormat('yyyy. MM. dd').format(picked.start)} ~ ${DateFormat('yyyy. MM. dd').format(picked.end)}";
+      });
+    }
+  }
+
+  void _closePopup() {
+    if (mounted) {
+      Navigator.pop(context);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final double screenWidth = MediaQuery.of(context).size.width;
-    final double screenHeight = MediaQuery.of(context).size.height;
 
-    return Align(
-      alignment: Alignment.bottomCenter, // 하단 정렬
-      child: SlideTransition(
-        position: _slideAnimation,
-        child: Container(
-          width: screenWidth, // 화면 전체 너비
-          height: screenHeight * 0.9, // 화면 높이의 90%
-          decoration: BoxDecoration(
-            color: Colors.white, // 팝업 배경 흰색
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(25),
-              topRight: Radius.circular(25),
+    return GestureDetector(
+      onTap: _closePopup,
+      child: Scaffold(
+        backgroundColor: Colors.black54,
+        body: GestureDetector(
+          onTap: () {},
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: SlideTransition(
+              position: _slideAnimation,
+              child: Material(
+                color: Colors.transparent,
+                child: IntrinsicHeight(
+                  child: Container(
+                    width: screenWidth,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(25),
+                        topRight: Radius.circular(25),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildHeader(),
+                        _buildContent(),
+                        _buildFooter(),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-          child: Column(
-            children: [
-              _buildHeader(),
-              Expanded(child: _buildContent()),
-              _buildFooter(),
-            ],
           ),
         ),
       ),
@@ -73,80 +134,249 @@ class _PopupAddCareerState extends State<PopupAddCareer>
   Widget _buildHeader() {
     return Container(
       padding: const EdgeInsets.all(20),
-      child: const Text(
-        '경력사항',
-        style: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-        ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Baseline(
+            baseline: 20,
+            baselineType: TextBaseline.alphabetic,
+            child: Icon(
+              Icons.check_circle,
+              color: const Color(0xFF7851A9),
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Baseline(
+            baseline: 20,
+            baselineType: TextBaseline.alphabetic,
+            child: const Text(
+              '경력사항',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF7851A9),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-Widget _buildContent() {
-  return Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 20),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start, // 상단 정렬
-          children: [
-            const Text(
-              '회사명',
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.black, // 검은색 폰트
-                fontWeight: FontWeight.bold,
+  Widget _buildContent() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 20),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '회사명',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const SizedBox(width: 2), // 텍스트와 아이콘 사이 여백
-            Baseline(
-              baseline: 12, // 텍스트 상단 기준 배치
-              baselineType: TextBaseline.alphabetic,
-              child: Icon(
-                Icons.fiber_manual_record,
-                color: Colors.red, // 강조 아이콘 색상
-                size: 8, // 아이콘 크기
+              const SizedBox(width: 2),
+              Baseline(
+                baseline: 12,
+                baselineType: TextBaseline.alphabetic,
+                child: const Icon(
+                  Icons.fiber_manual_record,
+                  color: Colors.red,
+                  size: 8,
+                ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          decoration: InputDecoration(
-            hintText: '회사명을 입력해주세요',
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            filled: true,
-            fillColor: const Color(0xfff9f9f9),
+            ],
           ),
-        ),
-      ],
-    ),
-  );
-}
-
-
+          const SizedBox(height: 10),
+          TextField(
+            controller: _companyController,
+            focusNode: _companyFocusNode,
+            style: const TextStyle(
+              fontSize: 15,
+              color: Colors.black,
+            ),
+            decoration: InputDecoration(
+              contentPadding:
+                  const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+              hintText: '회사명을 입력해주세요',
+              hintStyle: const TextStyle(
+                fontSize: 15,
+                color: Colors.grey,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(5),
+              ),
+              filled: true,
+              fillColor: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '근무 기간',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(width: 2),
+              Baseline(
+                baseline: 12,
+                baselineType: TextBaseline.alphabetic,
+                child: const Icon(
+                  Icons.fiber_manual_record,
+                  color: Colors.red,
+                  size: 8,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          GestureDetector(
+            onTap: _showDateRangePicker,
+            child: Container(
+              height: 48,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFFBDBDBD)),
+                borderRadius: BorderRadius.circular(5),
+                color: Colors.white,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    _displayText ?? "근무 기간을 선택해주세요",
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: _displayText == "근무 기간을 선택해주세요"
+                          ? Colors.grey
+                          : Colors.black,
+                    ),
+                  ),
+                  const Icon(
+                    Icons.calendar_today,
+                    size: 18,
+                    color: Colors.grey,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '담당 업무',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(width: 2),
+              Baseline(
+                baseline: 12,
+                baselineType: TextBaseline.alphabetic,
+                child: const Icon(
+                  Icons.fiber_manual_record,
+                  color: Colors.red,
+                  size: 8,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _taskController,
+            focusNode: _taskFocusNode,
+            maxLength: 100,
+            style: const TextStyle(
+              fontSize: 15,
+              color: Colors.black,
+            ),
+            maxLines: 5,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              contentPadding:
+                  const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+              labelText: '담당하신 업무를 간략하게 적어주세요!',
+              labelStyle: const TextStyle(
+                fontSize: 15,
+                color: Colors.grey,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(5),
+              ),
+              filled: true,
+              fillColor: Colors.white,
+              alignLabelWithHint: true,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildFooter() {
     return Padding(
       padding: const EdgeInsets.all(20),
       child: ElevatedButton(
         onPressed: () {
-          Navigator.pop(context); // 팝업 닫기
+          if (_companyController.text.isEmpty ||
+              _displayText == null ||
+              _taskController.text.isEmpty) {
+            showDialog(
+              context: context,
+              builder: (context) => AlertDialog(
+                title: const Text('입력 오류'),
+                content: const Text('모든 필드를 입력해주세요.'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('확인'),
+                  ),
+                ],
+              ),
+            );
+            return;
+          }
+
+          if (mounted) {
+            Navigator.pop(context, {
+              'company': _companyController.text,
+              'duration': _displayText!,
+              'task': _taskController.text,
+            });
+          }
         },
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xff7851a9),
-          minimumSize: const Size(double.infinity, 50), // 버튼 너비를 전체로 설정
+          minimumSize: const Size(double.infinity, 50),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
         ),
-        child: const Text('등록'),
+        child: const Text(
+          '등록',
+          style: TextStyle(
+            fontSize: 18,
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
       ),
     );
   }
 }
-

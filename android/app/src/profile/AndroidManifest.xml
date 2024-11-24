@@ -8,6 +8,7 @@
     android:theme="@style/LaunchTheme"
     android:enableOnBackInvokedCallback="true"> <!-- 추가된 속성 -->
 
+
     <activity
         android:name=".MainActivity"
         android:exported="true"

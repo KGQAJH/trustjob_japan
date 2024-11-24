@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.trustjob"
-        minSdk = flutter.minSdkVersion
+        minSdkVersion 23
         targetSdk = 34 // Flutter SDK 값을 무시하고 Android 13을 명시적으로 지정
         versionCode = flutter.versionCode
         versionName = flutter.versionName

@@ -88,6 +88,7 @@ class Progress extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  const SizedBox(height: 20),
                   // 진행 바
                   Positioned(
                     left: 20,
@@ -116,7 +117,6 @@ class Progress extends StatelessWidget {
                             child: Container(
                               decoration: BoxDecoration(
                                 color: color,
-                                borderRadius: BorderRadius.circular(5),
                               ),
                               child: Center(
                                 child: 
