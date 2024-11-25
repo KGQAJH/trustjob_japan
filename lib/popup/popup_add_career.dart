@@ -27,6 +27,7 @@ class _PopupAddCareerState extends State<PopupAddCareer>
   );
 
   String? _displayText;
+  bool _isCurrentlyWorking = false; // 체크박스 상태 변수
 
   @override
   void initState() {
@@ -64,22 +65,33 @@ class _PopupAddCareerState extends State<PopupAddCareer>
     super.dispose();
   }
 
-  Future<void> _showDateRangePicker() async {
-    DateTimeRange? picked = await showDateRangePicker(
-      context: context,
-      initialDateRange: _selectedDateRange,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
-    );
+Future<void> _showDateRangePicker() async {
+  DateTimeRange? picked = await showDateRangePicker(
+    context: context,
+    initialDateRange: _selectedDateRange,
+    firstDate: DateTime(2000),
+    lastDate: DateTime.now(),
+  );
 
-    if (picked != null && mounted) {
-      setState(() {
-        _selectedDateRange = picked;
-        _displayText =
-            "${DateFormat('yyyy. MM. dd').format(picked.start)} ~ ${DateFormat('yyyy. MM. dd').format(picked.end)}";
-      });
-    }
+  if (picked != null && mounted) {
+    setState(() {
+      _selectedDateRange = picked;
+      _updateDisplayText();
+    });
   }
+}
+
+void _updateDisplayText() {
+  if (_isCurrentlyWorking) {
+    // "재직 중" 체크 시 종료 날짜 대신 "재직 중" 표시
+    _displayText =
+        "${DateFormat('yyyy. MM. dd').format(_selectedDateRange.start)} ~ 재직 중";
+  } else {
+    // "재직 중" 체크 해제 시 정상 범위 표시
+    _displayText =
+        "${DateFormat('yyyy. MM. dd').format(_selectedDateRange.start)} ~ ${DateFormat('yyyy. MM. dd').format(_selectedDateRange.end)}";
+  }
+}
 
   void _closePopup() {
     if (mounted) {
@@ -243,7 +255,7 @@ class _PopupAddCareerState extends State<PopupAddCareer>
           ),
           const SizedBox(height: 10),
           GestureDetector(
-            onTap: _showDateRangePicker,
+            onTap: _showDateRangePicker, // 날짜 선택 활성화
             child: Container(
               height: 48,
               padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -272,6 +284,27 @@ class _PopupAddCareerState extends State<PopupAddCareer>
                 ],
               ),
             ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Checkbox(
+                value: _isCurrentlyWorking,
+                onChanged: (bool? value) {
+                  setState(() {
+                    _isCurrentlyWorking = value ?? false;
+                    _updateDisplayText();
+                  });
+                },
+              ),
+              const Text(
+                '재직 중',
+                style: TextStyle(
+                  fontSize: 15,
+                  color: Colors.black,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 20),
           Row(
