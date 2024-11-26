@@ -12,6 +12,10 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+void logDebug(String message) {
+  debugPrint("[DEBUG] $message");
+}
+
 class AccountForm extends StatelessWidget {
   const AccountForm({super.key});
 
@@ -53,7 +57,14 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _initializeFirebase() async {
-    await Firebase.initializeApp(); // Firebase 초기화
+    try {
+      logDebug("Firebase 초기화를 시작합니다...");
+      await Firebase.initializeApp();
+      logDebug("Firebase 초기화 성공");
+    } catch (e) {
+      logDebug("Firebase 초기화 실패: $e");
+      _showSnackBar('Firebase 초기화 실패: $e');
+    }
   }
 
   @override
@@ -90,19 +101,26 @@ class _AccountScreenState extends State<AccountScreen> {
 // SMS 전송 버튼 클릭 시 실행
   Future<void> _sendSmsCode() async {
     final phoneNumber = _controllers['휴대전화']?.text.trim();
+
+    // 전화번호가 입력되지 않았을 경우 에러 처리
     if (phoneNumber == null || phoneNumber.isEmpty) {
       _showSnackBar('휴대전화 번호를 입력해주세요.');
       return;
     }
 
+    // 전화번호를 국제 표준 형식(E.164)으로 변환
+    final formattedPhoneNumber =
+        '+82${phoneNumber.startsWith('0') ? phoneNumber.substring(1) : phoneNumber}';
+
     try {
       await FirebaseAuth.instance.verifyPhoneNumber(
-        phoneNumber: '+82$phoneNumber', // 한국 국가 번호
+        phoneNumber: formattedPhoneNumber,
         timeout: const Duration(seconds: 60),
         verificationCompleted: (PhoneAuthCredential credential) async {
           _showSnackBar('자동 인증 완료');
         },
         verificationFailed: (FirebaseAuthException e) {
+          debugPrint('인증 실패: ${e.code}, ${e.message}');
           _showSnackBar('인증 실패: ${e.message}');
         },
         codeSent: (String verificationId, int? resendToken) {
@@ -113,6 +131,7 @@ class _AccountScreenState extends State<AccountScreen> {
           _showSnackBar('인증 코드가 전송되었습니다.');
         },
         codeAutoRetrievalTimeout: (String verificationId) {
+          debugPrint('자동 인증 시간 초과: $verificationId');
           _verificationId = verificationId;
         },
       );
@@ -121,11 +140,32 @@ class _AccountScreenState extends State<AccountScreen> {
     }
   }
 
+  void _handleFirebaseError(FirebaseAuthException e) {
+    logDebug("FirebaseAuthException 발생 - 코드: ${e.code}, 메시지: ${e.message}");
+    String message;
+    switch (e.code) {
+      case 'invalid-phone-number':
+        message = '휴대전화 번호가 잘못되었습니다.';
+        break;
+      case 'too-many-requests':
+        message = '인증 요청이 너무 많습니다. 나중에 다시 시도하세요.';
+        break;
+      default:
+        message = '알 수 없는 오류: ${e.message}';
+        break;
+    }
+    _showSnackBar(message);
+  }
+
   // 인증번호 확인 버튼 클릭 시 실행
   Future<void> _verifySmsCode() async {
     final smsCode = _smsCodeController.text.trim();
-    if (_verificationId == null || smsCode.isEmpty) {
-      _showSnackBar('인증번호를 입력해주세요.');
+    logDebug("입력된 SMS 코드: $smsCode");
+    logDebug("현재 verificationId: $_verificationId");
+
+    if (_verificationId == null) {
+      _showSnackBar('인증 코드가 전송되지 않았습니다. 다시 시도해주세요.');
+      logDebug("verificationId가 null입니다.");
       return;
     }
 
@@ -134,15 +174,20 @@ class _AccountScreenState extends State<AccountScreen> {
         verificationId: _verificationId!,
         smsCode: smsCode,
       );
+      logDebug("생성된 Credential: $credential");
+
       await FirebaseAuth.instance.signInWithCredential(credential);
+      logDebug("SMS 인증 성공");
       _showSnackBar('휴대전화 인증 완료');
     } catch (e) {
+      logDebug("SMS 인증 실패: $e");
       _showSnackBar('인증 실패: $e');
     }
   }
 
   // 스낵바 메시지 표시
   void _showSnackBar(String message) {
+    logDebug("스낵바 메시지: $message");
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
@@ -299,24 +344,35 @@ class _AccountScreenState extends State<AccountScreen> {
                         guideText: "제한시간 내 입력해주세요.",
                         controller: _controllers['휴대전화'], // 컨트롤러 연결
                         onPressed: () async {
-                          final phoneNumber = _controllers['휴대전화']
-                              ?.text
-                              .trim(); // 컨트롤러에서 값 가져오기
+                          final phoneNumber = _controllers['휴대전화']?.text.trim();
+
+                          // 전화번호 유효성 검사
                           if (phoneNumber == null || phoneNumber.isEmpty) {
                             _showSnackBar('휴대전화 번호를 입력해주세요.');
                             return;
                           }
 
+                          // 전화번호 형식 검증 (한국 번호만 허용)
+                          final regex = RegExp(r'^\d{9,11}$'); // 9~11자리 숫자만 허용
+                          if (!regex.hasMatch(phoneNumber)) {
+                            _showSnackBar('유효하지 않은 전화번호입니다. 숫자만 입력해주세요.');
+                            return;
+                          }
+
+                          // 전화번호를 국제 표준 형식으로 변환
+                          final formattedPhoneNumber =
+                              '+82${phoneNumber.startsWith('0') ? phoneNumber.substring(1) : phoneNumber}';
+
                           try {
                             await FirebaseAuth.instance.verifyPhoneNumber(
-                              phoneNumber: '+82$phoneNumber', // 한국 국가 번호 포함
+                              phoneNumber: formattedPhoneNumber,
                               timeout: const Duration(seconds: 60),
                               verificationCompleted:
                                   (PhoneAuthCredential credential) async {
                                 _showSnackBar('자동 인증 완료');
                               },
                               verificationFailed: (FirebaseAuthException e) {
-                                _showSnackBar('인증 실패: ${e.message}');
+                                _handleFirebaseError(e);
                               },
                               codeSent:
                                   (String verificationId, int? resendToken) {
@@ -328,6 +384,7 @@ class _AccountScreenState extends State<AccountScreen> {
                               },
                               codeAutoRetrievalTimeout:
                                   (String verificationId) {
+                                debugPrint('자동 인증 시간 초과: $verificationId');
                                 _verificationId = verificationId;
                               },
                             );

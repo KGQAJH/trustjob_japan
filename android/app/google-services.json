@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "72607886566",
+    "project_id": "need4u-61f20",
+    "storage_bucket": "need4u-61f20.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:72607886566:android:42484f01d03767458cdf27",
+        "android_client_info": {
+          "package_name": "com.example.trustjob"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBvgwX4jGb3HdTFdipBwN_b18BWztu6DQE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
