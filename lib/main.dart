@@ -8,10 +8,14 @@ import 'home.dart'; // HomeScreen
 import 'signup.dart'; // SignUpScreen
 import 'account.dart'; // AccountForm
 import 'user_career_input.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 
-void main() {
-  WidgetsFlutterBinding.ensureInitialized(); // 플러그인 초기화
-
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   runApp(const FigmaToCodeApp());
 }
 
