@@ -117,19 +117,22 @@ class _AccountScreenState extends State<AccountScreen> {
 
   // SMS 인증번호 발송 및 확인
   void verifyPhoneNumber() async {
-    if (_phoneNumber.text.trim().isEmpty) {
+    // 휴대전화 값 가져오기
+    final phoneNum = _controllers['휴대전화']?.text.trim() ?? '';
+
+    if (phoneNum.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('휴대전화 번호를 입력하세요.')),
       );
       return;
     }
 
-    // 국가 코드를 포함한 형식 확인
-    final phoneNum = _phoneNumber.text.startsWith('+')
-        ? _phoneNumber.text
-        : "+82${_phoneNumber.text.substring(1)}";
+    // 국제 전화번호 형식으로 변환
+    final formattedPhoneNum =
+        phoneNum.startsWith('+') ? phoneNum : "+82${phoneNum.substring(1)}";
 
-    if (!RegExp(r'^\+82\d{9,10}$').hasMatch(phoneNum)) {
+    // 유효성 검사
+    if (!RegExp(r'^\+82\d{9,10}$').hasMatch(formattedPhoneNum)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('올바른 전화번호를 입력하세요.')),
       );
@@ -138,12 +141,14 @@ class _AccountScreenState extends State<AccountScreen> {
 
     try {
       await _auth.verifyPhoneNumber(
-        phoneNumber: phoneNum,
+        phoneNumber: formattedPhoneNum,
+        timeout: const Duration(seconds: 60), // 인증 요청 타임아웃
         verificationCompleted: (PhoneAuthCredential credential) async {
-          print("자동 인증 완료");
+          // 자동 인증 완료
+          logDebug("자동 인증 완료: ${credential.smsCode}");
         },
         verificationFailed: (FirebaseAuthException e) {
-          print('인증 실패: ${e.message}');
+          logDebug("인증 실패: ${e.message}");
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('인증 실패: ${e.message}')),
           );
@@ -152,19 +157,22 @@ class _AccountScreenState extends State<AccountScreen> {
           setState(() {
             _smsVerificationId = verificationId;
           });
-          print("SMS 발송 완료: verificationId = $verificationId");
+          logDebug("SMS 발송 완료: verificationId = $verificationId");
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('인증번호가 전송되었습니다.')),
+          );
         },
         codeAutoRetrievalTimeout: (String verificationId) {
-          print("시간 초과");
+          logDebug("SMS 인증 코드 자동 회수 시간 초과: $verificationId");
           setState(() {
             _smsVerificationId = verificationId;
           });
         },
       );
     } catch (e) {
-      print("오류 발생: $e");
+      logDebug("Firebase 인증 오류: $e");
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('인증 중 문제가 발생했습니다: $e')),
+        SnackBar(content: Text('인증 요청 중 오류가 발생했습니다: $e')),
       );
     }
   }

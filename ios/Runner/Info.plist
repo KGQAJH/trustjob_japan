@@ -57,7 +57,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>이 앱은 현재 위치를 필요로 합니다.</string>
 	<key>FirebaseAppDelegateProxyEnabled</key>
-	<false/>
+	<true/>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -66,6 +66,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>com.googleusercontent.apps.72607886566-b7eb8ce3e1c4918d8cdf27</string>
+				<string>app-1-72607886566-ios-b7eb8ce3e1c4918d8cdf27</string>
 			</array>
 		</dict>
 	</array>
