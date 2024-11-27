@@ -76,8 +76,10 @@ class _AccountScreenState extends State<AccountScreen> {
   // 컨트롤러 초기화
   void _initializeControllers() {
     for (final field in _placeholders.keys) {
-      _controllers[field] = TextEditingController();
-      debugPrint('컨트롤러 초기화: $field');
+      if (!_controllers.containsKey(field)) {
+        _controllers[field] = TextEditingController();
+        debugPrint('컨트롤러 초기화: $field');
+      }
     }
   }
 
@@ -256,19 +258,42 @@ class _AccountScreenState extends State<AccountScreen> {
 
   // 가입하기 버튼 클릭 시 공백 확인
   void _validateAndProceed() {
-    final allFieldsValid = _controllers.entries.every(
-      (entry) =>
-          entry.value.text.trim().isNotEmpty &&
-          entry.value.text != _placeholders[entry.key], // placeholder와 다른지 확인
-    );
+    // 디버깅: 입력된 모든 값 출력
+    for (var entry in _controllers.entries) {
+      logDebug("필드: ${entry.key}, 값: '${entry.value.text}'");
+    }
 
-    if (!allFieldsValid) {
+    // 필수 필드 정의
+    final requiredFields = ['아이디', '암호', '주소', '상세주소', '휴대전화', '인증번호'];
+
+    // 회원 유형에 따른 추가 필드
+    if (_isPersonal) {
+      requiredFields.addAll(['이름', '생년월일']);
+    } else {
+      requiredFields.addAll(['업체명', '사업자 번호', '업체주소', '대표이름']);
+    }
+
+    // 누락된 필드 확인
+    final missingFields = requiredFields
+        .where(
+          (field) => _controllers[field]?.text.trim().isEmpty ?? true,
+        )
+        .toList();
+
+    if (missingFields.isNotEmpty) {
+      for (final field in missingFields) {
+        logDebug("누락된 필드: $field");
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('모든 정보를 입력해주세요.')),
       );
       return;
     }
 
+    // 성공 시 처리
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('회원가입 성공!')),
+    );
     Navigator.pushNamed(context, '/signup');
   }
 
@@ -352,11 +377,11 @@ class _AccountScreenState extends State<AccountScreen> {
                       TextEditBtn(
                         labelText: "휴대전화", // 필수 매개변수 추가
                         hintText: "- 제외하고 입력",
-                        buttonText: "확인",
+                        buttonText: "요청",
                         onPressed: verifyPhoneNumber, // 함수 연결
                         guideText: "제한시간 내 입력해주세요.",
                         timer: 300, // 300초 타이머
-                        controller: _phoneNumber, // 컨트롤러 연결
+                        controller: _controllers['휴대전화'], // 컨트롤러 연결
                       ),
                       // 인증번호 입력 필드 및 버튼 항상 노출
                       TextEditBtn(
@@ -366,7 +391,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         onPressed: verifyAuthCode, // 함수 연결
                         timer: 300,
                         guideText: "제한시간 내 입력해주세요.",
-                        controller: _authNumber, // 인증번호 컨트롤러 연결
+                        controller: _controllers['인증번호'], // 인증번호 컨트롤러 연결
                       ),
                       _buildAddressEditBtn('주소', '찾기'),
                     ],
