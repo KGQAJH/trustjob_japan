@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:trustjob/components/infomation_check.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
@@ -11,6 +13,8 @@ import 'api/address_search.dart'; // 주소 가져오기 api
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+// ignore: depend_on_referenced_packages
+import 'package:http/http.dart' as http;
 
 void logDebug(String message) {
   debugPrint("[DEBUG] $message");
@@ -281,7 +285,7 @@ class _AccountScreenState extends State<AccountScreen> {
   void _validateAndProceed() {
     // 디버깅: 입력된 모든 값 출력
     for (var entry in _controllers.entries) {
-      logDebug("필드: ${entry.key}, 값: '${entry.value.text}'");
+      debugPrint("필드: ${entry.key}, 값: '${entry.value.text}'");
     }
 
     // 필수 필드 정의
@@ -307,7 +311,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
     if (missingFields.isNotEmpty) {
       for (final field in missingFields) {
-        logDebug("누락된 필드: $field");
+        debugPrint("누락된 필드: $field");
       }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('모든 정보를 입력해주세요.')),
@@ -315,11 +319,64 @@ class _AccountScreenState extends State<AccountScreen> {
       return;
     }
 
-    // 성공 시 처리
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('회원가입 성공!')),
-    );
-    Navigator.pushNamed(context, '/signup');
+    // 회원 유형에 따른 데이터 생성
+    final isPersonal = _isPersonal;
+    final data = {
+      if (isPersonal) ...{
+        'username': _controllers['아이디']?.text.trim() ?? '',
+        'password': _controllers['암호']?.text.trim() ?? '',
+        'name': _controllers['이름']?.text.trim() ?? '',
+        'birthdate': _controllers['생년월일']?.text.trim() ?? '',
+        'phone': _controllers['휴대전화']?.text.trim() ?? '',
+        'address': _controllers['주소']?.text.trim() ?? '',
+        'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
+      } else ...{
+        'businessName': _controllers['업체명']?.text.trim() ?? '',
+        'businessNumber': _controllers['사업자 번호']?.text.trim() ?? '',
+        'phone': _controllers['휴대전화']?.text.trim() ?? '',
+        'address': _controllers['업체주소']?.text.trim() ?? '',
+        'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
+        'representativeName': _controllers['대표이름']?.text.trim() ?? '',
+      }
+    };
+
+    // 데이터 전송
+    _sendRegisterRequest(isPersonal, data);
+  }
+
+  Future<void> _sendRegisterRequest(
+      bool isPersonal, Map<String, dynamic> data) async {
+    final apiUrl = 'http://localhost:3000/register';
+
+    try {
+      final response = await http.post(
+        Uri.parse(apiUrl),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'isPersonal': isPersonal,
+          'data': data,
+        }),
+      );
+
+      if (response.statusCode == 201) {
+        final responseBody = jsonDecode(response.body);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(responseBody['message'])),
+        );
+        debugPrint("회원가입 성공: ${responseBody['message']}");
+      } else {
+        final error = jsonDecode(response.body);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('회원가입 실패: ${error['message']}')),
+        );
+        debugPrint("회원가입 실패: ${error['message']}");
+      }
+    } catch (e) {
+      debugPrint("서버 요청 실패: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('서버 요청 실패: $e')),
+      );
+    }
   }
 
   @override

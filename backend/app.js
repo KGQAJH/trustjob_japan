@@ -1,15 +1,21 @@
 const express = require("express");
 const path = require("path");
 const axios = require("axios");
+const cors = require("cors");
+const bodyParser = require("body-parser");
+const db = require("./db");
 const locationRoutes = require("./location");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// JSON 데이터 처리를 위한 미들웨어 설정
+// 미들웨어 설정
+app.use(cors());
+app.use(bodyParser.json());
 app.use(express.json());
-// 정적 파일 제공 설정 (CSS, JS 등)
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "public"))); // 정적 파일 제공
+
+// 위치 관련 라우트 추가
 app.use("/api/location", locationRoutes);
 
 // 우편번호 검색 페이지 제공
@@ -23,7 +29,7 @@ app.get("/address-result", (req, res) => {
   res.json({ address: address });
 });
 
-// 사업자 등록번호 조회 API 엔드포인트 추가
+// 사업자 등록번호 조회 API
 app.post("/api/check-business-number", async (req, res) => {
   const { businessNumber } = req.body;
 
@@ -65,9 +71,59 @@ app.post("/api/check-business-number", async (req, res) => {
   }
 });
 
-// 위치 관련 라우트 추가
-app.use("/api", locationRoutes);
+// 회원 데이터 저장 API
+app.post("/register", (req, res) => {
+  const { isPersonal, data } = req.body;
 
+  if (isPersonal) {
+    // 개인 회원 데이터 저장
+    const query = `
+      INSERT INTO user (username, password, name, birthdate, phone, address, detailed_address)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `;
+    const values = [
+      data.username,
+      data.password,
+      data.name,
+      data.birthdate,
+      data.phone,
+      data.address,
+      data.detailedAddress,
+    ];
+
+    db.query(query, values, (err, result) => {
+      if (err) {
+        console.error("개인 회원 저장 실패:", err);
+        return res.status(500).json({ message: "개인 회원 저장 실패", error: err });
+      }
+      res.status(201).json({ message: "개인 회원 저장 성공", id: result.insertId });
+    });
+  } else {
+    // 기업 회원 데이터 저장
+    const query = `
+      INSERT INTO company (business_name, business_number, phone, address, detailed_address, representative_name)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `;
+    const values = [
+      data.businessName,
+      data.businessNumber,
+      data.phone,
+      data.address,
+      data.detailedAddress,
+      data.representativeName,
+    ];
+
+    db.query(query, values, (err, result) => {
+      if (err) {
+        console.error("기업 회원 저장 실패:", err);
+        return res.status(500).json({ message: "기업 회원 저장 실패", error: err });
+      }
+      res.status(201).json({ message: "기업 회원 저장 성공", id: result.insertId });
+    });
+  }
+});
+
+// 서버 실행
 app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+  console.log(`서버가 http://localhost:${PORT}에서 실행 중입니다.`);
 });
