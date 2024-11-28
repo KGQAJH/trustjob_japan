@@ -179,31 +179,44 @@ class _AccountScreenState extends State<AccountScreen> {
 
   // 입력된 인증 번호를 사용해 인증 확인
   void verifyAuthCode() async {
-    if (_smsVerificationId == null || _authNumber.text.trim().isEmpty) {
-      print("인증 요청을 먼저 진행하세요.");
+    if (_smsVerificationId == null) {
+      logDebug("인증 요청이 진행되지 않았습니다.");
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('인증 요청을 먼저 진행하세요.')),
       );
       return;
     }
 
+    if (_authNumber.text.trim().isEmpty) {
+      logDebug("인증 코드가 입력되지 않았습니다.");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('인증 코드를 입력하세요.')),
+      );
+      return;
+    }
+
     try {
       final credential = PhoneAuthProvider.credential(
-        verificationId: _smsVerificationId!, // null이 아님을 보장
-        smsCode: _authNumber.text,
+        verificationId: _smsVerificationId!, // 정상적으로 저장된 `verificationId` 사용
+        smsCode: _authNumber.text.trim(), // 입력한 인증 코드 사용
       );
+
+      // 인증 정보로 Firebase에 로그인 시도
       await _auth.signInWithCredential(credential);
-      print("인증 성공");
+      logDebug("인증 성공");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('인증이 완료되었습니다.')),
+      );
       setState(() {
-        codeVerify = true;
+        codeVerify = true; // 인증 성공 상태 업데이트
       });
     } catch (e) {
-      print("인증 실패: $e");
+      logDebug("인증 실패: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('인증 실패. 인증번호를 다시 확인하세요.')),
       );
       setState(() {
-        codeVerify = false;
+        codeVerify = false; // 인증 실패 상태 업데이트
       });
     }
   }
@@ -272,7 +285,7 @@ class _AccountScreenState extends State<AccountScreen> {
     }
 
     // 필수 필드 정의
-    final requiredFields = ['아이디', '암호', '주소', '상세주소', '휴대전화', '인증번호'];
+    final requiredFields = ['아이디', '암호', '주소', '상세주소', '휴대전화'];
 
     // 회원 유형에 따른 추가 필드
     if (_isPersonal) {
@@ -287,6 +300,10 @@ class _AccountScreenState extends State<AccountScreen> {
           (field) => _controllers[field]?.text.trim().isEmpty ?? true,
         )
         .toList();
+
+    if (!codeVerify!) {
+      missingFields.add('인증번호');
+    }
 
     if (missingFields.isNotEmpty) {
       for (final field in missingFields) {
@@ -399,7 +416,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         onPressed: verifyAuthCode, // 함수 연결
                         timer: 300,
                         guideText: "제한시간 내 입력해주세요.",
-                        controller: _controllers['인증번호'], // 인증번호 컨트롤러 연결
+                        controller: _authNumber, // 올바른 컨트롤러 연결
                       ),
                       _buildAddressEditBtn('주소', '찾기'),
                     ],
