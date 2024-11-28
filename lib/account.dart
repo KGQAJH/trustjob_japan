@@ -12,6 +12,10 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+void logDebug(String message) {
+  debugPrint("[DEBUG] $message");
+}
+
 class AccountForm extends StatelessWidget {
   const AccountForm({super.key});
 
@@ -38,7 +42,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
   // Firebase SMS 인증 관련 상태
   String? _verificationId; // 인증 ID
-  bool _isCodeSent = false; // 인증 코드 전송 여부
+  final bool _isCodeSent = false; // 인증 코드 전송 여부
   final TextEditingController _smsCodeController =
       TextEditingController(); // 인증번호 입력 컨트롤러
 
@@ -53,7 +57,14 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _initializeFirebase() async {
-    await Firebase.initializeApp(); // Firebase 초기화
+    try {
+      logDebug("Firebase 초기화를 시작합니다...");
+      await Firebase.initializeApp();
+      logDebug("Firebase 초기화 성공");
+    } catch (e) {
+      logDebug("Firebase 초기화 실패: $e");
+      _showSnackBar('Firebase 초기화 실패: $e');
+    }
   }
 
   @override
@@ -65,8 +76,10 @@ class _AccountScreenState extends State<AccountScreen> {
   // 컨트롤러 초기화
   void _initializeControllers() {
     for (final field in _placeholders.keys) {
-      _controllers[field] = TextEditingController();
-      debugPrint('컨트롤러 초기화: $field');
+      if (!_controllers.containsKey(field)) {
+        _controllers[field] = TextEditingController();
+        debugPrint('컨트롤러 초기화: $field');
+      }
     }
   }
 
@@ -87,62 +100,130 @@ class _AccountScreenState extends State<AccountScreen> {
     '대표이름': '업체 대표 이름 입력'
   };
 
-// SMS 전송 버튼 클릭 시 실행
-  Future<void> _sendSmsCode() async {
-    final phoneNumber = _controllers['휴대전화']?.text.trim();
-    if (phoneNumber == null || phoneNumber.isEmpty) {
-      _showSnackBar('휴대전화 번호를 입력해주세요.');
+  final _phoneNumber = TextEditingController();
+  final _authNumber = TextEditingController();
+
+  // Firebase Auth
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+
+  // 핸드폰 번호 인증 완료 여부
+  bool? phoneVerify;
+
+  // 코드 인증 완료 여부
+  bool? codeVerify;
+
+  // 인증 요청 ID
+  String? _smsVerificationId;
+
+  // SMS 인증번호 발송 및 확인
+  void verifyPhoneNumber() async {
+    // 휴대전화 값 가져오기
+    final phoneNum = _controllers['휴대전화']?.text.trim() ?? '';
+
+    if (phoneNum.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('휴대전화 번호를 입력하세요.')),
+      );
+      return;
+    }
+
+    // 국제 전화번호 형식으로 변환
+    final formattedPhoneNum =
+        phoneNum.startsWith('+') ? phoneNum : "+82${phoneNum.substring(1)}";
+
+    // 유효성 검사
+    if (!RegExp(r'^\+82\d{9,10}$').hasMatch(formattedPhoneNum)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('올바른 전화번호를 입력하세요.')),
+      );
       return;
     }
 
     try {
-      await FirebaseAuth.instance.verifyPhoneNumber(
-        phoneNumber: '+82$phoneNumber', // 한국 국가 번호
-        timeout: const Duration(seconds: 60),
+      await _auth.verifyPhoneNumber(
+        phoneNumber: formattedPhoneNum,
+        timeout: const Duration(seconds: 60), // 인증 요청 타임아웃
         verificationCompleted: (PhoneAuthCredential credential) async {
-          _showSnackBar('자동 인증 완료');
+          // 자동 인증 완료
+          logDebug("자동 인증 완료: ${credential.smsCode}");
         },
         verificationFailed: (FirebaseAuthException e) {
-          _showSnackBar('인증 실패: ${e.message}');
+          logDebug("인증 실패: ${e.message}");
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('인증 실패: ${e.message}')),
+          );
         },
         codeSent: (String verificationId, int? resendToken) {
           setState(() {
-            _verificationId = verificationId;
-            _isCodeSent = true;
+            _smsVerificationId = verificationId;
           });
-          _showSnackBar('인증 코드가 전송되었습니다.');
+          logDebug("SMS 발송 완료: verificationId = $verificationId");
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('인증번호가 전송되었습니다.')),
+          );
         },
         codeAutoRetrievalTimeout: (String verificationId) {
-          _verificationId = verificationId;
+          logDebug("SMS 인증 코드 자동 회수 시간 초과: $verificationId");
+          setState(() {
+            _smsVerificationId = verificationId;
+          });
         },
       );
     } catch (e) {
-      _showSnackBar('SMS 전송 실패: $e');
+      logDebug("Firebase 인증 오류: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('인증 요청 중 오류가 발생했습니다: $e')),
+      );
     }
   }
 
-  // 인증번호 확인 버튼 클릭 시 실행
-  Future<void> _verifySmsCode() async {
-    final smsCode = _smsCodeController.text.trim();
-    if (_verificationId == null || smsCode.isEmpty) {
-      _showSnackBar('인증번호를 입력해주세요.');
+  // 입력된 인증 번호를 사용해 인증 확인
+  void verifyAuthCode() async {
+    if (_smsVerificationId == null) {
+      logDebug("인증 요청이 진행되지 않았습니다.");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('인증 요청을 먼저 진행하세요.')),
+      );
+      return;
+    }
+
+    if (_authNumber.text.trim().isEmpty) {
+      logDebug("인증 코드가 입력되지 않았습니다.");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('인증 코드를 입력하세요.')),
+      );
       return;
     }
 
     try {
       final credential = PhoneAuthProvider.credential(
-        verificationId: _verificationId!,
-        smsCode: smsCode,
+        verificationId: _smsVerificationId!, // 정상적으로 저장된 `verificationId` 사용
+        smsCode: _authNumber.text.trim(), // 입력한 인증 코드 사용
       );
-      await FirebaseAuth.instance.signInWithCredential(credential);
-      _showSnackBar('휴대전화 인증 완료');
+
+      // 인증 정보로 Firebase에 로그인 시도
+      await _auth.signInWithCredential(credential);
+      logDebug("인증 성공");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('인증이 완료되었습니다.')),
+      );
+      setState(() {
+        codeVerify = true; // 인증 성공 상태 업데이트
+      });
     } catch (e) {
-      _showSnackBar('인증 실패: $e');
+      logDebug("인증 실패: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('인증 실패. 인증번호를 다시 확인하세요.')),
+      );
+      setState(() {
+        codeVerify = false; // 인증 실패 상태 업데이트
+      });
     }
   }
 
   // 스낵바 메시지 표시
   void _showSnackBar(String message) {
+    logDebug("스낵바 메시지: $message");
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
@@ -198,19 +279,46 @@ class _AccountScreenState extends State<AccountScreen> {
 
   // 가입하기 버튼 클릭 시 공백 확인
   void _validateAndProceed() {
-    final allFieldsValid = _controllers.entries.every(
-      (entry) =>
-          entry.value.text.trim().isNotEmpty &&
-          entry.value.text != _placeholders[entry.key], // placeholder와 다른지 확인
-    );
+    // 디버깅: 입력된 모든 값 출력
+    for (var entry in _controllers.entries) {
+      logDebug("필드: ${entry.key}, 값: '${entry.value.text}'");
+    }
 
-    if (!allFieldsValid) {
+    // 필수 필드 정의
+    final requiredFields = ['아이디', '암호', '주소', '상세주소', '휴대전화'];
+
+    // 회원 유형에 따른 추가 필드
+    if (_isPersonal) {
+      requiredFields.addAll(['이름', '생년월일']);
+    } else {
+      requiredFields.addAll(['업체명', '사업자 번호', '업체주소', '대표이름']);
+    }
+
+    // 누락된 필드 확인
+    final missingFields = requiredFields
+        .where(
+          (field) => _controllers[field]?.text.trim().isEmpty ?? true,
+        )
+        .toList();
+
+    if (!codeVerify!) {
+      missingFields.add('인증번호');
+    }
+
+    if (missingFields.isNotEmpty) {
+      for (final field in missingFields) {
+        logDebug("누락된 필드: $field");
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('모든 정보를 입력해주세요.')),
       );
       return;
     }
 
+    // 성공 시 처리
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('회원가입 성공!')),
+    );
     Navigator.pushNamed(context, '/signup');
   }
 
@@ -292,49 +400,23 @@ class _AccountScreenState extends State<AccountScreen> {
                           domesticText: "국내",
                           overseasText: "외국인"),
                       TextEditBtn(
-                        labelText: "휴대전화",
+                        labelText: "휴대전화", // 필수 매개변수 추가
                         hintText: "- 제외하고 입력",
-                        buttonText: "전송",
+                        buttonText: "요청",
+                        onPressed: verifyPhoneNumber, // 함수 연결
+                        guideText: "제한시간 내 입력해주세요.",
+                        timer: 300, // 300초 타이머
+                        controller: _controllers['휴대전화'], // 컨트롤러 연결
+                      ),
+                      // 인증번호 입력 필드 및 버튼 항상 노출
+                      TextEditBtn(
+                        labelText: "인증번호",
+                        hintText: "인증번호를 입력하세요",
+                        buttonText: "확인",
+                        onPressed: verifyAuthCode, // 함수 연결
                         timer: 300,
                         guideText: "제한시간 내 입력해주세요.",
-                        controller: _controllers['휴대전화'], // 컨트롤러 연결
-                        onPressed: () async {
-                          final phoneNumber = _controllers['휴대전화']
-                              ?.text
-                              .trim(); // 컨트롤러에서 값 가져오기
-                          if (phoneNumber == null || phoneNumber.isEmpty) {
-                            _showSnackBar('휴대전화 번호를 입력해주세요.');
-                            return;
-                          }
-
-                          try {
-                            await FirebaseAuth.instance.verifyPhoneNumber(
-                              phoneNumber: '+82$phoneNumber', // 한국 국가 번호 포함
-                              timeout: const Duration(seconds: 60),
-                              verificationCompleted:
-                                  (PhoneAuthCredential credential) async {
-                                _showSnackBar('자동 인증 완료');
-                              },
-                              verificationFailed: (FirebaseAuthException e) {
-                                _showSnackBar('인증 실패: ${e.message}');
-                              },
-                              codeSent:
-                                  (String verificationId, int? resendToken) {
-                                setState(() {
-                                  _verificationId = verificationId;
-                                  _isCodeSent = true;
-                                });
-                                _showSnackBar('인증 코드가 전송되었습니다.');
-                              },
-                              codeAutoRetrievalTimeout:
-                                  (String verificationId) {
-                                _verificationId = verificationId;
-                              },
-                            );
-                          } catch (e) {
-                            _showSnackBar('SMS 전송 실패: $e');
-                          }
-                        },
+                        controller: _authNumber, // 올바른 컨트롤러 연결
                       ),
                       _buildAddressEditBtn('주소', '찾기'),
                     ],
