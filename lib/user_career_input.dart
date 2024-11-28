@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'components/progress.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/text_combo_box.dart';
-import 'components/textedit_txt.dart';
+import 'components/career_textedit.dart';
 import 'components/calendar.dart';
 import 'package:intl/intl.dart';
 import 'components/upload_img.dart';
 import 'components/add_frame.dart';
 import 'popup/popup_add_career.dart';
+import 'components/input_bottom_navigation.dart';
+
 
 class UserCareerInput extends StatefulWidget {
   const UserCareerInput({Key? key}) : super(key: key);
@@ -27,16 +29,30 @@ class _UserCareerInputState extends State<UserCareerInput> {
   
 
   final int groupLimit = 2;
+  
 
   int careerCount = 0;
   final int careerLimit = 3;
   List<Map<String, String>> careers = [];
+  // 학력 상태 리스트
+  List<Map<String, String?>> educationData = [];
   bool _isDialogOpen = false;
 
   @override
   void initState() {
     super.initState();
+
+    widgetGroupKeys.add(currentKey++);
+    educationData.add({
+      'level': null,
+      'state': null,
+      'schoolName': null,
+      'duration': null,
+    });
+
+    print("Initialized widgetGroupKeys: $widgetGroupKeys, educationData: $educationData");
   }
+
 
   List<String> _getItems(String level) {
     switch (level) {
@@ -52,48 +68,86 @@ class _UserCareerInputState extends State<UserCareerInput> {
   }
 
   void _onMainComboBoxChanged(String? value) {
-    if (value != null) {
-      setState(() {
-        selectedLevel = value;
-        items = _getItems(value);
-        selectedSubItem = null;
-      });
-    }
+  if (value != null) {
+    setState(() {
+      selectedLevel = value;
+      items = _getItems(value);
+      selectedSubItem = null; // 상태 초기화
+    });
+  }
+}
+
+  Widget _buildWidgetGroup({required bool hasRemoveButton, required int key}) {
+  int index = widgetGroupKeys.indexOf(key);
+
+  if (index == -1 || index >= educationData.length) {
+    print("Invalid key: $key is not allowed.");
+    return Container(); // 기본 컨테이너 반환
   }
 
-  Widget _buildWidgetGroup({bool hasRemoveButton = false, required int key}) {
-    return Column(
-      key: ValueKey(key),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ComboBox(
-          mainText: "최종학력",
-          subText: "클릭하여 선택",
-          items: ["중학교", "고등학교", "대학교", "대학원"],
-          onItemSelected: _onMainComboBoxChanged,
-        ),
-        ComboBox(
-          mainText: "상태",
-          subText: "선택하세요",
-          items: items,
-          initialValue: selectedSubItem,
-          onItemSelected: (value) {
+  Map<String, String?> currentData = educationData[index];
+  final TextEditingController schoolNameController = TextEditingController(
+    text: currentData['schoolName'],
+  );
+
+  return Column(
+    key: ValueKey(key), // 그룹의 고유 키
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      // 최종 학력 콤보박스
+      ComboBox(
+        key: ValueKey("level-$index"), // 고유 키 설정
+        mainText: "최종학력",
+        subText: currentData['level'] ?? " 선택하세요",
+        items: ["중학교", "고등학교", "대학교", "대학원"],
+        onItemSelected: (value) {
+          setState(() {
+            currentData['level'] = value; // 학력 변경
+            currentData['state'] = null; // 상태 초기화
+            print("Updated level: ${currentData['level']}, state reset to null");
+          });
+        },
+      ),
+
+      // 상태 콤보박스
+      ComboBox(
+        key: ValueKey("state-$index-${currentData['level']}"), // 학력 변경에 따른 고유 키 설정
+        mainText: "상태",
+        subText: currentData['state'] ?? "선택하세요",
+        items: _getItems(currentData['level'] ?? ""), // 학력에 따라 상태 목록 설정
+        onItemSelected: (value) {
+          setState(() {
+            currentData['state'] = value;
+            print("Updated state: ${currentData['state']}");
+          });
+        },
+      ),
+
+      // 학교명 입력 필드
+      CareerTextEdit(
+        mainText: "학교명",
+        subText: currentData['schoolName'] ?? "최종학력 학교명 입력",
+        controller: schoolNameController,
+        onChanged: (value) {
+          setState(() {
+            currentData['schoolName'] = value;
+          });
+        },
+      ),
+
+      // 기간 선택 필드
+      CareerDurationPicker(
+        onDateRangeSelected: (range) {
+          if (range != null) {
             setState(() {
-              selectedSubItem = value;
+              currentData['duration'] =
+                  "${DateFormat('yyyy-MM-dd').format(range.start)} ~ ${DateFormat('yyyy-MM-dd').format(range.end)}";
             });
-          },
-        ),
-        TextEdit(mainText: "학교명", subText: "최종학력 학교명 입력"),
-        CareerDurationPicker(
-          onDateRangeSelected: (range) {
-            if (range != null) {
-              setState(() {
-                selectedDuration =
-                    "${DateFormat('yyyy-MM-dd').format(range.start)} ~ ${DateFormat('yyyy-MM-dd').format(range.end)}";
-              });
-            }
-          },
-        ),
+          }
+        },
+      ),
+
+
         if (hasRemoveButton)
           Align(
             alignment: Alignment.centerRight,
@@ -102,13 +156,21 @@ class _UserCareerInputState extends State<UserCareerInput> {
               height: 42,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   GestureDetector(
                     onTap: () {
                       setState(() {
-                        widgetGroupKeys.remove(key);
-                        groupCount--;
+                        int index = widgetGroupKeys.indexOf(key);
+                        if (index != -1 && index < educationData.length) {
+                          setState(() {
+                            widgetGroupKeys.removeAt(index);
+                            educationData.removeAt(index); // 동기화 유지
+                            groupCount--;
+                            print("Removed group. Keys: $widgetGroupKeys, Data: $educationData");
+                          });
+                        } else {
+                          print("Invalid index for key: $key");
+                        }
                       });
                     },
                     child: const Icon(
@@ -121,10 +183,19 @@ class _UserCareerInputState extends State<UserCareerInput> {
                   GestureDetector(
                     onTap: () {
                       setState(() {
-                        widgetGroupKeys.remove(key);
-                        groupCount--;
-                      });
-                    },
+                        int index = widgetGroupKeys.indexOf(key);
+                      if (index != -1 && index < educationData.length) {
+                        setState(() {
+                          widgetGroupKeys.removeAt(index);
+                          educationData.removeAt(index); // 동기화 유지
+                          groupCount--;
+                          print("Removed group. Keys: $widgetGroupKeys, Data: $educationData");
+                        });
+                      } else {
+                        print("Invalid index for key: $key");
+                      }
+                    });
+                  },
                     child: const Text(
                       "제거",
                       style: TextStyle(
@@ -144,13 +215,24 @@ class _UserCareerInputState extends State<UserCareerInput> {
   }
 
   void _addGroup() {
-    setState(() {
-      if (groupCount < 2) {
-        widgetGroupKeys.add(currentKey++);
-        groupCount++;
-      }
-    });
-  }
+  setState(() {
+    if (groupCount < groupLimit) {
+      // 새로운 키 추가
+      widgetGroupKeys.add(currentKey++);
+      // 새로운 기본 데이터 추가
+      educationData.add({
+        'level': null,
+        'state': null,
+        'schoolName': null,
+        'duration': null,
+      });
+      groupCount++;
+      print("Added group. Keys: $widgetGroupKeys, Data: $educationData");
+    } else {
+      print("Group limit reached.");
+    }
+  });
+}
 
   void _showPopupAddCareer({Map<String, String>? existingCareer, int? index}) async {
     if (_isDialogOpen) return;
@@ -259,17 +341,54 @@ class _UserCareerInputState extends State<UserCareerInput> {
                     color: Colors.black,
                   ),
                 ),
-                SizedBox(width: 52),
-                Text(
-                  career['duration']!,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.normal,
-                    color: Colors.black,
-                  ),
+                const SizedBox(width: 52),
+                Row(
+                  children: [
+                    Text(
+                      career['duration']!.split('~')[0].trim(), // 입사년도 추출
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.normal,
+                        color: Colors.black,
+                      ),
+                    ),
+                    const Text(" ~ ",
+                    style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black
+                    )
+                    ), // 구분자 표시
+                    career['duration']!.contains("재직 중") // "재직 중" 여부 확인
+                        ? Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF7851A9),
+                              border: Border.all(color: const Color.fromARGB(255, 82, 17, 162), width: 0.3),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                            child: const Text(
+                              '재직 중',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Color.fromARGB(255, 255, 255, 255),
+                                fontWeight: FontWeight.normal,
+                              ),
+                            ),
+                          )
+                        : Text(
+                            career['duration']!.split('~')[1].trim(), // 퇴사년도 추출
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.normal,
+                              color: Colors.black,
+                            ),
+                          ),
+                  ],
                 ),
               ],
             ),
+
             const SizedBox(height: 10),
             Row(
               children: [
@@ -331,12 +450,19 @@ class _UserCareerInputState extends State<UserCareerInput> {
                       ),
                     ),
                     const SizedBox(height: 30),
-                    _buildWidgetGroup(hasRemoveButton: false, key: -1),
-                    const SizedBox(height: 30),
-                    ...widgetGroupKeys.map((key) => _buildWidgetGroup(
-                          hasRemoveButton: true,
-                          key: key,
-                        )),
+                    ...(
+                      widgetGroupKeys.isNotEmpty
+                        ? widgetGroupKeys.map((key) => _buildWidgetGroup(
+                            hasRemoveButton: true,
+                            key: key,
+                          )).toList() // map 결과를 리스트로 변환
+                        : [
+                            _buildWidgetGroup(
+                              hasRemoveButton: false,
+                              key: widgetGroupKeys.isEmpty ? currentKey++ : widgetGroupKeys.first,
+                            )
+                          ]
+                      ),
                     const SizedBox(height: 10),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 25),
@@ -367,6 +493,9 @@ class _UserCareerInputState extends State<UserCareerInput> {
               ),
             ),
           ),
+                                          InputBottomNavigationBar(
+              previous: null,
+              next: null,),
         ],
       ),
     );

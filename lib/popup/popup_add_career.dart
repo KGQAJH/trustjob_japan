@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:flutter/services.dart';
 
 class PopupAddCareer extends StatefulWidget {
   final Map<String, String>? existingCareer;
@@ -52,6 +51,23 @@ class _PopupAddCareerState extends State<PopupAddCareer>
       _companyController.text = widget.existingCareer!['company'] ?? '';
       _taskController.text = widget.existingCareer!['task'] ?? '';
       _displayText = widget.existingCareer!['duration'] ?? "근무 기간을 선택해주세요";
+
+      // "재직 중" 상태 초기화
+      if (_displayText?.contains("재직 중") ?? false) {
+        _isCurrentlyWorking = true;
+        _selectedDateRange = DateTimeRange(
+          start: DateFormat('yyyy. MM. dd').parse(_displayText!.split(' ~ ')[0]),
+          end: DateTime.now(),
+        );
+      } else {
+        final dates = _displayText?.split(' ~ ') ?? [];
+        if (dates.length == 2) {
+          _selectedDateRange = DateTimeRange(
+            start: DateFormat('yyyy. MM. dd').parse(dates[0]),
+            end: DateFormat('yyyy. MM. dd').parse(dates[1]),
+          );
+        }
+      }
     }
   }
 
@@ -65,33 +81,38 @@ class _PopupAddCareerState extends State<PopupAddCareer>
     super.dispose();
   }
 
-Future<void> _showDateRangePicker() async {
-  DateTimeRange? picked = await showDateRangePicker(
-    context: context,
-    initialDateRange: _selectedDateRange,
-    firstDate: DateTime(2000),
-    lastDate: DateTime.now(),
-  );
+  Future<void> _showDateRangePicker() async {
+    if (_isCurrentlyWorking) {
+      // "재직 중" 상태에서는 날짜 선택 불가
+      return;
+    }
 
-  if (picked != null && mounted) {
-    setState(() {
-      _selectedDateRange = picked;
-      _updateDisplayText();
-    });
-  }
-}
+    DateTimeRange? picked = await showDateRangePicker(
+      context: context,
+      initialDateRange: _selectedDateRange,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
+    );
 
-void _updateDisplayText() {
-  if (_isCurrentlyWorking) {
-    // "재직 중" 체크 시 종료 날짜 대신 "재직 중" 표시
-    _displayText =
-        "${DateFormat('yyyy. MM. dd').format(_selectedDateRange.start)} ~ 재직 중";
-  } else {
-    // "재직 중" 체크 해제 시 정상 범위 표시
-    _displayText =
-        "${DateFormat('yyyy. MM. dd').format(_selectedDateRange.start)} ~ ${DateFormat('yyyy. MM. dd').format(_selectedDateRange.end)}";
+    if (picked != null && mounted) {
+      setState(() {
+        _selectedDateRange = picked;
+        _updateDisplayText();
+      });
+    }
   }
-}
+
+  void _updateDisplayText() {
+    if (_isCurrentlyWorking) {
+      // "재직 중" 체크 시 텍스트를 "입사일 ~ 재직 중"으로 설정
+      _displayText =
+          "${DateFormat('yyyy. MM. dd').format(_selectedDateRange.start)} ~ 재직 중";
+    } else {
+      // "재직 중" 해제 시 입사일과 퇴사일로 표시
+      _displayText =
+          "${DateFormat('yyyy. MM. dd').format(_selectedDateRange.start)} ~ ${DateFormat('yyyy. MM. dd').format(_selectedDateRange.end)}";
+    }
+  }
 
   void _closePopup() {
     if (mounted) {
@@ -149,26 +170,18 @@ void _updateDisplayText() {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Baseline(
-            baseline: 20,
-            baselineType: TextBaseline.alphabetic,
-            child: Icon(
-              Icons.check_circle,
-              color: const Color(0xFF7851A9),
-              size: 24,
-            ),
+          const Icon(
+            Icons.check_circle,
+            color: Color(0xFF7851A9),
+            size: 24,
           ),
           const SizedBox(width: 8),
-          Baseline(
-            baseline: 20,
-            baselineType: TextBaseline.alphabetic,
-            child: const Text(
-              '경력사항',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF7851A9),
-              ),
+          const Text(
+            '경력사항',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF7851A9),
             ),
           ),
         ],
@@ -189,7 +202,7 @@ void _updateDisplayText() {
               const Text(
                 '회사명',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 15,
                   color: Colors.black,
                   fontWeight: FontWeight.bold,
                 ),
@@ -215,18 +228,10 @@ void _updateDisplayText() {
               color: Colors.black,
             ),
             decoration: InputDecoration(
-              contentPadding:
-                  const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
               hintText: '회사명을 입력해주세요',
-              hintStyle: const TextStyle(
-                fontSize: 15,
-                color: Colors.grey,
-              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(5),
               ),
-              filled: true,
-              fillColor: Colors.white,
             ),
           ),
           const SizedBox(height: 20),
@@ -236,7 +241,7 @@ void _updateDisplayText() {
               const Text(
                 '근무 기간',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 15,
                   color: Colors.black,
                   fontWeight: FontWeight.bold,
                 ),
@@ -255,7 +260,7 @@ void _updateDisplayText() {
           ),
           const SizedBox(height: 10),
           GestureDetector(
-            onTap: _showDateRangePicker, // 날짜 선택 활성화
+            onTap: _showDateRangePicker,
             child: Container(
               height: 48,
               padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -285,7 +290,7 @@ void _updateDisplayText() {
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 5),
           Row(
             children: [
               Checkbox(
@@ -301,9 +306,9 @@ void _updateDisplayText() {
                 '재직 중',
                 style: TextStyle(
                   fontSize: 15,
-                  color: Colors.black,
+                  color: Colors.grey, // 폰트 색상을 회색으로 변경
                 ),
-              ),
+              )
             ],
           ),
           const SizedBox(height: 20),
@@ -389,7 +394,9 @@ void _updateDisplayText() {
           if (mounted) {
             Navigator.pop(context, {
               'company': _companyController.text,
-              'duration': _displayText!,
+              'duration': _isCurrentlyWorking
+                  ? "${DateFormat('yyyy. MM. dd').format(_selectedDateRange.start)} ~ 재직 중"
+                  : _displayText!,
               'task': _taskController.text,
             });
           }
@@ -409,7 +416,7 @@ void _updateDisplayText() {
             fontWeight: FontWeight.bold,
           ),
         ),
-      ),
+      )
     );
   }
 }
