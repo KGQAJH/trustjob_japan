@@ -24,122 +24,76 @@ class Progress extends StatelessWidget {
 
     return Container(
       width: 360,
-      height: 80,
+      height: 100,
       color: Colors.white,
-      child: Stack(
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Positioned(
-            left: 10,
-            width: 340,
-            top: 10,
-            height: 60,
-            child: Container(
-              width: 340,
-              height: 60,
-              decoration: BoxDecoration(
-                color: const Color(0xffffffff),
-              ),
-              child: Stack(
-                children: [
-                  // 메인 텍스트 (색상 적용)
-                  Positioned(
-                    left: 20,
-                    top: 5,
-                    child: RichText(
-                      text: TextSpan(
-                        text: maintext,
-                        style: TextStyle(
-                          decoration: TextDecoration.none,
-                          fontSize: 15,
-                          color: color, // maintext 색상
-                          fontFamily: 'NotoSans',
-                          fontWeight: FontWeight.bold,
-                        ),
-                        children: [
-                          TextSpan(
-                            text: subtext,
-                            style: const TextStyle(
-                              decoration: TextDecoration.none,
-                              fontSize: 15,
-                              color: Color(0xFF000000), // subtext는 검은색
-                              fontFamily: 'NotoSans',
-                              fontWeight: FontWeight.normal,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              RichText(
+                text: TextSpan(
+                  text: maintext,
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: color,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'NotoSans',
                   ),
-                  // 단계 표시
-                  Positioned(
-                    left: 298,
-                    top: 5,
-                    child: Text(
-                      '$current/$total',
-                      textAlign: TextAlign.left,
+                  children: [
+                    TextSpan(
+                      text: subtext,
                       style: const TextStyle(
-                        decoration: TextDecoration.none,
-                        fontSize: 13,
-                        color: Color(0xff000000),
-                        fontFamily: 'NotoSans',
+                        color: Color(0xFF000000),
                         fontWeight: FontWeight.normal,
                       ),
-                      maxLines: 9999,
-                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  // 진행 바
-                  Positioned(
-                    left: 20,
-                    width: 300,
-                    top: 29,
-                    height: 25,
-                    child: Container(
-                      width: 300,
-                      height: 25,
-                      decoration: BoxDecoration(
-                        color: const Color(0xffffffff),
-                        border: Border.all(
-                          color: const Color(0xffc2c2c2),
-                          width: 0.5,
-                        ),
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: Stack(
-                        children: [
-                          // 진행된 부분
-                          Positioned(
-                            left: 0,
-                            top: 0,
-                            height: 25,
-                            width: progressWidth,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: color,
-                              ),
-                              child: Center(
-                                child: 
-                                Text(
-                                  '${progressPercent.toInt()}%',
-                                  style: const TextStyle(
-                                    decoration: TextDecoration.none,
-                                    fontSize: 14,
-                                    color: Colors.white,
-                                    fontFamily: 'NotoSans',
-                                    fontWeight: FontWeight.normal,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+              Text(
+                '$current/$total',
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: Color(0xff000000),
+                  fontFamily: 'NotoSans',
+                ),
+              ),
+            ],
+          ),
+          
+          const SizedBox(height: 15),
+          Stack(
+            children: [
+              Container(
+                height: 35,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: const Color(0xffc2c2c2), width: 0.5),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+              ),
+              Container(
+                height: 35,
+                width: progressWidth,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.only(left: 10),
+                child: Text(
+                  '${progressPercent.toInt()}%',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Colors.white,
+                    fontFamily: 'NotoSans',
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
