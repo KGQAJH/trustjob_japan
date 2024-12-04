@@ -78,7 +78,7 @@ app.post("/register", (req, res) => {
   if (isPersonal) {
     // 개인 회원 데이터 저장
     const query = `
-      INSERT INTO user (username, password, name, birthdate, phone, address, detailed_address)
+      INSERT INTO users (username, password, name, birthdate, phone, address, detailed_address)
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `;
     const values = [
@@ -101,13 +101,15 @@ app.post("/register", (req, res) => {
   } else {
     // 기업 회원 데이터 저장
     const query = `
-      INSERT INTO company (business_name, business_number, phone, address, detailed_address, representative_name)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO company (username, password, business_name, business_number, companyphonenumber, address, detailed_address, representative_name)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     `;
     const values = [
+      data.username,
+      data.password,
       data.businessName,
       data.businessNumber,
-      data.phone,
+      data.companyphonenumber,
       data.address,
       data.detailedAddress,
       data.representativeName,

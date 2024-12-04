@@ -101,7 +101,8 @@ class _AccountScreenState extends State<AccountScreen> {
     '주소': '클릭해서 주소 찾기',
     '상세주소': '상세주소 입력',
     '업체주소': '클릭해서 업체 주소 찾기',
-    '대표이름': '업체 대표 이름 입력'
+    '대표이름': '업체 대표 이름 입력',
+    '대표번호': '업체 대표 전화번호 입력'
   };
 
   final _phoneNumber = TextEditingController();
@@ -114,7 +115,7 @@ class _AccountScreenState extends State<AccountScreen> {
   bool? phoneVerify;
 
   // 코드 인증 완료 여부
-  bool? codeVerify;
+  bool? codeVerify = false;
 
   // 인증 요청 ID
   String? _smsVerificationId;
@@ -289,13 +290,13 @@ class _AccountScreenState extends State<AccountScreen> {
     }
 
     // 필수 필드 정의
-    final requiredFields = ['아이디', '암호', '주소', '상세주소', '휴대전화'];
+    final requiredFields = ['아이디', '암호', '주소', '상세주소'];
 
     // 회원 유형에 따른 추가 필드
     if (_isPersonal) {
-      requiredFields.addAll(['이름', '생년월일']);
+      requiredFields.addAll(['이름', '생년월일', '휴대전화']);
     } else {
-      requiredFields.addAll(['업체명', '사업자 번호', '업체주소', '대표이름']);
+      requiredFields.addAll(['업체명', '사업자 번호', '업체주소', '대표이름', '대표번호']);
     }
 
     // 누락된 필드 확인
@@ -304,10 +305,6 @@ class _AccountScreenState extends State<AccountScreen> {
           (field) => _controllers[field]?.text.trim().isEmpty ?? true,
         )
         .toList();
-
-    if (!codeVerify!) {
-      missingFields.add('인증번호');
-    }
 
     if (missingFields.isNotEmpty) {
       for (final field in missingFields) {
@@ -331,9 +328,11 @@ class _AccountScreenState extends State<AccountScreen> {
         'address': _controllers['주소']?.text.trim() ?? '',
         'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
       } else ...{
+        'username': _controllers['아이디']?.text.trim() ?? '',
+        'password': _controllers['암호']?.text.trim() ?? '',
         'businessName': _controllers['업체명']?.text.trim() ?? '',
         'businessNumber': _controllers['사업자 번호']?.text.trim() ?? '',
-        'phone': _controllers['휴대전화']?.text.trim() ?? '',
+        'companyphonenumber': _controllers['대표번호']?.text.trim() ?? '',
         'address': _controllers['업체주소']?.text.trim() ?? '',
         'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
         'representativeName': _controllers['대표이름']?.text.trim() ?? '',
@@ -478,8 +477,9 @@ class _AccountScreenState extends State<AccountScreen> {
                       _buildAddressEditBtn('주소', '찾기'),
                     ],
                     if (!_isPersonal) ...[
-                      _buildTextEdit('대표이름'),
-                      _buildTextEdit('업체명'),
+                      _buildTextEdit('대표이름', controller: _controllers['대표이름']),
+                      _buildTextEdit('업체명', controller: _controllers['업체명']),
+                      _buildTextEdit('대표번호', controller: _controllers['대표번호']),
                       _buildTextEditBtn('사업자 번호', '확인',
                           onPressed: _handleBusinessCheck),
                       _buildAddressEditBtn('업체주소', '찾기')
@@ -612,13 +612,16 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   // TextEdit 생성
-  Widget _buildTextEdit(String label, {bool privacy = false, String? group}) {
+  Widget _buildTextEdit(String label,
+      {bool privacy = false,
+      String? group,
+      TextEditingController? controller}) {
     return TextEdit(
       mainText: label,
       subText: _placeholders[label] ?? '', // _placeholders에서 서브 텍스트 전달
       privacy: privacy,
       group: group,
-      controller: _controllers[label],
+      controller: controller ?? _controllers[label], // 잘못된 경우를 대비한 fallback
     );
   }
 
