@@ -15,6 +15,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 // ignore: depend_on_referenced_packages
 import 'package:http/http.dart' as http;
+import 'signup.dart';
 
 void logDebug(String message) {
   debugPrint("[DEBUG] $message");
@@ -363,6 +364,14 @@ class _AccountScreenState extends State<AccountScreen> {
           SnackBar(content: Text(responseBody['message'])),
         );
         debugPrint("회원가입 성공: ${responseBody['message']}");
+
+        // 회원가입 성공 시 SignUpScreen으로 이동
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const SignUpScreen(),
+          ),
+        );
       } else {
         final error = jsonDecode(response.body);
         ScaffoldMessenger.of(context).showSnackBar(

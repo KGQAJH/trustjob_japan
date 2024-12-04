@@ -42,7 +42,7 @@ class SignUpScreen extends StatelessWidget {
               onPressed: () {
                 Navigator.pushNamedAndRemoveUntil(
                   context,
-                  '/',
+                  '/home',
                   (route) => false,
                 );
               },
