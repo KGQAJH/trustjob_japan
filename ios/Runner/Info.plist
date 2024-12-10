@@ -58,6 +58,8 @@
 	<string>이 앱은 현재 위치를 필요로 합니다.</string>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<true/>
+
+	<!-- URL 스키마 설정 -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -67,8 +69,32 @@
 			<array>
 				<string>com.googleusercontent.apps.72607886566-b7eb8ce3e1c4918d8cdf27</string>
 				<string>app-1-72607886566-ios-b7eb8ce3e1c4918d8cdf27</string>
+				<string>naver</string>
+				<string>kakaoed69126b87625ccd6f432cbc1635c95f</string>
+				<!-- Google Sign-In -->
+				<key>GIDClientID</key>
+				<string>com.googleusercontent.apps.520612497294-qs370dpsillaj11m3faec3o2mhm9a0ph.apps.googleusercontent.com</string>
 			</array>
 		</dict>
 	</array>
+
+	<!-- 외부 URL 스키마 설정 -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>naversearchapp</string>
+		<string>naversearchthirdlogin</string>
+		<string>kakaokompassauth</string>
+		<string>kakaolink</string>
+	</array>
+
+	<!-- 네이버 로그인 설정 -->
+	<key>naverConsumerKey</key>
+	<string>JJjfegBLcVPMvxweQrNG</string>
+	<key>naverConsumerSecret</key>
+	<string>QikIsMD7WU</string>
+	<key>naverServiceAppName</key>
+	<string>flutter_sns_login_test</string>
+	<key>naverServiceAppUrlScheme</key>
+	<string>naver</string>
 </dict>
 </plist>

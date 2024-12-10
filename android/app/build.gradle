@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.example.trustjob"
-    compileSdk = 34 // Flutter SDK 값을 무시하고 Android 13을 명시적으로 지정
+    compileSdk = 34 // Android 13 명시적 지정
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -16,15 +16,26 @@ android {
     }
 
     kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_1_8
+        jvmTarget = "1.8"
     }
 
     defaultConfig {
         applicationId = "com.example.trustjob"
         minSdkVersion 23
-        targetSdk = 34 // Flutter SDK 값을 무시하고 Android 13을 명시적으로 지정
-        versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        targetSdkVersion 34 // Android 13 명시적 지정
+        versionCode flutter.versionCode
+        versionName flutter.versionName
+
+        // 네이버 로그인 manifest placeholders 추가
+        manifestPlaceholders = [
+            naverClientId: "JJjfegBLcVPMvxweQrNG",
+            naverClientName: "Need4U"
+        ]
+
+        // 카카오 로그인
+        manifestPlaceholders = [
+            kakaoScheme: "kakaoed69126b87625ccd6f432cbc1635c95f" // 카카오 네이티브 앱 키
+        ]
     }
 
     buildTypes {

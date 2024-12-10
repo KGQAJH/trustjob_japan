@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:trustjob/api/googlelogin.dart';
 import 'components/big_ads.dart'; // AdSlider import
 import 'function/account_act_btn.dart'; // 회원가입 버튼 import
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/member_select.dart';
+import 'api/naverlogin.dart';
+import 'package:flutter_naver_login/flutter_naver_login.dart';
+import 'api/naverlogin.dart';
+import 'api/kakaologin.dart';
 
 void main() {
   runApp(const LoginApp());
@@ -34,7 +39,7 @@ class LoginScreen extends StatelessWidget {
           child: Column(
             children: [
               const FixedBar(),
-              TopNavigationBarNomalForm(title : "로그인"),
+              TopNavigationBarNomalForm(title: "로그인"),
               const SizedBox(height: 40), // 광고와 탭 메뉴 사이 간격
               AdSlider(), // 광고 슬라이더
               const SizedBox(height: 20), // 탭 메뉴와 ID 입력 필드 사이 간격
@@ -70,7 +75,6 @@ class FixedBar extends StatelessWidget {
   }
 }
 
-
 class LoginForm extends StatefulWidget {
   const LoginForm({Key? key}) : super(key: key);
 
@@ -99,7 +103,8 @@ class _LoginFormState extends State<LoginForm> {
           const SizedBox(height: 20),
           _buildTextField('아이디', 'assets/icon_img/login/id.svg', _idController),
           const SizedBox(height: 15),
-          _buildTextField('비밀번호', 'assets/icon_img/login/pw.svg', _pwController),
+          _buildTextField(
+              '비밀번호', 'assets/icon_img/login/pw.svg', _pwController),
           const SizedBox(height: 5),
           Row(
             children: [
@@ -159,7 +164,8 @@ class _LoginFormState extends State<LoginForm> {
     );
   }
 
-  Widget _buildTextField(String hint, String iconPath, TextEditingController controller) {
+  Widget _buildTextField(
+      String hint, String iconPath, TextEditingController controller) {
     return Row(
       children: [
         SvgPicture.asset(
@@ -173,7 +179,9 @@ class _LoginFormState extends State<LoginForm> {
             controller: controller,
             style: TextStyle(
               fontFamily: 'NotoSans',
-              color: controller.text.isEmpty ? const Color(0xFF929292) : Colors.black,
+              color: controller.text.isEmpty
+                  ? const Color(0xFF929292)
+                  : Colors.black,
             ),
             decoration: InputDecoration(
               hintText: hint,
@@ -182,7 +190,8 @@ class _LoginFormState extends State<LoginForm> {
                 color: Color(0xFF929292),
                 fontSize: 13,
               ),
-              contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+              contentPadding:
+                  const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: const BorderSide(color: Color(0xFF929292)),
@@ -199,8 +208,17 @@ class _LoginFormState extends State<LoginForm> {
   }
 }
 
-class SnsLogin extends StatelessWidget {
+class SnsLogin extends StatefulWidget {
   const SnsLogin({Key? key}) : super(key: key);
+
+  @override
+  _SnsLoginState createState() => _SnsLoginState();
+}
+
+class _SnsLoginState extends State<SnsLogin> {
+  final NaverLoginService _naverLoginService = NaverLoginService();
+  final KakaoLoginService _kakaoLoginService = KakaoLoginService();
+  final GoogleLoginService _googleLoginService = GoogleLoginService();
 
   @override
   Widget build(BuildContext context) {
@@ -223,7 +241,8 @@ class SnsLogin extends StatelessWidget {
           children: [
             Container(
               color: Colors.white, // 배경색을 흰색으로 설정하여 스트라이프와 겹치는 부분을 끊어 보이게 만듭니다
-              padding: const EdgeInsets.symmetric(horizontal: 5), // 텍스트 주변에 여백 추가
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 5), // 텍스트 주변에 여백 추가
               child: const Text(
                 '간편 로그인',
                 style: TextStyle(
@@ -237,13 +256,40 @@ class SnsLogin extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _buildSnsButton('assets/icon_img/login/naver.svg', '네이버'),
+                _buildSnsButton(
+                  'assets/icon_img/login/naver.svg',
+                  '네이버',
+                  () {
+                    debugPrint('네이버 버튼 클릭됨'); // 디버그 메시지
+                    _naverLoginService.loginWithNaver(context); // 네이버 로그인 호출
+                  },
+                ),
                 const SizedBox(width: 8),
-                _buildSnsButton('assets/icon_img/login/kakao.svg', '카카오'),
+                _buildSnsButton(
+                  'assets/icon_img/login/kakao.svg',
+                  '카카오',
+                  () {
+                    debugPrint('카카오 버튼 클릭됨'); // 디버그 메시지
+                    _kakaoLoginService.loginWithKakao(context); // 네이버 로그인 호출
+                  },
+                ),
                 const SizedBox(width: 8),
-                _buildSnsButton('assets/icon_img/login/google.svg', '구글'),
+                _buildSnsButton(
+                  'assets/icon_img/login/google.svg',
+                  '구글',
+                  () {
+                    debugPrint('구글 버튼 클릭됨'); // 디버그 메시지
+                    _googleLoginService.loginWithGoogle(context);
+                  },
+                ),
                 const SizedBox(width: 8),
-                _buildSnsButton('assets/icon_img/login/apple.svg', '애플'),
+                _buildSnsButton(
+                  'assets/icon_img/login/apple.svg',
+                  '애플',
+                  () {
+                    _handleLogin('애플');
+                  },
+                ),
               ],
             ),
           ],
@@ -252,25 +298,49 @@ class SnsLogin extends StatelessWidget {
     );
   }
 
-  Widget _buildSnsButton(String iconPath, String text) {
-    return Row(
-      children: [
-        SvgPicture.asset(
-          iconPath,
-          width: 28,
-          height: 28,
-        ),
-        const SizedBox(width: 4),
-        Text(
-          text,
-          style: const TextStyle(
-            fontFamily: 'NotoSans',
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF929292),
+  Widget _buildSnsButton(String iconPath, String text, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Row(
+        children: [
+          SvgPicture.asset(
+            iconPath,
+            width: 28,
+            height: 28,
           ),
-        ),
-      ],
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: const TextStyle(
+              fontFamily: 'NotoSans',
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF929292),
+            ),
+          ),
+        ],
+      ),
     );
+  }
+
+  void _handleLogin(String platform) {
+    switch (platform) {
+      case '네이버':
+        print('네이버 로그인 API 호출');
+        // 네이버 로그인 API 호출 코드 작성
+        break;
+      case '카카오':
+        print('카카오 로그인 API 호출');
+        // 카카오 로그인 API 호출 코드 작성
+        break;
+      case '구글':
+        print('구글 로그인 API 호출');
+        // 구글 로그인 API 호출 코드 작성
+        break;
+      case '애플':
+        print('애플 로그인 API 호출');
+        // 애플 로그인 API 호출 코드 작성
+        break;
+    }
   }
 }

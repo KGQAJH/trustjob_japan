@@ -10,11 +10,20 @@ import 'account.dart'; // AccountForm
 import 'user_career_input.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
+import 'package:kakao_flutter_sdk_auth/kakao_flutter_sdk_auth.dart'; // Kakao SDK
+import 'package:google_sign_in/google_sign_in.dart'; // Google Sign-In
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Firebase 초기화
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // Kakao SDK 초기화
+  KakaoSdk.init(
+    nativeAppKey: 'ed69126b87625ccd6f432cbc1635c95f', // 카카오 네이티브 앱 키로 교체
   );
   runApp(const FigmaToCodeApp());
 }
