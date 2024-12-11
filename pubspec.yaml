@@ -24,6 +24,7 @@ dependencies:
   kakao_flutter_sdk_auth: ^1.1.1
   kakao_flutter_sdk_common: ^1.1.1
   google_sign_in: ^6.2.2 # 최신 버전 확인 후 추가
+  sign_in_with_apple: ^6.1.4
 
 
 dev_dependencies:

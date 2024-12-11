@@ -9,6 +9,7 @@ import 'api/naverlogin.dart';
 import 'package:flutter_naver_login/flutter_naver_login.dart';
 import 'api/naverlogin.dart';
 import 'api/kakaologin.dart';
+import 'api/applelogin.dart';
 
 void main() {
   runApp(const LoginApp());
@@ -219,6 +220,7 @@ class _SnsLoginState extends State<SnsLogin> {
   final NaverLoginService _naverLoginService = NaverLoginService();
   final KakaoLoginService _kakaoLoginService = KakaoLoginService();
   final GoogleLoginService _googleLoginService = GoogleLoginService();
+  final AppleLoginService _appleLoginService = AppleLoginService();
 
   @override
   Widget build(BuildContext context) {
@@ -287,7 +289,8 @@ class _SnsLoginState extends State<SnsLogin> {
                   'assets/icon_img/login/apple.svg',
                   '애플',
                   () {
-                    _handleLogin('애플');
+                    debugPrint('애플 버튼 클릭됨'); // 디버그 메시지
+                    _appleLoginService.signInWithApple(context);
                   },
                 ),
               ],
