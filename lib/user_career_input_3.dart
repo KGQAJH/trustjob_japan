@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'components/progress.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/add_frame.dart';
-import 'popup/popup_select_city.dart';
-import 'popup/popup_select_job.dart';
+import 'popup/popup_keyword.dart';
 import 'components/input_bottom_navigation.dart';
 
 
@@ -18,13 +17,16 @@ class UserCareerInputKeyWord extends StatefulWidget {
 
 class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
   bool _isDialogOpen = false;
-  Set<String> selectedWorkTypes = {}; // 선택된 근무 형태 저장
-  List<String> selectedLocations = []; // 선택된 위치 목록
-  List<String> selectedJobs = []; // 선택된 업직종 목록
+
+  // 각 섹션별 선택 상태
+  List<String> selectedLocations = []; // 업직종 관련 경험
+  List<String> selectedJobs = []; // MBTI
+  List<String> selectedStatuses = []; // 업직종 관련 어필
   final TextEditingController _taskController = TextEditingController();
   final TextEditingController _companyController = TextEditingController();
   final FocusNode _taskFocusNode = FocusNode();
   final FocusNode _companyFocusNode = FocusNode();
+  
 
 
 
@@ -42,49 +44,75 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     super.dispose();
   }
 
-  void _showPopupAddCityCareer() async {
+
+ void _showPopupForLocations() async {
     if (_isDialogOpen) return;
     _isDialogOpen = true;
 
-    final result = await showDialog<String>(
+    final result = await showDialog<List<String>>(
       context: context,
-      builder: (context) => const PopupSelectCity(),
+      builder: (context) => PopupKeyWordInput(dbKey: 'jobexp'), // dbKey 전달
     );
 
     if (mounted && result != null) {
       setState(() {
-        if (selectedLocations.length >= 3) {
-          selectedLocations.removeAt(0);
+        for (var keyword in result) {
+          if (!selectedLocations.contains(keyword) && selectedLocations.length < 3) {
+            selectedLocations.add(keyword);
+          }
         }
-        selectedLocations.add(result);
       });
     }
 
     _isDialogOpen = false;
   }
 
-  void _showPopupAddJobCareer() async {
+  void _showPopupForJobs() async {
     if (_isDialogOpen) return;
     _isDialogOpen = true;
 
-    final result = await showDialog<String>(
+    final result = await showDialog<List<String>>(
       context: context,
-      builder: (context) => const PopupSelectJob(),
+      builder: (context) => PopupKeyWordInput(dbKey: 'mbti'), // dbKey 전달
     );
 
     if (mounted && result != null) {
       setState(() {
-        if (selectedJobs.length >= 3) {
-          selectedJobs.removeAt(0);
+        for (var keyword in result) {
+          if (!selectedJobs.contains(keyword) && selectedJobs.length < 3) {
+            selectedJobs.add(keyword);
+          }
         }
-        selectedJobs.add(result);
       });
     }
 
     _isDialogOpen = false;
   }
 
-  Widget _buildLocationFrame() {
+  void _showPopupForStatuses() async {
+    if (_isDialogOpen) return;
+    _isDialogOpen = true;
+
+    final result = await showDialog<List<String>>(
+      context: context,
+      builder: (context) => PopupKeyWordInput(dbKey: 'status'), // dbKey 전달
+    );
+
+    if (mounted && result != null) {
+      setState(() {
+        for (var keyword in result) {
+          if (!selectedStatuses.contains(keyword) && selectedStatuses.length < 3) {
+            selectedStatuses.add(keyword);
+          }
+        }
+      });
+    }
+
+    _isDialogOpen = false;
+  }
+
+
+  Widget _buildJobCategoryFrame() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: selectedLocations.asMap().entries.map((entry) {
@@ -156,7 +184,79 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     );
   }
 
-  Widget _buildJobFrame() {
+  Widget _buildMbtiFrame() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: selectedJobs.asMap().entries.map((entry) {
+        final index = entry.key + 1;
+        final job = entry.value;
+
+        return Padding(
+          padding: const EdgeInsets.only(left: 30, bottom: 8.0),
+          child: Container(
+            width: 300,
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            decoration: ShapeDecoration(
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
+                side: const BorderSide(width: 0.5, color: Color(0xFFBDBDBD)),
+                borderRadius: BorderRadius.circular(0),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    const SizedBox(width: 10),
+                    Container(
+                      width: 35,
+                      height: 20,
+                      decoration: ShapeDecoration(
+                        color: const Color(0xFF7851A9),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        '$index',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      job,
+                      style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, color: Colors.red),
+                  onPressed: () {
+                    setState(() {
+                      selectedJobs.removeAt(index - 1);
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildMyStatusFrame() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: selectedJobs.asMap().entries.map((entry) {
@@ -255,23 +355,25 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
                     _buildSection(
                       title: "업직종 관련 경험",
                       addFrameText: "+ 키워드 추가하기",
-                      onAddFrame: _showPopupAddCityCareer,
-                      child: _buildLocationFrame(),
+                      selectedKeywords: selectedLocations, // 섹션의 키워드 상태
+                      onAddFrame: _showPopupForLocations, // 팝업 호출 메서드
+                      dbKey: 'jobexp', // dbKey 전달
                     ),
-                    const SizedBox(height: 20),
                     _buildSection(
                       title: "MBTI",
                       addFrameText: "+ 키워드 추가하기",
-                      onAddFrame: _showPopupAddJobCareer,
-                      child: _buildJobFrame(),
+                      selectedKeywords: selectedJobs,
+                      onAddFrame: _showPopupForJobs,
+                      dbKey: 'mbti',
                     ),
-                    const SizedBox(height: 20),
                     _buildSection(
                       title: "업직종 관련 어필",
                       addFrameText: "+ 키워드 추가하기",
-                      onAddFrame: _showPopupAddJobCareer,
-                      child: _buildJobFrame(),
+                      selectedKeywords: selectedStatuses,
+                      onAddFrame: _showPopupForStatuses,
+                      dbKey: 'status',
                     ),
+
 
                     const SizedBox(height: 20),
                     TextField(
@@ -311,11 +413,36 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     );
   }
 
+  void _showPopupUserKeyword(String dbKey) async {
+  if (_isDialogOpen) return;
+  _isDialogOpen = true;
+
+  final result = await showDialog<List<String>>(
+    context: context,
+    builder: (context) => PopupKeyWordInput(dbKey: dbKey), // dbKey 전달
+  );
+
+  if (mounted && result != null) {
+    setState(() {
+      for (var keyword in result) {
+        if (!selectedLocations.contains(keyword) && selectedLocations.length < 3) {
+          selectedLocations.add(keyword);
+        }
+      }
+    });
+  }
+
+  _isDialogOpen = false;
+}
+
+
+
   Widget _buildSection({
     required String title,
     required String addFrameText,
+    required List<String> selectedKeywords,
     required VoidCallback onAddFrame,
-    required Widget child,
+    required String dbKey, // dbKey 추가
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 0),
@@ -341,11 +468,59 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
                 AddFrame(
                   text: addFrameText,
                   limit: 3,
-                  currentCount: 0,
-                  onAddFrame: onAddFrame,
+                  currentCount: selectedKeywords.length, // 해당 섹션의 키워드 개수
+                  onAddFrame: () => onAddFrame(dbKey), // dbKey 전달
                 ),
-                const SizedBox(height: 10),
-                child,
+                const SizedBox(height: 15),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: selectedKeywords.asMap().entries.map((entry) {
+                    final index = entry.key + 1;
+                    final keyword = entry.value;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8.0),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 35,
+                            height: 20,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF7851A9),
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '$index',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            keyword,
+                            style: const TextStyle(
+                              color: Colors.black,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            icon: const Icon(Icons.close, color: Colors.red),
+                            onPressed: () {
+                              setState(() {
+                                selectedKeywords.removeAt(index - 1);
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
               ],
             ),
           ),
@@ -354,6 +529,8 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     );
   }
 }
+
+
 
 class FixedBar extends StatelessWidget {
   const FixedBar({Key? key}) : super(key: key);

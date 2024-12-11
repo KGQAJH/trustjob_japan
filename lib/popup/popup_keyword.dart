@@ -1,19 +1,19 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import 'package:trustjob/components/text_combo_box.dart';
 
 class PopupKeyWordInput extends StatefulWidget {
   final Map<String, String>? existingCareer;
+  
 
   const PopupKeyWordInput({Key? key, this.existingCareer}) : super(key: key);
-  
+
   @override
   State<PopupKeyWordInput> createState() => _PopupKeyWordInputState();
 }
 
-
 class _PopupKeyWordInputState extends State<PopupKeyWordInput>
     with SingleTickerProviderStateMixin {
+  // 애니메이션 관련 변수
   late final AnimationController _animationController = AnimationController(
     duration: const Duration(milliseconds: 300),
     vsync: this,
@@ -27,245 +27,117 @@ class _PopupKeyWordInputState extends State<PopupKeyWordInput>
     curve: Curves.easeOut,
   ));
 
-  final TextEditingController _payController = TextEditingController();
-  final FocusNode _payFocusNode = FocusNode();
+  // 기본 키워드 리스트
+  final List<String> items = [
+    '기본 키워드 1',
+    '기본 키워드 2',
+    '기본 키워드 3',
+    '기본 키워드 4',
+    '기본 키워드 5',
+  ];
 
-  DateTime _selectedDate = DateTime.now();
-  String _selectedPeriod = "1개월";
-  bool _isNoPreferenceDate = false;
-  bool _isNegotiablePay = false;
+  final TextEditingController _textController = TextEditingController();
+  final Set<String> selectedItems = {}; // 선택된 항목 저장
+
+
 
   @override
   void initState() {
     super.initState();
     _animationController.forward();
-    _payFocusNode.addListener(() {
-      setState(() {}); // 포커스 상태 변화 감지
-    });
   }
 
   @override
   void dispose() {
     _animationController.dispose();
-    _payController.dispose();
+    _textController.dispose();
     super.dispose();
   }
 
+  // 팝업 닫기
   void _closePopup() {
-    if (mounted) {
-      Navigator.pop(context);
+    Navigator.pop(context);
+  }
+
+  // 키워드 추가 함수
+  void _addKeyword(String keyword) {
+    if (keyword.isEmpty) return;
+
+    // 서버 요청 부분 주석 처리
+    /*
+    final url = Uri.parse('http://localhost:8000/check_keyword');
+    try {
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'keyword': keyword}),
+      );
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        if (responseData['exists'] == true) {
+          // 키워드가 이미 존재하는 경우
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('키워드가 이미 존재합니다.')),
+          );
+        } else {
+          // 키워드 추가 성공
+          setState(() {
+            items.add(keyword);
+          });
+          _textController.clear(); // 입력 필드 초기화
+        }
+      } else {
+        // 서버 오류 처리
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('서버 요청 실패. 다시 시도해주세요.')),
+        );
+      }
+    } catch (e) {
+      // 연결 오류 처리
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('서버에 연결할 수 없습니다.')),
+      );
     }
+    */
+
+    // 서버 없이 추가 처리
+    setState(() {
+      if (!items.contains(keyword)) {
+        items.add(keyword);
+        _textController.clear();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('키워드가 이미 존재합니다.')),
+        );
+      }
+    });
   }
 
-  Widget buildWorkingTime() {
-    return ComboBox(
-      mainText: "재직기간", // 메인 텍스트
-      subText: "희망 근무기간을 선택하세요.", // 서브 텍스트
-      items: [
-        "1개월",
-        "2개월",
-        "3개월",
-        "4개월",
-        "5개월",
-        "6개월 이상",
-      ], // 선택 항목
-      onItemSelected: (value) {
-        setState(() {
-          _selectedPeriod = value!;
-          print("Selected working time: $_selectedPeriod"); // 선택된 값 출력
-        });
-      },
-    );
-  }
-
-  Widget buildWorkFirstTime() {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Center(
-        child: Container(
-          width: 330,
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-          decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFF3F3F3)),
-            color: Colors.white,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Text(
-                "출근날짜",
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w400,
-                  color: Color(0xFF9E9E9E),
-                ),
-              ),
-              const SizedBox(width: 35),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () async {
-                    if (_isNoPreferenceDate) return; // "상관없음" 상태일 때 날짜 선택 비활성화
-                    final pickedDate = await showDatePicker(
-                      context: context,
-                      initialDate: _selectedDate,
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime.now(),
-                    );
-                    if (pickedDate != null) {
-                      setState(() => _selectedDate = pickedDate);
-                    }
-                  },
-                  child: Text(
-                    _isNoPreferenceDate
-                        ? "상관없음"
-                        : DateFormat('yy-MM-dd').format(_selectedDate),
-                    textAlign: TextAlign.left,
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: _isNoPreferenceDate ? Colors.grey : Colors.black,
-                    ),
-                  ),
-                ),
-              ),
-              const Icon(
-                Icons.calendar_today,
-                size: 18,
-                color: Colors.grey,
-              ),
-            ],
+Widget _buildSubToolTip() {
+    return Container(
+      color: Colors.white,
+      child: Container(
+        width: double.infinity,
+        height: 140,
+        color: const Color(0xfff5f5f5),
+        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
+        child: const Text(
+          '나와 어울리는 키워드를 선택하여 채용률을 높혀보세요!\n\n* 리스트에 있는 키워드는 동일 업종 내 다른 사람들이 사용중인 키워드입니다! \n (최대 3개까지 선택 가능합니다.)',
+          textAlign: TextAlign.left,
+          style: TextStyle(
+            fontSize: 15,
+            color: Color(0xff000000),
+            fontFamily: 'NotoSansKR-Bold',
+            fontWeight: FontWeight.normal,
+            decoration: TextDecoration.none,
           ),
         ),
       ),
-      Padding(
-        padding: const EdgeInsets.only(left: 30),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Checkbox(
-              value: _isNoPreferenceDate,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              onChanged: (value) {
-                setState(() {
-                  _isNoPreferenceDate = value!;
-                  if (_isNoPreferenceDate) {
-                    _selectedDate = DateTime(2000, 1, 1); // 날짜 초기화
-                  }
-                });
-              },
-            ),
-            const SizedBox(width: 0),
-            const Text(
-              "상관없음",
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w400,
-                color: Color(0xFF9E9E9E),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 
-    Widget buildWorkPaySet() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Center(
-          child: Container(
-            width: 330,
-            padding: const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
-            decoration: BoxDecoration(
-              border: Border.all(color: const Color(0xFFF3F3F3)),
-              color: Colors.white,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const Text(
-                  "급여",
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w400,
-                    color: Color(0xFF9E9E9E),
-                  ),
-                ),
-                const SizedBox(width: 40),
-                Expanded(
-                  child: TextField(
-                    controller: _payController,
-                    keyboardType: TextInputType.number,
-                    enabled: !_isNegotiablePay, // 체크박스 체크 시 입력 불가
-                    onChanged: (value) {
-                      if (!_isNegotiablePay) {
-                        final num = int.tryParse(value.replaceAll(",", "")) ?? 0;
-                        final formatted = NumberFormat("#,###").format(num);
-                        setState(() {
-                          _payController.value = TextEditingValue(
-                            text: formatted,
-                            selection:
-                                TextSelection.collapsed(offset: formatted.length),
-                          );
-                        });
-                      }
-                    },
-                    style: TextStyle(
-                      color: _isNegotiablePay
-                          ? Colors.grey // 체크박스 체크 시 회색
-                          : Colors.black, // 기본 검정색
-                    ),
-                    decoration: const InputDecoration(
-                      suffixText: "만원 이상",
-                      hintText: "최소 금액 입력",
-                      contentPadding: EdgeInsets.symmetric(vertical: 8),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(left: 30),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Checkbox(
-                value: _isNegotiablePay,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                onChanged: (value) {
-                  setState(() {
-                    _isNegotiablePay = value!;
-                    if (_isNegotiablePay) {
-                      _payController.text = "회사 내규에 따름"; // 체크 시 텍스트 설정
-                    } else {
-                      _payController.clear(); // 체크 해제 시 텍스트 초기화
-                    }
-                  });
-                },
-              ),
-              const SizedBox(width: 0),
-              const Text(
-                "회사 내규에 따름",
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w400,
-                  color: Color(0xFF9E9E9E),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  
-
-
+  // 헤더 UI
   Widget _buildMainHeader() {
     return Container(
       padding: const EdgeInsets.all(20),
@@ -279,7 +151,7 @@ class _PopupKeyWordInputState extends State<PopupKeyWordInput>
           ),
           SizedBox(width: 8),
           Text(
-            '희망 근무조건',
+            '키워드 설정',
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
@@ -291,6 +163,93 @@ class _PopupKeyWordInputState extends State<PopupKeyWordInput>
     );
   }
 
+  // 키워드 입력 및 추가 버튼
+  Widget _buildSearchBtn() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 30),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _textController,
+              decoration: const InputDecoration(
+                hintText: '키워드 입력',
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(
+                  vertical: 10,
+                  horizontal: 10,
+                ),
+              ),
+            ),
+          ),
+           const SizedBox(width: 10),
+          ElevatedButton(
+            onPressed: () => _addKeyword(_textController.text),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xff7851a9),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero), // 사각형 버튼
+              minimumSize: const Size(100, 50), // 높이 30으로 지정
+            ),
+            child: const Text('추가'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 키워드 리스트 UI
+  Widget _buildDbListKeyWord() {
+    return Expanded(
+      child: ListView.builder(
+        itemCount: items.length,
+        itemBuilder: (context, index) {
+          final item = items[index];
+          final isSelected = selectedItems.contains(item);
+
+          return ListTile(
+            leading: Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: const Color(0xff7851a9), // 보라색 배경
+                borderRadius: BorderRadius.circular(20), // 원형
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                '${index + 1}', // 넘버 표시
+                style: const TextStyle(
+                  color: Colors.white, // 흰색 텍스트
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            title: Text(
+              item,
+              style: TextStyle(
+              color: isSelected ? const Color(0xff7851a9) : Colors.black, // 선택 시 보라색, 아니면 검은색
+              ),
+            ),
+            trailing: isSelected
+                ? const Icon(Icons.check, color: Color(0xff7851a9)) // 선택된 경우 체크 아이콘
+                : null,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  selectedItems.remove(item); // 선택 해제
+                } else {
+                  selectedItems.add(item); // 선택 추가
+                }
+              });
+            },
+          );
+        },
+      ),
+    );
+  }
+
+
+  // 전체 UI 빌드
   @override
   Widget build(BuildContext context) {
     final double screenWidth = MediaQuery.of(context).size.width;
@@ -309,58 +268,35 @@ class _PopupKeyWordInputState extends State<PopupKeyWordInput>
                 color: Colors.transparent,
                 child: Container(
                   width: screenWidth,
+                  height: 680,
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(25),
-                      topRight: Radius.circular(25),
+                     topLeft: Radius.circular(25),
+                    topRight: Radius.circular(25),
                     ),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _buildMainHeader(),
-                      SizedBox(height: 20),
-                      buildWorkingTime(),
-                      SizedBox(height: 20),
-                      buildWorkFirstTime(),
-                      SizedBox(height: 20),
-                      buildWorkPaySet(),
-                      SizedBox(height: 20),
+                      const SizedBox(height: 20),
+                      _buildSubToolTip(),
+                      const SizedBox(height: 10),
+                      _buildSearchBtn(),
+                      const SizedBox(height: 20),
+                      _buildDbListKeyWord(),
+                      const SizedBox(height: 20),
                       ElevatedButton(
-                        onPressed: () {
-                          String? pay = _isNegotiablePay
-                            ? null // "회사 내규에 따름"일 경우 null
-                            : "${_payController.text.replaceAll(",", "")}0000"; // 입력된 값 원 단위로 변환
-                          String date = _isNoPreferenceDate
-                            ? "상관없음"
-                            : DateFormat('yy-MM-dd').format(_selectedDate);// "상관없음"이 체크된 경우 true, 그렇지 않으면 선택된 날짜 출력
-                          
-
-                          final result = {
-                          'period': _selectedPeriod,
-                          'date': _isNoPreferenceDate
-                              ? "상관없음" // "상관없음"일 경우 true
-                              : DateFormat('yy-MM-dd').format(_selectedDate),
-                          'pay': pay ?? "회사 내규에 따름", // 급여가 null이면 "true"로 출력
-                        };
-                          // 데이터 반환
-                          Navigator.pop(context, result); // 결과 데이터 반환
-                        },
+                        onPressed: () => Navigator.pop(context, items),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xff7851a9),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                           minimumSize: const Size(double.infinity, 50),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(0),
-                          ),
                         ),
                         child: const Text(
                           '등록',
-                          style: TextStyle(
-                            fontSize: 18,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: TextStyle(fontSize: 18, color: Colors.white),
                         ),
                       ),
                     ],
