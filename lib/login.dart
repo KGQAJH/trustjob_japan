@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:trustjob/api/googlelogin.dart';
+import 'package:trustjob/signup.dart';
 import 'components/big_ads.dart'; // AdSlider import
 import 'function/account_act_btn.dart'; // 회원가입 버튼 import
 import 'components/top_navigation_bar_nomal_form.dart';
@@ -10,6 +11,8 @@ import 'package:flutter_naver_login/flutter_naver_login.dart';
 import 'api/naverlogin.dart';
 import 'api/kakaologin.dart';
 import 'api/applelogin.dart';
+import 'dart:convert'; // JSON 처리를 위한 import
+import 'package:http/http.dart' as http;
 
 void main() {
   runApp(const LoginApp());
@@ -95,6 +98,62 @@ class _LoginFormState extends State<LoginForm> {
     _pwController.addListener(() => setState(() {}));
   }
 
+  // 서버와 통신하여 로그인 요청을 처리하는 함수
+  Future<void> _login() async {
+    final username = _idController.text;
+    final password = _pwController.text;
+
+    print('로그인 요청 데이터: username=$username, password=$password');
+
+    try {
+      final response = await http.post(
+        Uri.parse('http://127.0.0.1:3000/login'), // 서버 URL
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'username': username, 'password': password}),
+      );
+
+      print('서버 응답 코드: ${response.statusCode}');
+      print('서버 응답 데이터: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+
+        if (responseData['success'] == true) {
+          print('로그인 성공');
+          // 로그인 성공 시 /home 페이지로 이동
+          Navigator.pushReplacementNamed(context, '/home');
+        } else {
+          print('로그인 실패: ${responseData['message']}');
+          _showErrorDialog(responseData['message'] ?? '로그인 실패');
+        }
+      } else {
+        _showErrorDialog('서버 오류: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('로그인 요청 중 오류 발생: $e');
+      _showErrorDialog('로그인 요청 중 오류가 발생했습니다.');
+    }
+  }
+
+  // 오류 메시지를 다이얼로그로 보여주는 함수
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('오류'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+            },
+            child: const Text('확인'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -130,7 +189,7 @@ class _LoginFormState extends State<LoginForm> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () {},
+              onPressed: _login, // 로그인 버튼 클릭 시 호출
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF7851A9),
                 padding: const EdgeInsets.symmetric(vertical: 15),
@@ -209,6 +268,22 @@ class _LoginFormState extends State<LoginForm> {
   }
 }
 
+class MainPage extends StatelessWidget {
+  const MainPage({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('메인 페이지'),
+      ),
+      body: const Center(
+        child: Text('로그인 성공! 메인 페이지입니다.'),
+      ),
+    );
+  }
+}
+
 class SnsLogin extends StatefulWidget {
   const SnsLogin({Key? key}) : super(key: key);
 
@@ -221,7 +296,6 @@ class _SnsLoginState extends State<SnsLogin> {
   final KakaoLoginService _kakaoLoginService = KakaoLoginService();
   final GoogleLoginService _googleLoginService = GoogleLoginService();
   final AppleLoginService _appleLoginService = AppleLoginService();
-
   @override
   Widget build(BuildContext context) {
     return Stack(
