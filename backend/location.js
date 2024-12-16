@@ -2,7 +2,7 @@ const express = require("express");
 const axios = require("axios");
 const router = express.Router();
 
-router.post("/location", async (req, res) => {
+router.post("/", async (req, res) => {
   const { latitude, longitude } = req.body;
 
   try {

@@ -100,10 +100,11 @@ class _TextEditState extends State<TextEdit> {
               const SizedBox(width: 16), // 메인 텍스트와 서브 텍스트 간격
               Expanded(
                 child: TextField(
-                  controller: _controller,
+                  controller: widget.controller,
                   focusNode: _focusNode,
                   obscureText: widget.privacy, // 텍스트 숨김 여부
                   onChanged: (value) {
+                    debugPrint("값 변경: $value"); // 디버깅
                     setState(() {
                       _hasUserTyped = value.trim().isNotEmpty; // 사용자 입력 여부 업데이트
                       if (widget.group != null) {
@@ -129,7 +130,8 @@ class _TextEditState extends State<TextEdit> {
                     ),
                     border: InputBorder.none,
                     isDense: true, // 줄 간격 줄이기
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10), // 높이 조정
+                    contentPadding:
+                        const EdgeInsets.symmetric(vertical: 10), // 높이 조정
                   ),
                 ),
               ),
