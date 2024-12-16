@@ -6,6 +6,8 @@ import 'popup/popup_select_city.dart';
 import 'popup/popup_select_job.dart';
 import 'components/input_bottom_navigation.dart';
 import 'popup/popup_work_input.dart'; // PopupWorkInput 파일을 import합니다.
+import 'user_career_input_1.dart'; //유저 1페이지
+import 'user_career_input_3.dart'; //유저 3페이지
 
 
 
@@ -273,7 +275,24 @@ class _UserCareerInputState extends State<UserCareerInputJob> {
               ),
             ),
           ),
-          InputBottomNavigationBar(previous: null, next: null),
+          InputBottomNavigationBar(
+            previous: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const UserCareerInput(),
+                ),
+              );
+            }, 
+            next: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const UserCareerInputKeyWord(),
+                ),
+              );
+            }
+          ),
         ],
       ),
     );

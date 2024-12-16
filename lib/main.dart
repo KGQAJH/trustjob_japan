@@ -1,15 +1,25 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trustjob/home_data_corp.dart';
+import 'package:trustjob/home_data_user.dart';
+import 'package:trustjob/home_no_data_user.dart';
 import 'popup/popup_access.dart';
 import 'popup/popup_noti.dart';
 import 'popup/popup_login.dart';
-import 'home.dart'; // HomeScreen
+import 'home_belogin.dart'; // HomeScreen
+import 'home_data_user.dart'; // HomeScreen
+import 'home_data_corp.dart'; // HomeScreen
+import 'home_no_data_user.dart'; // HomeScreen
+import 'home_no_data_corp.dart'; // HomeScreen
 import 'signup.dart'; // SignUpScreen
 import 'account.dart'; // AccountForm
-import 'user_career_input.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
+import 'user_career_input_1.dart';
+import 'user_career_input_2.dart';
+import 'user_career_input_3.dart';
+import 'user_career_input_4.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,11 +38,18 @@ class FigmaToCodeApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
-      initialRoute: '/home', // 작업할 화면 설정
+      initialRoute: '/career_user_input_4', // 작업할 화면 설정
       routes: {
         '/loading': (context) => const AppEntryScreen(), // 로딩 화면
-        '/career_user': (context) => const UserCareerInput(), // 로딩 화면
-        '/home': (context) => HomeScreen(), // 메인 화면 (메인)
+        '/career_user_input_1': (context) => const UserCareerInput(), // 이력서 관리 1페이지 (정보 입력)
+        '/career_user_input_2': (context) => const UserCareerInputJob(), // 이력서 2페이지
+        '/career_user_input_3': (context) => const UserCareerInputKeyWord(), // 이력서 3페이지
+        '/career_user_input_4': (context) => const UserCareerUploadFile(), // 이력서 4페이지
+        '/home_belogin': (context) => HomeScreen(), // 메인 화면 (메인)
+        '/home_no_data_user': (context) => HomeScreenNoDataUser(), // 메인 화면 (메인)
+        '/home_no_data_corp': (context) => HomeScreenDataCorp(), // 메인 화면 (메인)
+        '/home_data_user': (context) => HomeScreenDataUser(), // 메인 화면 (메인)
+        '/home_data_corp': (context) => HomeScreenDataCorp(), // 메인 화면 (메인)
         '/signup': (context) => const SignUpScreen(), // 가입 완료 화면
         '/account': (context) => const AccountForm(), // 회원가입 폼 F화면
       },

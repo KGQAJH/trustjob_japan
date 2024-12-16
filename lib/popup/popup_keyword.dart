@@ -2,10 +2,15 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 class PopupKeyWordInput extends StatefulWidget {
-  final Map<String, String>? existingCareer;
-  
+  final String dbKey; // dbKey 추가
+  final List<String> initialSelectedItems; // 초기 선택 항목 추가
 
-  const PopupKeyWordInput({Key? key, this.existingCareer}) : super(key: key);
+
+  const PopupKeyWordInput({
+      Key? key,
+      required this.dbKey,
+      required this.initialSelectedItems, // 초기 선택 항목 받기
+    }) : super(key: key);
 
   @override
   State<PopupKeyWordInput> createState() => _PopupKeyWordInputState();
@@ -26,25 +31,17 @@ class _PopupKeyWordInputState extends State<PopupKeyWordInput>
     parent: _animationController,
     curve: Curves.easeOut,
   ));
-
-  // 기본 키워드 리스트
-  final List<String> items = [
-    '기본 키워드 1',
-    '기본 키워드 2',
-    '기본 키워드 3',
-    '기본 키워드 4',
-    '기본 키워드 5',
-  ];
-
+  List<String> filteredItems = [];
+  List<String> items = []; // 키워드 리스트
   final TextEditingController _textController = TextEditingController();
-  final Set<String> selectedItems = {}; // 선택된 항목 저장
-
-
+  late Set<String> selectedItems; // 선택된 항목 저장
 
   @override
   void initState() {
     super.initState();
     _animationController.forward();
+    _fetchInitialData(); // 초기 데이터 로드
+    selectedItems = widget.initialSelectedItems.toSet(); // 초기 선택 항목 반영
   }
 
   @override
@@ -54,87 +51,45 @@ class _PopupKeyWordInputState extends State<PopupKeyWordInput>
     super.dispose();
   }
 
-  // 팝업 닫기
+  // 초기 데이터 로드
+  void _fetchInitialData() {
+    setState(() {
+      items = _getMockData(widget.dbKey); // dbKey에 따라 데이터 로드
+      filteredItems = List.from(items); // 초기 데이터 필터링된 리스트에 복사
+    });
+  }
+
+
   void _closePopup() {
     Navigator.pop(context);
   }
 
-  // 키워드 추가 함수
-  void _addKeyword(String keyword) {
-    if (keyword.isEmpty) return;
-
-    // 서버 요청 부분 주석 처리
-    /*
-    final url = Uri.parse('http://localhost:8000/check_keyword');
-    try {
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'keyword': keyword}),
-      );
-
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
-        if (responseData['exists'] == true) {
-          // 키워드가 이미 존재하는 경우
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('키워드가 이미 존재합니다.')),
-          );
-        } else {
-          // 키워드 추가 성공
-          setState(() {
-            items.add(keyword);
-          });
-          _textController.clear(); // 입력 필드 초기화
-        }
-      } else {
-        // 서버 오류 처리
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('서버 요청 실패. 다시 시도해주세요.')),
-        );
-      }
-    } catch (e) {
-      // 연결 오류 처리
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('서버에 연결할 수 없습니다.')),
-      );
-    }
-    */
-
-    // 서버 없이 추가 처리
+  void _searchKeyword(String query) {
     setState(() {
-      if (!items.contains(keyword)) {
-        items.add(keyword);
-        _textController.clear();
+      if (query.isEmpty) {
+        filteredItems = List.from(items); // 검색어가 비어있을 경우 모든 항목 표시
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('키워드가 이미 존재합니다.')),
-        );
+        filteredItems = items
+            .where((item) => item.toLowerCase().contains(query.toLowerCase()))
+            .toList(); // 필터링
       }
     });
   }
 
-Widget _buildSubToolTip() {
-    return Container(
-      color: Colors.white,
-      child: Container(
-        width: double.infinity,
-        height: 140,
-        color: const Color(0xfff5f5f5),
-        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
-        child: const Text(
-          '나와 어울리는 키워드를 선택하여 채용률을 높혀보세요!\n\n* 리스트에 있는 키워드는 동일 업종 내 다른 사람들이 사용중인 키워드입니다! \n (최대 3개까지 선택 가능합니다.)',
-          textAlign: TextAlign.left,
-          style: TextStyle(
-            fontSize: 15,
-            color: Color(0xff000000),
-            fontFamily: 'NotoSansKR-Bold',
-            fontWeight: FontWeight.normal,
-            decoration: TextDecoration.none,
-          ),
-        ),
-      ),
-    );
+
+
+  // dbKey에 따른 Mock Data
+  List<String> _getMockData(String dbKey) {
+    switch (dbKey) {
+      case 'jobexp':
+        return ['개발', '디자인', '기획', 'aaa'];
+      case 'mbti':
+        return ['ENFP', 'ISTJ', 'INTP'];
+      case 'status':
+        return ['성실함', '창의력', '리더십'];
+      default:
+        return [];
+    }
   }
 
   // 헤더 UI
@@ -163,36 +118,25 @@ Widget _buildSubToolTip() {
     );
   }
 
-  // 키워드 입력 및 추가 버튼
-  Widget _buildSearchBtn() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 30),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: _textController,
-              decoration: const InputDecoration(
-                hintText: '키워드 입력',
-                border: OutlineInputBorder(),
-                contentPadding: EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 10,
-                ),
-              ),
-            ),
+  Widget _buildSubToolTip() {
+    return Container(
+      color: Colors.white,
+      child: Container(
+        width: double.infinity,
+        height: 140,
+        color: const Color(0xfff5f5f5),
+        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
+        child: const Text(
+          '나와 어울리는 키워드를 선택하여 채용률을 높혀보세요!\n\n* 리스트에 있는 키워드는 동일 업종 내 다른 사람들이 사용중인 키워드입니다! \n (최대 3개까지 선택 가능합니다.)',
+          textAlign: TextAlign.left,
+          style: TextStyle(
+            fontSize: 15,
+            color: Color(0xff000000),
+            fontFamily: 'NotoSansKR-Bold',
+            fontWeight: FontWeight.normal,
+            decoration: TextDecoration.none,
           ),
-           const SizedBox(width: 10),
-          ElevatedButton(
-            onPressed: () => _addKeyword(_textController.text),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xff7851a9),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero), // 사각형 버튼
-              minimumSize: const Size(100, 50), // 높이 30으로 지정
-            ),
-            child: const Text('추가'),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -201,9 +145,9 @@ Widget _buildSubToolTip() {
   Widget _buildDbListKeyWord() {
     return Expanded(
       child: ListView.builder(
-        itemCount: items.length,
+        itemCount: filteredItems.length,
         itemBuilder: (context, index) {
-          final item = items[index];
+          final item = filteredItems[index];
           final isSelected = selectedItems.contains(item);
 
           return ListTile(
@@ -211,14 +155,14 @@ Widget _buildSubToolTip() {
               width: 28,
               height: 28,
               decoration: BoxDecoration(
-                color: const Color(0xff7851a9), // 보라색 배경
-                borderRadius: BorderRadius.circular(20), // 원형
+                color: const Color(0xff7851a9),
+                borderRadius: BorderRadius.circular(20),
               ),
               alignment: Alignment.center,
               child: Text(
-                '${index + 1}', // 넘버 표시
+                '${index + 1}',
                 style: const TextStyle(
-                  color: Colors.white, // 흰색 텍스트
+                  color: Colors.white,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
@@ -227,23 +171,55 @@ Widget _buildSubToolTip() {
             title: Text(
               item,
               style: TextStyle(
-              color: isSelected ? const Color(0xff7851a9) : Colors.black, // 선택 시 보라색, 아니면 검은색
+                color: isSelected ? const Color(0xff7851a9) : Colors.black,
               ),
             ),
             trailing: isSelected
-                ? const Icon(Icons.check, color: Color(0xff7851a9)) // 선택된 경우 체크 아이콘
+                ? const Icon(Icons.check, color: Color(0xff7851a9))
                 : null,
             onTap: () {
               setState(() {
                 if (isSelected) {
-                  selectedItems.remove(item); // 선택 해제
+                  // 이미 선택된 항목을 클릭한 경우 선택 해제
+                  selectedItems.remove(item);
                 } else {
-                  selectedItems.add(item); // 선택 추가
+                  // 3개 초과 시 가장 오래된 항목 제거
+                  if (selectedItems.length >= 3) {
+                    selectedItems.remove(selectedItems.first); // 가장 오래된 항목 제거
+                  }
+                  selectedItems.add(item); // 새 항목 추가
                 }
               });
             },
           );
         },
+      ),
+    );
+  }
+
+
+
+  // 키워드 검색 필드
+  Widget _buildSearchField() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 30),
+      child: TextField(
+        controller: _textController,
+        onChanged: (value) => _searchKeyword(value), // 입력값 변경 시 필터링
+        style: const TextStyle( // 텍스트 스타일 추가
+          color: Colors.black, // 입력된 텍스트 색상을 검은색으로 설정
+          fontSize: 16,
+        ),
+        decoration: const InputDecoration(
+          hintText: '키워드 검색',
+          hintStyle: TextStyle(color: Colors.grey), // 힌트 텍스트 색상 설정
+          border: OutlineInputBorder(),
+          contentPadding: EdgeInsets.symmetric(
+            vertical: 10,
+            horizontal: 10,
+          ),
+          prefixIcon: Icon(Icons.search), // 검색 아이콘 추가
+        ),
       ),
     );
   }
@@ -272,41 +248,40 @@ Widget _buildSubToolTip() {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: const BorderRadius.only(
-                     topLeft: Radius.circular(25),
-                    topRight: Radius.circular(25),
+                      topLeft: Radius.circular(25),
+                      topRight: Radius.circular(25),
                     ),
                   ),
                   child: Column(
-                    mainAxisSize: MainAxisSize.min,
                     children: [
                       _buildMainHeader(),
                       const SizedBox(height: 20),
                       _buildSubToolTip(),
                       const SizedBox(height: 10),
-                      _buildSearchBtn(),
+                      _buildSearchField(),
                       const SizedBox(height: 20),
                       _buildDbListKeyWord(),
                       const SizedBox(height: 20),
                       ElevatedButton(
-                        onPressed: () => Navigator.pop(context, items),
+                        onPressed: () => Navigator.pop(context, selectedItems.toList()),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xff7851a9),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                           minimumSize: const Size(double.infinity, 50),
                         ),
                         child: const Text(
-                          '등록',
-                          style: TextStyle(fontSize: 18, color: Colors.white),
+                            '등록',
+                            style: TextStyle(fontSize: 18, color: Colors.white),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
+      );
+    }
   }
-}

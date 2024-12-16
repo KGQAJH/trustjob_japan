@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 class InputBottomNavigationBar extends StatelessWidget {
-  final String? previous;
-  final String? next;
+  final VoidCallback? previous; // 이전 버튼 콜백
+  final VoidCallback? next;     // 다음 버튼 콜백
 
   const InputBottomNavigationBar({
     Key? key,
@@ -24,16 +24,12 @@ class InputBottomNavigationBar extends StatelessWidget {
         children: [
           // 이전 버튼
           GestureDetector(
-            onTap: () {
-              if (previous != null) {
-                Navigator.pushNamed(context, previous!);
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text("첫 페이지 입니다"),
-                  ),
-                );
-              }
+            onTap: previous ?? () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text("첫 페이지 입니다"),
+                ),
+              );
             },
             child: Container(
               width: 150,
@@ -60,16 +56,12 @@ class InputBottomNavigationBar extends StatelessWidget {
           ),
           // 다음 버튼
           GestureDetector(
-            onTap: () {
-              if (next != null) {
-                Navigator.pushNamed(context, next!);
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text("마지막 페이지 입니다"),
-                  ),
-                );
-              }
+            onTap: next ?? () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text("마지막 페이지 입니다"),
+                ),
+              );
             },
             child: Container(
               width: 150,

@@ -5,6 +5,7 @@ class AddFrame extends StatelessWidget {
   final int limit; // 최대 추가 가능 갯수
   final int currentCount; // 현재 추가된 갯수
   final VoidCallback onAddFrame; // 그룹 복사 동작
+  
 
   const AddFrame({
     Key? key,
@@ -31,12 +32,10 @@ class AddFrame extends StatelessWidget {
             top: 12,
             height: 35,
             child: GestureDetector(
-              onTap: onAddFrame, // 제한을 이미 체크했으므로 조건 없이 동작
+              onTap: currentCount < limit ? onAddFrame : null, // 초과 시 null
               child: Container(
-                width: 300,
-                height: 35,
                 decoration: BoxDecoration(
-                  color: Colors.white, // 제한 이하일 때만 흰색 버튼 표시
+                  color: currentCount < limit ? Colors.white : Colors.grey[300], // 초과 시 회색
                   border: Border.all(
                     color: const Color(0xffc2c2c2),
                     width: 1,
@@ -45,10 +44,10 @@ class AddFrame extends StatelessWidget {
                 child: Center(
                   child: Text(
                     text,
-                    style: const TextStyle(
+                    style: TextStyle(
                       decoration: TextDecoration.none,
                       fontSize: 15,
-                      color: Color(0xffc2c2c2),
+                      color: currentCount < limit ? const Color(0xffc2c2c2) : Colors.grey,
                       fontFamily: 'NotoSans',
                       fontWeight: FontWeight.normal,
                     ),

@@ -9,6 +9,8 @@ import 'components/upload_img.dart';
 import 'components/add_frame.dart';
 import 'popup/popup_add_career.dart';
 import 'components/input_bottom_navigation.dart';
+import 'user_career_input_2.dart'; //유저 2페이지
+
 
 
 class UserCareerInput extends StatefulWidget {
@@ -493,9 +495,17 @@ class _UserCareerInputState extends State<UserCareerInput> {
               ),
             ),
           ),
-                                          InputBottomNavigationBar(
-              previous: null,
-              next: null,),
+          InputBottomNavigationBar(
+            previous: null,
+            next: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const UserCareerInputJob(),
+                ),
+              );
+            }
+          ),
         ],
       ),
     );

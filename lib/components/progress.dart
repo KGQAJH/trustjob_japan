@@ -18,9 +18,8 @@ class Progress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 진행률 계산
-    double progressPercent = (current / total).clamp(0, 1) * 100;
-    double progressWidth = (300 * current / total).clamp(0, 300); // 진행 바 너비 계산
+    // 진행률 계산 (0 ~ 1 범위로 클램프)
+    double progressPercent = (current / total).clamp(0, 1);
 
     return Container(
       width: 360,
@@ -30,6 +29,7 @@ class Progress extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // 상단 텍스트
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -63,10 +63,12 @@ class Progress extends StatelessWidget {
               ),
             ],
           ),
-          
           const SizedBox(height: 15),
+          
+          // 프로그레스 바
           Stack(
             children: [
+              // 배경 바
               Container(
                 height: 35,
                 decoration: BoxDecoration(
@@ -75,21 +77,24 @@ class Progress extends StatelessWidget {
                   borderRadius: BorderRadius.circular(5),
                 ),
               ),
-              Container(
-                height: 35,
-                width: progressWidth,
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                alignment: Alignment.centerLeft,
-                padding: const EdgeInsets.only(left: 10),
-                child: Text(
-                  '${progressPercent.toInt()}%',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Colors.white,
-                    fontFamily: 'NotoSans',
+              // 진행 바
+              FractionallySizedBox(
+                widthFactor: progressPercent,
+                child: Container(
+                  height: 35,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.only(left: 10),
+                  child: Text(
+                    '${(progressPercent * 100).toInt()}%',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Colors.white,
+                      fontFamily: 'NotoSans',
+                    ),
                   ),
                 ),
               ),
