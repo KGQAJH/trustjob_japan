@@ -47,13 +47,17 @@ class FigmaToCodeApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
-      initialRoute: '/home_belogin', // 작업할 화면 설정
+      initialRoute: '/career_user_input_1', // 작업할 화면 설정
       routes: {
         '/loading': (context) => const AppEntryScreen(), // 로딩 화면
-        '/career_user_input_1': (context) => const UserCareerInput(), // 이력서 관리 1페이지 (정보 입력)
-        '/career_user_input_2': (context) => const UserCareerInputJob(), // 이력서 2페이지
-        '/career_user_input_3': (context) => const UserCareerInputKeyWord(), // 이력서 3페이지
-        '/career_user_input_4': (context) => const UserCareerUploadFile(), // 이력서 4페이지
+        '/career_user_input_1': (context) =>
+            const UserCareerInput(), // 이력서 관리 1페이지 (정보 입력)
+        '/career_user_input_2': (context) =>
+            const UserCareerInputJob(), // 이력서 2페이지
+        '/career_user_input_3': (context) =>
+            const UserCareerInputKeyWord(), // 이력서 3페이지
+        '/career_user_input_4': (context) =>
+            const UserCareerUploadFile(), // 이력서 4페이지
         '/home_belogin': (context) => HomeScreen(), // 메인 화면 (메인)
         '/home_no_data_user': (context) => HomeScreenNoDataUser(), // 메인 화면 (메인)
         '/home_no_data_corp': (context) => HomeScreenDataCorp(), // 메인 화면 (메인)
