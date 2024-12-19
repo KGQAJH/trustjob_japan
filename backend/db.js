@@ -6,6 +6,7 @@ const db = mysql.createConnection({
   user: 'root', // MySQL 사용자 이름
   password: 'qwer1234', // MySQL 비밀번호
   database: 'trustjob' // 사용할 데이터베이스 이름
+  
 });
 
 // 연결 확인

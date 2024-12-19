@@ -29,6 +29,7 @@ class _UserCareerInputState extends State<UserCareerInput> {
   List<int> widgetGroupKeys = [];
   int currentKey = 0;
   int groupCount = 0;
+  List<String> selectedImages = []; // 선택된 이미지 경로 저장
 
   final int groupLimit = 2;
 
@@ -41,6 +42,14 @@ class _UserCareerInputState extends State<UserCareerInput> {
 
 // 서버 URL (예: AWS, 로컬 서버)
   final String serverUrl = "http://localhost:3000/user_career_input1";
+
+  // 모든 학력 데이터를 저장
+  Future<void> _saveAllEducationToDatabase() async {
+    print("전송 전 educationData: $educationData");
+    for (var education in educationData) {
+      await _saveEducationToDatabase(education);
+    }
+  }
 
   // 학력 데이터 저장 API 호출
   Future<void> _saveEducationToDatabase(Map<String, String?> education) async {
@@ -73,30 +82,37 @@ class _UserCareerInputState extends State<UserCareerInput> {
     }
   }
 
-  // 모든 학력 데이터를 저장
-  Future<void> _saveAllEducationToDatabase() async {
-    print("전송 전 educationData: $educationData");
-    for (var education in educationData) {
-      await _saveEducationToDatabase(education);
-    }
-  }
-
   // 모든 경력 데이터를 저장
   Future<void> _saveAllCareersToDatabase() async {
+    if (careers.length > 3) {
+      print("경력 데이터는 최대 3개까지만 저장할 수 있습니다.");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("경력 데이터는 최대 3개까지만 저장할 수 있습니다.")),
+      );
+      return;
+    }
+
     for (var career in careers) {
       await _saveCareerToDatabase(career);
     }
   }
 
-  // 경력 데이터 저장 API 호출
+// 경력 데이터 저장 API 호출
   Future<void> _saveCareerToDatabase(Map<String, String> career) async {
     try {
+      // userId 추가
+      final data = {
+        "userId": "2", // 실제 사용자 ID로 변경
+        ...career,
+      };
+      print("전송 데이터: $data");
+
       final response = await http.post(
         Uri.parse("$serverUrl/career"),
         headers: {
           'Content-Type': 'application/json',
         },
-        body: jsonEncode(career),
+        body: jsonEncode(data),
       );
 
       if (response.statusCode == 200) {
@@ -109,15 +125,45 @@ class _UserCareerInputState extends State<UserCareerInput> {
     }
   }
 
-  // 다음 버튼 클릭 시 저장 호출
+  // 이미지를 서버에 저장
+  Future<void> _saveImagesToDatabase() async {
+    for (String imagePath in selectedImages) {
+      print("이미지 업로드 시도 중: $imagePath"); // 업로드 시작 로그
+      try {
+        final request = http.MultipartRequest(
+          'POST',
+          Uri.parse("$serverUrl/uploadImages"), // 서버 URL 확인
+        );
+        request.files
+            .add(await http.MultipartFile.fromPath('image', imagePath));
+
+        final response = await request.send();
+
+        // 응답 상태 로그 출력
+        if (response.statusCode == 200) {
+          print("이미지 업로드 성공: $imagePath");
+        } else {
+          print("이미지 업로드 실패: 상태코드 ${response.statusCode}");
+          print("응답 메시지: ${await response.stream.bytesToString()}");
+        }
+      } catch (e) {
+        // 에러 메시지 로그
+        print("이미지 업로드 중 오류 발생: $e");
+      }
+    }
+  }
+
+// 다음 버튼 클릭 시 호출
   void _onNextButtonPressed() async {
-    print("Final educationData before saving: $educationData");
+    print("학력 및 경력 데이터 저장 시작");
 
     // 학력 데이터 저장 호출
     await _saveAllEducationToDatabase();
 
     // 경력 데이터 저장 호출
     await _saveAllCareersToDatabase();
+
+    await _saveImagesToDatabase(); // 이미지 저장 호출
 
     // 다음 화면으로 이동
     Navigator.pushReplacement(
@@ -553,6 +599,11 @@ class _UserCareerInputState extends State<UserCareerInput> {
                         main: "프로필 이미지 업로드",
                         sub: "추가",
                         numbers: 1,
+                        onImagesSelected: (images) {
+                          setState(() {
+                            selectedImages = images; // 선택된 이미지 경로 저장
+                          });
+                        },
                       ),
                     ),
                     const SizedBox(height: 30),
@@ -571,16 +622,6 @@ class _UserCareerInputState extends State<UserCareerInput> {
                                   : widgetGroupKeys.first,
                             )
                           ]),
-                    const SizedBox(height: 10),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 25),
-                      child: AddFrame(
-                        text: "+ 학력 추가하기",
-                        limit: 2,
-                        currentCount: groupCount,
-                        onAddFrame: _addGroup,
-                      ),
-                    ),
                     const SizedBox(height: 0),
                     ...careers
                         .asMap()

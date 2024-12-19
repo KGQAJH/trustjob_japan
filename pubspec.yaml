@@ -15,7 +15,7 @@ dependencies:
   shared_preferences: ^2.0.6 # 앱 실행 시 로그인 상태 값 저장 및 가져오기
   flutter_svg: ^2.0.16 # svg 확장자 패키지
   intl: ^0.18.0
-  image_picker: ^0.8.5+3
+  image_picker: ^1.1.2
   geolocator: ^9.0.2
   firebase_auth: ^5.3.3
   firebase_core: ^3.8.0
@@ -26,6 +26,7 @@ dependencies:
   google_sign_in: ^6.2.2 # 최신 버전 확인 후 추가
   sign_in_with_apple: ^6.1.4
   file_picker: ^5.2.2
+  permission_handler: ^11.3.1
 
 
 dev_dependencies:
