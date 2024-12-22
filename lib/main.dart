@@ -22,6 +22,12 @@ import 'user_career_input_1.dart';
 import 'user_career_input_2.dart';
 import 'user_career_input_3.dart';
 import 'user_career_input_4.dart';
+import 'corp_career_input_1.dart';
+import 'corp_career_input_2.dart';
+import 'corp_career_input_3.dart';
+import 'corp_career_input_4.dart';
+
+
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -47,7 +53,7 @@ class FigmaToCodeApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
-      initialRoute: '/career_user_input_1', // 작업할 화면 설정
+      initialRoute: '/career_corp_input_1', // 작업할 화면 설정
       routes: {
         '/loading': (context) => const AppEntryScreen(), // 로딩 화면
         '/career_user_input_1': (context) =>
@@ -58,6 +64,14 @@ class FigmaToCodeApp extends StatelessWidget {
             const UserCareerInputKeyWord(), // 이력서 3페이지
         '/career_user_input_4': (context) =>
             const UserCareerUploadFile(), // 이력서 4페이지
+        '/career_corp_input_1': (context) =>
+            const CorpCareerInput(), // 회사 정보 1페이지 (업체 정보)
+        '/career_corp_input_2': (context) =>
+            const CorpCareerInputData(), // 회사 정보 2페이지
+        '/career_corp_input_3': (context) =>
+            const CorpCareerInputTarget(), // 회사 정보 3페이지
+        '/career_corp_input_4': (context) =>
+            const CorpCareerInputKeyWord(), // 회사 정보 4페이지
         '/home_belogin': (context) => HomeScreen(), // 메인 화면 (메인)
         '/home_no_data_user': (context) => HomeScreenNoDataUser(), // 메인 화면 (메인)
         '/home_no_data_corp': (context) => HomeScreenDataCorp(), // 메인 화면 (메인)
