@@ -1,8 +1,16 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="com.example.trustjob_real">
+
+    <!-- 인터넷 권한 추가 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
-        android:label="trustjob"
+        android:label="trustjob_real"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+
+        <!-- 메인 액티비티 -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -12,50 +20,45 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme"
-            />
+            
+            <!-- Flutter 기본 Intent 필터 -->
             <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
-        
 
-        <!-- 네이버 로그인 설정 -->
-        <meta-data
-            android:name="com.naver.sdk.clientId"
-            android:value="@string/JJjfegBLcVPMvxweQrNG" />
-        <meta-data
-            android:name="com.naver.sdk.clientSecret"
-            android:value="@string/QikIsMD7WU" />
-        <meta-data
-            android:name="com.naver.sdk.clientName"
-            android:value="@string/Need4U" />
-
-        <!-- 카카오 로그인 -->
-        <activity
-            android:name="com.kakao.sdk.flutter.AuthCodeCustomTabsActivity"
-            android:exported="true">
-            <intent-filter android:label="flutter_web_auth">
+            <!-- 네이버 로그인 관련 Intent 필터 -->
+            <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="kakaoed69126b87625ccd6f432cbc1635c95f" android:host="oauth"/>
+                <data android:scheme="naver" android:host="sdk.oauth" />
             </intent-filter>
         </activity>
-            
+
+        <!-- 네이버 로그인 관련 액티비티 선언 -->
+        <activity
+            android:name="com.navercorp.nid.oauth.NidOAuthBridgeActivity"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:configChanges="orientation|keyboardHidden|screenSize"
+            android:windowSoftInputMode="adjustResize"
+            tools:replace="android:configChanges" /> <!-- tools:replace 추가 -->
+
+        <!-- Meta-data for Flutter -->
+        <meta-data
+            android:name="io.flutter.embedding.android.NormalTheme"
+            android:resource="@style/NormalTheme" />
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
     </application>
 
+    <!-- Query 추가: Package visibility -->
     <queries>
         <intent>
-            <action android:name="android.intent.action.PROCESS_TEXT"/>
-            <data android:mimeType="text/plain"/>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
         </intent>
     </queries>
-
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.INTERNET" />
 </manifest>

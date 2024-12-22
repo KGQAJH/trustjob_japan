@@ -7,8 +7,6 @@ import 'function/account_act_btn.dart'; // 회원가입 버튼 import
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/member_select.dart';
 import 'api/naverlogin.dart';
-import 'package:flutter_naver_login/flutter_naver_login.dart';
-import 'api/naverlogin.dart';
 import 'api/kakaologin.dart';
 import 'api/applelogin.dart';
 import 'dart:convert'; // JSON 처리를 위한 import

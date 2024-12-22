@@ -1,13 +1,12 @@
 plugins {
     id "com.android.application"
     id "kotlin-android"
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
-    id "dev.flutter.flutter-gradle-plugin"
+    id "dev.flutter.flutter-gradle-plugin" // The Flutter Gradle Plugin
 }
 
 android {
-    namespace = "com.example.trustjob"
-    compileSdk = 34 // Android 13 명시적 지정
+    namespace = "com.example.trustjob_real"
+    compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -20,22 +19,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.trustjob"
-        minSdkVersion 23
-        targetSdkVersion 34 // Android 13 명시적 지정
-        versionCode flutter.versionCode
-        versionName flutter.versionName
-
-        // 네이버 로그인 manifest placeholders 추가
-        manifestPlaceholders = [
-            naverClientId: "JJjfegBLcVPMvxweQrNG",
-            naverClientName: "Need4U"
-        ]
-
-        // 카카오 로그인
-        manifestPlaceholders = [
-            kakaoScheme: "kakaoed69126b87625ccd6f432cbc1635c95f" // 카카오 네이티브 앱 키
-        ]
+        applicationId = "com.example.trustjob_real"
+        minSdkVersion 23 // 변경된 값
+        targetSdk = flutter.targetSdkVersion
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
     }
 
     buildTypes {
@@ -47,4 +35,14 @@ android {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Flutter 기본 의존성
+    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
+
+    // 네이버 로그인 SDK 추가
+    implementation 'com.navercorp.nid:oauth:5.10.0' // JDK 11 이상 사용 시
+    // 또는
+    // implementation 'com.navercorp.nid:oauth-jdk8:5.10.0' // JDK 8 사용 시
 }

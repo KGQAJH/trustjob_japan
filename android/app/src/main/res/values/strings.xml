@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="client_id">JJjfegBLcVPMvxweQrNG</string>
-    <string name="client_secret">QikIsMD7WU</string>
-    <string name="client_name">flutter_sns_login_test</string>
-</resources>
