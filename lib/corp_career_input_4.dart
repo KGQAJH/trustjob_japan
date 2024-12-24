@@ -4,7 +4,7 @@ import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/add_frame.dart';
 import 'popup/popup_keyword.dart';
 import 'components/input_bottom_navigation.dart';
-import 'corp_career_input_2.dart'; //유저 2페이지
+import 'corp_career_input_3.dart'; //유저 2페이지
 import 'popup/popup_complete.dart';
 
 
@@ -444,7 +444,7 @@ class _CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const CorpCareerInputData(), // 수정 필요 (회사 2페이지로)
+                  builder: (context) => const CorpCareerInputTarget(), // 수정 필요 (회사 2페이지로)
                 ),
               );
             }, 

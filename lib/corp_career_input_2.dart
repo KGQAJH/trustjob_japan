@@ -5,8 +5,6 @@ import 'components/input_bottom_navigation.dart';
 import 'corp_career_input_1.dart'; //회사 1페이지 (업체 정보)
 import 'corp_career_input_3.dart'; //회사 3페이지 (지원자 타겟)
 
-
-
 class CorpCareerInputData extends StatefulWidget {
   const CorpCareerInputData({Key? key}) : super(key: key);
 
@@ -15,13 +13,13 @@ class CorpCareerInputData extends StatefulWidget {
 }
 
 class _CorpCareerInputDataState extends State<CorpCareerInputData> {
-  final TextEditingController _taskController = TextEditingController();
-  final FocusNode _taskFocusNode = FocusNode();
+  // 첫 번째 텍스트필드 용
+  final TextEditingController _firstTextController = TextEditingController();
+  final FocusNode _firstFocusNode = FocusNode();
 
-  @override
-  void initState() {
-    super.initState();
-  }
+  // 두 번째 텍스트필드 용
+  final TextEditingController _secondTextController = TextEditingController();
+  final FocusNode _secondFocusNode = FocusNode();
 
   @override
   Widget build(BuildContext context) {
@@ -48,10 +46,10 @@ class _CorpCareerInputDataState extends State<CorpCareerInputData> {
                   children: [
                     const SizedBox(height: 30),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20), // 좌우 간격 20 추가
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: TextField(
-                        controller: _taskController,
-                        focusNode: _taskFocusNode,
+                        controller: _firstTextController,
+                        focusNode: _firstFocusNode,
                         maxLength: 100,
                         style: const TextStyle(
                           fontSize: 15,
@@ -80,10 +78,10 @@ class _CorpCareerInputDataState extends State<CorpCareerInputData> {
                     ),
                     const SizedBox(height: 50),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20), // 좌우 간격 20 추가
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: TextField(
-                        controller: _taskController,
-                        focusNode: _taskFocusNode,
+                        controller: _secondTextController,
+                        focusNode: _secondFocusNode,
                         maxLength: 100,
                         style: const TextStyle(
                           fontSize: 15,
@@ -124,23 +122,21 @@ class _CorpCareerInputDataState extends State<CorpCareerInputData> {
                   builder: (context) => const CorpCareerInput(),
                 ),
               );
-            }, 
-              next: () {
+            },
+            next: () {
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
                   builder: (context) => const CorpCareerInputTarget(),
                 ),
               );
-            }, 
+            },
           ),
         ],
       ),
     );
   }
 }
-
-
 
 class FixedBar extends StatelessWidget {
   const FixedBar({Key? key}) : super(key: key);

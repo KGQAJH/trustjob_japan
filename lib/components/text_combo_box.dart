@@ -88,6 +88,9 @@ class _ComboBoxState extends State<ComboBox> {
             child: Material(
               color: Colors.transparent,
               child: Container(
+                constraints: const BoxConstraints(
+                  maxHeight: 300, // 원하는 값으로 조정
+                ),
                 width: dropdownWidth, // 목록 컨테이너의 너비 설정
                 decoration: BoxDecoration(
                   color: Colors.white,
