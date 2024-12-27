@@ -13,6 +13,7 @@ import 'user_career_input_2.dart'; //유저 2페이지
 import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class UserCareerInput extends StatefulWidget {
   const UserCareerInput({Key? key}) : super(key: key);
@@ -43,85 +44,78 @@ class _UserCareerInputState extends State<UserCareerInput> {
 // 서버 URL (예: AWS, 로컬 서버)
   final String serverUrl = "http://localhost:3000/user_career_input1";
 
-  // 모든 학력 데이터를 저장
-  Future<void> _saveAllEducationToDatabase() async {
-    print("전송 전 educationData: $educationData");
-    for (var education in educationData) {
-      await _saveEducationToDatabase(education);
+  Future<String?> _getUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (userId == null) {
+      print("유저 ID가 존재하지 않습니다. 로그인이 필요합니다.");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("로그인 상태를 확인해주세요.")),
+      );
+    } else {
+      print("현재 저장된 유저 ID: $userId");
     }
+    return userId;
   }
 
-  // 학력 데이터 저장 API 호출
-  Future<void> _saveEducationToDatabase(Map<String, String?> education) async {
+  /// 범용 데이터 저장 메서드 (학력, 경력)
+  Future<void> _saveDataToDatabase(
+      String endpoint, Map<String, String?> data) async {
     try {
-      // userId 추가
-      final data = {
-        "userId": "1", // 실제 로그인된 사용자 ID로 교체 필요
-        ...education.map((key, value) => MapEntry(key, value ?? "")),
+      final userId = await _getUserId();
+      if (userId == null) {
+        print("유저 ID가 존재하지 않아 데이터 저장 불가.");
+        return;
+      }
+
+      final requestData = {
+        "userId": userId,
+        ...data.map((key, value) => MapEntry(key, value ?? "")),
       };
-      print("전송 데이터: $data");
 
       final response = await http.post(
-        Uri.parse("$serverUrl/saveEducation"),
+        Uri.parse("$serverUrl/$endpoint"),
         headers: {
           'Content-Type': 'application/json',
         },
-        body: jsonEncode(data),
+        body: jsonEncode(requestData),
       );
 
-      print("서버 응답 상태 코드: ${response.statusCode}");
-      print("서버 응답 메시지: ${response.body}");
-
       if (response.statusCode == 200) {
-        print("학력 데이터 저장 성공");
+        print("$endpoint 데이터 저장 성공");
       } else {
-        print("학력 데이터 저장 실패: ${response.body}");
+        print("$endpoint 데이터 저장 실패: ${response.body}");
       }
     } catch (e) {
-      print("학력 데이터 저장 중 오류 발생: $e");
+      print("$endpoint 데이터 저장 중 오류 발생: $e");
     }
   }
 
-  // 모든 경력 데이터를 저장
-  Future<void> _saveAllCareersToDatabase() async {
-    if (careers.length > 3) {
-      print("경력 데이터는 최대 3개까지만 저장할 수 있습니다.");
+  /// 학력 데이터 저장
+  Future<void> _saveAllEducationToDatabase() async {
+    if (educationData.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("경력 데이터는 최대 3개까지만 저장할 수 있습니다.")),
+        SnackBar(content: Text("저장할 학력 데이터가 없습니다.")),
+      );
+      return;
+    }
+
+    for (var education in educationData) {
+      await _saveDataToDatabase("saveEducation", education);
+    }
+  }
+
+  /// 경력 데이터 저장
+  Future<void> _saveAllCareersToDatabase() async {
+    if (careers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("저장할 경력 데이터가 없습니다.")),
       );
       return;
     }
 
     for (var career in careers) {
-      await _saveCareerToDatabase(career);
-    }
-  }
-
-// 경력 데이터 저장 API 호출
-  Future<void> _saveCareerToDatabase(Map<String, String> career) async {
-    try {
-      // userId 추가
-      final data = {
-        "userId": "2", // 실제 사용자 ID로 변경
-        ...career,
-      };
-      print("전송 데이터: $data");
-
-      final response = await http.post(
-        Uri.parse("$serverUrl/career"),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode(data),
-      );
-
-      if (response.statusCode == 200) {
-        print("경력 데이터 저장 성공: ${response.body}");
-      } else {
-        print("경력 데이터 저장 실패: ${response.body}");
-      }
-    } catch (e) {
-      print("경력 데이터 저장 중 오류 발생: $e");
+      await _saveDataToDatabase("career", career);
     }
   }
 
@@ -155,7 +149,15 @@ class _UserCareerInputState extends State<UserCareerInput> {
 
 // 다음 버튼 클릭 시 호출
   void _onNextButtonPressed() async {
-    print("학력 및 경력 데이터 저장 시작");
+    print("현재 학력 데이터: $educationData");
+    print("현재 경력 데이터: $careers");
+
+    if (educationData.isEmpty && careers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("저장할 학력 및 경력 데이터가 없습니다.")),
+      );
+      return;
+    }
 
     // 학력 데이터 저장 호출
     await _saveAllEducationToDatabase();

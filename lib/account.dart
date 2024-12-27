@@ -16,6 +16,7 @@ import 'package:firebase_core/firebase_core.dart';
 // ignore: depend_on_referenced_packages
 import 'package:http/http.dart' as http;
 import 'signup.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void logDebug(String message) {
   debugPrint("[DEBUG] $message");
@@ -344,6 +345,19 @@ class _AccountScreenState extends State<AccountScreen> {
     _sendRegisterRequest(isPersonal, data);
   }
 
+  // 유저 ID 저장 함수
+  Future<void> _saveUserId(String userId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('userId', userId);
+    print("유저 ID 저장 완료: $userId");
+  }
+
+// 저장된 유저 ID 확인
+  Future<void> _checkStoredUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    print("현재 저장된 유저 ID: ${prefs.getString('userId')}");
+  }
+
   Future<void> _sendRegisterRequest(
       bool isPersonal, Map<String, dynamic> data) async {
     final apiUrl = 'http://localhost:3000/register';
@@ -364,6 +378,11 @@ class _AccountScreenState extends State<AccountScreen> {
           SnackBar(content: Text(responseBody['message'])),
         );
         debugPrint("회원가입 성공: ${responseBody['message']}");
+
+        // 서버에서 반환된 userId 저장
+        final userId = responseBody['id'];
+        await _saveUserId(userId.toString());
+        print("회원가입 후 유저 ID 저장 완료: $userId");
 
         // 회원가입 성공 시 SignUpScreen으로 이동
         Navigator.push(

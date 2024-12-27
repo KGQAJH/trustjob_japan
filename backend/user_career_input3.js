@@ -1,0 +1,28 @@
+const express = require("express");
+const router = express.Router();
+const db = require("./db");
+
+router.post("/saveKeywordData", async (req, res) => {
+    const { userId, jobExperience, mbti, appealStatus, selfIntro } = req.body;
+
+    try {
+        const query = `
+            INSERT INTO user_keywords (user_id, job_experience, mbti, appeal_status, self_intro)
+            VALUES (?, ?, ?, ?, ?)
+        `;
+        const [result] = await db.query(query, [
+            userId,
+            JSON.stringify(jobExperience),
+            JSON.stringify(mbti),
+            JSON.stringify(appealStatus),
+            selfIntro,
+        ]);
+
+        res.status(200).send({ message: "키워드 데이터 저장 완료", id: result.insertId });
+    } catch (error) {
+        console.error("데이터 저장 오류:", error);
+        res.status(500).send({ message: "서버 오류 발생", error });
+    }
+});
+
+module.exports = router;

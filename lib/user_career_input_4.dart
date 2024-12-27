@@ -1,14 +1,15 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 import 'components/add_frame.dart';
 import 'components/progress.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/input_bottom_navigation.dart';
-import 'user_career_input_3.dart'; //유저 3페이지
+import 'user_career_input_3.dart'; // 유저 3페이지
 import 'popup/popup_complete.dart';
-
-
 
 class UserCareerUploadFile extends StatefulWidget {
   const UserCareerUploadFile({Key? key}) : super(key: key);
@@ -44,34 +45,66 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
       });
     }
   }
-    Future<String> fetchUserGradeFromDB() async {
-      try {
-        // 서버 API 호출을 통해 등급 정보를 가져옵니다.
-        // 여기서는 예제이므로 지연을 추가한 후 '전문가' 등급을 반환합니다.
-        await Future.delayed(Duration(seconds: 2)); // Mock delay
-        return '전문가'; // 서버에서 받은 등급
-      } catch (e) {
-        // 서버 연결 실패 시 기본값
-        return '';
+
+  // 파일 업로드 및 DB 저장
+  Future<void> _uploadFilesToServer() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("로그인이 필요합니다.")),
+      );
+      return;
+    }
+
+    List<Map<String, dynamic>> allFiles = [
+      ...taxFiles.map((file) => {'type': 'tax', ...file}),
+      ...employmentFiles.map((file) => {'type': 'employment', ...file}),
+      ...portfolioFiles.map((file) => {'type': 'portfolio', ...file}),
+    ];
+
+    try {
+      for (var file in allFiles) {
+        var request = http.MultipartRequest(
+          'POST',
+          Uri.parse('http://localhost:3000/user_career_input4/uploadFiles'),
+        );
+
+        request.fields['userId'] = userId;
+        request.fields['fileType'] = file['type'];
+        request.files.add(await http.MultipartFile.fromPath(
+          'file',
+          file['path'],
+        ));
+
+        var response = await request.send();
+        if (response.statusCode == 200) {
+          print("${file['name']} 업로드 성공");
+        } else {
+          print("${file['name']} 업로드 실패");
+        }
       }
-    }
 
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("파일이 성공적으로 업로드되었습니다.")),
+      );
+    } catch (e) {
+      print("파일 업로드 중 오류 발생: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("파일 업로드에 실패했습니다.")),
+      );
+    }
+  }
 
-  // 파일 전송 함수 (주석 처리된 서버 전송 샘플)
-  void _uploadFilesToServer() {
-    // 주석 처리된 샘플 전송 코드
-    /*
-    for (var file in taxFiles) {
-      // 서버로 원천징수 파일 전송
+  // 서버에서 등급 정보 가져오기 (예시)
+  Future<String> fetchUserGradeFromDB() async {
+    try {
+      await Future.delayed(Duration(seconds: 2)); // 서버 호출 시뮬레이션
+      return '전문가';
+    } catch (e) {
+      return '';
     }
-    for (var file in employmentFiles) {
-      // 서버로 재직증명서 파일 전송
-    }
-    for (var file in portfolioFiles) {
-      // 서버로 포트폴리오 파일 전송
-    }
-    print("All files uploaded to server.");
-    */
   }
 
   @override
@@ -121,31 +154,25 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
               ),
             ),
           ),
-          InputBottomNavigationBar(
-            previous: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const UserCareerInputKeyWord(),
-                ),
-              );
-            },
-            next: () async {
-              // 파일 업로드 함수 실행 (서버 요청 예시, 주석 해제 후 필요에 맞게 수정)
-              //await _uploadFilesToServer();
-
-              // 업로드 완료 후 CompletePopup 표시
-              showDialog(
+          InputBottomNavigationBar(previous: () {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const UserCareerInputKeyWord(),
+              ),
+            );
+          }, next: () async {
+            await _uploadFilesToServer(); // 파일 업로드 실행
+            showDialog(
               context: context,
               builder: (context) {
                 return CompletePopup(
-                  type: 'user', 
+                  type: 'user',
                   gradeFuture: fetchUserGradeFromDB(),
                 );
               },
             );
-            }
-          )
+          })
         ],
       ),
     );
@@ -173,7 +200,8 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
           children: fileList.asMap().entries.map((entry) {
             final index = entry.key;
             final file = entry.value;
-            final isImage = ['jpg', 'jpeg', 'png', 'gif'].contains(file['type']);
+            final isImage =
+                ['jpg', 'jpeg', 'png', 'gif'].contains(file['type']);
 
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -181,9 +209,11 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(5),
-                  border: Border.all(color: const Color(0xFFBDBDBD), width: 0.5),
+                  border:
+                      Border.all(color: const Color(0xFFBDBDBD), width: 0.5),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 child: Row(
                   children: [
                     // 미리보기: 이미지 또는 문서 아이콘
@@ -194,7 +224,8 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
                             height: 50,
                             fit: BoxFit.cover,
                           )
-                        : const Icon(Icons.insert_drive_file, size: 50, color: Colors.grey),
+                        : const Icon(Icons.insert_drive_file,
+                            size: 50, color: Colors.grey),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(

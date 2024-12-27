@@ -8,9 +8,9 @@ import 'components/input_bottom_navigation.dart';
 import 'popup/popup_work_input.dart'; // PopupWorkInput 파일을 import합니다.
 import 'user_career_input_1.dart'; //유저 1페이지
 import 'user_career_input_3.dart'; //유저 3페이지
-
-
-
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class UserCareerInputJob extends StatefulWidget {
   const UserCareerInputJob({Key? key}) : super(key: key);
@@ -29,13 +29,73 @@ class _UserCareerInputState extends State<UserCareerInputJob> {
   String _selectedWorkDate = "";
   String _selectedWorkPay = "";
 
-
   Map<String, String> _workingConditions = {
-  "근무기간": "",
-  "근무일시": "",
-  "급여": "",
-};
+    "근무기간": "",
+    "근무일시": "",
+    "급여": "",
+  };
 
+  Future<void> _saveJobData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("로그인이 필요합니다.")),
+      );
+      print("유저 ID 없음 - 데이터 저장 중단");
+      return;
+    }
+
+    final jobData = {
+      'userId': userId,
+      'workTypes': selectedWorkTypes.toList(),
+      'locations': selectedLocations,
+      'jobs': selectedJobs,
+      'workingConditions': {
+        'period': _selectedWorkPeriod,
+        'date': _selectedWorkDate,
+        'pay': _selectedWorkPay,
+      },
+    };
+
+    print("전송할 데이터: $jobData");
+
+    try {
+      final response = await http.post(
+        Uri.parse(
+            'http://localhost:3000/user_career_input2/saveJobData'), // 실제 서버 주소
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(jobData),
+      );
+
+      if (response.statusCode == 200) {
+        print("근무 정보 저장 성공!");
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("근무 정보가 저장되었습니다.")),
+        );
+        // 성공 시 다음 페이지로 이동
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const UserCareerInputKeyWord(),
+          ),
+        );
+      } else {
+        print("저장 실패: ${response.body}");
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("저장에 실패했습니다.")),
+        );
+      }
+    } catch (e) {
+      print("서버 오류 발생: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
+      );
+    }
+  }
 
   @override
   void initState() {
@@ -275,24 +335,23 @@ class _UserCareerInputState extends State<UserCareerInputJob> {
               ),
             ),
           ),
-          InputBottomNavigationBar(
-            previous: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const UserCareerInput(),
-                ),
-              );
-            }, 
-            next: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const UserCareerInputKeyWord(),
-                ),
-              );
-            }
-          ),
+          InputBottomNavigationBar(previous: () {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const UserCareerInput(),
+              ),
+            );
+          }, next: () {
+            _saveJobData(); // 저장 후 다음 페이지로 이동
+
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const UserCareerInputKeyWord(),
+              ),
+            );
+          }),
         ],
       ),
     );
@@ -342,49 +401,47 @@ class _UserCareerInputState extends State<UserCareerInputJob> {
   }
 
   Widget _buildWorkWriteSelection() {
-  return Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 55),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionHeader(context, "근무 조건"),
-        const SizedBox(height: 8),
-        _buildConditionContainer([
-          _buildConditionRow("근무기간", _selectedWorkPeriod),
-          _buildConditionRow("근무일시", _selectedWorkDate),
-          _buildConditionRow("급여", _selectedWorkPay),
-        ]),
-      ],
-    ),
-  );
-}
-
-
-
-Widget _buildSectionHeader(BuildContext context, String title) {
-  return Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      Text(
-        title,
-        style: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
-          color: Colors.black,
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 55),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionHeader(context, "근무 조건"),
+          const SizedBox(height: 8),
+          _buildConditionContainer([
+            _buildConditionRow("근무기간", _selectedWorkPeriod),
+            _buildConditionRow("근무일시", _selectedWorkDate),
+            _buildConditionRow("급여", _selectedWorkPay),
+          ]),
+        ],
       ),
-      GestureDetector(
-        onTap: () async {
-          // PopupWorkInput 팝업 열기
-          final result = await showDialog<Map<String, String>>(
-            context: context,
-            builder: (BuildContext context) {
-              return const PopupWorkInput();
-            },
-          );
+    );
+  }
 
-          // 팝업 결과 처리
-          // 반환된 데이터를 처리합니다.
+  Widget _buildSectionHeader(BuildContext context, String title) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
+        ),
+        GestureDetector(
+          onTap: () async {
+            // PopupWorkInput 팝업 열기
+            final result = await showDialog<Map<String, String>>(
+              context: context,
+              builder: (BuildContext context) {
+                return const PopupWorkInput();
+              },
+            );
+
+            // 팝업 결과 처리
+            // 반환된 데이터를 처리합니다.
             if (result != null) {
               setState(() {
                 _selectedWorkPeriod = result['period'] ?? "";
@@ -397,62 +454,58 @@ Widget _buildSectionHeader(BuildContext context, String title) {
             Icons.edit,
             color: Colors.grey,
             size: 20,
-        ),
-      ),
-    ],
-  );
-}
-
-
-Widget _buildConditionContainer(List<Widget> children) {
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 10),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(
-        color: const Color(0xFFC2C2C2),
-        width: 0.5,
-      ),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: children, // This should accept List<Widget>
-    ),
-  );
-}
-
-
-Widget _buildConditionRow(String label, String value) {
-  return Padding(
-    padding: const EdgeInsets.only(bottom: 6.0),
-    child: Row(
-      children: [
-        SizedBox(
-          width: 59,
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 14,
-              color: Color(0xFF9D9D9D),
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 14,
-            color: Colors.black,
-            fontWeight: FontWeight.w400,
           ),
         ),
       ],
-    ),
-  );
-}
+    );
+  }
 
+  Widget _buildConditionContainer(List<Widget> children) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(
+          color: const Color(0xFFC2C2C2),
+          width: 0.5,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children, // This should accept List<Widget>
+      ),
+    );
+  }
 
+  Widget _buildConditionRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6.0),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 59,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 14,
+                color: Color(0xFF9D9D9D),
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 14,
+              color: Colors.black,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildWorkTypeSelection() {
     return Padding(
@@ -484,9 +537,12 @@ Widget _buildConditionRow(String label, String value) {
                   });
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFF7851A9) : const Color(0xFFC2C2C2),
+                    color: isSelected
+                        ? const Color(0xFF7851A9)
+                        : const Color(0xFFC2C2C2),
                     borderRadius: BorderRadius.circular(5),
                   ),
                   child: Text(
@@ -494,7 +550,8 @@ Widget _buildConditionRow(String label, String value) {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: isSelected ? Colors.white : const Color(0xFF9D9D9D),
+                      color:
+                          isSelected ? Colors.white : const Color(0xFF9D9D9D),
                     ),
                   ),
                 ),

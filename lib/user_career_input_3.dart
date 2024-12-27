@@ -6,10 +6,9 @@ import 'popup/popup_keyword.dart';
 import 'components/input_bottom_navigation.dart';
 import 'user_career_input_2.dart'; //유저 2페이지
 import 'user_career_input_4.dart'; //유저 4페이지
-
-
-
-
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class UserCareerInputKeyWord extends StatefulWidget {
   const UserCareerInputKeyWord({Key? key}) : super(key: key);
@@ -29,9 +28,6 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
   final TextEditingController _companyController = TextEditingController();
   final FocusNode _taskFocusNode = FocusNode();
   final FocusNode _companyFocusNode = FocusNode();
-  
-
-
 
   @override
   void initState() {
@@ -47,8 +43,65 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     super.dispose();
   }
 
+  /// 1. 서버로 데이터 전송하는 API 호출 메서드 추가
+  Future<void> _saveKeywordData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
 
- void _showPopupForLocations() async {
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("로그인이 필요합니다.")),
+      );
+      return;
+    }
+
+    // 서버로 전송할 데이터 구성
+    final keywordData = {
+      'userId': userId,
+      'jobExperience': selectedLocations,
+      'mbti': selectedJobs,
+      'appealStatus': selectedStatuses,
+      'selfIntro': _taskController.text, // 자기소개 추가
+    };
+
+    print("전송할 데이터: $keywordData");
+
+    try {
+      final response = await http.post(
+        Uri.parse(
+            'http://localhost:3000/user_career_input3/saveKeywordData'), // 서버 주소 입력
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(keywordData),
+      );
+
+      if (response.statusCode == 200) {
+        print("키워드 정보 저장 성공!");
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("키워드 정보가 저장되었습니다.")),
+        );
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const UserCareerUploadFile(),
+          ),
+        );
+      } else {
+        print("저장 실패: ${response.body}");
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("저장에 실패했습니다.")),
+        );
+      }
+    } catch (e) {
+      print("서버 오류 발생: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
+      );
+    }
+  }
+
+  void _showPopupForLocations() async {
     if (_isDialogOpen) return;
     _isDialogOpen = true;
 
@@ -63,7 +116,8 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     if (mounted && result != null) {
       setState(() {
         for (var keyword in result) {
-          if (!selectedLocations.contains(keyword) && selectedLocations.length < 3) {
+          if (!selectedLocations.contains(keyword) &&
+              selectedLocations.length < 3) {
             selectedLocations.add(keyword);
           }
         }
@@ -113,7 +167,8 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     if (mounted && result != null) {
       setState(() {
         for (var keyword in result) {
-          if (!selectedStatuses.contains(keyword) && selectedStatuses.length < 3) {
+          if (!selectedStatuses.contains(keyword) &&
+              selectedStatuses.length < 3) {
             selectedStatuses.add(keyword);
           }
         }
@@ -122,7 +177,6 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
 
     _isDialogOpen = false;
   }
-
 
   Widget _buildJobCategoryFrame() {
     return Column(
@@ -368,30 +422,30 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
                       title: "업직종 관련 경험",
                       addFrameText: "+ 키워드 추가하기",
                       selectedKeywords: selectedLocations,
-                      onAddFrame: () => _showPopupUserKeyword("jobexp", selectedLocations), // 기존 선택 항목 전달
+                      onAddFrame: () => _showPopupUserKeyword(
+                          "jobexp", selectedLocations), // 기존 선택 항목 전달
                       dbKey: 'jobexp',
                     ),
                     _buildSection(
                       title: "MBTI",
                       addFrameText: "+ 키워드 추가하기",
                       selectedKeywords: selectedJobs,
-                      onAddFrame: () => _showPopupUserKeyword("mbti", selectedJobs),
+                      onAddFrame: () =>
+                          _showPopupUserKeyword("mbti", selectedJobs),
                       dbKey: 'mbti',
                     ),
                     _buildSection(
                       title: "업직종 관련 어필",
                       addFrameText: "+ 키워드 추가하기",
                       selectedKeywords: selectedStatuses,
-                      onAddFrame: () => _showPopupUserKeyword("status", selectedStatuses),
+                      onAddFrame: () =>
+                          _showPopupUserKeyword("status", selectedStatuses),
                       dbKey: 'status',
                     ),
-
-
-
-
                     const SizedBox(height: 25),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20), // 좌우 간격 20 추가
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20), // 좌우 간격 20 추가
                       child: TextField(
                         controller: _taskController,
                         focusNode: _taskFocusNode,
@@ -427,24 +481,23 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
               ),
             ),
           ),
-          InputBottomNavigationBar(
-            previous: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const UserCareerInputJob(),
-                ),
-              );
-            }, 
-            next: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const UserCareerUploadFile(),
-                ),
-              );
-            }
-          ),
+          InputBottomNavigationBar(previous: () {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const UserCareerInputJob(),
+              ),
+            );
+          }, next: () {
+            _saveKeywordData(); // 데이터 저장 호출
+
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const UserCareerUploadFile(),
+              ),
+            );
+          }),
         ],
       ),
     );
@@ -477,16 +530,12 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     _isDialogOpen = false;
   }
 
-
-
-
-  Widget _buildSection({
-    required String title,
-    required String addFrameText,
-    required List<String> selectedKeywords,
-    required String dbKey,
-    required onAddFrame
-  }) {
+  Widget _buildSection(
+      {required String title,
+      required String addFrameText,
+      required List<String> selectedKeywords,
+      required String dbKey,
+      required onAddFrame}) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20), // 좌우 간격 유지
       child: Column(
@@ -510,14 +559,17 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
               final index = entry.key + 1;
               final keyword = entry.value;
               return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8), // 각 키워드의 상하 간격
+                padding:
+                    const EdgeInsets.symmetric(vertical: 8), // 각 키워드의 상하 간격
                 child: Container(
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(5),
-                    border: Border.all(color: const Color(0xFFBDBDBD), width: 0.5),
+                    border:
+                        Border.all(color: const Color(0xFFBDBDBD), width: 0.5),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   child: Row(
                     children: [
                       Container(
@@ -589,10 +641,6 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     );
   }
 }
-
-
-
-
 
 class FixedBar extends StatelessWidget {
   const FixedBar({Key? key}) : super(key: key);

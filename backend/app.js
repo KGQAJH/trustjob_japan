@@ -10,6 +10,9 @@ const businessRoutes = require("./businessNumber");
 const loginRoutes = require("./login");
 const registerUserRoutes = require("./registerUser"); // 회원 데이터 저장 API 라우트 추가
 const userCareerInput1Routes = require("./user_career_input1"); // 경력 입력 관련 라우트
+const userCareerInput2Routes = require("./user_career_input2");
+const userCareerInput3Routes = require("./user_career_input3");
+const userCareerInput4Routes = require("./user_career_input4");
 
 
 
@@ -30,6 +33,9 @@ app.use("/api/check-business-number", businessRoutes);
 app.use("/login", loginRoutes); // login.js에서 정의한 라우트 사용
 app.use("/register", registerUserRoutes); // 회원 데이터 저장 라우트 연결
 app.use("/user_career_input1", userCareerInput1Routes); // 라우트 연결 수정
+app.use("/user_career_input2", userCareerInput2Routes);
+app.use("/user_career_input3", userCareerInput3Routes);
+app.use("/user_career_input4", userCareerInput4Routes);
 
 
 

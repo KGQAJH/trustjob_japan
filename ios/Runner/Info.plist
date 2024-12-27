@@ -99,7 +99,7 @@
     <key>naverConsumerSecret</key>
     <string>QikIsMD7WU</string>
     <key>naverServiceAppName</key>
-    <string>flutter_sns_login_test</string>
+    <string>com.example.trustjob</string>
     <key>naverServiceAppUrlScheme</key>
     <string>naver</string>
 </dict>
