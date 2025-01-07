@@ -6,7 +6,6 @@ void main() {
 }
 
 class MyApp extends StatelessWidget {
-  
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -23,59 +22,51 @@ class MyApp extends StatelessWidget {
 
 class SignUpScreen extends StatelessWidget {
   const SignUpScreen({Key? key}) : super(key: key);
-  
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('가입 완료'),
-      ),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              '가입이 완료되었습니다!',
-              style: TextStyle(fontSize: 20),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildButton(
-                  context: context,
-                  text: '홈으로 이동',
-                  color: Colors.white,
-                  textColor: Colors.black,
-                  onPressed: () {
-                    //if (type == 'corp') { 회사인지? 유저인지? 확인하는 소스 필요
-                      //Navigator.pushNamed(context, '/home_data_corp');
-                    //} else {
-                      Navigator.pushNamed(context, '/home_belogin');
-                    }
-                  //},
+        appBar: AppBar(
+          title: const Text('가입 완료'),
+        ),
+        body: Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text(
+            '가입이 완료되었습니다!',
+            style: TextStyle(fontSize: 20),
+          ),
+          const SizedBox(height: 20),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+            _buildButton(
+                context: context,
+                text: '홈으로 이동',
+                color: Colors.white,
+                textColor: Colors.black,
+                onPressed: () {
+                  //if (type == 'corp') { 회사인지? 유저인지? 확인하는 소스 필요
+                  //Navigator.pushNamed(context, '/home_data_corp');
+                  //} else {
+                  Navigator.pushNamed(context, '/home_belogin');
+                }
+                //},
                 ),
-                _buildButton(
-                  context: context,
-                  text: '정보 등록하기',
-                  color: const Color(0xff7851a9),
-                  textColor: Colors.white,
-                  onPressed: () {
-                    //if (type == 'corp') { 회사인지? 유저인지? 확인하는 소스 필요
-                      //Navigator.pushNamed(context, '/home_data_corp');
-                    //} else {
-                      Navigator.pushNamed(context, '/career_user_input_1');
-                    }
-                  //},
+            _buildButton(
+                context: context,
+                text: '로그인 하기',
+                color: const Color(0xff7851a9),
+                textColor: Colors.white,
+                onPressed: () {
+                  //if (type == 'corp') { 회사인지? 유저인지? 확인하는 소스 필요
+                  //Navigator.pushNamed(context, '/home_data_corp');
+                  //} else {
+                  Navigator.pushNamed(context, '/login');
+                }
+                //},
                 ),
-              ]
-            )
-          ]
-        )
-      )
-    );
+          ])
+        ])));
   }
+
   // 버튼 위젯
   Widget _buildButton({
     required BuildContext context,
@@ -108,6 +99,3 @@ class SignUpScreen extends StatelessWidget {
     );
   }
 }
-
-
-

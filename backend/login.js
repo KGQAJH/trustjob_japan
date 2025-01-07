@@ -32,7 +32,7 @@ router.post("/", (req, res) => {
       .json({ success: false, message: "아이디와 비밀번호를 입력하세요." });
   }
 
-  const query = "SELECT * FROM users WHERE username = ?";
+  const query = "SELECT id, username, password, name, phone, address, detailed_address, created_at FROM users WHERE username = ?";
   db.query(query, [username], (err, results) => {
     if (err) {
       console.error("DB 쿼리 오류:", err);
@@ -52,6 +52,7 @@ router.post("/", (req, res) => {
           success: true,
           message: "로그인 성공",
           user: {
+            id: user.id,  // 유저 ID 추가
             username: user.username,
             name: user.name,
             phone: user.phone,

@@ -13,6 +13,7 @@ const userCareerInput1Routes = require("./user_career_input1"); // 경력 입력
 const userCareerInput2Routes = require("./user_career_input2");
 const userCareerInput3Routes = require("./user_career_input3");
 const userCareerInput4Routes = require("./user_career_input4");
+const dataRoutes = require("./data");  // data.js 불러오기
 
 
 
@@ -27,6 +28,7 @@ app.use(bodyParser.json());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public"))); // 정적 파일 제공
 
+
 app.use("/api/location", locationRoutes);
 app.use("/api/postcode", postcodeRoutes);
 app.use("/api/check-business-number", businessRoutes);
@@ -36,6 +38,7 @@ app.use("/user_career_input1", userCareerInput1Routes); // 라우트 연결 수�
 app.use("/user_career_input2", userCareerInput2Routes);
 app.use("/user_career_input3", userCareerInput3Routes);
 app.use("/user_career_input4", userCareerInput4Routes);
+app.use("/user-data", dataRoutes);  // /user-data로 등록
 
 
 
