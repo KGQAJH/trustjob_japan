@@ -26,6 +26,7 @@ import 'corp_career_input_1.dart';
 import 'corp_career_input_2.dart';
 import 'corp_career_input_3.dart';
 import 'corp_career_input_4.dart';
+import 'login.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -51,7 +52,7 @@ class FigmaToCodeApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
-      initialRoute: '/career_user_input_4', // 작업할 화면 설정
+      initialRoute: '/login', // 작업할 화면 설정
       routes: {
         '/loading': (context) => const AppEntryScreen(), // 로딩 화면
         '/career_user_input_1': (context) =>
@@ -77,6 +78,7 @@ class FigmaToCodeApp extends StatelessWidget {
         '/home_data_corp': (context) => HomeScreenDataCorp(), // 메인 화면 (메인)
         '/signup': (context) => const SignUpScreen(), // 가입 완료 화면
         '/account': (context) => const AccountForm(), // 회원가입 폼 화면
+        '/login': (context) => const LoginScreen(), // 회원가입 폼 화면
       },
     );
   }
@@ -182,6 +184,23 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       body: SingleChildScrollView(
         child: AosRun(), // 화면 전체에 표시되도록 구성
       ),
+    );
+  }
+}
+
+class LoginApp extends StatelessWidget {
+  const LoginApp({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      theme: ThemeData.light(),
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const LoginScreen(),
+        '/home_data_user': (context) => HomeScreenDataUser(),
+        '/career_input': (context) => const UserCareerInput(),
+      },
     );
   }
 }

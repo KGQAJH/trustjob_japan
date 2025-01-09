@@ -96,15 +96,10 @@ class _AccountScreenState extends State<AccountScreen> {
     '암호 확인': '동일한 비밀번호 입력',
     '이름': '이름 입력',
     '생년월일': 'YYYYMMDD (- 제외)',
-    '업체명': '업체명을 입력해주세요',
-    '사업자 번호': '사업자 등록번호 10자리 입력',
     '휴대전화': '- 제외하고 번호만 입력',
     '인증번호': '인증번호 4자리 입력',
     '주소': '클릭해서 주소 찾기',
     '상세주소': '상세주소 입력',
-    '업체주소': '클릭해서 업체 주소 찾기',
-    '대표이름': '업체 대표 이름 입력',
-    '대표번호': '업체 대표 전화번호 입력'
   };
 
   final _phoneNumber = TextEditingController();
@@ -235,38 +230,6 @@ class _AccountScreenState extends State<AccountScreen> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  // 사업자 번호 확인 버튼 로직
-  Future<void> _handleBusinessCheck() async {
-    final controller = _controllers['사업자 번호'];
-
-    debugPrint('사업자 번호 컨트롤러 상태: ${controller?.toString()}');
-    debugPrint('입력된 값: ${controller?.text}');
-
-    if (controller == null || controller.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('사업자 등록번호를 입력해주세요.')),
-      );
-      return;
-    }
-
-    final businessNumber = controller.text.trim();
-    debugPrint('사업자 번호 입력값: $businessNumber');
-
-    await checkBusinessRegistration(
-      businessNumber: businessNumber,
-      onSuccess: (message) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
-      },
-      onError: (error) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error)),
-        );
-      },
-    );
-  }
-
   // 체크박스 관련 업데이트
   void _updateAllCheckboxes(bool? value) {
     setState(() {
@@ -297,8 +260,6 @@ class _AccountScreenState extends State<AccountScreen> {
     // 회원 유형에 따른 추가 필드
     if (_isPersonal) {
       requiredFields.addAll(['이름', '생년월일', '휴대전화']);
-    } else {
-      requiredFields.addAll(['업체명', '사업자 번호', '업체주소', '대표이름', '대표번호']);
     }
 
     // 누락된 필드 확인
@@ -329,20 +290,19 @@ class _AccountScreenState extends State<AccountScreen> {
         'phone': _controllers['휴대전화']?.text.trim() ?? '',
         'address': _controllers['주소']?.text.trim() ?? '',
         'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
-      } else ...{
-        'username': _controllers['아이디']?.text.trim() ?? '',
-        'password': _controllers['암호']?.text.trim() ?? '',
-        'businessName': _controllers['업체명']?.text.trim() ?? '',
-        'businessNumber': _controllers['사업자 번호']?.text.trim() ?? '',
-        'companyphonenumber': _controllers['대표번호']?.text.trim() ?? '',
-        'address': _controllers['업체주소']?.text.trim() ?? '',
-        'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
-        'representativeName': _controllers['대표이름']?.text.trim() ?? '',
       }
     };
 
-    // 데이터 전송
+    // 데이터 전송 후 페이지 전환
     _sendRegisterRequest(isPersonal, data);
+
+    // 페이지 이동 추가 (signup.dart로)
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const SignUpScreen(), // signup.dart에 구현된 페이지로 이동
+      ),
+    );
   }
 
   // 유저 ID 저장 함수
@@ -503,14 +463,6 @@ class _AccountScreenState extends State<AccountScreen> {
                         controller: _authNumber, // 올바른 컨트롤러 연결
                       ),
                       _buildAddressEditBtn('주소', '찾기'),
-                    ],
-                    if (!_isPersonal) ...[
-                      _buildTextEdit('대표이름', controller: _controllers['대표이름']),
-                      _buildTextEdit('업체명', controller: _controllers['업체명']),
-                      _buildTextEdit('대표번호', controller: _controllers['대표번호']),
-                      _buildTextEditBtn('사업자 번호', '확인',
-                          onPressed: _handleBusinessCheck),
-                      _buildAddressEditBtn('업체주소', '찾기')
                     ],
                     _buildTextEdit('상세주소'),
                     const SizedBox(height: 30),

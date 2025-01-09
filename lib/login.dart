@@ -11,6 +11,8 @@ import 'api/kakaologin.dart';
 import 'api/applelogin.dart';
 import 'dart:convert'; // JSON 처리를 위한 import
 import 'package:http/http.dart' as http;
+import 'user_career_input_1.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   runApp(const LoginApp());
@@ -97,39 +99,82 @@ class _LoginFormState extends State<LoginForm> {
   }
 
   // 서버와 통신하여 로그인 요청을 처리하는 함수
+// 로그인 요청 처리 함수 (기존 방식 유지)
   Future<void> _login() async {
     final username = _idController.text;
     final password = _pwController.text;
 
-    print('로그인 요청 데이터: username=$username, password=$password');
-
     try {
       final response = await http.post(
-        Uri.parse('http://127.0.0.1:3000/login'), // 서버 URL
+        Uri.parse('http://127.0.0.1:3000/login'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'username': username, 'password': password}),
       );
-
-      print('서버 응답 코드: ${response.statusCode}');
-      print('서버 응답 데이터: ${response.body}');
 
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
 
         if (responseData['success'] == true) {
           print('로그인 성공');
-          // 로그인 성공 시 /home 페이지로 이동
-          Navigator.pushReplacementNamed(context, '/home');
+
+          final prefs = await SharedPreferences.getInstance();
+
+          // userId를 SharedPreferences에 저장
+          final userId = responseData['user']['id']?.toString() ?? "-1";
+          print('저장된 유저 ID: $userId');
+
+          await prefs.setString('userId', userId);
+          await prefs.setString('username', responseData['user']['username']);
+
+          // 로그인 성공 후 유저 데이터 확인 및 페이지 이동
+          await _checkUserDataAndNavigate();
         } else {
-          print('로그인 실패: ${responseData['message']}');
           _showErrorDialog(responseData['message'] ?? '로그인 실패');
         }
       } else {
         _showErrorDialog('서버 오류: ${response.statusCode}');
       }
     } catch (e) {
-      print('로그인 요청 중 오류 발생: $e');
-      _showErrorDialog('로그인 요청 중 오류가 발생했습니다.');
+      _showErrorDialog('로그인 요청 중 오류 발생');
+    }
+  }
+
+// 유저 정보 조회 및 페이지 이동 함수
+  Future<void> _checkUserDataAndNavigate() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId') ?? "-1";
+
+      print("유저 데이터 조회 요청 - userId: $userId");
+
+      final response = await http
+          .get(Uri.parse('http://localhost:3000/user-data?userId=$userId'))
+          .timeout(Duration(seconds: 10), onTimeout: () {
+        throw Exception("서버 응답 지연 - 타임아웃 발생");
+      });
+
+      print("서버 응답 상태 코드: ${response.statusCode}");
+      print("서버 응답 데이터: ${response.body}");
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        print("서버에서 받은 데이터: $responseData");
+
+        if (responseData['hasCareer'] == false &&
+            responseData['hasEducation'] == false) {
+          print("경력 및 학력 정보 없음, 입력 페이지로 이동합니다.");
+          Navigator.pushReplacementNamed(context, '/career_user_input_1');
+        } else {
+          print("학력 또는 경력 정보 있음, 메인 페이지로 이동합니다.");
+          Navigator.pushReplacementNamed(context, '/home_data_user');
+        }
+      } else {
+        print("유저 데이터 조회 실패: 상태 코드 - ${response.statusCode}");
+        _showErrorDialog("유저 정보 조회 실패");
+      }
+    } catch (e) {
+      print('유저 데이터 조회 중 오류 발생: $e');
+      _showErrorDialog("서버 응답 지연 또는 네트워크 오류 발생");
     }
   }
 
