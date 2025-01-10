@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const mysql = require("mysql2"); // MySQL 연동
 
+
 // MySQL 연결 설정
 const db = mysql.createConnection({
   host: "localhost", // DB 서버 주소

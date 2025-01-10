@@ -1,4 +1,4 @@
-const mysql = require('mysql2/promise');  // Promise 기반으로만 설정
+const mysql = require('mysql2/promise');  // Promise 기반으로 설정
 
 // MySQL 연결 풀 설정
 const pool = mysql.createPool({
@@ -11,17 +11,5 @@ const pool = mysql.createPool({
   queueLimit: 0
 });
 
-// 연결 확인 (테스트용)
-async function testConnection() {
-  try {
-    const connection = await pool.getConnection();
-    console.log('MySQL 연결 성공');
-    connection.release();  // 연결 해제
-  } catch (err) {
-    console.error('MySQL 연결 실패:', err);
-  }
-}
-
-testConnection();
-
+// pool.promise() 불필요, 이미 프로미스 기반 풀임
 module.exports = pool;

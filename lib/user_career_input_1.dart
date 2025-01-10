@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'components/progress.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
@@ -58,122 +60,235 @@ class _UserCareerInputState extends State<UserCareerInput> {
     return userId;
   }
 
-  /// 범용 데이터 저장 메서드 (학력, 경력)
-  Future<void> _saveDataToDatabase(
-      String endpoint, Map<String, String?> data) async {
+// 학력 데이터를 저장하는 메서드
+  Future<void> _saveEducationToDatabase(
+      Map<String, String?> educationData) async {
     try {
       final userId = await _getUserId();
       if (userId == null) {
-        print("유저 ID가 존재하지 않아 데이터 저장 불가.");
+        print("[_saveEducationToDatabase] 유저 ID가 존재하지 않아 데이터 저장 불가.");
         return;
       }
 
       final requestData = {
         "userId": userId,
-        ...data.map((key, value) => MapEntry(key, value ?? "")),
+        ...educationData.map((key, value) => MapEntry(key, value ?? "")),
       };
 
-      final response = await http.post(
-        Uri.parse("$serverUrl/$endpoint"),
-        headers: {
-          'Content-Type': 'application/json',
-        },
+      print("[_saveEducationToDatabase] http.post 직전: $requestData");
+
+      final url = Uri.parse("$serverUrl/saveEducation");
+      print("[_saveEducationToDatabase] POST 요청 보내는 중: $url");
+
+      final response = await http
+          .post(
+        url,
+        headers: {'Content-Type': 'application/json'},
         body: jsonEncode(requestData),
-      );
+      )
+          .timeout(const Duration(seconds: 15), onTimeout: () {
+        print("[_saveEducationToDatabase] 요청 타임아웃 발생");
+        throw TimeoutException("서버 응답이 없습니다.");
+      });
+
+      print(
+          "[_saveEducationToDatabase] http.post 응답 도착: ${response.statusCode}, ${response.body}");
 
       if (response.statusCode == 200) {
-        print("$endpoint 데이터 저장 성공");
+        print("[_saveEducationToDatabase] 학력 데이터 저장 성공");
       } else {
-        print("$endpoint 데이터 저장 실패: ${response.body}");
+        print("[_saveEducationToDatabase] 학력 데이터 저장 실패: ${response.body}");
+        throw Exception("학력 데이터 저장 실패");
       }
+    } on TimeoutException catch (e) {
+      print("[_saveEducationToDatabase] 학력 데이터 저장 중 타임아웃 발생: $e");
+      throw e;
     } catch (e) {
-      print("$endpoint 데이터 저장 중 오류 발생: $e");
+      print("[_saveEducationToDatabase] 학력 데이터 저장 중 오류 발생: $e");
+      throw e;
     }
+
+    // 여기는 저장이 성공했을 때만 실행
+    print("[_saveEducationToDatabase] 학력 데이터 저장 완료");
   }
 
-  /// 학력 데이터 저장
-  Future<void> _saveAllEducationToDatabase() async {
-    if (educationData.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("저장할 학력 데이터가 없습니다.")),
-      );
-      return;
-    }
-
-    for (var education in educationData) {
-      await _saveDataToDatabase("saveEducation", education);
-    }
-  }
-
-  /// 경력 데이터 저장
-  Future<void> _saveAllCareersToDatabase() async {
-    if (careers.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("저장할 경력 데이터가 없습니다.")),
-      );
-      return;
-    }
-
-    for (var career in careers) {
-      await _saveDataToDatabase("career", career);
-    }
-  }
-
-  // 이미지를 서버에 저장
-  Future<void> _saveImagesToDatabase() async {
-    for (String imagePath in selectedImages) {
-      print("이미지 업로드 시도 중: $imagePath"); // 업로드 시작 로그
-      try {
-        final request = http.MultipartRequest(
-          'POST',
-          Uri.parse("$serverUrl/uploadImages"), // 서버 URL 확인
-        );
-        request.files
-            .add(await http.MultipartFile.fromPath('image', imagePath));
-
-        final response = await request.send();
-
-        // 응답 상태 로그 출력
-        if (response.statusCode == 200) {
-          print("이미지 업로드 성공: $imagePath");
-        } else {
-          print("이미지 업로드 실패: 상태코드 ${response.statusCode}");
-          print("응답 메시지: ${await response.stream.bytesToString()}");
-        }
-      } catch (e) {
-        // 에러 메시지 로그
-        print("이미지 업로드 중 오류 발생: $e");
+// 경력 데이터를 저장하는 메서드
+  Future<void> _saveCareerToDatabase(Map<String, String?> careerData) async {
+    try {
+      final userId = await _getUserId();
+      if (userId == null) {
+        print("[_saveCareerToDatabase] 유저 ID가 존재하지 않아 데이터 저장 불가.");
+        return;
       }
+
+      final requestData = {
+        "userId": userId,
+        ...careerData.map((key, value) => MapEntry(key, value ?? "")),
+      };
+
+      print("[_saveCareerToDatabase] 요청 데이터: $requestData");
+
+      final url = Uri.parse("$serverUrl/career");
+      print("[_saveCareerToDatabase] POST 요청 보내는 중: $url");
+
+      final response = await http
+          .post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(requestData),
+      )
+          .timeout(const Duration(seconds: 15), onTimeout: () {
+        print("[_saveCareerToDatabase] 요청 타임아웃 발생");
+        throw TimeoutException("서버 응답이 없습니다.");
+      });
+
+      print("[_saveCareerToDatabase] 응답 상태 코드: ${response.statusCode}");
+      print("[_saveCareerToDatabase] 응답 본문: ${response.body}");
+
+      if (response.statusCode == 200) {
+        print("[_saveCareerToDatabase] 경력 데이터 저장 성공");
+      } else {
+        print("[_saveCareerToDatabase] 경력 데이터 저장 실패: ${response.body}");
+        throw Exception("경력 데이터 저장 실패");
+      }
+    } on TimeoutException catch (e) {
+      print("[_saveCareerToDatabase] 경력 데이터 저장 중 타임아웃 발생: $e");
+      throw e;
+    } catch (e) {
+      print("[_saveCareerToDatabase] 경력 데이터 저장 중 오류 발생: $e");
+      throw e;
+    }
+
+    // 여기는 저장이 성공했을 때만 실행
+    print("[_saveCareerToDatabase] 경력 데이터 저장 완료");
+  }
+
+  // 이미지를 업로드하는 메서드
+  Future<void> _uploadImageToDatabase(String imagePath) async {
+    try {
+      final userId = await _getUserId();
+      if (userId == null) {
+        print("[_uploadImageToDatabase] 유저 ID가 존재하지 않아 데이터 저장 불가.");
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("로그인 상태를 확인해주세요.")),
+        );
+        return;
+      }
+
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse("$serverUrl/uploadImages"),
+      );
+
+      request.fields['userId'] = userId.toString(); // userId 포함
+      request.files.add(await http.MultipartFile.fromPath('image', imagePath));
+
+      print("[_uploadImageToDatabase] 이미지 업로드 요청 보내는 중: $imagePath");
+
+      final streamedResponse = await request
+          .send()
+          .timeout(const Duration(seconds: 15), onTimeout: () {
+        print("[_uploadImageToDatabase] 이미지 업로드 요청 타임아웃 발생");
+        throw TimeoutException("서버 응답이 없습니다.");
+      });
+
+      final response = await http.Response.fromStream(streamedResponse);
+
+      print("[_uploadImageToDatabase] 응답 상태 코드: ${response.statusCode}");
+      print("[_uploadImageToDatabase] 응답 본문: ${response.body}");
+
+      if (response.statusCode == 200) {
+        print("[_uploadImageToDatabase] 이미지 업로드 성공");
+        // 필요 시 추가 작업 수행 (예: 다음 단계로 이동)
+      } else {
+        print("[_uploadImageToDatabase] 이미지 업로드 실패: ${response.body}");
+        throw Exception("이미지 업로드 실패");
+      }
+    } on TimeoutException catch (e) {
+      print("[_uploadImageToDatabase] 이미지 업로드 중 타임아웃 발생: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("이미지 업로드가 너무 느립니다. 나중에 다시 시도해주세요.")),
+      );
+      throw e;
+    } catch (e) {
+      print("[_uploadImageToDatabase] 이미지 업로드 중 오류 발생: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("이미지 업로드 중 오류가 발생했습니다. 다시 시도해주세요.")),
+      );
+      throw e;
     }
   }
+
+  bool _isSaving = false; // 현재 저장 중인지 여부
 
 // 다음 버튼 클릭 시 호출
   void _onNextButtonPressed() async {
+    print("=== 저장 버튼 클릭됨 ===");
     print("현재 학력 데이터: $educationData");
     print("현재 경력 데이터: $careers");
+    print("현재 선택된 이미지: $selectedImages");
 
-    if (educationData.isEmpty && careers.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("저장할 학력 및 경력 데이터가 없습니다.")),
+    setState(() {
+      _isSaving = true; // 저장 시작
+    });
+
+    // 10초 후에도 _isSaving == true 라면, "아직 대기 중" 로그 출력
+    Future.delayed(const Duration(seconds: 10), () {
+      if (_isSaving) {
+        print("[DEBUG] 10초 지났지만 아직 요청 대기 중입니다...");
+      }
+    });
+
+    try {
+      // 학력 데이터 저장
+      if (educationData.isNotEmpty) {
+        print("학력 데이터 저장 시작");
+        for (var education in educationData) {
+          await _saveEducationToDatabase(education);
+        }
+        print("학력 데이터 저장 완료");
+      }
+
+      // 경력 데이터 저장
+      if (careers.isNotEmpty) {
+        print("경력 데이터 저장 시작");
+        for (var career in careers) {
+          await _saveCareerToDatabase(career);
+        }
+        print("경력 데이터 저장 완료");
+      }
+
+      // 이미지 업로드
+      if (selectedImages.isNotEmpty) {
+        print("이미지 업로드 시작");
+        for (var imagePath in selectedImages) {
+          await _uploadImageToDatabase(imagePath);
+        }
+        print("이미지 업로드 완료");
+      }
+
+      print("모든 데이터 저장 완료. 다음 페이지로 이동합니다.");
+
+      // 저장이 다 끝났으니 _isSaving = false
+      setState(() {
+        _isSaving = false;
+      });
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const UserCareerInputJob(),
+        ),
       );
-      return;
+    } catch (e) {
+      print("데이터 저장 중 오류 발생: $e");
+      setState(() {
+        _isSaving = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("데이터 저장 중 오류가 발생했습니다. 다시 시도해주세요.")),
+      );
     }
-
-    // 학력 데이터 저장 호출
-    await _saveAllEducationToDatabase();
-
-    // 경력 데이터 저장 호출
-    await _saveAllCareersToDatabase();
-
-    await _saveImagesToDatabase(); // 이미지 저장 호출
-
-    // 다음 화면으로 이동
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const UserCareerInputJob(),
-      ),
-    );
   }
 
   @override
@@ -652,14 +767,9 @@ class _UserCareerInputState extends State<UserCareerInput> {
           InputBottomNavigationBar(
               previous: null,
               next: () {
+                // 화면 이동 호출을 없애고, _onNextButtonPressed() 안에서 끝까지 처리
                 _onNextButtonPressed();
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const UserCareerInputJob(),
-                  ),
-                );
-              }),
+              })
         ],
       ),
     );

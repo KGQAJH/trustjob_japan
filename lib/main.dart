@@ -29,9 +29,6 @@ import 'corp_career_input_4.dart';
 import 'login.dart';
 import 'match_result_user.dart';
 
-
-
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -56,7 +53,7 @@ class FigmaToCodeApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
-      initialRoute: '/match_result_user', // 작업할 화면 설정
+      initialRoute: '/signup', // 작업할 화면 설정
       routes: {
         '/loading': (context) => const AppEntryScreen(), // 로딩 화면
         '/career_user_input_1': (context) =>
@@ -75,7 +72,7 @@ class FigmaToCodeApp extends StatelessWidget {
             const CorpCareerInputTarget(), // 회사 정보 3페이지
         '/career_corp_input_4': (context) =>
             const CorpCareerInputKeyWord(), // 회사 정보 4페이지
-        '/match_result_user' : (context) => MatchResultUser(),
+        '/match_result_user': (context) => MatchResultUser(),
         '/home_belogin': (context) => HomeScreen(), // 메인 화면 (메인)
         '/home_no_data_user': (context) => HomeScreenNoDataUser(), // 메인 화면 (메인)
         '/home_no_data_corp': (context) => HomeScreenDataCorp(), // 메인 화면 (메인)
