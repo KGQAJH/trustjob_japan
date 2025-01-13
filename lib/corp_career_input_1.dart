@@ -28,7 +28,7 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
   bool _isDialogOpen = false;
 
 // 서버 URL (예: AWS, 로컬 서버)
-  final String serverUrl = "http://localhost:3000/user_career_input1";
+  final String serverUrl = "http://43.203.226.194:3000/user_career_input1";
 
   // 모든 학력 데이터를 저장
   Future<void> _saveAllEducationToDatabase() async {

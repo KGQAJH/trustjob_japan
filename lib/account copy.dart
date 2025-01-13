@@ -360,7 +360,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Future<void> _sendRegisterRequest(
       bool isPersonal, Map<String, dynamic> data) async {
-    final apiUrl = 'http://localhost:3000/register';
+    final apiUrl = 'http://43.203.226.194:3000/register';
 
     try {
       final response = await http.post(

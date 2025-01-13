@@ -69,7 +69,7 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     try {
       final response = await http.post(
         Uri.parse(
-            'http://localhost:3000/user_career_input3/saveKeywordData'), // 서버 주소 입력
+            'http://43.203.226.194:3000/user_career_input3/saveKeywordData'), // 서버 주소 입력
         headers: {
           'Content-Type': 'application/json',
         },

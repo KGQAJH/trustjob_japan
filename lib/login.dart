@@ -106,7 +106,7 @@ class _LoginFormState extends State<LoginForm> {
 
     try {
       final response = await http.post(
-        Uri.parse('http://127.0.0.1:3000/login'),
+        Uri.parse('http://43.203.226.194:3000/login'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'username': username, 'password': password}),
       );
@@ -148,7 +148,7 @@ class _LoginFormState extends State<LoginForm> {
       print("유저 데이터 조회 요청 - userId: $userId");
 
       final response = await http
-          .get(Uri.parse('http://localhost:3000/user-data?userId=$userId'))
+          .get(Uri.parse('http://43.203.226.194:3000/user-data?userId=$userId'))
           .timeout(Duration(seconds: 10), onTimeout: () {
         throw Exception("서버 응답 지연 - 타임아웃 발생");
       });

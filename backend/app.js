@@ -63,5 +63,5 @@ app.get("/", (req, res) => {
 
 // 서버 실행
 app.listen(PORT, () => {
-  console.log(`[DEBUG] 서버가 http://localhost:${PORT}에서 실행 중입니다.`);
+  console.log(`[DEBUG] 서버가 http://43.203.226.194:${PORT}에서 실행 중입니다.`);
 });
