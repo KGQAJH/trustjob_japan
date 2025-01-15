@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io'; // Add this at the top of your file
 
 import 'package:flutter/material.dart';
 import 'components/progress.dart';
@@ -175,19 +176,35 @@ class _UserCareerInputState extends State<UserCareerInput> {
         return;
       }
 
+      final fileType =
+          "portfolio"; // Replace with the correct file type if needed.
+
+      // Check if the file exists
+      final file = File(imagePath);
+      if (!file.existsSync()) {
+        print("[_uploadImageToDatabase] 이미지 파일이 존재하지 않습니다: $imagePath");
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("이미지 파일이 존재하지 않습니다.")),
+        );
+        return;
+      }
+
       final request = http.MultipartRequest(
         'POST',
-        Uri.parse("$serverUrl/uploadImages"),
+        Uri.parse("$serverUrl/uploadFiles"),
       );
 
-      request.fields['userId'] = userId.toString(); // userId 포함
-      request.files.add(await http.MultipartFile.fromPath('image', imagePath));
+      // Add userId and fileType to the request fields
+      request.fields['userId'] = userId;
+      request.fields['fileType'] =
+          fileType; // Ensure this matches the server's expected field name
+      request.files.add(await http.MultipartFile.fromPath('file', imagePath));
 
       print("[_uploadImageToDatabase] 이미지 업로드 요청 보내는 중: $imagePath");
 
       final streamedResponse = await request
           .send()
-          .timeout(const Duration(seconds: 15), onTimeout: () {
+          .timeout(const Duration(seconds: 30), onTimeout: () {
         print("[_uploadImageToDatabase] 이미지 업로드 요청 타임아웃 발생");
         throw TimeoutException("서버 응답이 없습니다.");
       });
@@ -199,7 +216,6 @@ class _UserCareerInputState extends State<UserCareerInput> {
 
       if (response.statusCode == 200) {
         print("[_uploadImageToDatabase] 이미지 업로드 성공");
-        // 필요 시 추가 작업 수행 (예: 다음 단계로 이동)
       } else {
         print("[_uploadImageToDatabase] 이미지 업로드 실패: ${response.body}");
         throw Exception("이미지 업로드 실패");
@@ -209,13 +225,11 @@ class _UserCareerInputState extends State<UserCareerInput> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("이미지 업로드가 너무 느립니다. 나중에 다시 시도해주세요.")),
       );
-      throw e;
     } catch (e) {
       print("[_uploadImageToDatabase] 이미지 업로드 중 오류 발생: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("이미지 업로드 중 오류가 발생했습니다. 다시 시도해주세요.")),
       );
-      throw e;
     }
   }
 

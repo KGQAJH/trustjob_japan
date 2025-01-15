@@ -22,8 +22,8 @@ void logDebug(String message) {
   debugPrint("[DEBUG] $message");
 }
 
-class AccountForm extends StatelessWidget {
-  const AccountForm({super.key});
+class AccountCorpForm extends StatelessWidget {
+  const AccountCorpForm({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -94,13 +94,8 @@ class _AccountScreenState extends State<AccountScreen> {
     '아이디': '8~16자 영문, 숫자, 특수문자',
     '암호': '6~16자 영문소문자, 숫자',
     '암호 확인': '동일한 비밀번호 입력',
-    '이름': '이름 입력',
-    '생년월일': 'YYYYMMDD (- 제외)',
     '업체명': '업체명을 입력해주세요',
     '사업자 번호': '사업자 등록번호 10자리 입력',
-    '휴대전화': '- 제외하고 번호만 입력',
-    '인증번호': '인증번호 4자리 입력',
-    '주소': '클릭해서 주소 찾기',
     '상세주소': '상세주소 입력',
     '업체주소': '클릭해서 업체 주소 찾기',
     '대표이름': '업체 대표 이름 입력',
@@ -292,13 +287,11 @@ class _AccountScreenState extends State<AccountScreen> {
     }
 
     // 필수 필드 정의
-    final requiredFields = ['아이디', '암호', '주소', '상세주소'];
+    final requiredFields = ['아이디', '암호', '상세주소', '업체주소'];
 
     // 회원 유형에 따른 추가 필드
     if (_isPersonal) {
-      requiredFields.addAll(['이름', '생년월일', '휴대전화']);
-    } else {
-      requiredFields.addAll(['업체명', '사업자 번호', '업체주소', '대표이름', '대표번호']);
+      requiredFields.addAll(['업체명', '사업자 번호', '대표이름', '대표번호']);
     }
 
     // 누락된 필드 확인
@@ -324,10 +317,6 @@ class _AccountScreenState extends State<AccountScreen> {
       if (isPersonal) ...{
         'username': _controllers['아이디']?.text.trim() ?? '',
         'password': _controllers['암호']?.text.trim() ?? '',
-        'name': _controllers['이름']?.text.trim() ?? '',
-        'birthdate': _controllers['생년월일']?.text.trim() ?? '',
-        'phone': _controllers['휴대전화']?.text.trim() ?? '',
-        'address': _controllers['주소']?.text.trim() ?? '',
         'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
       } else ...{
         'username': _controllers['아이디']?.text.trim() ?? '',
@@ -343,6 +332,14 @@ class _AccountScreenState extends State<AccountScreen> {
 
     // 데이터 전송
     _sendRegisterRequest(isPersonal, data);
+
+    // 페이지 이동 추가 (signup.dart로)
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const SignUpScreen(), // signup.dart에 구현된 페이지로 이동
+      ),
+    );
   }
 
   // 유저 ID 저장 함수
@@ -421,6 +418,15 @@ class _AccountScreenState extends State<AccountScreen> {
               setState(() {
                 _isPersonal = isPersonal;
               });
+              if (!isPersonal) {
+                // 기업회원 선택 시 aa.dart 페이지로 이동
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const AccountForm(),
+                  ),
+                );
+              }
             },
             horizontalPadding: 0,
             buttonMargin: 0,
@@ -473,40 +479,8 @@ class _AccountScreenState extends State<AccountScreen> {
                     _buildTextEdit('암호 확인', privacy: true, group: "sub"),
                     const SizedBox(height: 30),
                     if (_isPersonal) ...[
-                      _buildTextEdit('이름'),
-                      _buildTextEdit('생년월일'),
-                      const TextEditCheck(
-                          mainText: "성별",
-                          domesticText: "남자",
-                          overseasText: "여자"),
-                      const TextEditCheck(
-                          mainText: "국적",
-                          domesticText: "국내",
-                          overseasText: "외국인"),
-                      TextEditBtn(
-                        labelText: "휴대전화", // 필수 매개변수 추가
-                        hintText: "- 제외하고 입력",
-                        buttonText: "요청",
-                        onPressed: verifyPhoneNumber, // 함수 연결
-                        guideText: "제한시간 내 입력해주세요.",
-                        timer: 300, // 300초 타이머
-                        controller: _controllers['휴대전화'], // 컨트롤러 연결
-                      ),
-                      // 인증번호 입력 필드 및 버튼 항상 노출
-                      TextEditBtn(
-                        labelText: "인증번호",
-                        hintText: "인증번호를 입력하세요",
-                        buttonText: "확인",
-                        onPressed: verifyAuthCode, // 함수 연결
-                        timer: 300,
-                        guideText: "제한시간 내 입력해주세요.",
-                        controller: _authNumber, // 올바른 컨트롤러 연결
-                      ),
-                      _buildAddressEditBtn('주소', '찾기'),
-                    ],
-                    if (!_isPersonal) ...[
-                      _buildTextEdit('대표이름', controller: _controllers['대표이름']),
-                      _buildTextEdit('업체명', controller: _controllers['업체명']),
+                      _buildTextEdit('대표이름'),
+                      _buildTextEdit('업체명'),
                       _buildTextEdit('대표번호', controller: _controllers['대표번호']),
                       _buildTextEditBtn('사업자 번호', '확인',
                           onPressed: _handleBusinessCheck),
