@@ -16,6 +16,7 @@ import 'package:firebase_core/firebase_core.dart';
 // ignore: depend_on_referenced_packages
 import 'package:http/http.dart' as http;
 import 'signup.dart';
+import 'account_corp.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void logDebug(String message) {
@@ -320,7 +321,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Future<void> _sendRegisterRequest(
       bool isPersonal, Map<String, dynamic> data) async {
-    final apiUrl = 'http://localhost:3000/register';
+    final apiUrl = 'http://43.203.226.194:3000/register';
 
     try {
       final response = await http.post(
@@ -381,6 +382,15 @@ class _AccountScreenState extends State<AccountScreen> {
               setState(() {
                 _isPersonal = isPersonal;
               });
+              if (!isPersonal) {
+                // 기업회원 선택 시 aa.dart 페이지로 이동
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const AccountCorpForm(),
+                  ),
+                );
+              }
             },
             horizontalPadding: 0,
             buttonMargin: 0,

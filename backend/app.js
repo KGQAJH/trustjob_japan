@@ -15,35 +15,53 @@ const userCareerInput3Routes = require("./user_career_input3");
 const userCareerInput4Routes = require("./user_career_input4");
 const dataRoutes = require("./data");  // data.js 불러오기
 
-
-
-
 const app = express();
 const PORT = process.env.PORT || 3000;
-
 
 // 미들웨어 설정
 app.use(cors());
 app.use(bodyParser.json());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public"))); // 정적 파일 제공
+app.use(express.urlencoded({ extended: true }));
 
-
+// 라우터 마운트 시점에 로그 추가
 app.use("/api/location", locationRoutes);
+console.log("[DEBUG] /api/location 라우트 마운트 완료.");
+
 app.use("/api/postcode", postcodeRoutes);
+console.log("[DEBUG] /api/postcode 라우트 마운트 완료.");
+
 app.use("/api/check-business-number", businessRoutes);
+console.log("[DEBUG] /api/check-business-number 라우트 마운트 완료.");
+
 app.use("/login", loginRoutes); // login.js에서 정의한 라우트 사용
+console.log("[DEBUG] /login 라우트 마운트 완료.");
+
 app.use("/register", registerUserRoutes); // 회원 데이터 저장 라우트 연결
+console.log("[DEBUG] /register 라우트 마운트 완료.");
+
 app.use("/user_career_input1", userCareerInput1Routes); // 라우트 연결 수정
+console.log("[DEBUG] /user_career_input1 라우트 마운트 완료.");
+
 app.use("/user_career_input2", userCareerInput2Routes);
+console.log("[DEBUG] /user_career_input2 라우트 마운트 완료.");
+
 app.use("/user_career_input3", userCareerInput3Routes);
+console.log("[DEBUG] /user_career_input3 라우트 마운트 완료.");
+
 app.use("/user_career_input4", userCareerInput4Routes);
+console.log("[DEBUG] /user_career_input4 라우트 마운트 완료.");
+
 app.use("/user-data", dataRoutes);  // /user-data로 등록
+console.log("[DEBUG] /user-data 라우트 마운트 완료.");
 
-
-
+// 기본 라우트
+app.get("/", (req, res) => {
+    res.send("Node.js 서버가 정상적으로 작동하고 있습니다.");
+});
 
 // 서버 실행
 app.listen(PORT, () => {
-  console.log(`서버가 http://localhost:${PORT}에서 실행 중입니다.`);
+  console.log(`[DEBUG] 서버가 http://43.203.226.194:${PORT}에서 실행 중입니다.`);
 });

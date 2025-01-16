@@ -2,12 +2,13 @@ const express = require("express");
 const router = express.Router();
 const mysql = require("mysql2"); // MySQL 연동
 
+
 // MySQL 연결 설정
 const db = mysql.createConnection({
   host: "localhost", // DB 서버 주소
-  user: "root", // DB 사용자명
-  password: "qwer1234", // DB 비밀번호
-  database: "trustjob", // DB 이름
+  user: "strike123", // DB 사용자명
+  password: "Ssibal0708!", // DB 비밀번호
+  database: "trustjob_db", // DB 이름
 });
 
 // DB 연결 확인

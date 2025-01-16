@@ -68,7 +68,7 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
       for (var file in allFiles) {
         var request = http.MultipartRequest(
           'POST',
-          Uri.parse('http://localhost:3000/user_career_input4/uploadFiles'),
+          Uri.parse('http://43.203.226.194:3000/user_career_input4/uploadFiles'),
         );
 
         request.fields['userId'] = userId;

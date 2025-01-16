@@ -17,7 +17,7 @@ class AddressSearchScreen extends StatelessWidget {
           Navigator.pop(context); // 검색 화면 닫기
         },
       )
-      ..loadRequest(Uri.parse('http://127.0.0.1:3000/postcode.html'));
+      ..loadRequest(Uri.parse('http://43.203.226.194:3000/postcode.html'));
 
     return Scaffold(
       appBar: AppBar(title: const Text('주소 검색')),
