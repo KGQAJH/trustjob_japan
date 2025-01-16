@@ -1,34 +1,30 @@
 import 'package:flutter/material.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
-import 'components/match_card_list.dart';
+import 'components/match_card_detail.dart'; // 수정된 컴포넌트 사용
 
-class MatchResultUser extends StatelessWidget {
+class MatchResultCorp extends StatelessWidget {
   final List<Map<String, dynamic>> matchResults = [
-      {
-        'name': '마동석',
-        'location': '경기도 안양시',
-        'profileImage': 'https://via.placeholder.com/92x92',
-        'score': 4.1,
-      },
-      {
-        'name': '장덕철',
-        'location': '경기도 성남시',
-        'profileImage': 'https://via.placeholder.com/92x92',
-        'score': 3.2,
-      },
-      {
-        'name': '네이마르',
-        'location': '서울특별시 구로구',
-        'profileImage': 'https://via.placeholder.com/92x92',
-        'score': 1.3,
-      },
-      {
-        'name': '아이유',
-        'location': '경기도 성남시',
-        'profileImage': 'https://via.placeholder.com/92x92',
-        'score': 1.4,
-      },
-    ];
+    {
+      'name': '홍길동',
+      'location': '서울특별시 마포구',
+      'score': 4.8,
+    },
+    {
+      'name': '제임스',
+      'location': '부산광역시 해운대구',
+      'score': 3.9,
+    },
+    {
+      'name': '아이린',
+      'location': '대구광역시 중구',
+      'score': 2.7,
+    },
+    {
+      'name': '수지',
+      'location': '경기도 성남시',
+      'score': 1.9,
+    },
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -37,15 +33,14 @@ class MatchResultUser extends StatelessWidget {
       body: Column(
         children: [
           const FixedBar(),
-          const TopNavigationBarNomalForm(title: "매칭 결과"),
+          const TopNavigationBarNomalForm(title: "추천 지원자 결과"),
           Expanded(
             child: SingleChildScrollView(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20.0),
-                child: MatchCardList(
-                  title: '',
-                  data: matchResults, // 모든 데이터를 전달
-                  showMoreButton: false, // "자세히 보기" 버튼 숨기기
+                child: MatchCardDetail(
+                  data: matchResults, // 매칭 결과 데이터
+                  isRoundedAvatar: false, // 프로필 사진 네모 설정
                 ),
               ),
             ),

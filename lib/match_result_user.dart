@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
-import 'components/match_card_list.dart';
+import 'components/match_card_detail.dart'; // 새 컴포넌트 임포트
 
 class MatchResultUser extends StatelessWidget {
   final List<Map<String, dynamic>> matchResults = [
@@ -14,25 +14,25 @@ class MatchResultUser extends StatelessWidget {
       'name': '넥슨코리아',
       'location': '경기도 성남시',
       'profileImage': 'https://via.placeholder.com/92x92',
-      'score': 4.7,
+      'score': 3.7,
     },
     {
       'name': '넷마블',
       'location': '서울특별시 구로구',
       'profileImage': 'https://via.placeholder.com/92x92',
-      'score': 4.5,
+      'score': 2.5,
     },
     {
       'name': '컴투스',
       'location': '서울특별시 금천구',
       'profileImage': 'https://via.placeholder.com/92x92',
-      'score': 4.3,
+      'score': 1.3,
     },
     {
       'name': '카카오게임즈',
       'location': '경기도 성남시',
       'profileImage': 'https://via.placeholder.com/92x92',
-      'score': 4.2,
+      'score': 1.2,
     },
   ];
 
@@ -48,10 +48,9 @@ class MatchResultUser extends StatelessWidget {
             child: SingleChildScrollView(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20.0),
-                child: MatchCardList(
-                  title: '',
-                  data: matchResults, // 모든 데이터를 전달
-                  showMoreButton: false, // "자세히 보기" 버튼 숨기기
+                child: MatchCardDetail(
+                  data: matchResults, // 모든 매칭 결과를 전달
+                  isRoundedAvatar: true, // 둥근 카드 디자인 사용
                 ),
               ),
             ),
