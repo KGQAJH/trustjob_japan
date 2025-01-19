@@ -12,6 +12,15 @@ class MatchCardDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (data.isEmpty) {
+      return const Center(
+        child: Text(
+          '데이터가 없습니다.',
+          style: TextStyle(fontSize: 16, color: Colors.grey),
+        ),
+      );
+    }
+
     return Column(
       children: data.asMap().entries.map((entry) {
         final index = entry.key;
@@ -42,7 +51,7 @@ class MatchCardDetail extends StatelessWidget {
         Navigator.pushNamed(context, '/home_data_user');
       },
       child: Container(
-        width: 330,
+        width: 400,
         height: 100,
         margin: const EdgeInsets.symmetric(vertical: 15),
         padding: const EdgeInsets.all(16),
