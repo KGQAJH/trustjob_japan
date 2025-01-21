@@ -13,6 +13,8 @@ import 'dart:convert'; // JSON 처리를 위한 import
 import 'package:http/http.dart' as http;
 import 'user_career_input_1.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'corp_career_input_1.dart';
+import 'home_data_corp.dart';
 
 void main() {
   runApp(const LoginApp());
@@ -26,12 +28,31 @@ class LoginApp extends StatelessWidget {
     return MaterialApp(
       theme: ThemeData.light(),
       home: const LoginScreen(),
+      routes: {
+        '/career_user_input_1': (context) => const UserCareerInput(),
+        '/home_data_user': (context) => const MainPage(),
+        '/career_corp_input_1': (context) =>
+            const CorpCareerInput(), // 회사 정보 1페이지 (업체 정보)
+        '/home_data_corp': (context) => HomeScreenDataCorp(), // 메인 화면 (메인)
+
+        // 필요한 다른 라우트 추가
+      },
     );
   }
 }
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
+  // StatefulWidget으로 변경
   const LoginScreen({Key? key}) : super(key: key);
+
+  @override
+  _LoginScreenState createState() => _LoginScreenState();
+}
+
+enum MemberType { personal, corporate } // 회원 유형을 위한 enum 정의
+
+class _LoginScreenState extends State<LoginScreen> {
+  MemberType _selectedMemberType = MemberType.personal; // 기본값을 개인회원으로 설정
 
   @override
   Widget build(BuildContext context) {
@@ -51,12 +72,16 @@ class LoginScreen extends StatelessWidget {
                 personalText: '개인회원',
                 businessText: '기업회원',
                 onSelectionChanged: (isPersonal) {
+                  setState(() {
+                    _selectedMemberType =
+                        isPersonal ? MemberType.personal : MemberType.corporate;
+                  });
                   print(isPersonal ? '개인회원 선택됨' : '기업회원 선택됨');
                 },
                 horizontalPadding: 25.0, // 원하는 horizontal padding 값
                 buttonMargin: 15.0, // 원하는 button margin 값
               ),
-              const LoginForm(),
+              LoginForm(selectedMemberType: _selectedMemberType), // 회원 유형 전달
               const SizedBox(height: 40), // 로그인 필드와 소셜 로그인 사이 간격
               const SnsLogin(),
             ],
@@ -80,7 +105,10 @@ class FixedBar extends StatelessWidget {
 }
 
 class LoginForm extends StatefulWidget {
-  const LoginForm({Key? key}) : super(key: key);
+  final MemberType selectedMemberType; // 선택된 회원 유형을 받기 위한 변수
+
+  const LoginForm({Key? key, required this.selectedMemberType})
+      : super(key: key);
 
   @override
   _LoginFormState createState() => _LoginFormState();
@@ -99,17 +127,27 @@ class _LoginFormState extends State<LoginForm> {
   }
 
   // 서버와 통신하여 로그인 요청을 처리하는 함수
-// 로그인 요청 처리 함수 (기존 방식 유지)
   Future<void> _login() async {
     final username = _idController.text;
     final password = _pwController.text;
 
+    String loginEndpoint;
+    if (widget.selectedMemberType == MemberType.personal) {
+      loginEndpoint = 'http://43.203.226.194:3000/login';
+    } else {
+      loginEndpoint = 'http://43.203.226.194:3000/login_corp'; // 기업회원 로그인 엔드포인트
+    }
+
+    print('Sending login request to $loginEndpoint with username: $username');
+
     try {
       final response = await http.post(
-        Uri.parse('http://43.203.226.194:3000/login'),
+        Uri.parse(loginEndpoint),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'username': username, 'password': password}),
       );
+
+      print('Received response: ${response.statusCode} - ${response.body}');
 
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
@@ -139,7 +177,7 @@ class _LoginFormState extends State<LoginForm> {
     }
   }
 
-// 유저 정보 조회 및 페이지 이동 함수
+  // 유저 정보 조회 및 페이지 이동 함수
   Future<void> _checkUserDataAndNavigate() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -160,13 +198,24 @@ class _LoginFormState extends State<LoginForm> {
         final responseData = jsonDecode(response.body);
         print("서버에서 받은 데이터: $responseData");
 
-        if (responseData['hasCareer'] == false &&
-            responseData['hasEducation'] == false) {
-          print("경력 및 학력 정보 없음, 입력 페이지로 이동합니다.");
-          Navigator.pushReplacementNamed(context, '/career_user_input_1');
+        if (widget.selectedMemberType == MemberType.corporate) {
+          if (responseData['hasCareer'] == false) {
+            print("기업 정보 없음, 입력 페이지로 이동합니다.");
+            Navigator.pushReplacementNamed(context, '/career_corp_input_1');
+          } else {
+            print("기업 정보 있음, 메인 페이지로 이동합니다.");
+
+            Navigator.pushReplacementNamed(context, '/home_data_corp');
+          }
         } else {
-          print("학력 또는 경력 정보 있음, 메인 페이지로 이동합니다.");
-          Navigator.pushReplacementNamed(context, '/home_data_user');
+          if (responseData['hasCareer'] == false &&
+              responseData['hasEducation'] == false) {
+            print("경력 및 학력 정보 없음, 입력 페이지로 이동합니다.");
+            Navigator.pushReplacementNamed(context, '/career_user_input_1');
+          } else {
+            print("학력 또는 경력 정보 있음, 메인 페이지로 이동합니다.");
+            Navigator.pushReplacementNamed(context, '/home_data_user');
+          }
         }
       } else {
         print("유저 데이터 조회 실패: 상태 코드 - ${response.statusCode}");
@@ -280,6 +329,7 @@ class _LoginFormState extends State<LoginForm> {
         Expanded(
           child: TextField(
             controller: controller,
+            obscureText: hint == '비밀번호' ? true : false, // 비밀번호 입력 시 숨김
             style: TextStyle(
               fontFamily: 'NotoSans',
               color: controller.text.isEmpty
@@ -339,6 +389,7 @@ class _SnsLoginState extends State<SnsLogin> {
   final KakaoLoginService _kakaoLoginService = KakaoLoginService();
   final GoogleLoginService _googleLoginService = GoogleLoginService();
   final AppleLoginService _appleLoginService = AppleLoginService();
+
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -389,7 +440,7 @@ class _SnsLoginState extends State<SnsLogin> {
                   '카카오',
                   () {
                     debugPrint('카카오 버튼 클릭됨'); // 디버그 메시지
-                    _kakaoLoginService.loginWithKakao(context); // 네이버 로그인 호출
+                    _kakaoLoginService.loginWithKakao(context); // 카카오 로그인 호출
                   },
                 ),
                 const SizedBox(width: 8),

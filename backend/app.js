@@ -14,6 +14,8 @@ const userCareerInput2Routes = require("./user_career_input2");
 const userCareerInput3Routes = require("./user_career_input3");
 const userCareerInput4Routes = require("./user_career_input4");
 const dataRoutes = require("./data");  // data.js 불러오기
+const loginCorpRoutes = require("./login_corp");
+
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -26,6 +28,9 @@ app.use(express.static(path.join(__dirname, "public"))); // 정적 파일 제공
 app.use(express.urlencoded({ extended: true }));
 
 // 라우터 마운트 시점에 로그 추가
+
+console.log("[DEBUG] 실제 S3_BUCKET_NAME:", process.env.S3_BUCKET_NAME);
+
 app.use("/api/location", locationRoutes);
 console.log("[DEBUG] /api/location 라우트 마운트 완료.");
 
@@ -37,6 +42,9 @@ console.log("[DEBUG] /api/check-business-number 라우트 마운트 완료.");
 
 app.use("/login", loginRoutes); // login.js에서 정의한 라우트 사용
 console.log("[DEBUG] /login 라우트 마운트 완료.");
+
+app.use("/login_corp", loginCorpRoutes); // login.js에서 정의한 라우트 사용
+console.log("[DEBUG] /login_corp 라우트 마운트 완료.");
 
 app.use("/register", registerUserRoutes); // 회원 데이터 저장 라우트 연결
 console.log("[DEBUG] /register 라우트 마운트 완료.");
@@ -55,6 +63,9 @@ console.log("[DEBUG] /user_career_input4 라우트 마운트 완료.");
 
 app.use("/user-data", dataRoutes);  // /user-data로 등록
 console.log("[DEBUG] /user-data 라우트 마운트 완료.");
+
+console.log("환경 변수 S3_BUCKET_NAME:", process.env.S3_BUCKET_NAME);
+
 
 // 기본 라우트
 app.get("/", (req, res) => {

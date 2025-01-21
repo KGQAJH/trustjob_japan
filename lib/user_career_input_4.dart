@@ -8,7 +8,7 @@ import 'components/add_frame.dart';
 import 'components/progress.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/input_bottom_navigation.dart';
-import 'user_career_input_3.dart'; // 유저 3페이지
+import 'user_career_input_3.dart';
 import 'popup/popup_complete.dart';
 
 class UserCareerUploadFile extends StatefulWidget {
@@ -27,20 +27,28 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
   // 파일 선택 다이얼로그
   Future<void> _pickFile(List<Map<String, dynamic>> targetList) async {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
-      type: FileType.any,
+      type: FileType.custom,
+      allowedExtensions: [
+        'hwp',
+        'docx',
+        'xlsx',
+        'pdf',
+        'xls',
+        'ppt',
+        'pptx',
+        'txt'
+      ],
       allowMultiple: false,
     );
 
     if (result != null) {
       String filePath = result.files.single.path!;
       String fileName = result.files.single.name;
-      String fileExtension = fileName.split('.').last.toLowerCase();
 
       setState(() {
         targetList.add({
           'path': filePath,
           'name': fileName,
-          'type': fileExtension,
         });
       });
     }
@@ -68,7 +76,7 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
       for (var file in allFiles) {
         var request = http.MultipartRequest(
           'POST',
-          Uri.parse('http://43.203.226.194:3000/user_career_input4/uploadFiles'),
+          Uri.parse('http://43.203.226.194:3000/uploadFiles'),
         );
 
         request.fields['userId'] = userId;
@@ -79,10 +87,13 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
         ));
 
         var response = await request.send();
+        final responseBody = await response.stream.bytesToString();
+
         if (response.statusCode == 200) {
-          print("${file['name']} 업로드 성공");
+          final result = jsonDecode(responseBody);
+          print("${file['name']} 업로드 성공: S3 URL - ${result['s3Url']}");
         } else {
-          print("${file['name']} 업로드 실패");
+          print("${file['name']} 업로드 실패: ${response.reasonPhrase}");
         }
       }
 
@@ -97,13 +108,14 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
     }
   }
 
-  // 서버에서 등급 정보 가져오기 (예시)
+  // 서버에서 등급 정보를 가져오는 메서드
   Future<String> fetchUserGradeFromDB() async {
     try {
-      await Future.delayed(Duration(seconds: 2)); // 서버 호출 시뮬레이션
-      return '전문가';
+      await Future.delayed(const Duration(seconds: 2)); // 서버 호출 시뮬레이션
+      return '전문가'; // 테스트용 반환값
     } catch (e) {
-      return '';
+      print('등급 정보 가져오기 중 오류: $e');
+      return '오류 발생'; // 오류 발생 시 기본 반환값
     }
   }
 
@@ -195,13 +207,10 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
           ),
         ),
         const SizedBox(height: 10),
-        // 파일 목록 표시
         Column(
           children: fileList.asMap().entries.map((entry) {
             final index = entry.key;
             final file = entry.value;
-            final isImage =
-                ['jpg', 'jpeg', 'png', 'gif'].contains(file['type']);
 
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -216,16 +225,8 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 child: Row(
                   children: [
-                    // 미리보기: 이미지 또는 문서 아이콘
-                    isImage
-                        ? Image.file(
-                            File(file['path']),
-                            width: 50,
-                            height: 50,
-                            fit: BoxFit.cover,
-                          )
-                        : const Icon(Icons.insert_drive_file,
-                            size: 50, color: Colors.grey),
+                    const Icon(Icons.insert_drive_file,
+                        size: 50, color: Colors.grey),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -247,8 +248,8 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
                       child: Container(
                         width: 16,
                         height: 16,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF960000),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF960000),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -265,7 +266,6 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
           }).toList(),
         ),
         const SizedBox(height: 15),
-        // 파일 추가 버튼
         AddFrame(
           text: addFrameText,
           limit: 3,

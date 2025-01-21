@@ -18,6 +18,7 @@ const {
 
 if (!AWS_ACCESS_KEY_ID || !AWS_SECRET_ACCESS_KEY || !AWS_REGION || !S3_BUCKET_NAME) {
     console.error("필수 환경 변수가 설정되지 않았습니다.");
+    console.log("[DEBUG] 실제 S3_BUCKET_NAME:", process.env.S3_BUCKET_NAME);
     console.error("AWS_ACCESS_KEY_ID:", AWS_ACCESS_KEY_ID);
     console.error("AWS_SECRET_ACCESS_KEY:", AWS_SECRET_ACCESS_KEY);
     console.error("AWS_REGION:", AWS_REGION);

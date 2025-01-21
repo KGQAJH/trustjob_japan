@@ -5,7 +5,7 @@ const mysql = require("mysql2"); // MySQL 연동
 
 // MySQL 연결 설정
 const db = mysql.createConnection({
-  host: "localhost", // DB 서버 주소
+  host: "trustjob-database.cluster-cv6y2yi2eg5b.ap-northeast-2.rds.amazonaws.com", // DB 서버 주소
   user: "strike123", // DB 사용자명
   password: "Ssibal0708!", // DB 비밀번호
   database: "trustjob_db", // DB 이름
