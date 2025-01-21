@@ -54,7 +54,7 @@ class FigmaToCodeApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
-      initialRoute: '/login', // 작업할 화면 설정
+      initialRoute: '/career_corp_input_3', // 작업할 화면 설정
       routes: {
         '/loading': (context) => const AppEntryScreen(), // 로딩 화면
         '/career_user_input_1': (context) =>

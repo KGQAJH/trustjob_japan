@@ -1,3 +1,5 @@
+// corp_career_input3.dart
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'components/progress.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
@@ -6,9 +8,12 @@ import 'popup/popup_select_city.dart';
 import 'popup/popup_select_job.dart';
 import 'components/input_bottom_navigation.dart';
 import 'popup/popup_corp_work_input.dart'; // PopupWorkInput 파일
-import 'corp_career_input_2.dart';    // 이전 페이지(예시)
-import 'corp_career_input_4.dart';    // 다음 페이지(예시)
+import 'corp_career_input_2.dart'; // 이전 페이지(예시)
+import 'corp_career_input_4.dart'; // 다음 페이지(예시)
 import 'components/textedit_check.dart'; // 기존의 TextEditCheck 위젯
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class CorpCareerInputTarget extends StatefulWidget {
   const CorpCareerInputTarget({Key? key}) : super(key: key);
@@ -21,9 +26,9 @@ class _CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
   bool _isDialogOpen = false;
 
   /// "상관없음" 체크박스 상태
-  bool _isGenderNoPref = false;      
-  bool _isCareerNoPref = false;      
-  bool _isNationalityNoPref = false; 
+  bool _isGenderNoPref = false;
+  bool _isCareerNoPref = false;
+  bool _isNationalityNoPref = false;
 
   /// 근무형태 관련
   Set<String> selectedWorkTypes = {};
@@ -38,12 +43,11 @@ class _CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
   String _selectedWorkDate = "";
   String _selectedWorkPay = "";
 
-  Map<String, String> _workingConditions = {
-    "나이": "",
-    "최소근무": "",
-    "출근날짜": "",
-    "급여":"",
-  };
+  /// 데이터 저장 중인지 여부를 나타내는 변수
+  bool _isSaving = false; // 추가된 부분
+
+  /// 근무 조건 데이터
+  Map<String, dynamic> _targetData = {};
 
   @override
   void initState() {
@@ -153,7 +157,7 @@ class _CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
                   icon: const Icon(Icons.close, color: Colors.red),
                   onPressed: () {
                     setState(() {
-                      selectedLocations.removeAt(index - 1);
+                      selectedLocations.removeAt(entry.key);
                     });
                   },
                 ),
@@ -226,7 +230,7 @@ class _CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
                   icon: const Icon(Icons.close, color: Colors.red),
                   onPressed: () {
                     setState(() {
-                      selectedJobs.removeAt(index - 1);
+                      selectedJobs.removeAt(entry.key);
                     });
                   },
                 ),
@@ -305,135 +309,132 @@ class _CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 255, 255, 255),
-      body: Column(
-        children: [
-          const FixedBar(),
-          const TopNavigationBarNomalForm(title: "업체 정보 등록!"),
-          const Progress(
-            maintext: "희망 채용 정보",
-            subtext: "를 입력해주세요.",
-            total: 4,
-            current: 3,
-            color: Color(0xFF7851A9),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Container(
-                color: const Color(0xFFF3F3F3),
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 30),
+  /// 채용 정보(기간, 근무일시, 급여) 저장 메서드
+  Future<void> _saveWorkConditionsToDatabase() async {
+    try {
+      final userId = await _getUserId();
+      if (userId == null) {
+        print("[_saveWorkConditionsToDatabase] 유저 ID가 존재하지 않아 데이터 저장 불가.");
+        return;
+      }
 
-                    /// (1) 성별
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TextEditCheck(
-                          mainText: "성별",
-                          domesticText: "남자",
-                          overseasText: "여자",
-                          isDomesticSelected: true,
-                        ),
-                        _buildGenderCheckBoxRow(),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
+      final workConditionsData = {
+        "userId": userId,
+        "gender_no_pref": _isGenderNoPref ? 1 : 0,
+        "career_no_pref": _isCareerNoPref ? 1 : 0,
+        "nationality_no_pref": _isNationalityNoPref ? 1 : 0,
+        "selected_work_types": selectedWorkTypes.toList(),
+        "selected_locations": selectedLocations,
+        "selected_jobs": selectedJobs,
+        "work_period": _selectedWorkPeriod,
+        "work_date": _selectedWorkDate,
+        "work_pay": _selectedWorkPay,
+      };
 
-                    /// (2) 경력
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TextEditCheck(
-                          mainText: "경력",
-                          domesticText: "신입",
-                          overseasText: "경력",
-                          isDomesticSelected: true,
-                        ),
-                        _buildCareerCheckBoxRow(),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
+      final url = Uri.parse(
+          "http://43.203.226.194:3000/corp_career_input3/saveWorkConditions");
+      print("[_saveWorkConditionsToDatabase] POST 요청 보내는 중: $url");
 
-                    /// (3) 국적
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        TextEditCheck(
-                          mainText: "국적",
-                          domesticText: "국내",
-                          overseasText: "국외",
-                          isDomesticSelected: true,
-                        ),
-                        _buildNationalityCheckBoxRow(),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
+      final response = await http
+          .post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(workConditionsData),
+      )
+          .timeout(const Duration(seconds: 15), onTimeout: () {
+        print("[_saveWorkConditionsToDatabase] 요청 타임아웃 발생");
+        throw TimeoutException("서버 응답이 없습니다.");
+      });
 
-                    // 희망 거주 위치
-                    _buildSection(
-                      title: "희망 거주 위치",
-                      addFrameText: "+ 위치 추가하기",
-                      onAddFrame: _showPopupAddCityCareer,
-                      child: _buildLocationFrame(),
-                    ),
-                    const SizedBox(height: 20),
+      print(
+          "[_saveWorkConditionsToDatabase] http.post 응답 도착: ${response.statusCode}, ${response.body}");
 
-                    // 지원자 업직종
-                    _buildSection(
-                      title: "지원자 업직종",
-                      addFrameText: "+ 업종 추가하기",
-                      onAddFrame: _showPopupAddJobCareer,
-                      child: _buildJobFrame(),
-                    ),
-                    const SizedBox(height: 20),
+      if (response.statusCode == 200) {
+        print("[_saveWorkConditionsToDatabase] 채용 정보 데이터 저장 성공");
+      } else {
+        print(
+            "[_saveWorkConditionsToDatabase] 채용 정보 데이터 저장 실패: ${response.body}");
+        throw Exception("채용 정보 데이터 저장 실패");
+      }
+    } on TimeoutException catch (e) {
+      print("[_saveWorkConditionsToDatabase] 채용 정보 데이터 저장 중 타임아웃 발생: $e");
+      throw e;
+    } catch (e) {
+      print("[_saveWorkConditionsToDatabase] 채용 정보 데이터 저장 중 오류 발생: $e");
+      throw e;
+    }
 
-                    // 근무형태
-                    _buildWorkTypeSelection(),
-                    const SizedBox(height: 20),
-
-                    // 채용 정보 (기간/근무일시/급여)
-                    _buildWorkWriteSelection(),
-                    const SizedBox(height: 200),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          InputBottomNavigationBar(
-            previous: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const CorpCareerInputData(),
-                ),
-              );
-            },
-            next: () {
-              // 체크박스 상태 확인 (DB 저장 시 활용)
-              print("성별 - 상관없음: $_isGenderNoPref");
-              print("경력 - 상관없음: $_isCareerNoPref");
-              print("국적 - 상관없음: $_isNationalityNoPref");
-
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const CorpCareerInputKeyWord(),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
+    print("[_saveWorkConditionsToDatabase] 채용 정보 데이터 저장 완료");
   }
 
-  /// 공통 섹션 레이아웃
+  /// 사용자 ID 가져오기
+  Future<String?> _getUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (userId == null) {
+      print("유저 ID가 존재하지 않습니다. 로그인이 필요합니다.");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("로그인 상태를 확인해주세요.")),
+      );
+    } else {
+      print("현재 저장된 유저 ID: $userId");
+    }
+    return userId;
+  }
+
+  /// 다음 버튼 클릭 시 호출
+  void _onNextButtonPressed() async {
+    print("=== 저장 버튼 클릭됨 ===");
+    print("현재 채용 정보 데이터: $_targetData");
+    print("현재 선택된 위치: $selectedLocations");
+    print("현재 선택된 업종: $selectedJobs");
+    print("근무형태: $selectedWorkTypes");
+    print("채용기간: $_selectedWorkPeriod");
+    print("근무일시: $_selectedWorkDate");
+    print("급여: $_selectedWorkPay");
+
+    setState(() {
+      _isSaving = true; // 저장 시작
+    });
+
+    // 10초 후에도 _isSaving == true 라면, "아직 대기 중" 로그 출력
+    Future.delayed(const Duration(seconds: 10), () {
+      if (_isSaving) {
+        print("[DEBUG] 10초 지났지만 아직 요청 대기 중입니다...");
+      }
+    });
+
+    try {
+      // 채용 정보 데이터 저장
+      print("채용 정보 데이터 저장 시작");
+      await _saveWorkConditionsToDatabase();
+      print("채용 정보 데이터 저장 완료");
+
+      print("모든 데이터 저장 완료. 다음 페이지로 이동합니다.");
+
+      // 저장이 다 끝났으니 _isSaving = false
+      setState(() {
+        _isSaving = false;
+      });
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const CorpCareerInputKeyWord(),
+        ),
+      );
+    } catch (e) {
+      print("데이터 저장 중 오류 발생: $e");
+      setState(() {
+        _isSaving = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("데이터 저장 중 오류가 발생했습니다. 다시 시도해주세요.")),
+      );
+    }
+  }
+
+  /// 공통 섹션 레이아웃 (기존)
   Widget _buildSection({
     required String title,
     required String addFrameText,
@@ -572,7 +573,7 @@ class _CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
           ),
           const SizedBox(width: 10),
           Text(
-            value,
+            value.isNotEmpty ? value : "입력 안 됨",
             style: const TextStyle(
               fontSize: 14,
               color: Colors.black,
@@ -600,8 +601,8 @@ class _CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 10,
             children: workTypes.map((type) {
               final isSelected = selectedWorkTypes.contains(type);
               return GestureDetector(
@@ -615,9 +616,12 @@ class _CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
                   });
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFF7851A9) : const Color(0xFFC2C2C2),
+                    color: isSelected
+                        ? const Color(0xFF7851A9)
+                        : const Color(0xFFC2C2C2),
                     borderRadius: BorderRadius.circular(5),
                   ),
                   child: Text(
@@ -625,7 +629,8 @@ class _CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: isSelected ? Colors.white : const Color(0xFF9D9D9D),
+                      color:
+                          isSelected ? Colors.white : const Color(0xFF9D9D9D),
                     ),
                   ),
                 ),
@@ -633,6 +638,135 @@ class _CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
             }).toList(),
           ),
           const SizedBox(height: 20),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color.fromARGB(255, 255, 255, 255),
+      body: Stack(
+        children: [
+          Column(
+            children: [
+              const FixedBar(),
+              const TopNavigationBarNomalForm(title: "업체 정보 등록!"),
+              const Progress(
+                maintext: "희망 채용 정보",
+                subtext: "를 입력해주세요.",
+                total: 4,
+                current: 3,
+                color: Color(0xFF7851A9),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Container(
+                    color: const Color(0xFFF3F3F3),
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 30),
+
+                        /// (1) 성별
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TextEditCheck(
+                              mainText: "성별",
+                              domesticText: "남자",
+                              overseasText: "여자",
+                              isDomesticSelected: true,
+                            ),
+                            _buildGenderCheckBoxRow(),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+
+                        /// (2) 경력
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TextEditCheck(
+                              mainText: "경력",
+                              domesticText: "신입",
+                              overseasText: "경력",
+                              isDomesticSelected: true,
+                            ),
+                            _buildCareerCheckBoxRow(),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+
+                        /// (3) 국적
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            TextEditCheck(
+                              mainText: "국적",
+                              domesticText: "국내",
+                              overseasText: "국외",
+                              isDomesticSelected: true,
+                            ),
+                            _buildNationalityCheckBoxRow(),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+
+                        // 희망 거주 위치
+                        _buildSection(
+                          title: "희망 거주 위치",
+                          addFrameText: "+ 위치 추가하기",
+                          onAddFrame: _showPopupAddCityCareer,
+                          child: _buildLocationFrame(),
+                        ),
+                        const SizedBox(height: 20),
+
+                        // 지원자 업직종
+                        _buildSection(
+                          title: "지원자 업직종",
+                          addFrameText: "+ 업종 추가하기",
+                          onAddFrame: _showPopupAddJobCareer,
+                          child: _buildJobFrame(),
+                        ),
+                        const SizedBox(height: 20),
+
+                        // 근무형태
+                        _buildWorkTypeSelection(),
+                        const SizedBox(height: 20),
+
+                        // 채용 정보 (기간/근무일시/급여)
+                        _buildWorkWriteSelection(),
+                        const SizedBox(height: 200),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              InputBottomNavigationBar(
+                previous: () {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const CorpCareerInputData(),
+                    ),
+                  );
+                },
+                next: () {
+                  _onNextButtonPressed();
+                },
+              ),
+            ],
+          ),
+          if (_isSaving)
+            Container(
+              color: Colors.black.withOpacity(0.5),
+              child: const Center(
+                child: CircularProgressIndicator(),
+              ),
+            ),
         ],
       ),
     );

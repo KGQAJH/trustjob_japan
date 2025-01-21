@@ -17,6 +17,7 @@ module.exports = {
           AWS_REGION: "ap-northeast-2",
           S3_BUCKET_NAME: "trustjob-user-image",
           S3_BUCKET_NAME2: "trustjob-user-file",
+          S3_BUCKET_NAME3: "trustjob-company-image",
 
         },
         env_production: {
@@ -27,6 +28,8 @@ module.exports = {
           AWS_REGION: "ap-northeast-2",
           S3_BUCKET_NAME: "trustjob-user-image",
           S3_BUCKET_NAME2: "trustjob-user-file",
+          S3_BUCKET_NAME3: "trustjob-company-image",
+
 
         },
       },

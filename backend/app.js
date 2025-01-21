@@ -15,6 +15,9 @@ const userCareerInput3Routes = require("./user_career_input3");
 const userCareerInput4Routes = require("./user_career_input4");
 const dataRoutes = require("./data");  // data.js 불러오기
 const loginCorpRoutes = require("./login_corp");
+const corpCareerInput1Routes = require("./corp_career_input1");
+const corpCareerInput2Routes = require("./corp_career_input2");
+const corpCareerInput3Routes = require("./corp_career_input3");
 
 
 const app = express();
@@ -31,6 +34,8 @@ app.use(express.urlencoded({ extended: true }));
 
 console.log("[DEBUG] 실제 S3_BUCKET_NAME:", process.env.S3_BUCKET_NAME);
 console.log("[DEBUG] 실제 S3_BUCKET_NAME2:", process.env.S3_BUCKET_NAME2);
+console.log("[DEBUG] 실제 S3_BUCKET_NAME2:", process.env.S3_BUCKET_NAME3);
+
 
 
 app.use("/api/location", locationRoutes);
@@ -66,7 +71,14 @@ console.log("[DEBUG] /user_career_input4 라우트 마운트 완료.");
 app.use("/user-data", dataRoutes);  // /user-data로 등록
 console.log("[DEBUG] /user-data 라우트 마운트 완료.");
 
-console.log("환경 변수 S3_BUCKET_NAME:", process.env.S3_BUCKET_NAME);
+app.use("/corp_career_input1", corpCareerInput1Routes);
+console.log("[DEBUG] /corp_career_input1 라우트 마운트 완료.");
+
+app.use("/corp_career_input2", corpCareerInput2Routes);
+console.log("[DEBUG] /corp_career_input2 라우트 마운트 완료.");
+
+app.use("/corp_career_input3", corpCareerInput3Routes);
+console.log("[DEBUG] /corp_career_input3 라우트 마운트 완료.");
 
 
 // 기본 라우트

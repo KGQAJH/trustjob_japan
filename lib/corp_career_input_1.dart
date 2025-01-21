@@ -1,12 +1,17 @@
+// corp_career_input1.dart
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'components/progress.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/career_textedit.dart';
 import 'components/upload_img.dart';
 import 'components/input_bottom_navigation.dart';
-import 'corp_career_input_2.dart'; //회사 2페이지
+import 'corp_career_input_2.dart'; // 회사 2페이지
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:io';
+import 'package:intl/intl.dart';
 
 class CorpCareerInput extends StatefulWidget {
   const CorpCareerInput({Key? key}) : super(key: key);
@@ -20,181 +25,299 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
 
   final int groupLimit = 2;
 
-  int careerCount = 0;
-  final int careerLimit = 3;
-  List<Map<String, String>> careers = [];
-  // 학력 상태 리스트
-  List<Map<String, String?>> educationData = [];
+  List<Map<String, String?>> CorpData = [];
   bool _isDialogOpen = false;
 
-// 서버 URL (예: AWS, 로컬 서버)
-  final String serverUrl = "http://43.203.226.194:3000/user_career_input1";
+  // 서버 URL (예: AWS, 로컬 서버)
+  final String serverUrl = "http://43.203.226.194:3000/corp_career_input1";
 
-  // 모든 학력 데이터를 저장
-  Future<void> _saveAllEducationToDatabase() async {
-    print("전송 전 educationData: $educationData");
-    for (var education in educationData) {
-      await _saveEducationToDatabase(education);
-    }
-  }
-
-  // 학력 데이터 저장 API 호출
-  Future<void> _saveEducationToDatabase(Map<String, String?> education) async {
-    try {
-      // userId 추가
-      final data = {
-        "userId": "1", // 실제 로그인된 사용자 ID로 교체 필요
-        ...education.map((key, value) => MapEntry(key, value ?? "")),
-      };
-      print("전송 데이터: $data");
-
-      final response = await http.post(
-        Uri.parse("$serverUrl/saveEducation"),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode(data),
-      );
-
-      print("서버 응답 상태 코드: ${response.statusCode}");
-      print("서버 응답 메시지: ${response.body}");
-
-      if (response.statusCode == 200) {
-        print("학력 데이터 저장 성공");
-      } else {
-        print("학력 데이터 저장 실패: ${response.body}");
-      }
-    } catch (e) {
-      print("학력 데이터 저장 중 오류 발생: $e");
-    }
-  }
-
-  // 모든 경력 데이터를 저장
-  Future<void> _saveAllCareersToDatabase() async {
-    if (careers.length > 3) {
-      print("경력 데이터는 최대 3개까지만 저장할 수 있습니다.");
+  Future<String?> _getUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (userId == null) {
+      print("유저 ID가 존재하지 않습니다. 로그인이 필요합니다.");
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("경력 데이터는 최대 3개까지만 저장할 수 있습니다.")),
+        SnackBar(content: Text("로그인 상태를 확인해주세요.")),
       );
-      return;
+    } else {
+      print("현재 저장된 유저 ID: $userId");
     }
-
-    for (var career in careers) {
-      await _saveCareerToDatabase(career);
-    }
+    return userId;
   }
 
-// 경력 데이터 저장 API 호출
-  Future<void> _saveCareerToDatabase(Map<String, String> career) async {
+  // 회사 정보 데이터를 저장하는 메서드
+  Future<void> _saveCorpInfoToDatabase(
+      Map<String, String?> corpinfoData) async {
     try {
-      // userId 추가
-      final data = {
-        "userId": "2", // 실제 사용자 ID로 변경
-        ...career,
-      };
-      print("전송 데이터: $data");
+      final userId = await _getUserId();
+      if (userId == null) {
+        print("[_saveCorpInfoToDatabase] 유저 ID가 존재하지 않아 데이터 저장 불가.");
+        return;
+      }
 
-      final response = await http.post(
-        Uri.parse("$serverUrl/career"),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode(data),
-      );
+      final requestData = {
+        "userId": userId,
+        "corp_name": corpinfoData['corpName'] ?? "",
+        "corp_location": corpinfoData['corpLocation'] ?? "",
+        "corp_location_detail": corpinfoData['corpLocationDetail'] ?? "",
+      };
+
+      print("[_saveCorpInfoToDatabase] http.post 직전: $requestData");
+
+      final url = Uri.parse("$serverUrl/saveCorpInformation");
+      print("[_saveCorpInfoToDatabase] POST 요청 보내는 중: $url");
+
+      final response = await http
+          .post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(requestData),
+      )
+          .timeout(const Duration(seconds: 15), onTimeout: () {
+        print("[_saveCorpInfoToDatabase] 요청 타임아웃 발생");
+        throw TimeoutException("서버 응답이 없습니다.");
+      });
+
+      print(
+          "[_saveCorpInfoToDatabase] http.post 응답 도착: ${response.statusCode}, ${response.body}");
 
       if (response.statusCode == 200) {
-        print("경력 데이터 저장 성공: ${response.body}");
+        print("[_saveCorpInfoToDatabase] 회사 정보 데이터 저장 성공");
       } else {
-        print("경력 데이터 저장 실패: ${response.body}");
+        print("[_saveCorpInfoToDatabase] 회사 정보 데이터 저장 실패: ${response.body}");
+        throw Exception("회사 정보 데이터 저장 실패");
       }
+    } on TimeoutException catch (e) {
+      print("[_saveCorpInfoToDatabase] 회사 정보 데이터 저장 중 타임아웃 발생: $e");
+      throw e;
     } catch (e) {
-      print("경력 데이터 저장 중 오류 발생: $e");
+      print("[_saveCorpInfoToDatabase] 회사 정보 데이터 저장 중 오류 발생: $e");
+      throw e;
     }
+
+    // 여기는 저장이 성공했을 때만 실행
+    print("[_saveCorpInfoToDatabase] 회사 정보 데이터 저장 완료");
   }
 
-  // 이미지를 서버에 저장
-  Future<void> _saveImagesToDatabase() async {
-    for (String imagePath in selectedImages) {
-      print("이미지 업로드 시도 중: $imagePath"); // 업로드 시작 로그
-      try {
-        final request = http.MultipartRequest(
-          'POST',
-          Uri.parse("$serverUrl/uploadImages"), // 서버 URL 확인
+  // 이미지를 업로드하는 메서드
+  Future<void> _uploadImageToDatabase(String imagePath) async {
+    try {
+      final userId = await _getUserId();
+      if (userId == null) {
+        print("[_uploadImageToDatabase] 유저 ID가 존재하지 않아 데이터 저장 불가.");
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("로그인 상태를 확인해주세요.")),
         );
-        request.files
-            .add(await http.MultipartFile.fromPath('image', imagePath));
-
-        final response = await request.send();
-
-        // 응답 상태 로그 출력
-        if (response.statusCode == 200) {
-          print("이미지 업로드 성공: $imagePath");
-        } else {
-          print("이미지 업로드 실패: 상태코드 ${response.statusCode}");
-          print("응답 메시지: ${await response.stream.bytesToString()}");
-        }
-      } catch (e) {
-        // 에러 메시지 로그
-        print("이미지 업로드 중 오류 발생: $e");
+        return;
       }
+
+      final fileType =
+          "portfolio"; // Replace with the correct file type if needed.
+
+      // Check if the file exists
+      final file = File(imagePath);
+      if (!file.existsSync()) {
+        print("[_uploadImageToDatabase] 이미지 파일이 존재하지 않습니다: $imagePath");
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("이미지 파일이 존재하지 않습니다.")),
+        );
+        return;
+      }
+
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse("$serverUrl/uploadFiles"),
+      );
+
+      // Add userId and fileType to the request fields
+      request.fields['userId'] = userId;
+      request.fields['fileType'] =
+          fileType; // Ensure this matches the server's expected field name
+      request.files.add(await http.MultipartFile.fromPath('file', imagePath));
+
+      print("[_uploadImageToDatabase] 이미지 업로드 요청 보내는 중: $imagePath");
+
+      final streamedResponse = await request
+          .send()
+          .timeout(const Duration(seconds: 30), onTimeout: () {
+        print("[_uploadImageToDatabase] 이미지 업로드 요청 타임아웃 발생");
+        throw TimeoutException("서버 응답이 없습니다.");
+      });
+
+      final response = await http.Response.fromStream(streamedResponse);
+
+      print("[_uploadImageToDatabase] 응답 상태 코드: ${response.statusCode}");
+      print("[_uploadImageToDatabase] 응답 본문: ${response.body}");
+
+      if (response.statusCode == 200) {
+        print("[_uploadImageToDatabase] 이미지 업로드 성공");
+      } else {
+        print("[_uploadImageToDatabase] 이미지 업로드 실패: ${response.body}");
+        throw Exception("이미지 업로드 실패");
+      }
+    } on TimeoutException catch (e) {
+      print("[_uploadImageToDatabase] 이미지 업로드 중 타임아웃 발생: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("이미지 업로드가 너무 느립니다. 나중에 다시 시도해주세요.")),
+      );
+    } catch (e) {
+      print("[_uploadImageToDatabase] 이미지 업로드 중 오류 발생: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("이미지 업로드 중 오류가 발생했습니다. 다시 시도해주세요.")),
+      );
     }
   }
 
-// 다음 버튼 클릭 시 호출
+  bool _isSaving = false; // 현재 저장 중인지 여부
+
+  // 다음 버튼 클릭 시 호출
   void _onNextButtonPressed() async {
-    print("학력 및 경력 데이터 저장 시작");
+    print("=== 저장 버튼 클릭됨 ===");
+    print("현재 회사 정보 데이터: $CorpData");
+    print("현재 선택된 이미지: $selectedImages");
 
-    // 학력 데이터 저장 호출
-    await _saveAllEducationToDatabase();
+    setState(() {
+      _isSaving = true; // 저장 시작
+    });
 
-    // 경력 데이터 저장 호출
-    await _saveAllCareersToDatabase();
+    // 10초 후에도 _isSaving == true 라면, "아직 대기 중" 로그 출력
+    Future.delayed(const Duration(seconds: 10), () {
+      if (_isSaving) {
+        print("[DEBUG] 10초 지났지만 아직 요청 대기 중입니다...");
+      }
+    });
 
-    await _saveImagesToDatabase(); // 이미지 저장 호출
+    try {
+      // 회사 정보 데이터 저장
+      if (CorpData.isNotEmpty) {
+        print("회사 정보 데이터 저장 시작");
+        for (var corpInfo in CorpData) {
+          await _saveCorpInfoToDatabase(corpInfo);
+        }
+        print("회사 정보 데이터 저장 완료");
+      }
 
-    // 다음 화면으로 이동
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const CorpCareerInputData(),
-      ),
-    );
+      // 이미지 업로드
+      if (selectedImages.isNotEmpty) {
+        print("이미지 업로드 시작");
+        for (var imagePath in selectedImages) {
+          await _uploadImageToDatabase(imagePath);
+        }
+        print("이미지 업로드 완료");
+      }
+
+      print("모든 데이터 저장 완료. 다음 페이지로 이동합니다.");
+
+      // 저장이 다 끝났으니 _isSaving = false
+      setState(() {
+        _isSaving = false;
+      });
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const CorpCareerInputData(),
+        ),
+      );
+    } catch (e) {
+      print("데이터 저장 중 오류 발생: $e");
+      setState(() {
+        _isSaving = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("데이터 저장 중 오류가 발생했습니다. 다시 시도해주세요.")),
+      );
+    }
   }
 
+  // 회사 정보 입력을 위한 인덱스
+  int index = 0;
 
-  Widget _buildWidgetGroup() {
+  Widget _buildWidgetGroup({required bool hasRemoveButton, required int key}) {
+    // 현재 인덱스에 해당하는 데이터 가져오기
+    Map<String, String?> currentData =
+        CorpData.length > index ? CorpData[index] : {};
+
+    final TextEditingController corpNameController = TextEditingController(
+      text: currentData['corpName'],
+    );
+    final TextEditingController corpLocationController = TextEditingController(
+      text: currentData['corpLocation'],
+    );
+    final TextEditingController corpLocationDetailController =
+        TextEditingController(
+      text: currentData['corpLocationDetail'],
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-
         // 업체명 입력 필드
         CareerTextEdit(
           mainText: "업체명",
-          subText: "업체명을 입력해주세요.",
-          controller: null,
-          onChanged: null,
+          subText: currentData['corpName'] ?? "업체명 입력",
+          controller: corpNameController,
+          onChanged: (value) {
+            setState(() {
+              if (CorpData.length > index) {
+                CorpData[index]['corpName'] = value;
+              } else {
+                CorpData.add({
+                  'corpName': value,
+                  'corpLocation': '',
+                  'corpLocationDetail': '',
+                });
+              }
+              print("Updated corpName: $CorpData");
+            });
+          },
         ),
-        // 위치
+        // 주소 입력 필드
         CareerTextEdit(
-          mainText: "위치",
-          subText: "클릭해주세요.",
-          controller: null,
-          onChanged: null,
+          mainText: "주소",
+          subText: currentData['corpLocation'] ?? "주소 입력",
+          controller: corpLocationController,
+          onChanged: (value) {
+            setState(() {
+              if (CorpData.length > index) {
+                CorpData[index]['corpLocation'] = value;
+              } else {
+                CorpData.add({
+                  'corpName': '',
+                  'corpLocation': value,
+                  'corpLocationDetail': '',
+                });
+              }
+              print("Updated corpLocation: $CorpData");
+            });
+          },
         ),
-        //상세 위치
+        // 상세 주소 입력 필드
         CareerTextEdit(
-          mainText: "상세 위치",
-          subText: "" ,
-          controller: null,
-          onChanged: null,
+          mainText: "상세 주소",
+          subText: currentData['corpLocationDetail'] ?? "상세 주소 입력",
+          controller: corpLocationDetailController,
+          onChanged: (value) {
+            setState(() {
+              if (CorpData.length > index) {
+                CorpData[index]['corpLocationDetail'] = value;
+              } else {
+                CorpData.add({
+                  'corpName': '',
+                  'corpLocation': '',
+                  'corpLocationDetail': value,
+                });
+              }
+              print("Updated corpLocationDetail: $CorpData");
+            });
+          },
         ),
         //지도 부분 추가 부탁드립니다.
+        // 예를 들어, 위치 선택을 위한 지도 위젯을 추가할 수 있습니다.
+        // 여기서는 간단히 주소 입력 필드로 대체합니다.
       ],
     );
   }
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -233,7 +356,9 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
                         },
                       ),
                     ),
-                    _buildWidgetGroup(),
+                    _buildWidgetGroup(
+                        hasRemoveButton: false,
+                        key: index), // 현재 인덱스에 해당하는 그룹 생성
                     const SizedBox(height: 300),
                   ],
                 ),
@@ -244,12 +369,12 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
               previous: null,
               next: () {
                 _onNextButtonPressed();
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const CorpCareerInputData(),
-                  ),
-                );
+                // Navigator.pushReplacement(
+                //   context,
+                //   MaterialPageRoute(
+                //     builder: (context) => const CorpCareerInputData(),
+                //   ),
+                // );
               }),
         ],
       ),
