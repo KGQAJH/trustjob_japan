@@ -30,6 +30,8 @@ app.use(express.urlencoded({ extended: true }));
 // 라우터 마운트 시점에 로그 추가
 
 console.log("[DEBUG] 실제 S3_BUCKET_NAME:", process.env.S3_BUCKET_NAME);
+console.log("[DEBUG] 실제 S3_BUCKET_NAME2:", process.env.S3_BUCKET_NAME2);
+
 
 app.use("/api/location", locationRoutes);
 console.log("[DEBUG] /api/location 라우트 마운트 완료.");

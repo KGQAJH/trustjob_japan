@@ -16,6 +16,7 @@ module.exports = {
           AWS_SECRET_ACCESS_KEY: "NL7vXpv3r5TfrUfvBM1C55JtiPCMk3vCINQrpzJr",
           AWS_REGION: "ap-northeast-2",
           S3_BUCKET_NAME: "trustjob-user-image",
+          S3_BUCKET_NAME2: "trustjob-user-file",
 
         },
         env_production: {
@@ -25,6 +26,7 @@ module.exports = {
           AWS_SECRET_ACCESS_KEY: "NL7vXpv3r5TfrUfvBM1C55JtiPCMk3vCINQrpzJr",
           AWS_REGION: "ap-northeast-2",
           S3_BUCKET_NAME: "trustjob-user-image",
+          S3_BUCKET_NAME2: "trustjob-user-file",
 
         },
       },

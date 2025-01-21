@@ -1,9 +1,11 @@
+// user_career_input4.js
 const express = require("express");
 const multer = require("multer");
 const path = require("path");
 const { v4: uuidv4 } = require("uuid");
 const AWS = require("aws-sdk");
 const db = require("./db");
+const sharp = require("sharp"); // sharp 라이브러리 추가
 
 const router = express.Router();
 
@@ -12,15 +14,18 @@ const {
     AWS_ACCESS_KEY_ID,
     AWS_SECRET_ACCESS_KEY,
     AWS_REGION,
-    S3_BUCKET_NAME,
+    S3_BUCKET_NAME2,
 } = process.env;
 
-if (!AWS_ACCESS_KEY_ID || !AWS_SECRET_ACCESS_KEY || !AWS_REGION || !S3_BUCKET_NAME) {
+if (!AWS_ACCESS_KEY_ID || !AWS_SECRET_ACCESS_KEY || !AWS_REGION || !S3_BUCKET_NAME2) {
     console.error("필수 환경 변수가 설정되지 않았습니다.");
+    console.log("[DEBUG] 실제 S3_BUCKET_NAME2:", process.env.S3_BUCKET_NAME2);
+    
     console.error("AWS_ACCESS_KEY_ID:", AWS_ACCESS_KEY_ID);
-    console.error("AWS_SECRET_ACCESS_KEY:", AWS_SECRET_ACCESS_KEY);
+    // AWS_SECRET_ACCESS_KEY는 출력하지 않거나 일부만 표시
+    console.error("AWS_SECRET_ACCESS_KEY:", AWS_SECRET_ACCESS_KEY ? "******" : undefined);
     console.error("AWS_REGION:", AWS_REGION);
-    console.error("S3_BUCKET_NAME:", S3_BUCKET_NAME);
+    console.error("S3_BUCKET_NAME2:", S3_BUCKET_NAME2);
     process.exit(1); // 서버를 시작하지 않고 종료
 }
 
@@ -33,8 +38,10 @@ AWS.config.update({
 
 const s3 = new AWS.S3();
 
-const allowedExtensions = [".hwp", ".docx", ".xlsx", ".pdf", ".xls", ".ppt", ".pptx", ".txt"];
+// 허용된 파일 확장자 및 유형 설정
+const allowedExtensions = [".hwp", ".docx", ".xlsx", ".pdf", ".xls", ".ppt", ".pptx", ".txt", ".jpg", ".jpeg", ".png", ".gif"];
 const allowedTypes = new Set(["tax", "employment", "portfolio"]);
+const imageExtensions = new Set([".jpg", ".jpeg", ".png", ".gif"]); // 이미지 파일 확장자 추가
 
 // Multer 설정
 const storage = multer.memoryStorage();
@@ -61,11 +68,14 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
     const { userId, fileType } = req.body;
     const file = req.file;
 
+    // 필수 값 검증
     if (!userId || !file || !fileType) {
+        console.error("[ERROR] 유저 ID, 파일 또는 파일 유형이 누락되었습니다.");
         return res.status(400).send({ message: "유저 ID, 파일 또는 파일 유형이 누락되었습니다." });
     }
 
     if (!allowedTypes.has(fileType)) {
+        console.error("[ERROR] 유효하지 않은 파일 유형입니다.");
         return res.status(400).send({ message: "유효하지 않은 파일 유형입니다." });
     }
 
@@ -73,44 +83,86 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
         // 한글 파일명 처리
         const originalFileName = Buffer.from(file.originalname, "latin1").toString("utf8");
         const uniqueFileName = `${userId}-${Date.now()}-${uuidv4()}`;
-        const s3Key = `${uniqueFileName}${path.extname(originalFileName)}`;
+        const ext = path.extname(originalFileName).toLowerCase();
+        const s3Key = `${uniqueFileName}${ext}`;
 
-        // S3 업로드 설정
-        const s3Params = {
-            Bucket: S3_BUCKET_NAME,
-            Key: s3Key,
+        // S3 업로드 설정 (원본 파일)
+        const originalS3Params = {
+            Bucket: S3_BUCKET_NAME2,
+            Key: s3Key, // 수정된 변수명
             Body: file.buffer,
             ContentType: file.mimetype,
         };
 
-        console.log("[DEBUG] S3 파일 업로드 시작:", s3Params);
-        const s3Result = await s3.upload(s3Params).promise();
-        console.log("[DEBUG] S3 파일 업로드 완료:", s3Result);
+        console.log("[DEBUG] 원본 파일 S3 업로드 시작:", originalS3Params);
+        const originalS3Result = await s3.upload(originalS3Params).promise();
+        console.log("[DEBUG] 원본 파일 S3 업로드 완료:", originalS3Result);
+
+        let compressedS3Result = null;
+
+        // 파일이 이미지인지 확인
+        if (imageExtensions.has(ext)) {
+            try {
+                // 이미지 압축 (예: 너비 800px으로 조정, JPEG 품질 80%)
+                const compressedBuffer = await sharp(file.buffer)
+                    .resize({ width: 800 }) // 필요에 따라 조정
+                    .jpeg({ quality: 80 })
+                    .toBuffer();
+
+                const compressedKey = `${uniqueFileName}-compressed.jpeg`;
+
+                const compressedS3Params = {
+                    Bucket: S3_BUCKET_NAME2,
+                    Key: compressedKey, // 수정된 변수명
+                    Body: compressedBuffer,
+                    ContentType: "image/jpeg",
+                };
+
+                console.log("[DEBUG] 압축 파일 S3 업로드 시작:", compressedS3Params);
+                compressedS3Result = await s3.upload(compressedS3Params).promise();
+                console.log("[DEBUG] 압축 파일 S3 업로드 완료:", compressedS3Result);
+            } catch (sharpError) {
+                console.error("[ERROR] 이미지 압축 실패:", sharpError);
+                // 압축 실패 시 원본 파일만 저장
+            }
+        }
 
         // 데이터베이스 저장
         const query = `
             INSERT INTO user_files 
-            (user_id, file_type, original_name, stored_name, original_s3_url)
-            VALUES (?, ?, ?, ?, ?)
+            (user_id, file_type, original_name, stored_name, original_s3_url, compressed_s3_url)
+            VALUES (?, ?, ?, ?, ?, ?)
         `;
         const [result] = await db.query(query, [
             userId,
             fileType,
             originalFileName,
             uniqueFileName,
-            s3Result.Location,
+            originalS3Result.Location,
+            compressedS3Result ? compressedS3Result.Location : null,
         ]);
 
         res.status(200).send({
             message: "파일 업로드 및 저장 성공",
             fileId: result.insertId,
             originalFileName,
-            s3Url: s3Result.Location,
+            s3Url: originalS3Result.Location,
+            compressedS3Url: compressedS3Result ? compressedS3Result.Location : null,
         });
     } catch (error) {
         console.error("[ERROR] 파일 업로드 중 오류 발생:", error);
         res.status(500).send({ message: "서버 오류 발생", error });
     }
+});
+
+// 에러 처리 미들웨어
+router.use((err, req, res, next) => {
+    if (err instanceof multer.MulterError) {
+        console.error("[ERROR] Multer 에러:", err.message);
+        return res.status(400).send({ message: `파일 업로드 에러: ${err.message}` });
+    }
+    console.error("[ERROR] 서버 에러:", err.message);
+    res.status(500).send({ message: `서버 에러: ${err.message}` });
 });
 
 module.exports = router;

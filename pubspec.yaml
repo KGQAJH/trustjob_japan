@@ -27,7 +27,6 @@ dependencies:
   file_picker: ^5.2.2
   permission_handler: ^11.3.1
   naver_login_sdk: ^1.0.2
-  google_maps_flutter: ^2.2.0
 
 
 dev_dependencies:
