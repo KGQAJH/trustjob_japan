@@ -18,6 +18,8 @@ const loginCorpRoutes = require("./login_corp");
 const corpCareerInput1Routes = require("./corp_career_input1");
 const corpCareerInput2Routes = require("./corp_career_input2");
 const corpCareerInput3Routes = require("./corp_career_input3");
+const corpCareerInput4Routes = require("./corp_career_input4");
+
 
 
 const app = express();
@@ -79,6 +81,9 @@ console.log("[DEBUG] /corp_career_input2 라우트 마운트 완료.");
 
 app.use("/corp_career_input3", corpCareerInput3Routes);
 console.log("[DEBUG] /corp_career_input3 라우트 마운트 완료.");
+
+app.use("/corp_career_input4", corpCareerInput4Routes);
+console.log("[DEBUG] /corp_career_input4 라우트 마운트 완료.");
 
 
 // 기본 라우트
