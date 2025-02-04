@@ -81,27 +81,57 @@ router.post("/saveEducation", async (req, res) => {
     }
 });
 
-// 경력 데이터 저장 엔드포인트
+// 경력 데이터 저장 엔드포인트 (트랜잭션 적용)
 router.post("/career", async (req, res) => {
+    const connection = await db.getConnection(); // 트랜잭션 시작
+    await connection.beginTransaction();
+
     try {
         const { userId, company, task, duration } = req.body;
 
         if (!userId || !company || !task || !duration) {
+            await connection.rollback(); // 트랜잭션 롤백
             return res.status(400).send("필수 데이터가 누락되었습니다.");
         }
 
+        // 1️⃣ 새로운 경력 추가 (INSERT)
         const sql = `
             INSERT INTO user_career (user_id, company, task, duration)
-            VALUES (?, ?, ?, ?)
+            VALUES (?, ?, ?, ?);
         `;
-        const [result] = await db.execute(sql, [userId, company, task, duration]);
+        await connection.execute(sql, [userId, company, task, duration]);
 
-        res.status(200).send({ message: "경력 데이터가 저장되었습니다.", id: result.insertId });
+        // 2️⃣ 기존 경력 개수 조회 (SELECT)
+        const [existingCareers] = await connection.query(
+            "SELECT COUNT(*) as careerCount FROM user_career WHERE user_id = ? FOR UPDATE",
+            [userId]
+        );
+
+        let careerCount = existingCareers[0].careerCount;
+        let careerScore = Math.min(careerCount, 3); // 최대 3점
+
+        // 3️⃣ `career_score` 업데이트 (UPDATE)
+        await connection.execute(
+            "UPDATE users SET career_score = ? WHERE id = ?",
+            [careerScore, userId]
+        );
+
+        await connection.commit(); // 트랜잭션 커밋
+        connection.release(); // 연결 해제
+
+        res.status(200).send({ 
+            message: "경력 데이터가 저장되었습니다.", 
+            careerCount, 
+            careerScore 
+        });
     } catch (err) {
+        await connection.rollback(); // 오류 발생 시 롤백
+        connection.release();
         console.error("경력 데이터 저장 중 오류 발생:", err);
         res.status(500).send("DB에 경력 데이터를 저장하지 못했습니다.");
     }
 });
+
 
 // 파일 업로드 라우터
 router.post("/uploadFiles", upload.single("file"), async (req, res) => {

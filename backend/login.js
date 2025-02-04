@@ -9,6 +9,9 @@ const db = mysql.createConnection({
   user: "strike123", // DB 사용자명
   password: "Ssibal0708!", // DB 비밀번호
   database: "trustjob_db", // DB 이름
+  waitForConnections: true,  // 연결 요청이 많을 경우 대기
+  connectionLimit: 10,       // 최대 연결 수 제한
+  queueLimit: 0              // 요청 대기열 제한 없음
 });
 
 // DB 연결 확인

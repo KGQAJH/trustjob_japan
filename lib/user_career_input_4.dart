@@ -109,14 +109,34 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
     }
   }
 
-  // 서버에서 등급 정보를 가져오는 메서드
-  Future<String> fetchUserGradeFromDB() async {
+// 서버에서 `career_score` 가져오는 메서드
+  Future<String> fetchUserGradeFromDB(String userId) async {
     try {
-      await Future.delayed(const Duration(seconds: 2)); // 서버 호출 시뮬레이션
-      return '전문가'; // 테스트용 반환값
+      final response = await http.get(
+        Uri.parse(
+            "http://43.203.226.194:3000/getUserGrade?userId=$userId&type=user"),
+      );
+
+      print("API 응답 상태 코드: ${response.statusCode}");
+      print("API 응답 데이터: ${response.body}");
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        int score = data['career_score'];
+
+        if (score == null) score = 0; // 🚀 `null`을 방지하여 기본값 설정
+
+        if (score == 0) return "Lv.0";
+        if (score == 1) return "Lv.30";
+        if (score == 2) return "Lv.50";
+        if (score == 3) return "Lv.70";
+        return "Lv.90"; // 📌 `career_score 3` + `portfolio_score 1`인 경우 최종 등급 추가
+      } else {
+        return "등급 불러오기 실패";
+      }
     } catch (e) {
-      print('등급 정보 가져오기 중 오류: $e');
-      return '오류 발생'; // 오류 발생 시 기본 반환값
+      print("등급 가져오기 오류: $e");
+      return "오류 발생";
     }
   }
 
@@ -167,25 +187,51 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
               ),
             ),
           ),
-          InputBottomNavigationBar(previous: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const UserCareerInputKeyWord(),
-              ),
-            );
-          }, next: () async {
-            await _uploadFilesToServer(); // 파일 업로드 실행
-            showDialog(
-              context: context,
-              builder: (context) {
-                return CompletePopup(
-                  type: 'user',
-                  gradeFuture: fetchUserGradeFromDB(),
+          InputBottomNavigationBar(
+            previous: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                    builder: (context) => const UserCareerInputKeyWord()),
+              );
+            },
+            next: () async {
+              await _uploadFilesToServer();
+
+              // 📌 `SharedPreferences`에서 `userId` 가져오기 (null 체크 포함)
+              final prefs = await SharedPreferences.getInstance();
+              final userId = prefs.getString('userId');
+
+              if (userId == null || userId.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("로그인이 필요합니다.")),
                 );
-              },
-            );
-          })
+                return;
+              }
+
+              if (!mounted) return; // 📌 `BuildContext` 보호
+
+              showDialog(
+                context: context,
+                builder: (context) {
+                  return FutureBuilder<String>(
+                    future: fetchUserGradeFromDB(userId),
+                    builder: (context, snapshot) {
+                      return CompletePopup(
+                        type: 'user',
+                        userId: userId,
+                        gradeFuture: snapshot.hasData
+                            ? Future.value(
+                                snapshot.data!) // ✅ String → Future<String> 변환
+                            : Future.value(
+                                "로딩 중..."), // ✅ 기본값을 Future<String>으로 변환
+                      );
+                    },
+                  );
+                },
+              );
+            },
+          ),
         ],
       ),
     );

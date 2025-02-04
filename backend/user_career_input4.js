@@ -142,6 +142,9 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
             compressedS3Result ? compressedS3Result.Location : null,
         ]);
 
+        await updateCareerScore(userId, fileType);
+
+
         res.status(200).send({
             message: "파일 업로드 및 저장 성공",
             fileId: result.insertId,
@@ -154,6 +157,49 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
         res.status(500).send({ message: "서버 오류 발생", error });
     }
 });
+
+async function updateCareerScore(userId, fileType) {
+    try {
+        console.log(`[DEBUG] req.body.userId = ${userId}, typeof = ${typeof userId}`);
+
+        // 현재 career_score 및 portfolio_score 조회
+        const [user] = await db.query(
+            "SELECT COALESCE(career_score, 0) AS career_score, COALESCE(portfolio_score, 0) AS portfolio_score FROM users WHERE id = ?",
+            [userId]
+        );
+
+        if (user.length === 0) {
+            console.error(`[ERROR] 유저 ${userId}를 찾을 수 없습니다.`);
+            return;
+        }
+
+        let careerScore = user[0].career_score;
+        let portfolioScore = user[0].portfolio_score;
+
+        console.log(`[DEBUG] 기존 점수 - career_score: ${careerScore}, portfolio_score: ${portfolioScore}`);
+
+        // 📌 경력 점수는 최대 3점까지 증가 가능
+        if (fileType !== "portfolio") {
+            careerScore = Math.min(careerScore + 1, 3);
+        }
+
+        // 📌 포트폴리오 업로드 시 portfolio_score가 0이면 1로 업데이트
+        if (fileType === "portfolio" && portfolioScore === 0) {
+            portfolioScore = 1;
+            console.log("[DEBUG] portfolio_score 1점 추가");
+        }
+
+        // 📌 최종 점수 업데이트
+        await db.query(
+            "UPDATE users SET career_score = ?, portfolio_score = ? WHERE id = ?",
+            [careerScore, portfolioScore, userId]
+        );
+
+        console.log(`[INFO] 유저 ${userId} 점수 업데이트: career_score=${careerScore}, portfolio_score=${portfolioScore}`);
+    } catch (error) {
+        console.error("[ERROR] career_score 업데이트 중 오류 발생:", error);
+    }
+}
 
 // 에러 처리 미들웨어
 router.use((err, req, res, next) => {
