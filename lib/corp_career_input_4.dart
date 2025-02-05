@@ -503,6 +503,7 @@ class _CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
                 return CompletePopup(
                   type: 'corp',
                   gradeFuture: fetchUserGradeFromDB(),
+                  userId: '',
                 );
               },
             );
