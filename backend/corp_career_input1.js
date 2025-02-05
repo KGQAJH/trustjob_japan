@@ -62,17 +62,17 @@ const upload = multer({
 // 업체 데이터 저장 엔드포인트
 router.post("/saveCorpInformation", async (req, res) => {
     try {
-        const { userId, corp_name, corp_location, corp_location_detail } = req.body;
+        const { corpId, corp_name, corp_location, corp_location_detail } = req.body;
 
-        if (!userId || !corp_name || !corp_location || !corp_location_detail) {
+        if (!corpId || !corp_name || !corp_location || !corp_location_detail) {
             return res.status(400).send("필수 데이터가 누락되었습니다.");
         }
 
         const sql = `
-            INSERT INTO corp_information (user_id, corp_name, corp_location, corp_location_detail)
+            INSERT INTO corp_information (corp_id, corp_name, corp_location, corp_location_detail)
             VALUES (?, ?, ?, ?)
         `;
-        const [result] = await db.execute(sql, [userId, corp_name, corp_location, corp_location_detail]);
+        const [result] = await db.execute(sql, [corpId, corp_name, corp_location, corp_location_detail]);
 
         res.status(200).send({ message: "학력 데이터가 저장되었습니다.", id: result.insertId });
     } catch (err) {
@@ -84,11 +84,11 @@ router.post("/saveCorpInformation", async (req, res) => {
 
 // 파일 업로드 라우터
 router.post("/uploadFiles", upload.single("file"), async (req, res) => {
-    const { userId, fileType } = req.body;
+    const { corpId, fileType } = req.body;
     const file = req.file;
 
     // 필수 값 검증
-    if (!userId || !file || !fileType) {
+    if (!corpId || !file || !fileType) {
         return res.status(400).send({ message: "유저 ID, 파일 또는 파일 유형이 누락되었습니다." });
     }
 
@@ -99,7 +99,7 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
     try {
         // 파일 키 설정
         const originalFileName = file.originalname;
-        const uniqueFileName = `${userId}-${Date.now()}-${uuidv4()}`;
+        const uniqueFileName = `${corpId}-${Date.now()}-${uuidv4()}`;
         const originalKey = `${uniqueFileName}-original${path.extname(originalFileName)}`;
         const compressedKey = `${uniqueFileName}-compressed.jpeg`;
 
@@ -147,11 +147,11 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
         // 데이터베이스 저장
         const query = `
             INSERT INTO uploaded_images_corp 
-            (user_id, original_name, s3_key, s3_url, compressed_s3_key, compressed_s3_url, saved_name, compressed_path)
+            (corp_id, original_name, s3_key, s3_url, compressed_s3_key, compressed_s3_url, saved_name, compressed_path)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `;
         const [result] = await db.query(query, [
-            userId,
+            corpId,
             originalFileName,
             originalKey,
             originalS3Result.Location,

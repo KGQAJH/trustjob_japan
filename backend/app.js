@@ -9,17 +9,20 @@ const postcodeRoutes = require("./postcode");
 const businessRoutes = require("./businessNumber");
 const loginRoutes = require("./login");
 const registerUserRoutes = require("./registerUser"); // 회원 데이터 저장 API 라우트 추가
+const registerCompanyRoutes = require("./registerCompany"); // 기업회원 데이터 저장 API 라우트 추가
 const userCareerInput1Routes = require("./user_career_input1"); // 경력 입력 관련 라우트
 const userCareerInput2Routes = require("./user_career_input2");
 const userCareerInput3Routes = require("./user_career_input3");
 const userCareerInput4Routes = require("./user_career_input4");
 const dataRoutes = require("./data");  // data.js 불러오기
+const dataCorpRoutes = require("./data_corp");
 const loginCorpRoutes = require("./login_corp");
 const corpCareerInput1Routes = require("./corp_career_input1");
 const corpCareerInput2Routes = require("./corp_career_input2");
 const corpCareerInput3Routes = require("./corp_career_input3");
 const corpCareerInput4Routes = require("./corp_career_input4");
 const userGradeRoutes = require("./userGrade"); // 분리된 userGrade API
+const matchingUserCorpRoutes = require("./matching_user_corp");
 
 
 
@@ -60,6 +63,9 @@ console.log("[DEBUG] /login_corp 라우트 마운트 완료.");
 app.use("/register", registerUserRoutes); // 회원 데이터 저장 라우트 연결
 console.log("[DEBUG] /register 라우트 마운트 완료.");
 
+app.use("/register-company", registerCompanyRoutes); // 회원 데이터 저장 라우트 연결
+console.log("[DEBUG] /register-company 라우트 마운트 완료.");
+
 app.use("/user_career_input1", userCareerInput1Routes); // 라우트 연결 수정
 console.log("[DEBUG] /user_career_input1 라우트 마운트 완료.");
 
@@ -87,8 +93,14 @@ console.log("[DEBUG] /corp_career_input3 라우트 마운트 완료.");
 app.use("/corp_career_input4", corpCareerInput4Routes);
 console.log("[DEBUG] /corp_career_input4 라우트 마운트 완료.");
 
+app.use("/corp-data", dataCorpRoutes);  // /user-data로 등록
+console.log("[DEBUG] /corp-data 라우트 마운트 완료.");
+
 app.use("/getUserGrade", userGradeRoutes);
 console.log("[DEBUG] /userGradeRoutes 라우트 마운트 완료.");
+
+app.use("/matching_user_corp", matchingUserCorpRoutes);
+console.log("[DEBUG] /matching_user_corp 라우트 마운트 완료.");
 
 
 

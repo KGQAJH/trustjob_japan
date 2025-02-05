@@ -18,246 +18,100 @@ import 'package:http/http.dart' as http;
 import 'signup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// 디버그 메시지 로깅 (필요 없다면 제거 가능)
 void logDebug(String message) {
   debugPrint("[DEBUG] $message");
 }
 
+/// 기업 회원가입 메인 위젯
 class AccountCorpForm extends StatelessWidget {
-  const AccountCorpForm({super.key});
+  const AccountCorpForm({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return const AccountScreen();
+    return const AccountCorpScreen();
   }
 }
 
-class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key});
+/// 실제 기업 회원가입 페이지 State
+class AccountCorpScreen extends StatefulWidget {
+  const AccountCorpScreen({Key? key}) : super(key: key);
 
   @override
-  State<AccountScreen> createState() => _AccountScreenState();
+  State<AccountCorpScreen> createState() => _AccountCorpScreenState();
 }
 
-class _AccountScreenState extends State<AccountScreen> {
-  // 회원 유형 및 체크박스 상태
+class _AccountCorpScreenState extends State<AccountCorpScreen> {
+  // 약관 동의 체크박스 상태
   bool _isPersonal = true;
   bool _allAgreed = false;
   bool _is15YearsOld = false;
   bool _termsAgreed = false;
   bool _privacyAgreed = false;
 
-  // Firebase SMS 인증 관련 상태
-  String? _verificationId; // 인증 ID
-  final bool _isCodeSent = false; // 인증 코드 전송 여부
-  final TextEditingController _smsCodeController =
-      TextEditingController(); // 인증번호 입력 컨트롤러
-
-  // 컨트롤러 관리
+  // 텍스트필드 컨트롤러
   final Map<String, TextEditingController> _controllers = {};
 
-  @override
-  void initState() {
-    super.initState();
-    _initializeControllers();
-    _initializeFirebase();
-  }
-
-  Future<void> _initializeFirebase() async {
-    try {
-      logDebug("Firebase 초기화를 시작합니다...");
-      await Firebase.initializeApp();
-      logDebug("Firebase 초기화 성공");
-    } catch (e) {
-      logDebug("Firebase 초기화 실패: $e");
-      _showSnackBar('Firebase 초기화 실패: $e');
-    }
-  }
-
-  @override
-  void dispose() {
-    _controllers.forEach((_, controller) => controller.dispose());
-    super.dispose();
-  }
-
-  // 컨트롤러 초기화
-  void _initializeControllers() {
-    for (final field in _placeholders.keys) {
-      if (!_controllers.containsKey(field)) {
-        _controllers[field] = TextEditingController();
-        debugPrint('컨트롤러 초기화: $field');
-      }
-    }
-  }
-
-  // 필드별 서브 텍스트
+  // 필드별 힌트/placeholder
   final Map<String, String> _placeholders = {
     '아이디': '8~16자 영문, 숫자, 특수문자',
     '암호': '6~16자 영문소문자, 숫자',
     '암호 확인': '동일한 비밀번호 입력',
     '업체명': '업체명을 입력해주세요',
     '사업자 번호': '사업자 등록번호 10자리 입력',
-    '상세주소': '상세주소 입력',
     '업체주소': '클릭해서 업체 주소 찾기',
+    '상세주소': '상세주소 입력',
     '대표이름': '업체 대표 이름 입력',
-    '대표번호': '업체 대표 전화번호 입력'
+    '대표번호': '업체 대표 전화번호 입력',
   };
 
-  final _phoneNumber = TextEditingController();
-  final _authNumber = TextEditingController();
+  @override
+  void initState() {
+    super.initState();
+    _initializeControllers();
+  }
 
-  // Firebase Auth
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-
-  // 핸드폰 번호 인증 완료 여부
-  bool? phoneVerify;
-
-  // 코드 인증 완료 여부
-  bool? codeVerify = false;
-
-  // 인증 요청 ID
-  String? _smsVerificationId;
-
-  // SMS 인증번호 발송 및 확인
-  void verifyPhoneNumber() async {
-    // 휴대전화 값 가져오기
-    final phoneNum = _controllers['휴대전화']?.text.trim() ?? '';
-
-    if (phoneNum.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('휴대전화 번호를 입력하세요.')),
-      );
-      return;
-    }
-
-    // 국제 전화번호 형식으로 변환
-    final formattedPhoneNum =
-        phoneNum.startsWith('+') ? phoneNum : "+82${phoneNum.substring(1)}";
-
-    // 유효성 검사
-    if (!RegExp(r'^\+82\d{9,10}$').hasMatch(formattedPhoneNum)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('올바른 전화번호를 입력하세요.')),
-      );
-      return;
-    }
-
-    try {
-      await _auth.verifyPhoneNumber(
-        phoneNumber: formattedPhoneNum,
-        timeout: const Duration(seconds: 60), // 인증 요청 타임아웃
-        verificationCompleted: (PhoneAuthCredential credential) async {
-          // 자동 인증 완료
-          logDebug("자동 인증 완료: ${credential.smsCode}");
-        },
-        verificationFailed: (FirebaseAuthException e) {
-          logDebug("인증 실패: ${e.message}");
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('인증 실패: ${e.message}')),
-          );
-        },
-        codeSent: (String verificationId, int? resendToken) {
-          setState(() {
-            _smsVerificationId = verificationId;
-          });
-          logDebug("SMS 발송 완료: verificationId = $verificationId");
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('인증번호가 전송되었습니다.')),
-          );
-        },
-        codeAutoRetrievalTimeout: (String verificationId) {
-          logDebug("SMS 인증 코드 자동 회수 시간 초과: $verificationId");
-          setState(() {
-            _smsVerificationId = verificationId;
-          });
-        },
-      );
-    } catch (e) {
-      logDebug("Firebase 인증 오류: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('인증 요청 중 오류가 발생했습니다: $e')),
-      );
+  /// 각 필드에 대응하는 컨트롤러 초기화
+  void _initializeControllers() {
+    for (final field in _placeholders.keys) {
+      _controllers[field] = TextEditingController();
     }
   }
 
-  // 입력된 인증 번호를 사용해 인증 확인
-  void verifyAuthCode() async {
-    if (_smsVerificationId == null) {
-      logDebug("인증 요청이 진행되지 않았습니다.");
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('인증 요청을 먼저 진행하세요.')),
-      );
-      return;
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
     }
-
-    if (_authNumber.text.trim().isEmpty) {
-      logDebug("인증 코드가 입력되지 않았습니다.");
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('인증 코드를 입력하세요.')),
-      );
-      return;
-    }
-
-    try {
-      final credential = PhoneAuthProvider.credential(
-        verificationId: _smsVerificationId!, // 정상적으로 저장된 `verificationId` 사용
-        smsCode: _authNumber.text.trim(), // 입력한 인증 코드 사용
-      );
-
-      // 인증 정보로 Firebase에 로그인 시도
-      await _auth.signInWithCredential(credential);
-      logDebug("인증 성공");
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('인증이 완료되었습니다.')),
-      );
-      setState(() {
-        codeVerify = true; // 인증 성공 상태 업데이트
-      });
-    } catch (e) {
-      logDebug("인증 실패: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('인증 실패. 인증번호를 다시 확인하세요.')),
-      );
-      setState(() {
-        codeVerify = false; // 인증 실패 상태 업데이트
-      });
-    }
+    super.dispose();
   }
 
-  // 스낵바 메시지 표시
+  /// 스낵바 메시지 표시
   void _showSnackBar(String message) {
     logDebug("스낵바 메시지: $message");
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
-  // 사업자 번호 확인 버튼 로직
+  /// 사업자 번호 확인 버튼 로직
   Future<void> _handleBusinessCheck() async {
     final controller = _controllers['사업자 번호'];
-
-    debugPrint('사업자 번호 컨트롤러 상태: ${controller?.toString()}');
-    debugPrint('입력된 값: ${controller?.text}');
-
     if (controller == null || controller.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('사업자 등록번호를 입력해주세요.')),
-      );
+      _showSnackBar('사업자 등록번호를 입력해주세요.');
       return;
     }
 
     final businessNumber = controller.text.trim();
-    debugPrint('사업자 번호 입력값: $businessNumber');
+    logDebug('사업자 번호 입력값: $businessNumber');
 
     await checkBusinessRegistration(
       businessNumber: businessNumber,
       onSuccess: (message) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
+        _showSnackBar(message);
       },
       onError: (error) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error)),
-        );
+        _showSnackBar(error);
       },
     );
   }
@@ -273,65 +127,60 @@ class _AccountScreenState extends State<AccountScreen> {
     });
   }
 
+  /// 개별 체크박스 선택 시 전체 체크 여부 동기화
   void _updateIndividualCheckboxes() {
     setState(() {
       _allAgreed = _is15YearsOld && _termsAgreed && _privacyAgreed;
     });
   }
 
-  // 가입하기 버튼 클릭 시 공백 확인
+  /// 가입하기 버튼 클릭 시: 필수값 검증 후 서버 전송
   void _validateAndProceed() {
-    // 디버깅: 입력된 모든 값 출력
-    for (var entry in _controllers.entries) {
-      debugPrint("필드: ${entry.key}, 값: '${entry.value.text}'");
-    }
+    // 필수 필드
+    final requiredFields = [
+      '아이디',
+      '암호',
+      '암호 확인',
+      '업체명',
+      '사업자 번호',
+      '대표이름',
+      '대표번호',
+      '업체주소',
+      '상세주소',
+    ];
 
-    // 필수 필드 정의
-    final requiredFields = ['아이디', '암호', '상세주소', '업체주소'];
-
-    // 회원 유형에 따른 추가 필드
-    if (_isPersonal) {
-      requiredFields.addAll(['업체명', '사업자 번호', '대표이름', '대표번호']);
-    }
-
-    // 누락된 필드 확인
+    // 누락된 필드 체크
     final missingFields = requiredFields
-        .where(
-          (field) => _controllers[field]?.text.trim().isEmpty ?? true,
-        )
+        .where((field) => _controllers[field]?.text.trim().isEmpty ?? true)
         .toList();
 
     if (missingFields.isNotEmpty) {
-      for (final field in missingFields) {
-        debugPrint("누락된 필드: $field");
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('모든 정보를 입력해주세요.')),
-      );
+      _showSnackBar('모든 정보를 입력해주세요.');
       return;
     }
 
-    // 회원 유형에 따른 데이터 생성
-    final isPersonal = _isPersonal;
+    // 비밀번호 확인
+    final password = _controllers['암호']?.text.trim() ?? '';
+    final passwordConfirm = _controllers['암호 확인']?.text.trim() ?? '';
+    if (password != passwordConfirm) {
+      _showSnackBar('암호와 암호 확인이 일치하지 않습니다.');
+      return;
+    }
+
+    // JSON 데이터 구성
     final data = {
-      if (isPersonal) ...{
-        'username': _controllers['아이디']?.text.trim() ?? '',
-        'password': _controllers['암호']?.text.trim() ?? '',
-        'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
-      } else ...{
-        'username': _controllers['아이디']?.text.trim() ?? '',
-        'password': _controllers['암호']?.text.trim() ?? '',
-        'businessName': _controllers['업체명']?.text.trim() ?? '',
-        'businessNumber': _controllers['사업자 번호']?.text.trim() ?? '',
-        'companyphonenumber': _controllers['대표번호']?.text.trim() ?? '',
-        'address': _controllers['업체주소']?.text.trim() ?? '',
-        'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
-        'representativeName': _controllers['대표이름']?.text.trim() ?? '',
-      }
+      'username': _controllers['아이디']?.text.trim() ?? '',
+      'password': password,
+      'businessName': _controllers['업체명']?.text.trim() ?? '',
+      'businessNumber': _controllers['사업자 번호']?.text.trim() ?? '',
+      'representativeName': _controllers['대표이름']?.text.trim() ?? '',
+      'companyphonenumber': _controllers['대표번호']?.text.trim() ?? '',
+      'address': _controllers['업체주소']?.text.trim() ?? '',
+      'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
     };
 
-    // 데이터 전송
-    _sendRegisterRequest(isPersonal, data);
+    // 서버 전송
+    _sendRegisterRequest(data);
 
     // 페이지 이동 추가 (signup.dart로)
     Navigator.push(
@@ -342,46 +191,29 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
-  // 유저 ID 저장 함수
-  Future<void> _saveUserId(String userId) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('userId', userId);
-    print("유저 ID 저장 완료: $userId");
-  }
-
-// 저장된 유저 ID 확인
-  Future<void> _checkStoredUserId() async {
-    final prefs = await SharedPreferences.getInstance();
-    print("현재 저장된 유저 ID: ${prefs.getString('userId')}");
-  }
-
-  Future<void> _sendRegisterRequest(
-      bool isPersonal, Map<String, dynamic> data) async {
-    final apiUrl = 'http://43.203.226.194:3000/register';
+  /// 서버 요청: /register-company
+  Future<void> _sendRegisterRequest(Map<String, dynamic> data) async {
+    const apiUrl = 'http://43.203.226.194:3000/register-company';
 
     try {
       final response = await http.post(
         Uri.parse(apiUrl),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'isPersonal': isPersonal,
-          'data': data,
-        }),
+        body: jsonEncode(data),
       );
 
       if (response.statusCode == 201) {
         final responseBody = jsonDecode(response.body);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(responseBody['message'])),
-        );
-        debugPrint("회원가입 성공: ${responseBody['message']}");
+        _showSnackBar(responseBody['message']);
+        logDebug("회원가입 성공: ${responseBody['message']}");
 
-        // 서버에서 반환된 userId 저장
-        final userId = responseBody['id'];
-        await _saveUserId(userId.toString());
-        print("회원가입 후 유저 ID 저장 완료: $userId");
+        // 서버에서 반환된 corpId 저장
+        final corpId = responseBody['id'];
+        await _savecorpId(corpId.toString());
+        logDebug("기업 회원가입 후 저장된 corpId: $corpId");
 
-        // 회원가입 성공 시 SignUpScreen으로 이동
+        // 가입 완료 후 다음 화면 이동 (예: SignUpScreen)
+        logDebug("Navigating to SignUpScreen...");
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -390,17 +222,79 @@ class _AccountScreenState extends State<AccountScreen> {
         );
       } else {
         final error = jsonDecode(response.body);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('회원가입 실패: ${error['message']}')),
-        );
-        debugPrint("회원가입 실패: ${error['message']}");
+        _showSnackBar('회원가입 실패: ${error['message']}');
+        logDebug("회원가입 실패: ${error['message']}");
       }
     } catch (e) {
-      debugPrint("서버 요청 실패: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('서버 요청 실패: $e')),
-      );
+      logDebug("서버 요청 실패: $e");
+      _showSnackBar('서버 요청 실패: $e');
     }
+  }
+
+  // 유저 ID 저장 함수
+  Future<void> _savecorpId(String corpId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('corpId', corpId);
+    print("유저 ID 저장 완료: $corpId");
+  }
+
+// 저장된 유저 ID 확인
+  Future<void> _checkStoredUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    print("현재 저장된 유저 ID: ${prefs.getString('corpId')}");
+  }
+
+  /// 주소 검색 화면 열기
+  void _openAddressSearch(String label) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddressSearchScreen(
+          onAddressSelected: (selectedAddress) {
+            setState(() {
+              _controllers[label]?.text = selectedAddress;
+            });
+          },
+        ),
+      ),
+    );
+  }
+
+  // TextEdit 생성
+  Widget _buildTextEdit(String label,
+      {bool privacy = false,
+      String? group,
+      TextEditingController? controller}) {
+    return TextEdit(
+      mainText: label,
+      subText: _placeholders[label] ?? '', // _placeholders에서 서브 텍스트 전달
+      privacy: privacy,
+      group: group,
+      controller: controller ?? _controllers[label], // 잘못된 경우를 대비한 fallback
+    );
+  }
+
+  /// TextEditBtn (버튼 있는 TextField) 생성
+  Widget _buildTextEditBtn(String label, String buttonText,
+      {VoidCallback? onPressed}) {
+    return TextEditBtn(
+      labelText: label,
+      hintText: _placeholders[label] ?? '',
+      buttonText: buttonText,
+      controller: _controllers[label],
+      onPressed: onPressed,
+    );
+  }
+
+  /// 주소 검색용 TextEditBtn
+  Widget _buildAddressEditBtn(String label, String buttonText) {
+    return TextEditBtn(
+      labelText: label,
+      hintText: _placeholders[label] ?? '',
+      buttonText: buttonText,
+      controller: _controllers[label],
+      onPressed: () => _openAddressSearch(label),
+    );
   }
 
   @override
@@ -409,85 +303,36 @@ class _AccountScreenState extends State<AccountScreen> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
+          // 상단 고정 바
           const FixedBar(),
+          // 상단 네비게이션 바 (타이틀)
           const TopNavigationBarNomalForm(title: "회원가입"),
-          MemberTypeSelector(
-            personalText: '개인회원',
-            businessText: '기업회원',
-            onSelectionChanged: (isPersonal) {
-              setState(() {
-                _isPersonal = isPersonal;
-              });
-              if (!isPersonal) {
-                // 기업회원 선택 시 aa.dart 페이지로 이동
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const AccountForm(),
-                  ),
-                );
-              }
-            },
-            horizontalPadding: 0,
-            buttonMargin: 0,
-            verticalPadding: 0,
-          ),
+          // 메인 컨텐츠
+
           Expanded(
             child: SingleChildScrollView(
               child: Container(
                 color: const Color(0xFFF3F3F3),
-                padding: const EdgeInsets.symmetric(vertical: 0),
+                padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Column(
                   children: [
-                    Container(
-                      color: Colors.white,
-                      child: const Column(
-                        children: [
-                          SizedBox(height: 10),
-                          SnsBtn(
-                            mainText: "간편 회원가입",
-                            snsButtons: [
-                              {
-                                'icon': 'assets/icon_img/login/naver.svg',
-                                'text': '네이버',
-                                'onPressed': _handleNaverLogin,
-                              },
-                              {
-                                'icon': 'assets/icon_img/login/kakao.svg',
-                                'text': '카카오',
-                                'onPressed': _handleKakaoLogin,
-                              },
-                              {
-                                'icon': 'assets/icon_img/login/google.svg',
-                                'text': '구글',
-                                'onPressed': _handleGoogleLogin,
-                              },
-                              {
-                                'icon': 'assets/icon_img/login/apple.svg',
-                                'text': '애플',
-                                'onPressed': _handleAppleLogin,
-                              },
-                            ],
-                          ),
-                          SizedBox(height: 10),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 30),
+                    // 아이디, 암호, 암호 확인
                     _buildTextEdit('아이디'),
                     _buildTextEdit('암호', privacy: true, group: "main"),
                     _buildTextEdit('암호 확인', privacy: true, group: "sub"),
-                    const SizedBox(height: 30),
-                    if (_isPersonal) ...[
-                      _buildTextEdit('대표이름'),
-                      _buildTextEdit('업체명'),
-                      _buildTextEdit('대표번호', controller: _controllers['대표번호']),
-                      _buildTextEditBtn('사업자 번호', '확인',
-                          onPressed: _handleBusinessCheck),
-                      _buildAddressEditBtn('업체주소', '찾기')
-                    ],
+                    const SizedBox(height: 20),
+
+                    // 업체(기업) 정보
+                    _buildTextEdit('대표이름'),
+                    _buildTextEdit('업체명'),
+                    _buildTextEdit('대표번호'),
+                    _buildTextEditBtn('사업자 번호', '확인',
+                        onPressed: _handleBusinessCheck),
+                    _buildAddressEditBtn('업체주소', '찾기'),
                     _buildTextEdit('상세주소'),
                     const SizedBox(height: 30),
+
+                    // 약관 동의
                     GuideCheck(
                       isRequired: false,
                       label:
@@ -504,10 +349,8 @@ class _AccountScreenState extends State<AccountScreen> {
                       bold: false,
                       guide: true,
                       onChecked: (value) {
-                        setState(() {
-                          _is15YearsOld = value ?? false;
-                          _updateIndividualCheckboxes();
-                        });
+                        _is15YearsOld = value ?? false;
+                        _updateIndividualCheckboxes();
                       },
                       isChecked: _is15YearsOld,
                     ),
@@ -518,10 +361,8 @@ class _AccountScreenState extends State<AccountScreen> {
                       bold: false,
                       guide: true,
                       onChecked: (value) {
-                        setState(() {
-                          _termsAgreed = value ?? false;
-                          _updateIndividualCheckboxes();
-                        });
+                        _termsAgreed = value ?? false;
+                        _updateIndividualCheckboxes();
                       },
                       isChecked: _termsAgreed,
                     ),
@@ -532,13 +373,12 @@ class _AccountScreenState extends State<AccountScreen> {
                       bold: false,
                       guide: true,
                       onChecked: (value) {
-                        setState(() {
-                          _privacyAgreed = value ?? false;
-                          _updateIndividualCheckboxes();
-                        });
+                        _privacyAgreed = value ?? false;
+                        _updateIndividualCheckboxes();
                       },
                       isChecked: _privacyAgreed,
                     ),
+                    // 선택 동의 항목 (필요시 유지)
                     GuideCheck(
                       isRequired: false,
                       label: "[선택] 개인정보 수집 및 이용 동의",
@@ -581,6 +421,9 @@ class _AccountScreenState extends State<AccountScreen> {
                       },
                       isChecked: _privacyAgreed,
                     ),
+                    const SizedBox(height: 20),
+
+                    // 가입하기 버튼
                     Container(
                       margin: const EdgeInsets.symmetric(horizontal: 40),
                       child: ElevatedButton(
@@ -589,7 +432,8 @@ class _AccountScreenState extends State<AccountScreen> {
                           backgroundColor: const Color(0xFF7851A9),
                           padding: const EdgeInsets.symmetric(vertical: 15),
                           shape: const RoundedRectangleBorder(
-                              borderRadius: BorderRadius.zero),
+                            borderRadius: BorderRadius.zero,
+                          ),
                           minimumSize: const Size(double.infinity, 50),
                         ),
                         child: const Text(
@@ -612,91 +456,14 @@ class _AccountScreenState extends State<AccountScreen> {
       ),
     );
   }
-
-  // TextEdit 생성
-  Widget _buildTextEdit(String label,
-      {bool privacy = false,
-      String? group,
-      TextEditingController? controller}) {
-    return TextEdit(
-      mainText: label,
-      subText: _placeholders[label] ?? '', // _placeholders에서 서브 텍스트 전달
-      privacy: privacy,
-      group: group,
-      controller: controller ?? _controllers[label], // 잘못된 경우를 대비한 fallback
-    );
-  }
-
-  // TextEditBtn 생성
-  Widget _buildTextEditBtn(String label, String buttonText,
-      {VoidCallback? onPressed}) {
-    final controller = _controllers[label]; // 정확한 컨트롤러 가져오기
-    if (controller == null) {
-      debugPrint('컨트롤러가 초기화되지 않았습니다: $label');
-    }
-
-    return TextEditBtn(
-      labelText: label,
-      hintText: _placeholders[label] ?? '',
-      buttonText: buttonText,
-      controller: controller, // 컨트롤러 전달
-      onPressed: onPressed,
-    );
-  }
-
-// TextEditBtn 생성 - 주소 전용
-  Widget _buildAddressEditBtn(String label, String buttonText) {
-    return TextEditBtn(
-      labelText: label,
-      hintText: _placeholders[label] ?? '', // _placeholders에서 서브 텍스트 전달
-      buttonText: buttonText,
-      controller: _controllers[label],
-      onPressed: () => _openAddressSearch(label), // 주소 검색 화면 열기
-    );
-  }
-
-// 주소 검색 화면 열기
-  void _openAddressSearch(String label) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => AddressSearchScreen(
-          onAddressSelected: (selectedAddress) {
-            setState(() {
-              _controllers[label]?.text = selectedAddress; // 선택된 주소 반영
-            });
-          },
-        ),
-      ),
-    );
-  }
 }
 
+/// 상단 고정 바
 class FixedBar extends StatelessWidget {
-  const FixedBar({super.key});
+  const FixedBar({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 30,
-      color: Colors.white,
-    );
+    return Container(height: 30, color: Colors.white);
   }
-}
-
-// SNS 로그인 API 연결
-void _handleNaverLogin() {
-  print('네이버 로그인 API 호출');
-}
-
-void _handleKakaoLogin() {
-  print('카카오 로그인 API 호출');
-}
-
-void _handleGoogleLogin() {
-  print('구글 로그인 API 호출');
-}
-
-void _handleAppleLogin() {
-  print('애플 로그인 API 호출');
 }

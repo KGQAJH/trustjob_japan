@@ -3,7 +3,7 @@ const db = require("./db");
 const router = express.Router();
 
 // 기업 회원 데이터 저장 API
-router.post("/register-company", (req, res) => {
+router.post("/", (req, res) => {
   const {
     username,
     password,

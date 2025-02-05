@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:trustjob/home_data_corp.dart';
 import 'package:http/http.dart' as http;
+import 'popup_matching.dart';
 
 class CompletePopup extends StatelessWidget {
   final String type; // 'user' 또는 'corp'
@@ -212,6 +213,13 @@ class CompletePopup extends StatelessWidget {
                   textColor: Colors.white,
                   onPressed: () {
                     Navigator.pop(context);
+                    showDialog(
+                      context: context,
+                      builder: (_) {
+                        // userId는 CompletePopup의 파라미터로 이미 받아온 값
+                        return MatchingResultPopup(userId: userId);
+                      },
+                    );
                   },
                 ),
               ],

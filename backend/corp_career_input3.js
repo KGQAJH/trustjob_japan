@@ -7,7 +7,7 @@ const db = require("./db");
 router.post("/saveWorkConditions", async (req, res) => {
     try {
         const {
-            userId,
+            corpId,
             gender_no_pref,
             career_no_pref,
             nationality_no_pref,
@@ -21,7 +21,7 @@ router.post("/saveWorkConditions", async (req, res) => {
 
         // 필수 데이터 검증
         if (
-            !userId ||
+            !corpId ||
             gender_no_pref === undefined ||
             career_no_pref === undefined ||
             nationality_no_pref === undefined ||
@@ -38,7 +38,7 @@ router.post("/saveWorkConditions", async (req, res) => {
         // SQL 쿼리 작성
         const sql = `
             INSERT INTO corp_target (
-                user_id,
+                corp_id,
                 gender_no_pref,
                 career_no_pref,
                 nationality_no_pref,
@@ -58,7 +58,7 @@ router.post("/saveWorkConditions", async (req, res) => {
         const jobsString = JSON.stringify(selected_jobs);
 
         const [result] = await db.execute(sql, [
-            userId,
+            corpId,
             gender_no_pref,
             career_no_pref,
             nationality_no_pref,
