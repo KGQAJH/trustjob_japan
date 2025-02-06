@@ -2,6 +2,52 @@
 const express = require("express");
 const router = express.Router();
 const db = require("./db");
+const AWS = require("aws-sdk");
+
+// 환경 변수 검증
+const {
+    AWS_ACCESS_KEY_ID,
+    AWS_SECRET_ACCESS_KEY,
+    AWS_REGION,
+    S3_BUCKET_NAME3,
+} = process.env;
+
+if (!AWS_ACCESS_KEY_ID || !AWS_SECRET_ACCESS_KEY || !AWS_REGION || !S3_BUCKET_NAME3) {
+    console.error("❌ [ERROR] 필수 환경 변수가 설정되지 않았습니다.");
+    process.exit(1);
+}
+
+// ✅ S3 객체 선언 추가 (기존 누락됨)
+const s3 = new AWS.S3({
+    accessKeyId: AWS_ACCESS_KEY_ID,
+    secretAccessKey: AWS_SECRET_ACCESS_KEY,
+    region: AWS_REGION,
+});
+
+/**
+ * Presigned URL 생성 함수 (유효기간 1시간)
+ */
+function getPresignedUrl(s3Key) {
+    if (!s3Key) {
+        console.error("[ERROR] Presigned URL 생성 실패: s3Key가 없습니다.");
+        return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_corp_image.jpg"; 
+    }
+
+    const params = {
+        Bucket: S3_BUCKET_NAME3,
+        Key: s3Key,
+        Expires: 3600, // 1시간 동안 유효
+    };
+
+    try {
+        const signedUrl = s3.getSignedUrl("getObject", params);
+        console.log(`[DEBUG] Presigned URL 생성 완료: ${signedUrl}`);
+        return signedUrl;
+    } catch (error) {
+        console.error("[ERROR] Presigned URL 생성 실패:", error);
+        return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_corp_image.jpg";
+    }
+}
 
 /**
  * 헬퍼 함수:
@@ -180,6 +226,37 @@ function computeMatchScore(user, corp, userCareerCount) {
   return score;
 }
 
+async function getFirstCorpImage(corpId) {
+    try {
+      const [imageRows] = await db.query(
+        `SELECT compressed_s3_key, s3_key 
+         FROM uploaded_images_corp 
+         WHERE corp_id = ? 
+         ORDER BY upload_date ASC LIMIT 1`,
+        [corpId]
+      );
+  
+      if (imageRows.length > 0) {
+        const compressedKey = imageRows[0].compressed_s3_key;
+        const originalKey = imageRows[0].s3_key;
+  
+        console.log(`[DEBUG] corpId ${corpId} - 압축 이미지 키: ${compressedKey}, 원본 이미지 키: ${originalKey}`);
+  
+        if (compressedKey && compressedKey.trim() !== "") {
+          return getPresignedUrl(compressedKey); // ✅ 압축된 이미지 Presigned URL 생성
+        } else if (originalKey && originalKey.trim() !== "") {
+          return getPresignedUrl(originalKey); // ✅ 원본 이미지 Presigned URL 생성
+        }
+      }
+  
+      console.warn(`[WARN] corpId ${corpId} - 이미지가 존재하지 않음.`);
+      return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_corp_image.jpg"; // ✅ 실제 존재하는 기본 이미지 URL
+    } catch (error) {
+      console.error(`[ERROR] 기업 이미지 가져오기 실패: ${error}`);
+      return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_corp_image.jpg"; // 기본 이미지 반환
+    }
+  }
+
 /** 메인 라우터 */
 router.get("/", async (req, res) => {
   const { userId } = req.query;
@@ -242,11 +319,13 @@ router.get("/", async (req, res) => {
     const [corpRows] = await db.query(`
       SELECT
         ct.id AS corp_id,
+        ci.corp_name AS corpName,        -- 추가: corp_information에서 corp_name을 가져옴
+        ci.corp_location AS corpAdrees,   -- 진짜 회사 주소
         ct.career_no_pref AS careerNoPref,
         ct.gender_no_pref AS genderNoPref,
         ct.nationality_no_pref AS nationalityNoPref,
         ct.selected_jobs AS corpJobs,
-        ct.selected_locations AS corpLocations,
+        ct.selected_locations AS corpLocations,   -- 회사에서 원하는 인재의 사는 곳
         ct.selected_work_types AS corpWorkTypes,
         ct.work_date AS workDate,
         ct.work_pay AS workPay,
@@ -255,18 +334,26 @@ router.get("/", async (req, res) => {
         ck.job_experience AS corpExp,
         ck.mbti AS corpMbti
       FROM corp_target ct
-      LEFT JOIN corp_keywords ck ON ck.corp_id = ct.id
+      LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
+      LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id 
       ORDER BY ct.created_at DESC
     `);
 
-    // 6) 각 기업과 매칭 점수 계산
-    const results = corpRows.map((corp) => {
-      const matchScore = computeMatchScore(userData, corp, userCareerCount);
-      return {
-        corpId: corp.corp_id,
-        matchScore,
-      };
-    });
+    // 6) 각 기업과 매칭 점수 계산 및 이미지 가져오기
+    const results = await Promise.all(
+        corpRows.map(async (corp) => {
+          const matchScore = computeMatchScore(userData, corp, userCareerCount);
+          const corpImage = await getFirstCorpImage(corp.corp_id); // 첫 번째 기업 이미지 가져오기
+  
+          return {
+            corpId: corp.corp_id,
+            corpName: corp.corpName,
+            corpAdrees: corp.corpAdrees,
+            corpImage: corpImage, // 기업 이미지 추가
+            matchScore,
+          };
+        })
+      );
 
     // 7) 점수 내림차순 정렬
     results.sort((a, b) => b.matchScore - a.matchScore);

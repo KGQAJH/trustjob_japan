@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 
 class MatchingResultPopup extends StatefulWidget {
-  final String userId; // 유저 ID를 받아와 서버에 전달
+  final String userId; // 유저 ID
 
   const MatchingResultPopup({Key? key, required this.userId}) : super(key: key);
 
@@ -13,7 +13,7 @@ class MatchingResultPopup extends StatefulWidget {
 
 class _MatchingResultPopupState extends State<MatchingResultPopup> {
   bool isLoading = true;
-  List<dynamic> matchingResults = []; // 서버에서 받는 매칭 결과 리스트
+  List<dynamic> matchingResults = [];
 
   @override
   void initState() {
@@ -21,16 +21,12 @@ class _MatchingResultPopupState extends State<MatchingResultPopup> {
     _fetchMatchingResults();
   }
 
-  // 매칭 결과를 서버에서 가져오는 메서드
   Future<void> _fetchMatchingResults() async {
     final String userId = widget.userId;
-
     try {
-      // 본인이 운영하는 서버 주소/엔드포인트로 변경
       final url = Uri.parse(
           "http://43.203.226.194:3000/matching_user_corp?userId=$userId");
       final response = await http.get(url);
-
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
         setState(() {
@@ -38,7 +34,6 @@ class _MatchingResultPopupState extends State<MatchingResultPopup> {
           isLoading = false;
         });
       } else {
-        // 에러 처리
         print("매칭 API 오류: ${response.statusCode}, ${response.body}");
         setState(() {
           isLoading = false;
@@ -57,7 +52,6 @@ class _MatchingResultPopupState extends State<MatchingResultPopup> {
     return AlertDialog(
       title: const Text('매칭 결과'),
       content: SizedBox(
-        // 팝업 내에서 스크롤 가능하도록 크기를 지정
         width: 300,
         height: 400,
         child: isLoading
@@ -67,13 +61,13 @@ class _MatchingResultPopupState extends State<MatchingResultPopup> {
                 : ListView.builder(
                     itemCount: matchingResults.length,
                     itemBuilder: (context, index) {
-                      final corp = matchingResults[index];
-                      final corpId = corp['corpId'] ?? 'N/A';
-                      final matchScore = corp['matchScore'] ?? 0;
-                      // 필요 시 corpName, logo 등 다른 필드도 표시 가능
+                      final result = matchingResults[index];
+                      final corpId = result['corpId'] ?? 'N/A';
+                      final corpName = result['corpName'] ?? 'N/A';
+                      final matchScore = result['matchScore'] ?? 0;
                       return ListTile(
                         leading: const Icon(Icons.business),
-                        title: Text('기업ID: $corpId'),
+                        title: Text('기업ID: $corpId, 기업명: $corpName'),
                         subtitle: Text('매칭점수: $matchScore'),
                       );
                     },
@@ -81,7 +75,7 @@ class _MatchingResultPopupState extends State<MatchingResultPopup> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context), // 팝업 닫기
+          onPressed: () => Navigator.pop(context),
           child: const Text('확인'),
         ),
       ],
