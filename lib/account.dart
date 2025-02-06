@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:trustjob/components/infomation_check.dart';
 import 'components/top_navigation_bar_nomal_form.dart';

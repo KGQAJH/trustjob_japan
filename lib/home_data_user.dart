@@ -1,44 +1,56 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 import 'components/top_navigation_bar.dart';
 import 'components/bottom_navigation_bar.dart';
 import 'components/big_ads.dart';
 import 'components/match_card_list.dart';
 import 'components/premium_ads.dart';
 
-class HomeScreenDataUser extends StatelessWidget {
+class HomeScreenDataUser extends StatefulWidget {
+  // userId를 실제 로그인된 사용자나 앱 상황에 맞게 전달
+  final String userId;
+  const HomeScreenDataUser({Key? key, required this.userId}) : super(key: key);
+
+  @override
+  _HomeScreenDataUserState createState() => _HomeScreenDataUserState();
+}
+
+class _HomeScreenDataUserState extends State<HomeScreenDataUser> {
+  late Future<List<Map<String, dynamic>>> _matchingResultsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    // `userId`를 스낵바로 표시
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("현재 로그인된 유저 ID: ${widget.userId}"),
+          duration: Duration(seconds: 3),
+        ),
+      );
+    });
+    _matchingResultsFuture = fetchMatchingResults();
+  }
+
+  Future<List<Map<String, dynamic>>> fetchMatchingResults() async {
+    final url = Uri.parse(
+        "http://43.203.226.194:3000/matching_user_corp?userId=${widget.userId}");
+    final response = await http.get(url);
+
+    if (response.statusCode == 200) {
+      return List<Map<String, dynamic>>.from(json.decode(response.body));
+    } else {
+      throw Exception("매칭 데이터 로드 실패: ${response.statusCode}");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final double screenWidth = MediaQuery.of(context).size.width;
     final double screenHeight = MediaQuery.of(context).size.height;
-
-    // 샘플 매칭 데이터
-    final List<Map<String, dynamic>> matchingResults = [
-      {
-        'name': '펄어비스',
-        'location': '경기도 안양시',
-        'profileImage': 'https://via.placeholder.com/92x92',
-        'score': 4.1,
-      },
-      {
-        'name': '넥슨코리아',
-        'location': '경기도 성남시',
-        'profileImage': 'https://via.placeholder.com/92x92',
-        'score': 3.2,
-      },
-      {
-        'name': '넷마블',
-        'location': '서울특별시 구로구',
-        'profileImage': 'https://via.placeholder.com/92x92',
-        'score': 1.3,
-      },
-      {
-        'name': 'NC소프트',
-        'location': '경기도 성남시',
-        'profileImage': 'https://via.placeholder.com/92x92',
-        'score': 0.4,
-      },
-    ];
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -59,14 +71,40 @@ class HomeScreenDataUser extends StatelessWidget {
                   color: Colors.white,
                   child: Column(
                     children: [
+                      // FutureBuilder를 사용해 매칭 결과 데이터를 로드
                       Padding(
-                        padding: EdgeInsets.symmetric(vertical: screenHeight * 0.02),
-                        child: MatchCardList(
-                          title: '매칭 결과',
-                          data: matchingResults.take(3).toList(), // 최대 3개
-                          showMoreButton: true, // 더보기 버튼 활성화
-                          onMorePressed: () {
-                            print('더보기 버튼 클릭됨');
+                        padding:
+                            EdgeInsets.symmetric(vertical: screenHeight * 0.02),
+                        child: FutureBuilder<List<Map<String, dynamic>>>(
+                          future: _matchingResultsFuture,
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState ==
+                                ConnectionState.waiting) {
+                              return const Center(
+                                  child: CircularProgressIndicator());
+                            } else if (snapshot.hasError) {
+                              return Center(
+                                child: Text(
+                                  "오류 발생: ${snapshot.error}",
+                                  style: const TextStyle(color: Colors.red),
+                                ),
+                              );
+                            } else if (!snapshot.hasData ||
+                                snapshot.data!.isEmpty) {
+                              return const Center(child: Text("매칭 결과가 없습니다."));
+                            } else {
+                              // 서버에서 받아온 결과의 일부만 보여주려면 .take(n) 사용
+                              return MatchCardList(
+                                title: '매칭 결과',
+                                data:
+                                    snapshot.data!.take(3).toList(), // 최대 3개 표시
+                                showMoreButton: true,
+                                onMorePressed: () {
+                                  print('더보기 버튼 클릭됨');
+                                  // 필요에 따라 더보기 페이지로 이동
+                                },
+                              );
+                            }
                           },
                         ),
                       ),

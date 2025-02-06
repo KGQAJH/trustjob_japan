@@ -88,7 +88,8 @@ class FigmaToCodeApp extends StatelessWidget {
         '/home_belogin': (context) => HomeScreen(), // 메인 화면 (메인)
         '/home_no_data_user': (context) => HomeScreenNoDataUser(), // 메인 화면 (메인)
         '/home_no_data_corp': (context) => HomeScreenDataCorp(), // 메인 화면 (메인)
-        '/home_data_user': (context) => HomeScreenDataUser(), // 메인 화면 (메인)
+        '/home_data_user': (context) =>
+            HomeScreenDataUser(userId: 'defaultUserId'),
         '/home_data_corp': (context) => HomeScreenDataCorp(), // 메인 화면 (메인)
         '/signup': (context) => const SignUpScreen(), // 가입 완료 화면
         '/account': (context) => const AccountForm(), // 회원가입 폼 화면
@@ -217,7 +218,8 @@ class LoginApp extends StatelessWidget {
       initialRoute: '/',
       routes: {
         '/': (context) => const LoginScreen(),
-        '/home_data_user': (context) => HomeScreenDataUser(),
+        '/home_data_user': (context) =>
+            HomeScreenDataUser(userId: 'defaultUserId'),
         '/career_input': (context) => const UserCareerInput(),
       },
     );
