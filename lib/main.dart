@@ -30,6 +30,7 @@ import 'login.dart';
 //import 'match_result_user.txt';
 import 'account_corp.dart';
 import 'popup/popup_complete.dart';
+import 'match_card_corp.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -55,7 +56,7 @@ class FigmaToCodeApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
-      initialRoute: '/career_user_input_2', // 작업할 화면 설정
+      initialRoute: '/match_card_corp', // 작업할 화면 설정
       routes: {
         '/loading': (context) => const AppEntryScreen(), // 로딩 화면
         '/career_user_input_1': (context) =>
@@ -84,6 +85,7 @@ class FigmaToCodeApp extends StatelessWidget {
         '/account': (context) => const AccountForm(), // 회원가입 폼 화면
         '/account_corp': (context) => const AccountCorpForm(), // 회원가입 폼 화면
         '/login': (context) => const LoginScreen(), // 회원가입 폼 화면
+        '/match_card_corp': (context) => MatchCorpCardInfo(), //매치
       },
     );
   }
