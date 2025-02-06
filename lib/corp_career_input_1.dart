@@ -31,32 +31,32 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
   // 서버 URL (예: AWS, 로컬 서버)
   final String serverUrl = "http://43.203.226.194:3000/corp_career_input1";
 
-  Future<String?> _getUserId() async {
+  Future<String?> _getcorpId() async {
     final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId');
-    if (userId == null) {
+    final corpId = prefs.getString('corpId');
+    if (corpId == null) {
       print("유저 ID가 존재하지 않습니다. 로그인이 필요합니다.");
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("로그인 상태를 확인해주세요.")),
       );
     } else {
-      print("현재 저장된 유저 ID: $userId");
+      print("현재 저장된 유저 ID: $corpId");
     }
-    return userId;
+    return corpId;
   }
 
   // 회사 정보 데이터를 저장하는 메서드
   Future<void> _saveCorpInfoToDatabase(
       Map<String, String?> corpinfoData) async {
     try {
-      final userId = await _getUserId();
-      if (userId == null) {
+      final corpId = await _getcorpId();
+      if (corpId == null) {
         print("[_saveCorpInfoToDatabase] 유저 ID가 존재하지 않아 데이터 저장 불가.");
         return;
       }
 
       final requestData = {
-        "userId": userId,
+        "corpId": corpId,
         "corp_name": corpinfoData['corpName'] ?? "",
         "corp_location": corpinfoData['corpLocation'] ?? "",
         "corp_location_detail": corpinfoData['corpLocationDetail'] ?? "",
@@ -102,8 +102,8 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
   // 이미지를 업로드하는 메서드
   Future<void> _uploadImageToDatabase(String imagePath) async {
     try {
-      final userId = await _getUserId();
-      if (userId == null) {
+      final corpId = await _getcorpId();
+      if (corpId == null) {
         print("[_uploadImageToDatabase] 유저 ID가 존재하지 않아 데이터 저장 불가.");
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("로그인 상태를 확인해주세요.")),
@@ -129,8 +129,8 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
         Uri.parse("$serverUrl/uploadFiles"),
       );
 
-      // Add userId and fileType to the request fields
-      request.fields['userId'] = userId;
+      // Add corpId and fileType to the request fields
+      request.fields['corpId'] = corpId;
       request.fields['fileType'] =
           fileType; // Ensure this matches the server's expected field name
       request.files.add(await http.MultipartFile.fromPath('file', imagePath));

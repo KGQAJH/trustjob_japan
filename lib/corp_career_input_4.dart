@@ -5,7 +5,7 @@ import 'components/add_frame.dart';
 import 'popup/popup_keyword.dart';
 import 'components/input_bottom_navigation.dart';
 import 'corp_career_input_3.dart'; //유저 2페이지
-import 'popup/popup_complete.dart';
+import 'popup/popup_complete_corp.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -46,9 +46,9 @@ class _CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
   /// 1. 서버로 데이터 전송하는 API 호출 메서드 추가
   Future<void> saveCorpKeywordData() async {
     final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId');
+    final corpId = prefs.getString('corpId');
 
-    if (userId == null) {
+    if (corpId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("로그인이 필요합니다.")),
       );
@@ -57,7 +57,7 @@ class _CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
 
     // 서버로 전송할 데이터 구성
     final keywordData = {
-      'userId': userId,
+      'corpId': corpId,
       'jobExperience': selectedLocations,
       'mbti': selectedJobs,
       'appealStatus': selectedStatuses,
@@ -500,10 +500,10 @@ class _CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
             showDialog(
               context: context,
               builder: (context) {
-                return CompletePopup(
+                return CompletePopup_corp(
                   type: 'corp',
                   gradeFuture: fetchUserGradeFromDB(),
-                  userId: '',
+                  corpId: '',
                 );
               },
             );

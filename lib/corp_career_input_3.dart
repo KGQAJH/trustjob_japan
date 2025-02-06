@@ -312,14 +312,14 @@ class _CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
   /// 채용 정보(기간, 근무일시, 급여) 저장 메서드
   Future<void> _saveWorkConditionsToDatabase() async {
     try {
-      final userId = await _getUserId();
-      if (userId == null) {
+      final corpId = await _getcorpId();
+      if (corpId == null) {
         print("[_saveWorkConditionsToDatabase] 유저 ID가 존재하지 않아 데이터 저장 불가.");
         return;
       }
 
       final workConditionsData = {
-        "userId": userId,
+        "corpId": corpId,
         "gender_no_pref": _isGenderNoPref ? 1 : 0,
         "career_no_pref": _isCareerNoPref ? 1 : 0,
         "nationality_no_pref": _isNationalityNoPref ? 1 : 0,
@@ -368,18 +368,18 @@ class _CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
   }
 
   /// 사용자 ID 가져오기
-  Future<String?> _getUserId() async {
+  Future<String?> _getcorpId() async {
     final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId');
-    if (userId == null) {
+    final corpId = prefs.getString('corpId');
+    if (corpId == null) {
       print("유저 ID가 존재하지 않습니다. 로그인이 필요합니다.");
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("로그인 상태를 확인해주세요.")),
       );
     } else {
-      print("현재 저장된 유저 ID: $userId");
+      print("현재 저장된 유저 ID: $corpId");
     }
-    return userId;
+    return corpId;
   }
 
   /// 다음 버튼 클릭 시 호출

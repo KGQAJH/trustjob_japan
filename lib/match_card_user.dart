@@ -7,12 +7,12 @@ import 'components/top_navigation_bar_nomal_form.dart';
 import 'package:flutter/foundation.dart'; // compute 사용을 위해 필요
 
 
-class MatchCorpCardInfo extends StatefulWidget {
+class MatchUserCardInfo extends StatefulWidget {
   @override
-  _MatchCorpCardInfoState createState() => _MatchCorpCardInfoState();
+  _MatchUserCardInfoState createState() => _MatchUserCardInfoState();
 }
 
-class _MatchCorpCardInfoState extends State<MatchCorpCardInfo>
+class _MatchUserCardInfoState extends State<MatchUserCardInfo>
     with SingleTickerProviderStateMixin {
   Map<String, dynamic>? userInfo;
   bool isLoading = true;

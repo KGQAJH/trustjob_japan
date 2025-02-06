@@ -32,32 +32,32 @@ class _CorpCareerInputDataState extends State<CorpCareerInputData> {
   bool _isSaving = false; // 현재 저장 중인지 여부
 
   // 사용자 ID 가져오기
-  Future<String?> _getUserId() async {
+  Future<String?> _getcorpId() async {
     final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId');
-    if (userId == null) {
+    final corpId = prefs.getString('corpId');
+    if (corpId == null) {
       print("유저 ID가 존재하지 않습니다. 로그인이 필요합니다.");
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("로그인 상태를 확인해주세요.")),
       );
     } else {
-      print("현재 저장된 유저 ID: $userId");
+      print("현재 저장된 유저 ID: $corpId");
     }
-    return userId;
+    return corpId;
   }
 
   // 회사 소개 데이터를 저장하는 메서드
   Future<void> _saveCorpIntroToDatabase(
       String corpIntroduce, String corpDifferent) async {
     try {
-      final userId = await _getUserId();
-      if (userId == null) {
+      final corpId = await _getcorpId();
+      if (corpId == null) {
         print("[_saveCorpIntroToDatabase] 유저 ID가 존재하지 않아 데이터 저장 불가.");
         return;
       }
 
       final requestData = {
-        "userId": userId,
+        "corpId": corpId,
         "corp_introduce": corpIntroduce,
         "corp_different": corpDifferent,
       };

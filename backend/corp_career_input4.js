@@ -3,15 +3,15 @@ const router = express.Router();
 const db = require("./db");
 
 router.post("/saveCorpKeywordData", async (req, res) => {
-    const { userId, jobExperience, mbti, appealStatus, selfIntro } = req.body;
+    const { corpId, jobExperience, mbti, appealStatus, selfIntro } = req.body;
 
     try {
         const query = `
-            INSERT INTO corp_keywords (user_id, job_experience, mbti, appeal_status, self_intro)
+            INSERT INTO corp_keywords (corp_id, job_experience, mbti, appeal_status, self_intro)
             VALUES (?, ?, ?, ?, ?)
         `;
         const [result] = await db.query(query, [
-            userId,
+            corpId,
             JSON.stringify(jobExperience),
             JSON.stringify(mbti),
             JSON.stringify(appealStatus),

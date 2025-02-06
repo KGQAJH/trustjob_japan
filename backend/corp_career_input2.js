@@ -6,17 +6,17 @@ const db = require("./db");
 // 업체 데이터 저장 엔드포인트
 router.post("/saveCorpIntro", async (req, res) => {
     try {
-        const { userId, corp_introduce, corp_different} = req.body;
+        const { corpId, corp_introduce, corp_different} = req.body;
 
-        if (!userId || !corp_introduce || !corp_different) {
+        if (!corpId || !corp_introduce || !corp_different) {
             return res.status(400).send("필수 데이터가 누락되었습니다.");
         }
 
         const sql = `
-            INSERT INTO corp_intro (user_id, corp_introduce, corp_different)
+            INSERT INTO corp_intro (corp_id, corp_introduce, corp_different)
             VALUES (?, ?, ?)
         `;
-        const [result] = await db.execute(sql, [userId, corp_introduce, corp_different]);
+        const [result] = await db.execute(sql, [corpId, corp_introduce, corp_different]);
 
         res.status(200).send({ message: "회사 소개 데이터가 저장되었습니다.", id: result.insertId });
     } catch (err) {
