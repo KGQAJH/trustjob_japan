@@ -45,7 +45,7 @@ console.log("[DEBUG] 실제 S3_BUCKET_NAME2:", process.env.S3_BUCKET_NAME3);
 
 
 
-app.use("/api/location", locationRoutes);
+app.use("/location", locationRoutes);
 console.log("[DEBUG] /api/location 라우트 마운트 완료.");
 
 app.use("/api/postcode", postcodeRoutes);

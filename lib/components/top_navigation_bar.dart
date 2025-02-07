@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../function/login_act_btn.dart'; // LoginButton import
+import 'package:shared_preferences/shared_preferences.dart';
 
 class TopNavigationBar extends StatefulWidget {
   const TopNavigationBar({super.key});
@@ -14,16 +15,19 @@ class TopNavigationBar extends StatefulWidget {
 
 class _TopNavigationBarState extends State<TopNavigationBar> {
   String _currentLocation = "로딩 중...";
+  String _loginText = "로그인"; // 기본값 설정
 
   @override
   void initState() {
     super.initState();
     _fetchLocation();
+    _checkLoginStatus(); // 로그인 상태 확인
   }
 
+  /// ✅ 위치 정보 가져오기 (오류 수정)
   Future<void> _fetchLocation() async {
     try {
-      // 위치 권한 요청
+      // 1️⃣ 위치 서비스 활성화 확인
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         setState(() {
@@ -32,6 +36,7 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
         return;
       }
 
+      // 2️⃣ 위치 권한 확인 및 요청
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
@@ -50,13 +55,16 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
         return;
       }
 
-      // 위치 데이터 가져오기
+      // 3️⃣ 현재 위치 가져오기
       Position position = await Geolocator.getCurrentPosition(
-          desiredAccuracy: LocationAccuracy.high);
+        desiredAccuracy: LocationAccuracy.high,
+      );
 
-      // Express API 호출
+      print("위치 가져오기 성공: ${position.latitude}, ${position.longitude}");
+
+      // 4️⃣ 서버에 위치 정보 전송 (URL 오류 수정)
       final response = await http.post(
-        Uri.parse('http://127.0.0.1:3000/api/location'),
+        Uri.parse('http://43.203.226.194:3000/location'), // 올바른 URL 형식
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
           "latitude": position.latitude,
@@ -64,10 +72,14 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
         }),
       );
 
+      print("서버 응답 코드: ${response.statusCode}");
+      print("서버 응답 본문: ${response.body}");
+
+      // 5️⃣ 응답 데이터 처리
       if (response.statusCode == 200) {
         final location = jsonDecode(response.body)["location"];
         setState(() {
-          _currentLocation = location;
+          _currentLocation = location ?? "위치 정보 없음";
         });
       } else {
         setState(() {
@@ -75,10 +87,35 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
         });
       }
     } catch (e) {
+      print("위치 정보 가져오기 오류: $e");
       setState(() {
         _currentLocation = "오류 발생: $e";
       });
     }
+  }
+
+  /// ✅ 로그인 상태를 확인하여 버튼 텍스트 변경
+  Future<void> _checkLoginStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    String? storedUserId = prefs.getString('userId');
+
+    setState(() {
+      _loginText =
+          (storedUserId != null && storedUserId.isNotEmpty) ? "로그아웃" : "로그인";
+    });
+  }
+
+  /// ✅ 로그아웃 기능
+  Future<void> _logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('userId'); // userId 삭제
+
+    setState(() {
+      _loginText = "로그인"; // 로그아웃 후 텍스트 변경
+    });
+
+    // 홈(비로그인) 페이지로 이동
+    Navigator.pushReplacementNamed(context, "/home_belogin");
   }
 
   //글자 수 제한
@@ -105,7 +142,17 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
               top: 13,
               child: Row(
                 children: [
-                  const LoginButton(),
+                  TextButton(
+                    onPressed: _loginText == "로그아웃"
+                        ? _logout
+                        : () {
+                            Navigator.pushReplacementNamed(context, "/login");
+                          },
+                    child: Text(
+                      _loginText,
+                      style: TextStyle(color: Colors.black, fontSize: 16),
+                    ),
+                  ),
                   const SizedBox(width: 15),
                   SizedBox(
                     width: 24,
@@ -130,7 +177,9 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
               left: 10,
               top: 55,
               child: Container(
-                width: 98,
+                constraints: const BoxConstraints(
+                  minWidth: 98, // 최소 너비 설정
+                ),
                 padding: const EdgeInsets.only(
                     top: 8, left: 23, right: 5, bottom: 8),
                 child: Row(

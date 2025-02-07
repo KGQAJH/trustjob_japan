@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:trustjob/api/googlelogin.dart';
+import 'package:trustjob/home_data_user.dart';
 import 'package:trustjob/signup.dart';
 import 'components/big_ads.dart'; // AdSlider import
 import 'function/account_act_btn.dart'; // 회원가입 버튼 import
@@ -133,6 +134,7 @@ class _LoginFormState extends State<LoginForm> {
     final password = _pwController.text;
 
     String loginEndpoint;
+
     if (widget.selectedMemberType == MemberType.personal) {
       loginEndpoint = 'http://43.203.226.194:3000/login';
     } else {
@@ -157,7 +159,6 @@ class _LoginFormState extends State<LoginForm> {
           print('로그인 성공');
 
           final prefs = await SharedPreferences.getInstance();
-
           if (widget.selectedMemberType == MemberType.personal) {
             final userId = responseData['user']['id']?.toString() ?? "-1";
             print('저장된 유저 ID: $userId');
@@ -188,6 +189,7 @@ class _LoginFormState extends State<LoginForm> {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (widget.selectedMemberType == MemberType.corporate) {
+        final prefs = await SharedPreferences.getInstance();
         final corpId = prefs.getString('corpId') ?? "-1";
         print("기업 데이터 조회 요청 - corpId: $corpId");
 
@@ -214,6 +216,7 @@ class _LoginFormState extends State<LoginForm> {
           _showErrorDialog("기업 정보 조회 실패");
         }
       } else {
+        final prefs = await SharedPreferences.getInstance();
         final userId = prefs.getString('userId') ?? "-1";
         print("유저 데이터 조회 요청 - userId: $userId");
 
@@ -235,7 +238,13 @@ class _LoginFormState extends State<LoginForm> {
             Navigator.pushReplacementNamed(context, '/career_user_input_1');
           } else {
             print("학력 또는 경력 정보 있음, 메인 페이지로 이동합니다.");
-            Navigator.pushReplacementNamed(context, '/home_data_user');
+
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => HomeScreenDataUser(userId: userId),
+              ),
+            );
           }
         } else {
           _showErrorDialog("유저 정보 조회 실패");

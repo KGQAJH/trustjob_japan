@@ -7,6 +7,7 @@ import 'components/bottom_navigation_bar.dart';
 import 'components/big_ads.dart';
 import 'components/match_card_list.dart';
 import 'components/premium_ads.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class HomeScreenDataUser extends StatefulWidget {
   // userId를 실제 로그인된 사용자나 앱 상황에 맞게 전달
