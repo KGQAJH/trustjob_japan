@@ -37,6 +37,8 @@ import 'info_page_user.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+  String? savedUserId = prefs.getString('userId'); // ✅ 저장된 userId 가져오기
 
   // Firebase 초기화
   await Firebase.initializeApp(
@@ -59,7 +61,7 @@ class FigmaToCodeApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
-      initialRoute: '/login', // 작업할 화면 설정
+      initialRoute: '/home_data_user', // 작업할 화면 설정
       routes: {
         '/loading': (context) => const AppEntryScreen(), // 로딩 화면
         '/career_user_input_1': (context) =>
@@ -81,10 +83,9 @@ class FigmaToCodeApp extends StatelessWidget {
         //'/match_result_user': (context) => MatchResultUser(),
         '/home_belogin': (context) => HomeScreen(), // 메인 화면 (메인)
         '/home_no_data_user': (context) => HomeScreenNoDataUser(), // 메인 화면 (메인)
-        '/home_no_data_corp': (context) => HomeScreenDataCorp(), // 메인 화면 (메인)
-        '/home_data_user': (context) =>
-            HomeScreenDataUser(userId: 'defaultUserId'),
-        '/home_data_corp': (context) => HomeScreenDataCorp(), // 메인 화면 (메인)
+        '/home_data_user': (context) => HomeScreenDataUser(userId: ''),
+        '/home_data_corp': (context) =>
+            HomeScreenDataCorp(corpId: ''), // 메인 화면 (메인)
         '/signup': (context) => const SignUpScreen(), // 가입 완료 화면
         '/account': (context) => const AccountForm(), // 회원가입 폼 화면
         '/account_corp': (context) => const AccountCorpForm(), // 회원가입 폼 화면

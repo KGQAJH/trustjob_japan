@@ -20,10 +20,12 @@ class HomeScreenDataUser extends StatefulWidget {
 
 class _HomeScreenDataUserState extends State<HomeScreenDataUser> {
   late Future<List<Map<String, dynamic>>> _matchingResultsFuture;
+  String? _userId; // ✅ userId를 상태 변수로 저장
 
   @override
   void initState() {
     super.initState();
+    _loadUserId(); // ✅ SharedPreferences에서 userId를 불러오기
     // `userId`를 스낵바로 표시
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -33,23 +35,55 @@ class _HomeScreenDataUserState extends State<HomeScreenDataUser> {
         ),
       );
     });
-    _matchingResultsFuture = fetchMatchingResults();
   }
 
-  Future<List<Map<String, dynamic>>> fetchMatchingResults() async {
+  /// ✅ SharedPreferences에서 userId 불러오기
+  Future<void> _loadUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    String? savedUserId = prefs.getString('userId');
+
+    if (widget.userId.isNotEmpty) {
+      _userId = widget.userId;
+    } else if (savedUserId != null && savedUserId.isNotEmpty) {
+      _userId = savedUserId;
+    }
+
+    if (_userId != null && _userId!.isNotEmpty) {
+      print("🔹 매칭 데이터 로드 시작 - userId: $_userId");
+      setState(() {
+        _matchingResultsFuture = fetchMatchingResults(_userId!);
+      });
+    } else {
+      print("❌ userId가 없음 → 로그인 페이지로 이동");
+      Future.delayed(Duration.zero, () {
+        Navigator.pushReplacementNamed(context, "/login");
+      });
+    }
+  }
+
+  /// ✅ userId를 매개변수로 받도록 수정
+  Future<List<Map<String, dynamic>>> fetchMatchingResults(String userId) async {
     final url = Uri.parse(
-        "http://43.203.226.194:3000/matching_user_corp?userId=${widget.userId}");
+        "http://43.203.226.194:3000/matching_user_corp?userId=$userId");
     final response = await http.get(url);
 
     if (response.statusCode == 200) {
+      print("✅ 매칭 데이터 불러오기 성공");
       return List<Map<String, dynamic>>.from(json.decode(response.body));
     } else {
+      print("❌ 매칭 데이터 불러오기 실패: ${response.statusCode}");
       throw Exception("매칭 데이터 로드 실패: ${response.statusCode}");
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_userId == null || _userId!.isEmpty) {
+      return Scaffold(
+        body: Center(child: CircularProgressIndicator()), // ✅ 데이터 로딩 표시
+      );
+    }
+
     final double screenWidth = MediaQuery.of(context).size.width;
     final double screenHeight = MediaQuery.of(context).size.height;
 

@@ -33,7 +33,9 @@ class LoginApp extends StatelessWidget {
         '/career_user_input_1': (context) => const UserCareerInput(),
         '/home_data_user': (context) => const MainPage(),
         '/career_corp_input_1': (context) => const CorpCareerInput(),
-        '/home_data_corp': (context) => HomeScreenDataCorp(),
+        '/home_data_corp': (context) => HomeScreenDataCorp(
+              corpId: '',
+            ),
         // 필요한 다른 라우트 추가
       },
     );
@@ -110,7 +112,7 @@ class LoginForm extends StatefulWidget {
 }
 
 class _LoginFormState extends State<LoginForm> {
-  bool _rememberMe = false;
+  bool _rememberMe = true;
   final TextEditingController _idController = TextEditingController();
   final TextEditingController _pwController = TextEditingController();
 
@@ -119,6 +121,21 @@ class _LoginFormState extends State<LoginForm> {
     super.initState();
     _idController.addListener(() => setState(() {}));
     _pwController.addListener(() => setState(() {}));
+    _loadRememberMe();
+  }
+
+  /// ✅ SharedPreferences에서 자동 로그인 설정 로드
+  Future<void> _loadRememberMe() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _rememberMe = prefs.getBool('rememberMe') ?? true; // 기본값 true
+    });
+  }
+
+  /// ✅ 체크박스 값 변경 시 SharedPreferences에 저장
+  Future<void> _saveRememberMe(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('rememberMe', value);
   }
 
   @override
@@ -337,8 +354,9 @@ class _LoginFormState extends State<LoginForm> {
                 value: _rememberMe,
                 onChanged: (value) {
                   setState(() {
-                    _rememberMe = value ?? false;
+                    _rememberMe = value ?? true;
                   });
+                  _saveRememberMe(_rememberMe); // ✅ 체크 상태 저장
                 },
               ),
               const Text(

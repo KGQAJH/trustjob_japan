@@ -504,6 +504,7 @@ class _CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
                   type: 'corp',
                   gradeFuture: fetchUserGradeFromDB(),
                   corpId: '',
+                  userId: '',
                 );
               },
             );

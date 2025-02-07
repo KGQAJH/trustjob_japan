@@ -1,44 +1,83 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 import 'components/top_navigation_bar.dart';
 import 'components/bottom_navigation_bar.dart';
 import 'components/big_ads.dart';
-import 'components/match_card_list.dart'; // 매칭 결과 컴포넌트
-import 'components/premium_ads.dart'; // 프리미엄 광고 위젯 파일을 임포트
+import 'components/match_card_list.dart';
+import 'components/premium_ads.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class HomeScreenDataCorp extends StatelessWidget {
+class HomeScreenDataCorp extends StatefulWidget {
+  final String corpId;
+  const HomeScreenDataCorp({Key? key, required this.corpId}) : super(key: key);
+
+  @override
+  _HomeScreenDataCorpState createState() => _HomeScreenDataCorpState();
+}
+
+class _HomeScreenDataCorpState extends State<HomeScreenDataCorp> {
+  Future<List<Map<String, dynamic>>>? _matchingResultsFuture;
+  String? _corpId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCorpId();
+  }
+
+  /// ✅ SharedPreferences에서 corpId 불러오기
+  Future<void> _loadCorpId() async {
+    final prefs = await SharedPreferences.getInstance();
+    String? savedCorpId = prefs.getString('corpId');
+
+    setState(() {
+      if (widget.corpId.isNotEmpty) {
+        _corpId = widget.corpId;
+      } else if (savedCorpId != null && savedCorpId.isNotEmpty) {
+        _corpId = savedCorpId;
+      }
+    });
+
+    if (_corpId != null && _corpId!.isNotEmpty) {
+      print("🔹 매칭 데이터 로드 시작 - corpId: $_corpId");
+      setState(() {
+        _matchingResultsFuture = fetchMatchingResults(_corpId!);
+      });
+    } else {
+      print("❌ corpId 없음 → 로그인 페이지로 이동");
+      Future.delayed(Duration.zero, () {
+        Navigator.pushReplacementNamed(context, "/login");
+      });
+    }
+  }
+
+  /// ✅ corpId를 매개변수로 받아 데이터를 가져옴
+  Future<List<Map<String, dynamic>>> fetchMatchingResults(String corpId) async {
+    final url = Uri.parse(
+        "http://43.203.226.194:3000/matching_corp_user?corpId=$corpId");
+    final response = await http.get(url);
+
+    if (response.statusCode == 200) {
+      print("✅ 매칭 데이터 불러오기 성공");
+      return List<Map<String, dynamic>>.from(json.decode(response.body));
+    } else {
+      print("❌ 매칭 데이터 불러오기 실패: ${response.statusCode}");
+      throw Exception("매칭 데이터 로드 실패: ${response.statusCode}");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_corpId == null || _corpId!.isEmpty) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()), // ✅ 데이터 로딩 표시
+      );
+    }
+
     final double screenWidth = MediaQuery.of(context).size.width;
     final double screenHeight = MediaQuery.of(context).size.height;
-
-    // 샘플 매칭 데이터
-    final List<Map<String, dynamic>> matchingResults = [
-      {
-        'name': '마동석',
-        'location': '경기도 안양시',
-        'profileImage': 'https://via.placeholder.com/92x92',
-        'score': 4.1,
-      },
-      {
-        'name': '장덕철',
-        'location': '경기도 성남시',
-        'profileImage': 'https://via.placeholder.com/92x92',
-        'score': 3.2,
-      },
-      {
-        'name': '네이마르',
-        'location': '서울특별시 구로구',
-        'profileImage': 'https://via.placeholder.com/92x92',
-        'score': 1.3,
-      },
-      {
-        'name': '아이유',
-        'location': '경기도 성남시',
-        'profileImage': 'https://via.placeholder.com/92x92',
-        'score': 1.4,
-      },
-    ];
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -47,13 +86,13 @@ class HomeScreenDataCorp extends StatelessWidget {
           SizedBox(height: screenHeight * 0.05),
           PreferredSize(
             preferredSize: Size.fromHeight(screenHeight * 0.15),
-            child: TopNavigationBar(),
+            child: const TopNavigationBar(),
           ),
           Expanded(
             child: ListView(
               children: [
-                SizedBox(height: 20), // TopNavigationBar 아래 20px 간격
-                AdSlider(), // 광고 슬라이더 배치 (스크롤 영역 내에 포함)
+                SizedBox(height: 20),
+                AdSlider(),
                 Container(
                   width: screenWidth,
                   color: Colors.white,
@@ -63,90 +102,46 @@ class HomeScreenDataCorp extends StatelessWidget {
                         padding: EdgeInsets.symmetric(
                           vertical: screenHeight * 0.02,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Padding(
-                                  padding: EdgeInsets.only(
-                                    left: screenWidth * 0.05,
-                                  ),
-                                  child: Text(
-                                    '자유게시판 BEST!',
-                                    style: TextStyle(
-                                      color: Colors.black,
-                                      fontSize: screenWidth * 0.035,
-                                      fontFamily: 'NotoSansKR-Bold',
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.5,
-                                    ),
-                                  ),
+                        child: FutureBuilder<List<Map<String, dynamic>>>(
+                          future: _matchingResultsFuture,
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState ==
+                                ConnectionState.waiting) {
+                              return const Center(
+                                  child: CircularProgressIndicator());
+                            } else if (snapshot.hasError) {
+                              return Center(
+                                child: Text(
+                                  "오류 발생: ${snapshot.error}",
+                                  style: const TextStyle(color: Colors.red),
                                 ),
-                                Row(
-                                  children: [
-                                    SvgPicture.asset(
-                                      'assets/icon_img/community_like.svg',
-                                      width: screenWidth * 0.04,
-                                      height: screenWidth * 0.04,
-                                    ),
-                                    SizedBox(width: screenWidth * 0.01),
-                                    Text(
-                                      '100',
-                                      style: TextStyle(
-                                        color: Colors.black,
-                                        fontSize: screenWidth * 0.03,
-                                        fontFamily: 'NotoSansKR-Regular',
-                                        fontWeight: FontWeight.w400,
-                                      ),
-                                    ),
-                                    SizedBox(width: screenWidth * 0.05),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: screenHeight * 0.01),
-                            Padding(
-                              padding: EdgeInsets.only(
-                                left: screenWidth * 0.05,
-                              ),
-                              child: Text(
-                                '어제 오전 8시에 1호선 1번쪽에 계신...',
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontSize: screenWidth * 0.03,
-                                  fontFamily: 'NotoSansKR-Regular',
-                                  fontWeight: FontWeight.w400,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ),
-                          ],
+                              );
+                            } else if (!snapshot.hasData ||
+                                snapshot.data!.isEmpty) {
+                              return const Center(child: Text("매칭 결과가 없습니다."));
+                            } else {
+                              return MatchCardList(
+                                title: '매칭 결과',
+                                data: snapshot
+                                    .data!, // ✅ 데이터를 FutureBuilder에서 가져옴
+                                showMoreButton: true,
+                                onMorePressed: () {
+                                  print('더보기 버튼 클릭됨');
+                                },
+                              );
+                            }
+                          },
                         ),
                       ),
-                      // TabMenu를 MatchCardList로 대체
-                      MatchCardList(
-                        title: '매칭 결과',
-                        data: matchingResults,
-                        onMorePressed: () {
-                          print('더보기 버튼 클릭됨');
-                        },
-                      ),
-                      SizedBox(
-                        height: screenHeight * 0.01,
-                      ), // 탭 메뉴와 프리미엄 광고 사이 간격
+                      SizedBox(height: screenHeight * 0.01),
                       Container(
-                        color: Color(0xFFF2F2F2), // 배경색을 #F2F2F2로 설정
+                        color: const Color(0xFFF2F2F2),
                         child: PremiumAds(
                           screenWidth: screenWidth,
                           screenHeight: screenHeight,
-                        ), // 프리미엄 광고 위젯 호출
+                        ),
                       ),
-                      buildInfoSection(
-                        screenWidth,
-                        screenHeight,
-                      ), // 하단 정보 섹션
+                      buildInfoSection(screenWidth, screenHeight),
                     ],
                   ),
                 ),
@@ -166,17 +161,12 @@ class HomeScreenDataCorp extends StatelessWidget {
         horizontal: screenWidth * 0.03,
         vertical: screenHeight * 0.03,
       ),
-      color: Color(0xFFF3F3F3),
+      color: const Color(0xFFF3F3F3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           buildInfoRow(
-            [
-              '사업자정보확인',
-              '이용약관',
-              '전자금융거래이용약관',
-              '소비자분쟁해결기준'
-            ],
+            ['사업자정보확인', '이용약관', '전자금융거래이용약관', '소비자분쟁해결기준'],
             screenWidth,
           ),
           SizedBox(height: screenHeight * 0.01),
@@ -213,7 +203,7 @@ class HomeScreenDataCorp extends StatelessWidget {
           child: Text(
             text,
             style: TextStyle(
-              color: Color(0xFF9D9D9D),
+              color: const Color(0xFF9D9D9D),
               fontSize: screenWidth * 0.029,
               fontFamily: 'NotoSansKR-Regular',
               fontWeight: (isBoldFirst && index == 0)

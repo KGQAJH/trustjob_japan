@@ -2,19 +2,51 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:trustjob/home_data_corp.dart';
 import 'package:http/http.dart' as http;
-import 'popup_matching.dart';
+import 'popup_matching_corp.dart';
+import 'package:trustjob/home_data_user.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class CompletePopup_corp extends StatelessWidget {
   final String type; // 'user' 또는 'corp'
   final String corpId;
+  final String userId; // ✅ userId 추가
+
   final Future<String> gradeFuture; // 📌 Future<String>으로 변경
 
   const CompletePopup_corp({
     Key? key,
     required this.type,
     required this.corpId,
+    required this.userId,
     required this.gradeFuture,
   }) : super(key: key);
+
+  void _showMatchingResults(BuildContext context) async {
+    final prefs = await SharedPreferences.getInstance();
+    String? corpId = prefs.getString('corpId'); // ✅ corpId 가져오기
+
+    print("🔍 불러온 corpId: $corpId");
+
+    if (corpId == null || corpId.isEmpty) {
+      print("❌ corpId 없음 - 요청 중단");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("기업 ID가 없습니다. 다시 시도해주세요.")),
+      );
+      return;
+    }
+
+    Navigator.pop(context); // 기존 팝업 닫기
+
+    showDialog(
+      context: context,
+      builder: (_) {
+        return MatchingResultPopup_corp(
+          corpId: corpId,
+          userId: '',
+        ); // ✅ corpId 전달
+      },
+    );
+  }
 
   // 메인 메시지 결정
   String _getMainMessage() {
@@ -36,37 +68,6 @@ class CompletePopup_corp extends StatelessWidget {
   // 버튼 텍스트 결정
   String _getPrimaryButtonText() {
     return type == 'corp' ? '매칭 결과' : '프로필 확인';
-  }
-
-// DB에서 최신 `career_score` 가져오기
-  Future<String> fetchUserGrade() async {
-    try {
-      final response = await http.get(
-        Uri.parse(
-            "http://43.203.226.194:3000/getUserGrade?userId=$corpId&type=$type"),
-      );
-
-      print("API 응답 상태 코드: ${response.statusCode}");
-      print("API 응답 데이터: ${response.body}");
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        int score = data['career_score'];
-
-        if (score == null) score = 0; // 🚀 `null`을 방지하여 기본값 설정
-
-        if (score == 0) return "Lv.0";
-        if (score == 1) return "Lv.30";
-        if (score == 2) return "Lv.50";
-        if (score == 3) return "Lv.70";
-        return "Lv.90"; // 📌 `career_score 3` + `portfolio_score 1`인 경우 최종 등급 추가
-      } else {
-        return "등급 불러오기 실패";
-      }
-    } catch (e) {
-      print("등급 가져오기 오류: $e");
-      return "오류 발생";
-    }
   }
 
   @override
@@ -130,14 +131,7 @@ class CompletePopup_corp extends StatelessWidget {
 
                   // 등급 텍스트 + 안내문
                   FutureBuilder<String>(
-                    future: fetchUserGrade(),
                     builder: (context, snapshot) {
-                      String grade = '새내기'; // 기본값
-                      if (snapshot.connectionState == ConnectionState.done &&
-                          snapshot.hasData) {
-                        grade = snapshot.data!;
-                      }
-
                       return Column(
                         children: [
                           RichText(
@@ -145,14 +139,13 @@ class CompletePopup_corp extends StatelessWidget {
                             text: TextSpan(
                               children: [
                                 const TextSpan(
-                                  text: '프로필 등급이 ',
+                                  text: '이제 ',
                                   style: TextStyle(
                                     fontSize: 14,
                                     color: Colors.black,
                                   ),
                                 ),
                                 TextSpan(
-                                  text: '[$grade]', // DB에서 가져온 등급
                                   style: const TextStyle(
                                     fontSize: 14,
                                     color: Color(0xff7851a9), // 보라색
@@ -160,7 +153,7 @@ class CompletePopup_corp extends StatelessWidget {
                                   ),
                                 ),
                                 const TextSpan(
-                                  text: ' 으로 측정되었습니다!',
+                                  text: '추천 인재를 볼 수 있어요!',
                                   style: TextStyle(
                                     fontSize: 14,
                                     color: Colors.black,
@@ -183,6 +176,7 @@ class CompletePopup_corp extends StatelessWidget {
                         ],
                       );
                     },
+                    future: null,
                   ),
                 ],
               ),
@@ -200,9 +194,21 @@ class CompletePopup_corp extends StatelessWidget {
                   textColor: Colors.black,
                   onPressed: () {
                     if (type == 'corp') {
-                      Navigator.pushNamed(context, '/home_data_corp');
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              HomeScreenDataCorp(corpId: corpId),
+                        ),
+                      );
                     } else {
-                      Navigator.pushNamed(context, '/home_data_user');
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              HomeScreenDataCorp(corpId: corpId),
+                        ),
+                      );
                     }
                   },
                 ),
@@ -216,8 +222,10 @@ class CompletePopup_corp extends StatelessWidget {
                     showDialog(
                       context: context,
                       builder: (_) {
-                        // userId는 CompletePopup의 파라미터로 이미 받아온 값
-                        return MatchingResultPopup(userId: corpId);
+                        return MatchingResultPopup_corp(
+                          corpId: corpId, // ✅ 반드시 전달해야 합니다
+                          userId: userId, // ✅ 누락된 경우 추가
+                        );
                       },
                     );
                   },
