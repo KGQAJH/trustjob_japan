@@ -439,7 +439,7 @@ router.get("/company", async (req, res) => {
         const userData = {
           id: user.id,
           birthdate: user.birthdate,
-          userName: user.name,  // 새로 추가된 필드
+          Name: user.name,  // 새로 추가된 필드
           userMbti: userKeywords.mbti || null,
           userExp: userKeywords.job_experience || null,
           userAppeal: userKeywords.appeal_status || null,
