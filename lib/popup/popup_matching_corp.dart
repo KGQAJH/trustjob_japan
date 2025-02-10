@@ -1,51 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class MatchingResultPopup_corp extends StatefulWidget {
-  final String corpId; // 유저 ID
+  final String corpId; // 기업 ID
 
-  const MatchingResultPopup_corp(
-      {Key? key, required this.corpId, required String userId})
+  const MatchingResultPopup_corp({Key? key, required this.corpId})
       : super(key: key);
 
   @override
-  _MatchingResultPopupState createState() => _MatchingResultPopupState();
+  _MatchingCorpResultPopupState createState() =>
+      _MatchingCorpResultPopupState();
 }
 
-class _MatchingResultPopupState extends State<MatchingResultPopup_corp> {
+class _MatchingCorpResultPopupState extends State<MatchingResultPopup_corp> {
   bool isLoading = true;
   List<dynamic> matchingResults = [];
 
   @override
   void initState() {
     super.initState();
-
-    if (widget.corpId.isEmpty) {
-      print("❌ [ERROR] corpId가 비어 있음");
-      return;
-    }
-
     _fetchMatchingResults();
   }
 
-  /// ✅ 기업 ID(corpId)를 사용하여 유저 매칭 리스트 불러오기
   Future<void> _fetchMatchingResults() async {
-    final corpId = widget.corpId; // ✅ widget.corpId 사용
-    print("🔍 매칭 요청 - corpId: $corpId");
-
-    if (corpId.isEmpty) {
-      print("❌ corpId 없음 - 요청 중단");
-      return;
-    }
-    print("🔍 매칭 요청 - corpId: $corpId");
-
+    final String corpId = widget.corpId;
     try {
+      // 엔드포인트: 기업 → 유저 매칭 결과를 반환 (라우터가 /matching_corp_user 아래에 마운트되어 있다고 가정)
       final url = Uri.parse(
-          "http://43.203.226.194:3000/matching_corp_user?corpId=$corpId");
-      final response = await http.get(url);
+          "http://43.203.226.194:3000/matching_corp_user/company?corpId=${Uri.encodeComponent(corpId)}");
 
+      print("DEBUG: 호출 URL = $url");
+      final response = await http.get(url);
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
         setState(() {
@@ -53,13 +39,13 @@ class _MatchingResultPopupState extends State<MatchingResultPopup_corp> {
           isLoading = false;
         });
       } else {
-        print("❌ 매칭 API 오류: ${response.statusCode}, ${response.body}");
+        print("매칭 API 오류: ${response.statusCode}, ${response.body}");
         setState(() {
           isLoading = false;
         });
       }
     } catch (e) {
-      print("❌ 매칭 API 예외 발생: $e");
+      print("매칭 API 예외: $e");
       setState(() {
         isLoading = false;
       });
@@ -81,12 +67,13 @@ class _MatchingResultPopupState extends State<MatchingResultPopup_corp> {
                     itemCount: matchingResults.length,
                     itemBuilder: (context, index) {
                       final result = matchingResults[index];
+                      // 서버 응답 예시: { userId, birthdate, matchScore }
                       final userId = result['userId'] ?? 'N/A';
-                      final userName = result['userName'] ?? 'N/A';
+                      final birthdate = result['birthdate'] ?? 'N/A';
                       final matchScore = result['matchScore'] ?? 0;
                       return ListTile(
-                        leading: const Icon(Icons.business),
-                        title: Text('기업ID: $userId, 기업명: $userName'),
+                        leading: const Icon(Icons.person),
+                        title: Text('유저ID: $userId, 생년월일: $birthdate'),
                         subtitle: Text('매칭점수: $matchScore'),
                       );
                     },

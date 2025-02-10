@@ -257,7 +257,7 @@ async function getFirstCorpImage(corpId) {
     }
   }
 
-/** 메인 라우터 */
+/** 기존 메인 라우터: 유저 입장에서 기업 매칭 */
 router.get("/", async (req, res) => {
   const { userId } = req.query;
   if (!userId) {
@@ -362,6 +362,113 @@ router.get("/", async (req, res) => {
     res.status(200).json(results);
   } catch (err) {
     console.error("[ERROR] 매칭 실패:", err);
+    res.status(500).json({ message: "서버 오류", error: err });
+  }
+});
+
+/** 
+ * 신규 라우터: 기업 입장에서 유저 매칭 
+ * 기업이 자신의 조건(corpId)을 기준으로 모든 유저의 매칭 점수를 계산하여 내림차순으로 정렬합니다.
+ */
+router.get("/company", async (req, res) => {
+  const { corpId } = req.query;
+  if (!corpId) {
+    return res.status(400).json({ message: "corpId가 필요합니다." });
+  }
+
+  try {
+    // 1) 기업 정보 가져오기
+    const [corpRows] = await db.query(`
+      SELECT
+        ct.id AS corp_id,
+        ci.corp_name AS corpName,
+        ci.corp_location AS corpAdrees,
+        ct.career_no_pref AS careerNoPref,
+        ct.gender_no_pref AS genderNoPref,
+        ct.nationality_no_pref AS nationalityNoPref,
+        ct.selected_jobs AS corpJobs,
+        ct.selected_locations AS corpLocations,
+        ct.selected_work_types AS corpWorkTypes,
+        ct.work_date AS workDate,
+        ct.work_pay AS workPay,
+        ct.work_period AS workPeriod,
+        ck.appeal_status AS corpAppeal,
+        ck.job_experience AS corpExp,
+        ck.mbti AS corpMbti
+      FROM corp_target ct
+      LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
+      LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id 
+      WHERE ct.id = ?
+      LIMIT 1
+    `, [corpId]);
+
+    if (corpRows.length === 0) {
+      return res.status(404).json({ message: "해당 기업이 존재하지 않습니다." });
+    }
+    const corpData = corpRows[0];
+
+    // 2) 모든 유저 정보 가져오기 (모든 유저 대상으로 매칭)
+    const [userBaseRows] = await db.query("SELECT id, birthdate FROM users");
+
+    // 3) 각 유저별 매칭 점수 계산
+    const results = await Promise.all(
+      userBaseRows.map(async (user) => {
+        // user_keywords 조회
+        const [keywordRows] = await db.query(
+          "SELECT appeal_status, job_experience, mbti FROM user_keywords WHERE user_id = ?",
+          [user.id]
+        );
+        const userKeywords = keywordRows[0] || {};
+
+        // job_preferences 조회
+        const [prefRows] = await db.query(
+          `SELECT jobs, locations, work_types, pay, period, date
+           FROM job_preferences
+           WHERE user_id = ?`,
+          [user.id]
+        );
+        const userPref = prefRows[0] || {};
+
+        // user_career count
+        const [[careerCountResult]] = await db.query(
+          "SELECT COUNT(*) AS cnt FROM user_career WHERE user_id = ?",
+          [user.id]
+        );
+        const userCareerCount = careerCountResult.cnt || 0;
+
+        // userData 합치기
+        const userData = {
+          id: user.id,
+          birthdate: user.birthdate,
+          userMbti: userKeywords.mbti || null,
+          userExp: userKeywords.job_experience || null,
+          userAppeal: userKeywords.appeal_status || null,
+          userJobs: userPref.jobs || null,
+          userLocations: userPref.locations || null,
+          userWorkTypes: userPref.work_types || null,
+          userPay: userPref.pay || null,
+          userPeriod: userPref.period || null,
+          userDate: userPref.date || null,
+          lat: null,
+          lng: null,
+        };
+
+        const matchScore = computeMatchScore(userData, corpData, userCareerCount);
+
+        return {
+          userId: user.id,
+          birthdate: user.birthdate,
+          matchScore,
+        };
+      })
+    );
+
+    // 4) 점수 내림차순 정렬
+    results.sort((a, b) => b.matchScore - a.matchScore);
+
+    res.status(200).json(results);
+  } catch (err) {
+    console.error("[ERROR] 기업 입장에서 유저 매칭 실패:", err);
     res.status(500).json({ message: "서버 오류", error: err });
   }
 });

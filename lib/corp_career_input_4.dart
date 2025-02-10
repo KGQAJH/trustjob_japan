@@ -497,14 +497,25 @@ class _CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
             );
           }, next: () async {
             await saveCorpKeywordData(); // 파일 업로드 실행
+
+            // SharedPreferences에서 corpId 가져오기
+            final prefs = await SharedPreferences.getInstance();
+            final corpId =
+                prefs.getString('corpId') ?? ''; // 값이 없을 경우 기본값으로 빈 문자열
+
+            if (corpId.isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("로그인이 필요합니다.")),
+              );
+              return;
+            }
             showDialog(
               context: context,
               builder: (context) {
                 return CompletePopup_corp(
                   type: 'corp',
                   gradeFuture: fetchUserGradeFromDB(),
-                  corpId: '',
-                  userId: '',
+                  corpId: corpId, // 실제 corpId 값을 전달
                 );
               },
             );

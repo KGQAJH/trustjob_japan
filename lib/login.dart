@@ -224,7 +224,13 @@ class _LoginFormState extends State<LoginForm> {
           final responseData = jsonDecode(response.body);
           if (responseData['hasCorpinformation'] == false) {
             print("기업 정보 없음, 입력 페이지로 이동합니다.");
-            Navigator.pushReplacementNamed(context, '/career_corp_input_1');
+            final corpId = prefs.getString('corpId') ?? "-1";
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => HomeScreenDataCorp(corpId: corpId),
+              ),
+            );
           } else {
             print("기업 정보 있음, 메인 페이지로 이동합니다.");
             Navigator.pushReplacementNamed(context, '/home_data_corp');

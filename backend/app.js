@@ -104,7 +104,7 @@ console.log("[DEBUG] /userGradeRoutes 라우트 마운트 완료.");
 app.use("/matching_user_corp", matchingUserCorpRoutes);
 console.log("[DEBUG] /matching_user_corp 라우트 마운트 완료.");
 
-app.use("/matching_corp_user", matchingUserCorpRoutes);
+app.use("/matching_corp_user", matchingCorpUserRoutes);
 console.log("[DEBUG] /matching_corp_user 라우트 마운트 완료.");
 
 

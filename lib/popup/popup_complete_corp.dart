@@ -4,49 +4,18 @@ import 'package:trustjob/home_data_corp.dart';
 import 'package:http/http.dart' as http;
 import 'popup_matching_corp.dart';
 import 'package:trustjob/home_data_user.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class CompletePopup_corp extends StatelessWidget {
   final String type; // 'user' 또는 'corp'
-  final String corpId;
-  final String userId; // ✅ userId 추가
-
+  final String corpId; // 사용자 ID
   final Future<String> gradeFuture; // 📌 Future<String>으로 변경
 
   const CompletePopup_corp({
     Key? key,
     required this.type,
     required this.corpId,
-    required this.userId,
     required this.gradeFuture,
   }) : super(key: key);
-
-  void _showMatchingResults(BuildContext context) async {
-    final prefs = await SharedPreferences.getInstance();
-    String? corpId = prefs.getString('corpId'); // ✅ corpId 가져오기
-
-    print("🔍 불러온 corpId: $corpId");
-
-    if (corpId == null || corpId.isEmpty) {
-      print("❌ corpId 없음 - 요청 중단");
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("기업 ID가 없습니다. 다시 시도해주세요.")),
-      );
-      return;
-    }
-
-    Navigator.pop(context); // 기존 팝업 닫기
-
-    showDialog(
-      context: context,
-      builder: (_) {
-        return MatchingResultPopup_corp(
-          corpId: corpId,
-          userId: '',
-        ); // ✅ corpId 전달
-      },
-    );
-  }
 
   // 메인 메시지 결정
   String _getMainMessage() {
@@ -131,7 +100,14 @@ class CompletePopup_corp extends StatelessWidget {
 
                   // 등급 텍스트 + 안내문
                   FutureBuilder<String>(
+                    future: fetchUserGrade(),
                     builder: (context, snapshot) {
+                      String grade = '새내기'; // 기본값
+                      if (snapshot.connectionState == ConnectionState.done &&
+                          snapshot.hasData) {
+                        grade = snapshot.data!;
+                      }
+
                       return Column(
                         children: [
                           RichText(
@@ -139,13 +115,14 @@ class CompletePopup_corp extends StatelessWidget {
                             text: TextSpan(
                               children: [
                                 const TextSpan(
-                                  text: '이제 ',
+                                  text: '프로필 등급이 ',
                                   style: TextStyle(
                                     fontSize: 14,
                                     color: Colors.black,
                                   ),
                                 ),
                                 TextSpan(
+                                  text: '[$grade]', // DB에서 가져온 등급
                                   style: const TextStyle(
                                     fontSize: 14,
                                     color: Color(0xff7851a9), // 보라색
@@ -153,7 +130,7 @@ class CompletePopup_corp extends StatelessWidget {
                                   ),
                                 ),
                                 const TextSpan(
-                                  text: '추천 인재를 볼 수 있어요!',
+                                  text: ' 으로 측정되었습니다!',
                                   style: TextStyle(
                                     fontSize: 14,
                                     color: Colors.black,
@@ -176,7 +153,6 @@ class CompletePopup_corp extends StatelessWidget {
                         ],
                       );
                     },
-                    future: null,
                   ),
                 ],
               ),
@@ -222,10 +198,8 @@ class CompletePopup_corp extends StatelessWidget {
                     showDialog(
                       context: context,
                       builder: (_) {
-                        return MatchingResultPopup_corp(
-                          corpId: corpId, // ✅ 반드시 전달해야 합니다
-                          userId: userId, // ✅ 누락된 경우 추가
-                        );
+                        // userId는 CompletePopup의 파라미터로 이미 받아온 값
+                        return MatchingResultPopup_corp(corpId: corpId);
                       },
                     );
                   },
@@ -270,4 +244,6 @@ class CompletePopup_corp extends StatelessWidget {
       ),
     );
   }
+
+  fetchUserGrade() {}
 }

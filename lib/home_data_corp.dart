@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'components/top_navigation_bar.dart';
 import 'components/bottom_navigation_bar.dart';
 import 'components/big_ads.dart';
-import 'components/match_card_list.dart';
+import 'components/match_card_list_corp.dart';
 import 'components/premium_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -56,7 +56,7 @@ class _HomeScreenDataCorpState extends State<HomeScreenDataCorp> {
   /// ✅ corpId를 매개변수로 받아 데이터를 가져옴
   Future<List<Map<String, dynamic>>> fetchMatchingResults(String corpId) async {
     final url = Uri.parse(
-        "http://43.203.226.194:3000/matching_corp_user?corpId=$corpId");
+        "http://43.203.226.194:3000/matching_corp_user/company?corpId=$corpId");
     final response = await http.get(url);
 
     if (response.statusCode == 200) {
