@@ -99,6 +99,7 @@ function getMbtiScore(userMbti, corpMbti) {
  */
 function computeMatchScore(user, corp, userCareerCount) {
   let score = 0;
+  
 
   // (1) 경력 점수
   const careerScore = Math.min(userCareerCount, 5);

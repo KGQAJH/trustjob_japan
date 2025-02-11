@@ -24,6 +24,7 @@ const corpCareerInput4Routes = require("./corp_career_input4");
 const userGradeRoutes = require("./userGrade"); // 분리된 userGrade API
 const matchingUserCorpRoutes = require("./matching_user_corp");
 const matchingCorpUserRoutes = require("./matching_corp_user");
+const matchingCardUserRoutes = require("./match_card_detail_user");
 
 
 
@@ -106,6 +107,9 @@ console.log("[DEBUG] /matching_user_corp 라우트 마운트 완료.");
 
 app.use("/matching_corp_user", matchingCorpUserRoutes);
 console.log("[DEBUG] /matching_corp_user 라우트 마운트 완료.");
+
+app.use("/match_card_detail_user", matchingCardUserRoutes);
+console.log("[DEBUG] /match_card_detail_user 라우트 마운트 완료.");
 
 
 

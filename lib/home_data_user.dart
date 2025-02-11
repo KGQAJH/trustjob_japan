@@ -129,10 +129,11 @@ class _HomeScreenDataUserState extends State<HomeScreenDataUser> {
                               return const Center(child: Text("매칭 결과가 없습니다."));
                             } else {
                               // 서버에서 받아온 결과의 일부만 보여주려면 .take(n) 사용
+                              final matchData = snapshot.data!.take(3).toList();
                               return MatchCardList(
                                 title: '매칭 결과',
-                                data:
-                                    snapshot.data!.take(3).toList(), // 최대 3개 표시
+                                data: matchData,
+                                userId: _userId!, // <--- (추가) userId 넘김
                                 showMoreButton: true,
                                 onMorePressed: () {
                                   print('더보기 버튼 클릭됨');

@@ -6,7 +6,6 @@ import 'components/status_painter.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'package:flutter/foundation.dart'; // compute 사용을 위해 필요
 
-
 class MatchCorpCardInfo extends StatefulWidget {
   @override
   _MatchCorpCardInfoState createState() => _MatchCorpCardInfoState();
@@ -21,7 +20,6 @@ class _MatchCorpCardInfoState extends State<MatchCorpCardInfo>
   late AnimationController _controller; // 애니메이션 컨트롤러
   bool isRefreshing = false; // 새로고침 애니메이션 상태
   bool isHeartSelected = false; // 초기 상태: 선택 안됨
-  
 
   @override
   void initState() {
@@ -43,7 +41,6 @@ class _MatchCorpCardInfoState extends State<MatchCorpCardInfo>
     });
   }
 
-
   @override
   void dispose() {
     _controller.dispose();
@@ -58,58 +55,54 @@ class _MatchCorpCardInfoState extends State<MatchCorpCardInfo>
     }
   }
 
-
   // 백그라운드에서 실행할 함수
-  Future<Map<String, dynamic>> _fetchSummaryInBackground(String url, String userInput) async {
-    const String apiKey = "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";  // GroqCloud API 키
+  Future<Map<String, dynamic>> _fetchSummaryInBackground(
+      String url, String userInput) async {
+    const String apiKey =
+        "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"; // GroqCloud API 키
 
     final response = await http.post(
-    Uri.parse(url),
-    headers: {
-      "Authorization": "Bearer $apiKey", // API 인증
-      "Content-Type": "application/json",
-    },
-    body: jsonEncode({
-      "model": "llama-3.3-70b-versatile",
-      "messages": [
-        {
-          "role": "system",
-          "content": "각 정보들을 받았을때 우리회사와 가장 어울리는 지원자가 누군지 골라주고, mbti, 거주지, 경력을 자유롭게 이어서 추천하는 이유를 30자~50자 이내로 설명해줘\n\n우리 업소는 식당이고, 아무나 공고 중이야. "
-        },
-        {
-          "role": "user",
-          "content": userInput
-        }
-      ],
-      "temperature": 1,
-      "max_tokens": 512,
-      "top_p": 1,
-      "stream": false,
-      "stop": null
-    }),
-  );
+      Uri.parse(url),
+      headers: {
+        "Authorization": "Bearer $apiKey", // API 인증
+        "Content-Type": "application/json",
+      },
+      body: jsonEncode({
+        "model": "llama-3.3-70b-versatile",
+        "messages": [
+          {
+            "role": "system",
+            "content":
+                "각 정보들을 받았을때 우리회사와 가장 어울리는 지원자가 누군지 골라주고, mbti, 거주지, 경력을 자유롭게 이어서 추천하는 이유를 30자~50자 이내로 설명해줘\n\n우리 업소는 식당이고, 아무나 공고 중이야. "
+          },
+          {"role": "user", "content": userInput}
+        ],
+        "temperature": 1,
+        "max_tokens": 512,
+        "top_p": 1,
+        "stream": false,
+        "stop": null
+      }),
+    );
 
-  if (response.statusCode == 200) {
-    final utf8DecodedBody = utf8.decode(response.bodyBytes);
-    print("✅ API 응답 원본: $utf8DecodedBody");
-    return jsonDecode(utf8DecodedBody);
-  } else {
-    print("❌ API 요청 실패: ${response.statusCode}, 응답: ${response.body}");
-    throw Exception("GroqCloud AI 요청 실패: ${response.statusCode}");
+    if (response.statusCode == 200) {
+      final utf8DecodedBody = utf8.decode(response.bodyBytes);
+      print("✅ API 응답 원본: $utf8DecodedBody");
+      return jsonDecode(utf8DecodedBody);
+    } else {
+      print("❌ API 요청 실패: ${response.statusCode}, 응답: ${response.body}");
+      throw Exception("GroqCloud AI 요청 실패: ${response.statusCode}");
+    }
   }
-}
-
-
-
 
 // 기존 함수 수정
-Future<void> _fetchSummaryText() async {
-  setState(() {
-    summaryText = "AI 요약 로딩 중...";
-  });
+  Future<void> _fetchSummaryText() async {
+    setState(() {
+      summaryText = "AI 요약 로딩 중...";
+    });
 
-  try {
-    String userInput = '''
+    try {
+      String userInput = '''
     1. 김도윤 (카페 바리스타, ENFP, 서울 마포구 거주)
     안녕하세요! 커피를 사랑하는 바리스타 김도윤입니다.
     현재 서울 마포구에서 거주하며, 바리스타로 3년째 일하고 있습니다.
@@ -143,37 +136,28 @@ Future<void> _fetchSummaryText() async {
     언젠가는 저만의 작은 베이커리를 운영하며, 제주에서 편안한 공간을 만들어가는 것이 목표입니다.
     ''';
 
-    final result = await _fetchSummaryInBackground(
-      "https://api.groq.com/openai/v1/chat/completions", userInput
-    );
+      final result = await _fetchSummaryInBackground(
+          "https://api.groq.com/openai/v1/chat/completions", userInput);
 
-    if (result.containsKey("choices") && result["choices"].isNotEmpty) {
-      print("✅ API 응답 성공: ${result["choices"][0]}");
-      
+      if (result.containsKey("choices") && result["choices"].isNotEmpty) {
+        print("✅ API 응답 성공: ${result["choices"][0]}");
+
+        setState(() {
+          summaryText = result["choices"][0]["message"]["content"] ?? "데이터 없음";
+        });
+      } else {
+        print("❌ API 응답 데이터가 예상과 다릅니다: $result");
+        setState(() {
+          summaryText = "API 응답 오류 발생";
+        });
+      }
+    } catch (e) {
+      print("❌ API 호출 실패: $e"); // 오류 로그 출력
       setState(() {
-        summaryText = result["choices"][0]["message"]["content"] ?? "데이터 없음";
-      });
-    } else {
-      print("❌ API 응답 데이터가 예상과 다릅니다: $result");
-      setState(() {
-        summaryText = "API 응답 오류 발생";
+        summaryText = "요약 데이터를 불러오지 못했습니다.";
       });
     }
-  } catch (e) {
-    print("❌ API 호출 실패: $e"); // 오류 로그 출력
-    setState(() {
-      summaryText = "요약 데이터를 불러오지 못했습니다.";
-    });
   }
-}
-
-
-
-
-
-
-
-
 
   // 더미 데이터 초기화
   void _initializeDummyData() {
@@ -188,7 +172,6 @@ Future<void> _fetchSummaryText() async {
       };
     });
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -230,7 +213,8 @@ Future<void> _fetchSummaryText() async {
               bottomRight: Radius.circular(20),
             ),
           ),
-          child: Icon(Icons.person, size: screenWidth * 0.4, color: Colors.grey[700]),
+          child: Icon(Icons.person,
+              size: screenWidth * 0.4, color: Colors.grey[700]),
         ),
         // 하트 아이콘 (클릭 시 색상 변경)
         Positioned(
@@ -238,7 +222,8 @@ Future<void> _fetchSummaryText() async {
           left: 10,
           child: Text(
             "홍길동",
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
+            style: TextStyle(
+                fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
           ),
         ),
         Positioned(
@@ -268,7 +253,8 @@ Future<void> _fetchSummaryText() async {
           child: CircleAvatar(
             radius: screenWidth * 0.04,
             backgroundColor: Colors.purple,
-            child: Icon(Icons.message, size: screenWidth * 0.05, color: Colors.white),
+            child: Icon(Icons.message,
+                size: screenWidth * 0.05, color: Colors.white),
           ),
         ),
         // 사용자 점수 표시
@@ -281,7 +267,6 @@ Future<void> _fetchSummaryText() async {
       ],
     );
   }
-
 
   Widget _buildUserScores(double screenWidth) {
     return Container(
@@ -318,7 +303,10 @@ Future<void> _fetchSummaryText() async {
           child: Text(
             summaryText,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
+            style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87),
           ),
         ),
         GestureDetector(
@@ -344,9 +332,14 @@ Future<void> _fetchSummaryText() async {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+        Text(value,
+            style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.white)),
         const SizedBox(height: 5),
-        Text(label, style: const TextStyle(fontSize: 14, color: Colors.white70)),
+        Text(label,
+            style: const TextStyle(fontSize: 14, color: Colors.white70)),
       ],
     );
   }
@@ -388,8 +381,13 @@ Future<void> _fetchSummaryText() async {
         margin: const EdgeInsets.symmetric(horizontal: 10),
         height: 40,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(5)),
-        child: Text(text, style: const TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.bold)),
+        decoration:
+            BoxDecoration(color: color, borderRadius: BorderRadius.circular(5)),
+        child: Text(text,
+            style: const TextStyle(
+                fontSize: 16,
+                color: Colors.white,
+                fontWeight: FontWeight.bold)),
       ),
     );
   }

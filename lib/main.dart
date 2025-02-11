@@ -61,39 +61,29 @@ class FigmaToCodeApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
-      initialRoute: '/login', // 작업할 화면 설정
+      // onGenerateRoute를 통해 '/match_card_user'로 이동 시, 필요한 corpId를 전달합니다.
+
+      initialRoute: '/login',
       routes: {
-        '/loading': (context) => const AppEntryScreen(), // 로딩 화면
-        '/career_user_input_1': (context) =>
-            const UserCareerInput(), // 이력서 관리 1페이지 (정보 입력)
-        '/career_user_input_2': (context) =>
-            const UserCareerInputJob(), // 이력서 2페이지
-        '/career_user_input_3': (context) =>
-            const UserCareerInputKeyWord(), // 이력서 3페이지
-        '/career_user_input_4': (context) =>
-            const UserCareerUploadFile(), // 이력서 4페이지
-        '/career_corp_input_1': (context) =>
-            const CorpCareerInput(), // 회사 정보 1페이지 (업체 정보)
-        '/career_corp_input_2': (context) =>
-            const CorpCareerInputData(), // 회사 정보 2페이지
-        '/career_corp_input_3': (context) =>
-            const CorpCareerInputTarget(), // 회사 정보 3페이지
-        '/career_corp_input_4': (context) =>
-            const CorpCareerInputKeyWord(), // 회사 정보 4페이지
-        //'/match_result_user': (context) => MatchResultUser(),
-        '/home_belogin': (context) => HomeScreen(), // 메인 화면 (메인)
-        '/home_no_data_user': (context) => HomeScreenNoDataUser(), // 메인 화면 (메인)
+        '/loading': (context) => const AppEntryScreen(),
+        '/career_user_input_1': (context) => const UserCareerInput(),
+        '/career_user_input_2': (context) => const UserCareerInputJob(),
+        '/career_user_input_3': (context) => const UserCareerInputKeyWord(),
+        '/career_user_input_4': (context) => const UserCareerUploadFile(),
+        '/career_corp_input_1': (context) => const CorpCareerInput(),
+        '/career_corp_input_2': (context) => const CorpCareerInputData(),
+        '/career_corp_input_3': (context) => const CorpCareerInputTarget(),
+        '/career_corp_input_4': (context) => const CorpCareerInputKeyWord(),
+        '/home_belogin': (context) => HomeScreen(),
+        '/home_no_data_user': (context) => HomeScreenNoDataUser(),
         '/home_data_user': (context) => HomeScreenDataUser(userId: ''),
-        '/home_data_corp': (context) =>
-            HomeScreenDataCorp(corpId: ''), // 메인 화면 (메인)
-        '/signup': (context) => const SignUpScreen(), // 가입 완료 화면
-        '/account': (context) => const AccountForm(), // 회원가입 폼 화면
-        '/account_corp': (context) => const AccountCorpForm(), // 회원가입 폼 화면
-        '/login': (context) => const LoginScreen(), // 회원가입 폼 화면
-        '/match_card_corp': (context) => MatchCorpCardInfo(), //회사에게 유저 매치
-        '/match_card_user': (context) => MatchUserCardInfo(), //유저에게 회사 매치
-        '/info_page_user': (context) => InfoPageUser(), //
-        '/info_page_corp': (context) => InfoPageCorp(), //유저에게 회사 매치
+        '/home_data_corp': (context) => HomeScreenDataCorp(corpId: ''),
+        '/signup': (context) => const SignUpScreen(),
+        '/account': (context) => const AccountForm(),
+        '/account_corp': (context) => const AccountCorpForm(),
+        '/login': (context) => const LoginScreen(),
+        '/info_page_user': (context) => InfoPageUser(),
+        '/info_page_corp': (context) => InfoPageCorp(),
       },
     );
   }
