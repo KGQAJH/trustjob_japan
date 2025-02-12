@@ -148,6 +148,7 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
   // 애니메이션 컨트롤러 (새로고침 아이콘)
   late AnimationController _controller;
 
+// 수정: initState() 내에서 두 함수를 모두 호출하도록 변경
   @override
   void initState() {
     super.initState();
@@ -156,12 +157,10 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
       duration: const Duration(seconds: 1),
     );
 
-    // 회사 상세 정보(매칭 점수 등)와 유저 정보를 각각 가져옴
-    fetchCompanyDetail();
-    fetchUserDetail(); // 추가된 호출
-
-    // AI 요약 최초 1회 호출
-    _fetchSummaryTextOnce();
+    // 회사 상세 정보와 유저 정보를 모두 가져온 후 AI 요약을 호출합니다.
+    Future.wait([fetchCompanyDetail(), fetchUserDetail()]).then((_) {
+      _fetchSummaryTextOnce();
+    });
 
     Future.delayed(const Duration(seconds: 3), () {
       if (summaryText == "AI 요약 로딩 중...") {
@@ -206,40 +205,47 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
     );
   }
 
-  // 추가: 유저 정보를 가져오는 함수
+// 추가: 유저 정보를 가져오는 함수
   Future<void> fetchUserDetail() async {
     final userId = widget.item['userId'];
-    final url = Uri.parse("http://43.203.226.194:3000/users?userId=$userId");
+    // 실제 사용 가능한 엔드포인트로 수정하세요.
+    final url = Uri.parse(
+        "http://43.203.226.194:3000/matching_corp_user?userId=$userId");
     try {
       final response = await http.get(url);
+      debugPrint("fetchUserDetail() - Raw response: ${response.body}");
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
+        debugPrint("fetchUserDetail() - Parsed userData: $data");
         setState(() {
           userData = data;
         });
       } else {
-        // 실패 시 기본값 설정 또는 에러 처리
+        debugPrint(
+            "fetchUserDetail() - Error: status code ${response.statusCode}");
         setState(() {
           userData = {"userIntro": "개인 소개 없음", "userName": "이름 없음"};
         });
       }
     } catch (e) {
+      debugPrint("fetchUserDetail() - Exception: $e");
       setState(() {
         userData = {"userIntro": "개인 소개 없음", "userName": "이름 없음"};
       });
     }
   }
 
-  // 1) 회사 상세 정보 (matchScore 포함) 가져오기
+  // 회사 상세 정보 가져오기 (기업→유저 매칭 API)
   Future<void> fetchCompanyDetail() async {
     final corpId = widget.corpId;
-    // 엔드포인트 URL에 "/company" 추가하여 유저 매칭 결과(유저 정보 포함)를 요청
     final url = Uri.parse(
         "http://43.203.226.194:3000/matching_corp_user/company?corpId=$corpId");
     try {
       final response = await http.get(url);
+      debugPrint("fetchCompanyDetail() - Raw response: ${response.body}");
       if (response.statusCode == 200) {
         final dataList = jsonDecode(response.body) as List<dynamic>;
+        debugPrint("fetchCompanyDetail() - Parsed dataList: $dataList");
         final userId = widget.item['userId'];
         Map<String, dynamic>? foundItem;
         if (userId != null) {
@@ -253,19 +259,16 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
         }
         if (foundItem != null) {
           setState(() {
-            // userData와 companyData에 동일한 결과를 저장 (필요에 따라 분리 가능)
-            userData = foundItem;
             companyData = foundItem;
             isLoading = false;
           });
+          debugPrint("fetchCompanyDetail() - companyData: $companyData");
         } else {
           setState(() {
             isLoading = false;
             summaryText = "매칭 유저 정보를 찾을 수 없습니다.";
           });
         }
-        // 회사/유저 정보 받은 뒤 AI 요약도 다시 실행 가능
-        _fetchSummaryTextOnce();
       } else {
         setState(() {
           isLoading = false;
@@ -277,6 +280,7 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
         isLoading = false;
         summaryText = "서버 오류 발생: $e";
       });
+      debugPrint("fetchCompanyDetail() - Exception: $e");
     }
   }
 
@@ -311,20 +315,12 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
       // 기업 소개 및 차별점 가져오기 (UI에 표기 X)
       final corpIntro = companyData?['corpIntro'] ?? "소개 정보 없음";
       final corpDifferent = companyData?['corpDifferent'] ?? "차별점 정보 없음";
-      final userIntro = userData?['userIntro'] ?? "개인 소개 없음";
+      final userIntro = companyData?['userIntro'] ?? "개인 소개 없음";
       debugPrint(
-          "========== [LOG] _fetchSummaryText()에서 userIntro: $corpIntro");
+          "========== [LOG] _fetchSummaryText()에서 corpIntro: $corpIntro");
       debugPrint(
-          "========== [LOG] _fetchSummaryText()의 userData: $companyData");
-
-      debugPrint(
-          "========== [LOG] _fetchSummaryText()에서 userIntro: $corpDifferent");
-      debugPrint(
-          "========== [LOG] _fetchSummaryText()의 userData: $companyData");
-
-      debugPrint(
-          "========== [LOG] _fetchSummaryText()에서 userIntro: $userIntro");
-      debugPrint("========== [LOG] _fetchSummaryText()의 userData: $userData");
+          "========== [LOG] _fetchSummaryText()에서 corpDifferent: $corpDifferent");
+      debugPrint("========== [LOG] _fetchSummaryText()의 userData: $userIntro");
 
       // 프롬프트 예시
       final userPrompt = """

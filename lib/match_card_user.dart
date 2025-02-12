@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:math';
 import 'dart:convert';
-import 'components/status_painter.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
 import 'package:http/http.dart' as http;
 
 /// (1) 레이더 차트 Painter - “0~5점” 범위를 중심(0)~최외곽(5)으로 표시
@@ -223,6 +221,10 @@ class _MatchUserCardInfoState extends State<MatchUserCardInfo>
             companyData = foundItem as Map<String, dynamic>;
             isLoading = false;
           });
+          // 서버에서 받아온 값들을 로그로 출력 (UI에는 표시하지 않음)
+          debugPrint("[DEBUG] userIntro: ${companyData?['userIntro']}");
+          debugPrint("[DEBUG] corpIntro: ${companyData?['corpIntro']}");
+          debugPrint("[DEBUG] corpDifferent: ${companyData?['corpDifferent']}");
         } else {
           setState(() {
             isLoading = false;
@@ -273,11 +275,24 @@ class _MatchUserCardInfoState extends State<MatchUserCardInfo>
                 ?.map((k, v) => MapEntry(k, v ?? 0)) ??
             {};
       }
-      // 기업 소개 및 차별점 가져오기 (UI에 표기 X)
-      final corpIntro = companyData?['corpIntro'] ?? "소개 정보 없음";
-      final corpDifferent = companyData?['corpDifferent'] ?? "차별점 정보 없음";
+      // 기업 소개 및 차별점, 사용자 자기소개 값을 각각 정의
+      final corpIntro =
+          companyData?['corpIntro'] ?? widget.item['corpIntro'] ?? "소개 정보 없음";
+      final corpDifferent = companyData?['corpDifferent'] ??
+          widget.item['corpDifferent'] ??
+          "차별점 정보 없음";
+      final userIntro =
+          companyData?['userIntro'] ?? widget.item['userIntro'] ?? "자기소개 정보 없음";
 
-      // 프롬프트 예시
+      // 로그로 확인 (콘솔에는 표시되지만 UI에는 노출되지 않습니다)
+      debugPrint(
+          "========== [LOG] _fetchSummaryText()에서 corpIntro: $corpIntro");
+      debugPrint(
+          "========== [LOG] _fetchSummaryText()에서 corpDifferent: $corpDifferent");
+      debugPrint(
+          "========== [LOG] _fetchSummaryText()에서 userIntro: $userIntro");
+
+      // AI 프롬프트 구성
       final userPrompt = """
 이 회사의 세부 점수는 다음과 같습니다:
 $detailScores
@@ -290,14 +305,15 @@ $corpIntro
 기업 차별점:
 $corpDifferent
 
+사용자 자기소개:
+$userIntro
+
 이 정보를 바탕으로 기업과 사용자 간의 매칭 요약을 하고 기업과 유저외의 적합도를 평가하여 200~300자 이내로 작성해 주세요.
 답변은 한국어로 해주세요.
 """;
 
-      // 2) GroqCloud Chat Completion 엔드포인트
+      // GroqCloud Chat Completion API 호출
       final url = Uri.parse("https://api.groq.com/openai/v1/chat/completions");
-
-      // 3) POST 요청
       final response = await http.post(
         url,
         headers: {
@@ -325,19 +341,15 @@ $corpDifferent
         }),
       );
 
-      // 4) 응답 처리
       if (response.statusCode == 200) {
         final utf8DecodedBody = utf8.decode(response.bodyBytes);
-
-        final Map<String, dynamic> data = jsonDecode(
-            utf8DecodedBody); // OpenAI 호환 구조: data["choices"][0]["message"]["content"] 에 응답이 있음
+        final Map<String, dynamic> data = jsonDecode(utf8DecodedBody);
         final String text = data["choices"][0]["message"]["content"];
         setState(() {
           summaryText = text.trim();
         });
       } else {
         final utf8DecodedError = utf8.decode(response.bodyBytes);
-
         setState(() {
           summaryText =
               "GroqCloud API 오류: ${response.statusCode}\n${response.body}";
@@ -493,7 +505,7 @@ $corpDifferent
         Text(
           "AI 추천 점수",
           style: TextStyle(
-              fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black),
+              fontSize: 16, fontWeight: FontWeight.bold, color: Colors.purple),
         ),
         SizedBox(height: 8),
 
@@ -616,6 +628,7 @@ $corpDifferent
     // (2) 기업 소개 및 차별점 가져오기 (UI 표기 X, 최종 결론에만 반영)
     final corpIntro = companyData?['corpIntro'] ?? "소개 정보 없음";
     final corpDifferent = companyData?['corpDifferent'] ?? "차별점 정보 없음";
+    final userIntro = companyData?['userIntro'] ?? "정보 없음";
 
     return Container(
       color: Colors.grey[100],

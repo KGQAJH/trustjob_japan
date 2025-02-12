@@ -507,7 +507,7 @@ router.get("/company", async (req, res) => {
       userBaseRows.map(async (user) => {
         // user_keywords
         const [keywordRows] = await db.query(
-          "SELECT appeal_status, job_experience, mbti FROM user_keywords WHERE user_id = ?",
+          "SELECT appeal_status, job_experience, mbti, self_intro FROM user_keywords WHERE user_id = ?",
           [user.id]
         );
         const userKeywords = keywordRows[0] || {};

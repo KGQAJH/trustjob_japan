@@ -340,7 +340,7 @@ router.get("/", async (req, res) => {
 
     // 2) user_keywords
     const [keywordRows] = await db.query(
-      "SELECT appeal_status, job_experience, mbti FROM user_keywords WHERE user_id = ?",
+      "SELECT appeal_status, job_experience, mbti, self_intro FROM user_keywords WHERE user_id = ?",
       [userId]
     );
     const userKeywords = keywordRows[0] || {};
@@ -368,6 +368,7 @@ router.get("/", async (req, res) => {
       userMbti: userKeywords.mbti || null,
       userExp: userKeywords.job_experience || null,
       userAppeal: userKeywords.appeal_status || null,
+      userIntro: userKeywords.self_intro || null,
       userJobs: userPref.jobs || null,
       userLocations: userPref.locations || null,
       userWorkTypes: userPref.work_types || null,
@@ -416,7 +417,10 @@ router.get("/", async (req, res) => {
             corpName: corp.corpName,  // 여기엔 디버그 문자열 추가 X
             corpAdrees: corp.corpAdrees,
             corpImage,
-            matchScore,               // matchScore: { total, detail: { ... } }
+            matchScore,       
+            corpIntro: corp.corpIntro || "",
+            corpDifferent: corp.corpDifferent || "",
+            userIntro: userData.userIntro || ""  // userData는 "userData 합치기"에서 구성된 객체        // matchScore: { total, detail: { ... } }
           };
         })
       );
@@ -485,7 +489,7 @@ router.get("/company", async (req, res) => {
       userBaseRows.map(async (user) => {
         // user_keywords 조회
         const [keywordRows] = await db.query(
-          "SELECT appeal_status, job_experience, mbti FROM user_keywords WHERE user_id = ?",
+          "SELECT appeal_status, job_experience, mbti, self_intro FROM user_keywords WHERE user_id = ?",
           [user.id]
         );
         const userKeywords = keywordRows[0] || {};
@@ -513,6 +517,7 @@ router.get("/company", async (req, res) => {
           userMbti: userKeywords.mbti || null,
           userExp: userKeywords.job_experience || null,
           userAppeal: userKeywords.appeal_status || null,
+          userIntro: userKeywords.self_intro || null,
           userJobs: userPref.jobs || null,
           userLocations: userPref.locations || null,
           userWorkTypes: userPref.work_types || null,
@@ -530,7 +535,8 @@ router.get("/company", async (req, res) => {
           birthdate: user.birthdate,
           matchScore,
           corpIntro: corp.corpIntro || "", // ✅ UI에는 사용 X, AI 요청 시 사용
-          corpDifferent: corp.corpDifferent || "" // ✅ UI에는 사용 X, AI 요청 시 사용
+          corpDifferent: corp.corpDifferent || "", // ✅ UI에는 사용 X, AI 요청 시 사용
+          userIntro: userData.userIntro || ""  // userData는 "userData 합치기"에서 구성된 객체        // matchScore: { total, detail: { ... } }
         };
       })
     );
