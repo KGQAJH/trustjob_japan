@@ -6,15 +6,13 @@ class MatchCardList extends StatelessWidget {
   final List<Map<String, dynamic>> data;
   final bool showMoreButton;
   final VoidCallback? onMorePressed;
-
-  // (추가) userId
   final String userId;
 
   const MatchCardList({
     Key? key,
     required this.title,
     required this.data,
-    required this.userId, // <--- (추가)
+    required this.userId,
     this.showMoreButton = false,
     this.onMorePressed,
   }) : super(key: key);
@@ -24,7 +22,7 @@ class MatchCardList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 제목
+        // 섹션 제목
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
           child: Text(
@@ -57,16 +55,26 @@ class MatchCardList extends StatelessWidget {
   }
 
   Widget _buildCard(BuildContext context, Map<String, dynamic> item) {
+    // matchScore가 정수인지, { total, detail } 인지 분기 처리
+    final dynamic rawScore = item['matchScore'];
+    int totalScore = 0;
+    if (rawScore is Map<String, dynamic>) {
+      // 예: { total: 11, detail: {...} }
+      totalScore = rawScore['total'] ?? 0;
+    } else if (rawScore is int) {
+      // 예: 11
+      totalScore = rawScore;
+    }
+
     return GestureDetector(
       onTap: () {
-        // 매칭 기업 카드를 눌렀을 때
-        // MatchUserCardInfo로 이동 + userId도 함께 전달
+        // 카드 클릭 시 MatchUserCardInfo로 이동
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => MatchUserCardInfo(
               item: item,
-              userId: userId, // <--- (추가)
+              userId: userId,
             ),
           ),
         );
@@ -97,28 +105,21 @@ class MatchCardList extends StatelessWidget {
                 radius: 30,
               ),
               const SizedBox(width: 16),
-              // 기업명, 지역
+              // 기업명만 노출 (회사 주소 제거)
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item['corpName'] ?? "이름 없음",
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      item['corpAdrees'] ?? "지역 없음",
-                      style: const TextStyle(color: Colors.grey),
-                    ),
-                  ],
+                child: Text(
+                  item['corpName'] ?? "이름 없음",
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis, // 길면 잘라버림
                 ),
               ),
-              // 매칭점수
+              // 매칭점수 (토탈만)
               Text(
-                '${item['matchScore']}점',
+                '$totalScore점', // total 점수만 노출
                 style:
                     const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               ),

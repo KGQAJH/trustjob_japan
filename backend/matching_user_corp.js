@@ -99,11 +99,26 @@ function getMbtiScore(userMbti, corpMbti) {
  */
 function computeMatchScore(user, corp, userCareerCount) {
   let score = 0;
+
+  const detailScores = {
+    location: 0,
+    mbti: 0,
+    career: 0,
+    job: 0,
+    workType: 0,
+    appeal: 0,
+    jobExp: 0,
+    startDate: 0,
+    pay: 0,
+    period: 0
+  };
   
 
   // (1) 경력 점수
   const careerScore = Math.min(userCareerCount, 5);
   score += careerScore;
+  detailScores.career = careerScore;
+
 
   // (2) 위치 매칭
   if (user.userLocations && corp.corpLocations) {
@@ -128,6 +143,8 @@ function computeMatchScore(user, corp, userCareerCount) {
       });
     });
     score += maxLocationScore;
+    detailScores.location = maxLocationScore;
+
   }
 
   // (3) 직무 매칭
@@ -143,88 +160,133 @@ function computeMatchScore(user, corp, userCareerCount) {
   } else if (corp.careerNoPref) {
     // 회사가 직무 무관
     score += 5;
+    detailScores.job = jobScore;
   }
+
+
 
   // (4) 근무 형태
-  if (user.userWorkTypes && corp.corpWorkTypes) {
-    const userWorkArr = toStringArray(user.userWorkTypes);
-    const corpWorkArr = toStringArray(corp.corpWorkTypes);
-    const intersection = userWorkArr.filter((x) => corpWorkArr.includes(x));
-    if (intersection.length > 0) {
+let workTypeScore = 0;
+if (user.userWorkTypes && corp.corpWorkTypes) {
+  const userWorkArr = toStringArray(user.userWorkTypes);
+  const corpWorkArr = toStringArray(corp.corpWorkTypes);
+  const intersection = userWorkArr.filter((x) => corpWorkArr.includes(x));
+  if (intersection.length > 0) {
+    workTypeScore = 5;
+    score += 5;
+  }
+} else if (corp.careerNoPref) {
+  workTypeScore = 5;
+  score += 5;
+}
+detailScores.workType = workTypeScore;
+
+// (5) MBTI
+// 이미 존재하는 getMbtiScore 함수 사용
+const mbtiScore = getMbtiScore(user.userMbti, corp.corpMbti);
+score += mbtiScore;
+detailScores.mbti = mbtiScore;
+
+// (6) 어필 키워드
+let appealScore = 0;
+if (user.userAppeal && corp.corpAppeal) {
+  const userAppeals = toStringArray(user.userAppeal);
+  const corpAppeals = toStringArray(corp.corpAppeal);
+  let commonAppeal = 0;
+  userAppeals.forEach((ua) => {
+    if (corpAppeals.includes(ua)) {
+      commonAppeal++;
+    }
+  });
+  appealScore = commonAppeal;
+  score += appealScore;
+}
+detailScores.appeal = appealScore;
+
+// (7) 직무경험 키워드
+let jobExpScore = 0;
+if (user.userExp && corp.corpExp) {
+  const userExpArr = toStringArray(user.userExp);
+  const corpExpArr = toStringArray(corp.corpExp);
+  let matchCount = 0;
+  userExpArr.forEach((ue) => {
+    if (corpExpArr.includes(ue)) matchCount++;
+  });
+  jobExpScore = matchCount;
+  score += jobExpScore;
+}
+detailScores.jobExp = jobExpScore;
+
+// (8) 근무 시작 날짜
+let startDateScore = 0;
+if (!corp.workDate || corp.workDate === "내규") {
+  startDateScore = 5;
+  score += 5;
+} else if (user.userDate) {
+  const userStart = new Date(user.userDate);
+  const corpStart = new Date(corp.workDate);
+  const diffMs = Math.abs(userStart - corpStart);
+  const diffDays = diffMs / (1000 * 60 * 60 * 24);
+  if (diffDays <= 7) {
+    startDateScore = 5;
+    score += 5;
+  }
+  else if (diffDays <= 14) {
+    startDateScore = 3;
+    score += 3;
+  }
+}
+detailScores.startDate = startDateScore;
+
+// (9) 급여
+let payScore = 0;
+if (!corp.workPay || corp.workPay === "내규") {
+  payScore = 5;
+  score += 5;
+} else if (user.userPay) {
+  const corpPayNum = parseInt(corp.workPay, 10);
+  const userPayNum = parseInt(user.userPay, 10);
+  if (!isNaN(corpPayNum) && !isNaN(userPayNum)) {
+    const diffRatio = Math.abs(userPayNum - corpPayNum) / corpPayNum;
+    if (diffRatio <= 0.1) {
+      payScore = 5;
+      score += 5;
+    } else if (diffRatio <= 0.2) {
+      payScore = 3;
+      score += 3;
+    }
+  }
+}
+detailScores.pay = payScore;
+
+// (10) 근무 기간
+let periodScore = 0;
+if (!corp.workPeriod || corp.workPeriod === "내규") {
+  periodScore = 5;
+  score += 5;
+} else if (user.userPeriod) {
+  const corpPeriod = parseInt(corp.workPeriod, 10);
+  const userPeriod = parseInt(user.userPeriod, 10);
+  if (!isNaN(corpPeriod) && !isNaN(userPeriod)) {
+    const diff = Math.abs(corpPeriod - userPeriod);
+    if (diff === 0) {
+      periodScore = 5;
       score += 5;
     }
-  } else if (corp.careerNoPref) {
-    score += 5;
-  }
-
-  // (5) MBTI
-  const mbtiScore = getMbtiScore(user.userMbti, corp.corpMbti);
-  score += mbtiScore;
-
-  // (6) 어필 키워드
-  if (user.userAppeal && corp.corpAppeal) {
-    const userAppeals = toStringArray(user.userAppeal);
-    const corpAppeals = toStringArray(corp.corpAppeal);
-    let commonAppeal = 0;
-    userAppeals.forEach((ua) => {
-      if (corpAppeals.includes(ua)) {
-        commonAppeal++;
-      }
-    });
-    score += commonAppeal;
-  }
-
-  // (7) 직무경험 키워드
-  if (user.userExp && corp.corpExp) {
-    const userExpArr = toStringArray(user.userExp);
-    const corpExpArr = toStringArray(corp.corpExp);
-    let matchCount = 0;
-    userExpArr.forEach((ue) => {
-      if (corpExpArr.includes(ue)) matchCount++;
-    });
-    score += matchCount;
-  }
-
-  // (8) 근무 시작 날짜
-  if (!corp.workDate || corp.workDate === "내규") {
-    score += 5;
-  } else if (user.userDate) {
-    const userStart = new Date(user.userDate);
-    const corpStart = new Date(corp.workDate);
-    const diffMs = Math.abs(userStart - corpStart);
-    const diffDays = diffMs / (1000 * 60 * 60 * 24);
-    if (diffDays <= 7) score += 5;
-    else if (diffDays <= 14) score += 3;
-  }
-
-  // (9) 급여
-  if (!corp.workPay || corp.workPay === "내규") {
-    score += 5;
-  } else if (user.userPay) {
-    const corpPayNum = parseInt(corp.workPay, 10);
-    const userPayNum = parseInt(user.userPay, 10);
-    if (!isNaN(corpPayNum) && !isNaN(userPayNum)) {
-      const diffRatio = Math.abs(userPayNum - corpPayNum) / corpPayNum;
-      if (diffRatio <= 0.1) score += 5;
-      else if (diffRatio <= 0.2) score += 3;
+    else if (diff === 1) {
+      periodScore = 3;
+      score += 3;
+    }
+    else if (diff <= 3) {
+      periodScore = 1;
+      score += 1;
     }
   }
+}
+detailScores.period = periodScore;
 
-  // (10) 근무 기간
-  if (!corp.workPeriod || corp.workPeriod === "내규") {
-    score += 5;
-  } else if (user.userPeriod) {
-    const corpPeriod = parseInt(corp.workPeriod, 10);
-    const userPeriod = parseInt(user.userPeriod, 10);
-    if (!isNaN(corpPeriod) && !isNaN(userPeriod)) {
-      const diff = Math.abs(corpPeriod - userPeriod);
-      if (diff === 0) score += 5;
-      else if (diff === 1) score += 3;
-      else if (diff <= 3) score += 1;
-    }
-  }
 
-  return score;
+  return { total: score, detail: detailScores };
 }
 
 async function getFirstCorpImage(corpId) {
@@ -333,10 +395,13 @@ router.get("/", async (req, res) => {
         ct.work_period AS workPeriod,
         ck.appeal_status AS corpAppeal,
         ck.job_experience AS corpExp,
-        ck.mbti AS corpMbti
+        ck.mbti AS corpMbti,
+        cr.corp_introduce AS corpIntro,
+        cr.corp_different AS corpDifferent
       FROM corp_target ct
       LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
       LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id 
+      LEFT JOIN corp_intro cr ON cr.corp_id = ct.corp_id
       ORDER BY ct.created_at DESC
     `);
 
@@ -345,13 +410,13 @@ router.get("/", async (req, res) => {
         corpRows.map(async (corp) => {
           const matchScore = computeMatchScore(userData, corp, userCareerCount);
           const corpImage = await getFirstCorpImage(corp.corp_id); // 첫 번째 기업 이미지 가져오기
-  
+          console.log("[DEBUG] corpName:", corp.corpName, " matchScore:", matchScore);
           return {
             corpId: corp.corp_id,
-            corpName: corp.corpName,
+            corpName: corp.corpName,  // 여기엔 디버그 문자열 추가 X
             corpAdrees: corp.corpAdrees,
-            corpImage: corpImage, // 기업 이미지 추가
-            matchScore,
+            corpImage,
+            matchScore,               // matchScore: { total, detail: { ... } }
           };
         })
       );
@@ -395,10 +460,14 @@ router.get("/company", async (req, res) => {
         ct.work_period AS workPeriod,
         ck.appeal_status AS corpAppeal,
         ck.job_experience AS corpExp,
-        ck.mbti AS corpMbti
+        ck.mbti AS corpMbti,
+        cr.corp_introduce AS corpIntro,
+        cr.corp_different AS corpDifferent
       FROM corp_target ct
       LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
       LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id 
+      LEFT JOIN corp_intro cr ON cr.corp_id = ct.corp_id
+
       WHERE ct.id = ?
       LIMIT 1
     `, [corpId]);
@@ -460,6 +529,8 @@ router.get("/company", async (req, res) => {
           userId: user.id,
           birthdate: user.birthdate,
           matchScore,
+          corpIntro: corp.corpIntro || "", // ✅ UI에는 사용 X, AI 요청 시 사용
+          corpDifferent: corp.corpDifferent || "" // ✅ UI에는 사용 X, AI 요청 시 사용
         };
       })
     );

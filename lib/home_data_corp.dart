@@ -10,6 +10,7 @@ import 'components/premium_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class HomeScreenDataCorp extends StatefulWidget {
+  // userId를 실제 로그인된 사용자나 앱 상황에 맞게 전달
   final String corpId;
   const HomeScreenDataCorp({Key? key, required this.corpId}) : super(key: key);
 
@@ -18,13 +19,22 @@ class HomeScreenDataCorp extends StatefulWidget {
 }
 
 class _HomeScreenDataCorpState extends State<HomeScreenDataCorp> {
-  Future<List<Map<String, dynamic>>>? _matchingResultsFuture;
+  late Future<List<Map<String, dynamic>>> _matchingResultsFuture;
   String? _corpId;
 
   @override
   void initState() {
     super.initState();
     _loadCorpId();
+    // `userId`를 스낵바로 표시
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("현재 로그인된 유저 ID: ${widget.corpId}"),
+          duration: Duration(seconds: 3),
+        ),
+      );
+    });
   }
 
   /// ✅ SharedPreferences에서 corpId 불러오기
@@ -120,13 +130,15 @@ class _HomeScreenDataCorpState extends State<HomeScreenDataCorp> {
                                 snapshot.data!.isEmpty) {
                               return const Center(child: Text("매칭 결과가 없습니다."));
                             } else {
-                              return MatchCardList(
+                              final matchData = snapshot.data!.take(3).toList();
+                              return MatchCardCorpList(
                                 title: '매칭 결과',
-                                data: snapshot
-                                    .data!, // ✅ 데이터를 FutureBuilder에서 가져옴
+                                data: matchData,
+                                corpId: _corpId!, // <--- (추가) userId 넘김
                                 showMoreButton: true,
                                 onMorePressed: () {
                                   print('더보기 버튼 클릭됨');
+                                  // 필요에 따라 더보기 페이지로 이동
                                 },
                               );
                             }

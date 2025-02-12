@@ -407,13 +407,15 @@ router.get("/", async (req, res) => {
         corpRows.map(async (corp) => {
           const matchScore = computeMatchScore(userData, corp, userCareerCount);
           const corpImage = await getFirstCorpImage(corp.corp_id); // 첫 번째 기업 이미지 가져오기
+          console.log("[DEBUG] corpName:", corp.corpName, " matchScore:", matchScore);
+
   
           return {
             corpId: corp.corp_id,
-            corpName: corp.corpName,
+            corpName: corp.corpName,  // 여기엔 디버그 문자열 추가 X
             corpAdrees: corp.corpAdrees,
-            corpImage: corpImage, // 기업 이미지 추가
-            matchScore,
+            corpImage,
+            matchScore,               // matchScore: { total, detail: { ... } }
           };
         })
       );

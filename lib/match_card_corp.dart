@@ -1,41 +1,172 @@
 import 'package:flutter/material.dart';
 import 'dart:math';
-import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'components/status_painter.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
-import 'package:flutter/foundation.dart'; // compute 사용을 위해 필요
+import 'package:http/http.dart' as http;
 
-class MatchCorpCardInfo extends StatefulWidget {
+/// (1) 레이더 차트 Painter - “0~5점” 범위를 중심(0)~최외곽(5)으로 표시
+class StatusPainter extends CustomPainter {
+  final Map<String, double> data;
+  // 예: { "location": 3.0, "mbti": 5.0, "career": 2.0, ... } (0~5 범위)
+
+  StatusPainter(this.data);
+
   @override
-  _MatchCorpCardInfoState createState() => _MatchCorpCardInfoState();
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.grey
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+
+    final center = Offset(size.width / 2, size.height / 2);
+    // 레이더 차트의 최대 반경
+    final radius = min(size.width, size.height) * 0.3;
+
+    final int itemCount = data.length;
+    if (itemCount == 0) return; // 데이터 없으면 그리지 않음
+
+    final labels = data.keys.toList(); // ["location","mbti","career",...]
+    final values = data.values.toList(); // 예: [3.0,5.0,2.0,...]
+
+    // (A) 각 항목별 방사선 (중심→바깥)
+    for (int i = 0; i < itemCount; i++) {
+      final angle = (2 * pi * i) / itemCount;
+      final xMax = center.dx + radius * cos(angle);
+      final yMax = center.dy + radius * sin(angle);
+      canvas.drawLine(
+        center,
+        Offset(xMax, yMax),
+        paint..color = Colors.grey,
+      );
+    }
+
+    // (B) 그리드(0~5단계): level=0 → 중심, level=5 → 바깥
+    const int maxScore = 5;
+    for (int level = 0; level <= maxScore; level++) {
+      final double ratio = level / maxScore; // 0..1
+      final currentR = ratio * radius;
+
+      final path = Path();
+      for (int i = 0; i < itemCount; i++) {
+        final angle = (2 * pi * i) / itemCount;
+        final x = center.dx + currentR * cos(angle);
+        final y = center.dy + currentR * sin(angle);
+
+        if (i == 0)
+          path.moveTo(x, y);
+        else
+          path.lineTo(x, y);
+      }
+      path.close();
+      // 반투명 폴리곤
+      canvas.drawPath(path, paint..color = Colors.grey.withOpacity(0.3));
+    }
+
+    // (C) 레이더 영역(실제 데이터): 0→0%, 5→100%
+    final dataPath = Path();
+    for (int i = 0; i < itemCount; i++) {
+      final angle = (2 * pi * i) / itemCount;
+      final rawValue = values[i]; // 0~5
+      // 0-> ratio=0, 5-> ratio=1
+      final ratio = (rawValue / 5.0).clamp(0.0, 1.0);
+      final scaledR = ratio * radius;
+
+      final x = center.dx + scaledR * cos(angle);
+      final y = center.dy + scaledR * sin(angle);
+      if (i == 0)
+        dataPath.moveTo(x, y);
+      else
+        dataPath.lineTo(x, y);
+    }
+    dataPath.close();
+
+    // 내부 채우기 (보라색)
+    final fillPaint = Paint()
+      ..color = Colors.purple.withOpacity(0.4)
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(dataPath, fillPaint);
+
+    // 외곽선(보라색)
+    final outlinePaint = Paint()
+      ..color = Colors.purple
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    canvas.drawPath(dataPath, outlinePaint);
+
+    // (D) 항목 라벨을 원 밖에 표시
+    for (int i = 0; i < itemCount; i++) {
+      final angle = (2 * pi * i) / itemCount;
+      final xLabel = center.dx + (radius + 20) * cos(angle);
+      final yLabel = center.dy + (radius + 20) * sin(angle);
+
+      final textSpan = TextSpan(
+        text: labels[i],
+        style: const TextStyle(color: Colors.black, fontSize: 12),
+      );
+      final tp = TextPainter(
+        text: textSpan,
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.ltr,
+      );
+      tp.layout();
+      final offset = Offset(
+        xLabel - tp.width / 2,
+        yLabel - tp.height / 2,
+      );
+      tp.paint(canvas, offset);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
-class _MatchCorpCardInfoState extends State<MatchCorpCardInfo>
+class MatchUserCardCorpInfo extends StatefulWidget {
+  final Map<String, dynamic> item;
+  final String corpId;
+
+  const MatchUserCardCorpInfo({
+    Key? key,
+    required this.item,
+    required this.corpId,
+  }) : super(key: key);
+
+  @override
+  _MatchUserCardInfoState createState() => _MatchUserCardInfoState();
+}
+
+class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
     with SingleTickerProviderStateMixin {
-  Map<String, dynamic>? userInfo;
+  Map<String, dynamic>? companyData;
+  Map<String, dynamic>? userData;
   bool isLoading = true;
-  String summaryText = "AI 요약 로딩 중..."; // AI API 결과 저장
-  bool hasFetchedSummary = false; // API 호출 상태 확인
-  late AnimationController _controller; // 애니메이션 컨트롤러
-  bool isRefreshing = false; // 새로고침 애니메이션 상태
-  bool isHeartSelected = false; // 초기 상태: 선택 안됨
+  bool hasFetchedSummary = false;
+  String summaryText = "AI 요약 로딩 중...";
+  bool isRefreshing = false;
+
+  // 애니메이션 컨트롤러 (새로고침 아이콘)
+  late AnimationController _controller;
 
   @override
   void initState() {
     super.initState();
-    _initializeDummyData();
-    _fetchSummaryTextOnce();
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 1),
-    ); // 애니메이션 초기화
+    );
 
-    // ✅ "AI 요약 중..." 상태가 3초 이상 지속되면 새로고침 버튼 표시
-    Future.delayed(Duration(seconds: 3), () {
+    // 회사 상세 정보(매칭 점수 등)와 유저 정보를 각각 가져옴
+    fetchCompanyDetail();
+    fetchUserDetail(); // 추가된 호출
+
+    // AI 요약 최초 1회 호출
+    _fetchSummaryTextOnce();
+
+    Future.delayed(const Duration(seconds: 3), () {
       if (summaryText == "AI 요약 로딩 중...") {
         setState(() {
-          isRefreshing = true; // 3초 후 새로고침 버튼 표시
+          isRefreshing = true;
         });
       }
     });
@@ -47,7 +178,109 @@ class _MatchCorpCardInfoState extends State<MatchCorpCardInfo>
     super.dispose();
   }
 
-  // 요약 API를 한 번만 호출
+  /// AI 요약 섹션 - "AI 요약" 제목 포함
+  Widget _buildAISummarySection() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      color: Colors.white,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "AI 요약",
+            style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.purple),
+          ),
+          SizedBox(height: 5),
+          Text(
+            summaryText,
+            style: TextStyle(fontSize: 14, color: Colors.black),
+            softWrap: true,
+            overflow: TextOverflow.visible,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 추가: 유저 정보를 가져오는 함수
+  Future<void> fetchUserDetail() async {
+    final userId = widget.item['userId'];
+    final url = Uri.parse("http://43.203.226.194:3000/users?userId=$userId");
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        setState(() {
+          userData = data;
+        });
+      } else {
+        // 실패 시 기본값 설정 또는 에러 처리
+        setState(() {
+          userData = {"userIntro": "개인 소개 없음", "userName": "이름 없음"};
+        });
+      }
+    } catch (e) {
+      setState(() {
+        userData = {"userIntro": "개인 소개 없음", "userName": "이름 없음"};
+      });
+    }
+  }
+
+  // 1) 회사 상세 정보 (matchScore 포함) 가져오기
+  Future<void> fetchCompanyDetail() async {
+    final corpId = widget.corpId;
+    // 엔드포인트 URL에 "/company" 추가하여 유저 매칭 결과(유저 정보 포함)를 요청
+    final url = Uri.parse(
+        "http://43.203.226.194:3000/matching_corp_user/company?corpId=$corpId");
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        final dataList = jsonDecode(response.body) as List<dynamic>;
+        final userId = widget.item['userId'];
+        Map<String, dynamic>? foundItem;
+        if (userId != null) {
+          foundItem = dataList.firstWhere(
+            (e) => e['userId'] == userId,
+            orElse: () => null,
+          );
+        }
+        if (foundItem == null && dataList.isNotEmpty) {
+          foundItem = dataList[0] as Map<String, dynamic>;
+        }
+        if (foundItem != null) {
+          setState(() {
+            // userData와 companyData에 동일한 결과를 저장 (필요에 따라 분리 가능)
+            userData = foundItem;
+            companyData = foundItem;
+            isLoading = false;
+          });
+        } else {
+          setState(() {
+            isLoading = false;
+            summaryText = "매칭 유저 정보를 찾을 수 없습니다.";
+          });
+        }
+        // 회사/유저 정보 받은 뒤 AI 요약도 다시 실행 가능
+        _fetchSummaryTextOnce();
+      } else {
+        setState(() {
+          isLoading = false;
+          summaryText = "정보를 불러오지 못했습니다. code=${response.statusCode}";
+        });
+      }
+    } catch (e) {
+      setState(() {
+        isLoading = false;
+        summaryText = "서버 오류 발생: $e";
+      });
+    }
+  }
+
+  // 2) AI 요약 로직
   void _fetchSummaryTextOnce() {
     if (!hasFetchedSummary) {
       _fetchSummaryText();
@@ -55,349 +288,436 @@ class _MatchCorpCardInfoState extends State<MatchCorpCardInfo>
     }
   }
 
-  // 백그라운드에서 실행할 함수
-  Future<Map<String, dynamic>> _fetchSummaryInBackground(
-      String url, String userInput) async {
-    const String apiKey =
-        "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"; // GroqCloud API 키
-
-    final response = await http.post(
-      Uri.parse(url),
-      headers: {
-        "Authorization": "Bearer $apiKey", // API 인증
-        "Content-Type": "application/json",
-      },
-      body: jsonEncode({
-        "model": "llama-3.3-70b-versatile",
-        "messages": [
-          {
-            "role": "system",
-            "content":
-                "각 정보들을 받았을때 우리회사와 가장 어울리는 지원자가 누군지 골라주고, mbti, 거주지, 경력을 자유롭게 이어서 추천하는 이유를 30자~50자 이내로 설명해줘\n\n우리 업소는 식당이고, 아무나 공고 중이야. "
-          },
-          {"role": "user", "content": userInput}
-        ],
-        "temperature": 1,
-        "max_tokens": 512,
-        "top_p": 1,
-        "stream": false,
-        "stop": null
-      }),
-    );
-
-    if (response.statusCode == 200) {
-      final utf8DecodedBody = utf8.decode(response.bodyBytes);
-      print("✅ API 응답 원본: $utf8DecodedBody");
-      return jsonDecode(utf8DecodedBody);
-    } else {
-      print("❌ API 요청 실패: ${response.statusCode}, 응답: ${response.body}");
-      throw Exception("GroqCloud AI 요청 실패: ${response.statusCode}");
-    }
-  }
-
-// 기존 함수 수정
   Future<void> _fetchSummaryText() async {
+    // GroqCloud API 키
+    const String apiKey =
+        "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";
     setState(() {
       summaryText = "AI 요약 로딩 중...";
     });
 
     try {
-      String userInput = '''
-    1. 김도윤 (카페 바리스타, ENFP, 서울 마포구 거주)
-    안녕하세요! 커피를 사랑하는 바리스타 김도윤입니다.
-    현재 서울 마포구에서 거주하며, 바리스타로 3년째 일하고 있습니다.
+      // 1) 요약에 필요한 정보(예: detailScores, totalScore)를 문자열로 구성
+      final matchScoreObj =
+          companyData?['matchScore'] ?? widget.item['matchScore'];
+      int totalScore = 0;
+      Map<String, dynamic> detailScores = {};
+      if (matchScoreObj is Map<String, dynamic>) {
+        totalScore = matchScoreObj['total'] ?? 0;
+        detailScores = (matchScoreObj['detail'] as Map?)
+                ?.map((k, v) => MapEntry(k, v ?? 0)) ??
+            {};
+      }
+      // 기업 소개 및 차별점 가져오기 (UI에 표기 X)
+      final corpIntro = companyData?['corpIntro'] ?? "소개 정보 없음";
+      final corpDifferent = companyData?['corpDifferent'] ?? "차별점 정보 없음";
+      final userIntro = userData?['userIntro'] ?? "개인 소개 없음";
+      debugPrint(
+          "========== [LOG] _fetchSummaryText()에서 userIntro: $corpIntro");
+      debugPrint(
+          "========== [LOG] _fetchSummaryText()의 userData: $companyData");
 
-    원래 커피를 마시는 것을 좋아하다가, 우연히 아르바이트로 시작한 카페 일이 저의 천직이 되었습니다. 이후 전문적으로 배워보고 싶어 바리스타 자격증을 취득했고, 현재는 마포구의 한 감성 카페에서 바리스타로 근무하고 있습니다.
+      debugPrint(
+          "========== [LOG] _fetchSummaryText()에서 userIntro: $corpDifferent");
+      debugPrint(
+          "========== [LOG] _fetchSummaryText()의 userData: $companyData");
 
-    제 MBTI는 ENFP로, 사람들과 대화하는 것을 좋아하고 새로운 메뉴를 개발하는 데 관심이 많습니다. 특히, 고객들에게 맞춤형 커피를 추천해 줄 때 가장 큰 보람을 느낍니다. 최근에는 핸드드립 커피와 라떼 아트에도 도전하며 실력을 쌓아가고 있습니다.
+      debugPrint(
+          "========== [LOG] _fetchSummaryText()에서 userIntro: $userIntro");
+      debugPrint("========== [LOG] _fetchSummaryText()의 userData: $userData");
 
-    일 외적으로는 로스팅을 배우고 싶어 관련 공부를 하고 있으며, 언젠가는 저만의 개성이 담긴 카페를 운영하는 것이 꿈입니다.
-    커피 한 잔이 사람들에게 따뜻한 위로가 될 수 있도록, 늘 최선을 다하는 바리스타가 되겠습니다!
+      // 프롬프트 예시
+      final userPrompt = """
+이 회사의 세부 점수는 다음과 같습니다:
+$detailScores
 
-    2. 이서현 (패밀리 레스토랑 서버, ISTJ, 부산 해운대구 거주)
-    안녕하세요! 서비스 정신을 갖춘 레스토랑 서버 이서현입니다.
-    현재 부산 해운대구에 거주하며, 패밀리 레스토랑에서 2년째 근무 중입니다.
+총점은 $totalScore 점입니다.
 
-    저는 MBTI가 ISTJ로, 체계적인 업무 처리와 꼼꼼한 서비스 제공을 중요하게 생각하는 타입입니다. 대학 졸업 후 외식업에 관심이 생겨 패밀리 레스토랑에서 아르바이트를 시작했고, 고객 서비스의 매력에 빠져 지금까지 이 일을 해오고 있습니다.
+기업 소개: 
+$corpIntro
 
-    현재는 서빙뿐만 아니라, 신입 교육과 고객 응대 매뉴얼을 담당하며 보다 나은 서비스 환경을 만드는 데 기여하고 있습니다. 특히, 고객의 작은 요청에도 세심하게 대응하려 노력하며, 항상 최상의 서비스를 제공하는 것이 목표입니다.
+기업 차별점:
+$corpDifferent
 
-    평소에는 맛집 탐방과 요리하는 것을 좋아하며, 새로운 메뉴 개발에도 관심이 많습니다. 앞으로는 매장 관리 및 운영까지 경험을 쌓아 레스토랑 매니저로 성장하는 것이 저의 목표입니다!
+유저 소개:
+$userIntro
 
-    3. 박지후 (베이커리 점원, INFP, 제주 서귀포시 거주)
-    안녕하세요! 따뜻한 빵 냄새 속에서 행복을 찾는 베이커리 점원 박지후입니다.
-    현재 제주 서귀포시에서 거주하며, 로컬 베이커리에서 1년째 근무하고 있습니다.
+이 정보를 바탕으로 기업과 사용자 간의 매칭 요약을 하고 기업과 유저외의 적합도를 평가하여 200~300자 이내로 작성해 주세요.
+답변은 한국어로 해주세요.
+""";
 
-    어릴 때부터 빵을 좋아했고, 특히 따뜻한 공간에서 사람들에게 맛있는 빵을 추천해 주는 일이 너무 좋아 베이커리에서 일하기 시작했습니다. 지금은 카운터 업무와 음료 제조를 담당하면서, 제빵 보조까지 배우고 있습니다.
+      // 2) GroqCloud Chat Completion 엔드포인트
+      final url = Uri.parse("https://api.groq.com/openai/v1/chat/completions");
 
-    제 MBTI는 INFP로, 감성적이고 따뜻한 분위기를 좋아하는 편입니다. 손님들과 소소한 이야기를 나누는 것이 즐겁고, 단골 손님들이 다시 찾아와 주실 때 가장 큰 보람을 느낍니다. 요즘은 빵의 재료와 레시피에 대해 공부하며, 언젠가는 직접 만든 빵을 손님들에게 선보이는 것이 꿈입니다.
+      // 3) POST 요청
+      final response = await http.post(
+        url,
+        headers: {
+          'Authorization': 'Bearer $apiKey',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          "model": "llama-3.3-70b-versatile",
+          "messages": [
+            {
+              "role": "system",
+              "content":
+                  "You are an AI assistant that provides concise Korean summaries about company matching."
+            },
+            {
+              "role": "user",
+              "content": userPrompt,
+            }
+          ],
+          "temperature": 1,
+          "max_tokens": 512,
+          "top_p": 1,
+          "stream": false,
+          "stop": null
+        }),
+      );
 
-    업무 외 시간에는 베이킹을 배우고 있으며, 제주 곳곳의 작은 카페들을 찾아다니는 것이 취미입니다.
-    언젠가는 저만의 작은 베이커리를 운영하며, 제주에서 편안한 공간을 만들어가는 것이 목표입니다.
-    ''';
+      // 4) 응답 처리
+      if (response.statusCode == 200) {
+        final utf8DecodedBody = utf8.decode(response.bodyBytes);
 
-      final result = await _fetchSummaryInBackground(
-          "https://api.groq.com/openai/v1/chat/completions", userInput);
-
-      if (result.containsKey("choices") && result["choices"].isNotEmpty) {
-        print("✅ API 응답 성공: ${result["choices"][0]}");
-
+        final Map<String, dynamic> data = jsonDecode(
+            utf8DecodedBody); // OpenAI 호환 구조: data["choices"][0]["message"]["content"] 에 응답이 있음
+        final String text = data["choices"][0]["message"]["content"];
         setState(() {
-          summaryText = result["choices"][0]["message"]["content"] ?? "데이터 없음";
+          summaryText = text.trim();
         });
       } else {
-        print("❌ API 응답 데이터가 예상과 다릅니다: $result");
+        final utf8DecodedError = utf8.decode(response.bodyBytes);
+
         setState(() {
-          summaryText = "API 응답 오류 발생";
+          summaryText =
+              "GroqCloud API 오류: ${response.statusCode}\n${response.body}";
         });
       }
     } catch (e) {
-      print("❌ API 호출 실패: $e"); // 오류 로그 출력
       setState(() {
-        summaryText = "요약 데이터를 불러오지 못했습니다.";
+        summaryText = "GroqCloud API 호출 중 예외 발생: $e";
       });
     }
   }
 
-  // 더미 데이터 초기화
-  void _initializeDummyData() {
-    setState(() {
-      isLoading = false;
-      userInfo = {
-        'address': 4,
-        'age': 3,
-        'career': 5,
-        'salary': 2,
-        'gender': 1,
-      };
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height;
-    final screenWidth = MediaQuery.of(context).size.width;
+    if (isLoading) {
+      return Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: isLoading
-          ? Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              child: Column(
-                children: [
-                  const FixedBar(),
-                  const TopNavigationBarNomalForm(title: "지원자 카드"),
-                  _buildUserImage(screenWidth, screenHeight),
-                  SizedBox(height: 20),
-                  _buildSummaryText(screenWidth),
-                  SizedBox(height: screenHeight * 0.02),
-                  _buildStatusBar(screenWidth, screenHeight),
-                  _buildBottomButtons(screenWidth),
-                  SizedBox(height: 30),
-                ],
-              ),
-            ),
-    );
-  }
-
-  Widget _buildUserImage(double screenWidth, double screenHeight) {
-    return Stack(
-      children: [
-        Container(
-          width: screenWidth,
-          height: screenHeight * 0.4,
-          decoration: BoxDecoration(
-            color: Colors.grey[300],
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(20),
-              bottomRight: Radius.circular(20),
-            ),
-          ),
-          child: Icon(Icons.person,
-              size: screenWidth * 0.4, color: Colors.grey[700]),
-        ),
-        // 하트 아이콘 (클릭 시 색상 변경)
-        Positioned(
-          top: 12,
-          left: 10,
-          child: Text(
-            "홍길동",
-            style: TextStyle(
-                fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
-          ),
-        ),
-        Positioned(
-          top: screenHeight * 0.02,
-          right: screenWidth * 0.15,
-          child: GestureDetector(
-            onTap: () {
-              setState(() {
-                isHeartSelected = !isHeartSelected; // 하트 상태 토글
-              });
-            },
-            child: CircleAvatar(
-              radius: screenWidth * 0.04,
-              backgroundColor: Colors.purple,
-              child: Icon(
-                Icons.favorite,
-                size: screenWidth * 0.05,
-                color: isHeartSelected ? Colors.red : Colors.white, // 색상 변경
-              ),
-            ),
-          ),
-        ),
-        // 메시지 아이콘
-        Positioned(
-          top: screenHeight * 0.02,
-          right: screenWidth * 0.04,
-          child: CircleAvatar(
-            radius: screenWidth * 0.04,
-            backgroundColor: Colors.purple,
-            child: Icon(Icons.message,
-                size: screenWidth * 0.05, color: Colors.white),
-          ),
-        ),
-        // 사용자 점수 표시
-        Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: _buildUserScores(screenWidth),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildUserScores(double screenWidth) {
-    return Container(
-      height: 100,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.purple.withOpacity(0.6), Colors.transparent],
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            // 상단: 기업 이미지만
+            _buildTopSection(),
+            // 중간: 회사명, 항목별 점수, 토탈 점수
+            _buildMiddleScores(),
+            // 하단: 레이더 차트 + AI 종합 의견
+            _buildRadarAndSummary(),
+          ],
         ),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    );
+  }
+
+  /// 상단: 기업 이미지만 (코드 유지)
+  Widget _buildTopSection() {
+    final corpImage = companyData?['corpImage'] ?? widget.item['corpImage'];
+    return Container(
+      height: 200,
+      color: Colors.grey[300],
+      child: (corpImage != null)
+          ? Image.network(corpImage, fit: BoxFit.cover)
+          : Icon(Icons.image, size: 80, color: Colors.grey),
+    );
+  }
+
+  /// 중간: 회사명 + 항목별 점수 + 토탈 점수
+  Widget _buildMiddleScores() {
+    final corpName =
+        companyData?['userName'] ?? widget.item['userName'] ?? "이름 없음";
+    final matchScoreObj =
+        companyData?['matchScore'] ?? widget.item['matchScore'];
+
+    int totalScore = 0;
+    Map<String, dynamic> detailScores = {};
+
+    if (matchScoreObj is Map<String, dynamic>) {
+      totalScore = matchScoreObj['total'] ?? 0;
+      detailScores = (matchScoreObj['detail'] as Map?)
+              ?.map((k, v) => MapEntry(k, v ?? 0)) ??
+          {};
+    } else if (matchScoreObj is int) {
+      totalScore = matchScoreObj;
+    }
+
+    final locationScore = detailScores['location'] ?? 0;
+    final mbtiScore = detailScores['mbti'] ?? 0;
+    final careerScore = detailScores['career'] ?? 0;
+    final jobScore = detailScores['job'] ?? 0;
+    final workTypeScore = detailScores['workType'] ?? 0;
+    final appealScore = detailScores['appeal'] ?? 0;
+    final jobExpScore = detailScores['jobExp'] ?? 0;
+    final startDateScore = detailScores['startDate'] ?? 0;
+    final payScore = detailScores['pay'] ?? 0;
+    final periodScore = detailScores['period'] ?? 0;
+
+    return Container(
+      color: Colors.white,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildScoreColumn("매칭점수", "3점"),
-          _buildScoreColumn("적합률", "50% 이하"),
-          _buildScoreColumn("최종멘트", "필요한 인재!"),
+          Text("$corpName",
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          SizedBox(height: 8),
+          Text("토탈 점수: $totalScore",
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.purple)),
+          Divider(),
+          Wrap(
+            spacing: 20,
+            runSpacing: 10,
+            children: [
+              _buildScoreItem("지역", locationScore),
+              _buildScoreItem("MBTI", mbtiScore),
+              _buildScoreItem("경력", careerScore),
+              _buildScoreItem("직업", jobScore),
+              _buildScoreItem("workType", workTypeScore),
+              _buildScoreItem("appeal", appealScore),
+              _buildScoreItem("jobExp", jobExpScore),
+              _buildScoreItem("startDate", startDateScore),
+              _buildScoreItem("pay", payScore),
+              _buildScoreItem("period", periodScore),
+            ],
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildSummaryText(double screenWidth) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          width: screenWidth * 0.8,
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: Colors.purple.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(
-            summaryText,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87),
-          ),
-        ),
-        GestureDetector(
-          onTap: () {
-            setState(() {
-              summaryText = "AI 요약 로딩 중...";
-              _controller.reset();
-              _controller.forward();
-              _fetchSummaryText(); // API 재호출출
-            });
-            _fetchSummaryTextOnce();
-          },
-          child: RotationTransition(
-            turns: _controller,
-            child: Icon(Icons.refresh, color: Colors.purple),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildScoreColumn(String label, String value) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(value,
-            style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.white)),
-        const SizedBox(height: 5),
-        Text(label,
-            style: const TextStyle(fontSize: 14, color: Colors.white70)),
-      ],
-    );
-  }
-
-  Widget _buildStatusBar(double screenWidth, double screenHeight) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 20),
-      width: screenWidth * 0.9,
-      height: screenHeight * 0.4,
-      child: CustomPaint(
-        painter: StatusPainter({
-          '위치': 1.5,
-          '나이': 2.0,
-          '주소': 1.0,
-          '업직종': 1.8,
-          '최소 근무': 0.8,
-          '근무조건': 1.2,
-        }),
-      ),
-    );
-  }
-
-  Widget _buildBottomButtons(double screenWidth) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.05),
+  Widget _buildScoreItem(String label, int score) {
+    return SizedBox(
+      width: 110,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _buildButton("이전", Colors.purple.shade300),
-          _buildButton("다음", Colors.purple.shade600),
+          Text(label, style: TextStyle(fontSize: 14, color: Colors.grey[800])),
+          Text("$score",
+              style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.blueAccent)),
         ],
       ),
     );
   }
 
-  Widget _buildButton(String text, Color color) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 10),
-        height: 40,
-        alignment: Alignment.center,
-        decoration:
-            BoxDecoration(color: color, borderRadius: BorderRadius.circular(5)),
-        child: Text(text,
-            style: const TextStyle(
+  /// 별점 섹션 위젯
+  Widget _buildStarSection(int totalScore) {
+    // 50점 만점 -> 별 5개
+    // 별 하나당 10점이므로, 총점 / 10 후 0~5로 제한
+    final starCount = (totalScore ~/ 10).clamp(0, 5);
+
+    // 채워진 별이 몇 개인지에 따라 다른 문구를 표시
+    String recommendation;
+    if (starCount < 2) {
+      recommendation = "해당 유저를 추천하지 않습니다.";
+    } else if (starCount <= 3) {
+      recommendation = "해당 유저에게 기회를 주세요.";
+    } else {
+      recommendation = "해당 유저와 너무 잘 어울립니다.";
+    }
+
+    return Column(
+      children: [
+        // 1) 별 위에 "AI 추천 점수" 라벨
+        Text(
+          "AI 추천 점수",
+          style: TextStyle(
+              fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black),
+        ),
+        SizedBox(height: 8),
+
+        // 2) 별 5개 표시
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(5, (index) {
+            if (index < starCount) {
+              // 채워진 별
+              return const Icon(Icons.star, color: Colors.yellow);
+            } else {
+              // 빈 별
+              return const Icon(Icons.star_border, color: Colors.yellow);
+            }
+          }),
+        ),
+
+        SizedBox(height: 8),
+
+        // 3) 조건부 문구
+        Text(
+          recommendation,
+          style: TextStyle(fontSize: 14, color: Colors.black),
+        ),
+      ],
+    );
+  }
+
+  /// 별점 표시 위젯
+  Widget _buildStarRating(int totalScore) {
+    // 별 한 개당 10점, 최대 5개
+    final starCount = (totalScore ~/ 10).clamp(0, 5);
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(5, (index) {
+        if (index < starCount) {
+          // 채워진 별
+          return const Icon(Icons.star, color: Colors.orange);
+        } else {
+          // 빈 별(테두리)
+          return const Icon(Icons.star_border, color: Colors.orange);
+        }
+      }),
+    );
+  }
+
+  /// 최종 결론 섹션 - "최종 결론" 제목 포함
+  Widget _buildFinalConclusion(int totalScore, String aiSummary,
+      String corpIntro, String corpDifferent) {
+    String finalDecision = "결과를 분석 중입니다..."; // 기본 메시지
+
+    // AI 요약, 기업 소개, 기업 차별점에서 부정적인 표현 포함 여부 확인
+    bool hasNegativeWords = aiSummary.contains("추천하지 않음") ||
+        aiSummary.contains("부적합") ||
+        aiSummary.contains("낮은 점수") ||
+        corpIntro.contains("단점") ||
+        corpDifferent.contains("부정적");
+
+    bool hasPositiveWords = aiSummary.contains("추천") ||
+        aiSummary.contains("적합") ||
+        aiSummary.contains("잘 맞음") ||
+        corpIntro.contains("장점") ||
+        corpDifferent.contains("강점");
+
+    // 점수 & AI 분석 기반 추천 여부 판단
+    if (hasNegativeWords || totalScore < 20) {
+      finalDecision = "❌ 해당 유저를 추천하지 않습니다.";
+    } else if (totalScore < 40) {
+      finalDecision = "⚡ 도전해 볼 만한 유저입니다.";
+    } else if (hasPositiveWords) {
+      finalDecision = "✅ 매우 추천하는 유저입니다.";
+    } else {
+      finalDecision = "🤔 추천 여부를 판단하기 어렵습니다.";
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      color: Colors.white,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            "최종 결론",
+            style: TextStyle(
                 fontSize: 16,
-                color: Colors.white,
-                fontWeight: FontWeight.bold)),
+                fontWeight: FontWeight.bold,
+                color: Colors.purple),
+          ),
+          SizedBox(height: 5),
+          Text(
+            finalDecision,
+            style: TextStyle(fontSize: 14, color: Colors.black),
+            softWrap: true,
+            overflow: TextOverflow.visible, // 텍스트가 넘쳐도 보이게 설정
+          ),
+        ],
       ),
     );
   }
-}
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
+  /// AI 요약 + 최종 결론 섹션 포함
+  Widget _buildRadarAndSummary() {
+    final matchScoreObj =
+        companyData?['matchScore'] ?? widget.item['matchScore'];
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
+    // (1) 총점/세부 점수 파싱
+    Map<String, dynamic> detailScores = {};
+    int totalScore = 0;
+    if (matchScoreObj is Map<String, dynamic>) {
+      totalScore = matchScoreObj['total'] ?? 0;
+      detailScores = (matchScoreObj['detail'] as Map?)
+              ?.map((k, v) => MapEntry(k, v ?? 0)) ??
+          {};
+    } else if (matchScoreObj is int) {
+      totalScore = matchScoreObj;
+    }
+
+    // (2) 기업 소개 및 차별점 가져오기 (UI 표기 X, 최종 결론에만 반영)
+    final corpIntro = companyData?['corpIntro'] ?? "소개 정보 없음";
+    final corpDifferent = companyData?['corpDifferent'] ?? "차별점 정보 없음";
+    final userIntro = userData?['userIntro'] ?? "개인 소개 없음";
+
+    return Container(
+      color: Colors.grey[100],
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          // (A) 레이더 차트
+          SizedBox(
+            width: MediaQuery.of(context).size.width,
+            height: 300,
+            child: CustomPaint(
+              painter: StatusPainter(
+                  detailScores.map((k, v) => MapEntry(k, v.toDouble()))),
+            ),
+          ),
+          SizedBox(height: 20),
+
+          // (B) 별점 섹션
+          _buildStarSection(totalScore),
+
+          SizedBox(height: 20),
+
+          // (C) AI 요약 섹션 (제목 포함)
+          _buildAISummarySection(),
+
+          SizedBox(height: 10),
+
+          // (D) 최종 결론 섹션 (제목 포함)
+          _buildFinalConclusion(
+              totalScore, summaryText, corpIntro, corpDifferent),
+
+          SizedBox(height: 10),
+
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                summaryText = "AI 요약 로딩 중...";
+                _controller.reset();
+                _controller.forward();
+              });
+              _fetchSummaryTextOnce();
+            },
+            child: RotationTransition(
+              turns: _controller,
+              child: Icon(Icons.refresh, color: Colors.purple),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
