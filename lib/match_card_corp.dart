@@ -154,6 +154,8 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
   Map<String, dynamic>? userData;
   bool isLoading = true;
   bool hasFetchedSummary = false;
+  bool isLiked = false;
+
   String summaryText = "AI 요약 로딩 중...";
   bool isRefreshing = false;
 
@@ -169,9 +171,10 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
       duration: const Duration(seconds: 1),
     );
 
-    // 회사 상세 정보와 유저 정보를 모두 가져온 후 AI 요약을 호출합니다.
+    // 회사 및 유저 정보를 가져온 후 찜 상태도 체크
     Future.wait([fetchCompanyDetail(), fetchUserDetail()]).then((_) {
       _fetchSummaryTextOnce();
+      checkFavoriteStatus(); // 서버에서 찜 상태를 확인
     });
 
     Future.delayed(const Duration(seconds: 3), () {
@@ -438,16 +441,103 @@ $userIntro
     );
   }
 
-  /// 상단: 기업 이미지만 (코드 유지)
+// _buildTopSection() 내 IconButton 수정 예시
   Widget _buildTopSection() {
     final corpImage = companyData?['corpImage'] ?? widget.item['corpImage'];
     return Container(
       height: 200,
       color: Colors.grey[300],
-      child: (corpImage != null)
-          ? Image.network(corpImage, fit: BoxFit.cover)
-          : Icon(Icons.image, size: 80, color: Colors.grey),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          (corpImage != null)
+              ? Image.network(corpImage, fit: BoxFit.cover)
+              : Icon(Icons.image, size: 80, color: Colors.grey),
+          Positioned(
+            top: 10,
+            right: 10,
+            child: IconButton(
+              icon: Icon(
+                isLiked ? Icons.favorite : Icons.favorite_border,
+                color: Colors.red,
+                size: 30,
+              ),
+              onPressed: () async {
+                setState(() {
+                  isLiked = !isLiked;
+                });
+                final String userId = widget.item['userId'].toString();
+                final String corpId = widget.corpId;
+                if (isLiked) {
+                  await addFavorite(userId, corpId);
+                } else {
+                  await removeFavorite(userId, corpId);
+                }
+              },
+            ),
+          ),
+        ],
+      ),
     );
+  }
+
+  Future<void> addFavorite(String userId, String corpId) async {
+    final url = Uri.parse("http://43.203.226.194:3000/favorites_corp");
+    final response = await http.post(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'user_id': userId, 'corp_id': corpId}),
+    );
+
+    if (response.statusCode == 200) {
+      print("찜 저장 성공: ${response.body}");
+    } else {
+      print("찜 저장 실패: ${response.statusCode}");
+    }
+  }
+
+// 예시: 찜하기 취소 API 호출
+  Future<void> removeFavorite(String userId, String corpId) async {
+    final url = Uri.parse("http://43.203.226.194:3000/favorites_corp");
+    final response = await http.delete(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'user_id': userId, 'corp_id': corpId}),
+    );
+
+    if (response.statusCode == 200) {
+      print("찜 삭제 성공: ${response.body}");
+    } else {
+      print("찜 삭제 실패: ${response.statusCode}");
+    }
+  }
+
+  Future<void> checkFavoriteStatus() async {
+    final String userId = widget.item['userId'].toString();
+    final String corpId = widget.corpId;
+    final url =
+        Uri.parse("http://43.203.226.194:3000/favorites_corp?user_id=$userId");
+
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        // favorites가 배열로 반환된다고 가정
+        final favorites_corp = data['favorites_corp'] as List<dynamic>;
+        bool exists = favorites_corp.any((fav) {
+          // DB에 저장된 corp_id가 int일 수도 있으므로 toString()으로 비교
+          return fav['corp_id'].toString() == corpId;
+        });
+        setState(() {
+          isLiked = exists;
+        });
+        print("[checkFavoriteStatus] corpId $corpId isLiked: $exists");
+      } else {
+        print("[checkFavoriteStatus] 서버 응답 오류: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("[checkFavoriteStatus] 예외 발생: $e");
+    }
   }
 
   /// 중간: 회사명 + 항목별 점수 + 토탈 점수

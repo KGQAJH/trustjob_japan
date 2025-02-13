@@ -98,10 +98,14 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
   Future<void> _checkLoginStatus() async {
     final prefs = await SharedPreferences.getInstance();
     String? storedUserId = prefs.getString('userId');
+    String? storedCorpId = prefs.getString('corpId');
 
     setState(() {
-      _loginText =
-          (storedUserId != null && storedUserId.isNotEmpty) ? "로그아웃" : "로그인";
+      // userId 또는 corpId 둘 중 하나라도 값이 있다면 "로그아웃" 표시
+      _loginText = ((storedUserId != null && storedUserId.isNotEmpty) ||
+              (storedCorpId != null && storedCorpId.isNotEmpty))
+          ? "로그아웃"
+          : "로그인";
     });
   }
 
@@ -109,6 +113,7 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
   Future<void> _logout() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('userId'); // userId 삭제
+    await prefs.remove('corpId'); // corpId 삭제
 
     setState(() {
       _loginText = "로그인"; // 로그아웃 후 텍스트 변경

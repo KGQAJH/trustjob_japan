@@ -53,6 +53,8 @@ class _HomeScreenDataCorpState extends State<HomeScreenDataCorp> {
     if (_corpId != null && _corpId!.isNotEmpty) {
       print("🔹 매칭 데이터 로드 시작 - corpId: $_corpId");
       setState(() {
+        // ✨ 여기서 fetchMatchingResults를 호출하여
+        //    isLiked 필드가 포함된 최종 데이터를 받아옵니다.
         _matchingResultsFuture = fetchMatchingResults(_corpId!);
       });
     } else {
@@ -63,19 +65,54 @@ class _HomeScreenDataCorpState extends State<HomeScreenDataCorp> {
     }
   }
 
-  /// ✅ corpId를 매개변수로 받아 데이터를 가져옴
-  Future<List<Map<String, dynamic>>> fetchMatchingResults(String corpId) async {
+  /// corpId를 받아 해당 기업의 찜 목록을 조회
+  /// (백엔드: GET /favorites_corp/corp?corp_id=xxx)
+  Future<List<dynamic>> fetchCorpFavorites(String corpId) async {
     final url = Uri.parse(
-        "http://43.203.226.194:3000/matching_corp_user/company?corpId=$corpId");
+        "http://43.203.226.194:3000/favorites_corp/corp?corp_id=$corpId");
+
     final response = await http.get(url);
 
     if (response.statusCode == 200) {
-      print("✅ 매칭 데이터 불러오기 성공");
-      return List<Map<String, dynamic>>.from(json.decode(response.body));
+      final data = jsonDecode(response.body);
+      // 예: { "favorites_corp": [ { "id":1, "user_id":"1001", "corp_id":"200" }, ... ] }
+      final List<dynamic> favoritesList = data['favorites_corp'] ?? [];
+      print("[fetchCorpFavorites] corp_id=$corpId → $favoritesList");
+      return favoritesList;
     } else {
+      throw Exception("찜 목록 로드 실패: ${response.statusCode}");
+    }
+  }
+
+  /// corpId를 매개변수로 받아 매칭 데이터 + 찜 목록을 결합
+  Future<List<Map<String, dynamic>>> fetchMatchingResults(String corpId) async {
+    // 1) 매칭 데이터 가져오기
+    final url = Uri.parse(
+      "http://43.203.226.194:3000/matching_corp_user/company?corpId=$corpId",
+    );
+    final response = await http.get(url);
+    if (response.statusCode != 200) {
       print("❌ 매칭 데이터 불러오기 실패: ${response.statusCode}");
       throw Exception("매칭 데이터 로드 실패: ${response.statusCode}");
     }
+    print("✅ 매칭 데이터 불러오기 성공");
+    final List<Map<String, dynamic>> matchData =
+        List<Map<String, dynamic>>.from(json.decode(response.body));
+
+    // 2) 기업 기준 찜 목록 가져오기
+    final favoritesList = await fetchCorpFavorites(corpId);
+
+    // 3) 매칭 데이터에 'isLiked' 필드 추가
+    for (var item in matchData) {
+      final itemUserId = item['userId'].toString();
+      // DB에서 가져온 fav['user_id']도 int일 수 있으니 문자열 비교
+      final isFavorite = favoritesList.any((fav) {
+        return fav['user_id'].toString() == itemUserId;
+      });
+      item['isLiked'] = isFavorite; // true/false
+    }
+
+    return matchData;
   }
 
   @override

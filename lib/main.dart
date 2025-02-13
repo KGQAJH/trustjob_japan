@@ -35,6 +35,9 @@ import 'match_card_user.dart';
 import 'info_page_corp.dart';
 import 'info_page_user.dart';
 
+// Create a RouteObserver instance
+final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
@@ -61,9 +64,11 @@ class FigmaToCodeApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
+      navigatorObservers: [routeObserver], // Register RouteObserver here
+
       // onGenerateRoute를 통해 '/match_card_user'로 이동 시, 필요한 corpId를 전달합니다.
 
-      initialRoute: '/home_data_user',
+      initialRoute: '/login',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/career_user_input_1': (context) => const UserCareerInput(),

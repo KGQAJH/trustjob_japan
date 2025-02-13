@@ -63,9 +63,12 @@ class MatchCardCorpList extends StatelessWidget {
       totalScore = rawScore;
     }
 
+    // 서버 또는 데이터에서 'isLiked' 플래그가 있다면 이를 사용하고, 없으면 false로 기본 설정합니다.
+    final bool isLiked = item['isLiked'] ?? false;
+
     return GestureDetector(
       onTap: () {
-        // 카드 클릭 시 MatchUserCardInfo로 이동
+        // 카드 클릭 시 MatchUserCardCorpInfo로 이동
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -93,7 +96,7 @@ class MatchCardCorpList extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // 기업 이미지
+              // 프로필 이미지
               CircleAvatar(
                 backgroundImage: NetworkImage(
                   item['userImage'] ??
@@ -102,7 +105,7 @@ class MatchCardCorpList extends StatelessWidget {
                 radius: 30,
               ),
               const SizedBox(width: 16),
-              // 기업명만 노출 (회사 주소 제거)
+              // 사용자 이름
               Expanded(
                 child: Text(
                   item['userName'] ?? "이름 없음",
@@ -111,15 +114,22 @@ class MatchCardCorpList extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis, // 길면 잘라버림
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              // 매칭점수 (토탈만)
+              // 매칭 점수
               Text(
-                '$totalScore점', // total 점수만 노출
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                '$totalScore점',
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
+              // 만약 찜된 사용자라면 우측에 빨간 하트 아이콘 노출
+              if (isLiked) ...[
+                const SizedBox(width: 8),
+                const Icon(Icons.favorite, color: Colors.red),
+              ],
             ],
           ),
         ),
