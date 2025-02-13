@@ -46,10 +46,12 @@ class _MemberTypeSelectorState extends State<MemberTypeSelector> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            child: _buildMemberTypeButton(widget.personalText, _isPersonalSelected),
+            child: _buildMemberTypeButton(
+                widget.personalText, _isPersonalSelected),
           ),
           Expanded(
-            child: _buildMemberTypeButton(widget.businessText, !_isPersonalSelected),
+            child: _buildMemberTypeButton(
+                widget.businessText, !_isPersonalSelected),
           ),
         ],
       ),
@@ -69,7 +71,9 @@ class _MemberTypeSelectorState extends State<MemberTypeSelector> {
               fontFamily: 'NotoSans',
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: isSelected ? const Color(0xFF7851A9) : const Color(0xFF9E9E9E),
+              color: isSelected
+                  ? const Color(0xFF7851A9)
+                  : const Color(0xFF9E9E9E),
             ),
           ),
           const SizedBox(height: 10),

@@ -78,8 +78,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   });
                   print(isPersonal ? '개인회원 선택됨' : '기업회원 선택됨');
                 },
-                horizontalPadding: 25.0,
-                buttonMargin: 15.0,
               ),
               LoginForm(selectedMemberType: _selectedMemberType),
               const SizedBox(height: 40),

@@ -2,6 +2,20 @@ import 'package:flutter/material.dart';
 import 'dart:math';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+// ignore: unused_import
+import 'components/top_navigation_bar_nomal_form.dart';
+
+class FixedBar extends StatelessWidget {
+  const FixedBar({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 30,
+      color: Colors.white,
+    );
+  }
+}
 
 /// (1) 레이더 차트 Painter - “0~5점” 범위를 중심(0)~최외곽(5)으로 표시
 class StatusPainter extends CustomPainter {
@@ -376,6 +390,8 @@ $userIntro
       body: SingleChildScrollView(
         child: Column(
           children: [
+            const FixedBar(),
+            const TopNavigationBarNomalForm(title: "매칭 상세정보!"),
             // 상단: 기업 이미지만
             _buildTopSection(),
             // 중간: 회사명, 항목별 점수, 토탈 점수

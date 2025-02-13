@@ -1,12 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:trustjob/components/infomation_check.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/textedit_txt.dart';
 import 'components/textedit_check.dart';
 import 'components/textedit_btn.dart';
-import 'components/member_select.dart';
+import 'components/member_select_corp.dart';
 import 'components/sns_btn.dart';
 import 'api/corp_number_check.dart'; // 사업자 번호 체크 기능 호출
 import 'api/address_search.dart'; // 주소 가져오기 api
@@ -17,6 +16,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
 import 'signup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trustjob/components/infomation_check.dart' hide AccountForm;
+import 'package:trustjob/account.dart' as account;
 
 /// 디버그 메시지 로깅 (필요 없다면 제거 가능)
 void logDebug(String message) {
@@ -43,7 +44,7 @@ class AccountCorpScreen extends StatefulWidget {
 
 class _AccountCorpScreenState extends State<AccountCorpScreen> {
   // 약관 동의 체크박스 상태
-  bool _isPersonal = true;
+  bool _isPersonal = false;
   bool _allAgreed = false;
   bool _is15YearsOld = false;
   bool _termsAgreed = false;
@@ -308,7 +309,35 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
           // 상단 네비게이션 바 (타이틀)
           const TopNavigationBarNomalForm(title: "회원가입"),
           // 메인 컨텐츠
-
+          MemberTypeSelector(
+            personalText: '개인회원',
+            businessText: '기업회원',
+            onSelectionChanged: (isPersonal) {
+              setState(() {
+                _isPersonal = isPersonal;
+              });
+              if (!isPersonal) {
+                // 기업회원 선택 시 aa.dart 페이지로 이동
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => account.AccountForm(), // prefix 사용
+                  ),
+                );
+              } else {
+                // 기업회원 선택 시: 기업회원 페이지로 이동
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => account.AccountForm(), // prefix 사용
+                  ),
+                );
+              }
+            },
+            horizontalPadding: 0,
+            buttonMargin: 0,
+            verticalPadding: 0,
+          ),
           Expanded(
             child: SingleChildScrollView(
               child: Container(
