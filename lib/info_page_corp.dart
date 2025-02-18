@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'main.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class InfoPageCorp extends StatefulWidget {
+  final String corpId; // 전달받은 userId
+
+  const InfoPageCorp({Key? key, required this.corpId}) : super(key: key);
+
   @override
   _InfoPageCorpState createState() => _InfoPageCorpState();
 }
@@ -10,57 +16,123 @@ class InfoPageCorp extends StatefulWidget {
 class _InfoPageCorpState extends State<InfoPageCorp> {
   bool isLoading = false; // 데이터 로딩 없음
   bool isHeartSelected = false;
-  Map<String, dynamic> userInfo = {
-    "business_name" : "복면유랑단",
-    "username" : "test",
-    "business_number" : "1108134859",
-    "representaive_name": "권득칠",
-    "companyphonenumber": "010-9263-5158",
-    "address": "서울 금천구 독산로 24",
-    "detailed_address": "52-3",
 
-    // 업체 정보
-    "corp_intro": {
-      "corp_introduce": "저희는 복면을 뒤집어쓰고 가까운 은행을 타켓하는 회사입니다.",
-      "corp_different": "우리회사의 가장 큰 차이점은 인재를 찾아 육성하는 점입니다.",
-    },
+  Map<String, dynamic> basicInfo = {};
+  Map<String, dynamic> intro = {};
+  Map<String, dynamic> recruitmentInfo = {};
+  Map<String, dynamic> keywordsInfo = {};
 
-    // 채용 조건
-    "recruitment": {
-      "type": ["알바", "정규직", "계약직", "파견직", "인턴"],
-      "location": ["서울 전체", "경기 전체", "인천 전체"],
-      "job": ["서빙", "매장 관리/판매", "놀이공원/테마파크"],
-      "min_period": 1,
-      "start_date": "상관없음",
-      "salary": 0,
-    },
+  @override
+  void initState() {
+    super.initState();
+    fetchCorpData(widget.corpId);
+  }
 
-    // 키워드
-    "keywords": {
-      "skills": ["개발"],
-      "mbti": ["INTJ", "INTP", "ENTJ"],
-      "strengths": ["전략적", "독립적", "계획적"],
-    },
-  };
-
-
-  /* 
-  Future<void> fetchUserInfo(int userId) async {
-    final url = Uri.parse('http://43.203.226.194:3000/corpDB-nomal/1'); // ✅ 원래 API 호출
-
+  Future<void> fetchCorpData(String corpId) async {
+    final url = Uri.parse('http://43.203.226.194:3000/InquireCorp/$corpId');
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
-        var data = jsonDecode(response.body);
-        print("🔹 사용자 정보: $data");
+        final jsonResult = jsonDecode(response.body);
+        if (jsonResult['success'] == true) {
+          final data = jsonResult['data'];
+          setState(() {
+            basicInfo = data['users'] ?? {};
+            intro = data['corp_intro'] ?? {};
+            recruitmentInfo = data['job_preferences'] ?? {};
+            keywordsInfo = data['user_keywords'] ?? {};
+            isLoading = false;
+          });
+        } else {
+          setState(() {
+            isLoading = false;
+          });
+        }
       } else {
-        print("❌ API 요청 실패: ${response.statusCode}");
+        setState(() {
+          isLoading = false;
+        });
       }
     } catch (e) {
-      print("❌ 네트워크 오류: $e");
+      setState(() {
+        isLoading = false;
+      });
     }
   }
-  */
+
+  /// 1) 값이 리스트인지 문자열인지 구분해서 문자열로 변환
+  /// 2) 문자열이 JSON 배열 형태라면 파싱 후 .join(", ")
+  String _convertToDisplayString(dynamic value) {
+    if (value == null) return '';
+
+    // 1) 만약 List라면 대괄호 없이 표시
+    if (value is List) {
+      return value.join(", ");
+    }
+
+    // 2) 문자열인 경우
+    if (value is String) {
+      // 혹시 문자열이 '["알바","인턴"]'처럼 JSON 배열 형태인지 확인
+      if (value.trim().startsWith('[') && value.trim().endsWith(']')) {
+        try {
+          final parsed = jsonDecode(value);
+          if (parsed is List) {
+            // 정상적으로 파싱되면 .join(", ")
+            return parsed.join(", ");
+          }
+        } catch (e) {
+          // 파싱 실패 → 그냥 원본 문자열 반환
+        }
+      }
+      // 그냥 일반 문자열이면 그대로 반환
+      return value;
+    }
+
+    // 그 외 타입
+    return '';
+  }
+
+  /// 전화번호 포맷팅: 010-####-####
+  String _formatPhoneNumber(dynamic phoneValue) {
+    if (phoneValue == null) return '';
+    String phone = phoneValue.toString();
+
+    // 숫자만 추출
+    phone = phone.replaceAll(RegExp(r'\D'), '');
+    // 예) 01032128229 → 010-3212-8229
+    if (phone.length == 11) {
+      return '${phone.substring(0, 3)}-${phone.substring(3, 7)}-${phone.substring(7, 11)}';
+    } else if (phone.length == 10) {
+      // 10자리 경우(예: 02x-xxx-xxxx)
+      return '${phone.substring(0, 3)}-${phone.substring(3, 6)}-${phone.substring(6, 10)}';
+    }
+    // 그 외 → 원본 반환
+    return phoneValue.toString();
+  }
+
+  /// 생년월일 포멧팅
+  String _formatDateString(dynamic dateValue) {
+    if (dateValue == null) return '';
+    if (dateValue is! String) return dateValue.toString();
+
+    final raw = dateValue.trim();
+    // 파싱 시도
+    try {
+      final parsedDate = DateTime.parse(raw);
+      // 연-월-일만 추출
+      final year = parsedDate.year.toString().padLeft(4, '0');
+      final month = parsedDate.month.toString().padLeft(2, '0');
+      final day = parsedDate.day.toString().padLeft(2, '0');
+      return '$year-$month-$day';
+    } catch (e) {
+      // 파싱 실패 → 그냥 앞부분만 잘라내기
+      // 혹은 raw.split("T")[0] 같은 간단한 방법
+      if (raw.contains('T')) {
+        return raw.split('T')[0]; // "1989-08-20"
+      }
+      return raw; // 파싱 실패 시 원본
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,99 +142,62 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: isLoading
-          ? Center(child: CircularProgressIndicator()) // 데이터 로딩 중
+          ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
               child: Column(
                 children: [
                   const FixedBar(),
-                  const TopNavigationBarNomalForm(title: "내 업체 정보"),
-
-                  // 🔹 프로필 프레임 (연필 아이콘 제거 & 사진 변경 프레임 배치)
-                  Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      _buildUserImage(screenWidth, screenHeight),
-                      
-                      // 🔹 프로필 사진 변경 아이콘
-                    ]
-                  ),
-                  SizedBox(height: 20),
-                  // 🔹 사용자 상세 정보
-                  _buildUserDetails(context, screenWidth),
+                  const TopNavigationBarNomalForm(title: "업체 정보"),
+                  _buildUserImage(context),
+                  const SizedBox(height: 20),
+                  _buildUserDetails(context),
                 ],
               ),
             ),
     );
   }
 
+  Widget _buildUserImage(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
 
-  Widget _buildUserImage(double screenWidth, double screenHeight) {
     return Stack(
       children: [
-        // 🔹 기본 프로필 프레임
         Container(
           width: screenWidth,
           height: screenHeight * 0.4,
-          decoration: BoxDecoration(
-            color: Colors.grey[300],
-          ),
-          child: Icon(Icons.person, size: screenWidth * 0.4, color: Colors.grey[700]),
+          color: Colors.grey[300],
+          child:
+              Icon(Icons.person, size: screenWidth * 0.4, color: Colors.grey),
         ),
-
-        // 🔹 하단 → 상단 보라색 그라데이션 효과
         Positioned(
-          bottom: 0, // 하단부터 시작
+          bottom: 0,
           left: 0,
           right: 0,
           child: Container(
             width: screenWidth,
-            height: 120, // 그라데이션 높이 설정
+            height: 120,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.bottomCenter,
                 end: Alignment.topCenter,
                 colors: [
-                  Color(0xFF9B59B6).withOpacity(0.5), // 보라색 (중간)
-                  Colors.transparent, // 투명
+                  const Color(0xFF9B59B6).withOpacity(0.5),
+                  Colors.transparent,
                 ],
               ),
             ),
           ),
         ),
-
-        // 🔹 사용자 이름 표시 (왼쪽 상단)
         Positioned(
           top: screenHeight * 0.02,
           left: screenWidth * 0.03,
           child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.5),
-              borderRadius: BorderRadius.circular(0),
-            ),
+            color: Colors.black54,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             child: Text(
-              "${userInfo['business_name']}(${userInfo['username']})",
-              style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ),
-
-        // 🔹 사진 변경 아이콘 (오른쪽 상단)
-        Positioned(
-          top: screenHeight * 0.02,
-          right: screenWidth * 0.03,
-          child: GestureDetector(
-            onTap: () {
-              print("사진 변경 버튼 클릭"); // ✅ 클릭 시 콘솔 출력
-            },
-            child: CircleAvatar(
-              radius: screenWidth * 0.04,
-              backgroundColor: Colors.purple,
-              child: Icon(
-                Icons.camera_alt,
-                size: screenWidth * 0.05,
-                color: Colors.white,
-              ),
+              "${basicInfo['name'] ?? ''}",
+              style: const TextStyle(color: Colors.white, fontSize: 20),
             ),
           ),
         ),
@@ -170,192 +205,198 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
     );
   }
 
-
-
-
-
-
-  Widget _buildUserDetails(BuildContext context, double screenWidth) {
+  Widget _buildUserDetails(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 🔹 "업체 정보" 섹션
+          // [기본 정보]
           _buildInfoSection(
             context,
             title: "업체 정보",
-            editRoute: '/account',
+            editRoute: '/account_corp',
             children: [
-              _buildDetailRow(Icons.business, "사업자명", userInfo['business_name']),
+              _buildDetailRow(
+                  Icons.cake, "업체명", _formatDateString(basicInfo['corp_name'])),
               _buildDivider(),
-              _buildDetailRow(Icons.confirmation_number, "사업자번호", userInfo['business_number']),
-              _buildDivider(),
-              _buildDetailRow(Icons.person, "대표자명", userInfo['representaive_name']),
-              _buildDivider(),
-              _buildDetailRow(Icons.phone, "전화번호", userInfo['companyphonenumber']),
-              _buildDivider(),
-              _buildDetailRow(Icons.location_on, "주소", "${userInfo['address']} ${userInfo['detailed_address']}"),
+              _buildDetailRow(Icons.location_on, "주소",
+                  _convertToDisplayString(basicInfo['corp_location'])),
             ],
           ),
-          SizedBox(height: 30),
+          const SizedBox(height: 30),
 
-          // 🔹 "업체 소개" 섹션
+          // [학력]
           _buildInfoSection(
             context,
             title: "업체 소개",
-            editRoute: '/corp_intro_edit',
+            editRoute: '/career_user_input_1',
             children: [
-              _buildDetailRow(Icons.info, "소개", userInfo['corp_intro']['corp_introduce']),
+              _buildDetailRow(Icons.school, "소개",
+                  _convertToDisplayString(intro['corp_introduce'])),
               _buildDivider(),
-              _buildDetailRow(Icons.star, "차별점", userInfo['corp_intro']['corp_different']),
+              _buildDetailRow(Icons.event, "차별점",
+                  _convertToDisplayString(intro['corp_different'])),
             ],
           ),
-          SizedBox(height: 30),
+          const SizedBox(height: 30),
 
-          // 🔹 "채용 조건" 섹션
+          // [채용 조건]
           _buildInfoSection(
             context,
             title: "채용 조건",
             editRoute: '/career_user_input_2',
             children: [
-              _buildDetailRow(Icons.assignment, "채용 형태", userInfo['recruitment']['type'].join(", ")),
+              _buildDetailRow(
+                  Icons.assignment,
+                  "채용 형태",
+                  _convertToDisplayString(
+                      recruitmentInfo['selected_work_types'])),
               _buildDivider(),
-              _buildDetailRow(Icons.location_on, "근무지", userInfo['recruitment']['location'].join(", ")),
+              _buildDetailRow(
+                  Icons.location_on,
+                  "근무지",
+                  _convertToDisplayString(
+                      recruitmentInfo['selected_locations'])),
               _buildDivider(),
-              _buildDetailRow(Icons.work_outline, "직종", userInfo['recruitment']['job'].join(", ")),
+              _buildDetailRow(Icons.work_outline, "직종",
+                  _convertToDisplayString(recruitmentInfo['selected_jobs'])),
               _buildDivider(),
-              _buildDetailRow(Icons.timelapse, "최소 기간", "${userInfo['recruitment']['min_period']}개월"),
+              _buildDetailRow(
+                Icons.timelapse,
+                "최소 기간",
+                recruitmentInfo['period'] != null
+                    ? "${recruitmentInfo['work_period']}"
+                    : "",
+              ),
               _buildDivider(),
-              _buildDetailRow(Icons.date_range, "출근 날짜", userInfo['recruitment']['start_date']),
+              _buildDetailRow(Icons.date_range, "출근 날짜",
+                  _convertToDisplayString(recruitmentInfo['work_date'])),
               _buildDivider(),
-              _buildDetailRow(Icons.monetization_on, "희망 연봉", "${userInfo['recruitment']['salary']}만원"),
+              _buildDetailRow(
+                Icons.monetization_on,
+                "희망 연봉",
+                (recruitmentInfo['work_pay'] != null)
+                    ? "${recruitmentInfo['work_pay']}만원"
+                    : "",
+              ),
             ],
           ),
-          SizedBox(height: 30),
+          const SizedBox(height: 30),
 
-          // 🔹 "키워드" 섹션
+          // [키워드]
           _buildInfoSection(
             context,
             title: "키워드",
             editRoute: '/career_user_input_3',
             children: [
-              _buildDetailRow(Icons.code, "기술", userInfo['keywords']['skills'].join(", ")),
+              _buildDetailRow(Icons.code, "기술",
+                  _convertToDisplayString(keywordsInfo['job_experience'])),
               _buildDivider(),
-              _buildDetailRow(Icons.psychology, "MBTI", userInfo['keywords']['mbti'].join(", ")),
+              _buildDetailRow(Icons.psychology, "MBTI",
+                  _convertToDisplayString(keywordsInfo['mbti'])),
               _buildDivider(),
-              _buildDetailRow(Icons.star, "강점", userInfo['keywords']['strengths'].join(", ")),
+              _buildDetailRow(Icons.star, "강점",
+                  _convertToDisplayString(keywordsInfo['appeal_status'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.person_outline, "소개",
+                  _convertToDisplayString(keywordsInfo['self_intro'])),
             ],
           ),
-          SizedBox(height: 50),
+          const SizedBox(height: 50),
         ],
       ),
     );
   }
 
-
-  // 🔹 프레임 스타일의 섹션 (아이콘 제거, 보라색 배경 + 흰색 글씨)
-  Widget _buildInfoSection(BuildContext context, {required String title, required String editRoute, required List<Widget> children}) {
+  Widget _buildInfoSection(BuildContext context,
+      {required String title,
+      required String editRoute,
+      required List<Widget> children}) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(0),
-        border: Border.all(color: Color(0xFF9B59B6), width: 1), // 보라색 테두리
+        border: Border.all(color: const Color(0xFF9B59B6), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 🔹 섹션 헤더 (배경 보라색, 텍스트 흰색)
+          // 섹션 헤더
           Container(
             width: double.infinity,
-            padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-            decoration: BoxDecoration(
-              color: Color(0xFF9B59B6), // 보라색 배경
-              borderRadius: BorderRadius.only(topLeft: Radius.circular(0), topRight: Radius.circular(0)), // 상단 둥근 모서리
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            decoration: const BoxDecoration(
+              color: Color(0xFF9B59B6),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white, // 흰색 텍스트
-                  ),
-                ),
+                Text(title,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    )),
                 GestureDetector(
                   onTap: () => Navigator.pushNamed(context, editRoute),
                   child: Container(
-                    padding: EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: Colors.white, // 흰색 원형 배경
+                    padding: const EdgeInsets.all(6),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(Icons.edit, color: Color(0xFF9B59B6), size: 18), // 보라색 연필 아이콘
+                    child: const Icon(Icons.edit,
+                        color: Color(0xFF9B59B6), size: 18),
                   ),
                 ),
               ],
             ),
           ),
-          SizedBox(height: 10),
-
-          // 🔹 섹션 내 정보 항목들
+          const SizedBox(height: 10),
+          // 섹션 내용
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Column(
-              children: children,
-            ),
+            child: Column(children: children),
           ),
         ],
       ),
     );
   }
 
-
-  // 🔹 구분선 추가
   Widget _buildDivider() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 4),
       child: Divider(color: Color(0xFF9B59B6), thickness: 0.5),
     );
   }
 
-  // 🔹 정보 항목 UI
   Widget _buildDetailRow(IconData icon, String label, String? value) {
-    if (value == null || value.isEmpty) return SizedBox.shrink(); // null 값이면 UI에 표시 안함
+    if (value == null || value.isEmpty) return const SizedBox.shrink();
 
     return Row(
       children: [
         Container(
-          padding: EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: Color(0xFFF5E1FF), // 연한 보라색 배경
+          padding: const EdgeInsets.all(10),
+          decoration: const BoxDecoration(
+            color: Color(0xFFF5E1FF),
             shape: BoxShape.circle,
           ),
           child: Icon(icon, color: Color(0xFF9B59B6), size: 22),
         ),
-        SizedBox(width: 14),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-              ),
-              SizedBox(height: 4),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.black54,
-                ),
-              ),
+              Text(label,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  )),
+              const SizedBox(height: 4),
+              Text(value,
+                  style: const TextStyle(fontSize: 16, color: Colors.black54)),
             ],
           ),
         ),
@@ -363,7 +404,6 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
     );
   }
 }
-
 
 class FixedBar extends StatelessWidget {
   const FixedBar({Key? key}) : super(key: key);

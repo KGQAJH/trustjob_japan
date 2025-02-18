@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../function/login_act_btn.dart'; // LoginButton import
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trustjob/info_page_user.dart';
+import 'package:trustjob/info_page_corp.dart';
 
 class TopNavigationBar extends StatefulWidget {
   const TopNavigationBar({super.key});
@@ -15,19 +17,19 @@ class TopNavigationBar extends StatefulWidget {
 
 class _TopNavigationBarState extends State<TopNavigationBar> {
   String _currentLocation = "로딩 중...";
-  String _loginText = "로그인"; // 기본값 설정
+  String _loginText = "로그인";
+  String? _userId; // 일반 회원 ID
+  String? _corpId; // 법인 회원 ID
 
   @override
   void initState() {
     super.initState();
     _fetchLocation();
-    _checkLoginStatus(); // 로그인 상태 확인
+    _checkLoginStatus();
   }
 
-  /// ✅ 위치 정보 가져오기 (오류 수정)
   Future<void> _fetchLocation() async {
     try {
-      // 1️⃣ 위치 서비스 활성화 확인
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         setState(() {
@@ -36,7 +38,6 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
         return;
       }
 
-      // 2️⃣ 위치 권한 확인 및 요청
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
@@ -55,16 +56,14 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
         return;
       }
 
-      // 3️⃣ 현재 위치 가져오기
       Position position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
       );
 
       print("위치 가져오기 성공: ${position.latitude}, ${position.longitude}");
 
-      // 4️⃣ 서버에 위치 정보 전송 (URL 오류 수정)
       final response = await http.post(
-        Uri.parse('http://43.203.226.194:3000/location'), // 올바른 URL 형식
+        Uri.parse('http://43.203.226.194:3000/location'),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
           "latitude": position.latitude,
@@ -75,7 +74,6 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
       print("서버 응답 코드: ${response.statusCode}");
       print("서버 응답 본문: ${response.body}");
 
-      // 5️⃣ 응답 데이터 처리
       if (response.statusCode == 200) {
         final location = jsonDecode(response.body)["location"];
         setState(() {
@@ -94,14 +92,17 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
     }
   }
 
-  /// ✅ 로그인 상태를 확인하여 버튼 텍스트 변경
+  /// 로그인 상태 확인
   Future<void> _checkLoginStatus() async {
     final prefs = await SharedPreferences.getInstance();
     String? storedUserId = prefs.getString('userId');
     String? storedCorpId = prefs.getString('corpId');
 
     setState(() {
-      // userId 또는 corpId 둘 중 하나라도 값이 있다면 "로그아웃" 표시
+      _userId = storedUserId;
+      _corpId = storedCorpId; // 📌 corpId도 저장
+
+      // 둘 중 하나라도 값이 있으면 "로그아웃"
       _loginText = ((storedUserId != null && storedUserId.isNotEmpty) ||
               (storedCorpId != null && storedCorpId.isNotEmpty))
           ? "로그아웃"
@@ -109,26 +110,25 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
     });
   }
 
-  /// ✅ 로그아웃 기능
+  /// 로그아웃
   Future<void> _logout() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('userId'); // userId 삭제
-    await prefs.remove('corpId'); // corpId 삭제
+    await prefs.remove('userId');
+    await prefs.remove('corpId');
 
     setState(() {
-      _loginText = "로그인"; // 로그아웃 후 텍스트 변경
+      _loginText = "로그인";
     });
 
-    // 홈(비로그인) 페이지로 이동
     Navigator.pushReplacementNamed(context, "/home_belogin");
   }
 
-  //글자 수 제한
+  // 글자 수 제한
   String _truncateText(String text, int maxLength) {
     if (text.length > maxLength) {
-      return "${text.substring(0, maxLength)}..."; // 길이를 초과하면 "..." 추가
+      return "${text.substring(0, maxLength)}...";
     }
-    return text; // 길이가 5 이하일 경우 그대로 반환
+    return text;
   }
 
   @override
@@ -138,7 +138,7 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
       elevation: 0,
       flexibleSpace: SizedBox(
         width: MediaQuery.of(context).size.width,
-        height: 105, // 높이를 늘려 검색창 포함
+        height: 105,
         child: Stack(
           children: [
             // 로그인 버튼 및 메뉴 아이콘
@@ -155,15 +155,40 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
                           },
                     child: Text(
                       _loginText,
-                      style: TextStyle(color: Colors.black, fontSize: 16),
+                      style: const TextStyle(color: Colors.black, fontSize: 16),
                     ),
                   ),
                   const SizedBox(width: 15),
-                  SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: SvgPicture.asset('assets/icon_img/btn_menu.svg'),
-                  ),
+                  GestureDetector(
+                    onTap: () {
+                      // corpId가 있으면 InfoPageCorp로, 아니면 userId 체크
+                      if (_corpId != null && _corpId!.isNotEmpty) {
+                        // 법인 회원용 페이지로 이동
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                InfoPageCorp(corpId: _corpId!),
+                          ),
+                        );
+                      } else if (_userId != null && _userId!.isNotEmpty) {
+                        // 일반 회원용 페이지로 이동
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                InfoPageUser(userId: _userId!),
+                          ),
+                        );
+                      } else {
+                        // 로그인 안 된 경우
+                        Navigator.pushReplacementNamed(context, "/login");
+                      }
+                    },
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: SvgPicture.asset('assets/icon_img/btn_menu.svg'),
+                    ),
+                  )
                 ],
               ),
             ),
@@ -182,24 +207,22 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
               left: 10,
               top: 55,
               child: Container(
-                constraints: const BoxConstraints(
-                  minWidth: 98, // 최소 너비 설정
-                ),
+                constraints: const BoxConstraints(minWidth: 98),
                 padding: const EdgeInsets.only(
                     top: 8, left: 23, right: 5, bottom: 8),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      _truncateText(_currentLocation, 5), // 5글자 제한
+                      _truncateText(_currentLocation, 5),
                       style: const TextStyle(
                         color: Colors.black,
                         fontSize: 13,
                         fontFamily: 'NotoSansKR-Bold',
                         fontWeight: FontWeight.w400,
-                        overflow: TextOverflow.ellipsis, // "..." 추가
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1, // 한 줄로 제한
+                      maxLines: 1,
                     ),
                     const SizedBox(width: 5),
                     Align(
@@ -215,7 +238,7 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
                 ),
               ),
             ),
-            // 검색창 추가
+            // 검색창
             Positioned(
               right: 16,
               top: 55,

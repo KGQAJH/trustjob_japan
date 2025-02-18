@@ -26,8 +26,8 @@ const matchingUserCorpRoutes = require("./matching_user_corp");
 const matchingCorpUserRoutes = require("./matching_corp_user");
 const matchingCardUserRoutes = require("./match_card_detail_user");
 const favoritesCorpRoutes = require("./favorites_corp");
-
-
+const userInquiryRoutes = require("./InquireUser"); // ✅ 개인 회원 조회 API 추가
+const corpInquiryRoutes = require("./InquireCorp"); // ✅ 기업 회원 조회 API 추가
 
 
 
@@ -114,6 +114,13 @@ console.log("[DEBUG] /match_card_detail_user 라우트 마운트 완료.");
 
 app.use("/favorites_corp", favoritesCorpRoutes);
 console.log("[DEBUG] /favorites_corp 라우트 마운트 완료.");
+
+app.use("/InquireUser", userInquiryRoutes);
+console.log("[DEBUG] /InquireUser 라우트 마운트 완료.");
+
+app.use("/InquireCorp", corpInquiryRoutes);
+console.log("[DEBUG] /InquireCorp 라우트 마운트 완료.");
+
 
 
 

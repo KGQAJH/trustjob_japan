@@ -37,12 +37,6 @@ import 'info_page_user.dart';
 import 'profile_corp.dart';
 import 'profile_user.dart';
 
-
-
-
-
-
-
 // Create a RouteObserver instance
 final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
 
@@ -76,7 +70,7 @@ class FigmaToCodeApp extends StatelessWidget {
 
       // onGenerateRoute를 통해 '/match_card_user'로 이동 시, 필요한 corpId를 전달합니다.
 
-      initialRoute: '/profile_corp',
+      initialRoute: '/login',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/career_user_input_1': (context) => const UserCareerInput(),
@@ -95,8 +89,8 @@ class FigmaToCodeApp extends StatelessWidget {
         '/account': (context) => const AccountForm(),
         '/account_corp': (context) => const AccountCorpForm(),
         '/login': (context) => const LoginScreen(),
-        '/info_page_user': (context) => InfoPageUser(),
-        '/info_page_corp': (context) => InfoPageCorp(),
+        '/info_page_user': (context) => InfoPageUser(userId: ''),
+        '/info_page_corp': (context) => InfoPageCorp(corpId: ''),
         '/profile_user': (context) => UserProfile(),
         '/profile_corp': (context) => CorpProfile(),
       },
