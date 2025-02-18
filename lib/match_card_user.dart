@@ -797,11 +797,13 @@ $userIntro
               // (2) "상세 보기" 버튼
               ElevatedButton(
                 onPressed: () {
+                  // corpId를 추출하여 문자열 변환
+                  final corpIdStr = widget.item['corpId'].toString();
                   // "상세 보기" 클릭 시 profile_corp.dart 페이지로 이동
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => CorpProfile(), // <-- 새 페이지
+                      builder: (context) => CorpProfile(corpId: corpIdStr),
                     ),
                   );
                 },

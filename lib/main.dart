@@ -92,7 +92,7 @@ class FigmaToCodeApp extends StatelessWidget {
         '/info_page_user': (context) => InfoPageUser(userId: ''),
         '/info_page_corp': (context) => InfoPageCorp(corpId: ''),
         '/profile_user': (context) => UserProfile(),
-        '/profile_corp': (context) => CorpProfile(),
+        '/profile_corp': (context) => CorpProfile(corpId: ''),
       },
     );
   }
