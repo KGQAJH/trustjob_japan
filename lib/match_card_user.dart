@@ -391,10 +391,16 @@ $userIntro
 
       if (response.statusCode == 200) {
         print("[applyToFavorite] success: ${response.body}");
+
+        // 1) DB에 저장 성공 시 알람 전송
+        await sendAlarmToCorp(userId, corpId);
+
         return true;
       } else if (response.statusCode == 409) {
         print("[applyToFavorite] 이미 지원된 상태");
-        return true; // 이미 지원되어 있으면 그대로 true 처리 (UI에서 빨간색으로)
+        // 이미 지원 → 그래도 알람 보낼지 여부는 정책에 따라
+        // 여기서는 안 보낸다고 가정
+        return true;
       } else {
         print(
             "[applyToFavorite] Error: ${response.statusCode} / ${response.body}");
@@ -403,6 +409,25 @@ $userIntro
     } catch (e) {
       print("[applyToFavorite] Exception: $e");
       return false;
+    }
+  }
+
+  /// 🔹 알람 전송 함수
+  Future<void> sendAlarmToCorp(String userId, String corpId) async {
+    final alarmUrl = Uri.parse("http://43.203.226.194:3000/alarm/notify");
+    try {
+      final response = await http.post(
+        alarmUrl,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'user_id': userId, 'corp_id': corpId}),
+      );
+      if (response.statusCode == 200) {
+        print("[sendAlarmToCorp] 알람 전송 성공: ${response.body}");
+      } else {
+        print("[sendAlarmToCorp] 알람 전송 실패: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("[sendAlarmToCorp] 예외 발생: $e");
     }
   }
 

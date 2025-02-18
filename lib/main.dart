@@ -91,7 +91,7 @@ class FigmaToCodeApp extends StatelessWidget {
         '/login': (context) => const LoginScreen(),
         '/info_page_user': (context) => InfoPageUser(userId: ''),
         '/info_page_corp': (context) => InfoPageCorp(corpId: ''),
-        '/profile_user': (context) => UserProfile(),
+        '/profile_user': (context) => UserProfile(userId: ''),
         '/profile_corp': (context) => CorpProfile(corpId: ''),
       },
     );

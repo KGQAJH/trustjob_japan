@@ -29,6 +29,8 @@ const favoritesCorpRoutes = require("./favorites_corp");
 const userApplyRoutes = require("./user_apply");
 const userInquiryRoutes = require("./InquireUser"); // ✅ 개인 회원 조회 API 추가
 const corpInquiryRoutes = require("./InquireCorp"); // ✅ 기업 회원 조회 API 추가
+const UserAlarmRoutes = require("./user_alarm");
+const CorpAlarmRoutes = require("./corp_alarm");
 
 
 
@@ -125,7 +127,11 @@ console.log("[DEBUG] /InquireUser 라우트 마운트 완료.");
 app.use("/InquireCorp", corpInquiryRoutes);
 console.log("[DEBUG] /InquireCorp 라우트 마운트 완료.");
 
+app.use("/user_alarm", UserAlarmRoutes);
+console.log("[DEBUG] /user_alarm 라우트 마운트 완료.");
 
+app.use("/corp_alarm", CorpAlarmRoutes);
+console.log("[DEBUG] /corp_alarm 라우트 마운트 완료.");
 
 
 

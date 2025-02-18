@@ -7,9 +7,19 @@ import '../function/login_act_btn.dart'; // LoginButton import
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/info_page_user.dart';
 import 'package:trustjob/info_page_corp.dart';
+import 'package:trustjob/profile_user.dart';
+import 'package:trustjob/profile_corp.dart';
 
 class TopNavigationBar extends StatefulWidget {
-  const TopNavigationBar({super.key});
+  // 🔹 userId와 corpId를 모두 받을 수 있도록
+  final String? userId;
+  final String? corpId;
+
+  const TopNavigationBar({
+    Key? key,
+    this.userId,
+    this.corpId,
+  }) : super(key: key);
 
   @override
   _TopNavigationBarState createState() => _TopNavigationBarState();
@@ -18,16 +28,29 @@ class TopNavigationBar extends StatefulWidget {
 class _TopNavigationBarState extends State<TopNavigationBar> {
   String _currentLocation = "로딩 중...";
   String _loginText = "로그인";
+
   String? _userId; // 일반 회원 ID
   String? _corpId; // 법인 회원 ID
+
+  bool _hasNewAlarm = false; // 🔹 새 알람 여부 (기업용)
+
+  List<Map<String, String>> _favoriteUsers = []; // 기업 로그인 시: 유저 목록
+  List<Map<String, String>> _favoriteCorps = []; // 유저 로그인 시: 기업 목록
 
   @override
   void initState() {
     super.initState();
     _fetchLocation();
+
+    // 1) 위젯 파라미터 우선 적용
+    _userId = widget.userId;
+    _corpId = widget.corpId;
+
+    // 2) 로그인 상태 확인
     _checkLoginStatus();
   }
 
+  /// 위치 정보 가져오기
   Future<void> _fetchLocation() async {
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -95,19 +118,97 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
   /// 로그인 상태 확인
   Future<void> _checkLoginStatus() async {
     final prefs = await SharedPreferences.getInstance();
-    String? storedUserId = prefs.getString('userId');
-    String? storedCorpId = prefs.getString('corpId');
+    final storedUserId = prefs.getString('userId');
+    final storedCorpId = prefs.getString('corpId');
+
+    // 만약 _userId가 null/빈문자열이면, SharedPreferences값 사용
+    if ((_userId == null || _userId!.isEmpty) &&
+        (storedUserId != null && storedUserId.isNotEmpty)) {
+      _userId = storedUserId;
+    }
+    // 만약 _corpId가 null/빈문자열이면, SharedPreferences값 사용
+    if ((_corpId == null || _corpId!.isEmpty) &&
+        (storedCorpId != null && storedCorpId.isNotEmpty)) {
+      _corpId = storedCorpId;
+    }
 
     setState(() {
-      _userId = storedUserId;
-      _corpId = storedCorpId; // 📌 corpId도 저장
-
-      // 둘 중 하나라도 값이 있으면 "로그아웃"
-      _loginText = ((storedUserId != null && storedUserId.isNotEmpty) ||
-              (storedCorpId != null && storedCorpId.isNotEmpty))
+      // 로그인 텍스트
+      _loginText = ((_userId != null && _userId!.isNotEmpty) ||
+              (_corpId != null && _corpId!.isNotEmpty))
           ? "로그아웃"
           : "로그인";
     });
+
+    // 기업 로그인 → 기업 알람 조회
+    if (_corpId != null && _corpId!.isNotEmpty) {
+      _checkCorpAlarm(_corpId!);
+    }
+    // 유저 로그인 → 유저 알람 조회
+    else if (_userId != null && _userId!.isNotEmpty) {
+      _checkUserAlarm(_userId!);
+    }
+    // 그 외: 미로그인
+  }
+
+  // 기업 > 유저 알람
+  Future<void> _checkCorpAlarm(String corpId) async {
+    final url =
+        Uri.parse("http://43.203.226.194:3000/user_alarm/corp?corp_id=$corpId");
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        final jsonResult = jsonDecode(response.body);
+        final bool hasAlarm = jsonResult['hasNewAlarm'] == true;
+        final List<dynamic> favList = jsonResult['favorites'] ?? [];
+
+        final List<Map<String, String>> userList = favList.map((fav) {
+          return {
+            "userId": fav['user_id'].toString(),
+            "name": fav['name']?.toString() ?? "이름없음",
+          };
+        }).toList();
+
+        setState(() {
+          _hasNewAlarm = hasAlarm;
+          _favoriteUsers = userList;
+        });
+      } else {
+        print("[_checkCorpAlarm] 실패: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("[_checkCorpAlarm] 예외: $e");
+    }
+  }
+
+  // 유저 > 기업 알람
+  Future<void> _checkUserAlarm(String userId) async {
+    final url =
+        Uri.parse("http://43.203.226.194:3000/corp_alarm/user?user_id=$userId");
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final bool hasAlarm = data['hasNewAlarm'] == true;
+        final List<dynamic> corpList = data['favorites'] ?? [];
+
+        final List<Map<String, String>> corpMaps = corpList.map((corp) {
+          return {
+            "corpId": corp['corp_id'].toString(),
+            "corpName": corp['corpName']?.toString() ?? "기업명없음",
+          };
+        }).toList();
+
+        setState(() {
+          _hasNewAlarm = hasAlarm;
+          _favoriteCorps = corpMaps;
+        });
+      } else {
+        print("[_checkUserAlarm] 실패: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("[_checkUserAlarm] 예외: $e");
+    }
   }
 
   /// 로그아웃
@@ -118,6 +219,12 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
 
     setState(() {
       _loginText = "로그인";
+      _userId = null;
+      _corpId = null;
+      _hasNewAlarm = false;
+
+      _favoriteUsers.clear();
+      _favoriteCorps.clear();
     });
 
     Navigator.pushReplacementNamed(context, "/home_belogin");
@@ -136,63 +243,13 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
     return AppBar(
       backgroundColor: Colors.white,
       elevation: 0,
+      // 높이 105 정도, 위치 요소 배치
       flexibleSpace: SizedBox(
         width: MediaQuery.of(context).size.width,
         height: 105,
         child: Stack(
           children: [
-            // 로그인 버튼 및 메뉴 아이콘
-            Positioned(
-              right: 16,
-              top: 13,
-              child: Row(
-                children: [
-                  TextButton(
-                    onPressed: _loginText == "로그아웃"
-                        ? _logout
-                        : () {
-                            Navigator.pushReplacementNamed(context, "/login");
-                          },
-                    child: Text(
-                      _loginText,
-                      style: const TextStyle(color: Colors.black, fontSize: 16),
-                    ),
-                  ),
-                  const SizedBox(width: 15),
-                  GestureDetector(
-                    onTap: () {
-                      // corpId가 있으면 InfoPageCorp로, 아니면 userId 체크
-                      if (_corpId != null && _corpId!.isNotEmpty) {
-                        // 법인 회원용 페이지로 이동
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                InfoPageCorp(corpId: _corpId!),
-                          ),
-                        );
-                      } else if (_userId != null && _userId!.isNotEmpty) {
-                        // 일반 회원용 페이지로 이동
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                InfoPageUser(userId: _userId!),
-                          ),
-                        );
-                      } else {
-                        // 로그인 안 된 경우
-                        Navigator.pushReplacementNamed(context, "/login");
-                      }
-                    },
-                    child: SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: SvgPicture.asset('assets/icon_img/btn_menu.svg'),
-                    ),
-                  )
-                ],
-              ),
-            ),
-            // 로고
+            // (1) 로고 (왼쪽)
             Positioned(
               left: 10,
               top: 6,
@@ -202,7 +259,94 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
                 child: SvgPicture.asset('assets/icon_img/logo.svg'),
               ),
             ),
-            // 현재 위치 표시
+            // (2) 알람 버튼 (로고 오른쪽)
+            Positioned(
+              left: 220, // 로고 width=200 + 약간의 여백
+              top: 13,
+              child: GestureDetector(
+                onTap: () {
+                  // 알람 버튼 클릭
+                  if (_corpId != null && _corpId!.isNotEmpty) {
+                    // 기업 로그인
+                    _showAlarmDialog(context);
+                  } else if (_userId != null && _userId!.isNotEmpty) {
+                    // 유저 로그인
+                    _showAlarmDialog(context);
+                  } else {
+                    // 미로그인
+                    print("알람은 로그인 후 사용 가능합니다.");
+                  }
+                },
+                child: Stack(
+                  children: [
+                    const Icon(Icons.notifications,
+                        size: 30, color: Colors.black),
+                    // 🔹 지원자가 있으면 빨간 점
+                    if (_hasNewAlarm)
+                      Positioned(
+                        right: 0,
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: Colors.red,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            // (3) 로그인 버튼
+            Positioned(
+              right: 60,
+              top: 13,
+              child: TextButton(
+                onPressed: _loginText == "로그아웃"
+                    ? _logout
+                    : () {
+                        Navigator.pushReplacementNamed(context, "/login");
+                      },
+                child: Text(
+                  _loginText,
+                  style: const TextStyle(color: Colors.black, fontSize: 16),
+                ),
+              ),
+            ),
+            // (4) 메뉴 아이콘 (마이페이지)
+            Positioned(
+              right: 16,
+              top: 13,
+              child: GestureDetector(
+                onTap: () {
+                  if (_corpId != null && _corpId!.isNotEmpty) {
+                    // 법인 회원용
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => InfoPageCorp(corpId: _corpId!),
+                      ),
+                    );
+                  } else if (_userId != null && _userId!.isNotEmpty) {
+                    // 일반 회원용
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => InfoPageUser(userId: _userId!),
+                      ),
+                    );
+                  } else {
+                    // 미로그인
+                    Navigator.pushReplacementNamed(context, "/login");
+                  }
+                },
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: SvgPicture.asset('assets/icon_img/btn_menu.svg'),
+                ),
+              ),
+            ),
+            // (5) 위치 표시
             Positioned(
               left: 10,
               top: 55,
@@ -238,7 +382,7 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
                 ),
               ),
             ),
-            // 검색창
+            // (6) 검색창
             Positioned(
               right: 16,
               top: 55,
@@ -282,7 +426,7 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(right: 5.0),
+                      padding: EdgeInsets.only(right: 5.0),
                       child: SizedBox(
                         width: 24,
                         height: 24,
@@ -294,7 +438,7 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
                 ),
               ),
             ),
-            // 하단 경계선
+            // (7) 하단 경계선
             Positioned(
               bottom: 0,
               left: 0,
@@ -306,6 +450,145 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// 알람 다이얼로그
+  ///  - 기업 로그인: 지원자 목록(userName) 노출
+  ///  - 유저 로그인: 찜한 기업 목록(corpName) 노출
+  void _showAlarmDialog(BuildContext context) {
+    // 1) 기업 로그인
+    if (_corpId != null && _corpId!.isNotEmpty) {
+      // 기업 알람 (기존 _favoriteUsers 사용)
+      if (_favoriteUsers.isEmpty) {
+        _showNoAlarmDialog(context, "지원자가 없습니다.");
+      } else {
+        _showCorpAlarmDialog(context);
+      }
+    }
+    // 2) 유저 로그인
+    else if (_userId != null && _userId!.isNotEmpty) {
+      // 유저 알람 (예: _favoriteCorps)
+      if (_favoriteCorps.isEmpty) {
+        _showNoAlarmDialog(context, "찜한 기업이 없습니다.");
+      } else {
+        _showUserAlarmDialog(context);
+      }
+    }
+    // 3) 미로그인
+    else {
+      _showNoAlarmDialog(context, "로그인이 필요합니다.");
+    }
+  }
+
+  /// 기업 알람 다이얼로그
+  void _showCorpAlarmDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: const Text("알림"),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: _favoriteUsers.map((userMap) {
+                final userId = userMap['userId'];
+                final userName = userMap['name'] ?? "이름없음";
+
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(userName, style: const TextStyle(fontSize: 16)),
+                    ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                UserProfile(userId: userId ?? ''),
+                          ),
+                        );
+                      },
+                      child: const Text("바로가기"),
+                    ),
+                  ],
+                );
+              }).toList(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text("닫기"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// 유저 알람 다이얼로그
+  void _showUserAlarmDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          title: const Text("알림"),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: _favoriteCorps.map((corpMap) {
+                final corpId = corpMap['corpId'];
+                final corpName = corpMap['corpName'] ?? "기업명없음";
+
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(corpName, style: const TextStyle(fontSize: 16)),
+                    ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                CorpProfile(corpId: corpId ?? ''),
+                          ),
+                        );
+                      },
+                      child: const Text("바로가기"),
+                    ),
+                  ],
+                );
+              }).toList(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text("닫기"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// 공통 "알람 없음" or "로그인이 필요합니다" 다이얼로그
+  void _showNoAlarmDialog(BuildContext context, String msg) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("알림"),
+        content: Text(msg),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text("확인"),
+          ),
+        ],
       ),
     );
   }
