@@ -55,20 +55,20 @@ class MatchCardList extends StatelessWidget {
   }
 
   Widget _buildCard(BuildContext context, Map<String, dynamic> item) {
-    // matchScore가 정수인지, { total, detail } 인지 분기 처리
     final dynamic rawScore = item['matchScore'];
     int totalScore = 0;
     if (rawScore is Map<String, dynamic>) {
-      // 예: { total: 11, detail: {...} }
       totalScore = rawScore['total'] ?? 0;
     } else if (rawScore is int) {
-      // 예: 11
       totalScore = rawScore;
     }
 
+    // 🔹 서버에서 내려준 applied (true/false)
+    final bool applied = item['applied'] == true;
+
     return GestureDetector(
       onTap: () {
-        // 카드 클릭 시 MatchUserCardInfo로 이동
+        // 카드 클릭 시 상세 페이지로 이동
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -88,7 +88,7 @@ class MatchCardList extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             boxShadow: [
               BoxShadow(
-                color: Colors.grey.withOpacity(0.3),
+                color: const Color.fromARGB(255, 5, 5, 5).withOpacity(0.3),
                 blurRadius: 5,
                 offset: const Offset(0, 3),
               ),
@@ -105,23 +105,57 @@ class MatchCardList extends StatelessWidget {
                 radius: 30,
               ),
               const SizedBox(width: 16),
-              // 기업명만 노출 (회사 주소 제거)
+
+              // 기업명
               Expanded(
                 child: Text(
                   item['corpName'] ?? "이름 없음",
                   style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black),
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis, // 길면 잘라버림
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              // 매칭점수 (토탈만)
-              Text(
-                '$totalScore점', // total 점수만 노출
-                style:
-                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+
+              // 우측: "지원완료"(파란색) + 점수
+              // => Column으로 감싸서 "지원완료"를 점수 위에 표시
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (applied) ...[
+                    // 🔹 "지원완료" 파란색 테두리 + 텍스트
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.blue),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Text(
+                        "지원완료",
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.blue,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+                  // 점수 (항상 노출)
+                  Text(
+                    "$totalScore점",
+                    style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black),
+                  ),
+                ],
               ),
             ],
           ),

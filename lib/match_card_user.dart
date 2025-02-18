@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 // ignore: unused_import
 import 'components/top_navigation_bar_nomal_form.dart';
+import './profile_corp.dart';
 
 class FixedBar extends StatelessWidget {
   const FixedBar({Key? key}) : super(key: key);
@@ -155,6 +156,8 @@ class _MatchUserCardInfoState extends State<MatchUserCardInfo>
   bool hasFetchedSummary = false;
   String summaryText = "AI 요약 로딩 중...";
   bool isRefreshing = false;
+  // 지원 상태를 저장할 변수 (기본 false)
+  bool isApplied = false;
 
   // 애니메이션 컨트롤러 (새로고침 아이콘)
   late AnimationController _controller;
@@ -166,6 +169,7 @@ class _MatchUserCardInfoState extends State<MatchUserCardInfo>
       vsync: this,
       duration: const Duration(seconds: 1),
     );
+    checkIfApplied(); // 서버에서 이미 지원되었는지 확인
 
     // 서버에서 회사 상세 정보(매칭 점수) 가져오기
     fetchCompanyDetail();
@@ -373,6 +377,87 @@ $userIntro
       setState(() {
         summaryText = "GroqCloud API 호출 중 예외 발생: $e";
       });
+    }
+  }
+
+  Future<bool> applyToFavorite(String userId, String corpId) async {
+    final url = Uri.parse("http://43.203.226.194:3000/user_apply/apply");
+    try {
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'user_id': userId, 'corp_id': corpId}),
+      );
+
+      if (response.statusCode == 200) {
+        print("[applyToFavorite] success: ${response.body}");
+        return true;
+      } else if (response.statusCode == 409) {
+        print("[applyToFavorite] 이미 지원된 상태");
+        return true; // 이미 지원되어 있으면 그대로 true 처리 (UI에서 빨간색으로)
+      } else {
+        print(
+            "[applyToFavorite] Error: ${response.statusCode} / ${response.body}");
+        return false;
+      }
+    } catch (e) {
+      print("[applyToFavorite] Exception: $e");
+      return false;
+    }
+  }
+
+  Future<bool> removeFavorite(String userId, String corpId) async {
+    final url = Uri.parse("http://43.203.226.194:3000/user_apply/apply");
+    try {
+      final response = await http.delete(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'user_id': userId, 'corp_id': corpId}),
+      );
+
+      if (response.statusCode == 200) {
+        print("[removeFavorite] success: ${response.body}");
+        return true;
+      } else if (response.statusCode == 404) {
+        print("[removeFavorite] 이미 없는 상태");
+        return true; // 이미 없으면 그냥 true
+      } else {
+        print(
+            "[removeFavorite] Error: ${response.statusCode} / ${response.body}");
+        return false;
+      }
+    } catch (e) {
+      print("[removeFavorite] Exception: $e");
+      return false;
+    }
+  }
+
+  Future<void> checkIfApplied() async {
+    final userId = widget.userId; // or item['userId']
+    final corpId = widget.item['corpId'].toString();
+
+    final url = Uri.parse(
+        "http://43.203.226.194:3000/user_apply/check?user_id=$userId&corp_id=$corpId");
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['applied'] == true) {
+          // 이미 지원됨
+          setState(() {
+            isApplied = true;
+          });
+        } else {
+          // 아직 지원 안됨
+          setState(() {
+            isApplied = false;
+          });
+        }
+      } else {
+        print("[checkIfApplied] Error: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("[checkIfApplied] Exception: $e");
     }
   }
 
@@ -678,19 +763,59 @@ $userIntro
 
           SizedBox(height: 10),
 
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                summaryText = "AI 요약 로딩 중...";
-                _controller.reset();
-                _controller.forward();
-              });
-              _fetchSummaryTextOnce();
-            },
-            child: RotationTransition(
-              turns: _controller,
-              child: Icon(Icons.refresh, color: Colors.purple),
-            ),
+          // 🔹 버튼 2개를 Row로 배치
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // (1) "지원하기" 버튼
+              ElevatedButton(
+                onPressed: () async {
+                  final userId = widget.userId;
+                  final corpId = widget.item['corpId'].toString();
+
+                  bool success = await applyToFavorite(userId, corpId);
+                  if (success) {
+                    setState(() {
+                      isApplied = true;
+                    });
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isApplied ? Colors.red : Colors.purple,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                ),
+                child: Text(
+                  isApplied ? "지원 완료" : "지원하기",
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+
+              const SizedBox(width: 10),
+
+              // (2) "상세 보기" 버튼
+              ElevatedButton(
+                onPressed: () {
+                  // "상세 보기" 클릭 시 profile_corp.dart 페이지로 이동
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => CorpProfile(), // <-- 새 페이지
+                    ),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blueGrey, // 버튼 색상 예시
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                ),
+                child: const Text(
+                  "상세 보기",
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
           ),
         ],
       ),

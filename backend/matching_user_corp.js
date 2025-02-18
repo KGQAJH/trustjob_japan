@@ -383,13 +383,13 @@ router.get("/", async (req, res) => {
     const [corpRows] = await db.query(`
       SELECT
         ct.id AS corp_id,
-        ci.corp_name AS corpName,        -- 추가: corp_information에서 corp_name을 가져옴
-        ci.corp_location AS corpAdrees,   -- 진짜 회사 주소
+        ci.corp_name AS corpName,
+        ci.corp_location AS corpAdrees,
         ct.career_no_pref AS careerNoPref,
         ct.gender_no_pref AS genderNoPref,
         ct.nationality_no_pref AS nationalityNoPref,
         ct.selected_jobs AS corpJobs,
-        ct.selected_locations AS corpLocations,   -- 회사에서 원하는 인재의 사는 곳
+        ct.selected_locations AS corpLocations,
         ct.selected_work_types AS corpWorkTypes,
         ct.work_date AS workDate,
         ct.work_pay AS workPay,
@@ -398,19 +398,34 @@ router.get("/", async (req, res) => {
         ck.job_experience AS corpExp,
         ck.mbti AS corpMbti,
         cr.corp_introduce AS corpIntro,
-        cr.corp_different AS corpDifferent
+        cr.corp_different AS corpDifferent,
+    
+        -- 🔹 쉼표가 필요
+        CASE WHEN f.id IS NOT NULL THEN 1 ELSE 0 END AS applied
+    
       FROM corp_target ct
       LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
-      LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id 
+      LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id
       LEFT JOIN corp_intro cr ON cr.corp_id = ct.corp_id
+    
+      -- 🔹 JOIN이 모두 끝난 뒤 favorites JOIN
+      LEFT JOIN favorites f
+        ON f.corp_id = ct.id
+       AND f.user_id = ?
+    
+      -- 🔹 그리고 마지막에 한 번만 ORDER BY
       ORDER BY ct.created_at DESC
-    `);
+    `, [userId]);
+    
+
+    
 
     // 6) 각 기업과 매칭 점수 계산 및 이미지 가져오기
     const results = await Promise.all(
         corpRows.map(async (corp) => {
           const matchScore = computeMatchScore(userData, corp, userCareerCount);
           const corpImage = await getFirstCorpImage(corp.corp_id); // 첫 번째 기업 이미지 가져오기
+          const appliedFlag = (corp.applied === 1);
           console.log("[DEBUG] corpName:", corp.corpName, " matchScore:", matchScore);
           return {
             corpId: corp.corp_id,
@@ -420,7 +435,9 @@ router.get("/", async (req, res) => {
             matchScore,       
             corpIntro: corp.corpIntro || "",
             corpDifferent: corp.corpDifferent || "",
-            userIntro: userData.userIntro || ""  // userData는 "userData 합치기"에서 구성된 객체        // matchScore: { total, detail: { ... } }
+            userIntro: userData.userIntro || "",  // userData는 "userData 합치기"에서 구성된 객체        // matchScore: { total, detail: { ... } }
+            applied: appliedFlag, // 클라이언트에 내려줄 필드
+
           };
         })
       );

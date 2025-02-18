@@ -88,7 +88,7 @@ class MatchCardCorpList extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             boxShadow: [
               BoxShadow(
-                color: Colors.grey.withOpacity(0.3),
+                color: const Color.fromARGB(255, 3, 3, 3).withOpacity(0.3),
                 blurRadius: 5,
                 offset: const Offset(0, 3),
               ),
@@ -110,9 +110,9 @@ class MatchCardCorpList extends StatelessWidget {
                 child: Text(
                   item['userName'] ?? "이름 없음",
                   style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -121,9 +121,9 @@ class MatchCardCorpList extends StatelessWidget {
               Text(
                 '$totalScore점',
                 style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black),
               ),
               // 만약 찜된 사용자라면 우측에 빨간 하트 아이콘 노출
               if (isLiked) ...[

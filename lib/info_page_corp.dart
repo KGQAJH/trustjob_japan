@@ -196,7 +196,7 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
             color: Colors.black54,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             child: Text(
-              "${basicInfo['name'] ?? ''}",
+              "${basicInfo['corp_name'] ?? ''}",
               style: const TextStyle(color: Colors.white, fontSize: 20),
             ),
           ),
