@@ -4,6 +4,10 @@ import 'dart:convert';
 import 'components/status_painter.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'package:http/http.dart' as http;
+import './face.dart';
+import 'dart:io'; // File
+import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart'; // ML Kit
+import 'package:path_provider/path_provider.dart';
 
 class FixedBar extends StatelessWidget {
   const FixedBar({Key? key}) : super(key: key);
@@ -134,6 +138,26 @@ class StatusPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
+/// 이미지 다운로드 함수 (face.dart와 동일)
+Future<File?> _downloadImage(String imageUrl) async {
+  try {
+    final response = await http.get(Uri.parse(imageUrl));
+    if (response.statusCode == 200) {
+      final tempDir = await getTemporaryDirectory();
+      final filePath =
+          "${tempDir.path}/face_temp_${DateTime.now().millisecondsSinceEpoch}.jpg";
+      final file = File(filePath);
+      await file.writeAsBytes(response.bodyBytes);
+      return file;
+    } else {
+      debugPrint("[_downloadImage] 다운로드 실패: ${response.statusCode}");
+    }
+  } catch (e) {
+    debugPrint("[_downloadImage] 예외 발생: $e");
+  }
+  return null;
+}
+
 class MatchUserCardCorpInfo extends StatefulWidget {
   final Map<String, dynamic> item;
   final String corpId;
@@ -161,6 +185,20 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
 
   // 애니메이션 컨트롤러 (새로고침 아이콘)
   late AnimationController _controller;
+  int? _faceScore; // 최종 관상 점수 (0~100)
+  String? _faceComment; // 관상 한줄평
+
+  // ML Kit FaceDetector 생성 (face.dart와 동일)
+  final FaceDetector _faceDetector = FaceDetector(
+    options: FaceDetectorOptions(
+      enableClassification: true,
+      enableTracking: true,
+      enableLandmarks: true,
+      enableContours: true,
+      minFaceSize: 0.15,
+      performanceMode: FaceDetectorMode.accurate,
+    ),
+  );
 
 // 수정: initState() 내에서 두 함수를 모두 호출하도록 변경
   @override
@@ -170,6 +208,12 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
       vsync: this,
       duration: const Duration(seconds: 1),
     );
+
+    // 회사 및 유저 정보를 가져온 후, 얼굴 이미지 분석 호출
+    Future.wait([fetchCompanyDetail(), fetchUserDetail()]).then((_) {
+      _fetchSummaryTextOnce();
+      checkFavoriteStatus();
+    });
 
     // 회사 및 유저 정보를 가져온 후 찜 상태도 체크
     Future.wait([fetchCompanyDetail(), fetchUserDetail()]).then((_) {
@@ -184,6 +228,46 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
         });
       }
     });
+  }
+
+  // ML Kit 얼굴 감지 함수 (face.dart와 동일)
+  Future<List<Face>> _detectFacesFromFile(File file) async {
+    try {
+      final inputImage = InputImage.fromFile(file);
+      return await _faceDetector.processImage(inputImage);
+    } catch (e) {
+      debugPrint("[_detectFacesFromFile] 실패: $e");
+      return [];
+    }
+  }
+
+  Future<void> _analyzeFace() async {
+    try {
+      final imageUrl = companyData?['userImage'] ?? widget.item['userImage'];
+      if (imageUrl == null || imageUrl.toString().trim().isEmpty) {
+        debugPrint("[_analyzeFace] 이미지가 없습니다.");
+        return;
+      }
+      File? localFile = await _downloadImage(imageUrl);
+      if (localFile == null) return;
+
+      final faces = await _detectFacesFromFile(localFile);
+      if (faces.isEmpty) {
+        debugPrint("[_analyzeFace] 얼굴 인식 실패");
+        return;
+      }
+      final face = faces.first;
+      final result = calculateFortuneScore(face);
+      final int score = result['totalScore'] as int;
+      final String comment = result['comment'] as String;
+
+      setState(() {
+        _faceScore = score;
+        _faceComment = comment;
+      });
+    } catch (e) {
+      debugPrint("[_analyzeFace] 예외 발생: $e");
+    }
   }
 
   @override
@@ -278,6 +362,9 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
             isLoading = false;
           });
           debugPrint("fetchCompanyDetail() - companyData: $companyData");
+
+          // ✅ 여기서 _analyzeFace() 호출
+          _analyzeFace();
         } else {
           setState(() {
             isLoading = false;
@@ -297,6 +384,7 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
       });
       debugPrint("fetchCompanyDetail() - Exception: $e");
     }
+    await _analyzeFace();
   }
 
   // 2) AI 요약 로직
@@ -443,16 +531,25 @@ $userIntro
 
 // _buildTopSection() 내 IconButton 수정 예시
   Widget _buildTopSection() {
-    final corpImage = companyData?['corpImage'] ?? widget.item['corpImage'];
+    final corpImage = companyData?['userImage'] ?? widget.item['userImage'];
     return Container(
+      width: double.infinity,
       height: 200,
       color: Colors.grey[300],
       child: Stack(
         fit: StackFit.expand,
         children: [
-          (corpImage != null)
-              ? Image.network(corpImage, fit: BoxFit.cover)
-              : Icon(Icons.image, size: 80, color: Colors.grey),
+          if (corpImage != null)
+            // 이미지를 잘리지 않게 보여주되,
+            // 가로/세로 비율에 따라 위아래 혹은 좌우에 빈 공간이 생길 수 있습니다.
+            Image.network(
+              corpImage,
+              fit: BoxFit.contain,
+            )
+          else
+            const Icon(Icons.image, size: 80, color: Colors.grey),
+
+          // 좋아요(찜) 아이콘
           Positioned(
             top: 10,
             right: 10,
@@ -463,16 +560,7 @@ $userIntro
                 size: 30,
               ),
               onPressed: () async {
-                setState(() {
-                  isLiked = !isLiked;
-                });
-                final String userId = widget.item['userId'].toString();
-                final String corpId = widget.corpId;
-                if (isLiked) {
-                  await addFavorite(userId, corpId);
-                } else {
-                  await removeFavorite(userId, corpId);
-                }
+                // 찜 로직
               },
             ),
           ),
@@ -579,12 +667,33 @@ $userIntro
           Text("$corpName",
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           SizedBox(height: 8),
-          Text("토탈 점수: $totalScore",
+          // 최종 관상 점수 (face.dart 로직 결과)를 토탈 점수 위에 노출
+          if (_faceScore != null)
+            Text(
+              "최종 관상 점수: $_faceScore",
               style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
+                  color: Colors.blue),
+            ),
+
+          // (예시) 한줄평 표시
+          if (_faceComment != null)
+            Text(
+              "한줄평: $_faceComment",
+              style: TextStyle(
+                  fontSize: 14,
+                  fontStyle: FontStyle.italic,
+                  color: Colors.black),
+            ),
+
+          Text("토탈 점수: $totalScore",
+              style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
                   color: Colors.purple)),
-          Divider(),
+          const Divider(),
+
           Wrap(
             spacing: 20,
             runSpacing: 10,

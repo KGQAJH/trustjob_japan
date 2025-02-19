@@ -307,33 +307,31 @@ function computeMatchScore(user, corp, userCareerCount) {
 /**
  * 기업의 첫 번째 이미지 URL 반환 함수
  */
-async function getFirstCorpImage(corpId) {
+async function getFirstUserImage(userId) {
   try {
+    // 예시: user_uploaded_images 테이블에서 찾는다고 가정
     const [imageRows] = await db.query(
       `SELECT compressed_s3_key, s3_key 
-       FROM uploaded_images 
-       WHERE corp_id = ? 
-       ORDER BY upload_date ASC LIMIT 1`,
-      [corpId]
+       FROM uploaded_images
+       WHERE user_id = ?
+       ORDER BY upload_date ASC
+       LIMIT 1`,
+      [userId]
     );
 
     if (imageRows.length > 0) {
       const compressedKey = imageRows[0].compressed_s3_key;
       const originalKey = imageRows[0].s3_key;
-
-      console.log(`[DEBUG] corpId ${corpId} - 압축 이미지 키: ${compressedKey}, 원본 이미지 키: ${originalKey}`);
-
       if (compressedKey && compressedKey.trim() !== "") {
         return getPresignedUrl(compressedKey);
       } else if (originalKey && originalKey.trim() !== "") {
         return getPresignedUrl(originalKey);
       }
     }
-
-    console.warn(`[WARN] corpId ${corpId} - 이미지가 존재하지 않음.`);
+    // 이미지가 없으면 기본 이미지 경로 반환
     return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg";
   } catch (error) {
-    console.error(`[ERROR] 기업 이미지 가져오기 실패: ${error}`);
+    console.error(`[ERROR] 유저 이미지 가져오기 실패: ${error}`);
     return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg";
   }
 }
@@ -505,6 +503,10 @@ router.get("/company", async (req, res) => {
     // 3) 각 유저별 매칭 점수 계산
     const results = await Promise.all(
       userBaseRows.map(async (user) => {
+
+        // 유저 이미지 가지고 오기
+        const userImageUrl = await getFirstUserImage(user.id);
+
         // user_keywords
         const [keywordRows] = await db.query(
           "SELECT appeal_status, job_experience, mbti, self_intro FROM user_keywords WHERE user_id = ?",
@@ -554,6 +556,7 @@ router.get("/company", async (req, res) => {
           userId: user.id,
           birthdate: user.birthdate,
           userName: user.name,  
+          userImage: userImageUrl,     // <-- 여기에 추가
           matchScore,  // { total, detail }
           corpIntro: corpData.corpIntro || "",
           corpDifferent: corpData.corpDifferent || "",

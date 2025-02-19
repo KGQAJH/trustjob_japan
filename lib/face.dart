@@ -136,11 +136,11 @@ class _MyHomePageState extends State<MyHomePage> {
                 ),
                 const SizedBox(height: 20),
 
-                /// "얼굴 감지하기(10회 반복)" 버튼
+                /// "얼굴 감지하기(반복)" 버튼
                 ElevatedButton(
                   onPressed: () async {
                     // 예: 10회 반복
-                    await _detectFacesMultipleTimes(10);
+                    await _detectFacesMultipleTimes(50);
                   },
                   child: const Text('얼굴 감지하기 (10회 반복)'),
                 ),
@@ -218,13 +218,18 @@ Map<String, dynamic> calculateFortuneScore(Face face) {
       faceShapeScore + eyesScore + noseScore + lipsScore + earsScore;
   if (totalScore > 100.0) totalScore = 100.0; // 안전 처리
 
+  int finalScore = totalScore.round();
+
+  final comment = _getPersonalityMessageByTotal(finalScore);
+
   return {
     'faceShapeScore': faceShapeScore,
     'eyesScore': eyesScore,
     'noseScore': noseScore,
     'lipsScore': lipsScore,
     'earsScore': earsScore,
-    'totalScore': totalScore.round()
+    'totalScore': totalScore.round(),
+    'comment': comment, // 한줄평
   };
 }
 
