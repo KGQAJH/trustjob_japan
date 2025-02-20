@@ -31,6 +31,9 @@ const userInquiryRoutes = require("./InquireUser"); // ✅ 개인 회원 조회 
 const corpInquiryRoutes = require("./InquireCorp"); // ✅ 기업 회원 조회 API 추가
 const UserAlarmRoutes = require("./user_alarm");
 const CorpAlarmRoutes = require("./corp_alarm");
+const matchcorpcardCache = require("./match_cache_corp");
+const matchusercardCache = require("./match_cache_user");
+
 
 
 
@@ -132,6 +135,12 @@ console.log("[DEBUG] /user_alarm 라우트 마운트 완료.");
 
 app.use("/corp_alarm", CorpAlarmRoutes);
 console.log("[DEBUG] /corp_alarm 라우트 마운트 완료.");
+
+app.use("/match_cache_corp", matchcorpcardCache);
+console.log("[DEBUG] /match_cache_corp 라우트 마운트 완료.");
+
+app.use("/match_cache_user", matchusercardCache);
+console.log("[DEBUG] /match_cache_user 라우트 마운트 완료.");
 
 
 

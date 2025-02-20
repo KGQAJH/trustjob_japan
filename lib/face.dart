@@ -1,226 +1,22 @@
 import 'dart:io';
 import 'dart:math';
-import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({Key? key}) : super(key: key);
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  File? _image;
-  final _picker = ImagePicker();
-
-  /// ML Kit Face Detector 인스턴스
-  /// enableTracking, enableClassification, enableLandmarks, enableContours
-  /// 를 활성화하여 정확도와 세분화된 정보 확보
-  final FaceDetector _faceDetector = FaceDetector(
-    options: FaceDetectorOptions(
-      enableClassification: true, // 웃음 확률, 눈 개폐 확률
-      enableTracking: true, // TrackingId
-      enableLandmarks: true, // 랜드마크 (눈, 코, 귀, 볼 등)
-      enableContours: true, // 윤곽선 (눈, 입술 등)
-      minFaceSize: 0.15, // 예: 얼굴이 사진의 15% 이상 크기일 때만 감지
-      performanceMode: FaceDetectorMode.accurate, // 정확도 우선 모드
-    ),
-  );
-
-  /// 얼굴 정보(최종 결과) 보관
-  Face? _finalFace; // 10회 반복 후 최종 얼굴
-  int? _bestScore; // 최고 점수
-  double? _averageScore; // 평균 점수
-
-  /// 이미지 선택
-  Future<void> _getImage() async {
-    final pickedFile = await _picker.pickImage(source: ImageSource.gallery);
-    if (pickedFile != null) {
-      setState(() {
-        _image = File(pickedFile.path);
-
-        // 이전 결과 초기화
-        _finalFace = null;
-        _bestScore = null;
-        _averageScore = null;
-      });
-    }
-  }
-
-  /// 얼굴 감지를 한 번 실행
-  Future<Face?> _detectFaceOneShot() async {
-    if (_image == null) return null;
-    try {
-      final inputImage = InputImage.fromFile(_image!);
-      final faces = await _faceDetector.processImage(inputImage);
-
-      if (faces.isNotEmpty) {
-        // 예시로 첫 번째 얼굴만 사용
-        return faces.first;
-      }
-    } catch (e) {
-      debugPrint('얼굴 감지 오류: $e');
-    }
-    return null;
-  }
-
-  /// 얼굴 감지를 N번 반복 → 최고 점수 및 평균 점수 계산
-  Future<void> _detectFacesMultipleTimes(int times) async {
-    if (_image == null) return;
-
-    List<int> scores = [];
-    Face? bestFace; // 최고 점수의 얼굴
-
-    for (int i = 0; i < times; i++) {
-      final face = await _detectFaceOneShot();
-      if (face != null) {
-        final result = calculateFortuneScore(face);
-        final score = result['totalScore'] as int;
-        scores.add(score);
-
-        // 최고 점수 갱신
-        if (bestFace == null || score > (_bestScore ?? -1)) {
-          bestFace = face;
-          _bestScore = score;
-        }
-      }
-    }
-
-    if (scores.isNotEmpty) {
-      // 평균 점수 계산
-      final sum = scores.reduce((a, b) => a + b);
-      _averageScore = sum / scores.length;
-
-      // 최고 점수의 얼굴 보관
-      _finalFace = bestFace;
-    }
-
-    setState(() {});
-  }
-
-  @override
-  void dispose() {
-    _faceDetector.close();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bestScoreText = _bestScore != null ? '최고 점수: $_bestScore' : '';
-    final avgScoreText = _averageScore != null
-        ? '평균 점수: ${_averageScore!.toStringAsFixed(1)}'
-        : '';
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Face Detection (0~100 관상 점수)'),
-      ),
-      body: SingleChildScrollView(
-        child: Center(
-          child: Column(
-            children: [
-              const SizedBox(height: 20),
-              ElevatedButton(
-                onPressed: _getImage,
-                child: const Text('갤러리에서 이미지 선택'),
-              ),
-              const SizedBox(height: 20),
-              if (_image != null) ...[
-                Image.file(
-                  _image!,
-                  width: 300,
-                  height: 300,
-                  fit: BoxFit.cover,
-                ),
-                const SizedBox(height: 20),
-
-                /// "얼굴 감지하기(반복)" 버튼
-                ElevatedButton(
-                  onPressed: () async {
-                    // 예: 10회 반복
-                    await _detectFacesMultipleTimes(50);
-                  },
-                  child: const Text('얼굴 감지하기 (10회 반복)'),
-                ),
-                const SizedBox(height: 20),
-
-                // 결과 표시
-                if (_finalFace != null) ...[
-                  Text(bestScoreText),
-                  Text(avgScoreText),
-                  const SizedBox(height: 10),
-                  // 최종 얼굴 위젯 표시
-                  _FaceInfoWidget(face: _finalFace!),
-                ],
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 얼굴 하나의 정보를 표시하는 위젯
-class _FaceInfoWidget extends StatelessWidget {
-  final Face face;
-  const _FaceInfoWidget({Key? key, required this.face}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    // 점수 계산
-    final result = calculateFortuneScore(face);
-
-    final totalScore = result['totalScore'] as int;
-    final comment = _getPersonalityMessageByTotal(totalScore);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Column(
-        children: [
-          Text(
-            '최종 관상 점수(0~100): $totalScore',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '한줄평 (100자 내): $comment',
-            style: const TextStyle(fontSize: 14),
-            textAlign: TextAlign.center,
-          ),
-          const Divider(),
-        ],
-      ),
-    );
-  }
-}
-
-/// 5개 항목(얼굴형, 눈, 코, 입술, 귀) 각 0~20점 → 합산 0~100
+/// (A) 관상 점수 계산 함수 (단일 Face)
 Map<String, dynamic> calculateFortuneScore(Face face) {
-  // 얼굴형 점수(0~20)
+  // 5개 항목(얼굴형, 눈, 코, 입술, 귀) 각 0~20점 → 합산 0~100
   double faceShapeScore = _calcFaceShapeScore(face);
-
-  // 눈 점수(0~20)
   double eyesScore = _calcEyesScore(face);
-
-  // 코 점수(0~20)
   double noseScore = _calcNoseScore(face);
-
-  // 입술 점수(0~20)
   double lipsScore = _calcLipsScore(face);
-
-  // 귀 점수(0~20)
   double earsScore = _calcEarScore(face);
 
   double totalScore =
       faceShapeScore + eyesScore + noseScore + lipsScore + earsScore;
   if (totalScore > 100.0) totalScore = 100.0; // 안전 처리
 
-  int finalScore = totalScore.round();
-
-  final comment = _getPersonalityMessageByTotal(finalScore);
+  final int finalScore = totalScore.round();
+  final comment = getPersonalityMessageByTotal(finalScore);
 
   return {
     'faceShapeScore': faceShapeScore,
@@ -228,17 +24,92 @@ Map<String, dynamic> calculateFortuneScore(Face face) {
     'noseScore': noseScore,
     'lipsScore': lipsScore,
     'earsScore': earsScore,
-    'totalScore': totalScore.round(),
-    'comment': comment, // 한줄평
+    'totalScore': finalScore,
+    'comment': comment,
   };
 }
 
-/// (예시) 얼굴형 점수: boundingBox 비율 등으로 0~20
+/// (B) 단일 얼굴 감지 후 점수만 반환
+Future<int?> detectFaceOneShot({
+  required File imageFile,
+  required FaceDetector faceDetector,
+}) async {
+  try {
+    final inputImage = InputImage.fromFile(imageFile);
+    final faces = await faceDetector.processImage(inputImage);
+    if (faces.isEmpty) {
+      return null; // 얼굴 없음
+    }
+    // 첫 번째 얼굴만 점수 계산
+    final face = faces.first;
+    final result = calculateFortuneScore(face);
+    return result['totalScore'] as int;
+  } catch (e) {
+    // 에러 발생 시 null
+    return null;
+  }
+}
+
+/// (C) N회 반복 → 평균 점수 및 최고 점수 계산
+Future<Map<String, dynamic>?> detectFacesMultipleTimes({
+  required File imageFile,
+  required FaceDetector faceDetector,
+  required int times,
+}) async {
+  List<int> scores = [];
+  Face? bestFace;
+  int? bestScore;
+
+  for (int i = 0; i < times; i++) {
+    final inputImage = InputImage.fromFile(imageFile);
+    final faces = await faceDetector.processImage(inputImage);
+    if (faces.isNotEmpty) {
+      final face = faces.first;
+      final result = calculateFortuneScore(face);
+      final score = result['totalScore'] as int;
+      scores.add(score);
+
+      // 최고 점수 갱신
+      if (bestFace == null || score > (bestScore ?? -1)) {
+        bestFace = face;
+        bestScore = score;
+      }
+    }
+  }
+
+  if (scores.isEmpty) {
+    return null; // 얼굴 인식 실패 (단 한 번도)
+  }
+
+  // 평균 점수
+  final sum = scores.reduce((a, b) => a + b);
+  final avg = sum / scores.length;
+  final avgScore = avg.round();
+
+  // 평균 점수 기반 한줄평
+  final avgComment = getPersonalityMessageByTotal(avgScore);
+
+  // 최고 점수 얼굴에 대한 코멘트 (선택적)
+  int? best = bestScore;
+  String? bestComment;
+  if (best != null) {
+    bestComment = getPersonalityMessageByTotal(best);
+  }
+
+  return {
+    'averageScore': avgScore,
+    'averageComment': avgComment,
+    'bestScore': best,
+    'bestComment': bestComment,
+  };
+}
+
+//---------------------- 내부 계산 로직들 ----------------------//
+
 double _calcFaceShapeScore(Face face) {
   final box = face.boundingBox;
   final width = box.width;
   final height = box.height;
-  // 단순 예: width와 height가 비슷하면 높은 점수
   final ratio = width / height; // 1에 가까울수록 좋다고 가정
   final diff = (ratio - 1).abs();
   double score = (1.0 - diff) * 20.0;
@@ -247,33 +118,27 @@ double _calcFaceShapeScore(Face face) {
   return score;
 }
 
-/// (예시) 눈 점수: 윤곽점 개수 등으로 0~20
 double _calcEyesScore(Face face) {
   final leftContour = face.contours[FaceContourType.leftEye];
   final rightContour = face.contours[FaceContourType.rightEye];
-  if (leftContour == null || rightContour == null) return 10.0; // 중간값
-
+  if (leftContour == null || rightContour == null) return 10.0;
   final leftCount = leftContour.points.length;
   final rightCount = rightContour.points.length;
   double avg = (leftCount + rightCount) / 2.0;
-  // 윤곽점이 많으면 (눈이 큰 편이라 가정) 점수↑
   double score = avg;
   if (score > 20) score = 20;
   return score;
 }
 
-/// (예시) 코 점수: noseBase 위치 + 임의 로직
 double _calcNoseScore(Face face) {
   final nose = face.landmarks[FaceLandmarkType.noseBase];
   if (nose == null) return 10.0;
-
   final box = face.boundingBox;
   final centerX = box.left + box.width / 2;
   final centerY = box.top + box.height / 2;
   final dx = (nose.position.x - centerX).abs();
   final dy = (nose.position.y - centerY).abs();
   final dist = dx + dy;
-
   final maxDist = box.width + box.height;
   double ratio = 1.0 - (dist / maxDist);
   double score = ratio * 20.0;
@@ -282,7 +147,6 @@ double _calcNoseScore(Face face) {
   return score;
 }
 
-/// (예시) 입술 점수: upperLipTop, lowerLipBottom 윤곽점 개수 등
 double _calcLipsScore(Face face) {
   final up = face.contours[FaceContourType.upperLipTop];
   final low = face.contours[FaceContourType.lowerLipBottom];
@@ -293,13 +157,13 @@ double _calcLipsScore(Face face) {
   return score;
 }
 
-/// (예시) 귀 점수: ML Kit에서 직접 귀를 제공하진 않으므로 임의 로직 or 난수
 double _calcEarScore(Face face) {
-  return Random().nextDouble() * 20.0;
+  // ML Kit에서 귀를 직접 제공하진 않으므로 임의 로직 or 난수
+  return 10.0;
 }
 
 /// 최종 코멘트 (점수 1~100). “동물형” + “얼굴형 대비 밸런스” + “성향/성격”
-String _getPersonalityMessageByTotal(int score) {
+String getPersonalityMessageByTotal(int score) {
   // 1~100 범위로 제한
   final s = score.clamp(1, 100);
 

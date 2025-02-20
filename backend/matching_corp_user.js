@@ -498,13 +498,20 @@ router.get("/company", async (req, res) => {
     const corpData = corpRows[0];
 
     // 2) 모든 유저 정보 가져오기
-    const [userBaseRows] = await db.query("SELECT id, birthdate, name FROM users");
+    const [userBaseRows] = await db.query("SELECT id, birthdate, name, address FROM users");
 
     // 3) 각 유저별 매칭 점수 계산
     const results = await Promise.all(
       userBaseRows.map(async (user) => {
 
-        // 유저 이미지 가지고 오기
+        // (A) 유저가 corpId에 지원했는지 조회
+        const [favoriteRows] = await db.query(
+          "SELECT 1 FROM favorites WHERE user_id = ? AND corp_id = ? LIMIT 1",
+          [user.id, corpData.corp_id]
+        );
+        const hasApplied = favoriteRows.length > 0; // 있으면 true
+
+        // (B) 유저 이미지 가져오기
         const userImageUrl = await getFirstUserImage(user.id);
 
         // user_keywords
@@ -535,6 +542,7 @@ router.get("/company", async (req, res) => {
           id: user.id,
           birthdate: user.birthdate,
           userName: user.name,  
+          address: user.address,
           userMbti: userKeywords.mbti || null,
           userExp: userKeywords.job_experience || null,
           userAppeal: userKeywords.appeal_status || null,
@@ -560,7 +568,10 @@ router.get("/company", async (req, res) => {
           matchScore,  // { total, detail }
           corpIntro: corpData.corpIntro || "",
           corpDifferent: corpData.corpDifferent || "",
-          userIntro: userKeywords.self_intro
+          userIntro: userKeywords.self_intro,
+          hasApplied,  // <--- 추가: 지원 여부
+          address: user.address || "지역 정보 없음",  // <-- 여기서 추가
+
         };
       })
     );

@@ -170,6 +170,7 @@ class _MatchUserCardInfoState extends State<MatchUserCardInfo>
       duration: const Duration(seconds: 1),
     );
     checkIfApplied(); // 서버에서 이미 지원되었는지 확인
+    _checkCacheFirst();
 
     // 서버에서 회사 상세 정보(매칭 점수) 가져오기
     fetchCompanyDetail();
@@ -184,6 +185,127 @@ class _MatchUserCardInfoState extends State<MatchUserCardInfo>
         });
       }
     });
+  }
+
+  /// (A) 캐시 조회 -> 있으면 그대로 UI 적용, 없으면 fetch+analyze 후 캐시 저장
+  Future<void> _checkCacheFirst() async {
+    final userId = widget.userId;
+    final corpId = widget.item['corpId'].toString();
+
+    final url = Uri.parse(
+        "http://43.203.226.194:3000/match_cache_user?userId=$userId&corpId=$corpId");
+    try {
+      final resp = await http.get(url);
+      if (resp.statusCode == 200) {
+        final data = jsonDecode(resp.body);
+        if (data['found'] == true) {
+          // 캐시 발견
+          final content = data['content'];
+          print("[_checkCacheFirst] 캐시 발견 => $content");
+
+          setState(() {
+            // 필요한 필드만 할당
+            companyData = content['companyData'];
+            summaryText = content['summaryText'] ?? "저장된 요약이 없습니다";
+            isApplied = content['isApplied'] ?? false; // 지원 여부
+            isLoading = false;
+            hasFetchedSummary = true; // 요약 이미 있음
+          });
+        } else {
+          // 캐시 없음 => 원래 로직 실행
+          print("[_checkCacheFirst] 캐시 없음 => fetch and analyze");
+          _fetchCompanyAndSummary();
+        }
+      } else {
+        print("[_checkCacheFirst] 캐시 조회 실패 code=${resp.statusCode}");
+        _fetchCompanyAndSummary();
+      }
+    } catch (e) {
+      print("[_checkCacheFirst] 예외: $e");
+      _fetchCompanyAndSummary();
+    }
+  }
+
+  /// (B) 회사정보 + AI 요약
+  Future<void> _fetchCompanyAndSummary() async {
+    await _fetchCompanyDetail();
+    // AI 요약
+    if (!hasFetchedSummary) {
+      await _fetchSummaryText();
+      hasFetchedSummary = true;
+    }
+    setState(() => isLoading = false);
+
+    // 로직 완료 후 캐시에 저장
+    await _saveCacheData();
+  }
+
+  /// (C) 캐시 저장 -> DB에 summaryText, companyData 등 전부 보냄
+  Future<void> _saveCacheData() async {
+    final userId = widget.userId;
+    final corpId = widget.item['corpId'].toString();
+
+    final Map<String, dynamic> content = {
+      "companyData": companyData ?? {},
+      "summaryText": summaryText,
+      "isApplied": isApplied,
+      // 필요 시 다른 필드도
+    };
+
+    final url = Uri.parse("http://43.203.226.194:3000/match_cache_user");
+    try {
+      final resp = await http.post(
+        url,
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "userId": userId,
+          "corpId": corpId,
+          "content": content,
+        }),
+      );
+      if (resp.statusCode == 200) {
+        print("[_saveCacheData] 캐시 저장 성공");
+      } else {
+        print("[_saveCacheData] 캐시 저장 실패 code=${resp.statusCode}");
+      }
+    } catch (e) {
+      print("[_saveCacheData] 예외 발생: $e");
+    }
+  }
+
+  // (D) 회사 상세 정보 (매칭 점수) 가져오기 - 예시
+  Future<void> _fetchCompanyDetail() async {
+    // 실제 서버 로직
+    final userId = widget.userId;
+    final corpId = widget.item['corpId'].toString();
+
+    final url = Uri.parse(
+        "http://43.203.226.194:3000/matching_user_corp?userId=$userId");
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        final dataList = jsonDecode(response.body) as List<dynamic>;
+        final foundItem = dataList.firstWhere(
+          (e) => e['corpId'].toString() == corpId,
+          orElse: () => null,
+        );
+        if (foundItem != null) {
+          setState(() {
+            companyData = foundItem;
+          });
+        } else {
+          setState(() {
+            summaryText = "회사 정보 없음";
+          });
+        }
+      } else {
+        setState(() {
+          summaryText = "회사 정보를 불러오지 못했습니다. code=${response.statusCode}";
+        });
+      }
+    } catch (e) {
+      setState(() => summaryText = "서버 오류: $e");
+    }
   }
 
   @override

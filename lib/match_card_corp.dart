@@ -4,10 +4,11 @@ import 'dart:convert';
 import 'components/status_painter.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'package:http/http.dart' as http;
-import './face.dart';
+import 'face.dart';
 import 'dart:io'; // File
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart'; // ML Kit
 import 'package:path_provider/path_provider.dart';
+import 'profile_user.dart'; // 프로필 페이지 경로 임포트
 
 class FixedBar extends StatelessWidget {
   const FixedBar({Key? key}) : super(key: key);
@@ -209,16 +210,13 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
       duration: const Duration(seconds: 1),
     );
 
+    // 1) 캐시 조회 -> 없으면 기존 로직 fetch
+    _checkCacheFirst();
+
     // 회사 및 유저 정보를 가져온 후, 얼굴 이미지 분석 호출
     Future.wait([fetchCompanyDetail(), fetchUserDetail()]).then((_) {
       _fetchSummaryTextOnce();
       checkFavoriteStatus();
-    });
-
-    // 회사 및 유저 정보를 가져온 후 찜 상태도 체크
-    Future.wait([fetchCompanyDetail(), fetchUserDetail()]).then((_) {
-      _fetchSummaryTextOnce();
-      checkFavoriteStatus(); // 서버에서 찜 상태를 확인
     });
 
     Future.delayed(const Duration(seconds: 3), () {
@@ -228,6 +226,119 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
         });
       }
     });
+  }
+
+  //// [1] 캐시 조회 -> 있다면 그대로 사용, 없으면 [2] _fetchAndAnalyze()
+  Future<void> _checkCacheFirst() async {
+    final userId = widget.item['userId'].toString();
+    final corpId = widget.corpId;
+
+    final url = Uri.parse(
+        "http://43.203.226.194:3000/match_cache_corp?userId=$userId&corpId=$corpId");
+
+    try {
+      final resp = await http.get(url);
+      if (resp.statusCode == 200) {
+        final jsonData = jsonDecode(resp.body);
+        final bool found = jsonData['found'];
+        if (found == true) {
+          // (1) 캐시가 있으면, DB에 저장된 내용 사용
+          final content = jsonData['content'];
+          print("[_checkCacheFirst] 캐시 발견 => $content");
+
+          setState(() {
+            companyData = content['companyData'];
+            userData = content['userData'];
+            _faceScore = content['faceScore'];
+            _faceComment = content['faceComment'];
+            summaryText = content['summaryText'] ?? "캐시 요약 없음";
+            isLiked = content['isLiked'] ?? false;
+            isLoading = false;
+            // 이미 요약이 있으니 다시 호출할 필요 없음
+            hasFetchedSummary = true;
+          });
+
+          // 필요하다면 찜 상태 체크(API)만 따로 하고 싶으면
+          // checkFavoriteStatus();
+          return;
+        } else {
+          // (2) 캐시가 없으면 => 원래 로직 실행
+          print("[_checkCacheFirst] 캐시 없음 => _fetchAndAnalyze()");
+          _fetchAndAnalyze();
+        }
+      } else {
+        print("[_checkCacheFirst] 캐시 조회 실패 code=${resp.statusCode}");
+        // 에러 시에도 fallback으로 fetch
+        _fetchAndAnalyze();
+      }
+    } catch (e) {
+      print("[_checkCacheFirst] 예외 발생: $e");
+      // 예외 시에도 fallback
+      _fetchAndAnalyze();
+    }
+  }
+
+  /// [2] 기존 로직(데이터 fetch + 관상 분석 + AI 요약) 후 캐시에 저장
+  Future<void> _fetchAndAnalyze() async {
+    try {
+      // 2-1) 회사 정보, 유저 정보
+      await Future.wait([
+        fetchCompanyDetail(),
+        fetchUserDetail(),
+      ]);
+
+      // 2-2) 얼굴 분석
+      await _analyzeFace();
+
+      // 2-3) AI 요약
+      if (!hasFetchedSummary) {
+        await _fetchSummaryText();
+        hasFetchedSummary = true;
+      }
+
+      // 2-4) 찜 여부 체크
+      await checkFavoriteStatus();
+
+      // (로딩 종료)
+      setState(() => isLoading = false);
+
+      // 2-5) 캐시에 저장
+      await _saveCacheData();
+    } catch (e) {
+      print("[_fetchAndAnalyze] 예외: $e");
+      setState(() => isLoading = false);
+    }
+  }
+
+  /// 캐시에 최종 데이터 저장 (AI 요약, 관상평 등 모두)
+  Future<void> _saveCacheData() async {
+    final userId = widget.item['userId'].toString();
+    final corpId = widget.corpId;
+
+    final cacheObject = {
+      "companyData": companyData ?? {},
+      "userData": userData ?? {},
+      "faceScore": _faceScore,
+      "faceComment": _faceComment,
+      "summaryText": summaryText,
+      "isLiked": isLiked,
+    };
+
+    final url = Uri.parse("http://43.203.226.194:3000/match_cache_corp");
+    final resp = await http.post(
+      url,
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({
+        "userId": userId,
+        "corpId": corpId,
+        "content": cacheObject,
+      }),
+    );
+    if (resp.statusCode == 200) {
+      print("[_saveCacheData] 캐시 저장 성공");
+    } else {
+      print("[_saveCacheData] 캐시 저장 실패: ${resp.statusCode}, ${resp.body}");
+    }
   }
 
   // ML Kit 얼굴 감지 함수 (face.dart와 동일)
@@ -243,30 +354,63 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
 
   Future<void> _analyzeFace() async {
     try {
-      final imageUrl = companyData?['userImage'] ?? widget.item['userImage'];
-      if (imageUrl == null || imageUrl.toString().trim().isEmpty) {
-        debugPrint("[_analyzeFace] 이미지가 없습니다.");
+      // **추가: hasApplied 여부 체크**
+      final bool hasApplied =
+          companyData?['hasApplied'] ?? widget.item['hasApplied'] ?? false;
+
+      // 만약 지원하지 않았다면, 얼굴 분석도 패스할 수 있음 (원하는 정책에 따라)
+      if (!hasApplied) {
+        debugPrint("[_analyzeFace] hasApplied=false → 분석 스킵");
         return;
       }
+
+      final imageUrl = companyData?['userImage'] ?? widget.item['userImage'];
+      if (imageUrl == null || imageUrl.toString().trim().isEmpty) {
+        debugPrint("[_analyzeFaceMultipleTimes] 이미지가 없습니다.");
+        return;
+      }
+
+      // 1) 이미지 다운로드 (1회)
       File? localFile = await _downloadImage(imageUrl);
       if (localFile == null) return;
 
-      final faces = await _detectFacesFromFile(localFile);
-      if (faces.isEmpty) {
-        debugPrint("[_analyzeFace] 얼굴 인식 실패");
+      // 2) N회 반복
+      int times = 10;
+      List<int> scores = [];
+      for (int i = 0; i < times; i++) {
+        final faces = await _detectFacesFromFile(localFile);
+        if (faces.isEmpty) {
+          debugPrint("[_analyzeFaceMultipleTimes] 얼굴 인식 실패 (i=$i)");
+          continue; // 다음 반복으로
+        }
+
+        final face = faces.first;
+        final result = calculateFortuneScore(face); // face.dart 로직
+        final int score = result['totalScore'] as int;
+        scores.add(score);
+      }
+
+      if (scores.isEmpty) {
+        debugPrint("[_analyzeFaceMultipleTimes] 10회 모두 인식 실패");
         return;
       }
-      final face = faces.first;
-      final result = calculateFortuneScore(face);
-      final int score = result['totalScore'] as int;
-      final String comment = result['comment'] as String;
 
+      // 3) 평균 계산
+      final sum = scores.reduce((a, b) => a + b);
+      final double avg = sum / scores.length;
+      final int avgScore = avg.round();
+
+      // 4) 한줄평
+      // face.dart 내 _getPersonalityMessageByTotal 함수를 이용
+      final comment = getPersonalityMessageByTotal(avgScore);
+
+      // 5) setState로 UI 반영
       setState(() {
-        _faceScore = score;
+        _faceScore = avgScore;
         _faceComment = comment;
       });
     } catch (e) {
-      debugPrint("[_analyzeFace] 예외 발생: $e");
+      debugPrint("[_analyzeFaceMultipleTimes] 예외 발생: $e");
     }
   }
 
@@ -425,6 +569,10 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
           "========== [LOG] _fetchSummaryText()에서 corpDifferent: $corpDifferent");
       debugPrint("========== [LOG] _fetchSummaryText()의 userData: $userIntro");
 
+      // (추가) hasApplied 여부를 체크해서 '상세 정보' 버튼을 노출할지 결정
+      final bool hasApplied =
+          companyData?['hasApplied'] ?? widget.item['hasApplied'] ?? false;
+
       // 프롬프트 예시
       final userPrompt = """
 이 회사의 세부 점수는 다음과 같습니다:
@@ -486,7 +634,12 @@ $userIntro
         setState(() {
           summaryText = text.trim();
         });
+
+        // 5) 화면에 표시된 내용 그대로 DB에 저장
+        await _saveCacheData();
       } else {
+        final code = response.statusCode;
+        final body = response.body;
         final utf8DecodedError = utf8.decode(response.bodyBytes);
 
         setState(() {
@@ -532,37 +685,103 @@ $userIntro
 // _buildTopSection() 내 IconButton 수정 예시
   Widget _buildTopSection() {
     final corpImage = companyData?['userImage'] ?? widget.item['userImage'];
-    return Container(
-      width: double.infinity,
-      height: 200,
-      color: Colors.grey[300],
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (corpImage != null)
-            // 이미지를 잘리지 않게 보여주되,
-            // 가로/세로 비율에 따라 위아래 혹은 좌우에 빈 공간이 생길 수 있습니다.
-            Image.network(
-              corpImage,
-              fit: BoxFit.contain,
-            )
-          else
-            const Icon(Icons.image, size: 80, color: Colors.grey),
+    final corpName =
+        companyData?['userName'] ?? widget.item['userName'] ?? "이름 없음";
+    final corplocation = companyData?['address'] ?? "지역 정보 없음";
+    final birthdate = companyData?['birthdate'] ?? widget.item['birthdate'];
 
-          // 좋아요(찜) 아이콘
-          Positioned(
-            top: 10,
-            right: 10,
-            child: IconButton(
-              icon: Icon(
-                isLiked ? Icons.favorite : Icons.favorite_border,
-                color: Colors.red,
-                size: 30,
-              ),
-              onPressed: () async {
-                // 찜 로직
-              },
+    // 생년월일 → 나이 계산
+    int age = 0;
+    if (birthdate != null) {
+      final parsedDate = DateTime.tryParse(birthdate);
+      if (parsedDate != null) {
+        final now = DateTime.now();
+        age = now.year - parsedDate.year;
+        // 생일이 지나지 않았으면 -1
+        if (now.month < parsedDate.month ||
+            (now.month == parsedDate.month && now.day < parsedDate.day)) {
+          age--;
+        }
+      }
+    }
+
+    // **추가: hasApplied 여부 → 지원한 경우에만 실제 이미지 노출**
+    final bool hasApplied =
+        companyData?['hasApplied'] ?? widget.item['hasApplied'] ?? false;
+
+    return Container(
+      // 전체 배경을 회색으로
+      color: Colors.grey[300],
+      height: 200,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 왼쪽: 200×200 사이즈 박스
+          SizedBox(
+            width: 200,
+            height: 200,
+            child: hasApplied
+                ? Image.network(
+                    corpImage ?? "https://example.com/default_profile.png",
+                    fit: BoxFit.scaleDown,
+                  )
+                : Image.network(
+                    // 지원하지 않은 경우, 기본 이미지
+                    "https://example.com/default_profile.png",
+                    fit: BoxFit.scaleDown,
+                  ),
+          ),
+          const SizedBox(width: 16),
+
+          Expanded(
+            child: Column(
+              // Column의 세로축(주축) 정렬을 가운데(Center)나 끝(End)으로 변경하면
+              // 텍스트들이 아래쪽으로 이동
+              mainAxisAlignment: MainAxisAlignment.center, // 또는 .end
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "나이: $corpName",
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "나이: $age",
+                  style: const TextStyle(fontSize: 16, color: Colors.black),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  "거주지: $corplocation",
+                  style: const TextStyle(fontSize: 16, color: Colors.black),
+                ),
+              ],
             ),
+          ),
+
+          // 오른쪽 끝: 하트 아이콘
+          IconButton(
+            icon: Icon(
+              isLiked ? Icons.favorite : Icons.favorite_border,
+              color: Colors.red,
+              size: 30,
+            ),
+            onPressed: () async {
+              setState(() {
+                isLiked = !isLiked;
+              });
+              final String userId = widget.item['userId'].toString();
+              final String corpId = widget.corpId;
+              if (isLiked) {
+                await addFavorite(userId, corpId);
+              } else {
+                await removeFavorite(userId, corpId);
+              }
+            },
           ),
         ],
       ),
@@ -664,35 +883,47 @@ $userIntro
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text("$corpName",
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          SizedBox(height: 8),
-          // 최종 관상 점수 (face.dart 로직 결과)를 토탈 점수 위에 노출
-          if (_faceScore != null)
-            Text(
-              "최종 관상 점수: $_faceScore",
-              style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.blue),
-            ),
+          Text(
+            "관상평",
+            style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.purple),
+          ),
+          SizedBox(height: 5),
 
           // (예시) 한줄평 표시
-          if (_faceComment != null)
+          if (_faceComment == null) ...[
+            // 얼굴 분석 결과가 없으면 → 안내 문구
             Text(
-              "한줄평: $_faceComment",
+              "지원자가 기업에 지원하였을 때에만 관상평을 확인 할 수 있습니다",
               style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey[700],
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const Divider(),
+          ] else ...[
+            SizedBox(height: 5),
+            if (_faceComment != null)
+              Text(
+                "한줄평: $_faceComment",
+                style: TextStyle(
                   fontSize: 14,
                   fontStyle: FontStyle.italic,
-                  color: Colors.black),
-            ),
+                  color: Colors.black,
+                ),
+              ),
+            const Divider(),
+          ],
 
-          Text("토탈 점수: $totalScore",
-              style: const TextStyle(
+          SizedBox(height: 8),
+          Text("매칭 점수: $totalScore",
+              style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: Colors.purple)),
-          const Divider(),
 
           Wrap(
             spacing: 20,
@@ -859,6 +1090,9 @@ $userIntro
 
   /// AI 요약 + 최종 결론 섹션 포함
   Widget _buildRadarAndSummary() {
+    // (A) 먼저 hasApplied 선언
+    final bool hasApplied =
+        companyData?['hasApplied'] ?? widget.item['hasApplied'] ?? false;
     final matchScoreObj =
         companyData?['matchScore'] ?? widget.item['matchScore'];
 
@@ -911,20 +1145,25 @@ $userIntro
 
           SizedBox(height: 10),
 
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                summaryText = "AI 요약 로딩 중...";
-                _controller.reset();
-                _controller.forward();
-              });
-              _fetchSummaryTextOnce();
-            },
-            child: RotationTransition(
-              turns: _controller,
-              child: Icon(Icons.refresh, color: Colors.purple),
+          // (E) "상세 정보" 버튼: 지원자인 경우(hasApplied==true)에만 노출
+          if (hasApplied)
+            ElevatedButton(
+              onPressed: () {
+                // 클릭 시 profile_user.dart로 이동
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => UserProfile(
+                      // 필요하다면 userId 등 파라미터를 넘길 수 있음
+                      userId: widget.item['userId'].toString(),
+                    ),
+                  ),
+                );
+              },
+              child: Text("상세 정보"),
             ),
-          ),
+
+          SizedBox(height: 10),
         ],
       ),
     );

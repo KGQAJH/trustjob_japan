@@ -66,6 +66,9 @@ class MatchCardCorpList extends StatelessWidget {
     // 서버 또는 데이터에서 'isLiked' 플래그가 있다면 이를 사용하고, 없으면 false로 기본 설정합니다.
     final bool isLiked = item['isLiked'] ?? false;
 
+    // **기업에 지원했는지 여부**
+    final bool hasApplied = item['hasApplied'] ?? false;
+
     return GestureDetector(
       onTap: () {
         // 카드 클릭 시 MatchUserCardCorpInfo로 이동
@@ -96,14 +99,23 @@ class MatchCardCorpList extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // 프로필 이미지
-              CircleAvatar(
-                backgroundImage: NetworkImage(
-                  item['userImage'] ??
-                      "https://example.com/default_profile.png",
+              if (hasApplied)
+                CircleAvatar(
+                  backgroundImage: NetworkImage(
+                    item['userImage'] ??
+                        "https://example.com/default_profile.png",
+                  ),
+                  radius: 30,
+                )
+              else
+                // 지원하지 않은 경우 (예: 기본 이미지, or 그냥 회색 Avatar 등)
+                CircleAvatar(
+                  backgroundImage: const NetworkImage(
+                    "https://example.com/default_profile.png",
+                  ),
+                  radius: 30,
                 ),
-                radius: 30,
-              ),
+
               const SizedBox(width: 16),
               // 사용자 이름
               Expanded(
