@@ -36,7 +36,13 @@ class MatchCardList extends StatelessWidget {
         ),
         // 매칭 카드 목록
         Column(
-          children: data.map((item) => _buildCard(context, item)).toList(),
+          children: data.asMap().entries.map((entry) {
+            final index = entry.key; // 인덱스
+            final item = entry.value; // 실제 데이터
+
+            // 인덱스 기반으로 카드를 만든다고 가정
+            return _buildCard(context, item, index);
+          }).toList(),
         ),
         // "더보기" 버튼
         if (showMoreButton && onMorePressed != null)
@@ -54,7 +60,10 @@ class MatchCardList extends StatelessWidget {
     );
   }
 
-  Widget _buildCard(BuildContext context, Map<String, dynamic> item) {
+  Widget _buildCard(
+      BuildContext context, Map<String, dynamic> item, int index) {
+    final index = data.indexOf(item);
+
     final dynamic rawScore = item['matchScore'];
     int totalScore = 0;
     if (rawScore is Map<String, dynamic>) {
@@ -75,6 +84,8 @@ class MatchCardList extends StatelessWidget {
             builder: (context) => MatchUserCardInfo(
               item: item,
               userId: userId,
+              allCorps: data, // 전체 리스트
+              currentIndex: index, // 현재 인덱스
             ),
           ),
         );

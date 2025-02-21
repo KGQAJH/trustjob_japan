@@ -163,10 +163,15 @@ class MatchUserCardCorpInfo extends StatefulWidget {
   final Map<String, dynamic> item;
   final String corpId;
 
+  final List<Map<String, dynamic>> allUsers; // 전체 유저 리스트
+  final int currentIndex;
+
   const MatchUserCardCorpInfo({
     Key? key,
     required this.item,
     required this.corpId,
+    required this.allUsers,
+    required this.currentIndex,
   }) : super(key: key);
 
   @override
@@ -189,6 +194,9 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
   int? _faceScore; // 최종 관상 점수 (0~100)
   String? _faceComment; // 관상 한줄평
 
+  late int _currentIndex;
+  late Map<String, dynamic> _currentItem;
+
   // ML Kit FaceDetector 생성 (face.dart와 동일)
   final FaceDetector _faceDetector = FaceDetector(
     options: FaceDetectorOptions(
@@ -205,6 +213,8 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
   @override
   void initState() {
     super.initState();
+    _currentIndex = widget.currentIndex;
+    _currentItem = widget.item;
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 1),
@@ -654,8 +664,56 @@ $userIntro
     }
   }
 
+  // 다음 유저 확인(스와이프)
+  void _openNextUserPage() {
+    final all = widget.allUsers;
+    final nextIndex = _currentIndex + 1;
+    if (nextIndex >= all.length) {
+      print("마지막 유저입니다. 더 이상 없음");
+      return;
+    }
+
+    final nextItem = all[nextIndex];
+
+    // 새 페이지 열기 (pushReplacement or push)
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MatchUserCardCorpInfo(
+          item: nextItem,
+          corpId: widget.corpId,
+          allUsers: all, // 전체 리스트 그대로
+          currentIndex: nextIndex,
+        ),
+      ),
+    );
+  }
+
+  // 이전 유저 확인(스와이프)
+  void _goToPrevUser() {
+    final all = widget.allUsers;
+    final prevIndex = _currentIndex - 1;
+    if (prevIndex < 0) {
+      print("첫 번째 유저 => 이전 없음");
+      return;
+    }
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MatchUserCardCorpInfo(
+          item: all[prevIndex],
+          corpId: widget.corpId,
+          allUsers: all,
+          currentIndex: prevIndex,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // 1) 먼저 로딩 상태 확인
     if (isLoading) {
       return Scaffold(
         backgroundColor: Colors.white,
@@ -663,20 +721,32 @@ $userIntro
       );
     }
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            const FixedBar(),
-            const TopNavigationBarNomalForm(title: "매칭 상세정보!"),
-            // 상단: 기업 이미지만
-            _buildTopSection(),
-            // 중간: 회사명, 항목별 점수, 토탈 점수
-            _buildMiddleScores(),
-            // 하단: 레이더 차트 + AI 종합 의견
-            _buildRadarAndSummary(),
-          ],
+    // 2) GestureDetector로 감싸기
+    return GestureDetector(
+      onHorizontalDragEnd: (details) {
+        if (details.primaryVelocity != null && details.primaryVelocity! < 0) {
+          // 오른쪽 스와이프 => 다음 유저
+          _openNextUserPage();
+        } else if (details.primaryVelocity != null &&
+            details.primaryVelocity! > 0) {
+          _goToPrevUser();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              const FixedBar(),
+              const TopNavigationBarNomalForm(title: "매칭 상세정보!"),
+              // 상단
+              _buildTopSection(),
+              // 중간
+              _buildMiddleScores(),
+              // 하단
+              _buildRadarAndSummary(),
+            ],
+          ),
         ),
       ),
     );

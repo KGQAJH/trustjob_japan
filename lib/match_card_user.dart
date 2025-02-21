@@ -139,10 +139,15 @@ class MatchUserCardInfo extends StatefulWidget {
   final Map<String, dynamic> item;
   final String userId;
 
+  final List<Map<String, dynamic>> allCorps; // 전체 유저 리스트
+  final int currentIndex;
+
   const MatchUserCardInfo({
     Key? key,
     required this.item,
     required this.userId,
+    required this.allCorps,
+    required this.currentIndex,
   }) : super(key: key);
 
   @override
@@ -162,9 +167,14 @@ class _MatchUserCardInfoState extends State<MatchUserCardInfo>
   // 애니메이션 컨트롤러 (새로고침 아이콘)
   late AnimationController _controller;
 
+  late int _currentIndex;
+  late Map<String, dynamic> _currentItem;
+
   @override
   void initState() {
     super.initState();
+    _currentIndex = widget.currentIndex;
+    _currentItem = widget.item;
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 1),
@@ -608,6 +618,53 @@ $userIntro
     }
   }
 
+  // 다음 유저 확인(스와이프)
+  void _openNextCorpPage() {
+    final all = widget.allCorps;
+    final nextIndex = _currentIndex + 1;
+    if (nextIndex >= all.length) {
+      print("마지막 유저입니다. 더 이상 없음");
+      return;
+    }
+
+    final nextItem = all[nextIndex];
+
+    // 새 페이지 열기 (pushReplacement or push)
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MatchUserCardInfo(
+          item: nextItem,
+          userId: widget.userId,
+          allCorps: all, // 전체 리스트 그대로
+          currentIndex: nextIndex,
+        ),
+      ),
+    );
+  }
+
+  // 이전 유저 확인(스와이프)
+  void _goToPrevCorp() {
+    final all = widget.allCorps;
+    final prevIndex = _currentIndex - 1;
+    if (prevIndex < 0) {
+      print("첫 번째 유저 => 이전 없음");
+      return;
+    }
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MatchUserCardInfo(
+          item: all[prevIndex],
+          userId: widget.userId,
+          allCorps: all,
+          currentIndex: prevIndex,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
@@ -617,20 +674,32 @@ $userIntro
       );
     }
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            const FixedBar(),
-            const TopNavigationBarNomalForm(title: "매칭 상세정보!"),
-            // 상단: 기업 이미지만
-            _buildTopSection(),
-            // 중간: 회사명, 항목별 점수, 토탈 점수
-            _buildMiddleScores(),
-            // 하단: 레이더 차트 + AI 종합 의견
-            _buildRadarAndSummary(),
-          ],
+    // 2) GestureDetector로 감싸기
+    return GestureDetector(
+      onHorizontalDragEnd: (details) {
+        if (details.primaryVelocity != null && details.primaryVelocity! < 0) {
+          // 오른쪽 스와이프 => 다음 유저
+          _openNextCorpPage();
+        } else if (details.primaryVelocity != null &&
+            details.primaryVelocity! > 0) {
+          _goToPrevCorp();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              const FixedBar(),
+              const TopNavigationBarNomalForm(title: "매칭 상세정보!"),
+              // 상단: 기업 이미지만
+              _buildTopSection(),
+              // 중간: 회사명, 항목별 점수, 토탈 점수
+              _buildMiddleScores(),
+              // 하단: 레이더 차트 + AI 종합 의견
+              _buildRadarAndSummary(),
+            ],
+          ),
         ),
       ),
     );
