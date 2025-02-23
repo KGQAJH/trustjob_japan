@@ -37,6 +37,7 @@ import 'info_page_user.dart';
 import 'profile_corp.dart';
 import 'profile_user.dart';
 import 'face.dart';
+import 'match_card_all_list.dart';
 
 // Create a RouteObserver instance
 final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
@@ -94,6 +95,7 @@ class FigmaToCodeApp extends StatelessWidget {
         '/info_page_corp': (context) => InfoPageCorp(corpId: ''),
         '/profile_user': (context) => UserProfile(userId: ''),
         '/profile_corp': (context) => CorpProfile(corpId: ''),
+        '/match_card_all_list': (context) => MatchCardAllList(data: [],title:  '',userId: ''),
       },
     );
   }

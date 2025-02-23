@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:trustjob/match_card_user.dart';
+import 'package:trustjob/match_card_all_list.dart';
 
 class MatchCardList extends StatelessWidget {
   final String title;
@@ -19,11 +20,20 @@ class MatchCardList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 🔹 매칭 점수 기준 정렬 (내림차순)
+    data.sort((a, b) {
+      int scoreA = a['matchScore'] is int ? a['matchScore'] : (a['matchScore']?['total'] ?? 0);
+      int scoreB = b['matchScore'] is int ? b['matchScore'] : (b['matchScore']?['total'] ?? 0);
+      return scoreB.compareTo(scoreA);
+    });
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 섹션 제목
-        Padding(
+        // 🔹 매칭 결과 텍스트 (가로 전체 흰색 배경)
+        Container(
+          width: double.infinity,
+          color: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
           child: Text(
             title,
@@ -34,139 +44,167 @@ class MatchCardList extends StatelessWidget {
             ),
           ),
         ),
-        // 매칭 카드 목록
-        Column(
-          children: data.asMap().entries.map((entry) {
-            final index = entry.key; // 인덱스
-            final item = entry.value; // 실제 데이터
-
-            // 인덱스 기반으로 카드를 만든다고 가정
-            return _buildCard(context, item, index);
-          }).toList(),
-        ),
-        // "더보기" 버튼
-        if (showMoreButton && onMorePressed != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
-            child: TextButton(
-              onPressed: onMorePressed,
-              child: const Text(
-                "모든 매칭 결과 보기 >",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        // 🔹 가로 스크롤 카드 리스트 (배경색 #9E9E9E)
+        Container(
+          color: const Color(0xFFF5F5F5),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: SizedBox(
+            height: 320, // 카드 높이 조정
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: data.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final item = entry.value;
+                  return _buildCard(context, item, index, index == 0);
+                }).toList(),
               ),
             ),
           ),
+        ),
+        // 🔹 "자세히 보기 >" 버튼 (배경 흰색) → match_card_all_list.dart 로 이동
+        Container(
+          width: double.infinity,
+          color: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Center(
+            child: TextButton(
+              onPressed: () {
+                // 🔹 match_card_all_list.dart로 이동
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => MatchCardAllList(
+                      title: "전체 매칭 리스트",
+                      data: data, // 전체 매칭 리스트 데이터 전달
+                      userId: userId, // 현재 사용자 ID 전달
+                    ),
+                  ),
+                );
+              },
+              child: const Text(
+                "모든 매칭 리스트 보기 >",
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+              ),
+            ),
+          ),
+        ),
+        )
       ],
     );
   }
 
-  Widget _buildCard(
-      BuildContext context, Map<String, dynamic> item, int index) {
-    final index = data.indexOf(item);
-
-    final dynamic rawScore = item['matchScore'];
-    int totalScore = 0;
-    if (rawScore is Map<String, dynamic>) {
-      totalScore = rawScore['total'] ?? 0;
-    } else if (rawScore is int) {
-      totalScore = rawScore;
-    }
-
-    // 🔹 서버에서 내려준 applied (true/false)
-    final bool applied = item['applied'] == true;
+  Widget _buildCard(BuildContext context, Map<String, dynamic> item, int index, bool isBest) {
+    final int totalScore = item['matchScore'] is int ? item['matchScore'] : (item['matchScore']?['total'] ?? 0);
+    final String corpName = item['corpName'] ?? "이름 없음";
+    final String? corpImage = item['corpImage'];
 
     return GestureDetector(
       onTap: () {
-        // 카드 클릭 시 상세 페이지로 이동
+        // 🔹 카드 클릭 시 상세 페이지 이동
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => MatchUserCardInfo(
               item: item,
               userId: userId,
-              allCorps: data, // 전체 리스트
-              currentIndex: index, // 현재 인덱스
+              allCorps: data,
+              currentIndex: index,
             ),
           ),
         );
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
+        padding: const EdgeInsets.symmetric(horizontal: 20.0),
         child: Container(
-          padding: const EdgeInsets.all(16),
+          width: 440,
+          height: 300,
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
             boxShadow: [
               BoxShadow(
-                color: const Color.fromARGB(255, 5, 5, 5).withOpacity(0.3),
+                color: Colors.black.withOpacity(0.1),
                 blurRadius: 5,
                 offset: const Offset(0, 3),
               ),
             ],
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 기업 이미지
-              CircleAvatar(
-                backgroundImage: NetworkImage(
-                  item['corpImage'] ??
-                      "https://example.com/default_profile.png",
-                ),
-                radius: 30,
-              ),
-              const SizedBox(width: 16),
-
-              // 기업명
-              Expanded(
-                child: Text(
-                  item['corpName'] ?? "이름 없음",
-                  style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-
-              // 우측: "지원완료"(파란색) + 점수
-              // => Column으로 감싸서 "지원완료"를 점수 위에 표시
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
+              Row(
                 children: [
-                  if (applied) ...[
-                    // 🔹 "지원완료" 파란색 테두리 + 텍스트
+                  if (isBest)
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        border: Border.all(color: Colors.blue),
-                        borderRadius: BorderRadius.circular(16),
+                        color: Colors.red,
+                        borderRadius: BorderRadius.circular(5),
                       ),
                       child: const Text(
-                        "지원완료",
+                        'BEST',
                         style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.blue,
+                          fontSize: 15,
+                          color: Colors.white,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                  ],
-                  // 점수 (항상 노출)
-                  Text(
-                    "$totalScore점",
-                    style: const TextStyle(
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      corpName,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.purple,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text(
+                      '$totalScore점',
+                      style: const TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black),
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 5),
+              SizedBox(
+                width: 440,
+                height: 240,
+                child: corpImage != null && corpImage.isNotEmpty
+                    ? Image.network(
+                        corpImage,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => const Icon(
+                          Icons.business,
+                          size: 80,
+                          color: Colors.grey,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.business,
+                        size: 80,
+                        color: Colors.grey,
+                      ),
               ),
             ],
           ),
