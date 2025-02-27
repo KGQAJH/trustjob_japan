@@ -55,6 +55,7 @@ class _TabMenuState extends State<TabMenu> with SingleTickerProviderStateMixin {
             child: TabBar(
               controller: _tabController,
               isScrollable: true,
+              tabAlignment: TabAlignment.start,
               labelColor: Colors.black,
               unselectedLabelColor: Colors.grey,
               indicatorPadding: EdgeInsets.only(left: 0, right: 0, top: 7),
