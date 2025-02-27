@@ -5,6 +5,7 @@ import 'package:trustjob/components/top_navigation_bar_nomal_form.dart'; // 🔹
 class MatchCardAllList extends StatelessWidget {
   final String title;
   final List<Map<String, dynamic>> data;
+
   final String userId;
 
   const MatchCardAllList({
@@ -18,8 +19,12 @@ class MatchCardAllList extends StatelessWidget {
   Widget build(BuildContext context) {
     // 🔹 매칭 점수 기준 정렬 (내림차순)
     data.sort((a, b) {
-      int scoreA = a['matchScore'] is int ? a['matchScore'] : (a['matchScore']?['total'] ?? 0);
-      int scoreB = b['matchScore'] is int ? b['matchScore'] : (b['matchScore']?['total'] ?? 0);
+      int scoreA = a['matchScore'] is int
+          ? a['matchScore']
+          : (a['matchScore']?['total'] ?? 0);
+      int scoreB = b['matchScore'] is int
+          ? b['matchScore']
+          : (b['matchScore']?['total'] ?? 0);
       return scoreB.compareTo(scoreA);
     });
 
@@ -28,7 +33,8 @@ class MatchCardAllList extends StatelessWidget {
       body: Column(
         children: [
           const FixedBar(), // 🔹 InfoPageCorp와 동일한 FixedBar 추가
-          const TopNavigationBarNomalForm(title: "내 모든 매칭 리스트"), // 🔹 기존 네비게이션 바 사용
+          const TopNavigationBarNomalForm(
+              title: "내 모든 매칭 리스트"), // 🔹 기존 네비게이션 바 사용
           Expanded(
             child: Container(
               color: const Color(0xFFF5F5F5), // 🔹 네비게이션 바 아래부터 배경색 변경
@@ -47,8 +53,11 @@ class MatchCardAllList extends StatelessWidget {
     );
   }
 
-  Widget _buildCard(BuildContext context, Map<String, dynamic> item, int index, bool isBest) {
-    final int totalScore = item['matchScore'] is int ? item['matchScore'] : (item['matchScore']?['total'] ?? 0);
+  Widget _buildCard(
+      BuildContext context, Map<String, dynamic> item, int index, bool isBest) {
+    final int totalScore = item['matchScore'] is int
+        ? item['matchScore']
+        : (item['matchScore']?['total'] ?? 0);
     final String corpName = item['corpName'] ?? "이름 없음";
     final String? corpImage = item['corpImage'];
 
@@ -90,7 +99,8 @@ class MatchCardAllList extends StatelessWidget {
                 children: [
                   if (isBest)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: Colors.red,
                         borderRadius: BorderRadius.circular(5),
@@ -119,7 +129,8 @@ class MatchCardAllList extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.purple,
                       borderRadius: BorderRadius.circular(5),
@@ -145,7 +156,8 @@ class MatchCardAllList extends StatelessWidget {
                       ? Image.network(
                           corpImage,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => const Icon(
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Icon(
                             Icons.business,
                             size: 80,
                             color: Colors.grey,
@@ -171,6 +183,7 @@ class FixedBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white); // 🔹 InfoPageCorp와 동일한 높이 및 배경색
+    return Container(
+        height: 30, color: Colors.white); // 🔹 InfoPageCorp와 동일한 높이 및 배경색
   }
 }

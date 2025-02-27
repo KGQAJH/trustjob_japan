@@ -7,6 +7,8 @@ import 'components/bottom_navigation_bar.dart';
 import 'components/big_ads.dart';
 import 'components/match_card_list_corp.dart';
 import 'components/premium_ads.dart';
+import 'components/tab_menu_test.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 class HomeScreenDataCorp extends StatefulWidget {
@@ -167,10 +169,16 @@ class _HomeScreenDataCorpState extends State<HomeScreenDataCorp> {
                                 snapshot.data!.isEmpty) {
                               return const Center(child: Text("매칭 결과가 없습니다."));
                             } else {
-                              final matchData = snapshot.data!.take(3).toList();
+                              final limitedData =
+                                  snapshot.data!.take(3).toList(); // 상위 3건
+                              final fullData = snapshot.data!; // 전체 데이터
+
                               return MatchCardCorpList(
                                 title: '매칭 결과',
-                                data: matchData,
+                                data: limitedData, // 홈 화면에 표시할 제한된 데이터
+                                fullData:
+                                    fullData, // "모든 매칭 리스트 보기" 버튼에서 사용할 전체 데이터
+
                                 corpId: _corpId!, // <--- (추가) userId 넘김
                                 showMoreButton: true,
                                 onMorePressed: () {
@@ -181,6 +189,11 @@ class _HomeScreenDataCorpState extends State<HomeScreenDataCorp> {
                             }
                           },
                         ),
+                      ),
+                      SizedBox(
+                        width: screenWidth,
+                        height: screenHeight * 0.39,
+                        child: TabMenu(),
                       ),
                       SizedBox(height: screenHeight * 0.01),
                       Container(

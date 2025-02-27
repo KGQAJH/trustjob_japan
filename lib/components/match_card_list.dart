@@ -8,6 +8,7 @@ class MatchCardList extends StatelessWidget {
   final bool showMoreButton;
   final VoidCallback? onMorePressed;
   final String userId;
+  final List<Map<String, dynamic>> fullData; // 전체 데이터
 
   const MatchCardList({
     Key? key,
@@ -16,14 +17,19 @@ class MatchCardList extends StatelessWidget {
     required this.userId,
     this.showMoreButton = false,
     this.onMorePressed,
+    required this.fullData, // 새로운 파라미터 추가
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
     // 🔹 매칭 점수 기준 정렬 (내림차순)
     data.sort((a, b) {
-      int scoreA = a['matchScore'] is int ? a['matchScore'] : (a['matchScore']?['total'] ?? 0);
-      int scoreB = b['matchScore'] is int ? b['matchScore'] : (b['matchScore']?['total'] ?? 0);
+      int scoreA = a['matchScore'] is int
+          ? a['matchScore']
+          : (a['matchScore']?['total'] ?? 0);
+      int scoreB = b['matchScore'] is int
+          ? b['matchScore']
+          : (b['matchScore']?['total'] ?? 0);
       return scoreB.compareTo(scoreA);
     });
 
@@ -76,7 +82,7 @@ class MatchCardList extends StatelessWidget {
                   MaterialPageRoute(
                     builder: (context) => MatchCardAllList(
                       title: "전체 매칭 리스트",
-                      data: data, // 전체 매칭 리스트 데이터 전달
+                      data: fullData, // 전체 데이터 사용
                       userId: userId, // 현재 사용자 ID 전달
                     ),
                   ),
@@ -88,17 +94,20 @@ class MatchCardList extends StatelessWidget {
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                   color: Colors.black,
+                ),
               ),
             ),
           ),
-        ),
         )
       ],
     );
   }
 
-  Widget _buildCard(BuildContext context, Map<String, dynamic> item, int index, bool isBest) {
-    final int totalScore = item['matchScore'] is int ? item['matchScore'] : (item['matchScore']?['total'] ?? 0);
+  Widget _buildCard(
+      BuildContext context, Map<String, dynamic> item, int index, bool isBest) {
+    final int totalScore = item['matchScore'] is int
+        ? item['matchScore']
+        : (item['matchScore']?['total'] ?? 0);
     final String corpName = item['corpName'] ?? "이름 없음";
     final String? corpImage = item['corpImage'];
 
@@ -141,7 +150,8 @@ class MatchCardList extends StatelessWidget {
                 children: [
                   if (isBest)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: Colors.red,
                         borderRadius: BorderRadius.circular(5),
@@ -170,7 +180,8 @@ class MatchCardList extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.purple,
                       borderRadius: BorderRadius.circular(5),
@@ -194,7 +205,8 @@ class MatchCardList extends StatelessWidget {
                     ? Image.network(
                         corpImage,
                         fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => const Icon(
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Icon(
                           Icons.business,
                           size: 80,
                           color: Colors.grey,

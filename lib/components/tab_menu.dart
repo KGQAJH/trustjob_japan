@@ -8,12 +8,13 @@ class TabMenu extends StatefulWidget {
 
 class _TabMenuState extends State<TabMenu> with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  bool _showAll = false; // 확장 여부를 관리하는 상태 변수
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
-    _tabController.index = 0; // 초기 인덱스를 0으로 설정하여 오류 방지
+    _tabController.index = 0; // 초기 인덱스를 0으로 설정
   }
 
   @override
@@ -47,64 +48,89 @@ class _TabMenuState extends State<TabMenu> with SingleTickerProviderStateMixin {
           ),
         ),
         SizedBox(height: 15),
-        Container(
-          height: 280, // 전체 높이를 고정합니다.
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(12),
+        // AnimatedSize를 사용하여 높이가 부드럽게 변화하도록 합니다.
+        AnimatedSize(
+          duration: Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+          child: Container(
+            // 확장 상태에 따라 전체 영역 높이를 제한하지 않습니다.
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(12),
+              ),
             ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                height: 220, // GridView의 높이를 고정합니다.
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildCategoryView('요식업'),
-                    _buildCategoryView('스포츠'),
-                    _buildCategoryView('딜리버리'),
-                    _buildCategoryView('건축업'),
-                  ],
-                ),
-              ),
-              SizedBox(height: 15),
-              Divider(thickness: 0.5, height: 5, color: Colors.black54),
-              Container(
-                height: 40,
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      "모든 업종",
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontFamily: 'NotoSansKR-Bold',
-                        color: Colors.black,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // _showAll 상태에 따라 고정 높이 또는 자연스럽게 확장
+                _showAll
+                    ? TabBarView(
+                        controller: _tabController,
+                        physics: NeverScrollableScrollPhysics(),
+                        children: [
+                          _buildCategoryView('요식업'),
+                          _buildCategoryView('스포츠'),
+                          _buildCategoryView('딜리버리'),
+                          _buildCategoryView('건축업'),
+                        ],
+                      )
+                    : SizedBox(
+                        height: 220, // 기본 상태에서는 220 높이로 제한
+                        child: TabBarView(
+                          controller: _tabController,
+                          children: [
+                            _buildCategoryView('요식업'),
+                            _buildCategoryView('스포츠'),
+                            _buildCategoryView('딜리버리'),
+                            _buildCategoryView('건축업'),
+                          ],
+                        ),
                       ),
+                SizedBox(height: 15),
+                Divider(thickness: 0.5, height: 5, color: Colors.black54),
+                // InkWell로 감싸 클릭 시 _showAll 상태 토글
+                InkWell(
+                  onTap: () {
+                    setState(() {
+                      _showAll = !_showAll;
+                    });
+                  },
+                  child: Container(
+                    height: 40,
+                    alignment: Alignment.center,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          "모든 업종",
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontFamily: 'NotoSansKR-Bold',
+                            color: Colors.black,
+                          ),
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          _showAll ? "간략히 보기" : "자세히 보기",
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontFamily: 'NotoSansKR-Regular',
+                            color: Colors.black,
+                          ),
+                        ),
+                        SizedBox(width: 4),
+                        SvgPicture.asset(
+                          'assets/icon_img/more.svg',
+                          width: 15,
+                          height: 15,
+                        ),
+                      ],
                     ),
-                    SizedBox(width: 4),
-                    Text(
-                      "자세히 보기",
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontFamily: 'NotoSansKR-Regular',
-                        color: Colors.black,
-                      ),
-                    ),
-                    SizedBox(width: 4),
-                    SvgPicture.asset(
-                      'assets/icon_img/more.svg',
-                      width: 15,
-                      height: 15,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
@@ -131,43 +157,102 @@ class _TabMenuState extends State<TabMenu> with SingleTickerProviderStateMixin {
 
     if (category == '요식업') {
       items = [
-        {'label': '치킨', 'imagePath': 'assets/icon_img/items/category_1/item_icon_1.svg'},
-        {'label': '중식', 'imagePath': 'assets/icon_img/items/category_1/item_icon_2.svg'},
-        {'label': '일식', 'imagePath': 'assets/icon_img/items/category_1/item_icon_3.svg'},
-        {'label': '양식', 'imagePath': 'assets/icon_img/items/category_1/item_icon_4.svg'},
-        {'label': '한식', 'imagePath': 'assets/icon_img/items/category_1/item_icon_5.svg'},
-        {'label': '패스트푸드', 'imagePath': 'assets/icon_img/items/category_1/item_icon_6.svg'},
-        {'label': '카페', 'imagePath': 'assets/icon_img/items/category_1/item_icon_7.svg'},
-        {'label': '호프', 'imagePath': 'assets/icon_img/items/category_1/item_icon_8.svg'},
+        {
+          'label': '치킨',
+          'imagePath': 'assets/icon_img/items/category_1/item_icon_1.svg'
+        },
+        {
+          'label': '중식',
+          'imagePath': 'assets/icon_img/items/category_1/item_icon_2.svg'
+        },
+        {
+          'label': '일식',
+          'imagePath': 'assets/icon_img/items/category_1/item_icon_3.svg'
+        },
+        {
+          'label': '양식',
+          'imagePath': 'assets/icon_img/items/category_1/item_icon_4.svg'
+        },
+        {
+          'label': '한식',
+          'imagePath': 'assets/icon_img/items/category_1/item_icon_5.svg'
+        },
+        {
+          'label': '패스트푸드',
+          'imagePath': 'assets/icon_img/items/category_1/item_icon_6.svg'
+        },
+        {
+          'label': '카페',
+          'imagePath': 'assets/icon_img/items/category_1/item_icon_7.svg'
+        },
+        {
+          'label': '호프',
+          'imagePath': 'assets/icon_img/items/category_1/item_icon_8.svg'
+        },
       ];
     } else if (category == '스포츠') {
-    items = [
-      {'label': '골프', 'imagePath': 'assets/icon_img/items/category_2/item_icon_1.svg'},
-      {'label': '축구', 'imagePath': 'assets/icon_img/items/category_2/item_icon_2.svg'},
-      {'label': '당구', 'imagePath': 'assets/icon_img/items/category_2/item_icon_3.svg'},
-      {'label': '헬스', 'imagePath': 'assets/icon_img/items/category_2/item_icon_4.svg'},
-    ];
+      items = [
+        {
+          'label': '골프',
+          'imagePath': 'assets/icon_img/items/category_2/item_icon_1.svg'
+        },
+        {
+          'label': '축구',
+          'imagePath': 'assets/icon_img/items/category_2/item_icon_2.svg'
+        },
+        {
+          'label': '당구',
+          'imagePath': 'assets/icon_img/items/category_2/item_icon_3.svg'
+        },
+        {
+          'label': '헬스',
+          'imagePath': 'assets/icon_img/items/category_2/item_icon_4.svg'
+        },
+      ];
     } else if (category == '딜리버리') {
       items = [
-        {'label': '배달', 'imagePath': 'assets/icon_img/items/category_3/item_icon_1.svg'},
-        {'label': '택배', 'imagePath': 'assets/icon_img/items/category_3/item_icon_1.svg'},
-        {'label': '이사', 'imagePath': 'assets/icon_img/items/category_3/item_icon_1.svg'},
+        {
+          'label': '배달',
+          'imagePath': 'assets/icon_img/items/category_3/item_icon_1.svg'
+        },
+        {
+          'label': '택배',
+          'imagePath': 'assets/icon_img/items/category_3/item_icon_1.svg'
+        },
+        {
+          'label': '이사',
+          'imagePath': 'assets/icon_img/items/category_3/item_icon_1.svg'
+        },
       ];
     } else {
       items = [
-        {'label': '일용직', 'imagePath': 'assets/icon_img/items/category_4/item_icon_1.svg'},
-        {'label': '미장', 'imagePath': 'assets/icon_img/items/category_4/item_icon_2.svg'},
-        {'label': '도배', 'imagePath': 'assets/icon_img/items/category_4/item_icon_3.svg'},
+        {
+          'label': '일용직',
+          'imagePath': 'assets/icon_img/items/category_4/item_icon_1.svg'
+        },
+        {
+          'label': '미장',
+          'imagePath': 'assets/icon_img/items/category_4/item_icon_2.svg'
+        },
+        {
+          'label': '도배',
+          'imagePath': 'assets/icon_img/items/category_4/item_icon_3.svg'
+        },
       ];
     }
 
+    // 기본 10개 노출 후 확장 시 전체 아이템을 보여줍니다.
     while (items.length < 10) {
-      items.add({'label': '임시', 'imagePath': 'assets/icon_img/items/placeholder.svg'});
+      items.add({
+        'label': '임시',
+        'imagePath': 'assets/icon_img/items/placeholder.svg'
+      });
     }
 
     double itemSize = (MediaQuery.of(context).size.width - 60) / 5;
 
     return GridView.builder(
+      shrinkWrap: true,
       padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 8),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 5,
@@ -175,7 +260,8 @@ class _TabMenuState extends State<TabMenu> with SingleTickerProviderStateMixin {
         crossAxisSpacing: 5.0,
         childAspectRatio: itemSize / (itemSize + 30),
       ),
-      itemCount: 10,
+      // _showAll 상태에 따라 전체 아이템 또는 처음 10개만 노출
+      itemCount: _showAll ? items.length : 10,
       itemBuilder: (context, index) {
         bool isPlaceholder = items[index]['label'] == '임시';
 
@@ -207,6 +293,7 @@ class _TabMenuState extends State<TabMenu> with SingleTickerProviderStateMixin {
           ],
         );
       },
+      // 스크롤을 막아 자연스럽게 높이가 확장되도록 합니다.
       physics: NeverScrollableScrollPhysics(),
     );
   }

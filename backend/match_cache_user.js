@@ -30,7 +30,7 @@ router.get("/", async (req, res) => {
       });
     }
   } catch (err) {
-    console.error("[GET /match_cache_user] DB 오류:", err);
+    console.error("[GET /match_user_card_cache] DB 오류:", err);
     return res.status(500).json({ message: "서버 오류" });
   }
 });

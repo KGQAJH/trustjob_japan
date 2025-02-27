@@ -3,7 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'components/top_navigation_bar.dart';
 import 'components/bottom_navigation_bar.dart';
 import 'components/big_ads.dart';
-import 'components/tab_menu.dart';
+import 'components/tab_menu_test.dart';
 import 'components/premium_ads.dart'; // 프리미엄 광고 위젯 파일을 임포트
 
 class HomeScreen extends StatelessWidget {

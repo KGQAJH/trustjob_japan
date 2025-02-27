@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:trustjob/match_card_corp.dart';
+import 'package:trustjob/match_card_all_list_corp.dart';
 
 class MatchCardCorpList extends StatelessWidget {
   final String title;
   final List<Map<String, dynamic>> data;
+  final List<Map<String, dynamic>> fullData; // 전체 데이터
+
   final bool showMoreButton;
   final VoidCallback? onMorePressed;
   final String corpId;
@@ -13,16 +16,32 @@ class MatchCardCorpList extends StatelessWidget {
     required this.title,
     required this.data,
     required this.corpId,
+    required this.fullData, // 새로운 파라미터 추가
+
     this.showMoreButton = false,
     this.onMorePressed,
   }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+    // 🔹 매칭 점수 기준 정렬 (내림차순)
+    data.sort((a, b) {
+      int scoreA = a['matchScore'] is int
+          ? a['matchScore']
+          : (a['matchScore']?['total'] ?? 0);
+      int scoreB = b['matchScore'] is int
+          ? b['matchScore']
+          : (b['matchScore']?['total'] ?? 0);
+      return scoreB.compareTo(scoreA);
+    });
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
+        // 🔹 매칭 결과 텍스트 (가로 전체 흰색 배경)
+        Container(
+          width: double.infinity,
+          color: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
           child: Text(
             title,
@@ -33,126 +52,210 @@ class MatchCardCorpList extends StatelessWidget {
             ),
           ),
         ),
-        Column(
-          children: data.asMap().entries.map((entry) {
-            final index = entry.key; // 인덱스
-            final item = entry.value; // 실제 데이터
-
-            // 인덱스 기반으로 카드를 만든다고 가정
-            return _buildCardWithIndex(context, item, index);
-          }).toList(),
-        ),
-        if (showMoreButton && onMorePressed != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0),
-            child: TextButton(
-              onPressed: onMorePressed,
-              child: const Text(
-                "모든 매칭 결과 보기 >",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        // 🔹 가로 스크롤 카드 리스트 (배경색 #F5F5F5)
+        Container(
+          color: const Color(0xFFF5F5F5),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: SizedBox(
+            height: 320, // 카드 높이 조정
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: data.asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final item = entry.value;
+                  // A코드 스타일: _buildCard(context, item, index, isBest)
+                  return _buildCard(context, item, index, index == 0);
+                }).toList(),
               ),
             ),
           ),
+        ),
+        // 🔹 "모든 매칭 리스트 보기 >" 버튼
+        Container(
+          width: double.infinity,
+          color: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Center(
+            child: TextButton(
+              onPressed: () {
+                // 🔹 match_card_all_list_corp.dart로 이동
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => MatchCardAllListCorp(
+                      title: "전체 매칭 리스트",
+                      data: fullData, // 전체 데이터 사용
+                      corpId: corpId,
+                    ),
+                  ),
+                );
+              },
+              child: const Text(
+                "모든 매칭 리스트 보기 >",
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
+              ),
+            ),
+          ),
+        )
       ],
     );
   }
 
-  Widget _buildCardWithIndex(
-      BuildContext context, Map<String, dynamic> item, int index) {
-    // matchScore가 정수인지, { total, detail } 인지 분기 처리
-    final index = data.indexOf(item);
-
+  /// A코드 스타일에 B코드 기능( isLiked, hasApplied )을 추가한 카드
+  Widget _buildCard(
+    BuildContext context,
+    Map<String, dynamic> item,
+    int index,
+    bool isBest,
+  ) {
+    // 1) 매칭 점수 파싱
     final dynamic rawScore = item['matchScore'];
     int totalScore = 0;
     if (rawScore is Map<String, dynamic>) {
-      // 예: { total: 11, detail: {...} }
       totalScore = rawScore['total'] ?? 0;
     } else if (rawScore is int) {
-      // 예: 11
       totalScore = rawScore;
     }
 
-    // 서버 또는 데이터에서 'isLiked' 플래그가 있다면 이를 사용하고, 없으면 false로 기본 설정합니다.
-    final bool isLiked = item['isLiked'] ?? false;
+    // 2) 사용자명 또는 회사명 (B코드에서는 userName, A코드에서는 corpName)
+    final String userName = item['userName'] ?? "이름 없음";
 
-    // **기업에 지원했는지 여부**
+    // 3) 이미지/프로필 (hasApplied 여부)
     final bool hasApplied = item['hasApplied'] ?? false;
+    final String userImage =
+        item['userImage'] ?? "https://example.com/default.png";
+
+    // 4) 찜 여부
+    final bool isLiked = item['isLiked'] ?? false;
 
     return GestureDetector(
       onTap: () {
-        // 카드 클릭 시 MatchUserCardCorpInfo로 이동
+        // 🔹 카드 클릭 시 상세 페이지 이동
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => MatchUserCardCorpInfo(
               item: item,
               corpId: corpId,
-              allUsers: data, // 전체 리스트
-              currentIndex: index, // 현재 인덱스
+              allUsers: data,
+              currentIndex: index,
             ),
           ),
         );
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
+        padding: const EdgeInsets.symmetric(horizontal: 20.0),
         child: Container(
-          padding: const EdgeInsets.all(16),
+          width: 440,
+          height: 300,
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
             boxShadow: [
               BoxShadow(
-                color: const Color.fromARGB(255, 3, 3, 3).withOpacity(0.3),
+                color: Colors.black.withOpacity(0.1),
                 blurRadius: 5,
                 offset: const Offset(0, 3),
               ),
             ],
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (hasApplied)
-                CircleAvatar(
-                  backgroundImage: NetworkImage(
-                    item['userImage'] ??
-                        "https://example.com/default_profile.png",
-                  ),
-                  radius: 30,
-                )
-              else
-                // 지원하지 않은 경우 (예: 기본 이미지, or 그냥 회색 Avatar 등)
-                CircleAvatar(
-                  backgroundImage: const NetworkImage(
-                    "https://example.com/default_profile.png",
-                  ),
-                  radius: 30,
-                ),
+              // (A) 상단 Row: BEST, 사용자 이름, 점수
+              Row(
+                children: [
+                  // A코드에서 첫 번째 카드일 때 BEST 표시
+                  if (isBest)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: const Text(
+                        'BEST',
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(width: 8),
 
-              const SizedBox(width: 16),
-              // 사용자 이름
-              Expanded(
-                child: Text(
-                  item['userName'] ?? "이름 없음",
-                  style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                  // 사용자 이름
+                  Expanded(
+                    child: Text(
+                      userName,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+
+                  // 점수 표기
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.purple,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text(
+                      '$totalScore점',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+
+                  // isLiked가 true면 빨간 하트 표시
+                  if (isLiked) ...[
+                    const SizedBox(width: 8),
+                    const Icon(Icons.favorite, color: Colors.red),
+                  ],
+                ],
               ),
-              // 매칭 점수
-              Text(
-                '$totalScore점',
-                style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black),
+
+              const SizedBox(height: 5),
+
+              // (B) 중간 이미지 영역
+              // B코드에서 hasApplied이면 실제 이미지, 아니면 기본 이미지
+              SizedBox(
+                width: 440,
+                height: 240,
+                child: hasApplied
+                    ? Image.network(
+                        userImage,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Icon(
+                          Icons.person,
+                          size: 80,
+                          color: Colors.grey,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.person_outline,
+                        size: 80,
+                        color: Colors.grey,
+                      ),
               ),
-              // 만약 찜된 사용자라면 우측에 빨간 하트 아이콘 노출
-              if (isLiked) ...[
-                const SizedBox(width: 8),
-                const Icon(Icons.favorite, color: Colors.red),
-              ],
             ],
           ),
         ),

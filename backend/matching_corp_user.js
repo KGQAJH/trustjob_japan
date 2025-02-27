@@ -304,6 +304,37 @@ function computeMatchScore(user, corp, userCareerCount) {
   return { total: score, detail: detailScores };
 }
 
+async function getFirstCorpImage(corpId) {
+  try {
+    const [imageRows] = await db.query(
+      `SELECT compressed_s3_key, s3_key 
+       FROM uploaded_images_corp 
+       WHERE corp_id = ? 
+       ORDER BY upload_date ASC LIMIT 1`,
+      [corpId]
+    );
+
+    if (imageRows.length > 0) {
+      const compressedKey = imageRows[0].compressed_s3_key;
+      const originalKey = imageRows[0].s3_key;
+
+      console.log(`[DEBUG] corpId ${corpId} - 압축 이미지 키: ${compressedKey}, 원본 이미지 키: ${originalKey}`);
+
+      if (compressedKey && compressedKey.trim() !== "") {
+        return getPresignedUrl(compressedKey); // ✅ 압축된 이미지 Presigned URL 생성
+      } else if (originalKey && originalKey.trim() !== "") {
+        return getPresignedUrl(originalKey); // ✅ 원본 이미지 Presigned URL 생성
+      }
+    }
+
+    console.warn(`[WARN] corpId ${corpId} - 이미지가 존재하지 않음.`);
+    return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_corp_image.jpg"; // ✅ 실제 존재하는 기본 이미지 URL
+  } catch (error) {
+    console.error(`[ERROR] 기업 이미지 가져오기 실패: ${error}`);
+    return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_corp_image.jpg"; // 기본 이미지 반환
+  }
+}
+
 /**
  * 기업의 첫 번째 이미지 URL 반환 함수
  */
@@ -488,7 +519,7 @@ router.get("/company", async (req, res) => {
       LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id 
       LEFT JOIN corp_intro cr ON cr.corp_id = ct.corp_id
 
-      WHERE ct.id = ?
+      WHERE ct.corp_id = ?
       LIMIT 1
     `, [corpId]);
 

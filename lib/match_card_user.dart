@@ -182,11 +182,6 @@ class _MatchUserCardInfoState extends State<MatchUserCardInfo>
     checkIfApplied(); // 서버에서 이미 지원되었는지 확인
     _checkCacheFirst();
 
-    // 서버에서 회사 상세 정보(매칭 점수) 가져오기
-    fetchCompanyDetail();
-    // AI 요약 최초 1회 호출
-    _fetchSummaryTextOnce();
-
     // 3초 뒤 새로고침 버튼 표시
     Future.delayed(const Duration(seconds: 3), () {
       if (summaryText == "AI 요약 로딩 중...") {
@@ -239,23 +234,28 @@ class _MatchUserCardInfoState extends State<MatchUserCardInfo>
   /// (B) 회사정보 + AI 요약
   Future<void> _fetchCompanyAndSummary() async {
     await _fetchCompanyDetail();
+
     // AI 요약
     if (!hasFetchedSummary) {
-      await _fetchSummaryText();
+      await _fetchSummaryText(); // 이 함수가 return될 때는 요약 텍스트가 이미 완성
       hasFetchedSummary = true;
     }
+
+    // 이제 최종 요약이 summaryText에 들어있는 상태
     setState(() => isLoading = false);
 
-    // 로직 완료 후 캐시에 저장
+    // 🔹 여기서야 캐시 저장
     await _saveCacheData();
+    print("[_fetchAndAnalyze] 예외: $e");
+    setState(() => isLoading = false);
   }
 
   /// (C) 캐시 저장 -> DB에 summaryText, companyData 등 전부 보냄
   Future<void> _saveCacheData() async {
-    final userId = widget.userId;
     final corpId = widget.item['corpId'].toString();
+    final userId = widget.userId;
 
-    final Map<String, dynamic> content = {
+    final cacheObject = {
       "companyData": companyData ?? {},
       "summaryText": summaryText,
       "isApplied": isApplied,
@@ -270,7 +270,7 @@ class _MatchUserCardInfoState extends State<MatchUserCardInfo>
         body: jsonEncode({
           "userId": userId,
           "corpId": corpId,
-          "content": content,
+          "content": cacheObject,
         }),
       );
       if (resp.statusCode == 200) {
