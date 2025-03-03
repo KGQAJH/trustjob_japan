@@ -215,7 +215,7 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
           _buildInfoSection(
             context,
             title: "업체 정보",
-            editRoute: '/account_corp',
+            editRoute: '/career_corp_input_1',
             children: [
               _buildDetailRow(
                   Icons.cake, "업체명", _formatDateString(basicInfo['corp_name'])),
@@ -230,7 +230,7 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
           _buildInfoSection(
             context,
             title: "업체 소개",
-            editRoute: '/career_user_input_1',
+            editRoute: '/career_corp_input_2',
             children: [
               _buildDetailRow(Icons.school, "소개",
                   _convertToDisplayString(intro['corp_introduce'])),
@@ -245,7 +245,7 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
           _buildInfoSection(
             context,
             title: "채용 조건",
-            editRoute: '/career_user_input_2',
+            editRoute: '/career_corp_input_3',
             children: [
               _buildDetailRow(
                   Icons.assignment,
@@ -288,7 +288,7 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
           _buildInfoSection(
             context,
             title: "키워드",
-            editRoute: '/career_user_input_3',
+            editRoute: '/career_corp_input_3',
             children: [
               _buildDetailRow(Icons.code, "기술",
                   _convertToDisplayString(keywordsInfo['job_experience'])),

@@ -7,6 +7,7 @@ import 'components/career_textedit.dart';
 import 'components/upload_img.dart';
 import 'components/input_bottom_navigation.dart';
 import 'corp_career_input_2.dart'; // 회사 2페이지
+import 'popup/popup_select_job.dart'; // 업종 선택 팝업 추가
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,13 +21,39 @@ class CorpCareerInput extends StatefulWidget {
   _CorpCareerInputState createState() => _CorpCareerInputState();
 }
 
+
 class _CorpCareerInputState extends State<CorpCareerInput> {
   List<String> selectedImages = []; // 선택된 이미지 경로 저장
-
+  String? _selectedJob; // ✅ 추가: 선택된 직종 저장
   final int groupLimit = 2;
 
   List<Map<String, String?>> CorpData = [];
   bool _isDialogOpen = false;
+
+  void _showJobSelectionPopup() async {
+    if (_isDialogOpen) return; // 이미 열려있으면 return
+    setState(() {
+      _isDialogOpen = true; // ✅ 플래그 설정
+    });
+
+    final selectedJob = await showDialog<String>(
+      context: context,
+      builder: (context) => const PopupSelectJob(),
+    );
+
+    if (selectedJob != null) {
+      setState(() {
+        _selectedJob = selectedJob;
+      });
+
+      // ✅ 선택된 직종을 데이터베이스에 저장
+      await _saveCategoryToDatabase(selectedJob);
+    }
+
+    setState(() {
+      _isDialogOpen = false; // ✅ 팝업이 닫히면 다시 열릴 수 있도록 플래그 리셋
+    });
+  }
 
   // 서버 URL (예: AWS, 로컬 서버)
   final String serverUrl = "http://43.203.226.194:3000/corp_career_input1";
@@ -98,6 +125,31 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
     // 여기는 저장이 성공했을 때만 실행
     print("[_saveCorpInfoToDatabase] 회사 정보 데이터 저장 완료");
   }
+
+    // 회사 직종 카테고리 선택
+    Future<void> _saveCategoryToDatabase(String category) async {
+      try {
+        final corpId = await _getcorpId();
+        if (corpId == null) return;
+
+        final requestData = {
+          "corpId": corpId,
+          "category": category, // 업종 추가
+        };
+
+        final url = Uri.parse("$serverUrl/saveCorpInformation");
+        await http.post(
+          url,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(requestData),
+        );
+
+        print("✅ 업종 저장 성공: $category");
+      } catch (e) {
+        print("❌ 업종 저장 실패: $e");
+      }
+    }
+
 
   // 이미지를 업로드하는 메서드
   Future<void> _uploadImageToDatabase(String imagePath) async {
@@ -250,28 +302,49 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
     );
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // 업체명 입력 필드
-        CareerTextEdit(
-          mainText: "업체명",
-          subText: currentData['corpName'] ?? "업체명 입력",
-          controller: corpNameController,
-          onChanged: (value) {
-            setState(() {
-              if (CorpData.length > index) {
-                CorpData[index]['corpName'] = value;
-              } else {
-                CorpData.add({
-                  'corpName': value,
-                  'corpLocation': '',
-                  'corpLocationDetail': '',
-                });
-              }
-              print("Updated corpName: $CorpData");
-            });
-          },
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      // ✅ 업체명 입력 필드
+      CareerTextEdit(
+        mainText: "업체명",
+        subText: currentData['corpName'] ?? "업체명 입력",
+        controller: corpNameController,
+        onChanged: (value) {
+          setState(() {
+            if (CorpData.length > index) {
+              CorpData[index]['corpName'] = value;
+            } else {
+              CorpData.add({
+                'corpName': value,
+                'corpLocation': '',
+                'corpLocationDetail': '',
+              });
+            }
+          });
+        },
+      ),
+      
+      // ✅ 추가할 부분: 직종 선택 필드
+      GestureDetector(
+        onTap: () {
+          print("📢 CareerTextEdit GestureDetector onTap 실행됨!"); // ✅ 디버깅 로그 추가
+          FocusScope.of(context).unfocus(); // ✅ 키보드 닫기
+          _showJobSelectionPopup(); // ✅ 팝업 실행
+        },
+        child: AbsorbPointer( // ✅ 내부 입력 방지 (텍스트 변경 가능)
+          child: CareerTextEdit(
+            mainText: "직종 선택",
+            subText: _selectedJob ?? "직종을 선택하세요",
+            controller: TextEditingController(text: _selectedJob ?? ""),
+            onChanged: (_) {}, // ✅ 입력 가능하지만 직접 입력 방지
+          ),
         ),
+      ),
+
+
+
+
+
         // 주소 입력 필드
         CareerTextEdit(
           mainText: "주소",
