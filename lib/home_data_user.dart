@@ -67,14 +67,20 @@ class _HomeScreenDataUserState extends State<HomeScreenDataUser> {
   Future<List<Map<String, dynamic>>> fetchMatchingResults(String userId) async {
     final url = Uri.parse(
         "http://43.203.226.194:3000/matching_user_corp?userId=$userId");
-    final response = await http.get(url);
 
-    if (response.statusCode == 200) {
-      print("✅ 매칭 데이터 불러오기 성공");
-      return List<Map<String, dynamic>>.from(json.decode(response.body));
-    } else {
-      print("❌ 매칭 데이터 불러오기 실패: ${response.statusCode}");
-      throw Exception("매칭 데이터 로드 실패: ${response.statusCode}");
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        print("✅ 매칭 데이터 불러오기 성공");
+        return List<Map<String, dynamic>>.from(json.decode(response.body));
+      } else {
+        print("❌ 매칭 데이터 불러오기 실패: ${response.statusCode}");
+        // Optionally, you can inspect response.body for more info
+        throw Exception("매칭 데이터 로드 실패: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("Exception occurred: $e");
+      throw Exception("매칭 데이터 로드 중 예외 발생: $e");
     }
   }
 

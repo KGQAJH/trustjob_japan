@@ -185,6 +185,13 @@ class _LoginFormState extends State<LoginForm> {
             print('저장된 기업 ID: $corpId');
             await prefs.setString('corpId', corpId);
             await prefs.setString('corpname', responseData['user']['username']);
+            // 로그인 시 바로 업체 정보도 SharedPreferences에 저장합니다.
+            await prefs.setString(
+                'businessName', responseData['user']['business_name'] ?? "");
+            await prefs.setString(
+                'address', responseData['user']['address'] ?? "");
+            await prefs.setString('detailedAddress',
+                responseData['user']['detailed_address'] ?? "");
           }
 
           await _checkUserDataAndNavigate();
@@ -204,7 +211,6 @@ class _LoginFormState extends State<LoginForm> {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (widget.selectedMemberType == MemberType.corporate) {
-        final prefs = await SharedPreferences.getInstance();
         final corpId = prefs.getString('corpId') ?? "-1";
         print("기업 데이터 조회 요청 - corpId: $corpId");
 
@@ -220,10 +226,8 @@ class _LoginFormState extends State<LoginForm> {
 
         if (response.statusCode == 200) {
           final responseData = jsonDecode(response.body);
-
           if (responseData['hasCorpinformation'] == false) {
             print("기업 정보 없음, 입력 페이지로 이동합니다.");
-            final corpId = prefs.getString('corpId') ?? "-1";
             Navigator.pushReplacementNamed(context, '/career_corp_input_1');
           } else {
             print("기업 정보 있음, 메인 페이지로 이동합니다.");
@@ -233,7 +237,7 @@ class _LoginFormState extends State<LoginForm> {
           _showErrorDialog("기업 정보 조회 실패");
         }
       } else {
-        final prefs = await SharedPreferences.getInstance();
+        // 개인회원의 경우...
         final userId = prefs.getString('userId') ?? "-1";
         print("유저 데이터 조회 요청 - userId: $userId");
 
@@ -255,7 +259,6 @@ class _LoginFormState extends State<LoginForm> {
             Navigator.pushReplacementNamed(context, '/career_user_input_1');
           } else {
             print("학력 또는 경력 정보 있음, 메인 페이지로 이동합니다.");
-
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(

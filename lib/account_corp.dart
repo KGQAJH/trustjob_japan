@@ -213,6 +213,17 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
         await _savecorpId(corpId.toString());
         logDebug("기업 회원가입 후 저장된 corpId: $corpId");
 
+        // 업체명, 주소, 상세주소를 SharedPreferences에 저장 (추가)
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+            'businessName', _controllers['업체명']?.text.trim() ?? '');
+        await prefs.setString(
+            'address', _controllers['업체주소']?.text.trim() ?? '');
+        await prefs.setString(
+            'detailedAddress', _controllers['상세주소']?.text.trim() ?? '');
+        print(
+            "저장된 업체정보: ${prefs.getString('businessName')}, ${prefs.getString('address')}, ${prefs.getString('detailedAddress')}");
+
         // 가입 완료 후 다음 화면 이동 (예: SignUpScreen)
         logDebug("Navigating to SignUpScreen...");
         Navigator.push(

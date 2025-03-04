@@ -12,6 +12,11 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
 
+            <!-- 네이버 지도 API Client ID 추가 -->
+        <meta-data
+            android:name="com.naver.maps.map.CLIENT_ID"
+            android:value="uuywra4cwo" />
+
         <!-- 메인 액티비티 -->
         <activity
             android:name=".MainActivity"

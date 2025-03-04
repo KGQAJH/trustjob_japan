@@ -8,6 +8,7 @@ class CareerTextEdit extends StatefulWidget {
   final TextEditingController? controller; // 외부에서 컨트롤러를 전달받는 경우
   final Function(String)? onChanged; // onChanged 매개변수 추가
   final VoidCallback? onTap; // ✅ 추가: 클릭 이벤트 처리
+  final bool readOnly; // 추가: 읽기 전용 여부
 
   const CareerTextEdit({
     Key? key,
@@ -18,6 +19,7 @@ class CareerTextEdit extends StatefulWidget {
     this.controller,
     this.onChanged, // 추가
     this.onTap, // ✅ 추가: 클릭 이벤트
+    this.readOnly = false,
   }) : super(key: key);
 
   @override
@@ -48,7 +50,8 @@ class _CareerTextEditState extends State<CareerTextEdit> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        GestureDetector( // ✅ 추가: 전체 영역 클릭 가능하도록 GestureDetector로 감싸기
+        GestureDetector(
+          // ✅ 추가: 전체 영역 클릭 가능하도록 GestureDetector로 감싸기
           onTap: widget.onTap, // ✅ 클릭 시 외부에서 전달된 onTap 이벤트 실행
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 40), // 좌우 여백 추가
@@ -97,9 +100,10 @@ class _CareerTextEditState extends State<CareerTextEdit> {
                       ),
                       border: InputBorder.none,
                       isDense: true, // 줄 간격 줄이기
-                      contentPadding: const EdgeInsets.symmetric(vertical: 10), // 높이 조정
+                      contentPadding:
+                          const EdgeInsets.symmetric(vertical: 10), // 높이 조정
                     ),
-                    readOnly: widget.onTap != null, // ✅ 추가: 클릭 이벤트가 있을 경우 입력 방지
+                    readOnly: widget.readOnly, // readOnly 값에 따라 수정 불가 처리
                   ),
                 ),
               ],

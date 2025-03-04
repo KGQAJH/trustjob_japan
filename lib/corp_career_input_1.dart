@@ -21,7 +21,6 @@ class CorpCareerInput extends StatefulWidget {
   _CorpCareerInputState createState() => _CorpCareerInputState();
 }
 
-
 class _CorpCareerInputState extends State<CorpCareerInput> {
   List<String> selectedImages = []; // 선택된 이미지 경로 저장
   String? _selectedJob; // ✅ 추가: 선택된 직종 저장
@@ -29,6 +28,32 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
 
   List<Map<String, String?>> CorpData = [];
   bool _isDialogOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAccountCorpInfo(); // 업체정보 불러오기
+  }
+
+  /// Account_corp에서 저장한 업체 정보를 SharedPreferences에서 불러와 CorpData에 초기값으로 설정
+  Future<void> _loadAccountCorpInfo() async {
+    final prefs = await SharedPreferences.getInstance();
+    final businessName = prefs.getString('businessName') ?? "";
+    final address = prefs.getString('address') ?? "";
+    final detailedAddress = prefs.getString('detailedAddress') ?? "";
+
+    setState(() {
+      CorpData = [
+        {
+          'corpName': businessName, // businessName 값을 corpName으로 매핑
+          'corpLocation': address, // address 값을 corpLocation으로 매핑
+          'corpLocationDetail':
+              detailedAddress, // detailedAddress 값을 corpLocationDetail으로 매핑
+        }
+      ];
+    });
+    print("불러온 업체 정보: $CorpData");
+  }
 
   void _showJobSelectionPopup() async {
     if (_isDialogOpen) return; // 이미 열려있으면 return
@@ -126,30 +151,29 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
     print("[_saveCorpInfoToDatabase] 회사 정보 데이터 저장 완료");
   }
 
-    // 회사 직종 카테고리 선택
-    Future<void> _saveCategoryToDatabase(String category) async {
-      try {
-        final corpId = await _getcorpId();
-        if (corpId == null) return;
+  // 회사 직종 카테고리 선택
+  Future<void> _saveCategoryToDatabase(String category) async {
+    try {
+      final corpId = await _getcorpId();
+      if (corpId == null) return;
 
-        final requestData = {
-          "corpId": corpId,
-          "category": category, // 업종 추가
-        };
+      final requestData = {
+        "corpId": corpId,
+        "category": category, // 업종 추가
+      };
 
-        final url = Uri.parse("$serverUrl/saveCorpInformation");
-        await http.post(
-          url,
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode(requestData),
-        );
+      final url = Uri.parse("$serverUrl/saveCorpInformation");
+      await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(requestData),
+      );
 
-        print("✅ 업종 저장 성공: $category");
-      } catch (e) {
-        print("❌ 업종 저장 실패: $e");
-      }
+      print("✅ 업종 저장 성공: $category");
+    } catch (e) {
+      print("❌ 업종 저장 실패: $e");
     }
-
+  }
 
   // 이미지를 업로드하는 메서드
   Future<void> _uploadImageToDatabase(String imagePath) async {
@@ -302,54 +326,56 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
     );
 
     return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      // ✅ 업체명 입력 필드
-      CareerTextEdit(
-        mainText: "업체명",
-        subText: currentData['corpName'] ?? "업체명 입력",
-        controller: corpNameController,
-        onChanged: (value) {
-          setState(() {
-            if (CorpData.length > index) {
-              CorpData[index]['corpName'] = value;
-            } else {
-              CorpData.add({
-                'corpName': value,
-                'corpLocation': '',
-                'corpLocationDetail': '',
-              });
-            }
-          });
-        },
-      ),
-      
-      // ✅ 추가할 부분: 직종 선택 필드
-      GestureDetector(
-        onTap: () {
-          print("📢 CareerTextEdit GestureDetector onTap 실행됨!"); // ✅ 디버깅 로그 추가
-          FocusScope.of(context).unfocus(); // ✅ 키보드 닫기
-          _showJobSelectionPopup(); // ✅ 팝업 실행
-        },
-        child: AbsorbPointer( // ✅ 내부 입력 방지 (텍스트 변경 가능)
-          child: CareerTextEdit(
-            mainText: "직종 선택",
-            subText: _selectedJob ?? "직종을 선택하세요",
-            controller: TextEditingController(text: _selectedJob ?? ""),
-            onChanged: (_) {}, // ✅ 입력 가능하지만 직접 입력 방지
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ✅ 업체명 입력 필드
+        CareerTextEdit(
+          mainText: "업체명",
+          subText: currentData['corpName'] ?? "업체명 입력",
+          controller: corpNameController,
+          readOnly: true, // 읽기 전용 설정
+
+          onChanged: (value) {
+            setState(() {
+              if (CorpData.length > index) {
+                CorpData[index]['corpName'] = value;
+              } else {
+                CorpData.add({
+                  'corpName': value,
+                  'corpLocation': '',
+                  'corpLocationDetail': '',
+                });
+              }
+            });
+          },
+        ),
+
+        // ✅ 추가할 부분: 직종 선택 필드
+        GestureDetector(
+          onTap: () {
+            print(
+                "📢 CareerTextEdit GestureDetector onTap 실행됨!"); // ✅ 디버깅 로그 추가
+            FocusScope.of(context).unfocus(); // ✅ 키보드 닫기
+            _showJobSelectionPopup(); // ✅ 팝업 실행
+          },
+          child: AbsorbPointer(
+            // ✅ 내부 입력 방지 (텍스트 변경 가능)
+            child: CareerTextEdit(
+              mainText: "회사 직종 선택",
+              subText: _selectedJob ?? "직종을 선택하세요",
+              controller: TextEditingController(text: _selectedJob ?? ""),
+              onChanged: (_) {}, // ✅ 입력 가능하지만 직접 입력 방지
+            ),
           ),
         ),
-      ),
-
-
-
-
 
         // 주소 입력 필드
         CareerTextEdit(
           mainText: "주소",
           subText: currentData['corpLocation'] ?? "주소 입력",
           controller: corpLocationController,
+          readOnly: true, // 읽기 전용 설정
+
           onChanged: (value) {
             setState(() {
               if (CorpData.length > index) {
@@ -370,6 +396,8 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
           mainText: "상세 주소",
           subText: currentData['corpLocationDetail'] ?? "상세 주소 입력",
           controller: corpLocationDetailController,
+          readOnly: true, // 읽기 전용 설정
+
           onChanged: (value) {
             setState(() {
               if (CorpData.length > index) {

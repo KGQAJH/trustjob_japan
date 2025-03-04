@@ -159,8 +159,9 @@ function computeMatchScore(user, corp, userCareerCount) {
     score += Math.min(common * 3, 9);
   } else if (corp.careerNoPref) {
     // 회사가 직무 무관
-    score += 5;
-    detailScores.job = jobScore;
+    let jobScore = 5;
+    score += jobScore;
+    detailScores.job = jobScore
   }
 
 

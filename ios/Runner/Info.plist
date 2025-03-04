@@ -93,6 +93,12 @@
     </array>
     <key>io.flutter.embedded_views_preview</key>
     <true/>
+
+
+    <!-- 네이버 지도 API Client ID 추가 -->
+    <key>NMFClientId</key>
+    <string>uuywra4cwo</string>
+
     <!-- 네이버 로그인 SDK 관련 키 -->
     <key>naverConsumerKey</key>
     <string>JJjfegBLcVPMvxweQrNG</string>
