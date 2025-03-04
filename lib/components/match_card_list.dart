@@ -110,6 +110,7 @@ class MatchCardList extends StatelessWidget {
         : (item['matchScore']?['total'] ?? 0);
     final String corpName = item['corpName'] ?? "이름 없음";
     final String? corpImage = item['corpImage'];
+    final bool isApplied = item['applied'] ?? false; // 지원 완료 여부 체크
 
     return GestureDetector(
       onTap: () {
@@ -197,6 +198,25 @@ class MatchCardList extends StatelessWidget {
                   ),
                 ],
               ),
+              // 🔹 "지원 완료" 배지 추가
+              if (isApplied)
+                Container(
+                  margin: const EdgeInsets.only(top: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.green, // "지원 완료" 배경색
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: const Text(
+                    '지원 완료',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
               const SizedBox(height: 5),
               SizedBox(
                 width: 440,
