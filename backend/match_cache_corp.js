@@ -2,6 +2,87 @@
 const express = require("express");
 const router = express.Router();
 const db = require("./db"); // DB 연결
+const AWS = require("aws-sdk");
+
+// 환경 변수 검증
+const {
+    AWS_ACCESS_KEY_ID,
+    AWS_SECRET_ACCESS_KEY,
+    AWS_REGION,
+    S3_BUCKET_NAME,
+} = process.env;
+
+if (!AWS_ACCESS_KEY_ID || !AWS_SECRET_ACCESS_KEY || !AWS_REGION || !S3_BUCKET_NAME) {
+    console.error("❌ [ERROR] 필수 환경 변수가 설정되지 않았습니다.");
+    process.exit(1);
+}
+
+// ✅ S3 객체 선언
+const s3 = new AWS.S3({
+    accessKeyId: AWS_ACCESS_KEY_ID,
+    secretAccessKey: AWS_SECRET_ACCESS_KEY,
+    region: AWS_REGION,
+});
+
+/**
+ * Presigned URL 생성 함수 (유효기간 1시간)
+ */
+function getPresignedUrl(s3Key) {
+  if (!s3Key) {
+      console.error("[ERROR] Presigned URL 생성 실패: s3Key가 없습니다.");
+      return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg"; 
+  }
+
+  const params = {
+      Bucket: S3_BUCKET_NAME,
+      Key: s3Key,
+      Expires: 3600, // 1시간 동안 유효
+  };
+
+  try {
+      const signedUrl = s3.getSignedUrl("getObject", params);
+      console.log(`[DEBUG] Presigned URL 생성 완료: ${signedUrl}`);
+      return signedUrl;
+  } catch (error) {
+      console.error("[ERROR] Presigned URL 생성 실패:", error);
+      return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg";
+  }
+}
+
+/**
+ * 기업 이미지 가져오기 함수
+ */
+async function getFirstCorpImage(corpId) {
+  try {
+      const [imageRows] = await db.query(
+          `SELECT compressed_s3_key, s3_key 
+           FROM uploaded_images
+           WHERE user_id = ? 
+           ORDER BY upload_date ASC LIMIT 1`,
+          [corpId]
+      );
+
+      if (imageRows.length > 0) {
+          const compressedKey = imageRows[0].compressed_s3_key;
+          const originalKey = imageRows[0].s3_key;
+
+          console.log(`[DEBUG] userpId ${userpId} - 압축 이미지 키: ${compressedKey}, 원본 이미지 키: ${originalKey}`);
+
+          if (compressedKey && compressedKey.trim() !== "") {
+              return getPresignedUrl(compressedKey); // ✅ 압축된 이미지 Presigned URL 생성
+          } else if (originalKey && originalKey.trim() !== "") {
+              return getPresignedUrl(originalKey); // ✅ 원본 이미지 Presigned URL 생성
+          }
+      }
+
+      console.warn(`[WARN] userId ${userpId} - 이미지가 존재하지 않음.`);
+      return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg"; // ✅ 기본 이미지 URL 반환
+  } catch (error) {
+      console.error(`[ERROR] 유저 이미지 가져오기 실패: ${error}`);
+      return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg"; // 기본 이미지 반환
+  }
+}
+
 
 // GET /match_cache?userId=xxx&corpId=yyy
 router.get("/", async (req, res) => {

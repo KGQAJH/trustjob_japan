@@ -59,6 +59,8 @@ class MatchCardAllListCorp extends StatelessWidget {
         : (item['matchScore']?['total'] ?? 0);
     final String userName = item['userName'] ?? "이름 없음";
     final String? userImage = item['userImage'];
+    final bool isLiked = item['isLiked'] ?? false; // 지원 완료 여부
+    final bool hasApplied = item['hasApplied'] ?? false; // ✅ 지원 여부 추가
 
     return GestureDetector(
       onTap: () {
@@ -127,6 +129,12 @@ class MatchCardAllListCorp extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
+
+                  // ✅ isLiked가 true이면 하트 이모티콘 추가
+                  if (isLiked)
+                    const Icon(Icons.favorite, color: Colors.red, size: 20),
+                  const SizedBox(width: 5), // 하트와 점수 간격 추가
+
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -151,7 +159,7 @@ class MatchCardAllListCorp extends StatelessWidget {
                 child: SizedBox(
                   width: double.infinity,
                   height: 180,
-                  child: userImage != null && userImage.isNotEmpty
+                  child: hasApplied && userImage != null && userImage.isNotEmpty
                       ? Image.network(
                           userImage,
                           fit: BoxFit.cover,

@@ -22,16 +22,21 @@ class MatchCardList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 🔹 매칭 점수 기준 정렬 (내림차순)
-    data.sort((a, b) {
+    // ✅ 데이터 복사 후 정렬 (점수가 높은 순으로)
+    List<Map<String, dynamic>> sortedData = List.from(fullData);
+
+    sortedData.sort((a, b) {
       int scoreA = a['matchScore'] is int
           ? a['matchScore']
           : (a['matchScore']?['total'] ?? 0);
       int scoreB = b['matchScore'] is int
           ? b['matchScore']
           : (b['matchScore']?['total'] ?? 0);
-      return scoreB.compareTo(scoreA);
+      return scoreB.compareTo(scoreA); // 점수 높은 순으로 정렬
     });
+
+    // ✅ 상위 3개 기업만 선택
+    List<Map<String, dynamic>> top3Companies = sortedData.take(3).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -50,7 +55,7 @@ class MatchCardList extends StatelessWidget {
             ),
           ),
         ),
-        // 🔹 가로 스크롤 카드 리스트 (배경색 #9E9E9E)
+        // 🔹 가로 스크롤 카드 리스트 (배경색 #F5F5F5)
         Container(
           color: const Color(0xFFF5F5F5),
           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -59,7 +64,7 @@ class MatchCardList extends StatelessWidget {
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                children: data.asMap().entries.map((entry) {
+                children: top3Companies.asMap().entries.map((entry) {
                   final index = entry.key;
                   final item = entry.value;
                   return _buildCard(context, item, index, index == 0);
@@ -110,11 +115,10 @@ class MatchCardList extends StatelessWidget {
         : (item['matchScore']?['total'] ?? 0);
     final String corpName = item['corpName'] ?? "이름 없음";
     final String? corpImage = item['corpImage'];
-    final bool isApplied = item['applied'] ?? false; // 지원 완료 여부 체크
+    final bool isApplied = item['applied'] ?? false; // 지원 완료 여부
 
     return GestureDetector(
       onTap: () {
-        // 🔹 카드 클릭 시 상세 페이지 이동
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -147,6 +151,7 @@ class MatchCardList extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // 🔹 회사 이름 & 지원 완료 & 매칭 점수 정렬
               Row(
                 children: [
                   if (isBest)
@@ -167,6 +172,7 @@ class MatchCardList extends StatelessWidget {
                       ),
                     ),
                   const SizedBox(width: 8),
+                  // 🔹 회사 이름
                   Expanded(
                     child: Text(
                       corpName,
@@ -180,6 +186,26 @@ class MatchCardList extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
+                  // 🔹 지원 완료 배지 (회사 이름 오른쪽)
+                  if (isApplied)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.green, // 초록색 배경
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: const Text(
+                        '지원 완료',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  const SizedBox(width: 8),
+                  // 🔹 매칭 점수
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -198,26 +224,8 @@ class MatchCardList extends StatelessWidget {
                   ),
                 ],
               ),
-              // 🔹 "지원 완료" 배지 추가
-              if (isApplied)
-                Container(
-                  margin: const EdgeInsets.only(top: 5),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.green, // "지원 완료" 배경색
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: const Text(
-                    '지원 완료',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
               const SizedBox(height: 5),
+              // 🔹 회사 이미지
               SizedBox(
                 width: 440,
                 height: 240,

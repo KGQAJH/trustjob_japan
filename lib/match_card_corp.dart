@@ -197,6 +197,8 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
   late int _currentIndex;
   late Map<String, dynamic> _currentItem;
 
+  String userImage = "";
+
   // ML Kit FaceDetector 생성 (face.dart와 동일)
   final FaceDetector _faceDetector = FaceDetector(
     options: FaceDetectorOptions(
@@ -263,6 +265,7 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
             _faceComment = content['faceComment'];
             summaryText = content['summaryText'] ?? "캐시 요약 없음";
             isLiked = content['isLiked'] ?? false;
+            userImage = content['userImage'] ?? widget.item['userImage'] ?? "";
             isLoading = false;
             // 이미 요약이 있으니 다시 호출할 필요 없음
             hasFetchedSummary = true;
@@ -332,6 +335,7 @@ class _MatchUserCardInfoState extends State<MatchUserCardCorpInfo>
       "faceComment": _faceComment,
       "summaryText": summaryText,
       "isLiked": isLiked,
+      "userImage": widget.item['userImage'] ?? companyData?['userImage'] ?? ""
     };
 
     final url = Uri.parse("http://43.203.226.194:3000/match_cache_corp");
@@ -754,7 +758,8 @@ $userIntro
 
 // _buildTopSection() 내 IconButton 수정 예시
   Widget _buildTopSection() {
-    final corpImage = companyData?['userImage'] ?? widget.item['userImage'];
+    final String? corpImage =
+        companyData?['userImage'] ?? widget.item['userImage'];
     final corpName =
         companyData?['userName'] ?? widget.item['userName'] ?? "이름 없음";
     final corplocation = companyData?['address'] ?? "지역 정보 없음";

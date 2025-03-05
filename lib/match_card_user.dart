@@ -169,6 +169,7 @@ class _MatchUserCardInfoState extends State<MatchUserCardInfo>
 
   late int _currentIndex;
   late Map<String, dynamic> _currentItem;
+  String corpImage = "";
 
   @override
   void initState() {
@@ -213,6 +214,8 @@ class _MatchUserCardInfoState extends State<MatchUserCardInfo>
             companyData = content['companyData'];
             summaryText = content['summaryText'] ?? "저장된 요약이 없습니다";
             isApplied = content['isApplied'] ?? false; // 지원 여부
+            corpImage = content['corpImage'] ?? widget.item['corpImage'] ?? "";
+
             isLoading = false;
             hasFetchedSummary = true; // 요약 이미 있음
           });
@@ -259,6 +262,7 @@ class _MatchUserCardInfoState extends State<MatchUserCardInfo>
       "companyData": companyData ?? {},
       "summaryText": summaryText,
       "isApplied": isApplied,
+      "corpImage": widget.item['corpImage'] ?? companyData?['corpImage'] ?? ""
       // 필요 시 다른 필드도
     };
 
@@ -707,7 +711,8 @@ $userIntro
 
   /// 상단: 기업 이미지만 (코드 유지)
   Widget _buildTopSection() {
-    final corpImage = companyData?['corpImage'] ?? widget.item['corpImage'];
+    final String? corpImage =
+        companyData?['corpImage'] ?? widget.item['corpImage'];
     return Container(
       height: 200,
       color: Colors.grey[300],

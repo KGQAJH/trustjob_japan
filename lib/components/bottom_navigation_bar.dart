@@ -1,7 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:trustjob/profile_user.dart';
+import 'package:shared_preferences/shared_preferences.dart'; // 🔹 userId 저장된 데이터 불러오기
+import 'package:trustjob/match_card_all_list.dart';
+import 'package:trustjob/match_card_list_apply.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 class BottomNavigationBarWidget extends StatelessWidget {
+  Future<List<Map<String, dynamic>>> fetchMatchingResults(String userId) async {
+    final url = Uri.parse(
+        "http://43.203.226.194:3000/matching_user_corp?userId=$userId");
+
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        print("✅ 매칭 데이터 불러오기 성공");
+        return List<Map<String, dynamic>>.from(json.decode(response.body));
+      } else {
+        print("❌ 매칭 데이터 불러오기 실패: ${response.statusCode}");
+        throw Exception("매칭 데이터 로드 실패: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("Exception occurred: $e");
+      throw Exception("매칭 데이터 로드 중 예외 발생: $e");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     double iconSize = 25; // 아이콘의 가로 크기 설정
@@ -14,25 +39,120 @@ class BottomNavigationBarWidget extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           crossAxisAlignment: CrossAxisAlignment.start, // 아이템들이 상단에 배치되도록 설정
           children: [
-            Align(
-              alignment: Alignment.topCenter,
-              child: buildNavItem('홈', 'assets/icon_img/btn_home_cheked.svg', Colors.white, iconSize, fontSize),
+            buildNavItem(
+              '홈',
+              'assets/icon_img/btn_home_cheked.svg',
+              Colors.white,
+              iconSize,
+              fontSize,
+              onTap: () {
+                // 홈 이동 기능 추가 가능
+              },
             ),
-            Align(
-              alignment: Alignment.topCenter,
-              child: buildNavItem('커뮤니티', 'assets/icon_img/btn_chat_nomal.svg', Color(0xFF7851A9), iconSize, fontSize),
+            buildNavItem(
+              '지원한 회사',
+              'assets/icon_img/btn_chat_nomal.svg',
+              Color(0xFF7851A9),
+              iconSize,
+              fontSize,
+              onTap: () async {
+                final prefs = await SharedPreferences.getInstance();
+                final String? userId = prefs.getString('userId');
+
+                if (userId != null && userId.isNotEmpty) {
+                  try {
+                    // ✅ 매칭 결과 불러오기
+                    List<Map<String, dynamic>> matchingData =
+                        await fetchMatchingResults(userId);
+
+                    // ✅ `MatchCardAllList` 페이지로 이동 (title, data, userId 전달)
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => MatchCardAllListApply(
+                          title: "AI 매칭 리스트",
+                          data: matchingData,
+                          userId: userId,
+                        ),
+                      ),
+                    );
+                  } catch (e) {
+                    print("❌ 데이터 불러오기 실패: $e");
+                  }
+                } else {
+                  Navigator.pushReplacementNamed(context, "/login");
+                }
+              },
             ),
-            Align(
-              alignment: Alignment.topCenter,
-              child: buildNavItem('AI 매칭', 'assets/icon_img/btn_match_nomal.svg', Color(0xFF7851A9), iconSize, fontSize),
+            buildNavItem(
+              'AI 매칭',
+              'assets/icon_img/btn_match_nomal.svg',
+              Color(0xFF7851A9),
+              iconSize,
+              fontSize,
+              onTap: () async {
+                final prefs = await SharedPreferences.getInstance();
+                final String? userId = prefs.getString('userId');
+
+                if (userId != null && userId.isNotEmpty) {
+                  try {
+                    // ✅ 매칭 결과 불러오기
+                    List<Map<String, dynamic>> matchingData =
+                        await fetchMatchingResults(userId);
+
+                    // ✅ `MatchCardAllList` 페이지로 이동 (title, data, userId 전달)
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => MatchCardAllList(
+                          title: "AI 매칭 리스트",
+                          data: matchingData,
+                          userId: userId,
+                        ),
+                      ),
+                    );
+                  } catch (e) {
+                    print("❌ 데이터 불러오기 실패: $e");
+                  }
+                } else {
+                  Navigator.pushReplacementNamed(context, "/login");
+                }
+              },
             ),
-            Align(
-              alignment: Alignment.topCenter,
-              child: buildNavItem('잡챗', 'assets/icon_img/btn_chat.svg', Color(0xFF7851A9), iconSize, fontSize),
+            buildNavItem(
+              '잡챗',
+              'assets/icon_img/btn_chat.svg',
+              Color(0xFF7851A9),
+              iconSize,
+              fontSize,
+              onTap: () {
+                // 잡챗 페이지 이동 기능 추가 가능
+              },
             ),
-            Align(
-              alignment: Alignment.topCenter,
-              child: buildNavItem('내 정보', 'assets/icon_img/btn_info_nomal.svg', Color(0xFF7851A9), iconSize, fontSize),
+            buildNavItem(
+              '내 정보',
+              'assets/icon_img/btn_info_nomal.svg',
+              Color(0xFF7851A9),
+              iconSize,
+              fontSize,
+              onTap: () async {
+                // ✅ SharedPreferences에서 userId 불러오기
+                final prefs = await SharedPreferences.getInstance();
+                final String? userId = prefs.getString('userId');
+
+                if (userId != null && userId.isNotEmpty) {
+                  // ✅ userId를 UserProfile 페이지로 전달
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => UserProfile(userId: userId),
+                    ),
+                  );
+                } else {
+                  // ✅ userId가 없으면 로그인 페이지로 이동
+                  Navigator.pushReplacementNamed(context, "/login");
+                }
+              },
             ),
           ],
         ),
@@ -40,27 +160,32 @@ class BottomNavigationBarWidget extends StatelessWidget {
     );
   }
 
-  Widget buildNavItem(String label, String iconPath, Color color, double iconSize, double fontSize) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SvgPicture.asset(
-          iconPath,
-          width: iconSize,
-          height: iconSize,
-          color: color,
-        ),
-        SizedBox(height: 4), // 아이콘과 텍스트 사이의 간격
-        Text(
-          label,
-          style: TextStyle(
+  Widget buildNavItem(String label, String iconPath, Color color,
+      double iconSize, double fontSize,
+      {required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap, // 클릭 시 동작 추가
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SvgPicture.asset(
+            iconPath,
+            width: iconSize,
+            height: iconSize,
             color: color,
-            fontSize: fontSize,
-            fontFamily: 'NotoSansKR-Regular',
-            fontWeight: FontWeight.w400,
           ),
-        ),
-      ],
+          SizedBox(height: 4), // 아이콘과 텍스트 사이의 간격
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: fontSize,
+              fontFamily: 'NotoSansKR-Regular',
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
