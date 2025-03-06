@@ -50,7 +50,7 @@ class BottomNavigationBarWidget extends StatelessWidget {
               },
             ),
             buildNavItem(
-              '찜 유저',
+              '지원한 유저',
               'assets/icon_img/btn_chat_nomal.svg',
               Color(0xFF7851A9),
               iconSize,

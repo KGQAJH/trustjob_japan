@@ -165,15 +165,9 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
                   children: [
                     const SizedBox(height: 30),
                     _buildFileSection(
-                      title: "원천징수",
+                      title: "자격증",
                       addFrameText: "+ 파일/이미지 추가하기",
                       fileList: taxFiles,
-                    ),
-                    const SizedBox(height: 20),
-                    _buildFileSection(
-                      title: "재직 증명서",
-                      addFrameText: "+ 파일/이미지 추가하기",
-                      fileList: employmentFiles,
                     ),
                     const SizedBox(height: 20),
                     _buildFileSection(
