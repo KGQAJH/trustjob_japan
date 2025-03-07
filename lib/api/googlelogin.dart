@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trustjob/account_sns.dart';
+import 'package:trustjob/user_career_input_1.dart';
 
 class GoogleLoginService {
   final GoogleSignIn _googleSignIn = GoogleSignIn(
@@ -12,22 +17,82 @@ class GoogleLoginService {
   Future<void> loginWithGoogle(BuildContext context) async {
     try {
       final GoogleSignInAccount? account = await _googleSignIn.signIn();
-      if (account != null) {
-        final GoogleSignInAuthentication auth = await account.authentication;
-
-        print('Google ID Token: ${auth.idToken}');
-        print('Google Access Token: ${auth.accessToken}');
-        print('Google User Email: ${account.email}');
-        print('Google Display Name: ${account.displayName}');
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Google 로그인 성공: ${account.displayName}'),
-          ),
-        );
-      } else {
+      if (account == null) {
+        // 사용자가 구글 로그인 창에서 취소한 경우
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Google 로그인 취소됨')),
+        );
+        return;
+      }
+
+      // 구글 계정 정보
+      final GoogleSignInAuthentication auth = await account.authentication;
+      final String email = account.email;
+      final String displayName = account.displayName ?? '';
+      final String googleIdToken = auth.idToken ?? '';
+      final String googleAccessToken = auth.accessToken ?? '';
+
+      print('Google ID Token: $googleIdToken');
+      print('Google Access Token: $googleAccessToken');
+      print('Google User Email: $email');
+      print('Google Display Name: $displayName');
+
+      // ---------------------------------------
+      // 1) 서버로 가입 여부 조회 API 호출 (개인 회원)
+      // ---------------------------------------
+      const String url =
+          'http://43.203.226.194:3000/login_google/check_google_account';
+
+      final response = await http.post(
+        Uri.parse(url),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': email,
+          'idToken': googleIdToken,
+          'accessToken': googleAccessToken,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+
+        // ---------------------------------------
+        // 2) 가입 이력이 없는 경우 → account_sns (구글 회원가입 폼)으로 이동
+        // ---------------------------------------
+        if (responseData['isRegistered'] == false) {
+          Navigator.pushReplacementNamed(
+            context,
+            '/account_sns',
+            arguments: {
+              'googleEmail': email,
+              'googleDisplayName': displayName,
+            },
+          );
+        } else {
+          // ---------------------------------------
+          // 3) 이미 가입된 경우
+          // ---------------------------------------
+          final prefs = await SharedPreferences.getInstance();
+          final String userId =
+              responseData['user']['userId']?.toString() ?? '-1';
+          final bool hasEducation =
+              responseData['user']['hasEducation'] ?? false;
+          final bool hasCareer = responseData['user']['hasCareer'] ?? false;
+
+          // SharedPreferences 에 userId 저장
+          await prefs.setString('userId', userId);
+
+          // 4) 학력/경력 미기재 → UserCareerInput 페이지, 있으면 메인페이지
+          if (!hasEducation || !hasCareer) {
+            Navigator.pushReplacementNamed(context, '/career_user_input_1');
+          } else {
+            Navigator.pushReplacementNamed(context, '/home_data_user');
+          }
+        }
+      } else {
+        // 서버 오류
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('서버 오류: ${response.statusCode}')),
         );
       }
     } catch (error) {
