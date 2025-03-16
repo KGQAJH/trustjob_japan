@@ -16,7 +16,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   late TabController _tabController;
   TextEditingController _searchController = TextEditingController();
   List<Map<String, dynamic>> _companyList = [];
-  String _searchQuery = '';
   String _selectedSort = '기본순';
 
   final List<String> categories = ['추천', '요식업', '스포츠', '딜리버리', '건축업'];
@@ -30,14 +29,15 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         _fetchCompanies();
       });
     });
+    _fetchCompanies(); // 초기 데이터 불러오기
   }
 
-  /// 🔹 DB에서 회사 목록 불러오기
+  /// ✅ DB에서 회사 목록 가져오기
   Future<void> _fetchCompanies() async {
     final String selectedCategory = categories[_tabController.index];
     final response = await http.get(
       Uri.parse(
-          'http://43.203.226.194:3000/search_companies?category=$selectedCategory&query=$_searchQuery&sort=$_selectedSort'),
+          'http://43.203.226.194:3000/search_companies?category=$selectedCategory&sort=$_selectedSort'),
     );
 
     if (response.statusCode == 200) {
@@ -56,18 +56,17 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          SizedBox(height: 30), // ✅ FixedBar 제거 후 SizedBox로 대체
+          SizedBox(height: 30),
           TopNavigationBarNomalForm(title: '검색'),
           WidthTabMenu(
             tabController: _tabController,
             onSubCategorySelected: (selectedSub) {
               setState(() {
-                _searchQuery = selectedSub;
                 _fetchCompanies();
               });
             },
           ),
-          AdComponent(), // 광고 컴포넌트 사용
+          AdComponent(), // 광고 컴포넌트
           SizedBox(height: 10),
           _buildSortMenu(),
           Expanded(
@@ -78,7 +77,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     );
   }
 
-  /// 🔹 정렬 메뉴 (기본순, 점수순, 거리순)
+  /// ✅ 정렬 메뉴 (기본순, 점수순, 거리순)
   Widget _buildSortMenu() {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 10),
@@ -100,25 +99,30 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     );
   }
 
-  /// 🔹 회사 리스트 출력 (광고 UI와 동일한 스타일 적용)
+  /// ✅ 회사 목록 출력 (광고와 동일한 UI)
   Widget _buildCompanyList() {
+    final String selectedCategory = categories[_tabController.index];
+
+    // 🔹 현재 선택된 카테고리와 일치하는 데이터만 필터링
+    List<Map<String, dynamic>> filteredCompanies = _companyList
+        .where((company) => company['category'] == selectedCategory)
+        .toList();
+
     return ListView.builder(
-      padding: EdgeInsets.symmetric(horizontal: 16),
-      itemCount: _companyList.length,
+      itemCount: filteredCompanies.length,
       itemBuilder: (context, index) {
-        final company = _companyList[index];
+        final company = filteredCompanies[index];
         return _buildCompanyCard(company);
       },
     );
   }
 
-  /// 🔹 회사 카드 UI (광고 스타일과 동일하게 적용)
+  /// ✅ 회사 카드 UI (광고 스타일과 동일)
   Widget _buildCompanyCard(Map<String, dynamic> company) {
     return Container(
-      width: double.infinity,
-      margin: EdgeInsets.only(bottom: 16),
+      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: Colors.grey.shade300),
         color: Colors.white,
         boxShadow: [
@@ -132,94 +136,76 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 🔹 회사 이미지 (없으면 아이콘 대체)
-          _loadCompanyImage(company['logo']),
-
-          // 🔹 회사 이름 및 평점
+          // 🔹 이미지 섹션
+          ClipRRect(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
+            child: company['logo'] != null && company['logo'].isNotEmpty
+                ? Image.network(
+                    company["logo"],
+                    height: 140,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Icon(
+                      Icons.business,
+                      size: 80,
+                      color: Colors.grey,
+                    ),
+                  )
+                : Icon(
+                    Icons.business,
+                    size: 80,
+                    color: Colors.grey,
+                  ),
+          ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Row(
+            padding: const EdgeInsets.all(8.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
+                // 🔹 배지 (배달비, 쿠폰 등)
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.teal.shade100,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                   child: Text(
-                    company['name'],
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    "",
+                    style: TextStyle(fontSize: 10),
                   ),
                 ),
-                SizedBox(width: 4),
-                Icon(Icons.star, size: 16, color: Colors.amber),
+                SizedBox(height: 8),
+                // 🔹 회사 이름
                 Text(
-                  company['rating'].toString(),
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black),
+                  company["name"],
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(Icons.star, color: Colors.yellow, size: 16),
+                    SizedBox(width: 4),
+                    Text("${company['rating']}"),
+                    SizedBox(width: 10),
+                    Icon(Icons.access_time, color: Colors.blue, size: 16),
+                    SizedBox(width: 4),
+                    Text("${company['deliveryTime']}"),
+                  ],
+                ),
+                SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(Icons.local_shipping, color: Colors.green, size: 16),
+                    SizedBox(width: 4),
+                    Text("${company['deliveryFee']}"),
+                  ],
                 ),
               ],
             ),
           ),
-
-          // 🔹 배달 시간 및 요금
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Row(
-              children: [
-                Icon(Icons.access_time, size: 14, color: Colors.blueAccent),
-                SizedBox(width: 4),
-                Text(company["deliveryTime"] ?? "배달 시간 정보 없음",
-                    style: TextStyle(fontSize: 14, color: Colors.black)),
-                SizedBox(width: 8),
-                Icon(Icons.local_shipping, size: 14, color: Colors.blueAccent),
-                SizedBox(width: 4),
-                Text(company["deliveryFee"] ?? "무료배달",
-                    style: TextStyle(fontSize: 14, color: Colors.black)),
-              ],
-            ),
-          ),
-
-          // 🔹 하단 회색 구분선
-          Container(
-            height: 5,
-            color: Colors.grey.shade300,
-          ),
         ],
-      ),
-    );
-  }
-
-  /// 🔹 회사 이미지 (없을 경우 기본 아이콘 표시)
-  Widget _loadCompanyImage(String? imageUrl) {
-    if (imageUrl == null || imageUrl.isEmpty) {
-      return Container(
-        height: 140,
-        width: double.infinity,
-        color: Colors.grey.shade300,
-        child: Icon(
-          Icons.image_not_supported,
-          size: 48,
-          color: Colors.grey.shade600,
-        ),
-      );
-    }
-
-    return ClipRRect(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-      child: Image.network(
-        imageUrl,
-        height: 140,
-        width: double.infinity,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) {
-          return Container(
-            height: 140,
-            width: double.infinity,
-            color: Colors.grey.shade300,
-            child: Icon(
-              Icons.image_not_supported,
-              size: 48,
-              color: Colors.grey.shade600,
-            ),
-          );
-        },
       ),
     );
   }
