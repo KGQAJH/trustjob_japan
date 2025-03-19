@@ -16,6 +16,8 @@ import 'user_career_input_1.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'corp_career_input_1.dart';
 import 'home_data_corp.dart';
+import 'match_card_all_list.dart';
+import 'match_card_all_list_corp.dart';
 
 void main() {
   runApp(const LoginApp());
