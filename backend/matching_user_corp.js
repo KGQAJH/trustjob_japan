@@ -438,6 +438,7 @@ router.get("/", async (req, res) => {
             corpDifferent: corp.corpDifferent || "",
             userIntro: userData.userIntro || "",  // userData는 "userData 합치기"에서 구성된 객체        // matchScore: { total, detail: { ... } }
             applied: appliedFlag, // 클라이언트에 내려줄 필드
+            corpJobs: corp.corpJobs, 
 
           };
         })
@@ -554,7 +555,7 @@ router.get("/company", async (req, res) => {
           matchScore,
           corpIntro: corp.corpIntro || "", // ✅ UI에는 사용 X, AI 요청 시 사용
           corpDifferent: corp.corpDifferent || "", // ✅ UI에는 사용 X, AI 요청 시 사용
-          userIntro: userData.userIntro || ""  // userData는 "userData 합치기"에서 구성된 객체        // matchScore: { total, detail: { ... } }
+          userIntro: userData.userIntro || ""  // userData는 "userData 합치기"에서 구성된 객체  
         };
       })
     );

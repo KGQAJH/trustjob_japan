@@ -602,7 +602,7 @@ router.get("/company", async (req, res) => {
           userIntro: userKeywords.self_intro,
           hasApplied,  // <--- 추가: 지원 여부
           address: user.address || "지역 정보 없음",  // <-- 여기서 추가
-
+          userExp: userKeywords.job_experience,
         };
       })
     );

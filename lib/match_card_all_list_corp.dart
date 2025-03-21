@@ -125,9 +125,65 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         itemCount: dataList.length,
         itemBuilder: (context, index) {
           final item = dataList[index];
+
+          // [추가] birthdate로부터 나이를 계산해서 item['age']에 저장
+          final birthdate = item['birthdate'];
+          if (birthdate != null &&
+              birthdate is String &&
+              birthdate.isNotEmpty) {
+            final parsed = DateTime.tryParse(birthdate);
+            if (parsed != null) {
+              int age = DateTime.now().year - parsed.year;
+              // 아직 생일이 지나지 않았다면 -1
+              if (DateTime.now().month < parsed.month ||
+                  (DateTime.now().month == parsed.month &&
+                      DateTime.now().day < parsed.day)) {
+                age--;
+              }
+              // 계산된 나이를 문자열로 저장 (예: "25")
+              item['age'] = age.toString();
+            }
+          }
           // 첫 번째(인덱스 0)일 때만 'BEST' 배지 표시
           return _buildCard(context, item, index, index == 0);
         },
+      ),
+    );
+  }
+
+  /// `userExp`가 List일 경우 각각을 보라색 버튼으로 표시
+  Widget _buildUserExpButtons(dynamic userExp) {
+    if (userExp is List) {
+      return Wrap(
+        spacing: 8, // 가로 간격
+        runSpacing: 8, // 세로 간격(줄바꿈 시)
+        children: userExp.map((expItem) {
+          return _buildPurpleButton(expItem.toString());
+        }).toList(),
+      );
+    } else if (userExp is String) {
+      // 문자열이면 버튼 하나만 표시
+      return _buildPurpleButton(userExp);
+    } else {
+      return Text("지원 업무 없음");
+    }
+  }
+
+  /// 실제 보라색 둥근 모서리 버튼
+  Widget _buildPurpleButton(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.orange,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: 8,
+        ),
       ),
     );
   }
@@ -144,10 +200,25 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         : (item['matchScore']?['total'] ?? 0);
     final String userName = item['userName'] ?? "이름 없음";
     final String age = item['age'] ?? "연령 모름";
-    final String job = item['job'] ?? "업종 미기재";
     final String? userImage = item['userImage'];
     final bool isLiked = item['isLiked'] ?? false; // 즐겨찾기/좋아요 여부
     final bool hasApplied = item['hasApplied'] ?? false; // 지원 여부
+
+    final dynamic userExp = item['userExp']; // 실제로는 List인지 체크
+
+    String userExpString = "";
+    if (userExp is List) {
+      // List<String>일 가능성이 큼
+      userExpString = userExp.join(", ");
+    } else if (userExp is String) {
+      // 이미 문자열 형태로 내려온 경우
+      userExpString = userExp;
+    } else {
+      userExpString = "없음";
+    }
+
+// 이후
+    Text("지원 업무: $userExpString");
 
     return GestureDetector(
       onTap: () {
@@ -261,14 +332,21 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    '지원 업무: $job',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    overflow: TextOverflow.ellipsis,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        '지원 업무: ',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.black,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Expanded(
+                        child: _buildUserExpButtons(userExp),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 4),
 

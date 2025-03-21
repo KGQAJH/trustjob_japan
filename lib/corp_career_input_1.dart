@@ -112,6 +112,7 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
         "corp_name": corpinfoData['corpName'] ?? "",
         "corp_location": corpinfoData['corpLocation'] ?? "",
         "corp_location_detail": corpinfoData['corpLocationDetail'] ?? "",
+        "category": _selectedJob ?? "", // 🔹 직종 정보도 함께 전송
       };
 
       print("[_saveCorpInfoToDatabase] http.post 직전: $requestData");
@@ -157,21 +158,27 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
       final corpId = await _getcorpId();
       if (corpId == null) return;
 
+      // [중요] "category" 필드를 함께 보냄
       final requestData = {
         "corpId": corpId,
-        "category": category, // 업종 추가
+        "category": category, // 업종명
       };
 
       final url = Uri.parse("$serverUrl/saveCorpInformation");
-      await http.post(
+
+      final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(requestData),
       );
 
-      print("✅ 업종 저장 성공: $category");
+      if (response.statusCode == 200) {
+        print("✅ 업종 저장 성공: $category");
+      } else {
+        print("❌ 업종 저장 실패(응답 오류): ${response.body}");
+      }
     } catch (e) {
-      print("❌ 업종 저장 실패: $e");
+      print("❌ 업종 저장 실패(예외): $e");
     }
   }
 

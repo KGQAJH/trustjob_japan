@@ -817,7 +817,7 @@ $userIntro
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "나이: $corpName",
+                  "이름: $corpName",
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
