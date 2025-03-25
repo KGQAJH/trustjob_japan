@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'components/progress.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/add_frame.dart';
 import 'popup/popup_keyword.dart';
 import 'components/input_bottom_navigation.dart';
@@ -14,10 +12,10 @@ class UserCareerInputKeyWord extends StatefulWidget {
   const UserCareerInputKeyWord({Key? key}) : super(key: key);
 
   @override
-  _UserCareerInputKeyWordState createState() => _UserCareerInputKeyWordState();
+  UserCareerInputKeyWordState createState() => UserCareerInputKeyWordState();
 }
 
-class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
+class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
   bool _isDialogOpen = false;
 
   // 각 섹션별 선택 상태
@@ -394,112 +392,69 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     );
   }
 
+  Future<void> saveKeywordData() async {
+    await _saveKeywordData();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 255, 255, 255),
-      body: Column(
-        children: [
-          const FixedBar(),
-          const TopNavigationBarNomalForm(title: "정보 입력!"),
-          const Progress(
-            maintext: "AI 매칭을 위한 키워드",
-            subtext: "를 입력해주세요.",
-            total: 4,
-            current: 3,
-            color: Color(0xFF7851A9),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Container(
-                color: const Color(0xFFF3F3F3),
-                padding: const EdgeInsets.symmetric(vertical: 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 30),
-                    _buildSection(
-                      title: "업직종 관련 경험",
-                      addFrameText: "+ 키워드 추가하기",
-                      selectedKeywords: selectedLocations,
-                      onAddFrame: () => _showPopupUserKeyword(
-                          "jobexp", selectedLocations), // 기존 선택 항목 전달
-                      dbKey: 'jobexp',
+    // Scaffold / SingleChildScrollView / Expanded 제거
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const FixedBar(),
+        // 본문
+        Container(
+          color: const Color(0xFFF3F3F3),
+          padding: const EdgeInsets.symmetric(vertical: 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 30),
+              _buildSection(
+                title: "업직종 관련 경험",
+                addFrameText: "+ 키워드 추가하기",
+                selectedKeywords: selectedLocations,
+                dbKey: 'jobexp',
+              ),
+              _buildSection(
+                title: "MBTI",
+                addFrameText: "+ 키워드 추가하기",
+                selectedKeywords: selectedJobs,
+                dbKey: 'mbti',
+              ),
+              _buildSection(
+                title: "업직종 관련 어필",
+                addFrameText: "+ 키워드 추가하기",
+                selectedKeywords: selectedStatuses,
+                dbKey: 'status',
+              ),
+              const SizedBox(height: 25),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: TextField(
+                  controller: _taskController,
+                  focusNode: _taskFocusNode,
+                  maxLength: 100,
+                  style: const TextStyle(fontSize: 15, color: Colors.black),
+                  maxLines: 5,
+                  decoration: InputDecoration(
+                    labelText: '자기어필을 위한 소개를 작성해주세요!',
+                    labelStyle:
+                        const TextStyle(fontSize: 15, color: Colors.grey),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(5),
                     ),
-                    _buildSection(
-                      title: "MBTI",
-                      addFrameText: "+ 키워드 추가하기",
-                      selectedKeywords: selectedJobs,
-                      onAddFrame: () =>
-                          _showPopupUserKeyword("mbti", selectedJobs),
-                      dbKey: 'mbti',
-                    ),
-                    _buildSection(
-                      title: "업직종 관련 어필",
-                      addFrameText: "+ 키워드 추가하기",
-                      selectedKeywords: selectedStatuses,
-                      onAddFrame: () =>
-                          _showPopupUserKeyword("status", selectedStatuses),
-                      dbKey: 'status',
-                    ),
-                    const SizedBox(height: 25),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20), // 좌우 간격 20 추가
-                      child: TextField(
-                        controller: _taskController,
-                        focusNode: _taskFocusNode,
-                        maxLength: 100,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          color: Colors.black,
-                        ),
-                        maxLines: 5,
-                        textInputAction: TextInputAction.done,
-                        decoration: InputDecoration(
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 10,
-                            horizontal: 10,
-                          ),
-                          labelText: '자기어필을 위한 소개를 작성해주세요!',
-                          labelStyle: const TextStyle(
-                            fontSize: 15,
-                            color: Colors.grey,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          filled: true,
-                          fillColor: Colors.white,
-                          alignLabelWithHint: true,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 100),
-                  ],
+                    filled: true,
+                    fillColor: Colors.white,
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(height: 100),
+            ],
           ),
-          InputBottomNavigationBar(previous: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const UserCareerInputJob(),
-              ),
-            );
-          }, next: () {
-            _saveKeywordData(); // 데이터 저장 호출
-
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const UserCareerUploadFile(),
-              ),
-            );
-          }),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -530,14 +485,14 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     _isDialogOpen = false;
   }
 
-  Widget _buildSection(
-      {required String title,
-      required String addFrameText,
-      required List<String> selectedKeywords,
-      required String dbKey,
-      required onAddFrame}) {
+  Widget _buildSection({
+    required String title,
+    required String addFrameText,
+    required List<String> selectedKeywords,
+    required String dbKey,
+  }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20), // 좌우 간격 유지
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -550,17 +505,16 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
               color: Colors.black,
             ),
           ),
-          const SizedBox(height: 10), // 타이틀과 키워드 목록 사이 간격
+          const SizedBox(height: 10),
 
           // 키워드 목록
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: selectedKeywords.asMap().entries.map((entry) {
-              final index = entry.key + 1;
+              final index = entry.key;
               final keyword = entry.value;
               return Padding(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 8), // 각 키워드의 상하 간격
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Container(
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -581,7 +535,7 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
                         ),
                         alignment: Alignment.center,
                         child: Text(
-                          '$index',
+                          '${index + 1}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 15,
@@ -603,14 +557,14 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
                       GestureDetector(
                         onTap: () {
                           setState(() {
-                            selectedKeywords.removeAt(index - 1);
+                            selectedKeywords.removeAt(index);
                           });
                         },
                         child: Container(
                           width: 16,
                           height: 16,
-                          decoration: BoxDecoration(
-                            color: const Color.fromARGB(255, 150, 0, 0),
+                          decoration: const BoxDecoration(
+                            color: Color.fromARGB(255, 150, 0, 0),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -627,14 +581,16 @@ class _UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
             }).toList(),
           ),
 
-          const SizedBox(height: 15), // 키워드 목록과 버튼 사이 간격
+          const SizedBox(height: 15),
 
           // 키워드 추가 버튼
           AddFrame(
             text: addFrameText,
             limit: 3,
             currentCount: selectedKeywords.length,
-            onAddFrame: () => _showPopupUserKeyword(dbKey, selectedKeywords),
+            onAddFrame: () {
+              _showPopupUserKeyword(dbKey, selectedKeywords);
+            },
           ),
         ],
       ),

@@ -1,0 +1,69 @@
+import 'package:flutter/material.dart';
+import 'user_career_input_1.dart';
+import 'user_career_input_2.dart';
+import 'user_career_input_3.dart';
+import 'user_career_input_4.dart';
+import 'popup/popup_complete.dart';
+
+class CombinedCareerPage extends StatelessWidget {
+  CombinedCareerPage({Key? key}) : super(key: key);
+
+  // 각 하위 페이지의 State에 접근하기 위한 GlobalKey 생성 (각 State 클래스는 public이어야 합니다)
+  final GlobalKey<UserCareerInputState> userCareerInputKey =
+      GlobalKey<UserCareerInputState>();
+  final GlobalKey<UserCareerInputJobState> userCareerJobKey =
+      GlobalKey<UserCareerInputJobState>();
+  final GlobalKey<UserCareerInputKeyWordState> userCareerKeyWordKey =
+      GlobalKey<UserCareerInputKeyWordState>();
+  final GlobalKey<UserCareerUploadFileState> userCareerUploadKey =
+      GlobalKey<UserCareerUploadFileState>();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('네 개 페이지를 한 번에 보기')),
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            UserCareerInput(key: userCareerInputKey),
+            const SizedBox(height: 20),
+            UserCareerInputJob(key: userCareerJobKey),
+            const SizedBox(height: 20),
+            UserCareerInputKeyWord(key: userCareerKeyWordKey),
+            const SizedBox(height: 20),
+            UserCareerUploadFile(key: userCareerUploadKey),
+            const SizedBox(height: 50),
+            // 저장하기 버튼 클릭 시, CompletePopup 팝업을 노출하도록 수정
+            ElevatedButton(
+              onPressed: () async {
+                try {
+                  await userCareerInputKey.currentState?.saveDataToServer();
+                  await userCareerJobKey.currentState?.saveJobData();
+                  await userCareerKeyWordKey.currentState?.saveKeywordData();
+                  await userCareerUploadKey.currentState?.uploadFilesToServer();
+
+                  showDialog(
+                    context: context,
+                    builder: (context) {
+                      return CompletePopup(
+                        type: 'user',
+                        userId: '', // 필요 시 실제 사용자 ID를 전달하세요.
+                        gradeFuture: Future.value("저장 완료"),
+                      );
+                    },
+                  );
+                } catch (e) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("저장 중 오류 발생")),
+                  );
+                }
+              },
+              child: const Text("저장하기"),
+            ),
+            const SizedBox(height: 50),
+          ],
+        ),
+      ),
+    );
+  }
+}

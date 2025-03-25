@@ -40,6 +40,8 @@ import 'face.dart';
 import 'match_card_all_list.dart';
 import 'category_corp_page.dart';
 import 'account_sns.dart';
+import 'user_career_input_all.dart';
+import 'corp_career_input_all.dart';
 
 // Create a RouteObserver instance
 final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
@@ -74,9 +76,11 @@ class FigmaToCodeApp extends StatelessWidget {
 
       // onGenerateRoute를 통해 '/match_card_user'로 이동 시, 필요한 corpId를 전달합니다.
 
-      initialRoute: '/login',
+      initialRoute: '/corp_career_input_all',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
+        '/user_career_input_all': (context) => CombinedCareerPage(),
+        '/corp_career_input_all': (context) => CombinedCorpCareerPage(),
         '/career_user_input_1': (context) => const UserCareerInput(),
         '/career_user_input_2': (context) => const UserCareerInputJob(),
         '/career_user_input_3': (context) => const UserCareerInputKeyWord(),
@@ -222,7 +226,7 @@ class LoginApp extends StatelessWidget {
         '/': (context) => const LoginScreen(),
         '/home_data_user': (context) =>
             HomeScreenDataUser(userId: 'defaultUserId'),
-        '/career_input': (context) => const UserCareerInput(),
+        '/user_career_input_all': (context) => CombinedCareerPage(),
       },
     );
   }

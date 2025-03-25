@@ -18,6 +18,8 @@ import 'corp_career_input_1.dart';
 import 'home_data_corp.dart';
 import 'match_card_all_list.dart';
 import 'match_card_all_list_corp.dart';
+import 'user_career_input_all.dart';
+import 'corp_career_input_all.dart';
 
 void main() {
   runApp(const LoginApp());
@@ -32,9 +34,9 @@ class LoginApp extends StatelessWidget {
       theme: ThemeData.light(),
       home: const LoginScreen(),
       routes: {
-        '/career_user_input_1': (context) => const UserCareerInput(),
+        '/user_career_input_all': (context) => CombinedCareerPage(),
         '/home_data_user': (context) => const MainPage(),
-        '/career_corp_input_1': (context) => const CorpCareerInput(),
+        '/corp_career_input_all': (context) => CombinedCorpCareerPage(),
         '/home_data_corp': (context) => HomeScreenDataCorp(
               corpId: '',
             ),
@@ -230,7 +232,7 @@ class _LoginFormState extends State<LoginForm> {
           final responseData = jsonDecode(response.body);
           if (responseData['hasCorpinformation'] == false) {
             print("기업 정보 없음, 입력 페이지로 이동합니다.");
-            Navigator.pushReplacementNamed(context, '/career_corp_input_1');
+            Navigator.pushReplacementNamed(context, '/corp_career_input_all');
           } else {
             print("기업 정보 있음, 메인 페이지로 이동합니다.");
             Navigator.pushReplacementNamed(context, '/home_data_corp');
@@ -258,7 +260,7 @@ class _LoginFormState extends State<LoginForm> {
           if (responseData['hasCareer'] == false &&
               responseData['hasEducation'] == false) {
             print("경력 및 학력 정보 없음, 입력 페이지로 이동합니다.");
-            Navigator.pushReplacementNamed(context, '/career_user_input_1');
+            Navigator.pushReplacementNamed(context, '/user_career_input_all');
           } else {
             print("학력 또는 경력 정보 있음, 메인 페이지로 이동합니다.");
             Navigator.pushReplacement(

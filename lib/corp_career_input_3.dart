@@ -19,10 +19,10 @@ class CorpCareerInputTarget extends StatefulWidget {
   const CorpCareerInputTarget({Key? key}) : super(key: key);
 
   @override
-  _CorpCareerInputTargetState createState() => _CorpCareerInputTargetState();
+  CorpCareerInputTargetState createState() => CorpCareerInputTargetState();
 }
 
-class _CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
+class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
   bool _isDialogOpen = false;
 
   /// "상관없음" 체크박스 상태
@@ -643,132 +643,112 @@ class _CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
     );
   }
 
+  // Combined 페이지에서 호출할 public 메서드
+  Future<void> saveWorkConditions() async {
+    setState(() {
+      _isSaving = true;
+    });
+    try {
+      await _saveWorkConditionsToDatabase();
+    } catch (e) {
+      throw e;
+    } finally {
+      setState(() {
+        _isSaving = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 255, 255, 255),
-      body: Stack(
-        children: [
-          Column(
+    // Scaffold / SingleChildScrollView / Expanded 제거
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const FixedBar(),
+        // 본문
+        Container(
+          color: const Color.fromARGB(255, 255, 255, 255),
+          padding: const EdgeInsets.symmetric(vertical: 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const FixedBar(),
-              const TopNavigationBarNomalForm(title: "업체 정보 등록!"),
-              const Progress(
-                maintext: "희망 채용 정보",
-                subtext: "를 입력해주세요.",
-                total: 4,
-                current: 3,
-                color: Color(0xFF7851A9),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Container(
-                    color: const Color(0xFFF3F3F3),
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 30),
+              const SizedBox(height: 30),
 
-                        /// (1) 성별
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextEditCheck(
-                              mainText: "성별",
-                              domesticText: "남자",
-                              overseasText: "여자",
-                              isDomesticSelected: true,
-                            ),
-                            _buildGenderCheckBoxRow(),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-
-                        /// (2) 경력
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextEditCheck(
-                              mainText: "경력",
-                              domesticText: "신입",
-                              overseasText: "경력",
-                              isDomesticSelected: true,
-                            ),
-                            _buildCareerCheckBoxRow(),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-
-                        /// (3) 국적
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextEditCheck(
-                              mainText: "국적",
-                              domesticText: "국내",
-                              overseasText: "국외",
-                              isDomesticSelected: true,
-                            ),
-                            _buildNationalityCheckBoxRow(),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-
-                        // 희망 거주 위치
-                        _buildSection(
-                          title: "희망 거주 위치",
-                          addFrameText: "+ 위치 추가하기",
-                          onAddFrame: _showPopupAddCityCareer,
-                          child: _buildLocationFrame(),
-                        ),
-                        const SizedBox(height: 20),
-
-                        // 지원자 업직종
-                        _buildSection(
-                          title: "지원자 업직종",
-                          addFrameText: "+ 업종 추가하기",
-                          onAddFrame: _showPopupAddJobCareer,
-                          child: _buildJobFrame(),
-                        ),
-                        const SizedBox(height: 20),
-
-                        // 근무형태
-                        _buildWorkTypeSelection(),
-                        const SizedBox(height: 20),
-
-                        // 채용 정보 (기간/근무일시/급여)
-                        _buildWorkWriteSelection(),
-                        const SizedBox(height: 200),
-                      ],
-                    ),
+              /// (1) 성별
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextEditCheck(
+                    mainText: "성별",
+                    domesticText: "남자",
+                    overseasText: "여자",
+                    isDomesticSelected: true,
                   ),
-                ),
+                  _buildGenderCheckBoxRow(),
+                ],
               ),
-              InputBottomNavigationBar(
-                previous: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const CorpCareerInputData(),
-                    ),
-                  );
-                },
-                next: () {
-                  _onNextButtonPressed();
-                },
+              const SizedBox(height: 20),
+
+              /// (2) 경력
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextEditCheck(
+                    mainText: "경력",
+                    domesticText: "신입",
+                    overseasText: "경력",
+                    isDomesticSelected: true,
+                  ),
+                  _buildCareerCheckBoxRow(),
+                ],
               ),
+              const SizedBox(height: 20),
+
+              /// (3) 국적
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextEditCheck(
+                    mainText: "국적",
+                    domesticText: "국내",
+                    overseasText: "국외",
+                    isDomesticSelected: true,
+                  ),
+                  _buildNationalityCheckBoxRow(),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // 희망 거주 위치
+              _buildSection(
+                title: "희망 거주 위치",
+                addFrameText: "+ 위치 추가하기",
+                onAddFrame: _showPopupAddCityCareer,
+                child: _buildLocationFrame(),
+              ),
+              const SizedBox(height: 20),
+
+              // 지원자 업직종
+              _buildSection(
+                title: "지원자 업직종",
+                addFrameText: "+ 업종 추가하기",
+                onAddFrame: _showPopupAddJobCareer,
+                child: _buildJobFrame(),
+              ),
+              const SizedBox(height: 20),
+
+              // 근무형태
+              _buildWorkTypeSelection(),
+              const SizedBox(height: 20),
+
+              // 채용 정보 (기간/근무일시/급여)
+              _buildWorkWriteSelection(),
+              const SizedBox(height: 200),
             ],
           ),
-          if (_isSaving)
-            Container(
-              color: Colors.black.withOpacity(0.5),
-              child: const Center(
-                child: CircularProgressIndicator(),
-              ),
-            ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

@@ -14,10 +14,10 @@ class CorpCareerInputKeyWord extends StatefulWidget {
   const CorpCareerInputKeyWord({Key? key}) : super(key: key);
 
   @override
-  _CorpCareerInputKeyWordState createState() => _CorpCareerInputKeyWordState();
+  CorpCareerInputKeyWordState createState() => CorpCareerInputKeyWordState();
 }
 
-class _CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
+class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
   bool _isDialogOpen = false;
 
   // 각 섹션별 선택 상태
@@ -402,126 +402,80 @@ class _CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 255, 255, 255),
-      body: Column(
-        children: [
-          const FixedBar(),
-          const TopNavigationBarNomalForm(title: "정보 입력!"),
-          const Progress(
-            maintext: "AI 매칭을 위한 키워드",
-            subtext: "를 입력해주세요.",
-            total: 3,
-            current: 3,
-            color: Color(0xFF7851A9),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Container(
-                color: const Color(0xFFF3F3F3),
-                padding: const EdgeInsets.symmetric(vertical: 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 30),
-                    _buildSection(
-                      title: "이런 경험이 있으면 좋겠어요!",
-                      addFrameText: "+ 키워드 추가하기",
-                      selectedKeywords: selectedLocations,
-                      onAddFrame: () => _showPopupUserKeyword(
-                          "jobexp", selectedLocations), // 기존 선택 항목 전달
-                      dbKey: 'jobexp',
+    // Scaffold / SingleChildScrollView / Expanded 제거
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const FixedBar(),
+        // 본문
+        Container(
+          color: const Color.fromARGB(255, 255, 255, 255),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 30),
+              _buildSection(
+                title: "이런 경험이 있으면 좋겠어요!",
+                addFrameText: "+ 키워드 추가하기",
+                selectedKeywords: selectedLocations,
+                onAddFrame: () => _showPopupUserKeyword(
+                    "jobexp", selectedLocations), // 기존 선택 항목 전달
+                dbKey: 'jobexp',
+              ),
+              _buildSection(
+                title: "우리 업체와 어울리는 MBTI는?!",
+                addFrameText: "+ 키워드 추가하기",
+                selectedKeywords: selectedJobs,
+                onAddFrame: () => _showPopupUserKeyword("mbti", selectedJobs),
+                dbKey: 'mbti',
+              ),
+              _buildSection(
+                title: "이런 인재가 지원했으면 좋겠어요!",
+                addFrameText: "+ 키워드 추가하기",
+                selectedKeywords: selectedStatuses,
+                onAddFrame: () =>
+                    _showPopupUserKeyword("status", selectedStatuses),
+                dbKey: 'status',
+              ),
+              const SizedBox(height: 25),
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20), // 좌우 간격 20 추가
+                child: TextField(
+                  controller: _taskController,
+                  focusNode: _taskFocusNode,
+                  maxLength: 100,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: Colors.black,
+                  ),
+                  maxLines: 5,
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: 10,
+                      horizontal: 10,
                     ),
-                    _buildSection(
-                      title: "우리 업체와 어울리는 MBTI는?!",
-                      addFrameText: "+ 키워드 추가하기",
-                      selectedKeywords: selectedJobs,
-                      onAddFrame: () =>
-                          _showPopupUserKeyword("mbti", selectedJobs),
-                      dbKey: 'mbti',
+                    labelText: '지원자에게 하고싶은 질문!',
+                    labelStyle: const TextStyle(
+                      fontSize: 15,
+                      color: Colors.grey,
                     ),
-                    _buildSection(
-                      title: "이런 인재가 지원했으면 좋겠어요!",
-                      addFrameText: "+ 키워드 추가하기",
-                      selectedKeywords: selectedStatuses,
-                      onAddFrame: () =>
-                          _showPopupUserKeyword("status", selectedStatuses),
-                      dbKey: 'status',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(5),
                     ),
-                    const SizedBox(height: 25),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20), // 좌우 간격 20 추가
-                      child: TextField(
-                        controller: _taskController,
-                        focusNode: _taskFocusNode,
-                        maxLength: 100,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          color: Colors.black,
-                        ),
-                        maxLines: 5,
-                        textInputAction: TextInputAction.done,
-                        decoration: InputDecoration(
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 10,
-                            horizontal: 10,
-                          ),
-                          labelText: '지원자에게 하고싶은 질문!',
-                          labelStyle: const TextStyle(
-                            fontSize: 15,
-                            color: Colors.grey,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          filled: true,
-                          fillColor: Colors.white,
-                          alignLabelWithHint: true,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 100),
-                  ],
+                    filled: true,
+                    fillColor: Colors.white,
+                    alignLabelWithHint: true,
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(height: 100),
+            ],
           ),
-          InputBottomNavigationBar(previous: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) =>
-                    const CorpCareerInputTarget(), // 수정 필요 (회사 2페이지로)
-              ),
-            );
-          }, next: () async {
-            await saveCorpKeywordData(); // 파일 업로드 실행
-
-            // SharedPreferences에서 corpId 가져오기
-            final prefs = await SharedPreferences.getInstance();
-            final corpId =
-                prefs.getString('corpId') ?? ''; // 값이 없을 경우 기본값으로 빈 문자열
-
-            if (corpId.isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text("로그인이 필요합니다.")),
-              );
-              return;
-            }
-            showDialog(
-              context: context,
-              builder: (context) {
-                return CompletePopup_corp(
-                  type: 'corp',
-                  gradeFuture: fetchUserGradeFromDB(),
-                  corpId: corpId, // 실제 corpId 값을 전달
-                );
-              },
-            );
-          }),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

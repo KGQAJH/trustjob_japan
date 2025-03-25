@@ -5,8 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'components/add_frame.dart';
-import 'components/progress.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/input_bottom_navigation.dart';
 import 'user_career_input_3.dart';
 import 'popup/popup_complete.dart';
@@ -140,94 +138,42 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
     }
   }
 
+  // 외부 호출용 메서드 추가
+  Future<void> uploadFilesToServer() async {
+    await _uploadFilesToServer();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFFFFFFF),
-      body: Column(
-        children: [
-          const FixedBar(),
-          const TopNavigationBarNomalForm(title: "정보 입력!"),
-          const Progress(
-            maintext: "파일/이미지 추가",
-            subtext: "를 완료해주세요.",
-            total: 4,
-            current: 4,
-            color: Color(0xFF7851A9),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Container(
-                color: const Color(0xFFF3F3F3),
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 30),
-                    _buildFileSection(
-                      title: "자격증",
-                      addFrameText: "+ 파일/이미지 추가하기",
-                      fileList: taxFiles,
-                    ),
-                    const SizedBox(height: 20),
-                    _buildFileSection(
-                      title: "포토폴리오",
-                      addFrameText: "+ 파일/이미지 추가하기",
-                      fileList: portfolioFiles,
-                    ),
-                    const SizedBox(height: 100),
-                  ],
-                ),
+    // Scaffold / SingleChildScrollView / Expanded 제거
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const FixedBar(),
+        // 본문
+        Container(
+          color: const Color(0xFFF3F3F3),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 30),
+              _buildFileSection(
+                title: "자격증",
+                addFrameText: "+ 파일/이미지 추가하기",
+                fileList: taxFiles,
               ),
-            ),
+              const SizedBox(height: 20),
+              _buildFileSection(
+                title: "포트폴리오",
+                addFrameText: "+ 파일/이미지 추가하기",
+                fileList: portfolioFiles,
+              ),
+              const SizedBox(height: 100),
+            ],
           ),
-          InputBottomNavigationBar(
-            previous: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                    builder: (context) => const UserCareerInputKeyWord()),
-              );
-            },
-            next: () async {
-              await _uploadFilesToServer();
-
-              // 📌 `SharedPreferences`에서 `userId` 가져오기 (null 체크 포함)
-              final prefs = await SharedPreferences.getInstance();
-              final userId = prefs.getString('userId');
-
-              if (userId == null || userId.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("로그인이 필요합니다.")),
-                );
-                return;
-              }
-
-              if (!mounted) return; // 📌 `BuildContext` 보호
-
-              showDialog(
-                context: context,
-                builder: (context) {
-                  return FutureBuilder<String>(
-                    future: fetchUserGradeFromDB(userId),
-                    builder: (context, snapshot) {
-                      return CompletePopup(
-                        type: 'user',
-                        userId: userId,
-                        gradeFuture: snapshot.hasData
-                            ? Future.value(
-                                snapshot.data!) // ✅ String → Future<String> 변환
-                            : Future.value(
-                                "로딩 중..."), // ✅ 기본값을 Future<String>으로 변환
-                      );
-                    },
-                  );
-                },
-              );
-            },
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -252,15 +198,16 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
           children: fileList.asMap().entries.map((entry) {
             final index = entry.key;
             final file = entry.value;
-
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(5),
-                  border:
-                      Border.all(color: const Color(0xFFBDBDBD), width: 0.5),
+                  border: Border.all(
+                    color: const Color(0xFFBDBDBD),
+                    width: 0.5,
+                  ),
                 ),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -272,12 +219,12 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
                     Expanded(
                       child: Text(
                         file['name'],
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Colors.black,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     GestureDetector(

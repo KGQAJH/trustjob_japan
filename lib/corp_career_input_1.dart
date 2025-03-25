@@ -18,10 +18,11 @@ class CorpCareerInput extends StatefulWidget {
   const CorpCareerInput({Key? key}) : super(key: key);
 
   @override
-  _CorpCareerInputState createState() => _CorpCareerInputState();
+  // State 클래스 이름을 public으로 변경
+  CorpCareerInputState createState() => CorpCareerInputState();
 }
 
-class _CorpCareerInputState extends State<CorpCareerInput> {
+class CorpCareerInputState extends State<CorpCareerInput> {
   List<String> selectedImages = []; // 선택된 이미지 경로 저장
   String? _selectedJob; // ✅ 추가: 선택된 직종 저장
   final int groupLimit = 2;
@@ -427,65 +428,58 @@ class _CorpCareerInputState extends State<CorpCareerInput> {
     );
   }
 
+  // 외부에서 호출할 수 있는 public 메서드 – Combined 페이지에서 호출
+  Future<void> saveDataToServer() async {
+    setState(() {
+      _isSaving = true;
+    });
+    try {
+      if (CorpData.isNotEmpty) {
+        for (var corpInfo in CorpData) {
+          await _saveCorpInfoToDatabase(corpInfo);
+        }
+      }
+    } catch (e) {
+      throw e;
+    } finally {
+      setState(() {
+        _isSaving = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 255, 255, 255),
-      body: Column(
-        children: [
-          const FixedBar(),
-          const TopNavigationBarNomalForm(title: "업체 정보 등록!"),
-          const Progress(
-            maintext: "업체 기본정보",
-            subtext: "를 입력해주세요.",
-            total: 4,
-            current: 1,
-            color: Color(0xFF7851A9),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Container(
-                color: const Color(0xFFF3F3F3),
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 30),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 0),
-                      child: UploadImg(
-                        main: "프로필 이미지 업로드",
-                        sub: "추가",
-                        numbers: 3,
-                        onImagesSelected: (images) {
-                          setState(() {
-                            selectedImages = images; // 선택된 이미지 경로 저장
-                          });
-                        },
-                      ),
-                    ),
-                    _buildWidgetGroup(
-                        hasRemoveButton: false,
-                        key: index), // 현재 인덱스에 해당하는 그룹 생성
-                    const SizedBox(height: 300),
-                  ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          color: const Color.fromARGB(255, 255, 255, 255),
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 30),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 0),
+                child: UploadImg(
+                  main: "프로필 이미지 업로드",
+                  sub: "추가",
+                  numbers: 3,
+                  onImagesSelected: (images) {
+                    setState(() {
+                      selectedImages = images; // 선택된 이미지 경로 저장
+                    });
+                  },
                 ),
               ),
-            ),
+              _buildWidgetGroup(
+                  hasRemoveButton: false, key: index), // 현재 인덱스에 해당하는 그룹 생성
+              const SizedBox(height: 100),
+            ],
           ),
-          InputBottomNavigationBar(
-              previous: null,
-              next: () {
-                _onNextButtonPressed();
-                // Navigator.pushReplacement(
-                //   context,
-                //   MaterialPageRoute(
-                //     builder: (context) => const CorpCareerInputData(),
-                //   ),
-                // );
-              }),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
