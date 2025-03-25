@@ -234,11 +234,19 @@ class _LoginFormState extends State<LoginForm> {
             print("기업 정보 없음, 입력 페이지로 이동합니다.");
             Navigator.pushReplacementNamed(context, '/corp_career_input_all');
           } else {
-            print("기업 정보 있음, 메인 페이지로 이동합니다.");
-            Navigator.pushReplacementNamed(context, '/home_data_corp');
+            print("학력 또는 경력 정보 있음, 매칭 리스트 페이지로 이동합니다.");
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => MatchCardAllListCorp(
+                  title: "내 모든 매칭 리스트",
+                  corpId: corpId,
+                ),
+              ),
+            );
           }
         } else {
-          _showErrorDialog("기업 정보 조회 실패");
+          _showErrorDialog("유저 정보 조회 실패");
         }
       } else {
         // 개인회원의 경우...
@@ -262,11 +270,14 @@ class _LoginFormState extends State<LoginForm> {
             print("경력 및 학력 정보 없음, 입력 페이지로 이동합니다.");
             Navigator.pushReplacementNamed(context, '/user_career_input_all');
           } else {
-            print("학력 또는 경력 정보 있음, 메인 페이지로 이동합니다.");
+            print("학력 또는 경력 정보 있음, 매칭 리스트 페이지로 이동합니다.");
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
-                builder: (context) => HomeScreenDataUser(userId: userId),
+                builder: (context) => MatchCardAllList(
+                  title: "내 모든 매칭 리스트",
+                  userId: userId,
+                ),
               ),
             );
           }

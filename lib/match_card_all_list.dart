@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:trustjob/components/bottom_navigation_bar.dart';
+import 'dart:convert';
+
 import 'package:trustjob/match_card_user.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
+import 'package:trustjob/components/bottom_navigation_bar.dart';
 
+/// ✔ "내 모든 매칭 리스트" 페이지
 class MatchCardAllList extends StatefulWidget {
+  // 기존: final List<Map<String, dynamic>> data; 제거
   final String title;
-  final List<Map<String, dynamic>> data;
   final String userId;
 
   const MatchCardAllList({
     Key? key,
     required this.title,
-    required this.data,
     required this.userId,
   }) : super(key: key);
 
@@ -22,11 +27,20 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
+  /// 🔹 서버에서 가져온 매칭 데이터를 저장할 리스트
+  List<Map<String, dynamic>> _allData = [];
+
+  /// 🔹 로딩 중 여부
+  bool _isLoading = true;
+
   @override
   void initState() {
     super.initState();
     // 탭이 2개이므로 length: 2
     _tabController = TabController(length: 2, vsync: this);
+
+    // 컴포넌트 초기화 시 서버에 데이터 요청
+    _fetchDataFromServer();
   }
 
   @override
@@ -35,47 +49,91 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     super.dispose();
   }
 
+  /// (A) 서버에서 매칭 데이터 불러오는 함수
+  Future<void> _fetchDataFromServer() async {
+    try {
+      // 예시 API → 매칭 데이터: matching_user_corp?userId=xxx
+      final url = Uri.parse(
+          'http://43.203.226.194:3000/matching_user_corp?userId=${widget.userId}');
+      final response = await http.get(url);
+
+      if (response.statusCode == 200) {
+        final rawList = jsonDecode(response.body) as List<dynamic>;
+        setState(() {
+          // List<dynamic> → List<Map<String,dynamic>> 변환
+          _allData = rawList.map((e) => e as Map<String, dynamic>).toList();
+          _isLoading = false;
+        });
+      } else {
+        print("서버 응답 에러: ${response.statusCode}");
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      print("데이터 불러오는 중 오류 발생: $e");
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  /// matchScore.total 안전 추출 함수
+  int _extractTotalScore(dynamic matchScore) {
+    if (matchScore is int) {
+      return matchScore;
+    } else if (matchScore is Map<String, dynamic>) {
+      return matchScore['total'] ?? 0;
+    }
+    return 0;
+  }
+
   @override
   Widget build(BuildContext context) {
-    // 1) 데이터 복사 후 정렬 (점수가 높은 순으로)
-    List<Map<String, dynamic>> sortedData = List.from(widget.data);
+    // (1) 로딩 중이면 로딩 화면 표시
+    if (_isLoading) {
+      return const Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    // (2) 데이터가 로딩되었으면 정렬 후 UI 구성
+    // ① 정렬(점수가 높은 순)
+    List<Map<String, dynamic>> sortedData = List.from(_allData);
     sortedData.sort((a, b) {
-      int scoreA = (a['matchScore'] is int)
-          ? a['matchScore']
-          : (a['matchScore'] is Map<String, dynamic>)
-              ? (a['matchScore']?['total'] ?? 0)
-              : 0;
-      int scoreB = (b['matchScore'] is int)
-          ? b['matchScore']
-          : (b['matchScore'] is Map<String, dynamic>)
-              ? (b['matchScore']?['total'] ?? 0)
-              : 0;
-      return scoreB.compareTo(scoreA); // 점수가 높은 순
+      int scoreA = _extractTotalScore(a['matchScore']);
+      int scoreB = _extractTotalScore(b['matchScore']);
+      return scoreB.compareTo(scoreA); // 내림차순
     });
 
-    // 2) applied 필드 여부에 따라 분류
+    // ② applied 필드 여부로 분류
     List<Map<String, dynamic>> recommendedList = sortedData
         .where((item) => (item['applied'] ?? false) == false)
         .toList();
     List<Map<String, dynamic>> appliedList =
         sortedData.where((item) => (item['applied'] ?? false) == true).toList();
 
+    // (3) 실제 페이지 렌더링
     return Scaffold(
       backgroundColor: Colors.white,
+      bottomNavigationBar: BottomNavigationBarWidget(),
       body: Column(
         children: [
+          // 상단 고정 바
           const FixedBar(),
           // 상단 제목
-          const TopNavigationBarNomalForm(title: "내 모든 매칭 리스트"),
+          TopNavigationBarNomalForm(title: widget.title),
+          BottomNavigationBarWidget(),
 
-          // 3) 탭바 추가 (추천받은 기업 / 지원한 기업)
+          // 탭바
           Container(
             color: Colors.white, // 탭바 뒤 배경
             child: TabBar(
               controller: _tabController,
               labelColor: Colors.black,
               unselectedLabelColor: Colors.grey,
-              indicatorColor: Colors.purple, // 탭 선택 시 밑줄 색
+              indicatorColor: Colors.purple, // 탭 선택 시 밑줄 색상
               tabs: const [
                 Tab(text: "추천받은 기업"),
                 Tab(text: "지원한 기업"),
@@ -83,7 +141,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
             ),
           ),
 
-          // 4) 탭바와 연동된 화면
+          // 탭바 뷰
           Expanded(
             child: TabBarView(
               controller: _tabController,
@@ -100,7 +158,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     );
   }
 
-  /// [dataList]를 그리드 형태로 보여주는 부분
+  /// dataList를 그리드로 보여주는 부분 (원본과 동일)
   Widget _buildGridView(List<Map<String, dynamic>> dataList) {
     return Container(
       color: const Color(0xFFF5F5F5),
@@ -110,19 +168,19 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           crossAxisCount: 2, // 2열
           crossAxisSpacing: 10, // 좌우 여백
           mainAxisSpacing: 10, // 상하 여백
-          childAspectRatio: 0.5, // 카드 가로세로 비율
+          childAspectRatio: 0.5, // 카드 비율 (원본 코드 그대로)
         ),
         itemCount: dataList.length,
         itemBuilder: (context, index) {
           final item = dataList[index];
-          // 첫 번째(인덱스 0)일 때만 'BEST' 배지 표시
+          // 첫 번째(인덱스 0)만 'BEST' 표시
           return _buildCard(context, item, index, index == 0);
         },
       ),
     );
   }
 
-  /// 개별 카드 레이아웃
+  /// 각 아이템을 카드로 렌더링 (원본 동일)
   Widget _buildCard(
     BuildContext context,
     Map<String, dynamic> item,
@@ -139,14 +197,15 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
     return GestureDetector(
       onTap: () {
-        // 🔹 카드 클릭 시 상세 페이지 이동
+        // 카드 클릭 시 상세 페이지로 이동
+        // allCorps 파라미터에 _allData를 전달
         Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => MatchUserCardInfo(
               item: item,
               userId: widget.userId,
-              allCorps: widget.data,
+              allCorps: _allData,
               currentIndex: index,
             ),
           ),
@@ -166,19 +225,17 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         ),
         child: Column(
           children: [
-            // 이미지
+            // (A) 이미지 영역
             ClipRRect(
               borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(10),
-                topRight: Radius.circular(10),
-              ),
+                  topLeft: Radius.circular(10), topRight: Radius.circular(10)),
               child: Stack(
                 children: [
-                  // 1) 이미지
+                  // 1) 회사 이미지 or 기본 아이콘
                   SizedBox(
                     width: double.infinity,
-                    height: 240, // 카드 높이에 맞춰 조정
-                    child: corpImage != null && corpImage.isNotEmpty
+                    height: 240,
+                    child: (corpImage != null && corpImage.isNotEmpty)
                         ? Image.network(
                             corpImage,
                             fit: BoxFit.cover,
@@ -220,7 +277,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                 ],
               ),
             ),
-            // 이미지 아래 정보
+            // (B) 아래쪽 텍스트 정보
             Padding(
               padding: const EdgeInsets.all(8.0),
               child: Column(
@@ -248,6 +305,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 6),
+                  // 점수 & 지원 완료
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -270,7 +328,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                           ),
                         ),
                       ),
-                      // 지원 완료 표시
+                      // 지원 완료
                       if (isApplied)
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -299,5 +357,15 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         ),
       ),
     );
+  }
+}
+
+/// ✔ 상단 고정 바
+class FixedBar extends StatelessWidget {
+  const FixedBar({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(height: 30, color: Colors.white);
   }
 }

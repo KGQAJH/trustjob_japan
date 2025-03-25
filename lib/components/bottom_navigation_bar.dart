@@ -69,9 +69,8 @@ class BottomNavigationBarWidget extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => MatchCardAllListApply(
+                        builder: (context) => MatchCardAllList(
                           title: "AI 매칭 리스트",
-                          data: matchingData,
                           userId: userId,
                         ),
                       ),
@@ -106,7 +105,6 @@ class BottomNavigationBarWidget extends StatelessWidget {
                       MaterialPageRoute(
                         builder: (context) => MatchCardAllList(
                           title: "AI 매칭 리스트",
-                          data: matchingData,
                           userId: userId,
                         ),
                       ),

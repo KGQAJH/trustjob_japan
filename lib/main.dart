@@ -76,7 +76,7 @@ class FigmaToCodeApp extends StatelessWidget {
 
       // onGenerateRoute를 통해 '/match_card_user'로 이동 시, 필요한 corpId를 전달합니다.
 
-      initialRoute: '/corp_career_input_all',
+      initialRoute: '/login',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/user_career_input_all': (context) => CombinedCareerPage(),
@@ -102,7 +102,7 @@ class FigmaToCodeApp extends StatelessWidget {
         '/profile_user': (context) => UserProfile(userId: ''),
         '/profile_corp': (context) => CorpProfile(corpId: ''),
         '/match_card_all_list': (context) =>
-            MatchCardAllList(data: [], title: '', userId: ''),
+            MatchCardAllList(title: '', userId: ''),
         '/category_corp_page': (context) => CategoryCorpPage(),
         '/account_sns': (context) => AccountSnsForm(),
       },

@@ -85,7 +85,6 @@ class MatchCardCorpList extends StatelessWidget {
                   MaterialPageRoute(
                     builder: (context) => MatchCardAllListCorp(
                       title: "전체 매칭 리스트",
-                      data: fullData, // 전체 데이터 사용
                       corpId: corpId,
                     ),
                   ),
