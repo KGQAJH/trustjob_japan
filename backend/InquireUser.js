@@ -3,6 +3,10 @@ const express = require("express");
 const pool = require("./db");
 const router = express.Router();
 
+// (A) Presigned 관련 모듈 import
+const { getPresignedUrl } = require("./getPresignedUrl"); 
+  // ↑ 위에서 작성한 유틸 (또는 같은 파일에 직접 선언해도 됩니다)
+
 router.get("/:id", async (req, res) => {
   const userId = Number(req.params.id);
   console.log(`🔍 [REQUEST] userId = ${userId}`);
@@ -52,14 +56,45 @@ router.get("/:id", async (req, res) => {
     const [keywordRows] = await pool.query(keywordsQuery, [userId]);
     const keywords = keywordRows.length > 0 ? keywordRows[0] : null;
 
+    // 5) 이미지 테이블 - 가장 최신 레코드
+    console.log(`[SQL] SELECT s3_key, compressed_s3_key FROM uploaded_images WHERE user_id=${userId}`);
+    const imageQuery = `
+      SELECT s3_key, compressed_s3_key
+      FROM uploaded_images
+      WHERE user_id = ?
+      ORDER BY upload_date DESC
+      LIMIT 1
+    `;
+    const [imageRows] = await pool.query(imageQuery, [userId]);
+    console.log("[SQL RESULT] uploaded_images =>", imageRows);
+
+    let userImageUrl = null;
+    if (imageRows.length > 0) {
+      const { compressed_s3_key, s3_key } = imageRows[0];
+      console.log(`[DEBUG] image row => compressed_s3_key=${compressed_s3_key}, s3_key=${s3_key}`);
+
+      // 압축본 우선
+      if (compressed_s3_key && compressed_s3_key.trim() !== "") {
+        userImageUrl = getPresignedUrl(compressed_s3_key);
+      } else if (s3_key && s3_key.trim() !== "") {
+        userImageUrl = getPresignedUrl(s3_key);
+      }
+    }
+
     // 묶어서 반환
     const userData = {
-      users: basicInfo,
+      users: {
+        ...basicInfo,
+        user_image: userImageUrl,  // presigned URL
+      },
       user_education: education,
       user_career: career,
       job_preferences: recruitment,
       user_keywords: keywords,
     };
+
+    console.log(`[SUCCESS] userId=${userId} 데이터 반환 =>`, userData);
+
 
     return res.json({ success: true, data: userData });
   } catch (err) {

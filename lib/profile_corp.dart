@@ -161,14 +161,32 @@ class _CorpProfileState extends State<CorpProfile> {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
 
+    // **서버에서 받은 이미지 URL** (null or string)
+    final corpImageUrl = basicInfo['corp_image'] ?? '';
+
     return Stack(
       children: [
         Container(
           width: screenWidth,
           height: screenHeight * 0.4,
           color: Colors.grey[300],
-          child:
-              Icon(Icons.person, size: screenWidth * 0.4, color: Colors.grey),
+          child: (corpImageUrl.isNotEmpty)
+              ? Image.network(
+                  corpImageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Icon(
+                      Icons.business,
+                      size: screenWidth * 0.4,
+                      color: Colors.grey,
+                    );
+                  },
+                )
+              : Icon(
+                  Icons.business,
+                  size: screenWidth * 0.4,
+                  color: Colors.grey,
+                ),
         ),
         Positioned(
           bottom: 0,

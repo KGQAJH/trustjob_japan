@@ -5,7 +5,6 @@ import 'dart:convert';
 import 'components/top_navigation_bar.dart';
 import 'components/bottom_navigation_bar_corp.dart';
 import 'components/big_ads.dart';
-import 'components/match_card_list_corp.dart';
 import 'components/premium_ads.dart';
 import 'components/tab_menu_test.dart';
 
@@ -147,49 +146,6 @@ class _HomeScreenDataCorpState extends State<HomeScreenDataCorp> {
                   color: Colors.white,
                   child: Column(
                     children: [
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          vertical: screenHeight * 0.02,
-                        ),
-                        child: FutureBuilder<List<Map<String, dynamic>>>(
-                          future: _matchingResultsFuture,
-                          builder: (context, snapshot) {
-                            if (snapshot.connectionState ==
-                                ConnectionState.waiting) {
-                              return const Center(
-                                  child: CircularProgressIndicator());
-                            } else if (snapshot.hasError) {
-                              return Center(
-                                child: Text(
-                                  "오류 발생: ${snapshot.error}",
-                                  style: const TextStyle(color: Colors.red),
-                                ),
-                              );
-                            } else if (!snapshot.hasData ||
-                                snapshot.data!.isEmpty) {
-                              return const Center(child: Text("매칭 결과가 없습니다."));
-                            } else {
-                              final limitedData =
-                                  snapshot.data!.take(3).toList(); // 상위 3건
-                              final fullData = snapshot.data!; // 전체 데이터
-
-                              return MatchCardCorpList(
-                                title: '매칭 결과',
-                                data: limitedData, // 홈 화면에 표시할 제한된 데이터
-                                fullData:
-                                    fullData, // "모든 매칭 리스트 보기" 버튼에서 사용할 전체 데이터
-
-                                corpId: _corpId!, // <--- (추가) userId 넘김
-                                showMoreButton: true,
-                                onMorePressed: () {
-                                  print('더보기 버튼 클릭됨');
-                                  // 필요에 따라 더보기 페이지로 이동
-                                },
-                              );
-                            }
-                          },
-                        ),
-                      ),
                       SizedBox(
                         width: screenWidth,
                         height: screenHeight * 0.39,

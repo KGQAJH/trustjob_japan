@@ -1,13 +1,18 @@
-// inquireUser.js
+// InquireCorp.js
 const express = require("express");
 const pool = require("./db");
 const router = express.Router();
+
+// (A) Presigned 관련 모듈 import
+const { getPresignedUrl_corp } = require("./getPresignedUrl_corp"); 
+  // ↑ 위에서 작성한 유틸 (또는 같은 파일에 직접 선언해도 됩니다)
 
 router.get("/:id", async (req, res) => {
   const corpId = Number(req.params.id);
   console.log(`🔍 [REQUEST] corpId = ${corpId}`);
 
   if (!corpId) {
+    console.log("[ERROR] corpId가 유효하지 않음:", req.params.id);
     return res.status(400).json({
       success: false,
       message: "유효한 ID가 필요합니다.",
@@ -15,52 +20,93 @@ router.get("/:id", async (req, res) => {
   }
 
   try {
-    // (1) 기본정보
-    const corpQuery = "SELECT corp_name, corp_location FROM corp_information WHERE id = ?";
+    // 1) 기업 기본 정보
+    console.log(`[SQL] SELECT corp_name, corp_location FROM corp_information WHERE corp_id = ${corpId}`);
+    const corpQuery = "SELECT corp_name, corp_location FROM corp_information WHERE corp_id = ?";
     const [corpRows] = await pool.query(corpQuery, [corpId]);
+    console.log("[SQL RESULT] corp_information =>", corpRows);
+
     if (corpRows.length === 0) {
+      console.log(`[WARN] corp_information에 해당 corp_id=${corpId} 레코드가 없음`);
       return res.status(404).json({
         success: false,
-        message: "해당 ID에 대한 회원 정보가 없습니다.",
+        message: "해당 ID에 대한 기업 정보가 없습니다.",
       });
     }
     const basicInfo = corpRows[0];
 
-    // (2) 업체 소개
+    // 2) 업체 소개
+    console.log(`[SQL] SELECT corp_introduce, corp_different FROM corp_intro WHERE corp_id = ${corpId}`);
     const introQuery = "SELECT corp_introduce, corp_different FROM corp_intro WHERE corp_id = ?";
     const [introRows] = await pool.query(introQuery, [corpId]);
+    console.log("[SQL RESULT] corp_intro =>", introRows);
     const intro = introRows.length > 0 ? introRows[0] : null;
 
-    // (3) 채용조건 (CSV 문자열 그대로)
+    // 3) 채용 조건
+    console.log(`[SQL] SELECT selected_work_types, ... FROM corp_target WHERE corp_id = ${corpId}`);
     const recruitmentQuery = `
       SELECT selected_work_types, selected_locations, selected_jobs, work_period, work_date, work_pay
       FROM corp_target
-      WHERE corp_id = ?`;
+      WHERE corp_id = ?
+    `;
     const [recruitRows] = await pool.query(recruitmentQuery, [corpId]);
+    console.log("[SQL RESULT] corp_target =>", recruitRows);
     const recruitment = recruitRows.length > 0 ? recruitRows[0] : null;
 
-    // (4) 키워드 (CSV 문자열 그대로)
+    // 4) 키워드
+    console.log(`[SQL] SELECT job_experience, mbti, ... FROM corp_keywords WHERE corp_id = ${corpId}`);
     const keywordsQuery = `
       SELECT job_experience, mbti, appeal_status, self_intro
       FROM corp_keywords
       WHERE corp_id = ?`;
     const [keywordRows] = await pool.query(keywordsQuery, [corpId]);
+    console.log("[SQL RESULT] corp_keywords =>", keywordRows);
     const keywords = keywordRows.length > 0 ? keywordRows[0] : null;
 
-    // 묶어서 반환
+    // 5) 이미지 테이블 - 가장 최신 레코드
+    console.log(`[SQL] SELECT s3_key, compressed_s3_key FROM uploaded_images_corp WHERE corp_id=${corpId}`);
+    const imageQuery = `
+      SELECT s3_key, compressed_s3_key
+      FROM uploaded_images_corp
+      WHERE corp_id = ?
+      ORDER BY upload_date DESC
+      LIMIT 1
+    `;
+    const [imageRows] = await pool.query(imageQuery, [corpId]);
+    console.log("[SQL RESULT] uploaded_images_corp =>", imageRows);
+
+    let corpImageUrl = null;
+    if (imageRows.length > 0) {
+      const { compressed_s3_key, s3_key } = imageRows[0];
+      console.log(`[DEBUG] image row => compressed_s3_key=${compressed_s3_key}, s3_key=${s3_key}`);
+
+      // 압축본 우선
+      if (compressed_s3_key && compressed_s3_key.trim() !== "") {
+        corpImageUrl = getPresignedUrl_corp(compressed_s3_key);
+      } else if (s3_key && s3_key.trim() !== "") {
+        corpImageUrl = getPresignedUrl_corp(s3_key);
+      }
+    }
+
+    // 종합 데이터
     const corpData = {
-      users: basicInfo,
+      users: {
+        ...basicInfo,
+        corp_image: corpImageUrl,  // presigned URL
+      },
       corp_intro: intro,
       job_preferences: recruitment,
       user_keywords: keywords,
     };
+
+    console.log(`[SUCCESS] corpId=${corpId} 데이터 반환 =>`, corpData);
 
     return res.json({ success: true, data: corpData });
   } catch (err) {
     console.error("❌ [ERROR] SQL:", err);
     return res.status(500).json({
       success: false,
-      message: "서버 오류 (개인 회원 조회 실패)",
+      message: "서버 오류 (기업 조회 실패)",
     });
   }
 });

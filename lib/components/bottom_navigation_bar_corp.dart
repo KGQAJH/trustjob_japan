@@ -4,6 +4,7 @@ import 'package:trustjob/profile_corp.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // 🔹 userId 저장된 데이터 불러오기
 import 'package:trustjob/match_card_all_list_corp.dart';
 import 'package:trustjob/match_card_list_apply_corp.dart';
+import 'package:trustjob/home_data_corp.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
@@ -40,7 +41,7 @@ class BottomNavigationBarWidget extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start, // 아이템들이 상단에 배치되도록 설정
           children: [
             buildNavItem(
-              '홈',
+              '카드 리스트',
               'assets/icon_img/btn_home_cheked.svg',
               Colors.white,
               iconSize,
@@ -84,7 +85,7 @@ class BottomNavigationBarWidget extends StatelessWidget {
               },
             ),
             buildNavItem(
-              'AI 매칭',
+              'HOME',
               'assets/icon_img/btn_match_nomal.svg',
               Color(0xFF7851A9),
               iconSize,
@@ -103,8 +104,7 @@ class BottomNavigationBarWidget extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => MatchCardAllListCorp(
-                          title: "AI 매칭 리스트",
+                        builder: (context) => HomeScreenDataCorp(
                           corpId: corpId,
                         ),
                       ),

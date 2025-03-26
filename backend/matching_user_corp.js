@@ -386,6 +386,7 @@ router.get("/", async (req, res) => {
         ct.id AS corp_id,
         ci.corp_name AS corpName,
         ci.corp_location AS corpAdrees,
+        ci.category AS category,
         ct.career_no_pref AS careerNoPref,
         ct.gender_no_pref AS genderNoPref,
         ct.nationality_no_pref AS nationalityNoPref,
@@ -432,6 +433,7 @@ router.get("/", async (req, res) => {
             corpId: corp.corp_id,
             corpName: corp.corpName,  // 여기엔 디버그 문자열 추가 X
             corpAdrees: corp.corpAdrees,
+            category: corp.category,
             corpImage,
             matchScore,       
             corpIntro: corp.corpIntro || "",
@@ -472,6 +474,7 @@ router.get("/company", async (req, res) => {
         ct.id AS corp_id,
         ci.corp_name AS corpName,
         ci.corp_location AS corpAdrees,
+        ci.category AS category,
         ct.career_no_pref AS careerNoPref,
         ct.gender_no_pref AS genderNoPref,
         ct.nationality_no_pref AS nationalityNoPref,

@@ -14,8 +14,8 @@ class _AdSliderState extends State<AdSlider> {
 
   // 이미지 경로 리스트
   final List<String> _adImages = [
-    'assets/ads/big/ads_1.svg',  // 첫 번째 이미지
-    'assets/ads/big/ads_2.svg',  // 두 번째 이미지
+    'assets/ads/big/ads_1.svg', // 첫 번째 이미지
+    'assets/ads/big/ads_2.svg', // 두 번째 이미지
   ];
 
   @override
@@ -83,7 +83,8 @@ class _AdSliderState extends State<AdSlider> {
                   return SvgPicture.asset(
                     adImagePath,
                     key: ValueKey(adImagePath), // 이미지 변경을 강제하기 위한 키 추가
-                    width: MediaQuery.of(context).size.width - 40, // 좌우 간격에 맞춘 너비
+                    width:
+                        MediaQuery.of(context).size.width - 40, // 좌우 간격에 맞춘 너비
                     height: 130,
                     fit: BoxFit.cover, // 이미지를 꽉 채움
                   );

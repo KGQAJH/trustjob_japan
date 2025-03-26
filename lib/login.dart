@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:trustjob/api/googlelogin.dart';
+import 'package:trustjob/api/applelogin.dart';
+
 import 'package:trustjob/home_data_user.dart';
 import 'package:trustjob/signup.dart';
 import 'components/big_ads.dart'; // AdSlider import
@@ -9,12 +11,9 @@ import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/member_select.dart';
 import 'api/naverlogin.dart';
 import 'api/kakaologin.dart';
-import 'api/applelogin.dart';
 import 'dart:convert'; // JSON 처리를 위한 import
 import 'package:http/http.dart' as http;
-import 'user_career_input_1.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'corp_career_input_1.dart';
 import 'home_data_corp.dart';
 import 'match_card_all_list.dart';
 import 'match_card_all_list_corp.dart';
@@ -520,7 +519,7 @@ class _SnsLoginState extends State<SnsLogin> {
                   '애플',
                   () {
                     debugPrint('애플 버튼 클릭됨');
-                    _appleLoginService.signInWithApple(context);
+                    _appleLoginService.loginWithApple(context);
                   },
                 ),
               ],

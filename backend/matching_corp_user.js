@@ -435,6 +435,7 @@ router.get("/", async (req, res) => {
         ct.id AS corp_id,
         ci.corp_name AS corpName,        -- 추가: corp_information에서 corp_name을 가져옴
         ci.corp_location AS corpAdrees,   -- 진짜 회사 주소
+        ci.category AS category,
         ct.career_no_pref AS careerNoPref,
         ct.gender_no_pref AS genderNoPref,
         ct.nationality_no_pref AS nationalityNoPref,
@@ -467,6 +468,7 @@ router.get("/", async (req, res) => {
           corpName: corp.corpName,
           corpAdrees: corp.corpAdrees,
           corpImage: corpImage,
+          category: corp.category,
           matchScore,  // { total, detail: {...} }
         };
       })
@@ -500,6 +502,7 @@ router.get("/company", async (req, res) => {
         ct.id AS corp_id,
         ci.corp_name AS corpName,
         ci.corp_location AS corpAdrees,
+        ci.category AS category,
         ct.career_no_pref AS careerNoPref,
         ct.gender_no_pref AS genderNoPref,
         ct.nationality_no_pref AS nationalityNoPref,

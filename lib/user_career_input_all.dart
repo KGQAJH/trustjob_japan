@@ -21,6 +21,7 @@ class CombinedCareerPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white, // 바탕을 흰색으로 설정
       appBar: AppBar(title: const Text('네 개 페이지를 한 번에 보기')),
       body: SingleChildScrollView(
         child: Column(

@@ -162,14 +162,32 @@ class _UserProfileState extends State<UserProfile> {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
 
+    // **서버에서 받은 이미지 URL** (null or string)
+    final userImageUrl = basicInfo['user_image'] ?? '';
+
     return Stack(
       children: [
         Container(
           width: screenWidth,
           height: screenHeight * 0.4,
           color: Colors.grey[300],
-          child:
-              Icon(Icons.person, size: screenWidth * 0.4, color: Colors.grey),
+          child: (userImageUrl.isNotEmpty)
+              ? Image.network(
+                  userImageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Icon(
+                      Icons.person,
+                      size: screenWidth * 0.4,
+                      color: Colors.grey,
+                    );
+                  },
+                )
+              : Icon(
+                  Icons.person,
+                  size: screenWidth * 0.4,
+                  color: Colors.grey,
+                ),
         ),
         Positioned(
           bottom: 0,

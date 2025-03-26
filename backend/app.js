@@ -34,6 +34,7 @@ const CorpAlarmRoutes = require("./corp_alarm");
 const matchcorpcardCache = require("./match_cache_corp");
 const matchusercardCache = require("./match_cache_user");
 const loginGoogle = require("./login_google");
+const loginApple = require("./login_apple");
 
 
 
@@ -145,6 +146,9 @@ console.log("[DEBUG] /match_cache_user 라우트 마운트 완료.");
 
 app.use("/login_google", loginGoogle);
 console.log("[DEBUG] /login_google 라우트 마운트 완료.");
+
+app.use("/login_apple", loginApple);
+console.log("[DEBUG] /login_apple 라우트 마운트 완료.");
 
 
 

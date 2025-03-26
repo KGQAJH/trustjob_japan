@@ -124,8 +124,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           const FixedBar(),
           // 상단 제목
           TopNavigationBarNomalForm(title: widget.title),
-          BottomNavigationBarWidget(),
-
           // 탭바
           Container(
             color: Colors.white, // 탭바 뒤 배경
@@ -191,7 +189,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         ? item['matchScore']
         : (item['matchScore']?['total'] ?? 0);
     final String corpName = item['corpName'] ?? "이름 없음";
-    final String corpIndustry = item['industry'] ?? "업종 미기재";
+    final String corpcategory = item['category'] ?? "업종 미기재";
     final bool isApplied = item['applied'] ?? false;
     final String? corpImage = item['corpImage'];
 
@@ -296,7 +294,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                   const SizedBox(height: 4),
                   // 업종
                   Text(
-                    '업종명: $corpIndustry',
+                    '업종명: $corpcategory',
                     style: const TextStyle(
                       fontSize: 16,
                       color: Colors.black,

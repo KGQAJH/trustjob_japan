@@ -42,6 +42,7 @@ import 'category_corp_page.dart';
 import 'account_sns.dart';
 import 'user_career_input_all.dart';
 import 'corp_career_input_all.dart';
+import 'account_sns_apple.dart';
 
 // Create a RouteObserver instance
 final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
@@ -105,6 +106,7 @@ class FigmaToCodeApp extends StatelessWidget {
             MatchCardAllList(title: '', userId: ''),
         '/category_corp_page': (context) => CategoryCorpPage(),
         '/account_sns': (context) => AccountSnsForm(),
+        '/account_sns_apple': (context) => AccountSnsFormApple(),
       },
     );
   }

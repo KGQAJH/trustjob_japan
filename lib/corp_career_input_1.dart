@@ -428,15 +428,22 @@ class CorpCareerInputState extends State<CorpCareerInput> {
     );
   }
 
-  // 외부에서 호출할 수 있는 public 메서드 – Combined 페이지에서 호출
   Future<void> saveDataToServer() async {
     setState(() {
       _isSaving = true;
     });
     try {
+      // 1) 텍스트(회사 정보) 저장
       if (CorpData.isNotEmpty) {
         for (var corpInfo in CorpData) {
           await _saveCorpInfoToDatabase(corpInfo);
+        }
+      }
+
+      // 2) 이미지 업로드 로직 추가
+      if (selectedImages.isNotEmpty) {
+        for (var imagePath in selectedImages) {
+          await _uploadImageToDatabase(imagePath);
         }
       }
     } catch (e) {

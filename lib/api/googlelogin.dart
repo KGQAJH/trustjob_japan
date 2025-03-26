@@ -84,9 +84,9 @@ class GoogleLoginService {
 
           // 4) 학력/경력 미기재 → UserCareerInput 페이지, 있으면 메인페이지
           if (!hasEducation || !hasCareer) {
-            Navigator.pushReplacementNamed(context, '/career_user_input_1');
+            Navigator.pushReplacementNamed(context, '/user_career_input_all');
           } else {
-            Navigator.pushReplacementNamed(context, '/home_data_user');
+            Navigator.pushReplacementNamed(context, '/match_card_all_list');
           }
         }
       } else {

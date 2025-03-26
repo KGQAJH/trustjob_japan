@@ -49,6 +49,8 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
   /// 근무 조건 데이터
   Map<String, dynamic> _targetData = {};
 
+  final String serverUrl = "http://43.203.226.194:3000/corp_career_input3";
+
   @override
   void initState() {
     super.initState();
@@ -331,8 +333,8 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
         "work_pay": _selectedWorkPay,
       };
 
-      final url = Uri.parse(
-          "http://43.203.226.194:3000/corp_career_input3/saveWorkConditions");
+      final url = Uri.parse("$serverUrl/saveWorkConditions");
+
       print("[_saveWorkConditionsToDatabase] POST 요청 보내는 중: $url");
 
       final response = await http
