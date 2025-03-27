@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'components/bottom_navigation_bar.dart';
+import 'profile_corp.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -81,6 +83,7 @@ class _NaverMapAppState extends State<NaverMapApp> {
         final address = corp['corp_location'] ?? '';
         final name = corp['corp_name'];
         final corpId = corp['corp_id'];
+        final corpjob = corp['category'];
         final image = corp['corp_image'];
 
         if (address.length < 6 || RegExp(r'^[0-9]+\$').hasMatch(address)) {
@@ -112,6 +115,7 @@ class _NaverMapAppState extends State<NaverMapApp> {
               _nearbyCorps.add({
                 'id': corpId,
                 'name': name,
+                'job': corpjob,
                 'location': address,
                 'latLng': loc,
                 'image': image,
@@ -179,7 +183,26 @@ class _NaverMapAppState extends State<NaverMapApp> {
                 hintText: '회사 검색',
                 border: InputBorder.none,
               ),
-              onChanged: (value) => setState(() => _searchText = value),
+              onChanged: (value) {
+                setState(() {
+                  _searchText = value;
+
+                  // 검색 결과 중 첫 번째 회사로 지도 이동
+                  final filtered = _nearbyCorps
+                      .where((corp) => corp['name']
+                          .toLowerCase()
+                          .contains(value.toLowerCase()))
+                      .toList();
+
+                  if (filtered.isNotEmpty && _mapController != null) {
+                    final firstCorpLatLng = filtered[0]['latLng'] as NLatLng;
+                    _mapController!.updateCamera(
+                      NCameraUpdate.scrollAndZoomTo(
+                          target: firstCorpLatLng, zoom: 16),
+                    );
+                  }
+                });
+              },
             ),
           ),
           const Icon(Icons.filter_list, color: Colors.grey),
@@ -220,27 +243,20 @@ class _NaverMapAppState extends State<NaverMapApp> {
                     ? Image.network(corp['image'], width: 50, fit: BoxFit.cover)
                     : const Icon(Icons.business),
                 title: Text(corp['name'] ?? ''),
-                subtitle: Text('${corp['location']}\n거리: ${distanceStr}km'),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(corp['job'] ?? ''), // 카테고리
+                    Text(
+                        '${corp['location']}\n거리: ${distanceStr}km'), // 주소 + 거리
+                  ],
+                ),
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => Scaffold(
-                        appBar: AppBar(title: Text(corp['name'])),
-                        body: Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('주소: ${corp['location']}'),
-                              const SizedBox(height: 8),
-                              Text('거리: ${distanceStr}km'),
-                              const SizedBox(height: 16),
-                              corp['image'] != null
-                                  ? Image.network(corp['image'])
-                                  : Container(),
-                            ],
-                          ),
-                        ),
+                      builder: (_) => CorpProfile(
+                        corpId:
+                            corp['id'].toString(), // 또는 corp['corp_id']에 따라 수정
                       ),
                     ),
                   );

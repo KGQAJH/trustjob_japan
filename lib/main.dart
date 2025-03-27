@@ -46,6 +46,7 @@ import 'account_sns_apple.dart';
 import 'match_card_all_list_corp.dart';
 import 'nearmap.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
+import 'nearmap_corp.dart';
 
 // Create a RouteObserver instance
 final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
@@ -56,6 +57,7 @@ void main() async {
 
   final prefs = await SharedPreferences.getInstance();
   String? savedUserId = prefs.getString('userId'); // ✅ 저장된 userId 가져오기
+  String? savedCorpId = prefs.getString('corpId'); // ✅ 저장된 userId 가져오기
 
   // Firebase 초기화
   await Firebase.initializeApp(
@@ -86,6 +88,7 @@ class FigmaToCodeApp extends StatelessWidget {
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NaverMapApp(),
+        '/nearmap_corp': (context) => NaverMapAppCorp(),
         '/user_career_input_all': (context) => CombinedCareerPage(),
         '/corp_career_input_all': (context) => CombinedCorpCareerPage(),
         '/career_user_input_1': (context) => const UserCareerInput(),

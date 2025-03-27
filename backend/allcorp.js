@@ -5,7 +5,7 @@ const pool = require("./db");
 router.get("/", async (req, res) => {
   try {
     const [rows] = await pool.query(`
-      SELECT corp_id, corp_name, corp_location
+      SELECT corp_id, corp_name, corp_location, category
       FROM corp_information
     `);
     res.json({ success: true, data: rows });

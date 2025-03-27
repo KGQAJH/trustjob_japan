@@ -7,6 +7,7 @@ import 'package:trustjob/match_card_list_apply_corp.dart';
 import 'package:trustjob/home_data_corp.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:trustjob/nearmap_corp.dart';
 
 class BottomNavigationBarWidget extends StatelessWidget {
   Future<List<Map<String, dynamic>>> fetchMatchingResults(String corpId) async {
@@ -51,7 +52,7 @@ class BottomNavigationBarWidget extends StatelessWidget {
               },
             ),
             buildNavItem(
-              '지원한 유저',
+              '내 주변 유저',
               'assets/icon_img/btn_chat_nomal.svg',
               Color(0xFF7851A9),
               iconSize,
@@ -59,23 +60,10 @@ class BottomNavigationBarWidget extends StatelessWidget {
               onTap: () async {
                 final prefs = await SharedPreferences.getInstance();
                 final String? corpId = prefs.getString('corpId');
-
                 if (corpId != null && corpId.isNotEmpty) {
                   try {
-                    // ✅ 매칭 결과 불러오기
-                    List<Map<String, dynamic>> matchingData =
-                        await fetchMatchingResults(corpId);
-
-                    // ✅ `MatchCardAllList` 페이지로 이동 (title, data, userId 전달)
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => MatchCardAllListCorp(
-                          title: "찜 유저 리스트",
-                          corpId: corpId,
-                        ),
-                      ),
-                    );
+                    await fetchMatchingResults(corpId);
+                    Navigator.pushReplacementNamed(context, '/nearmap_corp');
                   } catch (e) {
                     print("❌ 데이터 불러오기 실패: $e");
                   }
@@ -93,7 +81,6 @@ class BottomNavigationBarWidget extends StatelessWidget {
               onTap: () async {
                 final prefs = await SharedPreferences.getInstance();
                 final String? corpId = prefs.getString('corpId');
-
                 if (corpId != null && corpId.isNotEmpty) {
                   try {
                     // ✅ 매칭 결과 불러오기

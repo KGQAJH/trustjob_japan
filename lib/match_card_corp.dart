@@ -9,6 +9,7 @@ import 'dart:io'; // File
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart'; // ML Kit
 import 'package:path_provider/path_provider.dart';
 import 'profile_user.dart'; // 프로필 페이지 경로 임포트
+import 'package:trustjob/match_card_corp.dart';
 
 class FixedBar extends StatelessWidget {
   const FixedBar({Key? key}) : super(key: key);

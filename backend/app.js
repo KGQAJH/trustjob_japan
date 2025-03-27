@@ -36,6 +36,7 @@ const matchusercardCache = require("./match_cache_user");
 const loginGoogle = require("./login_google");
 const loginApple = require("./login_apple");
 const AllCorp = require("./allcorp");
+const AllUser = require("./alluser");
 
 
 
@@ -153,6 +154,10 @@ console.log("[DEBUG] /login_apple 라우트 마운트 완료.");
 
 app.use("/allcorp", AllCorp);
 console.log("[DEBUG] /allcorp 라우트 마운트 완료.");
+
+app.use("/alluser", AllUser);
+console.log("[DEBUG] /alluser 라우트 마운트 완료.");
+
 
 
 
