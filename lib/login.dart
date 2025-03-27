@@ -33,6 +33,8 @@ class LoginApp extends StatelessWidget {
       theme: ThemeData.light(),
       home: const LoginScreen(),
       routes: {
+        '/login': (context) => const LoginScreen(),
+
         '/user_career_input_all': (context) => CombinedCareerPage(),
         '/home_data_user': (context) => const MainPage(),
         '/corp_career_input_all': (context) => CombinedCorpCareerPage(),
@@ -196,6 +198,9 @@ class _LoginFormState extends State<LoginForm> {
             await prefs.setString('detailedAddress',
                 responseData['user']['detailed_address'] ?? "");
           }
+
+          // 자동 로그인 플래그를 저장 (추가된 부분)
+          await prefs.setBool('isLoggedIn', true);
 
           await _checkUserDataAndNavigate();
         } else {

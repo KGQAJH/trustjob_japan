@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:trustjob/profile_user.dart';
-import 'package:shared_preferences/shared_preferences.dart'; // 🔹 userId 저장된 데이터 불러오기
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/match_card_all_list.dart';
 import 'package:trustjob/match_card_list_apply.dart';
 import 'package:trustjob/home_data_user.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:trustjob/nearmap.dart';
 
 class BottomNavigationBarWidget extends StatelessWidget {
   Future<List<Map<String, dynamic>>> fetchMatchingResults(String userId) async {
@@ -30,15 +31,15 @@ class BottomNavigationBarWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    double iconSize = 25; // 아이콘의 가로 크기 설정
-    double fontSize = 12; // 텍스트의 폰트 크기 설정
+    double iconSize = 25;
+    double fontSize = 12;
 
     return BottomAppBar(
       color: Color(0xFF2F2043),
       child: Container(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
-          crossAxisAlignment: CrossAxisAlignment.start, // 아이템들이 상단에 배치되도록 설정
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             buildNavItem(
               '매칭 리스트',
@@ -46,12 +47,27 @@ class BottomNavigationBarWidget extends StatelessWidget {
               Colors.white,
               iconSize,
               fontSize,
-              onTap: () {
-                // 홈 이동 기능 추가 가능
+              onTap: () async {
+                final prefs = await SharedPreferences.getInstance();
+                final String? userId = prefs.getString('userId');
+                if (userId != null && userId.isNotEmpty) {
+                  // 이미 매칭 리스트 화면에 있다면 pushReplacement로 재진입하여 갱신
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => MatchCardAllList(
+                        title: "AI 매칭 리스트",
+                        userId: userId,
+                      ),
+                    ),
+                  );
+                } else {
+                  Navigator.pushReplacementNamed(context, "/login");
+                }
               },
             ),
             buildNavItem(
-              '지원한 회사',
+              '내 주변 회사',
               'assets/icon_img/btn_chat_nomal.svg',
               Color(0xFF7851A9),
               iconSize,
@@ -59,23 +75,10 @@ class BottomNavigationBarWidget extends StatelessWidget {
               onTap: () async {
                 final prefs = await SharedPreferences.getInstance();
                 final String? userId = prefs.getString('userId');
-
                 if (userId != null && userId.isNotEmpty) {
                   try {
-                    // ✅ 매칭 결과 불러오기
-                    List<Map<String, dynamic>> matchingData =
-                        await fetchMatchingResults(userId);
-
-                    // ✅ `MatchCardAllList` 페이지로 이동 (title, data, userId 전달)
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => MatchCardAllList(
-                          title: "AI 매칭 리스트",
-                          userId: userId,
-                        ),
-                      ),
-                    );
+                    await fetchMatchingResults(userId);
+                    Navigator.pushReplacementNamed(context, '/nearmap');
                   } catch (e) {
                     print("❌ 데이터 불러오기 실패: $e");
                   }
@@ -93,15 +96,10 @@ class BottomNavigationBarWidget extends StatelessWidget {
               onTap: () async {
                 final prefs = await SharedPreferences.getInstance();
                 final String? userId = prefs.getString('userId');
-
                 if (userId != null && userId.isNotEmpty) {
                   try {
-                    // ✅ 매칭 결과 불러오기
-                    List<Map<String, dynamic>> matchingData =
-                        await fetchMatchingResults(userId);
-
-                    // ✅ `MatchCardAllList` 페이지로 이동 (title, data, userId 전달)
-                    Navigator.push(
+                    await fetchMatchingResults(userId);
+                    Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(
                         builder: (context) => HomeScreenDataUser(
@@ -134,20 +132,16 @@ class BottomNavigationBarWidget extends StatelessWidget {
               iconSize,
               fontSize,
               onTap: () async {
-                // ✅ SharedPreferences에서 userId 불러오기
                 final prefs = await SharedPreferences.getInstance();
                 final String? userId = prefs.getString('userId');
-
                 if (userId != null && userId.isNotEmpty) {
-                  // ✅ userId를 UserProfile 페이지로 전달
-                  Navigator.push(
+                  Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
                       builder: (context) => UserProfile(userId: userId),
                     ),
                   );
                 } else {
-                  // ✅ userId가 없으면 로그인 페이지로 이동
                   Navigator.pushReplacementNamed(context, "/login");
                 }
               },
@@ -162,7 +156,7 @@ class BottomNavigationBarWidget extends StatelessWidget {
       double iconSize, double fontSize,
       {required VoidCallback onTap}) {
     return GestureDetector(
-      onTap: onTap, // 클릭 시 동작 추가
+      onTap: onTap,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -172,7 +166,7 @@ class BottomNavigationBarWidget extends StatelessWidget {
             height: iconSize,
             color: color,
           ),
-          SizedBox(height: 4), // 아이콘과 텍스트 사이의 간격
+          SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(

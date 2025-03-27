@@ -43,12 +43,17 @@ import 'account_sns.dart';
 import 'user_career_input_all.dart';
 import 'corp_career_input_all.dart';
 import 'account_sns_apple.dart';
+import 'match_card_all_list_corp.dart';
+import 'nearmap.dart';
+import 'package:flutter_naver_map/flutter_naver_map.dart';
 
 // Create a RouteObserver instance
 final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await NaverMapSdk.instance.initialize(clientId: 'uuywra4cwo');
+
   final prefs = await SharedPreferences.getInstance();
   String? savedUserId = prefs.getString('userId'); // ✅ 저장된 userId 가져오기
 
@@ -77,9 +82,10 @@ class FigmaToCodeApp extends StatelessWidget {
 
       // onGenerateRoute를 통해 '/match_card_user'로 이동 시, 필요한 corpId를 전달합니다.
 
-      initialRoute: '/login',
+      initialRoute: '/loading',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
+        '/nearmap': (context) => NaverMapApp(),
         '/user_career_input_all': (context) => CombinedCareerPage(),
         '/corp_career_input_all': (context) => CombinedCorpCareerPage(),
         '/career_user_input_1': (context) => const UserCareerInput(),
@@ -104,6 +110,8 @@ class FigmaToCodeApp extends StatelessWidget {
         '/profile_corp': (context) => CorpProfile(corpId: ''),
         '/match_card_all_list': (context) =>
             MatchCardAllList(title: '', userId: ''),
+        '/match_card_all_list_corp': (context) =>
+            MatchCardAllListCorp(title: '', corpId: ''),
         '/category_corp_page': (context) => CategoryCorpPage(),
         '/account_sns': (context) => AccountSnsForm(),
         '/account_sns_apple': (context) => AccountSnsFormApple(),
@@ -190,14 +198,41 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
 
   Future<void> navigateToMainBeLoginScreen() async {
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (context) => HomeScreen()),
+      MaterialPageRoute(builder: (context) => LoginScreen()),
     );
   }
 
   Future<void> navigateToHomeScreen() async {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (context) => HomeScreen()),
-    );
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    final corpId = prefs.getString('corpId');
+
+    // 개인회원인 경우: userId가 존재하면 바로 MatchCardAllList로 이동
+    if (userId != null && userId != "-1") {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => MatchCardAllList(
+            title: "내 모든 매칭 리스트",
+            userId: userId,
+          ),
+        ),
+      );
+    }
+    // 기업회원인 경우: corpId가 존재하면 바로 MatchCardAllListCorp로 이동
+    else if (corpId != null && corpId != "-1") {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => MatchCardAllListCorp(
+            title: "내 모든 매칭 리스트",
+            corpId: corpId,
+          ),
+        ),
+      );
+    }
+    // 자동 로그인 정보가 없으면 로그인 화면으로 이동
+    else {
+      Navigator.of(context).pushReplacementNamed('/login');
+    }
   }
 
   @override
