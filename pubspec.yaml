@@ -35,6 +35,8 @@ dependencies:
   geocoding: ^3.0.0 
   latlng: ^2.0.7
   permission_handler: ^11.4.0
+  table_calendar: ^3.0.0
+
 
 
 dev_dependencies:

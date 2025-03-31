@@ -21,12 +21,17 @@ import 'match_card_all_list_corp.dart'; // 매칭 카드 리스트 (기업)
 import 'nearmap.dart'; // 네이버 지도 사용자용
 import 'nearmap_corp.dart'; // 네이버 지도 기업용
 import 'package:flutter_naver_map/flutter_naver_map.dart'; // 네이버 지도 SDK
+import 'package:intl/date_symbol_data_local.dart';
+
 
 // RouteObserver 인스턴스 생성
 final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // 날짜 포맷 로케일 초기화
+  await initializeDateFormatting('ko_KR', null);
 
   // 네이버 지도 SDK 초기화
   await NaverMapSdk.instance.initialize(clientId: "uuywra4cwo");
@@ -44,6 +49,7 @@ void main() async {
   runApp(const FigmaToCodeApp());
 }
 
+
 class FigmaToCodeApp extends StatelessWidget {
   const FigmaToCodeApp({super.key});
 
@@ -54,7 +60,7 @@ class FigmaToCodeApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
       navigatorObservers: [routeObserver], // RouteObserver 등록
-      initialRoute: '/loading',
+      initialRoute: '/login',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NaverMapApp(),

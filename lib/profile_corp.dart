@@ -3,6 +3,8 @@ import 'components/top_navigation_bar_nomal_form.dart';
 import 'main.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'admin_hrm.dart';
+
 
 class CorpProfile extends StatefulWidget {
   final String corpId; // 전달받은 userId
@@ -13,7 +15,7 @@ class CorpProfile extends StatefulWidget {
   _CorpProfileState createState() => _CorpProfileState();
 }
 
-class _CorpProfileState extends State<CorpProfile> {
+class _CorpProfileState extends State<CorpProfile> with SingleTickerProviderStateMixin {
   bool isLoading = false; // 데이터 로딩 없음
   bool isPhotoUpdated = false;
 
@@ -21,11 +23,21 @@ class _CorpProfileState extends State<CorpProfile> {
   Map<String, dynamic> intro = {};
   Map<String, dynamic> recruitmentInfo = {};
   Map<String, dynamic> keywordsInfo = {};
+  late TabController _tabController;
+
 
   @override
   void initState() {
     super.initState();
     fetchCorpData(widget.corpId);
+      _tabController = TabController(length: 2, vsync: this); // 업체 정보 + 인력 관리
+  fetchCorpData(widget.corpId);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   Future<void> fetchCorpData(String corpId) async {
@@ -134,28 +146,73 @@ class _CorpProfileState extends State<CorpProfile> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height;
-    final screenWidth = MediaQuery.of(context).size.width;
-
-    return Scaffold(
+@override
+Widget build(BuildContext context) {
+  return DefaultTabController(
+    length: 2,
+    child: Scaffold(
       backgroundColor: Colors.white,
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              child: Column(
-                children: [
-                  const FixedBar(),
-                  const TopNavigationBarNomalForm(title: "업체 정보"),
-                  _buildUserImage(context),
-                  const SizedBox(height: 20),
-                  _buildUserDetails(context),
-                ],
-              ),
+          : Column(
+              children: [
+                const FixedBar(),
+                const TopNavigationBarNomalForm(title: "정보"),
+
+                // ✅ 바로 아래에 탭바 노출
+                Container(
+                  color: Colors.white,
+                  child: TabBar(
+                    controller: _tabController,
+                    labelColor: Colors.black,
+                    unselectedLabelColor: Colors.grey,
+                    indicatorColor: Colors.purple,
+                    onTap: (index) {
+                      if (index == 1) {
+                        Navigator.of(context).push(
+                          PageRouteBuilder(
+                            pageBuilder: (_, __, ___) => const AdminHrmPage(initialTabIndex: 1), // ✅ 탭 인덱스 전달
+                            transitionsBuilder: (_, animation, __, child) {
+                              return FadeTransition(
+                                opacity: animation,
+                                child: child,
+                              );
+                            },
+                            transitionDuration: const Duration(milliseconds: 200),
+                          ),
+                        );
+                        _tabController.animateTo(0); // 탭 상태는 되돌림
+                      }
+                    },
+                    tabs: const [
+                      Tab(text: "업체 정보"),
+                      Tab(text: "인력 관리"),
+                    ],
+                  ),
+                ),
+
+                // ✅ 아래는 스크롤 가능한 콘텐츠
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        _buildUserImage(context),
+                        const SizedBox(height: 20),
+                        _buildUserDetails(context),
+                        const SizedBox(height: 30),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-    );
-  }
+    ),
+  );
+}
+
+
+
+
 
   Widget _buildUserImage(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
@@ -232,7 +289,7 @@ class _CorpProfileState extends State<CorpProfile> {
           // [기본 정보]
           _buildInfoSection(
             context,
-            title: "업체 정보",
+            title: "정보",
             editRoute: '/account_corp',
             children: [
               _buildDetailRow(
@@ -419,6 +476,18 @@ class _CorpProfileState extends State<CorpProfile> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class CorpEmployeePage extends StatelessWidget {
+  const CorpEmployeePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("인력 관리")),
+      body: const Center(child: Text("인력 관리 페이지 내용")),
     );
   }
 }
