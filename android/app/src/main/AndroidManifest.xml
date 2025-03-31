@@ -1,40 +1,42 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+<manifest 
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     package="com.example.trustjob_real">
 
-    <!-- 인터넷 권한 추가 -->
+    <!-- 필수 권한 -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
     <application
         android:label="trustjob_real"
-        android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:requestLegacyExternalStorage="true">
 
-            <!-- 네이버 지도 API Client ID 추가 -->
+        <!-- 네이버 지도 API -->
         <meta-data
             android:name="com.naver.maps.map.CLIENT_ID"
-            android:value="uuywra4cwo" />
+            android:value="${naverMapClientId}" />
 
         <!-- 메인 액티비티 -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">
             
-            <!-- Flutter 기본 Intent 필터 -->
+            <!-- 기본 런처 -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- 네이버 로그인 관련 Intent 필터 -->
+            <!-- 네이버 로그인 -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -43,16 +45,20 @@
             </intent-filter>
         </activity>
 
-        <!-- 네이버 로그인 관련 액티비티 선언 -->
+        <!-- 네이버 OAuth 액티비티 -->
         <activity
             android:name="com.navercorp.nid.oauth.NidOAuthBridgeActivity"
             android:launchMode="singleTask"
             android:noHistory="true"
             android:configChanges="orientation|keyboardHidden|screenSize"
-            android:windowSoftInputMode="adjustResize"
-            tools:replace="android:configChanges" /> <!-- tools:replace 추가 -->
+            tools:replace="android:configChanges" />
 
-        <!-- Meta-data for Flutter -->
+        <activity
+            android:name="com.navercorp.nid.oauth.NidOAuthWebViewActivity"
+            android:launchMode="singleTask"
+            android:configChanges="keyboard|keyboardHidden|screenLayout|screenSize|orientation" />
+
+        <!-- Flutter 설정 -->
         <meta-data
             android:name="io.flutter.embedding.android.NormalTheme"
             android:resource="@style/NormalTheme" />
@@ -61,11 +67,4 @@
             android:value="2" />
     </application>
 
-    <!-- Query 추가: Package visibility -->
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.PROCESS_TEXT" />
-            <data android:mimeType="text/plain" />
-        </intent>
-    </queries>
 </manifest>

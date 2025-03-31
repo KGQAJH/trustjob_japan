@@ -5,44 +5,46 @@ publish_to: "none"
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.5.4
+  sdk: ">=3.5.0 <4.0.0"
 
 dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
   daum_postcode_view: ^0.1.2
-  shared_preferences: ^2.3.4 # 앱 실행 시 로그인 상태 값 저장 및 가져오기
-  flutter_svg: ^2.0.16 # svg 확장자 패키지
-  intl: ^0.18.0
+  shared_preferences: ^2.3.4
+  flutter_svg: ^2.0.16
+  intl: ^0.20.2
   image_picker: ^1.1.2
-  geolocator: ^9.0.2
+  geolocator: ^10.1.0 # 최신 버전으로 업데이트
   firebase_auth: ^5.3.3
   firebase_core: ^3.8.0
   kakao_flutter_sdk_user: ^1.2.1
   kakao_flutter_sdk_auth: ^1.1.1
   kakao_flutter_sdk_common: ^1.1.1
-  google_sign_in: ^6.2.2 # 최신 버전 확인 후 추가
+  google_sign_in: ^6.2.2
   sign_in_with_apple: ^6.1.4
-  file_picker: ^5.2.2
-  permission_handler: ^11.3.1
+  file_picker: ^9.2.2 # 최신 버전 확인 후 추가
   naver_login_sdk: ^1.0.2
-  google_mlkit_face_detection: ^0.12.0
+  google_mlkit_face_detection: ^0.13.1
   path_provider: ^2.1.5
-  flutter_naver_map: ^1.3.0+1
-  geocoding: ^3.0.0         # 최신 버전을 사용하세요.
+  flutter_naver_map:
+    git:
+      url: https://github.com/note11g/flutter_naver_map.git
+      ref: main
+  geocoding: ^3.0.0 
   latlng: ^2.0.7
-
-  
+  permission_handler: ^11.4.0
 
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^4.0.0  
+  flutter_lints: ^5.0.0  
 
 flutter:
   uses-material-design: true
+
   assets:
     - assets/icon_img/btn_menu.svg
     - assets/icon_img/btn_search.svg
@@ -76,19 +78,8 @@ flutter:
     - assets/icon_img/items/category_4/item_icon_1.svg
     - assets/icon_img/items/category_4/item_icon_2.svg
     - assets/icon_img/items/category_4/item_icon_3.svg
-    - assets/icon_img/items/placeholder.svg
-    - assets/icon_img/login/id.svg
-    - assets/icon_img/login/pw.svg
-    - assets/icon_img/login/apple.svg
-    - assets/icon_img/login/naver.svg
-    - assets/icon_img/login/kakao.svg
-    - assets/icon_img/login/google.svg
-    - assets/icon_corp/item_nomal.svg
-    - assets/icon_img/infomation.svg
-  fonts:
-    - family: NotoSansKR
-      fonts:
-        - asset: assets/fonts/NotoSansKR-Bold.ttf
-          weight: 700
-        - asset: assets/fonts/NotoSansKR-Regular.ttf
-          weight: 400
+    - assets/icon_img/items/placeholder.svg 
+    # 추가적인 SVG 파일 유지
+
+fonts:
+  - family: NotoSansKR 

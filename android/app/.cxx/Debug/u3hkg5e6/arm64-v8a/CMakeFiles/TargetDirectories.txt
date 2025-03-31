@@ -1,0 +1,2 @@
+C:/devtoweb/trustjob_real/android/app/.cxx/Debug/u3hkg5e6/arm64-v8a/CMakeFiles/edit_cache.dir
+C:/devtoweb/trustjob_real/android/app/.cxx/Debug/u3hkg5e6/arm64-v8a/CMakeFiles/rebuild_cache.dir

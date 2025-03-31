@@ -1,48 +1,45 @@
 plugins {
     id "com.android.application"
     id "kotlin-android"
-    id "dev.flutter.flutter-gradle-plugin" // The Flutter Gradle Plugin
+    id "dev.flutter.flutter-gradle-plugin"
 }
 
 android {
     namespace = "com.example.trustjob_real"
-    compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId "com.example.trustjob_real"
+        minSdkVersion 23
+        targetSdkVersion 34
+        versionCode 1
+        versionName "1.0.0"
+
+        // Manifest 플레이스홀더 설정
+        manifestPlaceholders = [
+            naverMapClientId: "uuywra4cwo", // 네이버 지도 클라이언트 ID
+        ]
+    }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
     }
 
     kotlinOptions {
-        jvmTarget = "1.8"
-    }
-
-    defaultConfig {
-        applicationId = "com.example.trustjob_real"
-        minSdkVersion 23 // 변경된 값
-        targetSdk = flutter.targetSdkVersion
-        versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        jvmTarget = "11"
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.debug
+            signingConfig signingConfigs.debug
         }
     }
 }
 
-flutter {
-    source = "../.."
-}
-
 dependencies {
-    // Flutter 기본 의존성
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8"
 
-    // 네이버 로그인 SDK 추가
-    implementation 'com.navercorp.nid:oauth:5.10.0' // JDK 11 이상 사용 시
-    // 또는
-    // implementation 'com.navercorp.nid:oauth-jdk8:5.10.0' // JDK 8 사용 시
+    // 네이버 OAuth SDK (JDK 11 이상)
+    implementation 'com.navercorp.nid:oauth:5.10.0'
 }
