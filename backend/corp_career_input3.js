@@ -35,6 +35,34 @@ router.post("/saveWorkConditions", async (req, res) => {
             return res.status(400).send({ message: "필수 데이터가 누락되었습니다." });
         }
 
+        // 전달받은 성별, 경력, 국적 값이 문자열일 경우 지정된 숫자로 변환
+        let genderValue;
+        if (typeof gender_no_pref === "string") {
+            if (gender_no_pref === "남자") genderValue = 0;
+            else if (gender_no_pref === "여자") genderValue = 1;
+            else genderValue = 2; // 상관없음 혹은 그 외
+        } else {
+            genderValue = gender_no_pref;
+        }
+
+        let careerValue;
+        if (typeof career_no_pref === "string") {
+            if (career_no_pref === "신입") careerValue = 0;
+            else if (career_no_pref === "경력") careerValue = 1;
+            else careerValue = 2; // 상관없음 혹은 그 외
+        } else {
+            careerValue = career_no_pref;
+        }
+
+        let nationalityValue;
+        if (typeof nationality_no_pref === "string") {
+            if (nationality_no_pref === "국내") nationalityValue = 0;
+            else if (nationality_no_pref === "국외") nationalityValue = 1;
+            else nationalityValue = 2; // 상관없음 혹은 그 외
+        } else {
+            nationalityValue = nationality_no_pref;
+        }
+
         // SQL 쿼리 작성
         const sql = `
             INSERT INTO corp_target (
@@ -59,9 +87,9 @@ router.post("/saveWorkConditions", async (req, res) => {
 
         const [result] = await db.execute(sql, [
             corpId,
-            gender_no_pref,
-            career_no_pref,
-            nationality_no_pref,
+            genderValue,
+            careerValue,
+            nationalityValue,
             workTypesString,
             locationsString,
             jobsString,

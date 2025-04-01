@@ -14,7 +14,7 @@ const s3 = new AWS.S3({
 });
 
 // Presigned URL 생성 함수
-function getPresignedUrl(s3Key) {
+function getPresignedUrl_corp(s3Key) {
   if (!s3Key) {
     console.error("PresignedUrl: s3Key가 없음");
     return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg";
@@ -23,10 +23,11 @@ function getPresignedUrl(s3Key) {
     const params = {
       Bucket: S3_BUCKET_NAME,
       Key: s3Key,
-      Expires: 3600, // 1시간
+      Expires: 3600, // 1시간 유효
     };
+    // AWS SDK의 getSignedUrl 메서드 사용
     const signedUrl = s3.getSignedUrl("getObject", params);
-    console.log(`[DEBUG] getPresignedUrl -> ${signedUrl}`);
+    console.log(`[DEBUG] getPresignedUrl_corp -> ${signedUrl}`);
     return signedUrl;
   } catch (e) {
     console.error("[ERROR] presigned url 생성 실패:", e);
@@ -34,4 +35,4 @@ function getPresignedUrl(s3Key) {
   }
 }
 
-module.exports = { getPresignedUrl };
+module.exports = { getPresignedUrl_corp };

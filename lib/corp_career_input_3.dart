@@ -1,4 +1,3 @@
-// corp_career_input3.dart
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'components/progress.dart';
@@ -25,10 +24,10 @@ class CorpCareerInputTarget extends StatefulWidget {
 class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
   bool _isDialogOpen = false;
 
-  /// "상관없음" 체크박스 상태
-  bool _isGenderNoPref = false;
-  bool _isCareerNoPref = false;
-  bool _isNationalityNoPref = false;
+  /// Radio 버튼을 이용한 선택 (초기 기본값: 상관없음 = 2)
+  int _selectedGender = 2; // 0: 남자, 1: 여자, 2: 상관없음
+  int _selectedCareer = 2; // 0: 신입, 1: 경력, 2: 상관없음
+  int _selectedNationality = 2; // 0: 국내, 1: 국외, 2: 상관없음
 
   /// 근무형태 관련
   Set<String> selectedWorkTypes = {};
@@ -43,8 +42,8 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
   String _selectedWorkDate = "";
   String _selectedWorkPay = "";
 
-  /// 데이터 저장 중인지 여부를 나타내는 변수
-  bool _isSaving = false; // 추가된 부분
+  /// 데이터 저장 중인지 여부
+  bool _isSaving = false;
 
   /// 근무 조건 데이터
   Map<String, dynamic> _targetData = {};
@@ -105,7 +104,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
       children: selectedLocations.asMap().entries.map((entry) {
         final index = entry.key + 1;
         final location = entry.value;
-
         return Padding(
           padding: const EdgeInsets.only(left: 30, bottom: 8.0),
           child: Container(
@@ -178,7 +176,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
       children: selectedJobs.asMap().entries.map((entry) {
         final index = entry.key + 1;
         final job = entry.value;
-
         return Padding(
           padding: const EdgeInsets.only(left: 30, bottom: 8.0),
           child: Container(
@@ -244,70 +241,144 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
     );
   }
 
-  /// (체크박스를 포함한 Row에 "전체" 가로/세로 간격을 주는 예시)
-  Widget _buildGenderCheckBoxRow() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 0),
-      child: Row(
-        children: [
-          Checkbox(
-            value: _isGenderNoPref,
-            onChanged: (bool? newValue) {
-              setState(() {
-                _isGenderNoPref = newValue ?? false;
-              });
-            },
-          ),
-          const Text(
-            "상관없음",
-            style: TextStyle(color: Colors.black),
-          ),
-        ],
-      ),
+  /// 성별 선택 (Radio 버튼 그룹)
+  Widget _buildGenderSelection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          "성별",
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        Row(
+          children: [
+            Radio<int>(
+              value: 0,
+              groupValue: _selectedGender,
+              onChanged: (value) {
+                setState(() {
+                  _selectedGender = value!;
+                });
+              },
+            ),
+            const Text("남자"),
+            Radio<int>(
+              value: 1,
+              groupValue: _selectedGender,
+              onChanged: (value) {
+                setState(() {
+                  _selectedGender = value!;
+                });
+              },
+            ),
+            const Text("여자"),
+            Radio<int>(
+              value: 2,
+              groupValue: _selectedGender,
+              onChanged: (value) {
+                setState(() {
+                  _selectedGender = value!;
+                });
+              },
+            ),
+            const Text("상관없음"),
+          ],
+        ),
+      ],
     );
   }
 
-  Widget _buildCareerCheckBoxRow() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 0),
-      child: Row(
-        children: [
-          Checkbox(
-            value: _isCareerNoPref,
-            onChanged: (bool? newValue) {
-              setState(() {
-                _isCareerNoPref = newValue ?? false;
-              });
-            },
-          ),
-          const Text(
-            "상관없음",
-            style: TextStyle(color: Colors.black),
-          ),
-        ],
-      ),
+  /// 경력 선택 (Radio 버튼 그룹)
+  Widget _buildCareerSelection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          "경력",
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        Row(
+          children: [
+            Radio<int>(
+              value: 0,
+              groupValue: _selectedCareer,
+              onChanged: (value) {
+                setState(() {
+                  _selectedCareer = value!;
+                });
+              },
+            ),
+            const Text("신입"),
+            Radio<int>(
+              value: 1,
+              groupValue: _selectedCareer,
+              onChanged: (value) {
+                setState(() {
+                  _selectedCareer = value!;
+                });
+              },
+            ),
+            const Text("경력"),
+            Radio<int>(
+              value: 2,
+              groupValue: _selectedCareer,
+              onChanged: (value) {
+                setState(() {
+                  _selectedCareer = value!;
+                });
+              },
+            ),
+            const Text("상관없음"),
+          ],
+        ),
+      ],
     );
   }
 
-  Widget _buildNationalityCheckBoxRow() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 0),
-      child: Row(
-        children: [
-          Checkbox(
-            value: _isNationalityNoPref,
-            onChanged: (bool? newValue) {
-              setState(() {
-                _isNationalityNoPref = newValue ?? false;
-              });
-            },
-          ),
-          const Text(
-            "상관없음",
-            style: TextStyle(color: Colors.black),
-          ),
-        ],
-      ),
+  /// 국적 선택 (Radio 버튼 그룹)
+  Widget _buildNationalitySelection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          "국적",
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        Row(
+          children: [
+            Radio<int>(
+              value: 0,
+              groupValue: _selectedNationality,
+              onChanged: (value) {
+                setState(() {
+                  _selectedNationality = value!;
+                });
+              },
+            ),
+            const Text("국내"),
+            Radio<int>(
+              value: 1,
+              groupValue: _selectedNationality,
+              onChanged: (value) {
+                setState(() {
+                  _selectedNationality = value!;
+                });
+              },
+            ),
+            const Text("국외"),
+            Radio<int>(
+              value: 2,
+              groupValue: _selectedNationality,
+              onChanged: (value) {
+                setState(() {
+                  _selectedNationality = value!;
+                });
+              },
+            ),
+            const Text("상관없음"),
+          ],
+        ),
+      ],
     );
   }
 
@@ -322,9 +393,10 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
 
       final workConditionsData = {
         "corpId": corpId,
-        "gender_no_pref": _isGenderNoPref ? 1 : 0,
-        "career_no_pref": _isCareerNoPref ? 1 : 0,
-        "nationality_no_pref": _isNationalityNoPref ? 1 : 0,
+        // Radio 그룹 값 사용
+        "gender_no_pref": _selectedGender,
+        "career_no_pref": _selectedCareer,
+        "nationality_no_pref": _selectedNationality,
         "selected_work_types": selectedWorkTypes.toList(),
         "selected_locations": selectedLocations,
         "selected_jobs": selectedJobs,
@@ -396,10 +468,9 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
     print("급여: $_selectedWorkPay");
 
     setState(() {
-      _isSaving = true; // 저장 시작
+      _isSaving = true;
     });
 
-    // 10초 후에도 _isSaving == true 라면, "아직 대기 중" 로그 출력
     Future.delayed(const Duration(seconds: 10), () {
       if (_isSaving) {
         print("[DEBUG] 10초 지났지만 아직 요청 대기 중입니다...");
@@ -407,14 +478,12 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
     });
 
     try {
-      // 채용 정보 데이터 저장
       print("채용 정보 데이터 저장 시작");
       await _saveWorkConditionsToDatabase();
       print("채용 정보 데이터 저장 완료");
 
       print("모든 데이터 저장 완료. 다음 페이지로 이동합니다.");
 
-      // 저장이 다 끝났으니 _isSaving = false
       setState(() {
         _isSaving = false;
       });
@@ -663,91 +732,55 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
 
   @override
   Widget build(BuildContext context) {
-    // Scaffold / SingleChildScrollView / Expanded 제거
+    // 상단 고정 바와 본문을 포함하는 레이아웃
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const FixedBar(),
-        // 본문
         Container(
           color: const Color.fromARGB(255, 255, 255, 255),
           padding: const EdgeInsets.symmetric(vertical: 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 30),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 30),
 
-              /// (1) 성별
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextEditCheck(
-                    mainText: "성별",
-                    domesticText: "남자",
-                    overseasText: "여자",
-                    isDomesticSelected: true,
-                  ),
-                  _buildGenderCheckBoxRow(),
-                ],
-              ),
-              const SizedBox(height: 20),
+                /// (1) 성별 선택
+                _buildGenderSelection(),
+                const SizedBox(height: 20),
 
-              /// (2) 경력
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextEditCheck(
-                    mainText: "경력",
-                    domesticText: "신입",
-                    overseasText: "경력",
-                    isDomesticSelected: true,
-                  ),
-                  _buildCareerCheckBoxRow(),
-                ],
-              ),
-              const SizedBox(height: 20),
+                /// (2) 경력 선택
+                _buildCareerSelection(),
+                const SizedBox(height: 20),
 
-              /// (3) 국적
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextEditCheck(
-                    mainText: "국적",
-                    domesticText: "국내",
-                    overseasText: "국외",
-                    isDomesticSelected: true,
-                  ),
-                  _buildNationalityCheckBoxRow(),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              // 희망 거주 위치
-              _buildSection(
-                title: "희망 거주 위치",
-                addFrameText: "+ 위치 추가하기",
-                onAddFrame: _showPopupAddCityCareer,
-                child: _buildLocationFrame(),
-              ),
-              const SizedBox(height: 20),
-
-              // 지원자 업직종
-              _buildSection(
-                title: "지원자 업직종",
-                addFrameText: "+ 업종 추가하기",
-                onAddFrame: _showPopupAddJobCareer,
-                child: _buildJobFrame(),
-              ),
-              const SizedBox(height: 20),
-
-              // 근무형태
-              _buildWorkTypeSelection(),
-              const SizedBox(height: 20),
-
-              // 채용 정보 (기간/근무일시/급여)
-              _buildWorkWriteSelection(),
-              const SizedBox(height: 200),
-            ],
+                /// (3) 국적 선택
+                _buildNationalitySelection(),
+                const SizedBox(height: 20),
+                // 희망 거주 위치
+                _buildSection(
+                  title: "희망 거주 위치",
+                  addFrameText: "+ 위치 추가하기",
+                  onAddFrame: _showPopupAddCityCareer,
+                  child: _buildLocationFrame(),
+                ),
+                const SizedBox(height: 20),
+                // 지원자 업직종
+                _buildSection(
+                  title: "지원자 업직종",
+                  addFrameText: "+ 업종 추가하기",
+                  onAddFrame: _showPopupAddJobCareer,
+                  child: _buildJobFrame(),
+                ),
+                const SizedBox(height: 20),
+                // 근무형태
+                _buildWorkTypeSelection(),
+                const SizedBox(height: 20),
+                // 채용 정보 (기간/근무일시/급여)
+                _buildWorkWriteSelection(),
+                const SizedBox(height: 200),
+              ],
+            ),
           ),
         ),
       ],
