@@ -146,18 +146,26 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
   }
 
   Future<void> checkLoginStatus() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    bool loggedIn = prefs.getBool('isLoggedIn') ?? false;
-    setState(() {
-      isLoggedIn = loggedIn;
-    });
+  final prefs = await SharedPreferences.getInstance();
+  final bool loggedIn = prefs.getBool('isLoggedIn') ?? false;
+  final bool eventPopupActive = prefs.getBool('event_popup_active') ?? false;
 
-    if (!loggedIn) {
-      navigateToMainBeLoginScreen();
-    } else {
-      navigateToHomeScreen();
-    }
+  if (eventPopupActive) {
+    debugPrint("⛔ 이벤트 팝업 중이므로 자동 이동 중지");
+    return; // ✅ 자동 이동 중단
   }
+
+  setState(() {
+    isLoggedIn = loggedIn;
+  });
+
+  if (!loggedIn) {
+    navigateToMainBeLoginScreen();
+  } else {
+    navigateToHomeScreen();
+  }
+}
+
 
   Future<void> navigateToMainBeLoginScreen() async {
     Navigator.of(context).pushReplacementNamed('/login');
