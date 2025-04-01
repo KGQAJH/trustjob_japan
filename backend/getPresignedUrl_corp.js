@@ -23,9 +23,10 @@ function getPresignedUrl_corp(s3Key) {
     const params = {
       Bucket: S3_BUCKET_NAME3,
       Key: s3Key,
-      Expires: 3600, // 1시간
+      Expires: 3600, // 1시간 유효
     };
-    const signedUrl = s3.getPresignedUrl_corp("getObject", params);
+    // AWS SDK의 getSignedUrl 메서드 사용
+    const signedUrl = s3.getSignedUrl("getObject", params);
     console.log(`[DEBUG] getPresignedUrl_corp -> ${signedUrl}`);
     return signedUrl;
   } catch (e) {

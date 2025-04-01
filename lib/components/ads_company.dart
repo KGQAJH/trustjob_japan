@@ -9,7 +9,6 @@ class AdComponent extends StatelessWidget {
       "rating": 4.8,
       "deliveryTime": "",
       "deliveryFee": "무료배달",
-      "tags": ["현업 경력자 강추"],
       "labels": ["매장과 같은 가격"],
     },
     {
@@ -18,7 +17,6 @@ class AdComponent extends StatelessWidget {
       "rating": 4.5,
       "deliveryTime": "",
       "deliveryFee": "무료배달",
-      "tags": ["나와 맞는 직종!"],
       "labels": ["신규 채용", "가까운 거리"],
     },
   ];
@@ -34,8 +32,11 @@ class AdComponent extends StatelessWidget {
           child: Row(
             children: [
               Text(
-                '{user_id}님 맞춤 채용',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black),
+                'VIP 채용 공간',
+                style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black),
               ),
               SizedBox(width: 6),
               Text(
@@ -99,19 +100,6 @@ class AdComponent extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: ad["tags"].map<Widget>((tag) {
-                return Container(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Colors.teal.shade100,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    tag,
-                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.teal.shade800),
-                  ),
-                );
-              }).toList(),
             ),
           ),
 
@@ -123,7 +111,10 @@ class AdComponent extends StatelessWidget {
                 Expanded(
                   child: Text(
                     ad["title"],
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black),
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -132,24 +123,11 @@ class AdComponent extends StatelessWidget {
                 Icon(Icons.star, size: 16, color: Colors.amber),
                 Text(
                   ad["rating"].toString(),
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black),
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black),
                 ),
-              ],
-            ),
-          ),
-
-          // 🔹 배달 시간 및 요금
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Row(
-              children: [
-                Icon(Icons.access_time, size: 14, color: Colors.blueAccent),
-                SizedBox(width: 4),
-                Text(ad["deliveryTime"], style: TextStyle(fontSize: 14, color: Colors.black)),
-                SizedBox(width: 8),
-                Icon(Icons.local_shipping, size: 14, color: Colors.blueAccent),
-                SizedBox(width: 4),
-                Text(ad["deliveryFee"], style: TextStyle(fontSize: 14, color: Colors.black)),
               ],
             ),
           ),

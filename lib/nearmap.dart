@@ -80,8 +80,8 @@ class _NaverMapAppState extends State<NaverMapApp> {
       _nearbyMarkers.clear();
 
       for (var corp in corps) {
-        final address = corp['corp_location'] ?? '';
-        final name = corp['corp_name'];
+        final address = corp['corpAdrees'] ?? '';
+        final name = corp['corpName'];
         final corpId = corp['corp_id'];
         final corpjob = corp['category'];
         final image = corp['corp_image'];

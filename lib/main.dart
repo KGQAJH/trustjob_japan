@@ -8,33 +8,56 @@ import 'popup/popup_access.dart';
 import 'popup/popup_noti.dart';
 import 'popup/popup_login.dart';
 import 'home_belogin.dart'; // HomeScreen
+import 'home_data_user.dart'; // HomeScreen
+import 'home_data_corp.dart'; // HomeScreen
+import 'home_no_data_user.dart'; // HomeScreen
+import 'home_no_data_corp.dart'; // HomeScreen
 import 'signup.dart'; // SignUpScreen
 import 'account.dart'; // AccountForm
 import 'package:firebase_core/firebase_core.dart';
-import 'firebase_options.dart'; // Firebase 설정 파일
+import 'firebase_options.dart';
 import 'package:kakao_flutter_sdk_auth/kakao_flutter_sdk_auth.dart'; // Kakao SDK
-import 'user_career_input_all.dart'; // 사용자 경력 입력 페이지
-import 'corp_career_input_all.dart'; // 기업 경력 입력 페이지
-import 'login.dart'; // 로그인 화면
-import 'match_card_all_list.dart'; // 매칭 카드 리스트 (사용자)
-import 'match_card_all_list_corp.dart'; // 매칭 카드 리스트 (기업)
-import 'nearmap.dart'; // 네이버 지도 사용자용
-import 'nearmap_corp.dart'; // 네이버 지도 기업용
-import 'package:flutter_naver_map/flutter_naver_map.dart'; // 네이버 지도 SDK
-import 'package:intl/date_symbol_data_local.dart';
+import 'package:google_sign_in/google_sign_in.dart'; // Google Sign-In
+import 'user_career_input_1.dart';
+import 'user_career_input_2.dart';
+import 'user_career_input_3.dart';
+import 'user_career_input_4.dart';
+import 'corp_career_input_1.dart';
+import 'corp_career_input_2.dart';
+import 'corp_career_input_3.dart';
+import 'corp_career_input_4.dart';
+import 'login.dart';
+//import 'match_result_user.txt';
+import 'account_corp.dart';
+import 'popup/popup_complete.dart';
+import 'match_card_corp.dart';
+import 'match_card_user.dart';
+import 'info_page_corp.dart';
+import 'info_page_user.dart';
+import 'profile_corp.dart';
+import 'profile_user.dart';
+import 'face.dart';
+import 'match_card_all_list.dart';
+import 'category_corp_page.dart';
+import 'account_sns.dart';
+import 'user_career_input_all.dart';
+import 'corp_career_input_all.dart';
+import 'account_sns_apple.dart';
+import 'match_card_all_list_corp.dart';
+import 'nearmap.dart';
+import 'package:flutter_naver_map/flutter_naver_map.dart';
+import 'nearmap_corp.dart';
 
-
-// RouteObserver 인스턴스 생성
+// Create a RouteObserver instance
 final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await NaverMapSdk.instance.initialize(clientId: 'uuywra4cwo');
 
-  // 날짜 포맷 로케일 초기화
-  await initializeDateFormatting('ko_KR', null);
-
-  // 네이버 지도 SDK 초기화
-  await NaverMapSdk.instance.initialize(clientId: "uuywra4cwo");
+  final prefs = await SharedPreferences.getInstance();
+  String? savedUserId = prefs.getString('userId'); // ✅ 저장된 userId 가져오기
+  String? savedCorpId = prefs.getString('corpId'); // ✅ 저장된 userId 가져오기
 
   // Firebase 초기화
   await Firebase.initializeApp(
@@ -43,12 +66,10 @@ void main() async {
 
   // Kakao SDK 초기화
   KakaoSdk.init(
-    nativeAppKey: "ed69126b87625ccd6f432cbc1635c95f",
+    nativeAppKey: 'ed69126b87625ccd6f432cbc1635c95f', // 카카오 네이티브 앱 키로 교체
   );
-
   runApp(const FigmaToCodeApp());
 }
-
 
 class FigmaToCodeApp extends StatelessWidget {
   const FigmaToCodeApp({super.key});
@@ -59,25 +80,44 @@ class FigmaToCodeApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
-      navigatorObservers: [routeObserver], // RouteObserver 등록
-      initialRoute: '/login',
+      navigatorObservers: [routeObserver], // Register RouteObserver here
+
+      // onGenerateRoute를 통해 '/match_card_user'로 이동 시, 필요한 corpId를 전달합니다.
+
+      initialRoute: '/category_corp_page',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NaverMapApp(),
         '/nearmap_corp': (context) => NaverMapAppCorp(),
         '/user_career_input_all': (context) => CombinedCareerPage(),
         '/corp_career_input_all': (context) => CombinedCorpCareerPage(),
+        '/career_user_input_1': (context) => const UserCareerInput(),
+        '/career_user_input_2': (context) => const UserCareerInputJob(),
+        '/career_user_input_3': (context) => const UserCareerInputKeyWord(),
+        '/career_user_input_4': (context) => const UserCareerUploadFile(),
+        '/career_corp_input_1': (context) => const CorpCareerInput(),
+        '/career_corp_input_2': (context) => const CorpCareerInputData(),
+        '/career_corp_input_3': (context) => const CorpCareerInputTarget(),
+        '/career_corp_input_4': (context) => const CorpCareerInputKeyWord(),
         '/home_belogin': (context) => HomeScreen(),
         '/home_no_data_user': (context) => HomeScreenNoDataUser(),
         '/home_data_user': (context) => HomeScreenDataUser(userId: ''),
         '/home_data_corp': (context) => HomeScreenDataCorp(corpId: ''),
         '/signup': (context) => const SignUpScreen(),
         '/account': (context) => const AccountForm(),
+        '/account_corp': (context) => const AccountCorpForm(),
         '/login': (context) => const LoginScreen(),
+        '/info_page_user': (context) => InfoPageUser(userId: ''),
+        '/info_page_corp': (context) => InfoPageCorp(corpId: ''),
+        '/profile_user': (context) => UserProfile(userId: ''),
+        '/profile_corp': (context) => CorpProfile(corpId: ''),
         '/match_card_all_list': (context) =>
             MatchCardAllList(title: '', userId: ''),
         '/match_card_all_list_corp': (context) =>
             MatchCardAllListCorp(title: '', corpId: ''),
+        '/category_corp_page': (context) => CategoryCorpPage(),
+        '/account_sns': (context) => AccountSnsForm(),
+        '/account_sns_apple': (context) => AccountSnsFormApple(),
       },
     );
   }
@@ -168,7 +208,9 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
 
 
   Future<void> navigateToMainBeLoginScreen() async {
-    Navigator.of(context).pushReplacementNamed('/login');
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (context) => LoginScreen()),
+    );
   }
 
   Future<void> navigateToHomeScreen() async {
@@ -176,13 +218,30 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     final userId = prefs.getString('userId');
     final corpId = prefs.getString('corpId');
 
+    // 개인회원인 경우: userId가 존재하면 바로 MatchCardAllList로 이동
     if (userId != null && userId != "-1") {
       Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => MatchCardAllList(title: "내 매칭 리스트", userId: userId)));
-    } else if (corpId != null && corpId != "-1") {
+        MaterialPageRoute(
+          builder: (context) => MatchCardAllList(
+            title: "내 모든 매칭 리스트",
+            userId: userId,
+          ),
+        ),
+      );
+    }
+    // 기업회원인 경우: corpId가 존재하면 바로 MatchCardAllListCorp로 이동
+    else if (corpId != null && corpId != "-1") {
       Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => MatchCardAllListCorp(title: "기업 매칭 리스트", corpId: corpId)));
-    } else {
+        MaterialPageRoute(
+          builder: (context) => MatchCardAllListCorp(
+            title: "내 모든 매칭 리스트",
+            corpId: corpId,
+          ),
+        ),
+      );
+    }
+    // 자동 로그인 정보가 없으면 로그인 화면으로 이동
+    else {
       Navigator.of(context).pushReplacementNamed('/login');
     }
   }
@@ -191,10 +250,32 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
   Widget build(BuildContext context) {
     if (isLoggedIn == null) {
       return const Scaffold(
-          body: Center(child: CircularProgressIndicator()));
+        body: Center(child: CircularProgressIndicator()),
+      );
     }
+
     return const Scaffold(
-      body: AosRun(), // 초기 화면 구성
+      body: SingleChildScrollView(
+        child: AosRun(), // 화면 전체에 표시되도록 구성
+      ),
+    );
+  }
+}
+
+class LoginApp extends StatelessWidget {
+  const LoginApp({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      theme: ThemeData.light(),
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const LoginScreen(),
+        '/home_data_user': (context) =>
+            HomeScreenDataUser(userId: 'defaultUserId'),
+        '/user_career_input_all': (context) => CombinedCareerPage(),
+      },
     );
   }
 }
@@ -213,36 +294,51 @@ class AosRun extends StatelessWidget {
       color: const Color(0xFF2F2043),
       child: Stack(
         children: [
+          // White Oval Decoration
           Positioned(
             left: screenWidth * 0.12,
             top: screenHeight * 0.28,
             child: Container(
               width: screenWidth * 0.75,
               height: screenHeight * 0.27,
-              decoration:
-                  const ShapeDecoration(color: Colors.white, shape: OvalBorder()),
+              decoration: const ShapeDecoration(
+                color: Colors.white,
+                shape: OvalBorder(),
+              ),
             ),
           ),
+          // TRUST JOB Title
           Positioned(
             left: screenWidth * 0.31,
             top: screenHeight * 0.35,
             child: Text(
-              "TRUST\nJOB",
+              'TRUST\nJOB',
               textAlign: TextAlign.center,
-              style:
-                  TextStyle(color: Color(0xFF7851A9), fontSize: screenWidth * 0.11),
+              style: TextStyle(
+                color: const Color(0xFF7851A9),
+                fontSize: screenWidth * 0.11,
+                fontFamily: 'NotoSansKR-Bold',
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
+          // AI Matching Subtitle
           Positioned(
             left: screenWidth * 0.2,
             top: screenHeight * 0.64,
-            child:
-                Text("AI 기반 채용 매칭!\nTRUST JOB!", style:
-                    TextStyle(color:
-                        Colors.white)),
-          )
-        ]
-      )
+            child: Text(
+              'AI 기반 채용 매칭!\nTRUST JOB!',
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: screenWidth * 0.09,
+                fontFamily: 'NotoSansKR-Bold',
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
