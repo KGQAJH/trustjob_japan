@@ -87,7 +87,7 @@ class FigmaToCodeApp extends StatelessWidget {
 
       // onGenerateRoute를 통해 '/match_card_user'로 이동 시, 필요한 corpId를 전달합니다.
 
-      initialRoute: '/loading',
+      initialRoute: '/login',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NaverMapApp(),

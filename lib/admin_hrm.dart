@@ -164,9 +164,8 @@ class _AdminHrmPageState extends State<AdminHrmPage>
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       setState(() {
-        corpName = data['corp']['name'] ?? '';
-        corpUsername = data['corp']['username'] ?? '';
-        print("✅ 회사명: $corpName, 아이디: $corpUsername");
+        corpName = data['corp']['business_name'] ?? '';
+        print("✅ 회사명: $corpName");
       });
     } else {
       print("회사 정보 조회 실패: ${res.statusCode}");
@@ -371,9 +370,9 @@ String _buildEventText(Map<String, dynamic> data) {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          corpUsername.isEmpty
+          corpName.isEmpty
               ? "로딩 중..."
-              : "$corpUsername (${employeeList.length}명)",
+              : "$corpName (${employeeList.length}명)",
           style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,

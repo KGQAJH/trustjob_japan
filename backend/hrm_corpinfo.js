@@ -8,7 +8,7 @@ router.get("/:corpId/info", async (req, res) => {
   
     try {
         const [rows] = await pool.query(
-            "SELECT username FROM company WHERE id = ? OR id = ?",
+            "SELECT business_name FROM company WHERE id = ? OR id = ?",
             [corpId, numericId]
         );
             

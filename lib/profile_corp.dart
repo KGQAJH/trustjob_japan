@@ -171,7 +171,12 @@ class _CorpProfileState extends State<CorpProfile>
                       if (index == 1) {
                         Navigator.of(context).push(
                           PageRouteBuilder(
-                            pageBuilder: (_, __, ___) => const AdminHrmPage(initialTabIndex: 1), // ✅ 탭 인덱스 전달
+                            pageBuilder: (_, __, ___) => const AdminHrmPage(),
+                            settings: RouteSettings(
+                              arguments: {
+                                'corpId': widget.corpId,
+                              },
+                            ),
                             transitionsBuilder: (_, animation, __, child) {
                               return FadeTransition(
                                 opacity: animation,
