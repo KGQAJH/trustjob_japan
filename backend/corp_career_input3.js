@@ -15,6 +15,7 @@ router.post("/saveWorkConditions", async (req, res) => {
             selected_locations,
             selected_jobs,
             work_period,
+            worker_age,
             work_date,
             work_pay
         } = req.body;
@@ -30,7 +31,8 @@ router.post("/saveWorkConditions", async (req, res) => {
             !selected_jobs ||
             !work_period ||
             !work_date ||
-            !work_pay
+            !work_pay ||
+            worker_age === undefined
         ) {
             return res.status(400).send({ message: "필수 데이터가 누락되었습니다." });
         }
@@ -74,10 +76,11 @@ router.post("/saveWorkConditions", async (req, res) => {
                 selected_locations,
                 selected_jobs,
                 work_period,
+                worker_age,
                 work_date,
                 work_pay
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `;
 
         // JSON 배열을 문자열로 변환하여 저장 (MySQL의 JSON 타입을 사용할 경우 적절히 수정)
@@ -94,6 +97,7 @@ router.post("/saveWorkConditions", async (req, res) => {
             locationsString,
             jobsString,
             work_period,
+            worker_age,
             work_date,
             work_pay
         ]);

@@ -8,6 +8,7 @@ import 'package:trustjob/home_data_user.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/nearmap.dart';
+import 'package:trustjob/category_corp_page.dart';
 
 class BottomNavigationBarWidget extends StatelessWidget {
   Future<List<Map<String, dynamic>>> fetchMatchingResults(String userId) async {
@@ -88,6 +89,32 @@ class BottomNavigationBarWidget extends StatelessWidget {
               },
             ),
             buildNavItem(
+              '검색',
+              'assets/icon_img/btn_match_nomal.svg',
+              Color(0xFF7851A9),
+              iconSize,
+              fontSize,
+              onTap: () async {
+                final prefs = await SharedPreferences.getInstance();
+                final String? userId = prefs.getString('userId');
+                if (userId != null && userId.isNotEmpty) {
+                  try {
+                    await fetchMatchingResults(userId);
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => CategoryCorpPage(),
+                      ),
+                    );
+                  } catch (e) {
+                    print("❌ 데이터 불러오기 실패: $e");
+                  }
+                } else {
+                  Navigator.pushReplacementNamed(context, "/login");
+                }
+              },
+            ),
+            buildNavItem(
               'HOME',
               'assets/icon_img/btn_match_nomal.svg',
               Color(0xFF7851A9),
@@ -134,8 +161,9 @@ class BottomNavigationBarWidget extends StatelessWidget {
               onTap: () async {
                 final prefs = await SharedPreferences.getInstance();
                 final String? userId = prefs.getString('userId');
+
                 if (userId != null && userId.isNotEmpty) {
-                  Navigator.pushReplacement(
+                  Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (context) => UserProfile(userId: userId),

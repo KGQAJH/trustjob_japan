@@ -25,6 +25,8 @@ class _UserProfileState extends State<UserProfile> {
   @override
   void initState() {
     super.initState();
+    print("[DEBUG] userId=${widget.userId}");
+
     fetchUserData(widget.userId);
   }
 

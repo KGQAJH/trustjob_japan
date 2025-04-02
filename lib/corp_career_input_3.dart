@@ -39,6 +39,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
 
   /// 채용 정보(기간, 근무일시, 급여)
   String _selectedWorkPeriod = "";
+  String _selectedBirthYear = "";
   String _selectedWorkDate = "";
   String _selectedWorkPay = "";
 
@@ -401,6 +402,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
         "selected_locations": selectedLocations,
         "selected_jobs": selectedJobs,
         "work_period": _selectedWorkPeriod,
+        "worker_age": _selectedBirthYear,
         "work_date": _selectedWorkDate,
         "work_pay": _selectedWorkPay,
       };
@@ -464,6 +466,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
     print("현재 선택된 업종: $selectedJobs");
     print("근무형태: $selectedWorkTypes");
     print("채용기간: $_selectedWorkPeriod");
+    print("원하는 구직자 나이: $_selectedBirthYear");
     print("근무일시: $_selectedWorkDate");
     print("급여: $_selectedWorkPay");
 
@@ -560,6 +563,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
           const SizedBox(height: 8),
           _buildConditionContainer([
             _buildConditionRow("채용기간", _selectedWorkPeriod),
+            _buildConditionRow("구직자 나이", _selectedBirthYear),
             _buildConditionRow("근무일시", _selectedWorkDate),
             _buildConditionRow("급여", _selectedWorkPay),
           ]),
@@ -592,6 +596,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
             if (result != null) {
               setState(() {
                 _selectedWorkPeriod = result['period'] ?? "";
+                _selectedBirthYear = result['birthYear'] ?? "";
                 _selectedWorkDate = result['date'] ?? "";
                 _selectedWorkPay = result['pay'] ?? "";
               });
