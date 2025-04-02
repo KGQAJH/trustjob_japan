@@ -151,7 +151,6 @@ class _PopupAddEventState extends State<PopupAddEvent>
                               _isAllDay ? null : _endTime,
                               _isAllDay,
                             );
-                              Navigator.pop(context); // ✅ rootNavigator 제거
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xff7851a9),

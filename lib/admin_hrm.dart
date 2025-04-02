@@ -6,6 +6,10 @@ import 'popup/popup_money.dart';
 import 'popup/popup_hrm_input.dart';
 import 'popup/popup_hrm_event.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'popup/popup_hrm_manager.dart'; // ✅ 추가
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+
 
 
 
@@ -20,17 +24,30 @@ class AdminHrmPage extends StatefulWidget {
 class _AdminHrmPageState extends State<AdminHrmPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  late final String corpId;
+  String corpUsername = ""; // 🔹 추가
   int _currentTabIndex = 1; // 기본값: 인력관리 탭
   List<Map<String, dynamic>> employeeList = [];
   List<bool> isExpanded = [];
   String corpName = "";
   DateTime focusedDay = DateTime.now();
   DateTime? selectedDay;
+  bool _initialized = false;
 
-  final Map<DateTime, List<String>> _events = {
-    DateTime(2025, 3, 31): ['퍼블리싱QA1셀 주간회의', '아레스 이벤트/bm'],
-    DateTime(2025, 3, 10): ['홍길동 휴가'],
-  };
+
+  final String baseUrl = 'http://43.203.226.194:3000';
+  Map<DateTime, List<String>> _events = {};
+  List<Map<String, dynamic>> pendingRequests = [];
+
+
+  void _openRequestPopup() {
+    showDialog(
+      context: context,
+      builder: (_) => PopupManageRequests(requests: pendingRequests),
+    );
+  }
+
+
 
   List<String> _getEventsForDay(DateTime day) {
     final target = DateTime(day.year, day.month, day.day);
@@ -38,20 +55,37 @@ class _AdminHrmPageState extends State<AdminHrmPage>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      print("🧾 전달받은 args: $args");
+
+      if (args is Map && args.containsKey('corpId')) {
+        corpId = "corp${args['corpId'].toString().padLeft(9, '0')}";
+        print("✅ corpId 초기화 완료: $corpId");
+      } else {
+        print("⚠️ corpId 전달되지 않음");
+      }
+      _fetchCorpName();         // ✅ 회사명 가져오기
+      _fetchEmployees();        // ✅ 직원 리스트 가져오기
+      _fetchCalendarEvents();
+      _fetchRequests();
+      selectedDay = focusedDay;
+
+      _initialized = true;
+    }
+  }
+
+  @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this, initialIndex: _currentTabIndex);
-
+    _tabController = TabController(length: 2, vsync: this, initialIndex: widget.initialTabIndex);
     _tabController.addListener(() {
       if (_tabController.indexIsChanging) {
-        setState(() {
-          _currentTabIndex = _tabController.index;
-        });
+        _currentTabIndex = _tabController.index;
       }
     });
-
-    _fetchEmployees();
-    selectedDay = focusedDay;
   }
 
   @override
@@ -60,25 +94,100 @@ class _AdminHrmPageState extends State<AdminHrmPage>
     super.dispose();
   }
 
-  void _fetchEmployees() async {
-    setState(() {
-      corpName = "ABC 주식회사";
-      employeeList = [
-        {"id": 1, "name": "홍길동", "status": "재직", "salary": [{"salaryType": "시급", "salaryAmount": "13000", "bonus": "0"}], "startDate": "25.03.31", "endDate": "", "role": "매니저"},
-        {"id": 2, "name": "김철수", "status": "퇴직", "salary": [{"salaryType": "연봉", "salaryAmount": "40000000", "bonus": "1000000"}], "startDate": "25.03.31", "endDate": "", "role": "일반"},
-        {"id": 3, "name": "이영희", "status": "휴직", "salary": [{"salaryType": "월봉", "salaryAmount": "3000000", "bonus": "300000"}], "startDate": "25.03.31", "endDate": "25.04.28", "role": "관리자"},
-      ];
-      isExpanded = List.generate(employeeList.length, (_) => false);
-    });
+  Future<void> _fetchEmployees() async {
+  try {
+    print("📡 직원 정보 요청 시작 (corpId: $corpId)");
+    final response = await http.get(
+      Uri.parse('http://43.203.226.194:3000/hrm/employees/$corpId/list')
+    );
+    if (response.statusCode == 200) {
+      final json = jsonDecode(response.body);
+      if (json['success'] == true && json['employees'] != null) {
+        setState(() {
+          employeeList = List<Map<String, dynamic>>.from(json['employees']);
+          isExpanded = List<bool>.filled(employeeList.length, false); // ⬅️ 여기 추가!
+        });
+      } else {
+        print("직원 정보 호출 실패: 응답 구조 오류");
+      }
+    } else {
+      print("직원 정보 호출 실패: ${response.statusCode}");
+    }
+  } catch (e) {
+    print("직원 정보 불러오기 예외: $e");
   }
+}
+
+
+
+
+  Future<void> _fetchCalendarEvents() async {
+    try {
+      final now = DateTime.now();
+      final month = "${now.year}-${now.month.toString().padLeft(2, '0')}";
+      final res = await http.get(Uri.parse('$baseUrl/calendar?companyId=$corpId&month=$month'));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        final List events = data['events'] ?? [];
+        final Map<DateTime, List<String>> parsed = {};
+        for (var ev in events) {
+          final day = DateTime.parse(ev['date']);
+          parsed.putIfAbsent(day, () => []).add(ev['title']);
+        }
+        setState(() => _events.clear());
+        setState(() => _events.addAll(parsed));
+      }
+    } catch (e) {
+      print("이벤트 불러오기 실패: $e");
+    }
+  }
+
+  Future<void> _fetchRequests() async {
+    try {
+      final res = await http.get(Uri.parse('$baseUrl/requests?companyId=$corpId'));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        final List reqs = data['requests'] ?? [];
+        setState(() => pendingRequests = List<Map<String, dynamic>>.from(reqs));
+      }
+    } catch (e) {
+      print("요청 불러오기 실패: $e");
+    }
+  }
+
+  Future<void> _fetchCorpName() async {
+  try {
+    final res = await http.get(Uri.parse('$baseUrl/hrm/corp/$corpId/info'));
+    print("🔍 회사 정보 응답 상태: ${res.statusCode}");
+    print("📦 응답 내용: ${res.body}");
+
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
+      setState(() {
+        corpName = data['corp']['name'] ?? '';
+        corpUsername = data['corp']['username'] ?? '';
+        print("✅ 회사명: $corpName, 아이디: $corpUsername");
+      });
+    } else {
+      print("회사 정보 조회 실패: ${res.statusCode}");
+    }
+  } catch (e) {
+    print("회사 정보 조회 예외: $e");
+  }
+}
+
+
+
+
 
   Future<void> _openSalaryPopup(int index) async {
     final salaryRaw = employeeList[index]['salary'];
 
-    if (salaryRaw is! List || salaryRaw.isEmpty) {
+    // 예외 방어 코드 추가
+    if (salaryRaw == null || salaryRaw is! List || salaryRaw.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("${employeeList[index]['name']}의 임금 정보가 없습니다.")),
+        SnackBar(content: Text("${employeeList[index]['userName'] ?? '이름 없음'}의 임금 정보가 없습니다.")),
       );
       return;
     }
@@ -90,8 +199,9 @@ class _AdminHrmPageState extends State<AdminHrmPage>
       builder: (_) => PopupAddSalary(salaryInfo: salaryInfo),
     );
 
-    if (!mounted) return; // 팝업 종료 후에도 체크!
-  }
+    if (!mounted) return;
+}
+
 
 
   Future<void> _openWorkStatusPopup(int index) async {
@@ -130,16 +240,15 @@ class _AdminHrmPageState extends State<AdminHrmPage>
   }
 
   String _buildSalaryText(Map<String, dynamic> emp) {
-    final salary = emp['salary'] as List?;
-    if (salary == null || salary.isEmpty) return '';
-    final s = Map<String, String>.from(salary.first);
-    final type = s['salaryType'] ?? '';
-    final amount = s['salaryAmount'] ?? '';
-    if (type == '시급') return "시급 $amount원";
-    if (type == '월봉') return "월급 $amount원";
-    if (type == '연봉') return "연봉 $amount원";
+    final type = emp['salaryType'] ?? '';
+    final salary = emp['salary']?.toString() ?? '';
+    if (type == '시급') return "시급 $salary원";
+    if (type == '월급') return "월급 $salary원";
+    if (type == '연봉') return "연봉 $salary원";
     return '';
   }
+
+
 
     Future<void> _showAddEventPopup(DateTime date) async {
     final prefs = await SharedPreferences.getInstance();
@@ -148,17 +257,18 @@ class _AdminHrmPageState extends State<AdminHrmPage>
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (_) => PopupAddEvent(
-        date: date,
-        onSubmit: (title, start, end, isAllDay) {
-          Navigator.pop(context, {
-            'title': title,
-            'start': start,
-            'end': end,
-            'isAllDay': isAllDay,
-          });
-        },
-      ),
-    );
+      date: date,
+      onSubmit: (title, start, end, isAllDay) {
+        // ✅ 팝업 내부에서 pop하지 않고, 외부에서 처리
+        Navigator.of(context).pop({
+          'title': title,
+          'start': start,
+          'end': end,
+          'isAllDay': isAllDay,
+        });
+      },
+    ),
+  );
 
     await prefs.setBool('event_popup_active', false); // ✅ 팝업 종료
 
@@ -191,24 +301,25 @@ String _buildEventText(Map<String, dynamic> data) {
 
 
   String _buildMonthlySalaryText(Map<String, dynamic> emp) {
-    final salary = emp['salary'] as List?;
-    if (salary == null || salary.isEmpty) return '';
-    final s = Map<String, String>.from(salary.first);
-    final type = s['salaryType'] ?? '';
-    final amountStr = s['salaryAmount'] ?? '0';
-    final bonusStr = s['bonus'] ?? '0';
-    int amount = int.tryParse(amountStr) ?? 0;
+    final type = emp['salaryType'] ?? '';
+    final salaryStr = emp['salary']?.toString() ?? '0';
+    final bonusStr = emp['bonus']?.toString() ?? '0';
+
+    int salary = int.tryParse(salaryStr) ?? 0;
     int bonus = int.tryParse(bonusStr) ?? 0;
-    int result = 0;
+
+    int total = 0;
     if (type == '시급') {
-      result = amount * 160 + bonus;
-    } else if (type == '월봉') {
-      result = amount + bonus;
+      total = salary * 160 + bonus;
+    } else if (type == '월급') {
+      total = salary + bonus;
     } else if (type == '연봉') {
-      result = (amount ~/ 12) + bonus;
+      total = (salary ~/ 12) + bonus;
     }
-    return "총 급여 ${_formatKoreanMoney(result)}원";
+
+    return "총 급여 ${_formatKoreanMoney(total)}원";
   }
+
 
   String _formatKoreanMoney(int value) {
     int man = (value % 100000000) ~/ 10000;
@@ -218,6 +329,8 @@ String _buildEventText(Map<String, dynamic> data) {
 
   @override
   Widget build(BuildContext context) {
+    _tabController.index = _currentTabIndex;
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: Column(
@@ -258,14 +371,17 @@ String _buildEventText(Map<String, dynamic> data) {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          corpName,
+          corpUsername.isEmpty
+              ? "로딩 중..."
+              : "$corpUsername (${employeeList.length}명)",
           style: const TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
             color: Colors.black,
           ),
         ),
-        const SizedBox(height: 20),
+
+        const SizedBox(height: 0),
         ListView.separated(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -305,7 +421,7 @@ String _buildEventText(Map<String, dynamic> data) {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              emp['name'],
+                              emp['userName'] ?? '',
                               style: const TextStyle(
                                 color: Colors.black,
                                 fontSize: 16,
@@ -347,33 +463,37 @@ String _buildEventText(Map<String, dynamic> data) {
                           ),
                           // 편지 아이콘
                           const SizedBox(width: 6),
-                          Stack(
-                            children: [
-                              Container(
-                                width: 28,
-                                height: 28,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFF9B59B6),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Center(
-                                  child: Icon(Icons.mail, color: Colors.white, size: 16),
-                                ),
-                              ),
-                              const Positioned(
-                                right: 2,
-                                top: 2,
-                                child: Text(
-                                  '0',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
+                          GestureDetector(
+                            onTap: _openRequestPopup, // ✅ 팝업 호출
+                            child: Stack(
+                              children: [
+                                Container(
+                                  width: 28,
+                                  height: 28,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF9B59B6),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Center(
+                                    child: Icon(Icons.mail, color: Colors.white, size: 16),
                                   ),
                                 ),
-                              ),
-                            ],
+                                const Positioned(
+                                  right: 2,
+                                  top: 2,
+                                  child: Text(
+                                    '2', // ✅ 요청 수
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+
                           IconButton(
                             icon: Icon(
                               isExpanded[index] ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,

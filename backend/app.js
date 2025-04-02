@@ -37,6 +37,16 @@ const loginGoogle = require("./login_google");
 const loginApple = require("./login_apple");
 const AllCorp = require("./allcorp");
 const AllUser = require("./alluser");
+const hrmStatus = require('./hrm_status');
+const hrmEmployees = require('./hrm_employees');
+const hrmSalaries = require("./hrm_salaries");
+const hrmCalendar = require("./hrm_calendar");
+const hrmRequests = require("./hrm_requests");
+const hrmCorpInfoRoutes = require('./hrm_corpinfo');
+
+
+
+
 
 
 
@@ -157,6 +167,26 @@ console.log("[DEBUG] /allcorp 라우트 마운트 완료.");
 
 app.use("/alluser", AllUser);
 console.log("[DEBUG] /alluser 라우트 마운트 완료.");
+
+app.use('/hrm/employees', hrmEmployees);  // ✅ 반드시 필요
+console.log("[DEBUG] /hrm/employees 라우트 마운트 완료.");
+
+app.use("/hrm/status", hrmStatus);
+console.log("[DEBUG] /hrm_status 라우트 마운트 완료.");
+
+app.use("/hrm/salaries", hrmSalaries);
+console.log("[DEBUG] /hrm_salaries 라우트 마운트 완료.");
+
+app.use("/hrm/calendar", hrmCalendar);
+console.log("[DEBUG] /hrm_calendar 라우트 마운트 완료.");
+
+app.use("/hrm/requests", hrmRequests);
+console.log("[DEBUG] /hrm_requests 라우트 마운트 완료.");
+
+app.use('/hrm/corp', hrmCorpInfoRoutes);
+console.log("[DEBUG] /hrm_corp 라우트 마운트 완료.");
+
+
 
 
 

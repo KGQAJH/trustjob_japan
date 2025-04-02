@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'admin_hrm.dart';
 
 
+
 class CorpProfile extends StatefulWidget {
   final String corpId; // 전달받은 userId
 
@@ -171,17 +172,15 @@ Widget build(BuildContext context) {
                       if (index == 1) {
                         Navigator.of(context).push(
                           PageRouteBuilder(
-                            pageBuilder: (_, __, ___) => const AdminHrmPage(initialTabIndex: 1), // ✅ 탭 인덱스 전달
-                            transitionsBuilder: (_, animation, __, child) {
-                              return FadeTransition(
-                                opacity: animation,
-                                child: child,
-                              );
-                            },
+                            pageBuilder: (_, __, ___) => const AdminHrmPage(),
+                            settings: RouteSettings(
+                              arguments: {
+                                'corpId': int.tryParse(widget.corpId),
+                              },
+                            ),
                             transitionDuration: const Duration(milliseconds: 200),
                           ),
                         );
-                        _tabController.animateTo(0); // 탭 상태는 되돌림
                       }
                     },
                     tabs: const [
