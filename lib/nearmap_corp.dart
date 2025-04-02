@@ -75,7 +75,7 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
 
     if (response.statusCode == 200) {
       final jsonData = json.decode(response.body);
-      final List users = jsonData['users'];
+      final List users = jsonData['data'];
       _nearbyusers.clear();
       _nearbyMarkers.clear();
 
