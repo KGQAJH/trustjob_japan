@@ -7,7 +7,7 @@ router.get("/", async (req, res) => {
   try {
     const [rows] = await pool.query(`
       SELECT
-        ct.id AS corp_id,
+        ct.corp_id AS corp_id,
         ci.corp_name AS corpName,
         ci.corp_location AS corpAdrees,
         ci.category AS category,
@@ -20,6 +20,7 @@ router.get("/", async (req, res) => {
         ct.work_date AS workDate,
         ct.work_pay AS workPay,
         ct.work_period AS workPeriod,
+        ct.worker_age AS workerAge,
         ck.appeal_status AS corpAppeal,
         ck.job_experience AS corpExp,
         ck.mbti AS corpMbti,
@@ -52,17 +53,10 @@ router.get("/", async (req, res) => {
     `;
     for (const row of rows) {
       const [imageRows] = await pool.query(imageQuery, [row.corp_id]);
-      let corpImageUrl = null;
-      if (imageRows.length > 0) {
-        const { compressed_s3_key, s3_key } = imageRows[0];
-        // 압축본 우선
-        if (compressed_s3_key && compressed_s3_key.trim() !== "") {
-          corpImageUrl = getPresignedUrl_corp(compressed_s3_key);
-        } else if (s3_key && s3_key.trim() !== "") {
-          corpImageUrl = getPresignedUrl_corp(s3_key);
-        }
-      }
-      row.corp_image = corpImageUrl;
+      const imageUrls = imageRows.map(img =>
+        getPresignedUrl_corp(img.compressed_s3_key)
+      );
+      row.corp_images = imageUrls;
     }
 
     res.json({ success: true, data: rows });

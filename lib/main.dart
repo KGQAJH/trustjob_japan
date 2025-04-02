@@ -87,7 +87,7 @@ class FigmaToCodeApp extends StatelessWidget {
 
       // onGenerateRoute를 통해 '/match_card_user'로 이동 시, 필요한 corpId를 전달합니다.
 
-      initialRoute: '/login',
+      initialRoute: '/loading',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NaverMapApp(),
@@ -189,26 +189,25 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
   }
 
   Future<void> checkLoginStatus() async {
-  final prefs = await SharedPreferences.getInstance();
-  final bool loggedIn = prefs.getBool('isLoggedIn') ?? false;
-  final bool eventPopupActive = prefs.getBool('event_popup_active') ?? false;
+    final prefs = await SharedPreferences.getInstance();
+    final bool loggedIn = prefs.getBool('isLoggedIn') ?? false;
+    final bool eventPopupActive = prefs.getBool('event_popup_active') ?? false;
 
-  if (eventPopupActive) {
-    debugPrint("⛔ 이벤트 팝업 중이므로 자동 이동 중지");
-    return; // ✅ 자동 이동 중단
+    if (eventPopupActive) {
+      debugPrint("⛔ 이벤트 팝업 중이므로 자동 이동 중지");
+      return; // ✅ 자동 이동 중단
+    }
+
+    setState(() {
+      isLoggedIn = loggedIn;
+    });
+
+    if (!loggedIn) {
+      navigateToMainBeLoginScreen();
+    } else {
+      navigateToHomeScreen();
+    }
   }
-
-  setState(() {
-    isLoggedIn = loggedIn;
-  });
-
-  if (!loggedIn) {
-    navigateToMainBeLoginScreen();
-  } else {
-    navigateToHomeScreen();
-  }
-}
-
 
   Future<void> navigateToMainBeLoginScreen() async {
     Navigator.of(context).pushReplacement(

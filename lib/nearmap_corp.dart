@@ -75,7 +75,7 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
 
     if (response.statusCode == 200) {
       final jsonData = json.decode(response.body);
-      final List users = jsonData['users'];
+      final List users = jsonData['data'];
       _nearbyusers.clear();
       _nearbyMarkers.clear();
 
@@ -153,7 +153,7 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
       ..updateCamera(
         NCameraUpdate.scrollAndZoomTo(
           target: _currentPosition!,
-          zoom: 15,
+          zoom: 13,
         ),
       );
   }
@@ -287,7 +287,7 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
               locationButtonEnable: true,
               initialCameraPosition: NCameraPosition(
                 target: targetPosition,
-                zoom: 15,
+                zoom: 13,
               ),
             ),
             onMapReady: _onMapCreated,

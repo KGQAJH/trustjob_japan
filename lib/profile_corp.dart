@@ -6,7 +6,6 @@ import 'dart:convert';
 import 'admin_hrm.dart';
 
 
-
 class CorpProfile extends StatefulWidget {
   final String corpId; // 전달받은 userId
 
@@ -16,7 +15,8 @@ class CorpProfile extends StatefulWidget {
   _CorpProfileState createState() => _CorpProfileState();
 }
 
-class _CorpProfileState extends State<CorpProfile> with SingleTickerProviderStateMixin {
+class _CorpProfileState extends State<CorpProfile>
+    with SingleTickerProviderStateMixin {
   bool isLoading = false; // 데이터 로딩 없음
   bool isPhotoUpdated = false;
 
@@ -26,13 +26,12 @@ class _CorpProfileState extends State<CorpProfile> with SingleTickerProviderStat
   Map<String, dynamic> keywordsInfo = {};
   late TabController _tabController;
 
-
   @override
   void initState() {
     super.initState();
     fetchCorpData(widget.corpId);
-      _tabController = TabController(length: 2, vsync: this); // 업체 정보 + 인력 관리
-  fetchCorpData(widget.corpId);
+    _tabController = TabController(length: 2, vsync: this); // 업체 정보 + 인력 관리
+    fetchCorpData(widget.corpId);
   }
 
   @override
@@ -147,18 +146,18 @@ class _CorpProfileState extends State<CorpProfile> with SingleTickerProviderStat
     }
   }
 
-@override
-Widget build(BuildContext context) {
-  return DefaultTabController(
-    length: 2,
-    child: Scaffold(
-      backgroundColor: Colors.white,
-      body: isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                const FixedBar(),
-                const TopNavigationBarNomalForm(title: "정보"),
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+                children: [
+                  const FixedBar(),
+                  const TopNavigationBarNomalForm(title: "정보"),
 
                 // ✅ 바로 아래에 탭바 노출
                 Container(
@@ -172,15 +171,17 @@ Widget build(BuildContext context) {
                       if (index == 1) {
                         Navigator.of(context).push(
                           PageRouteBuilder(
-                            pageBuilder: (_, __, ___) => const AdminHrmPage(),
-                            settings: RouteSettings(
-                              arguments: {
-                                'corpId': int.tryParse(widget.corpId),
-                              },
-                            ),
+                            pageBuilder: (_, __, ___) => const AdminHrmPage(initialTabIndex: 1), // ✅ 탭 인덱스 전달
+                            transitionsBuilder: (_, animation, __, child) {
+                              return FadeTransition(
+                                opacity: animation,
+                                child: child,
+                              );
+                            },
                             transitionDuration: const Duration(milliseconds: 200),
                           ),
                         );
+                        _tabController.animateTo(0); // 탭 상태는 되돌림
                       }
                     },
                     tabs: const [
@@ -190,28 +191,24 @@ Widget build(BuildContext context) {
                   ),
                 ),
 
-                // ✅ 아래는 스크롤 가능한 콘텐츠
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        _buildUserImage(context),
-                        const SizedBox(height: 20),
-                        _buildUserDetails(context),
-                        const SizedBox(height: 30),
-                      ],
+                  // ✅ 아래는 스크롤 가능한 콘텐츠
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          _buildUserImage(context),
+                          const SizedBox(height: 20),
+                          _buildUserDetails(context),
+                          const SizedBox(height: 30),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-    ),
-  );
-}
-
-
-
-
+                ],
+              ),
+      ),
+    );
+  }
 
   Widget _buildUserImage(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;

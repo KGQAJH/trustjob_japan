@@ -37,10 +37,10 @@ class _PopupWorkInputState extends State<PopupWorkInput>
   final TextEditingController _payController = TextEditingController();
   final FocusNode _payFocusNode = FocusNode();
 
-  String _selectedPeriod = "1개월";   // 재직기간 콤보박스 값
+  String _selectedPeriod = "1개월"; // 재직기간 콤보박스 값
   DateTime _selectedDate = DateTime.now();
-  bool _isNoPreferenceDate = false;  // 출근날짜 "상관없음"
-  bool _isNegotiablePay = false;     // 급여 "회사 내규에 따름"
+  bool _isNoPreferenceDate = false; // 출근날짜 "상관없음"
+  bool _isNegotiablePay = false; // 급여 "회사 내규에 따름"
 
   // ─────────────────────────────────────────
   // 3) 연령대
@@ -236,7 +236,8 @@ class _PopupWorkInputState extends State<PopupWorkInput>
                     enabled: !_isNegotiablePay,
                     onChanged: (value) {
                       if (!_isNegotiablePay) {
-                        final num = int.tryParse(value.replaceAll(",", "")) ?? 0;
+                        final num =
+                            int.tryParse(value.replaceAll(",", "")) ?? 0;
                         final formatted = NumberFormat("#,###").format(num);
                         setState(() {
                           _payController.value = TextEditingValue(
@@ -297,81 +298,25 @@ class _PopupWorkInputState extends State<PopupWorkInput>
   // 연령대 - "재직기간"과 같은 형태로!
   // 단일 콤보박스에 "연령대", 오른쪽에 "선택된 값"
   // ─────────────────────────────────────────
-  Widget buildAgeComboBox() {
-    return ComboBox(
-      mainText: "나이",    // 재직기간과 완전히 동일한 UI
-      subText: "선택",
-      items: _buildYearItems(), // 예: "2023년 (만 0세)" ...
-      onItemSelected: (value) {
-        setState(() {
-          _selectedBirthYear = value;
-        });
-      },
-    );
-  }
-
   Widget buildAgeWithCheckBox() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // (1) 콤보박스 (재직기간과 동일한 UI)
         ComboBox(
-          mainText: "나이",    // 왼쪽 라벨
-          subText: "선택",      // 선택 전 텍스트
-          items: _buildYearItems(), // 항목: ["2023년 (만 0세)", "2022년 (만 1세)", ...]
+          mainText: "나이", // 왼쪽 라벨
+          subText: "선택", // 선택 전 텍스트
+          items: const ["10대", "20대", "30대", "40대", "50대", "60대"],
           onItemSelected: (value) {
             setState(() {
-              // 예) "2023년 (만 0세)"
+              // 예) "10대"
               _selectedBirthYear = value;
             });
           },
         ),
-        Padding(
-          padding: const EdgeInsets.only(left: 30),
-          child: Row(
-            children: [
-              // 이상
-              Checkbox(
-                value: _isAgeOver,
-                onChanged: (bool? value) {
-                  setState(() {
-                    _isAgeOver = value ?? false;
-                    if (_isAgeOver) _isAgeUnder = false;
-                  });
-                },
-              ),
-              const Text(
-                "이상",
-                style: TextStyle(
-                  fontSize: 15,
-                  color: Color(0xFF9E9E9E),
-                ),
-              ),
-              // 이하
-              Checkbox(
-                value: _isAgeUnder,
-                onChanged: (bool? value) {
-                  setState(() {
-                    _isAgeUnder = value ?? false;
-                    if (_isAgeUnder) _isAgeOver = false;
-                  });
-                },
-              ),
-              const Text(
-                "이하",
-                style: TextStyle(
-                  fontSize: 15,
-                  color: Color(0xFF9E9E9E),
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }
-
-
 
   // ─────────────────────────────────────────
   // 상단 헤더
@@ -408,7 +353,7 @@ class _PopupWorkInputState extends State<PopupWorkInput>
       child: Scaffold(
         backgroundColor: Colors.black54,
         body: GestureDetector(
-          onTap: () {}, 
+          onTap: () {},
           child: Align(
             alignment: Alignment.bottomCenter,
             child: SlideTransition(
@@ -432,11 +377,11 @@ class _PopupWorkInputState extends State<PopupWorkInput>
                       const SizedBox(height: 20),
                       buildAgeWithCheckBox(), // 나이이 (재직기간과 동일한 프레임)
                       const SizedBox(height: 20),
-                      buildWorkingTime(),   // 재직기간
+                      buildWorkingTime(), // 재직기간
                       const SizedBox(height: 20),
                       buildWorkFirstTime(), // 출근날짜
                       const SizedBox(height: 20),
-                      buildWorkPaySet(),    // 급여
+                      buildWorkPaySet(), // 급여
                       const SizedBox(height: 20),
 
                       ElevatedButton(
@@ -452,10 +397,8 @@ class _PopupWorkInputState extends State<PopupWorkInput>
                               : DateFormat('yy-MM-dd').format(_selectedDate);
 
                           // 3) 연령대
-                          // ex) "2023년 (만 0세)"
-                          String birthYear = _selectedBirthYear ?? "";
-
-                          // 4) 이상/이하
+                          String birthYear =
+                              _selectedBirthYear ?? ""; // 예) "10대"
                           String ageType = "";
                           if (_isAgeOver) {
                             ageType = "이상";
@@ -464,11 +407,11 @@ class _PopupWorkInputState extends State<PopupWorkInput>
                           }
 
                           final result = {
-                            'period': _selectedPeriod,
-                            'date': date,
+                            'period': _selectedPeriod, // 최소근무
+                            'date': date, // 출근날짜
                             'pay': pay ?? "회사 내규에 따름",
-                            'birthYear': birthYear,
-                            'ageType': ageType,
+                            'birthYear': birthYear, // "10대" ~ "60대"
+                            'ageType': ageType, // "이상" / "이하" (체크된 경우)
                           };
 
                           Navigator.pop(context, result);

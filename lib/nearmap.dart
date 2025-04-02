@@ -151,7 +151,7 @@ class _NaverMapAppState extends State<NaverMapApp> {
       ..updateCamera(
         NCameraUpdate.scrollAndZoomTo(
           target: _currentPosition!,
-          zoom: 15,
+          zoom: 13,
         ),
       );
   }
@@ -283,7 +283,7 @@ class _NaverMapAppState extends State<NaverMapApp> {
               locationButtonEnable: true,
               initialCameraPosition: NCameraPosition(
                 target: targetPosition,
-                zoom: 15,
+                zoom: 13,
               ),
             ),
             onMapReady: _onMapCreated,

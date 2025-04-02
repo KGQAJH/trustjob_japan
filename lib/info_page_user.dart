@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'package:http/http.dart' as http;
+import 'main.dart';
 
 class InfoPageUser extends StatefulWidget {
   final String userId; // 전달받은 userId
