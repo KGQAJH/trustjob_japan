@@ -36,10 +36,17 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   @override
   void initState() {
     super.initState();
-    // 탭이 2개이므로 length: 2
-    _tabController = TabController(length: 2, vsync: this);
 
-    // 컴포넌트 초기화 시 서버에 데이터 요청
+    _tabController = TabController(length: 3, vsync: this);
+
+    // 🔄 탭 이동 시 "찜한 지원자" 탭이면 데이터를 새로고침
+    _tabController.addListener(() {
+      if (_tabController.indexIsChanging == false &&
+          _tabController.index == 2) {
+        _fetchDataFromServer(); // 데이터 다시 불러오기
+      }
+    });
+
     _fetchDataFromServer();
   }
 
