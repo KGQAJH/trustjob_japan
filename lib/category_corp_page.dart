@@ -7,6 +7,7 @@ import 'components/ads_company.dart';
 import 'profile_corp.dart';
 import 'nearmap.dart';
 import 'components/bottom_navigation_bar.dart';
+import 'info_page_corp.dart';
 
 class CategoryCorpPage extends StatefulWidget {
   @override
@@ -387,7 +388,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => CorpProfile(corpId: company['corp_id'].toString()),
+            builder: (_) => InfoPageCorp(corpId: company['corp_id'].toString()),
           ),
         );
       },

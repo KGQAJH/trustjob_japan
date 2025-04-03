@@ -6,8 +6,9 @@ import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
-import 'components/bottom_navigation_bar.dart';
+import 'components/bottom_navigation_bar_corp.dart';
 import 'profile_user.dart';
+import 'info_page_user.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -258,9 +259,9 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => UserProfile(
-                        userId:
-                            user['id'].toString(), // 또는 user['user_id']에 따라 수정
+                      builder: (_) => InfoPageUser(
+                        userId: user['id'].toString(),
+                        corpId: '', // 또는 user['user_id']에 따라 수정
                       ),
                     ),
                   );

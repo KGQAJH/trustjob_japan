@@ -7,7 +7,6 @@ import 'components/bottom_navigation_bar_corp.dart';
 import 'components/big_ads.dart';
 import 'components/premium_ads.dart';
 import 'components/tab_menu_test.dart';
-
 import 'package:shared_preferences/shared_preferences.dart';
 
 class HomeScreenDataCorp extends StatefulWidget {

@@ -331,7 +331,10 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
                     // 일반 회원용
                     Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (context) => InfoPageUser(userId: _userId!),
+                        builder: (context) => InfoPageUser(
+                          userId: _userId!,
+                          corpId: '',
+                        ),
                       ),
                     );
                   } else {

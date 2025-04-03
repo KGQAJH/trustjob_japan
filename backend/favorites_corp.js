@@ -3,6 +3,7 @@ const express = require('express');
 const router = express.Router();
 const pool = require('./db'); // db.js 파일에서 내보낸 MySQL connection pool
 
+
 // 찜 추가 API
 router.post('/', async (req, res) => {
   try {
@@ -83,7 +84,12 @@ router.get('/corp', async (req, res) => {
       return res.status(400).json({ error: 'corp_id가 필요합니다.' });
     }
 
-    const sql = 'SELECT * FROM favorites_corp WHERE corp_id = ?';
+    const sql = `
+    SELECT f.*, u.name AS user_name
+    FROM favorites_corp f
+    LEFT JOIN users u ON u.id = f.user_id
+    WHERE f.corp_id = ?
+  `;
     console.log(`[GET /favorites_corp/corp] Executing SQL: ${sql} with param: ${corp_id}`);
     const [rows] = await pool.query(sql, [corp_id]);
     console.log(`[GET /favorites_corp/corp] Retrieved rows: ${JSON.stringify(rows)}`);

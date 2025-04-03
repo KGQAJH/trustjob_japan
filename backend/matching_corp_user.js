@@ -499,7 +499,8 @@ router.get("/company", async (req, res) => {
     // 1) 특정 기업 정보 가져오기
     const [corpRows] = await db.query(`
       SELECT
-        ct.id AS corp_id,
+        ct.id AS target_id,        -- 필요 시 사용
+        ci.corp_id AS corp_id,
         ci.corp_name AS corpName,
         ci.corp_location AS corpAdrees,
         ci.category AS category,
@@ -544,6 +545,11 @@ router.get("/company", async (req, res) => {
           [user.id, corpData.corp_id]
         );
         const hasApplied = favoriteRows.length > 0; // 있으면 true
+
+        const [likedRows] = await db.query(
+          "SELECT 1 FROM favorites_corp WHERE user_id = ? AND corp_id = ? LIMIT 1"
+        , [user.id, corpData.corp_id]);
+        const isLiked = likedRows.length > 0;
 
         // (B) 유저 이미지 가져오기
         const userImageUrl = await getFirstUserImage(user.id);
@@ -604,6 +610,7 @@ router.get("/company", async (req, res) => {
           corpDifferent: corpData.corpDifferent || "",
           userIntro: userKeywords.self_intro,
           hasApplied,  // <--- 추가: 지원 여부
+          isLiked, // ✅ 찜 여부 추가
           address: user.address || "지역 정보 없음",  // <-- 여기서 추가
           userExp: userKeywords.job_experience,
         };

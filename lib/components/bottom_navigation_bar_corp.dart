@@ -47,8 +47,23 @@ class BottomNavigationBarWidget extends StatelessWidget {
               Colors.white,
               iconSize,
               fontSize,
-              onTap: () {
-                // 홈 이동 기능 추가 가능
+              onTap: () async {
+                final prefs = await SharedPreferences.getInstance();
+                final String? corpId = prefs.getString('corpId');
+                if (corpId != null && corpId.isNotEmpty) {
+                  // 이미 매칭 리스트 화면에 있다면 pushReplacement로 재진입하여 갱신
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => MatchCardAllListCorp(
+                        title: "AI 매칭 리스트",
+                        corpId: corpId,
+                      ),
+                    ),
+                  );
+                } else {
+                  Navigator.pushReplacementNamed(context, "/login");
+                }
               },
             ),
             buildNavItem(

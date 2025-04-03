@@ -110,10 +110,18 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     List<Map<String, dynamic>> appliedList = sortedData
         .where((item) => (item['hasApplied'] ?? false) == true)
         .toList();
+    print('서버로부터 받은 사용자 리스트:');
+    for (var user in _allData) {
+      print('이름: ${user['userName']}, hasApplied: ${user['hasApplied']}');
+    }
 
     // isLiked == true => "찜한 지원자"
     List<Map<String, dynamic>> likedList =
         sortedData.where((item) => (item['isLiked'] ?? false) == true).toList();
+    print('서버로부터 받은 사용자 리스트:');
+    for (var user in _allData) {
+      print('이름: ${user['userName']}, isLiked: ${user['isLiked']}');
+    }
 
     // (3) 실제 페이지 UI 구성
     return Scaffold(

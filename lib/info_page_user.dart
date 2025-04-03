@@ -1,13 +1,21 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
+
+import 'components/top_navigation_bar_nomal_form.dart';
 import 'main.dart';
 
 class InfoPageUser extends StatefulWidget {
-  final String userId; // 전달받은 userId
+  /// 화면에 표시할 userId, 그리고 현재 로그인한 회사의 corpId(또는 다른 ID)를 함께 받음
+  final String userId;
+  final String corpId;
 
-  const InfoPageUser({Key? key, required this.userId}) : super(key: key);
+  const InfoPageUser({
+    Key? key,
+    required this.userId,
+    required this.corpId,
+  }) : super(key: key);
 
   @override
   _InfoPageUserState createState() => _InfoPageUserState();
@@ -15,7 +23,7 @@ class InfoPageUser extends StatefulWidget {
 
 class _InfoPageUserState extends State<InfoPageUser> {
   bool isLoading = true;
-  bool isHeartSelected = false;
+  bool isLiked = false; // 찜 상태
 
   Map<String, dynamic> basicInfo = {};
   Map<String, dynamic> educationInfo = {};
@@ -23,12 +31,42 @@ class _InfoPageUserState extends State<InfoPageUser> {
   Map<String, dynamic> recruitmentInfo = {};
   Map<String, dynamic> keywordsInfo = {};
 
+  /// SharedPreferences에서 로드한 corpId를 저장할 수도 있음
+  String? _corpIdFromStorage;
+
   @override
   void initState() {
     super.initState();
     fetchUserData(widget.userId);
+
+    _loadCorpId().then((_) {
+      // corpId를 성공적으로 로드한 뒤에 찜 상태 확인
+      checkFavoriteStatus();
+    });
   }
 
+  /// SharedPreferences에서 corpId 불러오기
+  Future<void> _loadCorpId() async {
+    final prefs = await SharedPreferences.getInstance();
+    String? savedCorpId = prefs.getString('corpId');
+
+    // 원하시는 로직에 따라 어떤 값을 _corpIdFromStorage에 넣을 것인지 결정
+    setState(() {
+      // 1) widget.corpId가 비어있지 않다면, 그걸 우선 사용
+      if (widget.corpId.isNotEmpty) {
+        _corpIdFromStorage = widget.corpId;
+      }
+      // 2) widget.corpId가 비어있다면, SharedPreferences에 있던 걸 사용
+      else if (savedCorpId != null && savedCorpId.isNotEmpty) {
+        _corpIdFromStorage = savedCorpId;
+      }
+    });
+
+    print("✅ 로드된 corpId: $_corpIdFromStorage");
+    // 필요하다면 여기서 추가 fetch 등 수행
+  }
+
+  /// 유저 정보 로드
   Future<void> fetchUserData(String userId) async {
     final url = Uri.parse('http://43.203.226.194:3000/InquireUser/$userId');
     try {
@@ -62,84 +100,185 @@ class _InfoPageUserState extends State<InfoPageUser> {
     }
   }
 
-  /// 1) 값이 리스트인지 문자열인지 구분해서 문자열로 변환
-  /// 2) 문자열이 JSON 배열 형태라면 파싱 후 .join(", ")
+  /// [찜 여부] 조회
+  Future<void> checkFavoriteStatus() async {
+    // 1) 최종 corpId 결정
+    final corpId = _corpIdFromStorage?.isNotEmpty == true
+        ? _corpIdFromStorage!
+        : widget.corpId;
+
+    // 2) 혹시라도 비어있다면 로그 찍고 return
+    if (corpId.isEmpty) {
+      print("[checkFavoriteStatus] corpId가 비어있습니다. → 바로 return");
+      return;
+    }
+
+    // 3) 조회 대상 유저 ID
+    final targetUserId = widget.userId;
+
+    // 4) URL
+    final url = Uri.parse(
+      "http://43.203.226.194:3000/favorites_corp/corp?corp_id=$corpId",
+    );
+    print("[checkFavoriteStatus] 최종 조회 URL: $url");
+
+    // 5) 요청
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final favorites = data['favorites_corp'] as List<dynamic>;
+
+        bool exists = favorites.any((fav) {
+          return fav['user_id'].toString() == targetUserId;
+        });
+
+        setState(() {
+          isLiked = exists;
+        });
+        print("[checkFavoriteStatus] userId($targetUserId) → isLiked: $exists");
+      } else {
+        print("[checkFavoriteStatus] 서버 응답 오류: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("[checkFavoriteStatus] 예외 발생: $e");
+    }
+  }
+
+  /// [찜하기] 등록/해제
+  Future<void> toggleFavoriteStatus() async {
+    // 1) 최종 corpId 결정
+    final corpId = _corpIdFromStorage?.isNotEmpty == true
+        ? _corpIdFromStorage!
+        : widget.corpId;
+
+    // 2) 유효성 체크
+    if (corpId.isEmpty) {
+      print("[toggleFavoriteStatus] corpId가 비어있습니다 → return");
+      return;
+    }
+
+    final String targetUserId = widget.userId;
+
+    // isLiked => DELETE, else => POST
+    if (isLiked) {
+      // DELETE
+      final deleteUrl = Uri.parse('http://43.203.226.194:3000/favorites_corp');
+      print(
+          "[toggleFavoriteStatus] DELETE 요청, corp_id=$corpId, user_id=$targetUserId");
+
+      final request = http.Request("DELETE", deleteUrl)
+        ..headers["Content-Type"] = "application/json"
+        ..body = jsonEncode({
+          "corp_id": corpId,
+          "user_id": targetUserId,
+        });
+
+      final response = await http.Client().send(request);
+      final responseBody = await response.stream.bytesToString();
+
+      if (response.statusCode == 200) {
+        setState(() {
+          isLiked = false;
+        });
+        print("[toggleFavoriteStatus] 찜 해제 완료");
+      } else {
+        print(
+            "[toggleFavoriteStatus] 찜 해제 실패: ${response.statusCode}, body=$responseBody");
+      }
+    } else {
+      // POST
+      final postUrl = Uri.parse('http://43.203.226.194:3000/favorites_corp');
+      print(
+          "[toggleFavoriteStatus] POST 요청, corp_id=$corpId, user_id=$targetUserId");
+
+      final response = await http.post(
+        postUrl,
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "corp_id": corpId,
+          "user_id": targetUserId,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        setState(() {
+          isLiked = true;
+        });
+        print("[toggleFavoriteStatus] 찜 등록 완료");
+      } else {
+        print("[toggleFavoriteStatus] 찜 등록 실패: ${response.statusCode}");
+      }
+    }
+  }
+
+  //------------------------------------------------------------------------------
+  // 아래부턴 UI Helper 함수들
+  //------------------------------------------------------------------------------
+
+  /// 리스트 or JSON배열 → 콤마로 join
   String _convertToDisplayString(dynamic value) {
     if (value == null) return '';
-
-    // 1) 만약 List라면 대괄호 없이 표시
     if (value is List) {
       return value.join(", ");
     }
-
-    // 2) 문자열인 경우
     if (value is String) {
-      // 혹시 문자열이 '["알바","인턴"]'처럼 JSON 배열 형태인지 확인
+      // '["알바","인턴"]' 형태인지
       if (value.trim().startsWith('[') && value.trim().endsWith(']')) {
         try {
           final parsed = jsonDecode(value);
           if (parsed is List) {
-            // 정상적으로 파싱되면 .join(", ")
             return parsed.join(", ");
           }
         } catch (e) {
-          // 파싱 실패 → 그냥 원본 문자열 반환
+          // 파싱 실패 → 원본 그대로
         }
       }
-      // 그냥 일반 문자열이면 그대로 반환
       return value;
     }
-
-    // 그 외 타입
     return '';
   }
 
-  /// 전화번호 포맷팅: 010-####-####
+  /// 전화번호 포맷
   String _formatPhoneNumber(dynamic phoneValue) {
     if (phoneValue == null) return '';
-    String phone = phoneValue.toString();
+    String phone = phoneValue.toString().replaceAll(RegExp(r'\D'), '');
 
-    // 숫자만 추출
-    phone = phone.replaceAll(RegExp(r'\D'), '');
-    // 예) 01032128229 → 010-3212-8229
     if (phone.length == 11) {
       return '${phone.substring(0, 3)}-${phone.substring(3, 7)}-${phone.substring(7, 11)}';
     } else if (phone.length == 10) {
-      // 10자리 경우(예: 02x-xxx-xxxx)
       return '${phone.substring(0, 3)}-${phone.substring(3, 6)}-${phone.substring(6, 10)}';
     }
-    // 그 외 → 원본 반환
     return phoneValue.toString();
   }
 
-  /// 생년월일 포멧팅
+  /// 날짜 포맷
   String _formatDateString(dynamic dateValue) {
     if (dateValue == null) return '';
     if (dateValue is! String) return dateValue.toString();
 
     final raw = dateValue.trim();
-    // 파싱 시도
     try {
       final parsedDate = DateTime.parse(raw);
-      // 연-월-일만 추출
       final year = parsedDate.year.toString().padLeft(4, '0');
       final month = parsedDate.month.toString().padLeft(2, '0');
       final day = parsedDate.day.toString().padLeft(2, '0');
       return '$year-$month-$day';
     } catch (e) {
-      // 파싱 실패 → 그냥 앞부분만 잘라내기
-      // 혹은 raw.split("T")[0] 같은 간단한 방법
       if (raw.contains('T')) {
-        return raw.split('T')[0]; // "1989-08-20"
+        return raw.split('T')[0];
       }
-      return raw; // 파싱 실패 시 원본
+      return raw;
     }
   }
+
+  //------------------------------------------------------------------------------
+  // build
+  //------------------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
-    final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -153,6 +292,7 @@ class _InfoPageUserState extends State<InfoPageUser> {
                   _buildUserImage(context),
                   const SizedBox(height: 20),
                   _buildUserDetails(context),
+                  SizedBox(height: screenHeight * 0.05),
                 ],
               ),
             ),
@@ -219,14 +359,23 @@ class _InfoPageUserState extends State<InfoPageUser> {
             title: "기본 정보",
             editRoute: '/account',
             children: [
-              _buildDetailRow(Icons.cake, "생년월일",
-                  _formatDateString(basicInfo['birthdate'])),
+              _buildDetailRow(
+                Icons.cake,
+                "생년월일",
+                _formatDateString(basicInfo['birthdate']),
+              ),
               _buildDivider(),
               _buildDetailRow(
-                  Icons.phone, "전화번호", _formatPhoneNumber(basicInfo['phone'])),
+                Icons.phone,
+                "전화번호",
+                _formatPhoneNumber(basicInfo['phone']),
+              ),
               _buildDivider(),
-              _buildDetailRow(Icons.location_on, "주소",
-                  _convertToDisplayString(basicInfo['address'])),
+              _buildDetailRow(
+                Icons.location_on,
+                "주소",
+                _convertToDisplayString(basicInfo['address']),
+              ),
             ],
           ),
           const SizedBox(height: 30),
@@ -293,8 +442,11 @@ class _InfoPageUserState extends State<InfoPageUser> {
                     : "",
               ),
               _buildDivider(),
-              _buildDetailRow(Icons.date_range, "출근 날짜",
-                  _convertToDisplayString(recruitmentInfo['date'])),
+              _buildDetailRow(
+                Icons.date_range,
+                "출근 날짜",
+                _convertToDisplayString(recruitmentInfo['date']),
+              ),
               _buildDivider(),
               _buildDetailRow(
                 Icons.monetization_on,
@@ -325,6 +477,25 @@ class _InfoPageUserState extends State<InfoPageUser> {
               _buildDetailRow(Icons.person_outline, "소개",
                   _convertToDisplayString(keywordsInfo['self_intro'])),
             ],
+          ),
+          const SizedBox(height: 25),
+
+          Center(
+            child: SizedBox(
+              height: 50,
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: toggleFavoriteStatus,
+                style: ElevatedButton.styleFrom(
+                  // 버튼 배경색
+                  backgroundColor:
+                      isLiked ? Colors.red : const Color(0xFF9B59B6),
+                  // 텍스트 색상
+                  foregroundColor: Colors.white,
+                ),
+                child: Text(isLiked ? '찜 해제' : '찜하기'),
+              ),
+            ),
           ),
           const SizedBox(height: 50),
         ],
@@ -368,14 +539,18 @@ class _InfoPageUserState extends State<InfoPageUser> {
                       color: Colors.white,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.edit,
-                        color: Color(0xFF9B59B6), size: 18),
+                    child: const Icon(
+                      Icons.edit,
+                      color: Color(0xFF9B59B6),
+                      size: 18,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 10),
+
           // 섹션 내용
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

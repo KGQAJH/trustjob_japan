@@ -8,6 +8,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'components/bottom_navigation_bar.dart';
 import 'profile_corp.dart';
+import 'info_page_corp.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -254,7 +255,7 @@ class _NaverMapAppState extends State<NaverMapApp> {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => CorpProfile(
+                      builder: (_) => InfoPageCorp(
                         corpId:
                             corp['id'].toString(), // 또는 corp['corp_id']에 따라 수정
                       ),

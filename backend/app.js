@@ -61,6 +61,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, "public"))); // 정적 파일 제공
 app.use(express.urlencoded({ extended: true }));
 
+
 // 라우터 마운트 시점에 로그 추가
 
 console.log("[DEBUG] 실제 S3_BUCKET_NAME:", process.env.S3_BUCKET_NAME);
