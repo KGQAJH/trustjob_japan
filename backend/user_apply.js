@@ -2,7 +2,16 @@ const express = require("express");
 const pool = require("./db");  // MySQL2 promise pool
 const router = express.Router();
 
-// POST /user_apply/apply → favorites 테이블에 (user_id, corp_id) 추가
+// ✅ 지원 여부를 확인하는 함수 (공통으로 활용)
+async function checkIfApplied(user_id, corp_id) {
+  const [rows] = await pool.query(
+    `SELECT COUNT(*) AS cnt FROM favorites WHERE user_id = ? AND corp_id = ?`,
+    [user_id, corp_id]
+  );
+  return rows[0].cnt > 0;
+}
+
+// ✅ POST /user_apply/apply → favorites 테이블에 (user_id, corp_id) 추가
 router.post("/apply", async (req, res) => {
   try {
     const { user_id, corp_id } = req.body;
@@ -15,6 +24,17 @@ router.post("/apply", async (req, res) => {
       });
     }
 
+    // 이미 지원했는지 확인
+    const alreadyApplied = await checkIfApplied(user_id, corp_id);
+    if (alreadyApplied) {
+      return res.status(409).json({
+        success: false,
+        alreadyApplied: true,
+        message: "이미 지원(찜)된 상태입니다.",
+      });
+    }
+
+    // 새로 추가
     const insertQuery = `INSERT INTO favorites (user_id, corp_id) VALUES (?, ?)`;
     const [result] = await pool.query(insertQuery, [user_id, corp_id]);
     console.log("[DB] favorites INSERT result:", result);
@@ -26,15 +46,6 @@ router.post("/apply", async (req, res) => {
     });
   } catch (err) {
     console.error("❌ [ERROR] /user_apply/apply:", err);
-
-    // 중복 키(1062) 처리
-    if (err.code === "ER_DUP_ENTRY") {
-      return res.status(409).json({
-        success: false,
-        message: "이미 지원(찜)된 상태입니다.",
-      });
-    }
-
     return res.status(500).json({
       success: false,
       message: "서버 오류 (user_apply/apply)",
@@ -42,7 +53,7 @@ router.post("/apply", async (req, res) => {
   }
 });
 
-// DELETE /user_apply/apply → favorites 테이블에서 (user_id, corp_id) 삭제
+// ✅ DELETE /user_apply/apply → favorites 테이블에서 (user_id, corp_id) 삭제
 router.delete("/apply", async (req, res) => {
   try {
     const { user_id, corp_id } = req.body;
@@ -82,7 +93,7 @@ router.delete("/apply", async (req, res) => {
   }
 });
 
-// user_apply.js (Express)
+// ✅ GET /user_apply/check → 특정 유저가 해당 기업에 지원했는지 여부 반환
 router.get("/check", async (req, res) => {
   try {
     const { user_id, corp_id } = req.query;
@@ -95,21 +106,9 @@ router.get("/check", async (req, res) => {
       });
     }
 
-    const query = `
-      SELECT COUNT(*) AS cnt
-      FROM favorites
-      WHERE user_id = ? AND corp_id = ?
-    `;
-    const [rows] = await pool.query(query, [user_id, corp_id]);
-    const count = rows[0].cnt;
+    const applied = await checkIfApplied(user_id, corp_id);
 
-    if (count > 0) {
-      // 이미 지원(찜)됨
-      return res.json({ success: true, applied: true });
-    } else {
-      // 아직 지원 X
-      return res.json({ success: true, applied: false });
-    }
+    return res.json({ success: true, applied });
   } catch (err) {
     console.error("❌ [ERROR] /user_apply/check:", err);
     return res.status(500).json({
@@ -118,6 +117,5 @@ router.get("/check", async (req, res) => {
     });
   }
 });
-
 
 module.exports = router;

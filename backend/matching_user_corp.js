@@ -382,8 +382,8 @@ router.get("/", async (req, res) => {
 
     // 5) 기업 목록 조회 (모든 기업)
     const [corpRows] = await db.query(`
-      SELECT
-        ct.id AS corp_id,
+      SELECT 
+        ct.corp_id AS corp_id,
         ci.corp_name AS corpName,
         ci.corp_location AS corpAdrees,
         ci.category AS category,
@@ -401,21 +401,12 @@ router.get("/", async (req, res) => {
         ck.mbti AS corpMbti,
         cr.corp_introduce AS corpIntro,
         cr.corp_different AS corpDifferent,
-    
-        -- 🔹 쉼표가 필요
         CASE WHEN f.id IS NOT NULL THEN 1 ELSE 0 END AS applied
-    
       FROM corp_target ct
+      LEFT JOIN favorites f ON CAST(f.corp_id AS UNSIGNED) = CAST(ct.corp_id AS UNSIGNED) AND f.user_id = ?
       LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
       LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id
       LEFT JOIN corp_intro cr ON cr.corp_id = ct.corp_id
-    
-      -- 🔹 JOIN이 모두 끝난 뒤 favorites JOIN
-      LEFT JOIN favorites f
-        ON f.corp_id = ct.id
-       AND f.user_id = ?
-    
-      -- 🔹 그리고 마지막에 한 번만 ORDER BY
       ORDER BY ct.created_at DESC
     `, [userId]);
     
@@ -471,7 +462,8 @@ router.get("/company", async (req, res) => {
     // 1) 기업 정보 가져오기
     const [corpRows] = await db.query(`
       SELECT
-        ct.id AS corp_id,
+        ct.id AS target_id,        -- 필요 시 사용
+        ci.corp_id AS corp_id,
         ci.corp_name AS corpName,
         ci.corp_location AS corpAdrees,
         ci.category AS category,
@@ -488,7 +480,7 @@ router.get("/company", async (req, res) => {
         ck.job_experience AS corpExp,
         ck.mbti AS corpMbti,
         cr.corp_introduce AS corpIntro,
-        cr.corp_different AS corpDifferent
+        cr.corp_different AS corpDifferent,
       FROM corp_target ct
       LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
       LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id 
@@ -505,6 +497,13 @@ router.get("/company", async (req, res) => {
 
     // 2) 모든 유저 정보 가져오기 (모든 유저 대상으로 매칭)
     const [userBaseRows] = await db.query("SELECT id, birthdate FROM users");
+
+        // (A) 유저가 corpId에 지원했는지 조회
+        const [favoriteRows] = await db.query(
+          "SELECT 1 FROM favorites WHERE user_id = ? AND corp_id = ? LIMIT 1",
+          [user.id, corpData.corp_id]
+        );
+        const hasApplied = favoriteRows.length > 0; // 있으면 true
 
     // 3) 각 유저별 매칭 점수 계산
     const results = await Promise.all(
@@ -556,6 +555,7 @@ router.get("/company", async (req, res) => {
           userId: user.id,
           birthdate: user.birthdate,
           matchScore,
+          applied: hasApplied,
           corpIntro: corp.corpIntro || "", // ✅ UI에는 사용 X, AI 요청 시 사용
           corpDifferent: corp.corpDifferent || "", // ✅ UI에는 사용 X, AI 요청 시 사용
           userIntro: userData.userIntro || ""  // userData는 "userData 합치기"에서 구성된 객체  

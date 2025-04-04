@@ -1,13 +1,20 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'main.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class InfoPageCorp extends StatefulWidget {
   final String corpId; // 전달받은 userId
+  final String userId;
 
-  const InfoPageCorp({Key? key, required this.corpId}) : super(key: key);
+  const InfoPageCorp({
+    Key? key,
+    required this.userId,
+    required this.corpId,
+  }) : super(key: key);
 
   @override
   _InfoPageCorpState createState() => _InfoPageCorpState();
@@ -16,20 +23,48 @@ class InfoPageCorp extends StatefulWidget {
 class _InfoPageCorpState extends State<InfoPageCorp> {
   bool isLoading = false; // 데이터 로딩 없음
   bool isHeartSelected = false;
+  bool _isApplied = false;
+  bool _isSubmitting = false;
 
   Map<String, dynamic> basicInfo = {};
   Map<String, dynamic> intro = {};
   Map<String, dynamic> recruitmentInfo = {};
   Map<String, dynamic> keywordsInfo = {};
 
+  /// SharedPreferences에서 로드한 corpId를 저장할 수도 있음
+  String? _userIdFromStorage;
+
   @override
   void initState() {
     super.initState();
-    fetchCorpData(widget.corpId);
+    _loadUserId();
+    fetchCorpData(widget.corpId).then((_) {
+      checkFavoriteStatus(); // 🔥 userId 로드 후 호출
+    });
   }
 
-  Future<void> fetchCorpData(String corpId) async {
+  /// SharedPreferences로부터 userId 로드 + 기업 데이터 조회
+  Future<void> _loadUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    String? savedUserId = prefs.getString('userId');
+
+    setState(() {
+      // 우선순위: widget → SharedPreferences
+      _userIdFromStorage =
+          widget.userId.isNotEmpty ? widget.userId : (savedUserId ?? '');
+    });
+
+    print("✅ 로드된 userId: $_userIdFromStorage");
+
+    if (_userIdFromStorage == null || _userIdFromStorage!.isEmpty) {
+      print("❌ userId 없음. 데이터 조회 불가");
+      return;
+    }
+
+    // 기업 정보 조회 API
+    final corpId = widget.corpId;
     final url = Uri.parse('http://43.203.226.194:3000/InquireCorp/$corpId');
+
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
@@ -44,19 +79,107 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
             isLoading = false;
           });
         } else {
-          setState(() {
-            isLoading = false;
-          });
+          setState(() => isLoading = false);
         }
       } else {
-        setState(() {
-          isLoading = false;
-        });
+        setState(() => isLoading = false);
       }
     } catch (e) {
-      setState(() {
-        isLoading = false;
-      });
+      print("❌ 기업 정보 조회 실패: $e");
+      setState(() => isLoading = false);
+    }
+  }
+
+  Future<void> fetchCorpData(String corpId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedUserId = prefs.getString('userId') ?? "";
+
+    setState(() {
+      // ✅ userId가 위젯에서 오면 우선 사용
+      if (widget.userId.isNotEmpty) {
+        _userIdFromStorage = widget.userId;
+      } else if (savedUserId.isNotEmpty) {
+        _userIdFromStorage = savedUserId;
+      } else {
+        _userIdFromStorage = ""; // fallback
+      }
+    });
+
+    debugPrint("✅ 로드된 userId: $_userIdFromStorage");
+  }
+
+  Future<void> _applyToCompany() async {
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    final corpId = widget.corpId;
+    final userId = _userIdFromStorage;
+
+    if (userId == null || userId.isEmpty) {
+      debugPrint("❌ [지원 요청 실패] userId가 없습니다.");
+      setState(() => _isSubmitting = false);
+      return;
+    }
+
+    final url = Uri.parse('http://43.203.226.194:3000/user_apply/apply');
+
+    try {
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'user_id': userId, 'corp_id': corpId}),
+      );
+
+      debugPrint("📡 [지원하기] 요청됨: user_id=$userId, corp_id=$corpId");
+      debugPrint("📥 [응답 상태코드]: ${response.statusCode}");
+      debugPrint("📥 [응답 바디]: ${response.body}");
+
+      if (response.statusCode == 200) {
+        setState(() => _isApplied = true);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("지원에 실패했습니다. 상태코드: ${response.statusCode}")),
+        );
+      }
+    } catch (e) {
+      debugPrint("❌ [지원 요청 실패]: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("지원 요청 중 오류가 발생했습니다.")),
+      );
+    }
+
+    setState(() => _isSubmitting = false);
+  }
+
+  Future<void> checkFavoriteStatus() async {
+    final userId = _userIdFromStorage ?? widget.userId;
+    final corpId = widget.corpId;
+
+    if (userId.isEmpty || corpId.isEmpty) {
+      debugPrint("❌ user_id 또는 corp_id가 비어 있습니다.");
+      return;
+    }
+
+    final url = Uri.parse(
+        'http://43.203.226.194:3000/user_apply/check?user_id=$userId&corp_id=$corpId');
+
+    try {
+      final response = await http.get(url);
+      debugPrint("📡 [지원 여부 확인] userId=$userId, corpId=$corpId");
+      debugPrint("📥 [상태코드]: ${response.statusCode}");
+      debugPrint("📥 [응답]: ${response.body}");
+
+      if (response.statusCode == 200) {
+        final result = jsonDecode(response.body);
+        if (result['success'] == true && result['applied'] == true) {
+          setState(() {
+            _isApplied = true;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint("❌ [지원 여부 확인 실패]: $e");
     }
   }
 
@@ -304,6 +427,33 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
             ],
           ),
           const SizedBox(height: 50),
+          // ✅ [지원하기] 버튼 추가
+          SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _isApplied || _isSubmitting ? null : _applyToCompany,
+                style: ButtonStyle(
+                  backgroundColor: MaterialStateProperty.resolveWith<Color>(
+                    (Set<MaterialState> states) {
+                      if (_isApplied) return Colors.red; // ✅ 지원완료 시 빨간 배경
+                      if (states.contains(MaterialState.disabled))
+                        return Colors.grey;
+                      return Colors.deepPurple; // 기본 색상
+                    },
+                  ),
+                  padding: MaterialStateProperty.all(
+                    const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                ),
+                child: Text(
+                  _isApplied ? '지원완료' : '지원하기',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: Colors.white, // ✅ 텍스트 흰색
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              )),
         ],
       ),
     );

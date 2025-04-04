@@ -388,7 +388,10 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => InfoPageCorp(corpId: company['corp_id'].toString()),
+            builder: (_) => InfoPageCorp(
+              corpId: company['corp_id'].toString(),
+              userId: '',
+            ),
           ),
         );
       },

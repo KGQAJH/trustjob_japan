@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:trustjob/components/bottom_navigation_bar.dart';
 import 'dart:convert';
-
 import 'package:trustjob/match_card_user.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
 import 'package:trustjob/components/bottom_navigation_bar.dart';
@@ -37,7 +36,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   void initState() {
     super.initState();
 
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
 
     // 🔄 탭 이동 시 "찜한 지원자" 탭이면 데이터를 새로고침
     _tabController.addListener(() {
@@ -120,6 +119,10 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         .toList();
     List<Map<String, dynamic>> appliedList =
         sortedData.where((item) => (item['applied'] ?? false) == true).toList();
+    print('서버로부터 받은 사용자 리스트:');
+    for (var user in _allData) {
+      print('이름: ${user['corpName']}, applied: ${user['applied']}');
+    }
 
     // (3) 실제 페이지 렌더링
     return Scaffold(

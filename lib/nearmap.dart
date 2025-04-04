@@ -256,8 +256,8 @@ class _NaverMapAppState extends State<NaverMapApp> {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => InfoPageCorp(
-                        corpId:
-                            corp['id'].toString(), // 또는 corp['corp_id']에 따라 수정
+                        corpId: corp['id'].toString(),
+                        userId: '', // 또는 corp['corp_id']에 따라 수정
                       ),
                     ),
                   );
