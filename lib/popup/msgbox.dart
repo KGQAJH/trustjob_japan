@@ -1,117 +1,101 @@
 import 'package:flutter/material.dart';
 
 Future<void> msgbox(
-    BuildContext context,
-    String title,
-    String message,
-    IconData icon,
-    bool yesOnly,
-    VoidCallback onYesPressed,
-    {VoidCallback? onNoPressed}) {
-  return showDialog(
-    context: context,
-    barrierDismissible: false, // 배경 클릭 시 닫히지 않도록 설정
-    builder: (BuildContext context) {
-      return Dialog(
-        backgroundColor: Colors.transparent, // 배경 투명
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // 검은색 반투명 배경
-            Container(
-              width: double.infinity,
-              height: double.infinity,
-              color: Colors.black.withOpacity(0.5),
-            ),
-            // 다이얼로그 컨텐츠
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 20),
-              padding: const EdgeInsets.all(20),
+  BuildContext context,
+  String title,
+  String message,
+  IconData icon,
+  bool yesOnly,
+  VoidCallback onYesPressed, {
+  VoidCallback? onNoPressed,
+  }) {
+    return showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          child: Center(
+            child: Container(
+              width: MediaQuery.of(context).size.width * 0.8,
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(0),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // 타이틀
+                  // 상단 타이틀
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: const BoxDecoration(
                       color: Colors.purple,
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(0)),
                     ),
-                    child: Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  // 아이콘 + 메시지
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(icon, size: 30, color: Colors.purple),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          message,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            color: Colors.black87,
-                          ),
+                    child: const Center(
+                      child: Text(
+                        '임금 정보 없음',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                  const SizedBox(height: 20),
-                  // 버튼들
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      // "예" 버튼
-                      ElevatedButton(
+
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.warning_amber_rounded, size: 32, color: Colors.purple),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            message,
+                            style: const TextStyle(fontSize: 18, color: Colors.black87),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // 확인 버튼
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
                         onPressed: () {
                           Navigator.of(context).pop();
                           onYesPressed();
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.purple,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(5),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                         ),
-                        child: const Text("예", style: TextStyle(color: Colors.white)),
+                        child: const Text(
+                        "확인",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 17, // ✅ 여기 사이즈 키움
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                      // "아니오" 버튼 (yesOnly가 false일 때만 표시)
-                      if (!yesOnly)
-                        ElevatedButton(
-                          onPressed: () {
-                            Navigator.of(context).pop();
-                            if (onNoPressed != null) onNoPressed();
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.grey,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                          ),
-                          child: const Text("아니오", style: TextStyle(color: Colors.white)),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                  )
+                )
+              ],
             ),
-          ],
+          ),
         ),
       );
     },
   );
 }
+

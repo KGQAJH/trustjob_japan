@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'popup/popup_hrm_manager.dart'; // ✅ 추가
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'popup/msgbox.dart';
 
 
 
@@ -121,26 +122,76 @@ class _AdminHrmPageState extends State<AdminHrmPage>
 
 
 
-  Future<void> _fetchCalendarEvents() async {
-    try {
-      final now = DateTime.now();
-      final month = "${now.year}-${now.month.toString().padLeft(2, '0')}";
-      final res = await http.get(Uri.parse('$baseUrl/calendar?companyId=$corpId&month=$month'));
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body);
-        final List events = data['events'] ?? [];
-        final Map<DateTime, List<String>> parsed = {};
-        for (var ev in events) {
-          final day = DateTime.parse(ev['date']);
-          parsed.putIfAbsent(day, () => []).add(ev['title']);
+Future<void> _fetchCalendarEvents() async {
+  try {
+    final now = DateTime.now();
+    final month = "${now.year}-${now.month.toString().padLeft(2, '0')}";
+    final res = await http.get(
+      Uri.parse('$baseUrl/hrm/calendar?companyId=$corpId&month=$month')
+    );
+
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
+      final List events = data['events'] ?? [];
+      final Map<DateTime, List<String>> parsed = {};
+
+      for (var ev in events) {
+        final dayStr = ev['event_date'] ?? '2000-01-01';
+        final title = ev['title']?.toString() ?? '(제목 없음)';
+        final day = DateTime.tryParse(dayStr);
+        if (day != null) {
+          final normalized = DateTime(day.year, day.month, day.day); // ✅ 핵심!
+          parsed.putIfAbsent(normalized, () => []).add(title);
         }
-        setState(() => _events.clear());
-        setState(() => _events.addAll(parsed));
       }
-    } catch (e) {
-      print("이벤트 불러오기 실패: $e");
+
+      setState(() {
+        _events.clear();
+        _events.addAll(parsed);
+      });
+    } else {
+      print("❌ 캘린더 이벤트 요청 실패: ${res.statusCode}");
     }
+  } catch (e) {
+    print("❌ 이벤트 불러오기 예외: $e");
   }
+}
+
+
+Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
+  try {
+    final month = "${targetMonth.year}-${targetMonth.month.toString().padLeft(2, '0')}";
+    final res = await http.get(
+      Uri.parse('$baseUrl/hrm/calendar?companyId=$corpId&month=$month')
+    );
+
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
+      final List events = data['events'] ?? [];
+      final Map<DateTime, List<String>> parsed = {};
+
+      for (var ev in events) {
+        final dayStr = ev['event_date'] ?? '2000-01-01';
+        final title = ev['title']?.toString() ?? '(제목 없음)';
+        final day = DateTime.tryParse(dayStr);
+        if (day != null) {
+          final normalized = DateTime(day.year, day.month, day.day);
+          parsed.putIfAbsent(normalized, () => []).add(title);
+        }
+      }
+
+      setState(() {
+        _events.clear();
+        _events.addAll(parsed);
+      });
+    }
+  } catch (e) {
+    print("❌ 이벤트 불러오기 예외: $e");
+  }
+}
+
+
+
 
   Future<void> _fetchRequests() async {
     try {
@@ -182,14 +233,19 @@ class _AdminHrmPageState extends State<AdminHrmPage>
   Future<void> _openSalaryPopup(int index) async {
     final salaryRaw = employeeList[index]['salary'];
 
-    // 예외 방어 코드 추가
     if (salaryRaw == null || salaryRaw is! List || salaryRaw.isEmpty) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("${employeeList[index]['userName'] ?? '이름 없음'}의 임금 정보가 없습니다.")),
+      await msgbox(
+        context,
+        "임금 정보 없음",
+        "${employeeList[index]['userName'] ?? '이름 없음'}의 임금 정보가 없습니다.",
+        Icons.warning,
+        true,
+        () {},
       );
       return;
     }
+
 
     final Map<String, String> salaryInfo = Map<String, String>.from(salaryRaw.first);
 
@@ -549,16 +605,18 @@ String _buildEventText(Map<String, dynamic> data) {
             return _events[target] ?? [];
           },
           onDaySelected: (selected, focused) async {
-            setState(() {
-              selectedDay = selected;
-              focusedDay = focused;
-            });
-
-            // 이벤트 추가 팝업 열기
-            await _showAddEventPopup(selected);
+            if (isSameDay(selectedDay, selected)) {
+              await _showAddEventPopup(selected);
+            } else {
+              setState(() {
+                selectedDay = selected;
+                focusedDay = focused;
+              });
+            }
           },
           onPageChanged: (focused) {
             focusedDay = focused;
+            _fetchCalendarEventsByMonth(focused);
           },
           headerStyle: const HeaderStyle(
             formatButtonVisible: false,
@@ -571,20 +629,30 @@ String _buildEventText(Map<String, dynamic> data) {
             leftChevronIcon: Icon(Icons.chevron_left, color: Colors.black),
             rightChevronIcon: Icon(Icons.chevron_right, color: Colors.black),
           ),
+          daysOfWeekHeight: 36, // ✅ 요일 높이 1 증가
+          daysOfWeekStyle: const DaysOfWeekStyle(
+            weekdayStyle: TextStyle(color: Colors.black),
+            weekendStyle: TextStyle(color: Colors.red),
+          ),
           calendarStyle: CalendarStyle(
             defaultTextStyle: const TextStyle(color: Colors.black),
-            weekendTextStyle: const TextStyle(color: Colors.black),
-            outsideTextStyle: const TextStyle(color: Colors.black),
+            weekendTextStyle: const TextStyle(color: Colors.red),
+            outsideTextStyle: const TextStyle(color: Colors.black38),
             todayDecoration: const BoxDecoration(
-              color: Colors.black,
-              shape: BoxShape.circle,
-            ),
-            selectedDecoration: const BoxDecoration(
               color: Color(0xFF7851A9),
               shape: BoxShape.circle,
             ),
-            selectedTextStyle: const TextStyle(
+            todayTextStyle: const TextStyle(
               color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+            selectedDecoration: BoxDecoration(
+              border: Border.all(color: Color(0xFF7851A9), width: 2),
+              shape: BoxShape.circle,
+              color: Colors.transparent,
+            ),
+            selectedTextStyle: const TextStyle(
+              color: Color(0xFF7851A9),
               fontWeight: FontWeight.bold,
             ),
             markerDecoration: BoxDecoration(
@@ -593,24 +661,60 @@ String _buildEventText(Map<String, dynamic> data) {
             ),
           ),
           calendarBuilders: CalendarBuilders(
-            markerBuilder: (context, date, events) {
-              if (events.isNotEmpty) {
-                return Positioned(
-                  bottom: 1,
-                  child: Container(
-                    width: 24,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.blue,
-                      borderRadius: BorderRadius.circular(2),
+          markerBuilder: (context, date, events) {
+            if (events.isEmpty) return null;
+
+            final colors = events.map((event) {
+            final title = event?.toString() ?? '';
+            if (title.contains("휴가")) return Colors.yellow.shade400;
+            if (title.contains("휴직")) return Colors.orange.shade400;
+            return Colors.blue;
+          }).toList();
+
+            return Positioned(
+              bottom: 1,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: colors
+                    .map((color) => Container(
+                          width: 6,
+                          height: 6,
+                          margin: const EdgeInsets.symmetric(horizontal: 1),
+                          decoration: BoxDecoration(
+                            color: color,
+                            shape: BoxShape.rectangle,
+
+                          ),
+                        ))
+                    .toList(),
+              ),
+            );
+          },
+
+            dowBuilder: (context, day) {
+              final text = DateFormat.E('ko_KR').format(day);
+              final isWeekend = day.weekday == DateTime.saturday || day.weekday == DateTime.sunday;
+              return Column(
+                children: [
+                  SizedBox(height: 6),
+                  Center(
+                    child: Text(
+                      text,
+                      style: TextStyle(
+                        color: isWeekend ? Colors.red : Colors.black,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                );
-              }
-              return null;
+                  const SizedBox(height: 4),
+                  Container(height: 1, color: Colors.grey.shade300), // ✅ 회색 선 추가
+                ],
+              );
             },
           ),
         ),
+
+        // ✅ 이벤트 리스트 UI 변경
         if (selectedDay != null)
           Align(
             alignment: Alignment.topCenter,
@@ -621,48 +725,56 @@ String _buildEventText(Map<String, dynamic> data) {
               decoration: const BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 6,
-                    offset: Offset(0, -2),
-                  )
-                ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    DateFormat.yMMMMd('ko_KR').format(selectedDay!),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: Colors.black,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        DateFormat.yMMMMd('ko_KR').format(selectedDay!),
+                        style: const TextStyle(
+                          fontSize: 14, // ✅ 날짜 크기 줄임
+                          color: Colors.black,
+                        ),
+                      ),
+                      Text(
+                        "총 ${_getEventsForDay(selectedDay!).length}건", // ✅ 이벤트 수
+                        style: const TextStyle(fontSize: 14, color: Colors.black54),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 10),
                   ..._getEventsForDay(selectedDay!).map(
-                    (event) => Container(
-                      margin: const EdgeInsets.symmetric(vertical: 6),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF2F6FF),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        event,
-                        style: const TextStyle(color: Colors.black),
-                      ),
-                    ),
+                    (event) {
+                      Color bgColor = const Color(0xFFF2F6FF);
+                      if (event.contains("휴가")) bgColor = Colors.yellow.shade300;
+                      if (event.contains("휴직")) bgColor = Colors.orange.shade300;
+
+                      return Container(
+                        margin: const EdgeInsets.symmetric(vertical: 6),
+                        padding: const EdgeInsets.all(12),
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: bgColor,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          event,
+                          style: const TextStyle(color: Colors.black),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
             ),
           ),
-      ],
-    ),
-  );
-}
+        ],
+      ),
+    );
+  }
 
 
 
@@ -676,9 +788,9 @@ String _buildEventText(Map<String, dynamic> data) {
           return Colors.red;
         default:
           return Colors.grey;
+        }
       }
     }
-  }
 
 class FixedBar extends StatelessWidget {
   const FixedBar({super.key});
