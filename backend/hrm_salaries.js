@@ -12,12 +12,13 @@ router.get("/:userId", async (req, res) => {
   }
 
   const query = `
-    SELECT type, base_amount, incentive, company_id
-    FROM salaries
+    SELECT salary_type AS type, salary_amount AS base_amount, incentive, corp_id AS company_id
+    FROM employee_salary
     WHERE user_id = ?
-    ORDER BY updated_at DESC
+    ORDER BY created_at DESC
     LIMIT 1
   `;
+
 
   try {
     const [rows] = await pool.query(query, [userId]);
@@ -50,26 +51,24 @@ router.post("/", async (req, res) => {
   
     try {
       const [existing] = await pool.query(
-        `SELECT id FROM salaries WHERE user_id = ? AND company_id = ?`,
+        `SELECT id FROM employee_salary WHERE user_id = ? AND corp_id = ?`,
         [userId, companyId]
       );
-  
+      
       if (existing.length > 0) {
-        // 업데이트
         await pool.query(`
-          UPDATE salaries
-          SET type = ?, base_amount = ?, incentive = ?, updated_at = NOW()
-          WHERE user_id = ? AND company_id = ?
+          UPDATE employee_salary
+          SET salary_type = ?, salary_amount = ?, incentive = ?, created_at = NOW()
+          WHERE user_id = ? AND corp_id = ?
         `, [type, baseAmount, incentive, userId, companyId]);
-  
+      
         console.log(`[DB] 임금 정보 업데이트 완료`);
       } else {
-        // 삽입
         await pool.query(`
-          INSERT INTO salaries (user_id, company_id, type, base_amount, incentive)
+          INSERT INTO employee_salary (user_id, corp_id, salary_type, salary_amount, incentive)
           VALUES (?, ?, ?, ?, ?)
         `, [userId, companyId, type, baseAmount, incentive]);
-  
+      
         console.log(`[DB] 임금 정보 신규 등록 완료`);
       }
   

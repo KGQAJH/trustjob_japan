@@ -43,6 +43,7 @@ const hrmSalaries = require("./hrm_salaries");
 const hrmCalendar = require("./hrm_calendar");
 const hrmRequests = require("./hrm_requests");
 const hrmCorpInfoRoutes = require('./hrm_corpinfo');
+const hrmSalaryDetail = require('./hrm_salaryDetail');
 
 
 
@@ -187,6 +188,8 @@ console.log("[DEBUG] /hrm_requests 라우트 마운트 완료.");
 app.use('/hrm/corp', hrmCorpInfoRoutes);
 console.log("[DEBUG] /hrm_corp 라우트 마운트 완료.");
 
+app.use('/hrm/salary-detail', hrmSalaryDetail);
+console.log("[DEBUG] /hrm_salary-detail 라우트 마운트 완료.");
 
 
 

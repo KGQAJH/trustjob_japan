@@ -25,12 +25,18 @@ router.get("/:corpId/list", async (req, res) => {
       const affiliationCode = corpRows[0].affiliation_code;
   
       const [users] = await connection.query(`
-        SELECT u.id AS userId, u.name AS userName, ws.status, s.salary_type AS salaryType, s.salary_amount AS salary
+        SELECT 
+          u.id AS id,  -- ✅ alias를 'id'로 변경
+          u.name AS userName,
+          ws.status,
+          s.salary_type AS salaryType,
+          s.salary_amount AS salary
         FROM users u
         LEFT JOIN work_status ws ON u.id = ws.user_id
         LEFT JOIN employee_salary s ON u.id = s.user_id
         WHERE u.affiliation_code = ?
       `, [affiliationCode]);
+      
       
   
       return res.json({ success: true, employees: users });

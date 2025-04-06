@@ -230,32 +230,47 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
 
 
 
-  Future<void> _openSalaryPopup(int index) async {
-    final salaryRaw = employeeList[index]['salary'];
+  void _openSalaryPopup(int userId, String userName) async {
+    final now = DateTime.now();
+    final prevMonth = now.month == 1
+        ? DateTime(now.year - 1, 12)
+        : DateTime(now.year, now.month - 1);
+    final month = "${prevMonth.year}-${prevMonth.month.toString().padLeft(2, '0')}";
 
-    if (salaryRaw == null || salaryRaw is! List || salaryRaw.isEmpty) {
-      if (!mounted) return;
-      await msgbox(
-        context,
-        "임금 정보 없음",
-        "${employeeList[index]['userName'] ?? '이름 없음'}의 임금 정보가 없습니다.",
-        Icons.warning,
-        true,
-        () {},
-      );
-      return;
+    final url = "http://43.203.226.194:3000/hrm/salary-detail/$userId?month=$month";
+    print("[DEBUG] 급여 상세 요청 URL: $url");
+
+    try {
+      final response = await http.get(Uri.parse(url));
+
+      print("[DEBUG] 응답 상태 코드: ${response.statusCode}");
+      print("[DEBUG] 응답 바디: ${response.body}");
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        showDialog(
+          context: context,
+          builder: (_) => PopupAddSalary(
+            salaryInfo: {
+              ...data, // 기존 응답 정보 모두 포함
+              'userName': userName, // ✅ 이름 추가
+            },
+          ),
+        );
+      } else {
+        print("[ERROR] 급여 상세 정보 요청 실패: ${response.statusCode}");
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("급여 정보를 불러올 수 없습니다.")),
+        );
+      }
+    } catch (e) {
+      print("[EXCEPTION] 급여 팝업 호출 오류: $e");
     }
+  }
 
 
-    final Map<String, String> salaryInfo = Map<String, String>.from(salaryRaw.first);
 
-    await showDialog(
-      context: context,
-      builder: (_) => PopupAddSalary(salaryInfo: salaryInfo),
-    );
 
-    if (!mounted) return;
-}
 
 
 
@@ -500,22 +515,36 @@ String _buildEventText(Map<String, dynamic> data) {
                             ),
                           ),
                           GestureDetector(
-                            onTap: () => _openSalaryPopup(index),
-                            child: Container(
-                              width: 28,
-                              height: 28,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF9B59B6),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Center(
-                                child: Text(
-                                  '\$',
-                                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                                ),
+                          onTap: () {
+                            final idStr = employeeList[index]["id"]?.toString() ?? '';
+                            final userId = int.tryParse(idStr);
+                            final userName = employeeList[index]["userName"] ?? '';
+
+                            if (userId != null) {
+                              _openSalaryPopup(userId, userName); // ✅ 수정됨
+                            } else {
+                              print("[ERROR] 유효하지 않은 userId: $idStr");
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text("유효하지 않은 사용자 ID입니다.")),
+                              );
+                            }
+                          },
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF9B59B6),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Center(
+                              child: Text(
+                                '\$',
+                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                               ),
                             ),
                           ),
+                        ),
+
                           // 편지 아이콘
                           const SizedBox(width: 6),
                           GestureDetector(
