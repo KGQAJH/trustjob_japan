@@ -597,7 +597,7 @@ class UserCareerInputState extends State<UserCareerInput> {
                 child: UploadImg(
                   main: "프로필 이미지 업로드",
                   sub: "추가",
-                  numbers: 1,
+                  numbers: 3,
                   onImagesSelected: (images) {
                     setState(() {
                       selectedImages = images;

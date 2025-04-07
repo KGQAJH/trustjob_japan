@@ -999,6 +999,7 @@ $userIntro
                     setState(() {
                       isApplied = true;
                     });
+                    Navigator.pop(context, true); // <-- 성공 시 true 반환
                   }
                 },
                 style: ElevatedButton.styleFrom(

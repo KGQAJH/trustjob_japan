@@ -204,10 +204,9 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     final String? corpImage = item['corpImage'];
 
     return GestureDetector(
-      onTap: () {
-        // 카드 클릭 시 상세 페이지로 이동
-        // allCorps 파라미터에 _allData를 전달
-        Navigator.push(
+      onTap: () async {
+        // 상세 페이지로 이동
+        final result = await Navigator.push(
           context,
           MaterialPageRoute(
             builder: (context) => MatchUserCardInfo(
@@ -218,6 +217,11 @@ class _MatchCardAllListState extends State<MatchCardAllList>
             ),
           ),
         );
+
+        // 지원 완료 후 돌아온 경우 데이터 다시 불러오기
+        if (result == true) {
+          _fetchDataFromServer();
+        }
       },
       child: Container(
         decoration: BoxDecoration(

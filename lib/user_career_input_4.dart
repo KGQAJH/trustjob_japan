@@ -8,6 +8,7 @@ import 'components/add_frame.dart';
 import 'components/input_bottom_navigation.dart';
 import 'user_career_input_3.dart';
 import 'popup/popup_complete.dart';
+import 'package:image_picker/image_picker.dart';
 
 class UserCareerUploadFile extends StatefulWidget {
   const UserCareerUploadFile({Key? key}) : super(key: key);
@@ -22,26 +23,65 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
   List<Map<String, dynamic>> employmentFiles = [];
   List<Map<String, dynamic>> portfolioFiles = [];
 
-  // 파일 선택 다이얼로그
-  Future<void> _pickFile(List<Map<String, dynamic>> targetList) async {
+  Future<void> _pickImage(
+      List<Map<String, dynamic>> targetList, String requiredDocType) async {
+    final ImagePicker picker = ImagePicker();
+    final XFile? pickedImage = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+    );
+
+    if (pickedImage != null) {
+      final filePath = pickedImage.path;
+      final fileName = filePath.split('/').last;
+
+      // '졸업증명서' 혹은 '자격증' 키워드를 서버에 전달
+      final docType = requiredDocType == "졸업증명서"
+          ? "졸업증명서"
+          : requiredDocType == "자격증"
+              ? "자격증"
+              : "";
+
+      bool isValid = await _analyzeDocumentType(filePath, docType);
+
+      if (isValid) {
+        setState(() {
+          targetList.add({
+            'path': filePath,
+            'name': fileName,
+          });
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("[$docType] 문서가 확인되었습니다.")),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("선택한 파일은 '$docType' 문서가 아닙니다.")),
+        );
+      }
+    }
+  }
+
+  Future<void> _pickFile(
+      List<Map<String, dynamic>> targetList, String requiredDocType) async {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
+      allowMultiple: false,
       type: FileType.custom,
       allowedExtensions: [
-        'hwp',
-        'docx',
-        'xlsx',
         'pdf',
-        'xls',
+        'doc',
+        'docx',
         'ppt',
         'pptx',
-        'txt'
+        'hwp',
+        'jpg',
+        'png'
       ],
-      allowMultiple: false,
     );
 
     if (result != null) {
-      String filePath = result.files.single.path!;
-      String fileName = result.files.single.name;
+      final filePath = result.files.single.path!;
+      final fileName = result.files.single.name;
 
       setState(() {
         targetList.add({
@@ -49,6 +89,32 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
           'name': fileName,
         });
       });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("파일이 추가되었습니다.")),
+      );
+    }
+  }
+
+  Future<bool> _analyzeDocumentType(
+      String filePath, String requiredDocType) async {
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('http://43.203.226.194:3000/checkDocumentType'),
+    );
+
+    request.fields['requiredDocType'] = requiredDocType;
+    request.files.add(await http.MultipartFile.fromPath('file', filePath));
+
+    final response = await request.send();
+    final responseBody = await response.stream.bytesToString();
+
+    if (response.statusCode == 200) {
+      final result = jsonDecode(responseBody);
+      return result['isValid'] as bool;
+    } else {
+      print("서버 오류: ${response.reasonPhrase}");
+      return false;
     }
   }
 
@@ -159,9 +225,14 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
             children: [
               const SizedBox(height: 30),
               _buildFileSection(
-                title: "자격증",
+                title: "졸업증명서",
                 addFrameText: "+ 파일/이미지 추가하기",
                 fileList: taxFiles,
+              ),
+              _buildFileSection(
+                title: "자격증",
+                addFrameText: "+ 파일/이미지 추가하기",
+                fileList: employmentFiles,
               ),
               const SizedBox(height: 20),
               _buildFileSection(
@@ -258,7 +329,13 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
           text: addFrameText,
           limit: 3,
           currentCount: fileList.length,
-          onAddFrame: () => _pickFile(fileList),
+          onAddFrame: () {
+            if (title == "포트폴리오") {
+              _pickFile(fileList, title); // 파일 선택
+            } else {
+              _pickImage(fileList, title); // 이미지 선택 및 OCR 분석
+            }
+          },
         ),
       ],
     );
