@@ -203,6 +203,26 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
                     children: [
                       Row(
                         children: [
+                           if ((widget.salaryInfo['hours'] ?? 0) == 0) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.yellow.shade100,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                "📢 근무 기록이 없습니다.",
+                                style: TextStyle(color: Colors.black87, fontSize: 14),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                          ],
+
+                          // 지급/공제 영역
+                          if (details["지급"] is Map<String, dynamic>)
+                            _buildDetailSection("지급 내역", details["지급"]),
                           IconButton(
                             icon: const Icon(Icons.chevron_left,
                                 color: Colors.black),

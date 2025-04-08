@@ -59,19 +59,23 @@ router.get("/:userId", async (req, res) => {
 
     console.log("[DEBUG] 📅 스케줄 조회 결과:", scheduleRows.length, "건");
 
-    // ⏱ 총 근무 시간 계산
+    // 수정된 버전
     let totalHours = 0;
-    for (const event of scheduleRows) {
-      if (event.start_time && event.end_time) {
-        const start = parseInt(event.start_time.split(":")[0]);
-        const end = parseInt(event.end_time.split(":")[0]);
-        totalHours += (end - start);
-      } else {
-        totalHours += 8; // 기본 근무 시간
+      for (const event of scheduleRows) {
+        if (event.start_time && event.end_time) {
+          const [startHour, startMin] = event.start_time.split(":").map(Number);
+          const [endHour, endMin] = event.end_time.split(":").map(Number);
+          const start = startHour * 60 + startMin;
+          const end = endHour * 60 + endMin;
+          totalHours += (end - start) / 60; // 분 단위 계산
+        } else {
+          totalHours += 8;
+        }
       }
-    }
-
+    
+    totalHours = Math.round(totalHours); // 💡 선택: 반올림
     console.log("[DEBUG] ⏱ 총 근무 시간 계산 완료:", totalHours, "시간");
+
 
     // 💵 임금 계산 실행
     const result = calculate({
