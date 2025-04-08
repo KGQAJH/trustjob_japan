@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
+import 'components/top_navigation_bar_nomal_form_search.dart';
 import 'components/ads_company.dart';
 import 'profile_corp.dart';
 import 'nearmap.dart';
@@ -53,7 +53,11 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
       body: Column(
         children: [
           SizedBox(height: 30),
-          TopNavigationBarNomalForm(title: '검색'),
+          TopNavigationBarNomalForm(
+            title: '검색',
+            onSearchChanged: (value) => _handleSearch(value),
+            onSearchSubmitted: (value) => _handleSearch(value),
+          ),
           _buildSortChips(),
           SizedBox(height: 10),
           AdComponent(),
@@ -62,6 +66,12 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         ],
       ),
     );
+  }
+
+  void _handleSearch(String keyword) {
+    setState(() {
+      _selectedFilters['검색어'] = keyword;
+    });
   }
 
   Widget _buildSortChips() {
@@ -207,6 +217,12 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
       bool matches = true;
       _selectedFilters.forEach((filterKey, filterValue) {
         switch (filterKey) {
+          case '검색어':
+            final corpName = company["corpName"] ?? "";
+            if (!corpName.toLowerCase().contains(filterValue.toLowerCase())) {
+              matches = false;
+            }
+            break;
           case '지역':
             if (company["corpAdrees"] != filterValue) matches = false;
             break;

@@ -699,8 +699,6 @@ $userIntro
               // 상단: 기업 이미지만
               _buildTopSection(),
               // 중간: 회사명, 항목별 점수, 토탈 점수
-              _buildMiddleScores(),
-              // 하단: 레이더 차트 + AI 종합 의견
               _buildRadarAndSummary(),
             ],
           ),
@@ -711,80 +709,15 @@ $userIntro
 
   /// 상단: 기업 이미지만 (코드 유지)
   Widget _buildTopSection() {
-    final String? corpImage =
+    final String? corpImageUrl =
         companyData?['corpImage'] ?? widget.item['corpImage'];
+
     return Container(
       height: 200,
       color: Colors.grey[300],
-      child: (corpImage != null)
-          ? Image.network(corpImage, fit: BoxFit.cover)
+      child: (corpImageUrl != null && corpImageUrl.isNotEmpty)
+          ? Image.network(corpImageUrl, fit: BoxFit.cover)
           : Icon(Icons.image, size: 80, color: Colors.grey),
-    );
-  }
-
-  /// 중간: 회사명 + 항목별 점수 + 토탈 점수
-  Widget _buildMiddleScores() {
-    final corpName =
-        companyData?['corpName'] ?? widget.item['corpName'] ?? "이름 없음";
-    final matchScoreObj =
-        companyData?['matchScore'] ?? widget.item['matchScore'];
-
-    int totalScore = 0;
-    Map<String, dynamic> detailScores = {};
-
-    if (matchScoreObj is Map<String, dynamic>) {
-      totalScore = matchScoreObj['total'] ?? 0;
-      detailScores = (matchScoreObj['detail'] as Map?)
-              ?.map((k, v) => MapEntry(k, v ?? 0)) ??
-          {};
-    } else if (matchScoreObj is int) {
-      totalScore = matchScoreObj;
-    }
-
-    final locationScore = detailScores['location'] ?? 0;
-    final mbtiScore = detailScores['mbti'] ?? 0;
-    final careerScore = detailScores['career'] ?? 0;
-    final jobScore = detailScores['job'] ?? 0;
-    final workTypeScore = detailScores['workType'] ?? 0;
-    final appealScore = detailScores['appeal'] ?? 0;
-    final jobExpScore = detailScores['jobExp'] ?? 0;
-    final startDateScore = detailScores['startDate'] ?? 0;
-    final payScore = detailScores['pay'] ?? 0;
-    final periodScore = detailScores['period'] ?? 0;
-
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text("$corpName",
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          SizedBox(height: 8),
-          Text("토탈 점수: $totalScore",
-              style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.purple)),
-          Divider(),
-          Wrap(
-            spacing: 20,
-            runSpacing: 10,
-            children: [
-              _buildScoreItem("지역", locationScore),
-              _buildScoreItem("MBTI", mbtiScore),
-              _buildScoreItem("경력", careerScore),
-              _buildScoreItem("직업", jobScore),
-              _buildScoreItem("workType", workTypeScore),
-              _buildScoreItem("appeal", appealScore),
-              _buildScoreItem("jobExp", jobExpScore),
-              _buildScoreItem("startDate", startDateScore),
-              _buildScoreItem("pay", payScore),
-              _buildScoreItem("period", periodScore),
-            ],
-          ),
-        ],
-      ),
     );
   }
 
@@ -875,61 +808,6 @@ $userIntro
     );
   }
 
-  /// 최종 결론 섹션 - "최종 결론" 제목 포함
-  Widget _buildFinalConclusion(int totalScore, String aiSummary,
-      String corpIntro, String corpDifferent) {
-    String finalDecision = "결과를 분석 중입니다..."; // 기본 메시지
-
-    // AI 요약, 기업 소개, 기업 차별점에서 부정적인 표현 포함 여부 확인
-    bool hasNegativeWords = aiSummary.contains("추천하지 않음") ||
-        aiSummary.contains("부적합") ||
-        aiSummary.contains("낮은 점수") ||
-        corpIntro.contains("단점") ||
-        corpDifferent.contains("부정적");
-
-    bool hasPositiveWords = aiSummary.contains("추천") ||
-        aiSummary.contains("적합") ||
-        aiSummary.contains("잘 맞음") ||
-        corpIntro.contains("장점") ||
-        corpDifferent.contains("강점");
-
-    // 점수 & AI 분석 기반 추천 여부 판단
-    if (hasNegativeWords || totalScore < 20) {
-      finalDecision = "❌ 해당 기업을 추천하지 않습니다.";
-    } else if (totalScore < 40) {
-      finalDecision = "⚡ 도전해 볼 만한 기업입니다.";
-    } else if (hasPositiveWords) {
-      finalDecision = "✅ 매우 추천하는 기업입니다.";
-    } else {
-      finalDecision = "🤔 추천 여부를 판단하기 어렵습니다.";
-    }
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(10),
-      color: Colors.white,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            "최종 결론",
-            style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.purple),
-          ),
-          SizedBox(height: 5),
-          Text(
-            finalDecision,
-            style: TextStyle(fontSize: 14, color: Colors.black),
-            softWrap: true,
-            overflow: TextOverflow.visible, // 텍스트가 넘쳐도 보이게 설정
-          ),
-        ],
-      ),
-    );
-  }
-
   /// AI 요약 + 최종 결론 섹션 포함
   Widget _buildRadarAndSummary() {
     final matchScoreObj =
@@ -975,12 +853,6 @@ $userIntro
 
           // (C) AI 요약 섹션 (제목 포함)
           _buildAISummarySection(),
-
-          SizedBox(height: 10),
-
-          // (D) 최종 결론 섹션 (제목 포함)
-          _buildFinalConclusion(
-              totalScore, summaryText, corpIntro, corpDifferent),
 
           SizedBox(height: 10),
 

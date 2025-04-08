@@ -136,6 +136,21 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
       debugPrint("📥 [응답 바디]: ${response.body}");
 
       if (response.statusCode == 200) {
+        // ✅ 지원 성공 → 알람 전송 요청 추가
+        final alarmUrl = Uri.parse("http://43.203.226.194:3000/alarm/notify");
+
+        final alarmResp = await http.post(
+          alarmUrl,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'user_id': userId, 'corp_id': corpId}),
+        );
+
+        if (alarmResp.statusCode == 200) {
+          debugPrint("🔔 [알람 전송 성공]");
+        } else {
+          debugPrint("❗ [알람 전송 실패] 상태코드: ${alarmResp.statusCode}");
+        }
+
         setState(() => _isApplied = true);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(

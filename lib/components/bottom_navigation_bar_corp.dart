@@ -88,38 +88,6 @@ class BottomNavigationBarWidget extends StatelessWidget {
               },
             ),
             buildNavItem(
-              'HOME',
-              'assets/icon_img/btn_match_nomal.svg',
-              Color(0xFF7851A9),
-              iconSize,
-              fontSize,
-              onTap: () async {
-                final prefs = await SharedPreferences.getInstance();
-                final String? corpId = prefs.getString('corpId');
-                if (corpId != null && corpId.isNotEmpty) {
-                  try {
-                    // ✅ 매칭 결과 불러오기
-                    List<Map<String, dynamic>> matchingData =
-                        await fetchMatchingResults(corpId);
-
-                    // ✅ `MatchCardAllList` 페이지로 이동 (title, data, userId 전달)
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => HomeScreenDataCorp(
-                          corpId: corpId,
-                        ),
-                      ),
-                    );
-                  } catch (e) {
-                    print("❌ 데이터 불러오기 실패: $e");
-                  }
-                } else {
-                  Navigator.pushReplacementNamed(context, "/login");
-                }
-              },
-            ),
-            buildNavItem(
               '잡챗',
               'assets/icon_img/btn_chat.svg',
               Color(0xFF7851A9),
@@ -130,7 +98,7 @@ class BottomNavigationBarWidget extends StatelessWidget {
               },
             ),
             buildNavItem(
-              '내 정보',
+              '기업 정보',
               'assets/icon_img/btn_info_nomal.svg',
               Color(0xFF7851A9),
               iconSize,

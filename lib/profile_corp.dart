@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
+import 'components/top_navigation_bar_nomal_form_info.dart';
 import 'main.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'admin_hrm.dart';
-
+import 'components/bottom_navigation_bar_corp.dart';
 
 class CorpProfile extends StatefulWidget {
   final String corpId; // 전달받은 userId
@@ -151,50 +151,52 @@ class _CorpProfileState extends State<CorpProfile>
     return DefaultTabController(
       length: 2,
       child: Scaffold(
+        bottomNavigationBar: BottomNavigationBarWidget(),
         backgroundColor: Colors.white,
         body: isLoading
             ? const Center(child: CircularProgressIndicator())
             : Column(
                 children: [
                   const FixedBar(),
-                  const TopNavigationBarNomalForm(title: "정보"),
+                  const TopNavigationBarNomalFormInfo(title: "정보"),
 
-                // ✅ 바로 아래에 탭바 노출
-                Container(
-                  color: Colors.white,
-                  child: TabBar(
-                    controller: _tabController,
-                    labelColor: Colors.black,
-                    unselectedLabelColor: Colors.grey,
-                    indicatorColor: Colors.purple,
-                    onTap: (index) {
-                      if (index == 1) {
-                        Navigator.of(context).push(
-                          PageRouteBuilder(
-                            pageBuilder: (_, __, ___) => const AdminHrmPage(),
-                            settings: RouteSettings(
-                              arguments: {
-                                'corpId': widget.corpId,
+                  // ✅ 바로 아래에 탭바 노출
+                  Container(
+                    color: Colors.white,
+                    child: TabBar(
+                      controller: _tabController,
+                      labelColor: Colors.black,
+                      unselectedLabelColor: Colors.grey,
+                      indicatorColor: Colors.purple,
+                      onTap: (index) {
+                        if (index == 1) {
+                          Navigator.of(context).push(
+                            PageRouteBuilder(
+                              pageBuilder: (_, __, ___) => const AdminHrmPage(),
+                              settings: RouteSettings(
+                                arguments: {
+                                  'corpId': widget.corpId,
+                                },
+                              ),
+                              transitionsBuilder: (_, animation, __, child) {
+                                return FadeTransition(
+                                  opacity: animation,
+                                  child: child,
+                                );
                               },
+                              transitionDuration:
+                                  const Duration(milliseconds: 200),
                             ),
-                            transitionsBuilder: (_, animation, __, child) {
-                              return FadeTransition(
-                                opacity: animation,
-                                child: child,
-                              );
-                            },
-                            transitionDuration: const Duration(milliseconds: 200),
-                          ),
-                        );
-                        _tabController.animateTo(0); // 탭 상태는 되돌림
-                      }
-                    },
-                    tabs: const [
-                      Tab(text: "업체 정보"),
-                      Tab(text: "인력 관리"),
-                    ],
+                          );
+                          _tabController.animateTo(0); // 탭 상태는 되돌림
+                        }
+                      },
+                      tabs: const [
+                        Tab(text: "업체 정보"),
+                        Tab(text: "인력 관리"),
+                      ],
+                    ),
                   ),
-                ),
 
                   // ✅ 아래는 스크롤 가능한 콘텐츠
                   Expanded(

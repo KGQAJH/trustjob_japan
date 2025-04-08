@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
+import 'components/top_navigation_bar_nomal_form_info.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'components/bottom_navigation_bar.dart';
 
 class UserProfile extends StatefulWidget {
   final String userId;
@@ -143,6 +144,7 @@ class _UserProfileState extends State<UserProfile> {
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
+      bottomNavigationBar: BottomNavigationBarWidget(),
       backgroundColor: Colors.white,
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -150,7 +152,7 @@ class _UserProfileState extends State<UserProfile> {
               child: Column(
                 children: [
                   const FixedBar(),
-                  const TopNavigationBarNomalForm(title: "내 정보"),
+                  const TopNavigationBarNomalFormInfo(title: "내 정보"),
                   _buildUserImage(context),
                   const SizedBox(height: 20),
                   _buildUserDetails(context),

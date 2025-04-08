@@ -34,14 +34,23 @@ router.post("/apply", async (req, res) => {
       });
     }
 
-    // 새로 추가
+    // favorites 테이블에 지원 기록 추가
     const insertQuery = `INSERT INTO favorites (user_id, corp_id) VALUES (?, ?)`;
     const [result] = await pool.query(insertQuery, [user_id, corp_id]);
     console.log("[DB] favorites INSERT result:", result);
 
+    // 🔔 기업에게 알림 전송 (corp_notifications 테이블)
+    const alarmQuery = `
+      INSERT INTO corp_notifications (corp_id, user_id, message)
+      VALUES (?, ?, ?)
+    `;
+    const message = `유저 ${user_id}가 귀사에 지원했습니다.`;
+    await pool.query(alarmQuery, [corp_id, user_id, message]);
+    console.log("[알람 전송 완료] corp_id:", corp_id, "user_id:", user_id);
+
     return res.json({
       success: true,
-      message: "지원(찜) 완료",
+      message: "지원(찜) 완료 + 알람 전송",
       data: { id: result.insertId, user_id, corp_id },
     });
   } catch (err) {

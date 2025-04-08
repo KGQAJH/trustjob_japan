@@ -115,34 +115,6 @@ class BottomNavigationBarWidget extends StatelessWidget {
               },
             ),
             buildNavItem(
-              'HOME',
-              'assets/icon_img/btn_match_nomal.svg',
-              Color(0xFF7851A9),
-              iconSize,
-              fontSize,
-              onTap: () async {
-                final prefs = await SharedPreferences.getInstance();
-                final String? userId = prefs.getString('userId');
-                if (userId != null && userId.isNotEmpty) {
-                  try {
-                    await fetchMatchingResults(userId);
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => HomeScreenDataUser(
-                          userId: userId,
-                        ),
-                      ),
-                    );
-                  } catch (e) {
-                    print("❌ 데이터 불러오기 실패: $e");
-                  }
-                } else {
-                  Navigator.pushReplacementNamed(context, "/login");
-                }
-              },
-            ),
-            buildNavItem(
               '잡챗',
               'assets/icon_img/btn_chat.svg',
               Color(0xFF7851A9),
