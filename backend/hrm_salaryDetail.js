@@ -3,6 +3,31 @@ const router = express.Router();
 const pool = require("./db");
 const { calculate } = require("./hrm_calculateSalary");
 
+// ✅ 시:분 단위로 근무 시간 계산하는 함수
+function calculateWorkedHours(events) {
+  let totalMinutes = 0;
+
+  for (const event of events) {
+    if (event.start_time && event.end_time) {
+      const [sh, sm] = event.start_time.split(":").map(Number);
+      const [eh, em] = event.end_time.split(":").map(Number);
+
+      const start = sh * 60 + sm;
+      const end = eh * 60 + em;
+
+      if (end > start) {
+        totalMinutes += (end - start);
+      } else {
+        console.warn(`[WARN] 잘못된 시간 범위: ${event.start_time} ~ ${event.end_time}`);
+      }
+    } else {
+      totalMinutes += 8 * 60; // 기본 8시간
+    }
+  }
+
+  return Math.round(totalMinutes / 60);
+}
+
 router.get("/:userId", async (req, res) => {
   const { month } = req.query;
   const userId = parseInt(req.params.userId, 10);
@@ -12,9 +37,8 @@ router.get("/:userId", async (req, res) => {
     return res.status(400).json({ success: false, message: "유효하지 않은 요청입니다." });
   }
 
-  // ✅ 여기에 로그 출력 추가
   console.log(`[QUERY] 📆 ${month} 월 임금 정보 조회 요청 - userId: ${userId}`);
-  
+
   const startDate = `${month}-01`;
   const endDate = new Date(
     new Date(startDate).getFullYear(),
@@ -52,25 +76,17 @@ router.get("/:userId", async (req, res) => {
       `
       SELECT event_date, start_time, end_time
       FROM hrm_events
-      WHERE user_id = ? AND event_type = 'normal' AND event_date BETWEEN ? AND ?
-    `,
+      WHERE user_id = ?
+        AND event_type = '일반'
+        AND event_date BETWEEN ? AND ?
+      `,
       [userId, startDate, endDate]
     );
 
     console.log("[DEBUG] 📅 스케줄 조회 결과:", scheduleRows.length, "건");
 
-    // ⏱ 총 근무 시간 계산
-    let totalHours = 0;
-    for (const event of scheduleRows) {
-      if (event.start_time && event.end_time) {
-        const start = parseInt(event.start_time.split(":")[0]);
-        const end = parseInt(event.end_time.split(":")[0]);
-        totalHours += (end - start);
-      } else {
-        totalHours += 8; // 기본 근무 시간
-      }
-    }
-
+    // ⏱ 근무 시간 계산 (시:분 단위 반영)
+    const totalHours = calculateWorkedHours(scheduleRows);
     console.log("[DEBUG] ⏱ 총 근무 시간 계산 완료:", totalHours, "시간");
 
     // 💵 임금 계산 실행

@@ -20,6 +20,8 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
   Map<String, dynamic> currentSalary = {};
   int userId = 0;
   String userName = '';
+  int workedHours = 0; // ✅ 여기에 선언해야 합니다
+
 
   late DateTime selectedMonth;
   late DateTime now;
@@ -61,6 +63,7 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
         final data = jsonDecode(res.body);
         setState(() {
           currentSalary = data['details'] ?? {};
+          workedHours = data['hours'] ?? 0; // ✅ 핵심!
         });
       } else {
         print("[ERROR] 조회 실패: ${res.statusCode}");
@@ -189,6 +192,9 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
                 color: Colors.transparent,
                 child: Container(
                   width: screenWidth,
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(context).size.height * 0.85,
+                  ),
                   decoration: const BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.only(
@@ -197,76 +203,86 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
                     ),
                   ),
                   padding: const EdgeInsets.all(20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.chevron_left,
-                                color: Colors.black),
-                            onPressed: () => _changeMonth(-1),
-                          ),
-                          Expanded(
-                            child: Center(
-                              child: Text(
-                                "$year년 ${month.toString().padLeft(2, '0')}월 임금정보 - ${widget.salaryInfo['userName'] ?? ''}",
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF7851A9),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+
+                        // 🔻 상단 타이틀은 항상 표시
+                        Row(
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.chevron_left, color: Colors.black),
+                              onPressed: () => _changeMonth(-1),
+                            ),
+                            Expanded(
+                              child: Center(
+                                child: Text(
+                                  "$year년 ${month.toString().padLeft(2, '0')}월 임금정보 - ${widget.salaryInfo['userName'] ?? ''}",
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF7851A9),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          Text(
-                            userName,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.black87,
+                            IconButton(
+                              icon: const Icon(Icons.chevron_right, color: Colors.black),
+                              onPressed: () => _changeMonth(1),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
+
+                        // ✅ 조건 분기
+                        if (workedHours == 0) ...[
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
+                            margin: const EdgeInsets.only(bottom: 16),
+                            decoration: BoxDecoration(
+                              color: Colors.yellow.shade100,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              "📢 근무 기록이 없습니다.",
+                              style: TextStyle(color: Colors.black87, fontSize: 14),
                             ),
                           ),
-                          IconButton(
-                            icon: const Icon(Icons.chevron_right,
-                                color: Colors.black),
-                            onPressed: () => _changeMonth(1),
-                          ),
+                        ] else ...[
+                          if (details["지급"] is Map<String, dynamic>)
+                            _buildDetailSection("지급 내역", details["지급"]),
+                          if (details["공제"] is Map<String, dynamic>)
+                            _buildDetailSection("공제 내역", details["공제"]),
+                          _buildSingleRow("공제 총액", details["공제 총액"], emphasize: true),
+                          _buildSingleRow("실지급액", details["실지급액"], emphasize: true),
                         ],
-                      ),
-                      const SizedBox(height: 12),
-                      if (details["지급"] is Map<String, dynamic>)
-                        _buildDetailSection("지급 내역", details["지급"]),
-                      if (details["공제"] is Map<String, dynamic>)
-                        _buildDetailSection("공제 내역", details["공제"]),
-                      _buildSingleRow("공제 총액", details["공제 총액"],
-                          emphasize: true),
-                      _buildSingleRow("실지급액", details["실지급액"],
-                          emphasize: true),
-                      const SizedBox(height: 20),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.pop(context),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xff7851a9),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+
+                        const SizedBox(height: 20),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () => Navigator.pop(context),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xff7851a9),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
                             ),
-                          ),
-                          child: const Text(
-                            '확인',
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
+                            child: const Text(
+                              '확인',
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ),
-                      )
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

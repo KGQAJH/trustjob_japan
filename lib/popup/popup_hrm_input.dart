@@ -16,9 +16,11 @@ class _PopupWorkStatusState extends State<PopupWorkStatus>
   late AnimationController _animationController;
   late Animation<Offset> _slideAnimation;
 
-  final _statusOptions = ['재직', '휴직', '퇴직'];
-  final _salaryTypeOptions = ['시급', '월봉', '연봉'];
+  final _statusOptions = ['재직', '휴직', '퇴사'];
+  final _salaryTypeOptions = ['시급', '일급', '연봉'];
   final _roleOptions = ['일반', '매니저', '관리자'];
+  TimeOfDay? _workStartTime;
+  TimeOfDay? _workEndTime;
 
   String? _selectedStatus;
   String? _selectedSalaryType;
@@ -80,24 +82,53 @@ class _PopupWorkStatusState extends State<PopupWorkStatus>
   }
 
   void _submit() {
-    if (_selectedStatus == null || _startDateController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('상태와 시작일은 필수 항목입니다.')),
-      );
-      return;
+  if (_selectedStatus == null || _startDateController.text.isEmpty || _workStartTime == null || _workEndTime == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('상태, 시작일, 출근/퇴근 시간은 필수 항목입니다.')),
+    );
+    return;
+  }
+
+    String salaryType = _selectedSalaryType ?? '';
+    String salaryAmount = _salaryAmountController.text;
+
+    if (salaryType == '연봉') {
+      final annual = int.tryParse(salaryAmount) ?? 0;
+      salaryAmount = (annual ~/ 12).toString();
+      salaryType = '일급'; // ✅ DB 저장은 '일급'
     }
+
     widget.onSubmit({
       'status': _selectedStatus!,
       'startDate': _startDateController.text,
       'endDate': _endDateController.text,
-      'salaryType': _selectedSalaryType ?? '',
-      'salaryAmount': _salaryAmountController.text,
+      'salaryType': salaryType,
+      'salaryAmount': salaryAmount,
       'bonus': _bonusController.text,
       'role': _selectedRole ?? '',
       'note': _noteController.text,
+      'workStartTime': _workStartTime!.format(context), // ✅ 시간도 추가
+      'workEndTime': _workEndTime!.format(context),
     });
+
     Navigator.pop(context);
   }
+
+  Future<void> _pickTime(BuildContext context, bool isStart) async {
+  final picked = await showTimePicker(
+    context: context,
+    initialTime: TimeOfDay.now(),
+  );
+  if (picked != null) {
+    setState(() {
+      if (isStart) {
+        _workStartTime = picked;
+      } else {
+        _workEndTime = picked;
+      }
+    });
+  }
+}
 
   @override
   Widget build(BuildContext context) {
@@ -239,6 +270,43 @@ class _PopupWorkStatusState extends State<PopupWorkStatus>
                             labelStyle: TextStyle(color: Colors.black),
                             border: OutlineInputBorder(),
                           ),
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => _pickTime(context, true),
+                                child: AbsorbPointer(
+                                  child: TextFormField(
+                                    decoration: const InputDecoration(
+                                      labelText: '출근 시간',
+                                      border: OutlineInputBorder(),
+                                    ),
+                                    controller: TextEditingController(
+                                      text: _workStartTime?.format(context) ?? '',
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => _pickTime(context, false),
+                                child: AbsorbPointer(
+                                  child: TextFormField(
+                                    decoration: const InputDecoration(
+                                      labelText: '퇴근 시간',
+                                      border: OutlineInputBorder(),
+                                    ),
+                                    controller: TextEditingController(
+                                      text: _workEndTime?.format(context) ?? '',
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 20),
                         _buildLabel('권한'),
