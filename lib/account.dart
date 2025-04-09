@@ -48,6 +48,8 @@ class _AccountScreenState extends State<AccountScreen> {
 
   // Firebase SMS 인증 관련 상태
   String? _verificationId; // 인증 ID
+  String? _selectedGender;
+  String? _selectedNationality;
   final bool _isCodeSent = false; // 인증 코드 전송 여부
   final TextEditingController _smsCodeController =
       TextEditingController(); // 인증번호 입력 컨트롤러
@@ -290,6 +292,8 @@ class _AccountScreenState extends State<AccountScreen> {
         'phone': _controllers['휴대전화']?.text.trim() ?? '',
         'address': _controllers['주소']?.text.trim() ?? '',
         'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
+        'gender': _selectedGender,
+        'nationality': _selectedNationality,
       }
     };
 
@@ -364,6 +368,40 @@ class _AccountScreenState extends State<AccountScreen> {
         SnackBar(content: Text('서버 요청 실패: $e')),
       );
     }
+  }
+
+  Widget _buildToggleButton(
+    String label,
+    String value,
+    String? selectedValue,
+    ValueChanged<String> onTap,
+  ) {
+    final bool isSelected = selectedValue == value;
+
+    return Container(
+      width: 80,
+      height: 36,
+      margin: const EdgeInsets.only(right: 10),
+      child: GestureDetector(
+        onTap: () => onTap(value),
+        child: Container(
+          decoration: BoxDecoration(
+            color: isSelected ? Colors.purple : Colors.white,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: Colors.grey),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              color: isSelected ? Colors.white : Colors.black,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -444,14 +482,61 @@ class _AccountScreenState extends State<AccountScreen> {
                     if (_isPersonal) ...[
                       _buildTextEdit('이름'),
                       _buildTextEdit('생년월일'),
-                      const TextEditCheck(
-                          mainText: "성별",
-                          domesticText: "남자",
-                          overseasText: "여자"),
-                      const TextEditCheck(
-                          mainText: "국적",
-                          domesticText: "국내",
-                          overseasText: "외국인"),
+                      const SizedBox(height: 10),
+
+                      /// 성별 선택 버튼
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          const Text('성별',
+                              style:
+                                  TextStyle(fontSize: 16, color: Colors.black)),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment:
+                                MainAxisAlignment.center, // ✅ 가운데 정렬
+                            children: [
+                              _buildToggleButton('남자', 'male', _selectedGender,
+                                  (val) {
+                                setState(() => _selectedGender = val);
+                              }),
+                              _buildToggleButton(
+                                  '여자', 'female', _selectedGender, (val) {
+                                setState(() => _selectedGender = val);
+                              }),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+
+                      /// 국적 선택 버튼
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          const Text('국적',
+                              style:
+                                  TextStyle(fontSize: 16, color: Colors.black)),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment:
+                                MainAxisAlignment.center, // ✅ 가운데 정렬
+                            children: [
+                              _buildToggleButton(
+                                  '국내', 'domestic', _selectedNationality,
+                                  (val) {
+                                setState(() => _selectedNationality = val);
+                              }),
+                              _buildToggleButton(
+                                  '외국인', 'foreigner', _selectedNationality,
+                                  (val) {
+                                setState(() => _selectedNationality = val);
+                              }),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
                       TextEditBtn(
                         labelText: "휴대전화", // 필수 매개변수 추가
                         hintText: "- 제외하고 입력",

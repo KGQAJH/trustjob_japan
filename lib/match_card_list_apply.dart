@@ -92,7 +92,7 @@ class _MatchCardAllListState extends State<MatchCardAllListApply> {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => MatchUserCardInfo(
+            builder: (context) => MatchUserCardUnified(
               item: item,
               userId: widget.userId,
               allCorps: appliedCompanies, // ✅ 지원한 기업 리스트만 전달

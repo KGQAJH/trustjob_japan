@@ -209,7 +209,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         final result = await Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => MatchUserCardInfo(
+            builder: (context) => MatchUserCardUnified(
               item: item,
               userId: widget.userId,
               allCorps: _allData,

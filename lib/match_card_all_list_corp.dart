@@ -249,12 +249,16 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => MatchUserCardCorpInfo(
-              item: item,
-              corpId: widget.corpId,
-              // 여기서 기존에 widget.data를 사용했지만, 이제 _allData로 교체
-              allUsers: _allData,
-              currentIndex: index,
+            builder: (context) => MatchUserCardFromCorp(
+              userData: item,
+              matchScore: item['matchScore'] ?? {},
+              corpId: widget.corpId, // ✅ 추가
+              onLike: () {
+                print('찜하기 눌림: ${item['userName']}');
+              },
+              isLiked: item['isLiked'] ?? false,
+              summaryText: item['summary'] ?? 'AI 요약 없음', // ✅ 필수 인자
+              item: item, // ✅ 필수 인자
             ),
           ),
         );

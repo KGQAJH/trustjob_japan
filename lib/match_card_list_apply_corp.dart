@@ -79,11 +79,17 @@ class MatchCardAllListApplyCorp extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => MatchUserCardCorpInfo(
-              item: item,
-              corpId: corpId,
-              allUsers: data,
-              currentIndex: index,
+            builder: (context) => MatchUserCardFromCorp(
+              userData: item,
+              matchScore: item['matchScore'] ?? {},
+              corpId: corpId, // ✅ 이 줄 추가
+              onLike: () {
+                // TODO: 찜하기 기능 구현
+                print('찜하기 눌림: ${item['userName']}');
+              },
+              isLiked: item['isLiked'] ?? false,
+              summaryText: item['summary'] ?? 'AI 요약 없음', // ✅ 필수 인자
+              item: item, // ✅ 필수 인자
             ),
           ),
         );

@@ -13,13 +13,15 @@ router.post("/", (req, res) => {
     if (isPersonal) {
       // 개인 회원 데이터 저장
       const query = `
-        INSERT INTO users (username, password, name, birthdate, phone, address, detailed_address)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO users (username, password, name, gender, nationality, birthdate, phone, address, detailed_address)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
       const values = [
         data.username,
         data.password,
         data.name,
+        data.gender,
+        data.nationality,
         data.birthdate,
         data.phone,
         data.address,

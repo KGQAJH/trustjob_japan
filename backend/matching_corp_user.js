@@ -308,24 +308,20 @@ async function getFirstCorpImage(corpId) {
   try {
     const [imageRows] = await db.query(
       `SELECT compressed_s3_key, s3_key 
-       FROM uploaded_images_corp 
-       WHERE corp_id = ? 
-       ORDER BY upload_date ASC LIMIT 1`,
-      [corpId]
+       FROM uploaded_images 
+       WHERE user_id = ? 
+       ORDER BY upload_date ASC LIMIT 3`,
+      [user.id]
     );
-
-    if (imageRows.length > 0) {
-      const compressedKey = imageRows[0].compressed_s3_key;
-      const originalKey = imageRows[0].s3_key;
-
-      console.log(`[DEBUG] corpId ${corpId} - 압축 이미지 키: ${compressedKey}, 원본 이미지 키: ${originalKey}`);
-
-      if (compressedKey && compressedKey.trim() !== "") {
-        return getPresignedUrl(compressedKey); // ✅ 압축된 이미지 Presigned URL 생성
-      } else if (originalKey && originalKey.trim() !== "") {
-        return getPresignedUrl(originalKey); // ✅ 원본 이미지 Presigned URL 생성
+    
+    const userImages = imageRows.map((row) => {
+      if (row.compressed_s3_key && row.compressed_s3_key.trim() !== "") {
+        return getPresignedUrl(row.compressed_s3_key);
+      } else if (row.s3_key && row.s3_key.trim() !== "") {
+        return getPresignedUrl(row.s3_key);
       }
-    }
+      return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg";
+    });
 
     console.warn(`[WARN] corpId ${corpId} - 이미지가 존재하지 않음.`);
     return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_corp_image.jpg"; // ✅ 실제 존재하는 기본 이미지 URL
@@ -338,32 +334,31 @@ async function getFirstCorpImage(corpId) {
 /**
  * 기업의 첫 번째 이미지 URL 반환 함수
  */
-async function getFirstUserImage(userId) {
+async function getFirstCorpImage(userId) {
   try {
-    // 예시: user_uploaded_images 테이블에서 찾는다고 가정
     const [imageRows] = await db.query(
       `SELECT compressed_s3_key, s3_key 
-       FROM uploaded_images
-       WHERE user_id = ?
-       ORDER BY upload_date ASC
-       LIMIT 1`,
-      [userId]
+       FROM uploaded_images 
+       WHERE user_id = ? 
+       ORDER BY upload_date ASC LIMIT 3`,
+      [user.id]
     );
-
-    if (imageRows.length > 0) {
-      const compressedKey = imageRows[0].compressed_s3_key;
-      const originalKey = imageRows[0].s3_key;
-      if (compressedKey && compressedKey.trim() !== "") {
-        return getPresignedUrl(compressedKey);
-      } else if (originalKey && originalKey.trim() !== "") {
-        return getPresignedUrl(originalKey);
+    
+    // ✅ Presigned URL로 변환
+    const userImages = imageRows.map((row) => {
+      if (row.compressed_s3_key) {
+        return getPresignedUrl(row.compressed_s3_key);
+      } else if (row.s3_key) {
+        return getPresignedUrl(row.s3_key);
       }
-    }
-    // 이미지가 없으면 기본 이미지 경로 반환
-    return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg";
+      return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg";
+    });
+
+    console.warn(`[WARN] corpId ${corpId} - 이미지가 존재하지 않음.`);
+    return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg"; // ✅ 실제 존재하는 기본 이미지 URL
   } catch (error) {
-    console.error(`[ERROR] 유저 이미지 가져오기 실패: ${error}`);
-    return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg";
+    console.error(`[ERROR] 기업 이미지 가져오기 실패: ${error}`);
+    return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg"; // 기본 이미지 반환
   }
 }
 
@@ -380,7 +375,7 @@ router.get("/", async (req, res) => {
   try {
     // 1) 유저 정보 가져오기
     const [userRows] = await db.query(
-      "SELECT id, birthdate, name FROM users WHERE id = ?",
+      "SELECT id, birthdate, name, gender, nationality FROM users WHERE id = ?",
       [userId]
     );
     if (userRows.length === 0) {
@@ -415,6 +410,8 @@ router.get("/", async (req, res) => {
     const userData = {
       id: userBase.id,
       birthdate: userBase.birthdate,
+      gender: userBase.gender,
+      nationality: userBase.nationality,
       userMbti: userKeywords.mbti || null,
       userExp: userKeywords.job_experience || null,
       userAppeal: userKeywords.appeal_status || null,
@@ -533,7 +530,7 @@ router.get("/company", async (req, res) => {
     const corpData = corpRows[0];
 
     // 2) 모든 유저 정보 가져오기
-    const [userBaseRows] = await db.query("SELECT id, birthdate, name, address FROM users");
+    const [userBaseRows] = await db.query("SELECT id, birthdate, name, address, gender, nationality FROM users");
 
     // 3) 각 유저별 매칭 점수 계산
     const results = await Promise.all(
@@ -552,7 +549,18 @@ router.get("/company", async (req, res) => {
         const isLiked = likedRows.length > 0;
 
         // (B) 유저 이미지 가져오기
-        const userImageUrl = await getFirstUserImage(user.id);
+        const [imageRows] = await db.query(
+          `SELECT s3_url, compressed_s3_key, s3_key 
+           FROM uploaded_images 
+           WHERE user_id = ? 
+           ORDER BY upload_date ASC LIMIT 3`,
+          [user.id]
+        );
+        
+        const userImages = imageRows.map(row => {
+          const key = row.compressed_s3_key || row.s3_key;
+          return getPresignedUrl(key); // ✅ presigned URL로 변환
+        });
 
         // user_keywords
         const [keywordRows] = await db.query(
@@ -582,6 +590,7 @@ router.get("/company", async (req, res) => {
           id: user.id,
           birthdate: user.birthdate,
           userName: user.name,  
+          gender: user.gender,
           address: user.address,
           userMbti: userKeywords.mbti || null,
           userExp: userKeywords.job_experience || null,
@@ -602,9 +611,12 @@ router.get("/company", async (req, res) => {
 
         return {
           userId: user.id,
+          userImage1: userImages[0] || null,
+          userImage2: userImages[1] || null,
+          userImage3: userImages[2] || null,
           birthdate: user.birthdate,
           userName: user.name,  
-          userImage: userImageUrl,     // <-- 여기에 추가
+          userImage: userImages[0] || null, // ✅ 여기 수정
           matchScore,  // { total, detail }
           corpIntro: corpData.corpIntro || "",
           corpDifferent: corpData.corpDifferent || "",
@@ -613,6 +625,10 @@ router.get("/company", async (req, res) => {
           isLiked, // ✅ 찜 여부 추가
           address: user.address || "지역 정보 없음",  // <-- 여기서 추가
           userExp: userKeywords.job_experience,
+          userMbti: userKeywords.mbti,
+          userAppeal: userKeywords.appeal_status,
+          gender: user.gender,
+
         };
       })
     );
