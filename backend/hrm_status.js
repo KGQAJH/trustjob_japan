@@ -5,61 +5,46 @@ const pool = require("./db"); // mysql2/promise 기반 pool 사용
 // 상태 변경 API
 router.post("/:userId/status", async (req, res) => {
   const userId = req.params.userId;
-  const { status, startDate, endDate, quitDate, companyId } = req.body;
+  const {
+    companyId, status, startDate, endDate,
+    workStartTime, workEndTime, role, breakTime = 0
+  } = req.body;
 
-  console.log(`[REQUEST] 상태 변경 요청 - userId: ${userId}, status: ${status} | Time: ${new Date().toISOString()}`);
+  console.log("[POST] /hrm/status/:userId/status 요청 도착 ✅");
+  console.log("요청 데이터:", { userId, companyId, status, startDate, endDate, workStartTime, workEndTime, role });
 
-  if (!userId || !status || !companyId) {
-    return res.status(400).json({
-      success: false,
-      message: "필수 정보 누락 (userId, status, companyId)",
-    });
+  if (!userId || !companyId || !status || !workStartTime || !workEndTime) {
+    return res.status(400).json({ success: false, message: "필수 정보 누락" });
   }
 
-  const start = Date.now();
-
   try {
-    // 기존 상태 있는지 확인
-    const [existingRows] = await pool.query(
-      `SELECT id FROM work_status WHERE user_id = ? AND company_id = ?`,
+    const [existing] = await pool.query(
+      `SELECT id FROM work_status WHERE user_id = ? AND corp_id = ?`,
       [userId, companyId]
     );
 
-    if (existingRows.length > 0) {
-      // 상태 업데이트
-      const updateQuery = `
-        UPDATE work_status 
-        SET status = ?, start_date = ?, end_date = ?, quit_date = ?, updated_at = NOW()
-        WHERE user_id = ? AND company_id = ?
-      `;
-      await pool.query(updateQuery, [status, startDate, endDate, quitDate, userId, companyId]);
-
-      console.log(`[DB] 상태 업데이트 완료`);
+    if (existing.length > 0) {
+      console.log("🔁 기존 정보가 있어 UPDATE 실행");
+      await pool.query(`
+        UPDATE work_status SET 
+        status = ?, start_date = ?, end_date = ?, 
+        work_start = ?, work_end = ?, role = ?, break_minutes = ?, updated_at = NOW()
+        WHERE user_id = ? AND corp_id = ?
+      `, [status, startDate, endDate, workStartTime, workEndTime, role, userId, companyId, breakTime]);
     } else {
-      // 새로 추가
-      const insertQuery = `
-        INSERT INTO work_status (user_id, company_id, status, start_date, end_date, quit_date)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `;
-      await pool.query(insertQuery, [userId, companyId, status, startDate, endDate, quitDate]);
-
-      console.log(`[DB] 상태 신규 등록 완료`);
+      console.log("🆕 신규 정보로 INSERT 실행");
+      await pool.query(`
+        INSERT INTO work_status 
+        (user_id, corp_id, status, start_date, end_date, work_start, work_end, role, break_minutes)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `, [userId, companyId, status, startDate, endDate, workStartTime, workEndTime, role, breakTime]);
     }
 
-    const duration = Date.now() - start;
-    console.log(`[SUCCESS] 상태 변경 처리 완료 (${duration}ms)`);
-
-    return res.json({
-      success: true,
-      message: "직원 상태가 성공적으로 변경되었습니다."
-    });
-
+    console.log("✅ 상태 저장 완료");
+    res.json({ success: true, message: "상태 저장 완료" });
   } catch (err) {
-    console.error("[DB ERROR] 상태 변경 중 오류 발생:", err);
-    return res.status(500).json({
-      success: false,
-      message: "서버 오류 (상태 변경 실패)",
-    });
+    console.error("❌ 상태 저장 중 오류:", err);
+    res.status(500).json({ success: false, message: "서버 오류" });
   }
 });
 

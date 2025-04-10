@@ -35,9 +35,10 @@ function calculateLocalIncomeTax(incomeTax) {
 }
 
 function calculate({
-  salaryType, // 시급 | 일급 | 월급
-  baseAmount,
-  workedHours,
+  salaryType,       // 시급 | 일급 | 연봉
+  baseAmount,       // 시급 or 일급 or 연봉
+  workedHours,      // 총 근무 시간 (시급 전용)
+  workingDays,      // 총 근무일 수 (일급 전용)
   fixedOvertime = 0,
   foodAllowance = 0,
   foodDeduction = 100000,
@@ -45,14 +46,19 @@ function calculate({
 }) {
   let totalBasePay = 0;
 
+  if (salaryType === '연봉') {
+    baseAmount = Math.round(baseAmount / 12); // 연봉 → 월급 환산
+    salaryType = '월급';
+  }
+
   switch (salaryType) {
     case '시급':
       totalBasePay = baseAmount * workedHours;
       break;
     case '일급':
-      totalBasePay = baseAmount * Math.round(workedHours / 8);
+      totalBasePay = baseAmount * workingDays;
       break;
-    case '월급':
+    case '월급': // 연봉에서 변환됨
       totalBasePay = baseAmount;
       break;
     default:
@@ -85,5 +91,6 @@ function calculate({
     netPay
   };
 }
+
 
 module.exports = { calculate };

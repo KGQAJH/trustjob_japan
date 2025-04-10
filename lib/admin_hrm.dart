@@ -63,7 +63,7 @@ class _AdminHrmPageState extends State<AdminHrmPage>
       print("🧾 전달받은 args: $args");
 
       if (args is Map && args.containsKey('corpId')) {
-        corpId = "corp${args['corpId'].toString().padLeft(9, '0')}";
+        corpId = int.tryParse(args['corpId'].toString())?.toString() ?? '';
         print("✅ corpId 초기화 완료: $corpId");
       } else {
         print("⚠️ corpId 전달되지 않음");
@@ -118,6 +118,7 @@ class _AdminHrmPageState extends State<AdminHrmPage>
     print("직원 정보 불러오기 예외: $e");
   }
 }
+
 
 
 
@@ -269,53 +270,168 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
   }
 
 
+  Future<void> _saveWorkStatusToServer(int userId, String corpId, Map<String, dynamic> data) async {
+    try {
+      /// 1️⃣ 근무 상태 저장
+      final statusRes = await http.post(
+        Uri.parse("http://43.203.226.194:3000/hrm/status/$userId/status"),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "companyId": corpId,
+          "status": data['status'],
+          "startDate": data['startDate'],
+          "endDate": data['endDate'],
+          "quitDate": "", // 선택사항
+          "workStartTime": data['workStartTime'],
+          "workEndTime": data['workEndTime'],
+          "role": data['role'],
+        }),
+      );
+
+      print("📡 상태 저장 응답: ${statusRes.statusCode} | ${statusRes.body}");
+
+      /// 2️⃣ 임금 정보 저장
+      final salaryRes = await http.post(
+        Uri.parse("http://43.203.226.194:3000/hrm/salaries"),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "userId": userId,
+          "companyId": corpId,
+          "type": data['salaryType'],
+          "baseAmount": int.tryParse(data['salaryAmount'] ?? "0") ?? 0,
+          "incentive": int.tryParse(data['bonus'] ?? "0") ?? 0,
+        }),
+      );
+
+      print("📡 임금 저장 응답: ${salaryRes.statusCode} | ${salaryRes.body}");
+
+      /// 3️⃣ 수당 정보 저장 (고정연장근무수당, 식대)
+      final extraItems = [];
+
+      if ((data['extra1'] ?? "").toString().isNotEmpty) {
+        extraItems.add({"name": "고정연장근무수당", "amount": int.tryParse(data['extra1']) ?? 0});
+      }
+
+      if ((data['extra2'] ?? "").toString().isNotEmpty) {
+        extraItems.add({"name": "식대", "amount": int.tryParse(data['extra2']) ?? 0});
+      }
+
+      final allowanceRes = await http.post(
+        Uri.parse("http://43.203.226.194:3000/hrm/salaries/allowances"),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "userId": userId,
+          "companyId": corpId,
+          "items": extraItems,
+        }),
+      );
+
+      print("📡 수당 저장 응답: ${allowanceRes.statusCode} | ${allowanceRes.body}");
+
+    } catch (e) {
+      print("❌ 저장 중 예외 발생: $e");
+    }
+  }
+
 
 
 
 
 
   Future<void> _openWorkStatusPopup(int index) async {
+    final userId = employeeList[index]['id']; // ✅ userId를 명확히 지정
+
     await showDialog(
       context: context,
       builder: (_) => PopupWorkStatus(
-        initialWorkInfo: {
-          'status': employeeList[index]['status'].toString(),
-          'startDate': employeeList[index]['startDate'] ?? '2025.03.01',
-          'endDate': employeeList[index]['endDate'] ?? '',
-          'note': '',
+         initialWorkInfo: {
+          'status': employeeList[index]['status']?.toString() ?? '재직',
+          'startDate': employeeList[index]['startDate']?.toString() ?? '',
+          'endDate': employeeList[index]['endDate']?.toString() ?? '',
+          'salaryType': employeeList[index]['salaryType']?.toString() ?? '시급',
+          'salaryAmount': employeeList[index]['salary']?.toString() ?? '0', // ⚠️ 필수 수정
+          'bonus': employeeList[index]['bonus']?.toString() ?? '',
+          'extra1': employeeList[index]['fixedOvertime']?.toString() ?? '',
+          'extra2': employeeList[index]['foodAllowance']?.toString() ?? '',
+          'workStartTime': employeeList[index]['workStart']?.toString() ?? '',
+          'workEndTime': employeeList[index]['workEnd']?.toString() ?? '',
+          'role': employeeList[index]['role']?.toString() ?? '일반',
+          'breakTime': employeeList[index]['breakMinutes']?.toString() ?? '0',
         },
-        onSubmit: (data) {
+        onSubmit: (data) async {
+          await _saveWorkStatusToServer(userId, corpId, data); // ✅ 저장
+          await _fetchEmployees(); // ✅ 갱신
+
+          print("🔽 저장할 데이터: $data");
+          print("📌 userId: $userId | corpId: $corpId");
+
+          // 변경된 데이터를 employeeList에 반영
           setState(() {
             employeeList[index]['status'] = data['status'];
+            employeeList[index]['startDate'] = data['startDate'];
+            employeeList[index]['endDate'] = data['endDate'];
+            employeeList[index]['salaryType'] = data['salaryType'];
+            employeeList[index]['salary'] = data['salaryAmount'];
+            employeeList[index]['bonus'] = data['bonus'];
+            employeeList[index]['fixedOvertime'] = data['extra1'];
+            employeeList[index]['foodAllowance'] = data['extra2'];
+            employeeList[index]['workStart'] = data['workStartTime'];
+            employeeList[index]['workEnd'] = data['workEndTime'];
+            employeeList[index]['role'] = data['role'];
+            employeeList[index]['breakMinutes'] = data['breakTime']; // 휴게시간 갱신
           });
         },
       ),
     );
   }
 
+
+
+  
+
   String _buildEmploymentText(Map<String, dynamic> emp) {
-    String status = emp['status'] ?? '';
-    String start = emp['startDate'] ?? '25.03.31';
-    String end = emp['endDate'] ?? '';
-    switch (status) {
-      case '재직':
-        return "$start ~ 현재 재직 중";
-      case '퇴직':
-        return "$start 이후 리스트에서 삭제됩니다.";
-      case '휴직':
-        return "$start ~ $end";
-      default:
-        return '';
-    }
+  String status = emp['status'] ?? '';
+  String start = emp['startDate'] ?? '2025.03.31'; // 첫 근무일
+  String end = emp['endDate'] ?? ''; // 퇴직일
+  String quitDate = emp['quitDate'] ?? ''; // 퇴사 예정일
+  String leaveStart = emp['leaveStart'] ?? ''; // 휴직 시작일
+  String leaveEnd = emp['leaveEnd'] ?? ''; // 휴직 종료일
+
+  switch (status) {
+    case '재직':
+      return "$start ~ 현재 재직 중"; // 재직 상태일 경우
+    case '휴직':
+      return "$leaveStart ~ $leaveEnd [휴직]"; // 휴직 상태일 경우
+    case '퇴직':
+      return "$quitDate 에 퇴사 예정"; // 퇴사 상태일 경우
+    default:
+      return '';
   }
+}
 
   String _buildSalaryText(Map<String, dynamic> emp) {
     final type = emp['salaryType'] ?? '';
-    final salary = emp['salary']?.toString() ?? '';
-    if (type == '시급') return "시급 $salary원";
-    if (type == '월급') return "월급 $salary원";
-    if (type == '연봉') return "연봉 $salary원";
+    final salaryStr = emp['salary']?.toString() ?? '0';
+    final salary = int.tryParse(salaryStr) ?? 0;
+    final bonus = int.tryParse(emp['bonus']?.toString() ?? '0') ?? 0;
+    final fixedOvertime = int.tryParse(emp['fixedOvertime']?.toString() ?? '0') ?? 0;
+    final foodAllowance = int.tryParse(emp['foodAllowance']?.toString() ?? '0') ?? 0;
+
+    if (type == '시급') {
+      return "시급 ${_formatKoreanMoney(salary)}원"; // 시급 표시
+    } else if (type == '일급') {
+      return "일급 ${_formatKoreanMoney(salary)}원"; // 일급 표시
+    } else if (type == '연봉') {
+      // 연봉을 월급으로 환산 후 고정연장근무수당 + 식대 추가
+      final monthlySalary = (salary ~/ 12) + fixedOvertime + foodAllowance;
+      return "월급 ${_formatKoreanMoney(monthlySalary)}원 (공제 제외)"; // 연봉을 월급으로 표시
+    }
     return '';
+  }
+
+  String _formatKoreanMoney(int value) {
+    final formatter = NumberFormat('#,###'); // 천단위 쉼표 처리
+    return formatter.format(value);
   }
 
 
@@ -367,35 +483,6 @@ String _buildEventText(Map<String, dynamic> data) {
   return '${data['title']} (${start.format(context)}~${end.format(context)})';
 }
 
-
-
-
-  String _buildMonthlySalaryText(Map<String, dynamic> emp) {
-    final type = emp['salaryType'] ?? '';
-    final salaryStr = emp['salary']?.toString() ?? '0';
-    final bonusStr = emp['bonus']?.toString() ?? '0';
-
-    int salary = int.tryParse(salaryStr) ?? 0;
-    int bonus = int.tryParse(bonusStr) ?? 0;
-
-    int total = 0;
-    if (type == '시급') {
-      total = salary * 160 + bonus;
-    } else if (type == '월급') {
-      total = salary + bonus;
-    } else if (type == '연봉') {
-      total = (salary ~/ 12) + bonus;
-    }
-
-    return "총 급여 ${_formatKoreanMoney(total)}원";
-  }
-
-
-  String _formatKoreanMoney(int value) {
-    int man = (value % 100000000) ~/ 10000;
-    int baek = value ~/ 100000000;
-    return '${baek > 0 ? '$baek백 ' : ''}${man > 0 ? '$man만 ' : ''}${value % 10000}';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -607,9 +694,7 @@ String _buildEventText(Map<String, dynamic> data) {
                             const SizedBox(height: 6),
                             Text(_buildSalaryText(emp), style: const TextStyle(color: Colors.black)),
                             const SizedBox(height: 6),
-                            Text(_buildMonthlySalaryText(emp), style: const TextStyle(color: Colors.black)),
-                            const SizedBox(height: 6),
-                            Text("권한: ${emp['role'] ?? '일반'}", style: const TextStyle(color: Colors.black)),
+                            Text("권한 : ${emp['role'] ?? '일반'}", style: const TextStyle(color: Colors.black)),
                           ],
                         ),
                       )

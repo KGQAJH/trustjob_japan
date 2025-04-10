@@ -46,6 +46,7 @@ const hrmCorpInfoRoutes = require('./hrm_corpinfo');
 const hrmSalaryDetail = require('./hrm_salaryDetail');
 const checkDocumentTypeRouter = require('./checkDocumentType');
 const Alarm = require('./alarm');
+const hrmAllowances = require('./hrm_salaries_allowances');
 
 
 
@@ -195,6 +196,10 @@ console.log("[DEBUG] /checkDocumentType 라우트 마운트 완료.");
 
 app.use('/alarm', Alarm);
 console.log("[DEBUG] /alarm 라우트 마운트 완료.");
+
+app.use('/hrm/salaries/allowances', hrmAllowances);
+console.log("[DEBUG] /hrm_salaries_allowances 라우트 마운트 완료.");
+
 
 
 
