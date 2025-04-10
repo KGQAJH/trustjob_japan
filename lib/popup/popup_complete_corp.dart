@@ -4,6 +4,7 @@ import 'package:trustjob/home_data_corp.dart';
 import 'package:http/http.dart' as http;
 import 'popup_matching_corp.dart';
 import 'package:trustjob/home_data_user.dart';
+import 'package:trustjob/match_card_all_list_corp.dart';
 
 class CompletePopup_corp extends StatelessWidget {
   final String type; // 'user' 또는 'corp'
@@ -20,13 +21,6 @@ class CompletePopup_corp extends StatelessWidget {
   // 메인 메시지 결정
   String _getMainMessage() {
     return type == 'corp' ? '업체 등록이 완료되었어요!' : '이력서가 저장되었어요!';
-  }
-
-  // 안내문 결정
-  String _getInfoMessage() {
-    return type == 'corp'
-        ? '(AI 매칭까지는 티켓 등록일 기준 최소 1일부터 7일이 소요됩니다.)'
-        : '(AI 매칭까지는 최대 1일부터 7일이 소요됩니다.)';
   }
 
   // 타이틀 결정
@@ -140,16 +134,6 @@ class CompletePopup_corp extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          Text(
-                            _getInfoMessage(),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              color: Color(0xff9d9d9d), // 회색
-                              fontWeight: FontWeight.normal,
-                              decoration: TextDecoration.none,
-                            ),
-                          ),
                         ],
                       );
                     },
@@ -173,16 +157,10 @@ class CompletePopup_corp extends StatelessWidget {
                       Navigator.pushReplacement(
                         context,
                         MaterialPageRoute(
-                          builder: (context) =>
-                              HomeScreenDataCorp(corpId: corpId),
-                        ),
-                      );
-                    } else {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              HomeScreenDataCorp(corpId: corpId),
+                          builder: (context) => MatchCardAllListCorp(
+                            corpId: corpId,
+                            title: '',
+                          ),
                         ),
                       );
                     }
