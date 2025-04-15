@@ -110,7 +110,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     // ② 조건별로 분류 (추천받은 지원자 / 지원한 지원자 / 찜한 지원자)
     // hasApplied == false => "추천받은 지원자"
     List<Map<String, dynamic>> recommendedList = sortedData
-        .where((item) => (item['hasApplied'] ?? false) == false)
+        .where((item) =>
+            (item['applied'] ?? false) == false &&
+            (item['isLiked'] ?? false) == false)
         .toList();
 
     // hasApplied == true => "지원한 지원자"
