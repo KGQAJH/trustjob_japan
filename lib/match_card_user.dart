@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'dart:math';
 import 'package:http/http.dart' as http;
+import 'components/top_navigation_bar_nomal_form.dart';
 
 class MatchUserCardUnified extends StatefulWidget {
   final Map<String, dynamic> item;
@@ -54,10 +55,18 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
 
         if (foundItem != null) {
           setState(() {
+            // (1) 서버에서 내려준 필드 통째로 할당
             companyData = foundItem;
+
+            // (2) 3개의 이미지 필드가 있다면 다음과 같이
             corpImage1 = foundItem['corpImage1'] ?? "";
             corpImage2 = foundItem['corpImage2'] ?? "";
             corpImage3 = foundItem['corpImage3'] ?? "";
+
+            // 만약 서버에서 하나만 내려준다거나, 이름이 corpImage라면?
+            // corpImage1 = foundItem['corpImage'];
+            // corpImage2 = "";
+            // corpImage3 = "";
           });
           await _fetchSummaryText();
         }
@@ -232,86 +241,122 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
       backgroundColor: Colors.white,
       body: GestureDetector(
         onHorizontalDragEnd: (details) {
-          if (details.primaryVelocity != null && details.primaryVelocity! < 0) {
-            _goToNext();
-          } else if (details.primaryVelocity != null &&
-              details.primaryVelocity! > 0) {
-            _goToPrevious();
-          }
+          // 좌우 스와이프 이동
         },
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildImageSection(corpImage1),
-              SizedBox(height: 10),
-              Text("기업 기본 정보",
-                  style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black)),
-              _buildTextItem("기업명", companyData?['corpName']),
-              _buildTextItem("직종", companyData?['category']),
-              _buildTextItem("대표 이름", companyData?['ceoName']),
-              _buildTextItem("대표 번호", companyData?['ceoPhone']),
-              _buildTextItem("주소", companyData?['corpAdrees']),
-              _buildImageSection(corpImage2),
-              SizedBox(height: 10),
-              Text("우리 기업에 필요한 인재!",
-                  style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black)),
-              _buildTextItem("희망 나이대", companyData?['workAge']),
-              _buildTextItem(
-                  "경력 무관 여부", companyData?['careerNoPref']?.toString()),
-              _buildTextItem("근무 형태",
-                  (companyData?['corpWorkTypes'] as List?)?.join(', ')),
-              _buildTextItem("근무 지역",
-                  (companyData?['corpLocations'] as List?)?.join(', ')),
-              _buildTextItem(
-                  "모집 직종", (companyData?['corpJobs'] as List?)?.join(', ')),
-              _buildTextItem("급여", companyData?['workPay']?.toString()),
-              _buildImageSection(corpImage3),
-              SizedBox(height: 10),
-              Text("우리 기업은!?",
-                  style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black)),
-              _buildTextItem("기업 소개", companyData?['corpIntro']),
-              _buildTextItem("기업 차별점", companyData?['corpDifferent']),
-              SizedBox(height: 20),
-              Text("매칭 점수",
-                  style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black)),
-              Center(
-                child:
-                    _buildRadarChart(Map<String, dynamic>.from(detailScores)),
-              ),
-              SizedBox(height: 20),
-              Text("요약 평가",
-                  style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black)),
-              Text(summaryText,
-                  style: TextStyle(fontSize: 14, color: Colors.black)),
-              SizedBox(height: 20),
-              Center(
-                child: ElevatedButton(
-                  onPressed: isApplied ? null : applyToFavorite,
-                  style:
-                      ElevatedButton.styleFrom(backgroundColor: Colors.purple),
-                  child: Text(isApplied ? "지원 완료" : "지원하기",
-                      style: TextStyle(color: Colors.white)),
+        child: Column(
+          children: [
+            // (1) 최상단 고정 영역
+            const FixedBar(),
+            // (2) 상단 네비게이션 바
+            TopNavigationBarNomalForm(title: "상세보기"),
+
+            // (3) 스크롤 가능한 내용
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildImageSection(corpImage1),
+                    const SizedBox(height: 10),
+                    Text(
+                      "기업 기본 정보",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                    _buildTextItem("기업명", companyData?['corpName']),
+                    _buildTextItem("직종", companyData?['category']),
+                    _buildTextItem("대표 이름", companyData?['representativeName']),
+                    _buildTextItem("대표 번호", companyData?['companyPhonenumber']),
+                    _buildTextItem("주소", companyData?['corpAdrees']),
+                    _buildImageSection(corpImage2),
+                    const SizedBox(height: 10),
+                    Text(
+                      "우리 기업에 필요한 인재!",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                    _buildTextItem("희망 나이대", companyData?['workAge']),
+                    _buildTextItem(
+                      "경력 무관 여부",
+                      companyData?['careerNoPref']?.toString(),
+                    ),
+                    _buildTextItem(
+                      "근무 형태",
+                      (companyData?['corpWorkTypes'] as List?)?.join(', '),
+                    ),
+                    _buildTextItem(
+                      "근무 지역",
+                      (companyData?['corpLocations'] as List?)?.join(', '),
+                    ),
+                    _buildTextItem(
+                      "모집 직종",
+                      (companyData?['corpJobs'] as List?)?.join(', '),
+                    ),
+                    _buildTextItem("급여", companyData?['workPay']?.toString()),
+                    _buildImageSection(corpImage3),
+                    const SizedBox(height: 10),
+                    Text(
+                      "우리 기업은!?",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                    _buildTextItem("기업 소개", companyData?['corpIntro']),
+                    _buildTextItem("기업 차별점", companyData?['corpDifferent']),
+                    const SizedBox(height: 20),
+                    Text(
+                      "매칭 점수",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                    Center(
+                      child: _buildRadarChart(
+                        Map<String, dynamic>.from(detailScores),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      "요약 평가",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                    Text(
+                      summaryText,
+                      style: TextStyle(fontSize: 14, color: Colors.black),
+                    ),
+                    const SizedBox(height: 20),
+                    Center(
+                      child: ElevatedButton(
+                        onPressed: isApplied ? null : applyToFavorite,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.purple,
+                        ),
+                        child: Text(
+                          isApplied ? "지원 완료" : "지원하기",
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    )
+                  ],
                 ),
-              )
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -396,4 +441,14 @@ class _RadarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
+/// ✔ 상단 고정 바
+class FixedBar extends StatelessWidget {
+  const FixedBar({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(height: 30, color: Colors.white);
+  }
 }

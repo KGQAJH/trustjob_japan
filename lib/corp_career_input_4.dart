@@ -406,10 +406,17 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const FixedBar(),
+        Text(
+          "기업 기본 정보",
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
+        ),
         // 본문
         Container(
-          color: const Color.fromARGB(255, 255, 255, 255),
+          color: const Color(0xFFF3F3F3),
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -457,7 +464,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
                       vertical: 10,
                       horizontal: 10,
                     ),
-                    labelText: '지원자에게 하고싶은 질문!',
+                    labelText: '이러한 지원자가 지원 했으면 좋겠어요!',
                     labelStyle: const TextStyle(
                       fontSize: 15,
                       color: Colors.grey,

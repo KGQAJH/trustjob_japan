@@ -315,66 +315,7 @@ class UserCareerInputState extends State<UserCareerInput> {
             }
           },
         ),
-        if (hasRemoveButton)
-          Align(
-            alignment: Alignment.centerRight,
-            child: Container(
-              padding: const EdgeInsets.only(right: 5),
-              height: 42,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        int index = widgetGroupKeys.indexOf(key);
-                        if (index != -1 && index < educationData.length) {
-                          widgetGroupKeys.removeAt(index);
-                          educationData.removeAt(index);
-                          groupCount--;
-                          print(
-                              "Removed group. Keys: $widgetGroupKeys, Data: $educationData");
-                        } else {
-                          print("Invalid index for key: $key");
-                        }
-                      });
-                    },
-                    child: const Icon(
-                      Icons.remove_circle,
-                      color: Colors.red,
-                      size: 18,
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        int index = widgetGroupKeys.indexOf(key);
-                        if (index != -1 && index < educationData.length) {
-                          widgetGroupKeys.removeAt(index);
-                          educationData.removeAt(index);
-                          groupCount--;
-                          print(
-                              "Removed group. Keys: $widgetGroupKeys, Data: $educationData");
-                        } else {
-                          print("Invalid index for key: $key");
-                        }
-                      });
-                    },
-                    child: const Text(
-                      "제거",
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        color: Colors.red,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 40),
-                ],
-              ),
-            ),
-          ),
+        const SizedBox(width: 20),
       ],
     );
   }
@@ -476,19 +417,6 @@ class UserCareerInputState extends State<UserCareerInput> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          careers.removeAt(index);
-                          careerCount--;
-                        });
-                      },
-                      child: const Icon(
-                        Icons.delete,
-                        color: Colors.grey,
-                        size: 20,
-                      ),
-                    ),
                   ],
                 ),
               ],
@@ -585,6 +513,14 @@ class UserCareerInputState extends State<UserCareerInput> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          "기업 기본 정보",
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
+        ),
         Container(
           color: const Color(0xFFF3F3F3),
           padding: const EdgeInsets.symmetric(vertical: 2),

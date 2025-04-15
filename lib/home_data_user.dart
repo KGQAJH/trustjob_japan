@@ -135,7 +135,6 @@ class _HomeScreenDataUserState extends State<HomeScreenDataUser> {
               ],
             ),
           ),
-          BottomNavigationBarWidget(),
         ],
       ),
     );

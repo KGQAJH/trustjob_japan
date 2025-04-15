@@ -244,142 +244,190 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
 
   /// 성별 선택 (Radio 버튼 그룹)
   Widget _buildGenderSelection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          "성별",
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        Row(
-          children: [
-            Radio<int>(
-              value: 0,
-              groupValue: _selectedGender,
-              onChanged: (value) {
-                setState(() {
-                  _selectedGender = value!;
-                });
-              },
+    return Padding(
+      padding: const EdgeInsets.only(left: 50), // 왼쪽 간격 20 예시
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            "성별",
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.black, // 검정색
             ),
-            const Text("남자"),
-            Radio<int>(
-              value: 1,
-              groupValue: _selectedGender,
-              onChanged: (value) {
-                setState(() {
-                  _selectedGender = value!;
-                });
-              },
-            ),
-            const Text("여자"),
-            Radio<int>(
-              value: 2,
-              groupValue: _selectedGender,
-              onChanged: (value) {
-                setState(() {
-                  _selectedGender = value!;
-                });
-              },
-            ),
-            const Text("상관없음"),
-          ],
-        ),
-      ],
+          ),
+          Row(
+            children: [
+              Radio<int>(
+                value: 0,
+                groupValue: _selectedGender,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedGender = value!;
+                  });
+                },
+              ),
+              const Text(
+                "남자",
+                style: TextStyle(color: Colors.black), // 검정색
+              ),
+              Radio<int>(
+                value: 1,
+                groupValue: _selectedGender,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedGender = value!;
+                  });
+                },
+              ),
+              const Text(
+                "여자",
+                style: TextStyle(color: Colors.black),
+              ),
+              Radio<int>(
+                value: 2,
+                groupValue: _selectedGender,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedGender = value!;
+                  });
+                },
+              ),
+              const Text(
+                "상관없음",
+                style: TextStyle(color: Colors.black),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
   /// 경력 선택 (Radio 버튼 그룹)
   Widget _buildCareerSelection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          "경력",
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        Row(
-          children: [
-            Radio<int>(
-              value: 0,
-              groupValue: _selectedCareer,
-              onChanged: (value) {
-                setState(() {
-                  _selectedCareer = value!;
-                });
-              },
+    return Padding(
+      padding: const EdgeInsets.only(left: 50), // 왼쪽 간격 20 예시
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            "경력",
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.black,
             ),
-            const Text("신입"),
-            Radio<int>(
-              value: 1,
-              groupValue: _selectedCareer,
-              onChanged: (value) {
-                setState(() {
-                  _selectedCareer = value!;
-                });
-              },
-            ),
-            const Text("경력"),
-            Radio<int>(
-              value: 2,
-              groupValue: _selectedCareer,
-              onChanged: (value) {
-                setState(() {
-                  _selectedCareer = value!;
-                });
-              },
-            ),
-            const Text("상관없음"),
-          ],
-        ),
-      ],
+          ),
+          Row(
+            children: [
+              Radio<int>(
+                value: 0,
+                groupValue: _selectedCareer,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedCareer = value!;
+                  });
+                },
+              ),
+              const Text(
+                "신입",
+                style: TextStyle(color: Colors.black),
+              ),
+              Radio<int>(
+                value: 1,
+                groupValue: _selectedCareer,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedCareer = value!;
+                  });
+                },
+              ),
+              const Text(
+                "경력",
+                style: TextStyle(color: Colors.black),
+              ),
+              Radio<int>(
+                value: 2,
+                groupValue: _selectedCareer,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedCareer = value!;
+                  });
+                },
+              ),
+              const Text(
+                "상관없음",
+                style: TextStyle(color: Colors.black),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
   /// 국적 선택 (Radio 버튼 그룹)
   Widget _buildNationalitySelection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          "국적",
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        Row(
-          children: [
-            Radio<int>(
-              value: 0,
-              groupValue: _selectedNationality,
-              onChanged: (value) {
-                setState(() {
-                  _selectedNationality = value!;
-                });
-              },
+    return Padding(
+      padding: const EdgeInsets.only(left: 50), // 왼쪽 간격 20 예시
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            "국적",
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.black,
             ),
-            const Text("국내"),
-            Radio<int>(
-              value: 1,
-              groupValue: _selectedNationality,
-              onChanged: (value) {
-                setState(() {
-                  _selectedNationality = value!;
-                });
-              },
-            ),
-            const Text("국외"),
-            Radio<int>(
-              value: 2,
-              groupValue: _selectedNationality,
-              onChanged: (value) {
-                setState(() {
-                  _selectedNationality = value!;
-                });
-              },
-            ),
-            const Text("상관없음"),
-          ],
-        ),
-      ],
+          ),
+          Row(
+            children: [
+              Radio<int>(
+                value: 0,
+                groupValue: _selectedNationality,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedNationality = value!;
+                  });
+                },
+              ),
+              const Text(
+                "국내",
+                style: TextStyle(color: Colors.black),
+              ),
+              Radio<int>(
+                value: 1,
+                groupValue: _selectedNationality,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedNationality = value!;
+                  });
+                },
+              ),
+              const Text(
+                "국외",
+                style: TextStyle(color: Colors.black),
+              ),
+              Radio<int>(
+                value: 2,
+                groupValue: _selectedNationality,
+                onChanged: (value) {
+                  setState(() {
+                    _selectedNationality = value!;
+                  });
+                },
+              ),
+              const Text(
+                "상관없음",
+                style: TextStyle(color: Colors.black),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -741,9 +789,16 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const FixedBar(),
+        Text(
+          "기업 기본 정보",
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
+        ),
         Container(
-          color: const Color.fromARGB(255, 255, 255, 255),
+          color: const Color(0xFFF3F3F3),
           padding: const EdgeInsets.symmetric(vertical: 0),
           child: SingleChildScrollView(
             child: Column(

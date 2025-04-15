@@ -275,7 +275,9 @@ class _NaverMapAppState extends State<NaverMapApp> {
     final targetPosition = _currentPosition ?? _defaultPosition;
 
     return Scaffold(
-      bottomNavigationBar: BottomNavigationBarWidget(),
+      bottomNavigationBar: BottomNavigationBarWidget(
+        selectedMenu: '내 주변 회사',
+      ),
       body: Stack(
         children: [
           NaverMap(

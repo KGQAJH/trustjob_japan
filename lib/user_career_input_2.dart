@@ -297,7 +297,14 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const FixedBar(),
+        Text(
+          "기업 기본 정보",
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
+        ),
 
         // 본문
         Container(
@@ -324,7 +331,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
               _buildWorkTypeSelection(),
               const SizedBox(height: 20),
               _buildWorkWriteSelection(),
-              const SizedBox(height: 100),
+              const SizedBox(height: 50),
             ],
           ),
         ),

@@ -122,7 +122,6 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
-          BottomNavigationBarWidget(),
         ],
       ),
     );

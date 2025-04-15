@@ -215,11 +215,18 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const FixedBar(),
+        Text(
+          "기업 기본 정보",
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
+        ),
         // 본문
         Container(
           color: const Color(0xFFF3F3F3),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 50),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

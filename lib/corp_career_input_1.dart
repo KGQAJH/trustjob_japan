@@ -460,8 +460,16 @@ class CorpCareerInputState extends State<CorpCareerInput> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          "기업 기본 정보",
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+          ),
+        ),
         Container(
-          color: const Color.fromARGB(255, 255, 255, 255),
+          color: const Color(0xFFF3F3F3),
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -480,9 +488,11 @@ class CorpCareerInputState extends State<CorpCareerInput> {
                   },
                 ),
               ),
+              // 간격 50 추가
+              const SizedBox(height: 50),
               _buildWidgetGroup(
                   hasRemoveButton: false, key: index), // 현재 인덱스에 해당하는 그룹 생성
-              const SizedBox(height: 100),
+              const SizedBox(height: 50),
             ],
           ),
         ),

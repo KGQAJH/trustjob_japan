@@ -4,6 +4,7 @@ import 'corp_career_input_2.dart';
 import 'corp_career_input_3.dart';
 import 'corp_career_input_4.dart';
 import 'popup/popup_complete_corp.dart';
+import 'components/top_navigation_bar_nomal_form.dart';
 
 class CombinedCorpCareerPage extends StatelessWidget {
   CombinedCorpCareerPage({Key? key}) : super(key: key);
@@ -22,51 +23,74 @@ class CombinedCorpCareerPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white, // 바탕을 흰색으로 설정
-      appBar: AppBar(title: const Text('업체 정보 입력!')),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            CorpCareerInput(key: corpCareerInputKey),
-            const SizedBox(height: 20),
-            CorpCareerInputData(key: corpCareerInputDataKey),
-            const SizedBox(height: 20),
-            CorpCareerInputTarget(key: corpCareerInputTargetKey),
-            const SizedBox(height: 20),
-            CorpCareerInputKeyWord(key: corpCareerInputKeyWordKey),
-            const SizedBox(height: 50),
-            // 저장하기 버튼 – 각 페이지의 public 저장 메서드를 순차 호출 후 CompletePopup_corp 노출
-            ElevatedButton(
-              onPressed: () async {
-                try {
-                  await corpCareerInputKey.currentState?.saveDataToServer();
-                  await corpCareerInputDataKey.currentState?.saveIntroData();
-                  await corpCareerInputTargetKey.currentState
-                      ?.saveWorkConditions();
-                  await corpCareerInputKeyWordKey.currentState
-                      ?.saveCorpKeywordData();
-                  showDialog(
-                    context: context,
-                    builder: (context) {
-                      return CompletePopup_corp(
-                        type: 'corp',
-                        corpId:
-                            '', // 실제 corpId 값을 전달 (예: SharedPreferences에서 가져온 값)
-                        gradeFuture: Future.value("저장 완료"),
-                      );
+      body: Column(
+        children: [
+          // (1) 최상단 고정 영역
+          const FixedBar(),
+          // (2) 상단 네비게이션 바
+          TopNavigationBarNomalForm(title: "상세보기"),
+
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  const SizedBox(height: 20),
+                  CorpCareerInput(key: corpCareerInputKey),
+                  const SizedBox(height: 20),
+                  CorpCareerInputData(key: corpCareerInputDataKey),
+                  const SizedBox(height: 20),
+                  CorpCareerInputTarget(key: corpCareerInputTargetKey),
+                  const SizedBox(height: 20),
+                  CorpCareerInputKeyWord(key: corpCareerInputKeyWordKey),
+                  const SizedBox(height: 50),
+                  // 저장하기 버튼 – 각 페이지의 public 저장 메서드를 순차 호출 후 CompletePopup_corp 노출
+                  ElevatedButton(
+                    onPressed: () async {
+                      try {
+                        await corpCareerInputKey.currentState
+                            ?.saveDataToServer();
+                        await corpCareerInputDataKey.currentState
+                            ?.saveIntroData();
+                        await corpCareerInputTargetKey.currentState
+                            ?.saveWorkConditions();
+                        await corpCareerInputKeyWordKey.currentState
+                            ?.saveCorpKeywordData();
+                        showDialog(
+                          context: context,
+                          builder: (context) {
+                            return CompletePopup_corp(
+                              type: 'corp',
+                              corpId:
+                                  '', // 실제 corpId 값을 전달 (예: SharedPreferences에서 가져온 값)
+                              gradeFuture: Future.value("저장 완료"),
+                            );
+                          },
+                        );
+                      } catch (e) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text("저장 중 오류 발생")),
+                        );
+                      }
                     },
-                  );
-                } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("저장 중 오류 발생")),
-                  );
-                }
-              },
-              child: const Text("저장하기"),
+                    child: const Text("저장하기"),
+                  ),
+                  const SizedBox(height: 50),
+                ],
+              ),
             ),
-            const SizedBox(height: 50),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+  }
+}
+
+/// ✔ 상단 고정 바
+class FixedBar extends StatelessWidget {
+  const FixedBar({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(height: 30, color: Colors.white);
   }
 }

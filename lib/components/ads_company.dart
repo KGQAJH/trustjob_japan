@@ -12,7 +12,7 @@ class AdComponent extends StatelessWidget {
       "labels": ["매장과 같은 가격"],
     },
     {
-      "image": "", // 이미지 없음 (아이콘으로 대체)
+      "image": "",
       "title": "오븐마루치킨 광명점",
       "rating": 4.5,
       "deliveryTime": "",
@@ -26,7 +26,7 @@ class AdComponent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 🔹 광고 제목 + 광고 표시
+        // 광고 제목 + 광고 표시
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(
@@ -48,9 +48,10 @@ class AdComponent extends StatelessWidget {
           ),
         ),
 
-        // 🔹 광고 리스트 (가로 스크롤)
+        // 광고 리스트 (가로 스크롤) - 높이 절반으로 줄이기
         Container(
-          height: 250,
+          // 기존 250 → 125로 변경
+          height: 125,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             itemCount: ads.length,
@@ -62,11 +63,11 @@ class AdComponent extends StatelessWidget {
           ),
         ),
 
-        // 🔹 하단 회색 선 (5px)
+        // 하단 회색 선 (5px)
         Container(
           height: 15,
-          color: Colors.grey.shade300, // 회색 선 색상 설정
-          margin: EdgeInsets.only(top: 15), // 광고 리스트와 여백 추가
+          color: Colors.grey.shade300,
+          margin: EdgeInsets.only(top: 15),
         ),
       ],
     );
@@ -75,7 +76,7 @@ class AdComponent extends StatelessWidget {
   // 광고 카드 UI
   Widget _buildAdCard(Map<String, dynamic> ad) {
     return Container(
-      width: 250, // ✅ 가로 크기 확대
+      width: 250,
       margin: EdgeInsets.only(right: 14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
@@ -92,18 +93,17 @@ class AdComponent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 🔹 이미지 섹션 (이미지가 없을 경우 아이콘으로 대체)
-          _loadImage(ad["image"]),
+          // 이미지 섹션 - 높이 절반으로 줄이기 (140 → 70)
+          _loadImage(ad["image"], height: 70),
 
-          // 🔹 배달 태그
+          // 중간 패딩/태그 섹션 (필요시 세부 조정)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-            ),
+            child:
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: []),
           ),
 
-          // 🔹 가게명 및 평점
+          // 상호명/평점
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(
@@ -112,7 +112,7 @@ class AdComponent extends StatelessWidget {
                   child: Text(
                     ad["title"],
                     style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: Colors.black),
                     maxLines: 1,
@@ -124,7 +124,7 @@ class AdComponent extends StatelessWidget {
                 Text(
                   ad["rating"].toString(),
                   style: TextStyle(
-                      fontSize: 16,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: Colors.black),
                 ),
@@ -132,7 +132,7 @@ class AdComponent extends StatelessWidget {
             ),
           ),
 
-          // 🔹 추가 라벨
+          // 추가 라벨
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Wrap(
@@ -146,7 +146,7 @@ class AdComponent extends StatelessWidget {
                   ),
                   child: Text(
                     label,
-                    style: TextStyle(fontSize: 10, color: Colors.white),
+                    style: TextStyle(fontSize: 5, color: Colors.white),
                   ),
                 );
               }).toList(),
@@ -157,11 +157,11 @@ class AdComponent extends StatelessWidget {
     );
   }
 
-  // 🔹 이미지가 없으면 기본 아이콘 표시
-  Widget _loadImage(String? imagePath) {
+  // 이미지가 없으면 기본 아이콘 표시
+  Widget _loadImage(String? imagePath, {double height = 70}) {
     if (imagePath == null || imagePath.isEmpty) {
       return Container(
-        height: 140,
+        height: height,
         width: double.infinity,
         color: Colors.grey.shade300,
         child: Icon(
@@ -177,12 +177,12 @@ class AdComponent extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
         child: Image.asset(
           imagePath,
-          height: 140,
+          height: height,
           width: double.infinity,
           fit: BoxFit.cover,
           errorBuilder: (context, error, stackTrace) {
             return Container(
-              height: 140,
+              height: height,
               width: double.infinity,
               color: Colors.grey.shade300,
               child: Icon(
@@ -196,7 +196,7 @@ class AdComponent extends StatelessWidget {
       );
     } catch (e) {
       return Container(
-        height: 140,
+        height: height,
         width: double.infinity,
         color: Colors.grey.shade300,
         child: Icon(

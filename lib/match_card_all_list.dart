@@ -127,7 +127,9 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     // (3) 실제 페이지 렌더링
     return Scaffold(
       backgroundColor: Colors.white,
-      bottomNavigationBar: BottomNavigationBarWidget(),
+      bottomNavigationBar: BottomNavigationBarWidget(
+        selectedMenu: '매칭 리스트',
+      ),
       body: Column(
         children: [
           // 상단 고정 바
@@ -201,7 +203,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     final String corpName = item['corpName'] ?? "이름 없음";
     final String corpcategory = item['category'] ?? "업종 미기재";
     final bool isApplied = item['applied'] ?? false;
-    final String? corpImage = item['corpImage'];
+    final String? corpImage = item['corpImage1'];
 
     return GestureDetector(
       onTap: () async {

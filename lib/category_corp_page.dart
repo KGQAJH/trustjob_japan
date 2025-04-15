@@ -48,7 +48,9 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      bottomNavigationBar: BottomNavigationBarWidget(),
+      bottomNavigationBar: BottomNavigationBarWidget(
+        selectedMenu: '검색',
+      ),
       backgroundColor: Colors.white,
       body: Column(
         children: [

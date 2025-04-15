@@ -11,6 +11,15 @@ import 'package:trustjob/nearmap.dart';
 import 'package:trustjob/category_corp_page.dart';
 
 class BottomNavigationBarWidget extends StatelessWidget {
+  final String selectedMenu;
+  // ↑ 현재 어떤 메뉴(버튼)을 눌러서 진입했는지 구분하기 위한 변수
+  //  ex) '카드 리스트', '내 주변 유저', '기업 정보' 등
+
+  const BottomNavigationBarWidget({
+    Key? key,
+    required this.selectedMenu,
+  }) : super(key: key);
+
   Future<List<Map<String, dynamic>>> fetchMatchingResults(String userId) async {
     final url = Uri.parse(
         "http://43.203.226.194:3000/matching_user_corp?userId=$userId");
@@ -43,11 +52,13 @@ class BottomNavigationBarWidget extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             buildNavItem(
-              '매칭 리스트',
-              'assets/icon_img/btn_home_cheked.svg',
-              Colors.white,
-              iconSize,
-              fontSize,
+              label: '매칭 리스트',
+              iconPath: 'assets/icon_img/btn_home_cheked.svg',
+              color: selectedMenu == '매칭 리스트'
+                  ? Colors.white
+                  : const Color(0xFF7851A9),
+              iconSize: iconSize,
+              fontSize: fontSize,
               onTap: () async {
                 final prefs = await SharedPreferences.getInstance();
                 final String? userId = prefs.getString('userId');
@@ -68,11 +79,13 @@ class BottomNavigationBarWidget extends StatelessWidget {
               },
             ),
             buildNavItem(
-              '내 주변 회사',
-              'assets/icon_img/btn_chat_nomal.svg',
-              Color(0xFF7851A9),
-              iconSize,
-              fontSize,
+              label: '내 주변 회사',
+              iconPath: 'assets/icon_img/btn_chat_nomal.svg',
+              color: selectedMenu == '내 주변 회사'
+                  ? Colors.white
+                  : const Color(0xFF7851A9),
+              iconSize: iconSize,
+              fontSize: fontSize,
               onTap: () async {
                 final prefs = await SharedPreferences.getInstance();
                 final String? userId = prefs.getString('userId');
@@ -89,11 +102,12 @@ class BottomNavigationBarWidget extends StatelessWidget {
               },
             ),
             buildNavItem(
-              '검색',
-              'assets/icon_img/btn_match_nomal.svg',
-              Color(0xFF7851A9),
-              iconSize,
-              fontSize,
+              label: '검색',
+              iconPath: 'assets/icon_img/btn_match_nomal.svg',
+              color:
+                  selectedMenu == '검색' ? Colors.white : const Color(0xFF7851A9),
+              iconSize: iconSize,
+              fontSize: fontSize,
               onTap: () async {
                 final prefs = await SharedPreferences.getInstance();
                 final String? userId = prefs.getString('userId');
@@ -115,21 +129,24 @@ class BottomNavigationBarWidget extends StatelessWidget {
               },
             ),
             buildNavItem(
-              '잡챗',
-              'assets/icon_img/btn_chat.svg',
-              Color(0xFF7851A9),
-              iconSize,
-              fontSize,
+              label: '잡챗',
+              iconPath: 'assets/icon_img/btn_chat.svg',
+              color:
+                  selectedMenu == '잡챗' ? Colors.white : const Color(0xFF7851A9),
+              iconSize: iconSize,
+              fontSize: fontSize,
               onTap: () {
                 // 잡챗 페이지 이동 기능 추가 가능
               },
             ),
             buildNavItem(
-              '내 정보',
-              'assets/icon_img/btn_info_nomal.svg',
-              Color(0xFF7851A9),
-              iconSize,
-              fontSize,
+              label: '내 정보',
+              iconPath: 'assets/icon_img/btn_info_nomal.svg',
+              color: selectedMenu == '내 정보'
+                  ? Colors.white
+                  : const Color(0xFF7851A9),
+              iconSize: iconSize,
+              fontSize: fontSize,
               onTap: () async {
                 final prefs = await SharedPreferences.getInstance();
                 final String? userId = prefs.getString('userId');
@@ -152,9 +169,14 @@ class BottomNavigationBarWidget extends StatelessWidget {
     );
   }
 
-  Widget buildNavItem(String label, String iconPath, Color color,
-      double iconSize, double fontSize,
-      {required VoidCallback onTap}) {
+  Widget buildNavItem({
+    required String label,
+    required String iconPath,
+    required Color color,
+    required double iconSize,
+    required double fontSize,
+    required VoidCallback onTap,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: Column(

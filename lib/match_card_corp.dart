@@ -1,7 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'dart:math';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'components/top_navigation_bar_nomal_form.dart';
+import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart'; // ML Kit for Face
+import 'face.dart'; // face.dart 파일 (관상 로직) import
+import 'package:path_provider/path_provider.dart'; // 임시 디렉토리
 
 class MatchUserCardFromCorp extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -31,12 +37,81 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
   String summaryText = "AI 요약 로딩 중...";
   bool isLiked = false;
 
+  // (A) 관상 점수/코멘트를 담을 변수
+  int? faceScore;
+  String? faceComment;
+
   @override
   void initState() {
     super.initState();
     summaryText = widget.summaryText;
     isLiked = widget.isLiked;
+
     _fetchSummaryText();
+    _analyzeFace(); // (B) 첫 번째 이미지(userImage1)로 얼굴 분석 시도
+  }
+
+  /// (B) 첫 번째 이미지(userImage1)를 다운로드하여 얼굴 분석 + 관상 점수 계산
+  Future<void> _analyzeFace() async {
+    try {
+      final imageUrl = widget.userData['userImage1'];
+      if (imageUrl == null || imageUrl.isEmpty) {
+        // 이미지가 없으면 분석 중단
+        return;
+      }
+
+      // 1) 이미지 다운로드 -> 임시 파일로 저장
+      final response = await http.get(Uri.parse(imageUrl));
+      if (response.statusCode != 200) {
+        print("[ERROR] 이미지 다운로드 실패: ${response.statusCode}");
+        return;
+      }
+      final bytes = response.bodyBytes;
+      final tempDir = await getTemporaryDirectory();
+      final filePath = '${tempDir.path}/temp_face_image.jpg';
+      final file = File(filePath);
+      await file.writeAsBytes(bytes);
+
+      // 2) FaceDetector 생성
+      final options = FaceDetectorOptions(
+        enableContours: true, // 입술/눈 윤곽 등
+        enableLandmarks: true, // 코 위치 등
+      );
+      final faceDetector = FaceDetector(options: options);
+
+      // 3) 이미지 분석
+      final inputImage = InputImage.fromFile(file);
+      final faces = await faceDetector.processImage(inputImage);
+
+      if (faces.isEmpty) {
+        print("[INFO] 얼굴 감지 안됨");
+        setState(() {
+          faceScore = null;
+          faceComment = "관상을 파악 할 수 없습니다.";
+        });
+      } else {
+        final face = faces.first;
+        // face.dart의 calculateFortuneScore() 사용
+        final result = calculateFortuneScore(face);
+
+        setState(() {
+          faceScore = result['totalScore'] as int?;
+          faceComment = result['comment'] as String?;
+        });
+      }
+      // 분석 완료 후...
+      try {
+        if (file.existsSync()) {
+          file.deleteSync();
+        }
+      } catch (e) {
+        print("임시 파일 삭제 실패: $e");
+      }
+
+      faceDetector.close();
+    } catch (e) {
+      print("[ERROR] 얼굴 분석 오류: $e");
+    }
   }
 
   Future<void> _fetchSummaryText() async {
@@ -125,133 +200,172 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+      body: GestureDetector(
+        onHorizontalDragEnd: (details) {
+          // 좌우 스와이프 이동
+        },
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildImage(widget.userData['userImage1']),
-            const SizedBox(height: 10),
-            Text("유저 기본 정보",
-                style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black)),
-            _buildTextItem("이름", widget.userData['userName']),
-            _buildTextItem("성별", widget.userData['gender']),
-            _buildTextItem("나이", widget.userData['age']?.toString()),
-            _buildTextItem("거주지", widget.userData['address']),
-            const SizedBox(height: 10),
-            _buildImage(widget.userData['userImage2']),
-            const SizedBox(height: 10),
-            Text("유저 성향",
-                style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black)),
-            _buildTextItem(
-                "직무경험",
-                (widget.userData['userExp'] is List)
-                    ? (widget.userData['userExp'] as List).join(', ')
-                    : widget.userData['userExp']),
-            _buildTextItem(
-              "MBTI",
-              (widget.userData['userMbti'] is List)
-                  ? (widget.userData['userMbti'] as List).join(', ')
-                  : widget.userData['userMbti']?.toString(),
-            ),
-            _buildTextItem(
-              "어필",
-              (widget.userData['userAppeal'] is List)
-                  ? (widget.userData['userAppeal'] as List).join(', ')
-                  : widget.userData['userAppeal']?.toString(),
-            ),
-            const SizedBox(height: 10),
-            _buildImage(widget.userData['userImage3']),
-            const SizedBox(height: 10),
-            if (widget.userData['userIntro'] != null)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text("자기소개",
-                      style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black)),
-                  _buildTextItem("", widget.userData['userIntro']),
-                  const SizedBox(height: 10),
-                ],
-              ),
-            Text("매칭 점수",
-                style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black)),
-            Center(
-              child: SizedBox(
-                width: 300,
-                height: 300,
-                child: CustomPaint(
-                  painter: _RadarPainter(
-                    detailScores.keys.toList(),
-                    detailScores.values.map<double>((v) {
-                      if (v is num) return v.toDouble();
-                      return 0.0;
-                    }).toList(),
-                  ),
+            // (1) 최상단 고정 영역
+            const FixedBar(),
+            // (2) 상단 네비게이션 바
+            TopNavigationBarNomalForm(title: "상세보기"),
+
+            // (3) 스크롤 가능한 내용
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildImage(widget.userData['userImage1']),
+                    const SizedBox(height: 10),
+                    Text("유저 기본 정보",
+                        style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black)),
+                    _buildTextItem("이름", widget.userData['userName']),
+                    _buildTextItem("성별", widget.userData['gender']),
+                    _buildTextItem("나이", widget.userData['age']?.toString()),
+                    _buildTextItem("거주지", widget.userData['address']),
+                    const SizedBox(height: 10),
+                    _buildImage(widget.userData['userImage2']),
+                    const SizedBox(height: 10),
+                    Text("유저 성향",
+                        style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black)),
+                    _buildTextItem(
+                        "직무경험",
+                        (widget.userData['userExp'] is List)
+                            ? (widget.userData['userExp'] as List).join(', ')
+                            : widget.userData['userExp']),
+                    _buildTextItem(
+                      "MBTI",
+                      (widget.userData['userMbti'] is List)
+                          ? (widget.userData['userMbti'] as List).join(', ')
+                          : widget.userData['userMbti']?.toString(),
+                    ),
+                    _buildTextItem(
+                      "어필",
+                      (widget.userData['userAppeal'] is List)
+                          ? (widget.userData['userAppeal'] as List).join(', ')
+                          : widget.userData['userAppeal']?.toString(),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildImage(widget.userData['userImage3']),
+                    const SizedBox(height: 10),
+                    if (widget.userData['userIntro'] != null)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text("자기소개",
+                              style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black)),
+                          _buildTextItem("", widget.userData['userIntro']),
+                          const SizedBox(height: 10),
+                        ],
+                      ),
+                    Text("매칭 점수",
+                        style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black)),
+                    Center(
+                      child: SizedBox(
+                        width: 300,
+                        height: 300,
+                        child: CustomPaint(
+                          painter: _RadarPainter(
+                            detailScores.keys.toList(),
+                            detailScores.values.map<double>((v) {
+                              if (v is num) return v.toDouble();
+                              return 0.0;
+                            }).toList(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    const Text("AI 요약",
+                        style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black)),
+                    Text(summaryText,
+                        style:
+                            const TextStyle(fontSize: 14, color: Colors.black)),
+
+                    // (E) 관상 점수/코멘트 추가
+                    const SizedBox(height: 20),
+
+                    const Text("관상 점수",
+                        style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black)),
+                    if (faceScore != null && faceComment != null) ...[
+                      Text("점수: $faceScore",
+                          style: TextStyle(fontSize: 14, color: Colors.black)),
+                      SizedBox(height: 5),
+                      Text(faceComment!,
+                          style: TextStyle(fontSize: 14, color: Colors.black)),
+                    ] else ...[
+                      // 얼굴 인식 실패 or 분석 전인 경우
+                      Text("관상을 파악 할 수 없습니다",
+                          style: TextStyle(fontSize: 14, color: Colors.black)),
+                    ],
+                    const SizedBox(height: 20),
+                    Center(
+                      child: ElevatedButton(
+                        onPressed: _toggleLike,
+                        style: ElevatedButton.styleFrom(
+                            backgroundColor:
+                                isLiked ? Colors.grey : Colors.purple),
+                        child: Text(isLiked ? "찜 취소" : "찜하기",
+                            style: const TextStyle(color: Colors.white)),
+                      ),
+                    )
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-            const Text("AI 요약",
-                style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black)),
-            Text(summaryText,
-                style: const TextStyle(fontSize: 14, color: Colors.black)),
-            const SizedBox(height: 20),
-            Center(
-              child: ElevatedButton(
-                onPressed: _toggleLike,
-                style: ElevatedButton.styleFrom(
-                    backgroundColor: isLiked ? Colors.grey : Colors.purple),
-                child: Text(isLiked ? "찜 취소" : "찜하기",
-                    style: const TextStyle(color: Colors.white)),
-              ),
-            )
           ],
         ),
       ),
     );
   }
-
-  Widget _buildImage(String? imageUrl) => Container(
-        width: double.infinity,
-        height: 200,
-        margin: const EdgeInsets.only(bottom: 10),
-        color: Colors.grey[300],
-        child: imageUrl != null && imageUrl.isNotEmpty
-            ? Image.network(imageUrl, fit: BoxFit.cover)
-            : const Icon(Icons.image, size: 80, color: Colors.grey),
-      );
-
-  Widget _buildTextItem(String label, String? value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4.0),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (label.isNotEmpty)
-              Text("$label: ",
-                  style: const TextStyle(
-                      fontWeight: FontWeight.bold, color: Colors.black)),
-            Expanded(
-                child: Text(value ?? "-",
-                    style: const TextStyle(color: Colors.black))),
-          ],
-        ),
-      );
 }
+
+Widget _buildImage(String? imageUrl) => Container(
+      width: double.infinity,
+      height: 200,
+      margin: const EdgeInsets.only(bottom: 10),
+      color: Colors.grey[300],
+      child: imageUrl != null && imageUrl.isNotEmpty
+          ? Image.network(imageUrl, fit: BoxFit.cover)
+          : const Icon(Icons.image, size: 80, color: Colors.grey),
+    );
+
+Widget _buildTextItem(String label, String? value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (label.isNotEmpty)
+            Text("$label: ",
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold, color: Colors.black)),
+          Expanded(
+              child: Text(value ?? "-",
+                  style: const TextStyle(color: Colors.black))),
+        ],
+      ),
+    );
 
 class _RadarPainter extends CustomPainter {
   final List<String> labels;
@@ -334,4 +448,14 @@ class _RadarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
+/// ✔ 상단 고정 바
+class FixedBar extends StatelessWidget {
+  const FixedBar({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(height: 30, color: Colors.white);
+  }
 }

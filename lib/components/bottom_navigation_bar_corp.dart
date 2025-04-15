@@ -10,6 +10,15 @@ import 'dart:convert';
 import 'package:trustjob/nearmap_corp.dart';
 
 class BottomNavigationBarWidget extends StatelessWidget {
+  final String selectedMenu;
+  // ↑ 현재 어떤 메뉴(버튼)을 눌러서 진입했는지 구분하기 위한 변수
+  //  ex) '카드 리스트', '내 주변 유저', '기업 정보' 등
+
+  const BottomNavigationBarWidget({
+    Key? key,
+    required this.selectedMenu,
+  }) : super(key: key);
+
   Future<List<Map<String, dynamic>>> fetchMatchingResults(String corpId) async {
     final url = Uri.parse(
         "http://43.203.226.194:3000/matching_corp_user/company?corpId=$corpId");
@@ -42,11 +51,13 @@ class BottomNavigationBarWidget extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start, // 아이템들이 상단에 배치되도록 설정
           children: [
             buildNavItem(
-              '카드 리스트',
-              'assets/icon_img/btn_home_cheked.svg',
-              Colors.white,
-              iconSize,
-              fontSize,
+              label: '카드 리스트',
+              iconPath: 'assets/icon_img/btn_home_cheked.svg',
+              color: selectedMenu == '카드 리스트'
+                  ? Colors.white
+                  : const Color(0xFF7851A9),
+              iconSize: iconSize,
+              fontSize: fontSize,
               onTap: () async {
                 final prefs = await SharedPreferences.getInstance();
                 final String? corpId = prefs.getString('corpId');
@@ -67,11 +78,13 @@ class BottomNavigationBarWidget extends StatelessWidget {
               },
             ),
             buildNavItem(
-              '내 주변 유저',
-              'assets/icon_img/btn_chat_nomal.svg',
-              Color(0xFF7851A9),
-              iconSize,
-              fontSize,
+              label: '내 주변 유저',
+              iconPath: 'assets/icon_img/btn_chat_nomal.svg',
+              color: selectedMenu == '내 주변 유저'
+                  ? Colors.white
+                  : const Color(0xFF7851A9),
+              iconSize: iconSize,
+              fontSize: fontSize,
               onTap: () async {
                 final prefs = await SharedPreferences.getInstance();
                 final String? corpId = prefs.getString('corpId');
@@ -88,21 +101,24 @@ class BottomNavigationBarWidget extends StatelessWidget {
               },
             ),
             buildNavItem(
-              '잡챗',
-              'assets/icon_img/btn_chat.svg',
-              Color(0xFF7851A9),
-              iconSize,
-              fontSize,
+              label: '잡챗',
+              iconPath: 'assets/icon_img/btn_chat.svg',
+              color:
+                  selectedMenu == '잡챗' ? Colors.white : const Color(0xFF7851A9),
+              iconSize: iconSize,
+              fontSize: fontSize,
               onTap: () {
                 // 잡챗 페이지 이동 기능 추가 가능
               },
             ),
             buildNavItem(
-              '기업 정보',
-              'assets/icon_img/btn_info_nomal.svg',
-              Color(0xFF7851A9),
-              iconSize,
-              fontSize,
+              label: '기업 정보',
+              iconPath: 'assets/icon_img/btn_info_nomal.svg',
+              color: selectedMenu == '기업 정보'
+                  ? Colors.white
+                  : const Color(0xFF7851A9),
+              iconSize: iconSize,
+              fontSize: fontSize,
               onTap: () async {
                 // ✅ SharedPreferences에서 userId 불러오기
                 final prefs = await SharedPreferences.getInstance();
@@ -128,9 +144,14 @@ class BottomNavigationBarWidget extends StatelessWidget {
     );
   }
 
-  Widget buildNavItem(String label, String iconPath, Color color,
-      double iconSize, double fontSize,
-      {required VoidCallback onTap}) {
+  Widget buildNavItem({
+    required String label,
+    required String iconPath,
+    required Color color,
+    required double iconSize,
+    required double fontSize,
+    required VoidCallback onTap,
+  }) {
     return GestureDetector(
       onTap: onTap, // 클릭 시 동작 추가
       child: Column(

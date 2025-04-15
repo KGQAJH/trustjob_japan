@@ -290,37 +290,41 @@ detailScores.period = periodScore;
   return { total: score, detail: detailScores };
 }
 
-async function getFirstCorpImage(corpId) {
+async function getCorpImages(corpId) {
     try {
       const [imageRows] = await db.query(
         `SELECT compressed_s3_key, s3_key 
          FROM uploaded_images_corp 
          WHERE corp_id = ? 
-         ORDER BY upload_date ASC LIMIT 1`,
+         ORDER BY upload_date ASC 
+         LIMIT 3`,
         [corpId]
       );
   
-      if (imageRows.length > 0) {
-        const compressedKey = imageRows[0].compressed_s3_key;
-        const originalKey = imageRows[0].s3_key;
-  
-        console.log(`[DEBUG] corpId ${corpId} - 압축 이미지 키: ${compressedKey}, 원본 이미지 키: ${originalKey}`);
-  
-        if (compressedKey && compressedKey.trim() !== "") {
-          return getPresignedUrl(compressedKey); // ✅ 압축된 이미지 Presigned URL 생성
-        } else if (originalKey && originalKey.trim() !== "") {
-          return getPresignedUrl(originalKey); // ✅ 원본 이미지 Presigned URL 생성
+      // 필요한 만큼 Presigned URL을 생성
+      const imageUrls = imageRows.map((row) => {
+        if (row.compressed_s3_key && row.compressed_s3_key.trim() !== "") {
+          return getPresignedUrl(row.compressed_s3_key);
+        } else if (row.s3_key && row.s3_key.trim() !== "") {
+          return getPresignedUrl(row.s3_key);
         }
-      }
-  
-      console.warn(`[WARN] corpId ${corpId} - 이미지가 존재하지 않음.`);
-      return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_corp_image.jpg"; // ✅ 실제 존재하는 기본 이미지 URL
+        return "https://your-bucket/.../default_corp_image.jpg";
+      });
+
+      // 배열을 리턴
+      return imageUrls;
+
     } catch (error) {
       console.error(`[ERROR] 기업 이미지 가져오기 실패: ${error}`);
-      return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_corp_image.jpg"; // 기본 이미지 반환
+      // 실패 시 기본 이미지 3개 또는 빈 배열
+      return [
+        "https://your-bucket/.../default_corp_image.jpg",
+        "",
+        "",
+      ];
     }
   }
-
+  
 /** 기존 메인 라우터: 유저 입장에서 기업 매칭 */
 router.get("/", async (req, res) => {
   const { userId } = req.query;
@@ -385,6 +389,8 @@ router.get("/", async (req, res) => {
       SELECT 
         ct.corp_id AS corp_id,
         ci.corp_name AS corpName,
+        cm.representative_name AS representativeName,
+        cm.companyphonenumber AS companyPhonenumber,
         ci.corp_location AS corpAdrees,
         ci.category AS category,
         ct.career_no_pref AS careerNoPref,
@@ -408,6 +414,7 @@ router.get("/", async (req, res) => {
       LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
       LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id
       LEFT JOIN corp_intro cr ON cr.corp_id = ct.corp_id
+      LEFT JOIN company cm ON cm.id = ct.corp_id
       ORDER BY ct.created_at DESC
     `, [userId]);
     
@@ -418,12 +425,14 @@ router.get("/", async (req, res) => {
     const results = await Promise.all(
         corpRows.map(async (corp) => {
           const matchScore = computeMatchScore(userData, corp, userCareerCount);
-          const corpImage = await getFirstCorpImage(corp.corp_id); // 첫 번째 기업 이미지 가져오기
+          const corpImages = await getCorpImages(corp.corp_id);
           const appliedFlag = (corp.applied === 1);
           console.log("[DEBUG] corpName:", corp.corpName, " matchScore:", matchScore);
           return {
             corpId: corp.corp_id,
             corpName: corp.corpName,  // 여기엔 디버그 문자열 추가 X
+            representativeName: corp.representativeName,
+            companyPhonenumber: corp.companyPhonenumber,
             corpAdrees: corp.corpAdrees,
             category: corp.category,
             workerAge: corp.workerAge,
@@ -432,7 +441,9 @@ router.get("/", async (req, res) => {
             corpLocations: corp.corpLocations,
             corpJobs: corp.corpJobs,
             workPay: corp.workPay,
-            corpImage,
+            corpImage1: corpImages[0] || "",
+            corpImage2: corpImages[1] || "",
+            corpImage3: corpImages[2] || "",
             matchScore,       
             corpIntro: corp.corpIntro || "",
             corpDifferent: corp.corpDifferent || "",
@@ -445,7 +456,7 @@ router.get("/", async (req, res) => {
       );
 
     // 7) 점수 내림차순 정렬
-    results.sort((a, b) => b.matchScore - a.matchScore);
+    results.sort((a, b) => b.matchScore.total - a.matchScore.total);
 
     // 8) 모든 기업의 (corpId, matchScore) 리스트를 응답
     res.status(200).json(results);
@@ -488,7 +499,7 @@ router.get("/company", async (req, res) => {
         ck.job_experience AS corpExp,
         ck.mbti AS corpMbti,
         cr.corp_introduce AS corpIntro,
-        cr.corp_different AS corpDifferent,
+        cr.corp_different AS corpDifferent
       FROM corp_target ct
       LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
       LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id 
@@ -564,7 +575,7 @@ router.get("/company", async (req, res) => {
           birthdate: user.birthdate,
           matchScore,
           applied: hasApplied,
-          corpIntro: corp.corpIntro || "", // ✅ UI에는 사용 X, AI 요청 시 사용
+          corpIntro: corpData.corpIntro || "",
           corpDifferent: corp.corpDifferent || "", // ✅ UI에는 사용 X, AI 요청 시 사용
           userIntro: userData.userIntro || ""  // userData는 "userData 합치기"에서 구성된 객체  
         };
@@ -572,7 +583,7 @@ router.get("/company", async (req, res) => {
     );
 
     // 4) 점수 내림차순 정렬
-    results.sort((a, b) => b.matchScore - a.matchScore);
+    results.sort((a, b) => b.matchScore.total - a.matchScore.total);
 
     res.status(200).json(results);
   } catch (err) {

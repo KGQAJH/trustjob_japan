@@ -35,15 +35,18 @@ class HomeScreenNoDataUser extends StatelessWidget {
                       child: Column(
                         children: [
                           Padding(
-                            padding: EdgeInsets.symmetric(vertical: screenHeight * 0.02),
+                            padding: EdgeInsets.symmetric(
+                                vertical: screenHeight * 0.02),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Padding(
-                                      padding: EdgeInsets.only(left: screenWidth * 0.05),
+                                      padding: EdgeInsets.only(
+                                          left: screenWidth * 0.05),
                                       child: Text(
                                         '자유게시판 BEST!',
                                         style: TextStyle(
@@ -79,7 +82,8 @@ class HomeScreenNoDataUser extends StatelessWidget {
                                 ),
                                 SizedBox(height: screenHeight * 0.01),
                                 Padding(
-                                  padding: EdgeInsets.only(left: screenWidth * 0.05),
+                                  padding:
+                                      EdgeInsets.only(left: screenWidth * 0.05),
                                   child: Text(
                                     '어제 오전 8시에 1호선 1번쪽에 계신...',
                                     style: TextStyle(
@@ -99,12 +103,17 @@ class HomeScreenNoDataUser extends StatelessWidget {
                             height: screenHeight * 0.39,
                             child: TabMenu(),
                           ),
-                          SizedBox(height: screenHeight * 0.01), // 탭 메뉴와 프리미엄 광고 사이 간격
+                          SizedBox(
+                              height:
+                                  screenHeight * 0.01), // 탭 메뉴와 프리미엄 광고 사이 간격
                           Container(
                             color: Color(0xFFF2F2F2), // 배경색을 #F2F2F2로 설정
-                            child: PremiumAds(screenWidth: screenWidth, screenHeight: screenHeight), // 프리미엄 광고 위젯 호출
+                            child: PremiumAds(
+                                screenWidth: screenWidth,
+                                screenHeight: screenHeight), // 프리미엄 광고 위젯 호출
                           ),
-                          buildInfoSection(screenWidth, screenHeight), // 하단 정보 섹션
+                          buildInfoSection(
+                              screenWidth, screenHeight), // 하단 정보 섹션
                         ],
                       ),
                     ),
@@ -113,7 +122,6 @@ class HomeScreenNoDataUser extends StatelessWidget {
               ),
             ),
           ),
-          BottomNavigationBarWidget(),
         ],
       ),
     );
@@ -122,26 +130,31 @@ class HomeScreenNoDataUser extends StatelessWidget {
   Widget buildInfoSection(double screenWidth, double screenHeight) {
     return Container(
       width: screenWidth,
-      padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.03, vertical: screenHeight * 0.03),
+      padding: EdgeInsets.symmetric(
+          horizontal: screenWidth * 0.03, vertical: screenHeight * 0.03),
       color: Color(0xFFF3F3F3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          buildInfoRow(['사업자정보확인', '이용약관', '전자금융거래이용약관', '소비자분쟁해결기준'], screenWidth),
+          buildInfoRow(
+              ['사업자정보확인', '이용약관', '전자금융거래이용약관', '소비자분쟁해결기준'], screenWidth),
           SizedBox(height: screenHeight * 0.01),
-          buildInfoRow(['개인정보처리방침', '점수운영정책', '데이터제공정책'], screenWidth, isBoldFirst: true),
+          buildInfoRow(['개인정보처리방침', '점수운영정책', '데이터제공정책'], screenWidth,
+              isBoldFirst: true),
           SizedBox(height: screenHeight * 0.01),
           buildInfoRow(['TRUST JOB(유)'], screenWidth, isBoldFirst: true),
           SizedBox(height: screenHeight * 0.01),
           buildInfoRow(['대표이사 조관제', '사업자등록번호 000-00-00000'], screenWidth),
           SizedBox(height: screenHeight * 0.01),
-          buildInfoRow(['이메일 : help@trustjob.co.kr', 'Fax : 00-0000-0000(대표)'], screenWidth),
+          buildInfoRow(['이메일 : help@trustjob.co.kr', 'Fax : 00-0000-0000(대표)'],
+              screenWidth),
         ],
       ),
     );
   }
 
-  Widget buildInfoRow(List<String> texts, double screenWidth, {bool isBoldFirst = false}) {
+  Widget buildInfoRow(List<String> texts, double screenWidth,
+      {bool isBoldFirst = false}) {
     return Row(
       children: texts.asMap().entries.map((entry) {
         int index = entry.key;
@@ -154,7 +167,9 @@ class HomeScreenNoDataUser extends StatelessWidget {
               color: Color(0xFF9D9D9D),
               fontSize: screenWidth * 0.029,
               fontFamily: 'NotoSansKR-Regular',
-              fontWeight: (isBoldFirst && index == 0) ? FontWeight.w700 : FontWeight.w400,
+              fontWeight: (isBoldFirst && index == 0)
+                  ? FontWeight.w700
+                  : FontWeight.w400,
             ),
           ),
         );

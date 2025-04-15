@@ -133,7 +133,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     // (3) 실제 페이지 UI 구성
     return Scaffold(
       backgroundColor: Colors.white,
-      bottomNavigationBar: BottomNavigationBarWidget(),
+      bottomNavigationBar: BottomNavigationBarWidget(
+        selectedMenu: '카드 리스트',
+      ),
       body: Column(
         children: [
           // 상단 고정 바
@@ -288,9 +290,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                   SizedBox(
                     width: double.infinity,
                     height: 240,
-                    child: (hasApplied &&
-                            userImage != null &&
-                            userImage.isNotEmpty)
+                    child: (userImage != null && userImage.isNotEmpty)
                         ? Image.network(
                             userImage,
                             fit: BoxFit.cover,

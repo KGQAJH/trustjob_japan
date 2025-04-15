@@ -140,24 +140,32 @@ class _UserProfileState extends State<UserProfile> {
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height;
-    final screenWidth = MediaQuery.of(context).size.width;
-
     return Scaffold(
-      bottomNavigationBar: BottomNavigationBarWidget(),
+      bottomNavigationBar: BottomNavigationBarWidget(
+        selectedMenu: '내 정보',
+      ),
       backgroundColor: Colors.white,
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              child: Column(
-                children: [
-                  const FixedBar(),
-                  const TopNavigationBarNomalFormInfo(title: "내 정보"),
-                  _buildUserImage(context),
-                  const SizedBox(height: 20),
-                  _buildUserDetails(context),
-                ],
-              ),
+          : Column(
+              children: [
+                // (1) 상단 고정 영역
+                const FixedBar(),
+                const TopNavigationBarNomalFormInfo(title: "내 정보"),
+
+                // (2) 스크롤 가능한 영역
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        _buildUserImage(context),
+                        const SizedBox(height: 20),
+                        _buildUserDetails(context),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
     );
   }

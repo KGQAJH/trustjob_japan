@@ -165,7 +165,6 @@ class _HomeScreenDataCorpState extends State<HomeScreenDataCorp> {
               ],
             ),
           ),
-          BottomNavigationBarWidget(),
         ],
       ),
     );

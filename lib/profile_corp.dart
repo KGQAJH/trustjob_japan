@@ -151,7 +151,9 @@ class _CorpProfileState extends State<CorpProfile>
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        bottomNavigationBar: BottomNavigationBarWidget(),
+        bottomNavigationBar: BottomNavigationBarWidget(
+          selectedMenu: '기업 정보',
+        ),
         backgroundColor: Colors.white,
         body: isLoading
             ? const Center(child: CircularProgressIndicator())

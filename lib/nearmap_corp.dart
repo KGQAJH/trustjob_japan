@@ -83,10 +83,27 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
       for (var user in users) {
         final address = user['address'] ?? '';
         final name = user['name'];
-        final age = user['birthdate'];
+        final birthdateStr = user['birthdate'];
         final userId = user['id'];
         final userjob = user['job_experience'];
         final image = user['user_image'];
+
+        // (A) birthdate -> age 변환
+        int? computedAge;
+        if (birthdateStr is String && birthdateStr.isNotEmpty) {
+          final parsedDate = DateTime.tryParse(birthdateStr);
+          if (parsedDate != null) {
+            final now = DateTime.now();
+            int ageVal = now.year - parsedDate.year;
+            // 아직 생일이 안 지났다면 -1
+            final nowMonthDay = now.month * 100 + now.day;
+            final birthMonthDay = parsedDate.month * 100 + parsedDate.day;
+            if (nowMonthDay < birthMonthDay) {
+              ageVal--;
+            }
+            computedAge = ageVal;
+          }
+        }
 
         if (address.length < 6 || RegExp(r'^[0-9]+\$').hasMatch(address)) {
           debugPrint('⚠️ 무시된 잘못된 주소: $address');
@@ -117,7 +134,7 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
               _nearbyusers.add({
                 'id': userId,
                 'name': name,
-                'age': age,
+                'age': computedAge,
                 'job': userjob,
                 'location': address,
                 'latLng': loc,
@@ -239,6 +256,11 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
             final user = filteredusers[index];
             final distanceStr = (user['distance'] / 1000).toStringAsFixed(2);
 
+            // (A) 나이 불러오기
+            final int? userAge = user['age'] as int?;
+            final String ageText =
+                (userAge != null) ? "$userAge 세" : "나이 정보 없음";
+
             return Card(
               margin: const EdgeInsets.symmetric(vertical: 6),
               child: ListTile(
@@ -251,8 +273,8 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
                   children: [
                     Text(
                         '${user['job'] is List ? user['job'].join(", ") : user['job'] ?? ""}'),
-                    Text(
-                        '${user['age'] is List ? user['age'].join(", ") : user['age'] ?? ""}'),
+                    Text('나이: $ageText'), // <-- 여기서 보여주기
+
                     Text('${user['location']}\n거리: ${distanceStr}km'),
                   ], // 주소 + 거리                  ],
                 ),
@@ -279,7 +301,9 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
     final targetPosition = _currentPosition ?? _defaultPosition;
 
     return Scaffold(
-      bottomNavigationBar: BottomNavigationBarWidget(),
+      bottomNavigationBar: BottomNavigationBarWidget(
+        selectedMenu: '내 주변 유저',
+      ),
       body: Stack(
         children: [
           NaverMap(

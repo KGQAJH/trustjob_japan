@@ -4,6 +4,7 @@ import 'user_career_input_2.dart';
 import 'user_career_input_3.dart';
 import 'user_career_input_4.dart';
 import 'popup/popup_complete.dart';
+import 'components/top_navigation_bar_nomal_form.dart';
 
 class CombinedCareerPage extends StatelessWidget {
   CombinedCareerPage({Key? key}) : super(key: key);
@@ -22,49 +23,73 @@ class CombinedCareerPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white, // 바탕을 흰색으로 설정
-      appBar: AppBar(title: const Text('지원자 정보 입력!')),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            UserCareerInput(key: userCareerInputKey),
-            const SizedBox(height: 20),
-            UserCareerInputJob(key: userCareerJobKey),
-            const SizedBox(height: 20),
-            UserCareerInputKeyWord(key: userCareerKeyWordKey),
-            const SizedBox(height: 20),
-            UserCareerUploadFile(key: userCareerUploadKey),
-            const SizedBox(height: 50),
-            // 저장하기 버튼 클릭 시, CompletePopup 팝업을 노출하도록 수정
-            ElevatedButton(
-              onPressed: () async {
-                try {
-                  await userCareerInputKey.currentState?.saveDataToServer();
-                  await userCareerJobKey.currentState?.saveJobData();
-                  await userCareerKeyWordKey.currentState?.saveKeywordData();
-                  await userCareerUploadKey.currentState?.uploadFilesToServer();
+      body: Column(
+        children: [
+          // (1) 최상단 고정 영역
+          const FixedBar(),
+          // (2) 상단 네비게이션 바
+          TopNavigationBarNomalForm(title: "상세보기"),
 
-                  showDialog(
-                    context: context,
-                    builder: (context) {
-                      return CompletePopup(
-                        type: 'user',
-                        userId: '', // 필요 시 실제 사용자 ID를 전달하세요.
-                        gradeFuture: Future.value("저장 완료"),
-                      );
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  const SizedBox(height: 20),
+                  UserCareerInput(key: userCareerInputKey),
+                  const SizedBox(height: 20),
+                  UserCareerInputJob(key: userCareerJobKey),
+                  const SizedBox(height: 20),
+                  UserCareerInputKeyWord(key: userCareerKeyWordKey),
+                  const SizedBox(height: 20),
+                  UserCareerUploadFile(key: userCareerUploadKey),
+                  const SizedBox(height: 50),
+                  // 저장하기 버튼 클릭 시, CompletePopup 팝업을 노출하도록 수정
+                  ElevatedButton(
+                    onPressed: () async {
+                      try {
+                        await userCareerInputKey.currentState
+                            ?.saveDataToServer();
+                        await userCareerJobKey.currentState?.saveJobData();
+                        await userCareerKeyWordKey.currentState
+                            ?.saveKeywordData();
+                        await userCareerUploadKey.currentState
+                            ?.uploadFilesToServer();
+
+                        showDialog(
+                          context: context,
+                          builder: (context) {
+                            return CompletePopup(
+                              type: 'user',
+                              userId: '', // 필요 시 실제 사용자 ID를 전달하세요.
+                              gradeFuture: Future.value("저장 완료"),
+                            );
+                          },
+                        );
+                      } catch (e) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text("저장 중 오류 발생")),
+                        );
+                      }
                     },
-                  );
-                } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("저장 중 오류 발생")),
-                  );
-                }
-              },
-              child: const Text("저장하기"),
+                    child: const Text("저장하기"),
+                  ),
+                  const SizedBox(height: 50),
+                ],
+              ),
             ),
-            const SizedBox(height: 50),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+  }
+}
+
+/// ✔ 상단 고정 바
+class FixedBar extends StatelessWidget {
+  const FixedBar({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(height: 30, color: Colors.white);
   }
 }
