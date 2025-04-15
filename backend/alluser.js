@@ -23,7 +23,7 @@ router.get("/", async (req, res) => {
       FROM uploaded_images
       WHERE user_id = ?
       ORDER BY upload_date DESC
-      LIMIT 1
+      LIMIT 3
     `;
     for (const row of rows) {
       const [imageRows] = await pool.query(imageQuery, [row.user_id]);
