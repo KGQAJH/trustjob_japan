@@ -205,6 +205,17 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     final bool isApplied = item['applied'] ?? false;
     final String? corpImage = item['corpImage1'];
 
+    final dynamic corpJobs = item['corpJobs'];
+    // userExp 표시용 문자열
+    String userExpString = "";
+    if (corpJobs is List) {
+      userExpString = corpJobs.join(", ");
+    } else if (corpJobs is String) {
+      userExpString = corpJobs;
+    } else {
+      userExpString = "없음";
+    }
+
     return GestureDetector(
       onTap: () async {
         // 상세 페이지로 이동
@@ -293,7 +304,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
             ),
             // (B) 아래쪽 텍스트 정보
             Padding(
-              padding: const EdgeInsets.all(8.0),
+              padding: const EdgeInsets.all(8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -301,7 +312,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                   Text(
                     '회사명: $corpName',
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 14,
                       color: Colors.black,
                       fontWeight: FontWeight.bold,
                     ),
@@ -312,36 +323,36 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                   Text(
                     '업종명: $corpcategory',
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 14,
                       color: Colors.black,
                       fontWeight: FontWeight.bold,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 6),
+
+                  // 지원 업무 (보라색 버튼들)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        '지원 업무: ',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.black,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Expanded(child: _buildUserExpButtons(corpJobs)),
+                    ],
+                  ),
+
+                  const SizedBox(height: 4),
+
                   // 점수 & 지원 완료
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      // 매칭 점수
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.purple,
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Text(
-                          '$totalScore점',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
                       // 지원 완료
                       if (isApplied)
                         Container(
@@ -372,6 +383,42 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       ),
     );
   }
+}
+
+/// 보라색 둥근 모서리 버튼들 (userExp)
+Widget _buildUserExpButtons(dynamic userExp) {
+  if (userExp is List) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: userExp.map((expItem) {
+        return _buildPurpleButton(expItem.toString());
+      }).toList(),
+    );
+  } else if (userExp is String) {
+    // 문자열 하나만 있는 경우
+    return _buildPurpleButton(userExp);
+  } else {
+    return const Text("지원 업무 없음");
+  }
+}
+
+Widget _buildPurpleButton(String text) {
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.orange, // 예: 오렌지(기존 코드상)
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: Colors.white,
+        fontWeight: FontWeight.bold,
+        fontSize: 8,
+      ),
+    ),
+  );
 }
 
 /// ✔ 상단 고정 바

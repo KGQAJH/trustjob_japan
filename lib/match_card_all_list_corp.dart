@@ -344,7 +344,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                   Text(
                     '지원자 이름: $userName',
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 14,
                       color: Colors.black,
                       fontWeight: FontWeight.bold,
                     ),
@@ -355,7 +355,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                   Text(
                     '연령: $age',
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 14,
                       color: Colors.black,
                       fontWeight: FontWeight.bold,
                     ),
@@ -369,7 +369,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                       const Text(
                         '지원 업무: ',
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 14,
                           color: Colors.black,
                           fontWeight: FontWeight.bold,
                         ),
@@ -383,24 +383,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.purple,
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Text(
-                          '$totalScore점',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
                       if (isLiked)
                         const Icon(Icons.favorite, color: Colors.red, size: 20),
                     ],

@@ -280,7 +280,25 @@ class _PopupSelectJobState extends State<PopupSelectJob>
                     ),
                     alignment: Alignment.center,
                     child: const Text(
-                      '직종',
+                      '대분류',
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    height: 35,
+                    decoration: BoxDecoration(
+                      border:
+                          Border.all(color: const Color(0xFFC2C2C2), width: 1),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Text(
+                      '중분류',
                       style: TextStyle(
                         color: Colors.black,
                         fontSize: 14,
@@ -302,7 +320,7 @@ class _PopupSelectJobState extends State<PopupSelectJob>
                     ),
                     alignment: Alignment.center,
                     child: const Text(
-                      '세부',
+                      '소분류',
                       style: TextStyle(
                         color: Colors.black,
                         fontSize: 14,

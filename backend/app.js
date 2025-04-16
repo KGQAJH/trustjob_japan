@@ -47,6 +47,7 @@ const hrmSalaryDetail = require('./hrm_salaryDetail');
 const checkDocumentTypeRouter = require('./checkDocumentType');
 const Alarm = require('./alarm');
 const hrmAllowances = require('./hrm_salaries_allowances');
+const pingRouter = require('./ping');  // ping.js 파일을 require 합니다.
 
 
 
@@ -199,6 +200,10 @@ console.log("[DEBUG] /alarm 라우트 마운트 완료.");
 
 app.use('/hrm/salaries/allowances', hrmAllowances);
 console.log("[DEBUG] /hrm_salaries_allowances 라우트 마운트 완료.");
+
+app.use('/ping', pingRouter);
+console.log("[DEBUG] /ping 라우트 마운트 완료.");
+
 
 
 

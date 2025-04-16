@@ -31,6 +31,20 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   String summaryText = "AI 요약 로딩 중...";
   bool isApplied = false;
 
+  // careerNoPref 값을 신입/경력/상관없음으로 변환하는 함수 추가
+  String getCareerLabel(dynamic careerNoPref) {
+    switch (careerNoPref) {
+      case 0:
+        return "신입";
+      case 1:
+        return "경력";
+      case 2:
+        return "상관없음";
+      default:
+        return "-";
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -282,10 +296,10 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         color: Colors.black,
                       ),
                     ),
-                    _buildTextItem("희망 나이대", companyData?['workAge']),
+                    _buildTextItem("희망 나이대", companyData?['workerAge']),
                     _buildTextItem(
                       "경력 무관 여부",
-                      companyData?['careerNoPref']?.toString(),
+                      getCareerLabel(companyData?['careerNoPref']),
                     ),
                     _buildTextItem(
                       "근무 형태",

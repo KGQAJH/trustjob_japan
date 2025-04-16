@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/home_data_corp.dart';
 import 'package:trustjob/home_data_user.dart';
 import 'package:trustjob/home_no_data_user.dart';
+import 'package:trustjob/server_monitor.dart';
 import 'popup/popup_access.dart';
 import 'popup/popup_noti.dart';
 import 'popup/popup_login.dart';
@@ -51,6 +52,7 @@ import 'package:intl/date_symbol_data_local.dart'; // ✅ 추가
 
 // Create a RouteObserver instance
 final RouteObserver<PageRoute> routeObserver = RouteObserver<PageRoute>();
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -79,6 +81,8 @@ class FigmaToCodeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey, // 글로벌 네비게이터 키 지정
+
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
       ),
@@ -86,7 +90,7 @@ class FigmaToCodeApp extends StatelessWidget {
 
       // onGenerateRoute를 통해 '/match_card_user'로 이동 시, 필요한 corpId를 전달합니다.
 
-      initialRoute: '/category_corp_page',
+      initialRoute: '/loading',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NaverMapApp(),
@@ -148,6 +152,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       checkFirstRun();
       checkLoginStatus();
+      ServerMonitor().startMonitoring(context: context);
     });
   }
 

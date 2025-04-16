@@ -5,6 +5,8 @@ import 'user_career_input_3.dart';
 import 'user_career_input_4.dart';
 import 'popup/popup_complete.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
+import 'popup/msgbox_movement.dart';
+import 'match_card_all_list.dart';
 
 class CombinedCareerPage extends StatelessWidget {
   CombinedCareerPage({Key? key}) : super(key: key);
@@ -55,13 +57,19 @@ class CombinedCareerPage extends StatelessWidget {
                         await userCareerUploadKey.currentState
                             ?.uploadFilesToServer();
 
-                        showDialog(
-                          context: context,
-                          builder: (context) {
-                            return CompletePopup(
-                              type: 'user',
-                              userId: '', // 필요 시 실제 사용자 ID를 전달하세요.
-                              gradeFuture: Future.value("저장 완료"),
+                        // 저장 완료 후 msgbox를 호출하고, 확인 버튼 클릭 시 MatchCardAllListCorp 페이지로 이동
+                        await msgbox(
+                          context,
+                          "저장 완료", // 제목
+                          "회사 정보가 저장되었습니다.", // 메시지
+                          Icons.check_circle, // 아이콘 (원하는 아이콘 선택)
+                          true, // yesOnly: 확인 버튼만 노출
+                          () {
+                            // onYesPressed 콜백에서 '/loading' 경로로 이동
+                            Navigator.pushNamedAndRemoveUntil(
+                              context,
+                              '/loading', // 앱 엔트리 스크린 경로
+                              (Route<dynamic> route) => false,
                             );
                           },
                         );

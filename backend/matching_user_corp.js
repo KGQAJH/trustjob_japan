@@ -57,13 +57,27 @@ function getPresignedUrl(s3Key) {
  */
 function toStringArray(value) {
   if (typeof value === "string") {
-    return value.split(",").map((s) => s.trim());
+    // 만약 문자열이 JSON 배열 형식이라면 파싱을 시도
+    if (value.trim().startsWith("[") && value.trim().endsWith("]")) {
+      try {
+        const parsed = JSON.parse(value);
+        // 파싱 후에도 문자열 요소인 경우 정제 진행
+        if (Array.isArray(parsed)) {
+          return parsed.map((s) => (typeof s === "string" ? s.trim().toLowerCase() : s));
+        }
+      } catch (e) {
+        console.error("JSON 파싱 실패:", e);
+      }
+    }
+    // 일반적인 콤마 기준 split 처리
+    return value.split(",").map((s) => s.trim().toLowerCase());
   } else if (Array.isArray(value)) {
-    return value;
+    return value.map((item) => (typeof item === "string" ? item.trim().toLowerCase() : item));
   } else {
     return [];
   }
 }
+
 
 /**
  * 위치 파싱 함수 (예: "서울특별시 강남구" → { sido: "서울특별시", sgg: "강남구" })
@@ -81,17 +95,50 @@ function parseLocation(locationStr) {
  * MBTI 매칭 함수 (예시)
  */
 function getMbtiScore(userMbti, corpMbti) {
-  if (!corpMbti) {
-    // 회사가 MBTI를 지정 안 했으면 만점 or 0점 (정책 결정)
-    return 5;
+  // MBTI 정보가 JSON 문자열로 저장되어 있을 수 있으므로 파싱 함수 작성
+  function parseMbti(value) {
+    if (typeof value === "string") {
+      // 값이 대괄호로 시작하면 JSON 파싱을 시도합니다.
+      if (value.trim().startsWith("[") && value.trim().endsWith("]")) {
+        try {
+          const parsed = JSON.parse(value);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          console.error("MBTI JSON 파싱 실패:", e);
+          return [];
+        }
+      } else {
+        // 그렇지 않으면 콤마 기준으로 분리
+        return value.split(",").map(s => s.trim());
+      }
+    } else if (Array.isArray(value)) {
+      return value;
+    }
+    return [];
   }
-  if (userMbti === corpMbti) return 5;
-  let matchCount = 0;
-  for (let i = 0; i < Math.min(userMbti?.length || 0, corpMbti.length); i++) {
-    if (userMbti[i] === corpMbti[i]) matchCount++;
+
+  // 유저와 기업의 MBTI 배열을 파싱 후, 대소문자 및 공백 정제 처리
+  const userMbtiArr = parseMbti(userMbti).map(s => s.trim().toUpperCase());
+  const corpMbtiArr = parseMbti(corpMbti).map(s => s.trim().toUpperCase());
+
+  // (1) 정확히 일치하는 MBTI가 있는지 검사: 5점
+  for (const u of userMbtiArr) {
+    if (corpMbtiArr.includes(u)) {
+      return 5;
+    }
   }
-  if (matchCount >= 2) return 3;
-  return 0;
+
+  // (2) 정확한 일치는 없으나, 앞 2글자(예: "IN")가 일치하는 항목이 하나라도 있다면: 3점
+  for (const u of userMbtiArr) {
+    for (const c of corpMbtiArr) {
+      if (u.substring(0, 2) === c.substring(0, 2)) {
+        return 3;
+      }
+    }
+  }
+
+  // (3) 동일한 항목이 하나도 없으면: 2점
+  return 2;
 }
 
 /**
@@ -108,79 +155,131 @@ function computeMatchScore(user, corp, userCareerCount) {
     workType: 0,
     appeal: 0,
     jobExp: 0,
-    startDate: 0,
-    pay: 0,
-    period: 0
   };
   
 
   // (1) 경력 점수
-  const careerScore = Math.min(userCareerCount, 3);
+  let careerScore = 2;
+  if (userCareerCount === 0) {
+    careerScore = 2;
+  } else if (userCareerCount === 1) {
+    careerScore = 3;
+  } else if (userCareerCount === 2) {
+    careerScore = 4;
+  } else if (userCareerCount >= 3) {
+    careerScore = 5;
+  }
   score += careerScore;
   detailScores.career = careerScore;
 
 
-  // (2) 위치 매칭
-  if (user.userLocations && corp.corpLocations) {
-    const userLocArr = toStringArray(user.userLocations); 
-    const corpLocArr = toStringArray(corp.corpLocations);
-
-    let maxLocationScore = 1;
-    userLocArr.forEach((uLocStr) => {
-      const { sido: uSido, sgg: uSgg } = parseLocation(uLocStr);
-      corpLocArr.forEach((cLocStr) => {
-        const { sido: cSido, sgg: cSgg } = parseLocation(cLocStr);
-
-        let locScore = 0;
-        if (uSgg && cSgg && uSgg === cSgg && uSido === cSido) {
-          locScore = 3; // 시/군/구 완전 동일
-        } else if (uSido && cSido && uSido === cSido) {
-          locScore = 2;  // 시/도만 동일
-        }
-        if (locScore > maxLocationScore) {
-          maxLocationScore = locScore;
-        }
-      });
-    });
-    score += maxLocationScore;
-    detailScores.location = maxLocationScore;
-
+// (2) 위치 점수 - job_preferences.locations vs corp_target.selected_locations
+if (user.userLocations && corp.corpLocations) {
+  // toStringArray 함수로 문자열(JSON 또는 콤마로 구분된 문자열)을 배열로 변환
+  const userLocArr = toStringArray(user.userLocations);
+  const corpLocArr = toStringArray(corp.corpLocations);
+  
+  // 두 배열의 공통 요소를 찾습니다.
+  const common = userLocArr.filter((loc) => corpLocArr.includes(loc));
+  const commonCount = common.length;
+  
+  // 공통 내용 개수에 따른 점수 산출
+  let locScore = 2; // 기본: 공통 내용이 없으면 2점
+  if (commonCount === 1) {
+    locScore = 4;
+  } else if (commonCount >= 2) {
+    locScore = 5;
   }
+  
+  score += locScore;
+  detailScores.location = locScore;
+  
+  // 디버깅 로그 출력 (필요 시)
+  console.log("User Locations Array:", userLocArr);
+  console.log("Corp Locations Array:", corpLocArr);
+  console.log("Common locations:", common, "=> Location Score:", locScore);
+} else {
+  // 만약 유저의 또는 기업의 위치 정보가 없는 경우 기본 2점 할당
+  const locScore = 2;
+  score += locScore;
+  detailScores.location = locScore;
+  console.log("Locations data missing; default Location Score:", locScore);
+}
 
-  // (3) 직무 매칭
-  if (user.userJobs && corp.corpJobs) {
-    const userJobsArr = toStringArray(user.userJobs);
-    const corpJobsArr = toStringArray(corp.corpJobs);
-    let common = 0;
-    userJobsArr.forEach((uj) => {
-      if (corpJobsArr.includes(uj)) common++;
-    });
-    // 예: 공통 1개당 3점, 최대 9점
-    score += Math.min(common * 3, 9);
-  } else if (corp.careerNoPref) {
-    // 회사가 직무 무관
-    let jobScore = 3;
-    score += jobScore;
-    detailScores.job = jobScore
+// (3) 직무 매칭
+if (user.userJobs && corp.corpJobs) {
+  // job 정보를 배열로 변환 (필요시 toStringArray 함수에서 JSON 문자열을 파싱)
+  const userJobsArr = toStringArray(user.userJobs);
+  const corpJobsArr = toStringArray(corp.corpJobs);
+  
+  // 두 배열의 공통 요소(동일한 내용) 구하기
+  const common = userJobsArr.filter((job) => corpJobsArr.includes(job));
+  const commonCount = common.length;
+  
+  // 공통 내용 개수에 따른 job 점수 산출
+  let jobScore = 2;  // 기본 0개 → 2점
+  if (commonCount === 1) {
+    jobScore = 3;
+  } else if (commonCount === 2) {
+    jobScore = 4;
+  } else if (commonCount >= 3) {
+    jobScore = 5;
   }
+  
+  score += jobScore;
+  detailScores.job = jobScore;
+  
+  // 디버깅 로그
+  console.log("User Jobs Array:", userJobsArr);
+  console.log("Corp Jobs Array:", corpJobsArr);
+  console.log("Common job entries:", common, "=> Job Score:", jobScore);
+} else if (corp.careerNoPref) {
+  // 회사가 직무 무관인 경우 별도 처리 (필요 시)
+  const jobScore = 3;
+  score += jobScore;
+  detailScores.job = jobScore;
+  console.log("No user job provided but corp indicates careerNoPref; Job Score:", jobScore);
+}
 
 
 
   // (4) 근무 형태
-let workTypeScore = 2;
-if (user.userWorkTypes && corp.corpWorkTypes) {
-  const userWorkArr = toStringArray(user.userWorkTypes);
-  const corpWorkArr = toStringArray(corp.corpWorkTypes);
-  const intersection = userWorkArr.filter((x) => corpWorkArr.includes(x));
-  if (intersection.length > 0) {
-    workTypeScore = 3;
-    score += 3;
+  if (user.userWorkTypes && corp.corpWorkTypes) {
+    const userWorkArr = toStringArray(user.userWorkTypes);
+    const corpWorkArr = toStringArray(corp.corpWorkTypes);
+    const intersection = userWorkArr.filter((x) => corpWorkArr.includes(x));
+    const commonCount = intersection.length;
+    let workTypeScore = 2; // 기본값: 0개 일치 → 2점
+  
+    if (commonCount === 1) {
+      workTypeScore = 3;
+    } else if (commonCount === 2) {
+      workTypeScore = 4;
+    } else if (commonCount >= 3) {
+      workTypeScore = 5;
+    }
+    score += workTypeScore;
+    detailScores.workType = workTypeScore;
+  
+    // 로그를 추가하면 디버깅에 도움이 됩니다.
+    console.log("User Work Types Array:", userWorkArr);
+    console.log("Corp Work Types Array:", corpWorkArr);
+    console.log("Common work types:", intersection, "=> Score:", workTypeScore);
+  } else {
+    // 만약 유저 정보가 없더라도 기업이 직무 무관일 경우 등은 별도로 처리할 수 있습니다.
+    if (corp.careerNoPref) {
+      const workTypeScore = 3;
+      score += workTypeScore;
+      detailScores.workType = workTypeScore;
+      console.log("No user work types provided but corp has careerNoPref; Work Type Score:", workTypeScore);
+    } else {
+      // 그 외는 기본 2점 할당
+      const workTypeScore = 2;
+      score += workTypeScore;
+      detailScores.workType = workTypeScore;
+      console.log("No work types available; Work Type Score:", workTypeScore);
+    }
   }
-} else if (corp.careerNoPref) {
-  workTypeScore = 3;
-  score += 3;
-}
-detailScores.workType = workTypeScore;
 
 // (5) MBTI
 // 이미 존재하는 getMbtiScore 함수 사용
@@ -189,106 +288,63 @@ score += mbtiScore;
 detailScores.mbti = mbtiScore;
 
 // (6) 어필 키워드
-let appealScore = 2;
+let appealScore = 2; // 기본점: 0개 일치 시 2점
 if (user.userAppeal && corp.corpAppeal) {
   const userAppeals = toStringArray(user.userAppeal);
   const corpAppeals = toStringArray(corp.corpAppeal);
-  let commonAppeal = 0;
-  userAppeals.forEach((ua) => {
-    if (corpAppeals.includes(ua)) {
-      commonAppeal++;
-    }
-  });
-  appealScore = commonAppeal;
+  const common = userAppeals.filter((ua) => corpAppeals.includes(ua));
+  const commonCount = common.length;
+  
+  if (commonCount === 1) {
+    appealScore = 3;
+  } else if (commonCount === 2) {
+    appealScore = 4;
+  } else if (commonCount >= 3) {
+    appealScore = 5;
+  }
   score += appealScore;
+  detailScores.appeal = appealScore;
+  console.log("User Appeal Array:", userAppeals);
+  console.log("Corp Appeal Array:", corpAppeals);
+  console.log("Common appeal statuses:", common, "=> Score:", appealScore);
+} else {
+  score += appealScore;
+  detailScores.appeal = appealScore;
+  console.log("Appeal status missing; default Appeal Score:", appealScore);
 }
-detailScores.appeal = appealScore;
 
 // (7) 직무경험 키워드
-let jobExpScore = 2;
+let jobExpScore = 2; // 기본값: 공통 내용이 없으면 2점
 if (user.userExp && corp.corpExp) {
   const userExpArr = toStringArray(user.userExp);
   const corpExpArr = toStringArray(corp.corpExp);
-  let matchCount = 0;
-  userExpArr.forEach((ue) => {
-    if (corpExpArr.includes(ue)) matchCount++;
-  });
-  jobExpScore = matchCount;
+  // 두 배열 간의 공통 요소를 계산합니다.
+  const common = userExpArr.filter((exp) => corpExpArr.includes(exp));
+  const commonCount = common.length;
+  
+  if (commonCount === 1) {
+    jobExpScore = 3;
+  } else if (commonCount === 2) {
+    jobExpScore = 4;
+  } else if (commonCount >= 3) {
+    jobExpScore = 5;
+  }
   score += jobExpScore;
+  detailScores.jobExp = jobExpScore;
+  
+  console.log("User Experience Array:", userExpArr);
+  console.log("Corp Experience Array:", corpExpArr);
+  console.log("Common job experiences:", common, "=> Score:", jobExpScore);
+} else {
+  // 두 값 중 하나라도 없을 경우 기본 2점 할당
+  score += jobExpScore;
+  detailScores.jobExp = jobExpScore;
+  console.log("Job experience data missing; default Job Experience Score:", jobExpScore);
 }
-detailScores.jobExp = jobExpScore;
-
-// (8) 근무 시작 날짜
-let startDateScore = 2;
-if (!corp.workDate || corp.workDate === "내규") {
-  startDateScore = 3;
-  score += 3;
-} else if (user.userDate) {
-  const userStart = new Date(user.userDate);
-  const corpStart = new Date(corp.workDate);
-  const diffMs = Math.abs(userStart - corpStart);
-  const diffDays = diffMs / (1000 * 60 * 60 * 24);
-  if (diffDays <= 7) {
-    startDateScore = 3;
-    score += 3;
-  }
-  else if (diffDays <= 14) {
-    startDateScore = 3;
-    score += 3;
-  }
-}
-detailScores.startDate = startDateScore;
-
-// (9) 급여
-let payScore = 2;
-if (!corp.workPay || corp.workPay === "내규") {
-  payScore = 3;
-  score += 3;
-} else if (user.userPay) {
-  const corpPayNum = parseInt(corp.workPay, 10);
-  const userPayNum = parseInt(user.userPay, 10);
-  if (!isNaN(corpPayNum) && !isNaN(userPayNum)) {
-    const diffRatio = Math.abs(userPayNum - corpPayNum) / corpPayNum;
-    if (diffRatio <= 0.1) {
-      payScore = 3;
-      score += 3;
-    } else if (diffRatio <= 0.2) {
-      payScore = 2;
-      score += 2;
-    }
-  }
-}
-detailScores.pay = payScore;
-
-// (10) 근무 기간
-let periodScore = 2;
-if (!corp.workPeriod || corp.workPeriod === "내규") {
-  periodScore = 3;
-  score += 3;
-} else if (user.userPeriod) {
-  const corpPeriod = parseInt(corp.workPeriod, 10);
-  const userPeriod = parseInt(user.userPeriod, 10);
-  if (!isNaN(corpPeriod) && !isNaN(userPeriod)) {
-    const diff = Math.abs(corpPeriod - userPeriod);
-    if (diff === 0) {
-      periodScore = 5;
-      score += 3;
-    }
-    else if (diff === 1) {
-      periodScore = 3;
-      score += 2;
-    }
-    else if (diff <= 3) {
-      periodScore = 1;
-      score += 2;
-    }
-  }
-}
-detailScores.period = periodScore;
-
 
   return { total: score, detail: detailScores };
 }
+
 
 async function getCorpImages(corpId) {
     try {
@@ -365,11 +421,13 @@ router.get("/", async (req, res) => {
       [userId]
     );
     const userCareerCount = careerCountResult.cnt || 0;
+    console.log("User Career Count:", userCareerCount);
 
     // userData 합치기
     const userData = {
       id: userBase.id,
       birthdate: userBase.birthdate,
+      gender: userBase.gender,
       userMbti: userKeywords.mbti || null,
       userExp: userKeywords.job_experience || null,
       userAppeal: userKeywords.appeal_status || null,
@@ -494,7 +552,7 @@ router.get("/company", async (req, res) => {
         ct.work_date AS workDate,
         ct.work_pay AS workPay,
         ct.work_period AS workPeriod,
-        ct.work_age AS workAge,
+        ct.worker_age AS workerAge,
         ck.appeal_status AS corpAppeal,
         ck.job_experience AS corpExp,
         ck.mbti AS corpMbti,
@@ -550,10 +608,29 @@ router.get("/company", async (req, res) => {
         );
         const userCareerCount = careerCountResult.cnt || 0;
 
+        // 경력 개수에 따른 career 점수 산정
+        // 경력이 없으면 2점, 1개면 3점, 2개면 4점, 3개면 5점
+        let careerScore = 2;
+        if (userCareerCount === 0) {
+          careerScore = 2;
+        } else if (userCareerCount === 1) {
+          careerScore = 3;
+        } else if (userCareerCount === 2) {
+          careerScore = 4;
+        } else if (userCareerCount >= 3) {
+          careerScore = 5;
+        }
+
+// 예: 총 점수(score)에 누적하거나, detailScores 객체에 반영
+score += careerScore;
+detailScores.career = careerScore;
+
         // userData 합치기
         const userData = {
           id: user.id,
           birthdate: user.birthdate,
+          gender: user.gender,
+          address: user.address,
           userMbti: userKeywords.mbti || null,
           userExp: userKeywords.job_experience || null,
           userAppeal: userKeywords.appeal_status || null,
