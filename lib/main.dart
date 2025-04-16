@@ -324,7 +324,7 @@ class AosRun extends StatelessWidget {
             left: screenWidth * 0.31,
             top: screenHeight * 0.35,
             child: Text(
-              'TRUST\nJOB',
+              'JOB\nTing',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: const Color(0xFF7851A9),
@@ -339,7 +339,7 @@ class AosRun extends StatelessWidget {
             left: screenWidth * 0.2,
             top: screenHeight * 0.64,
             child: Text(
-              'AI 기반 채용 매칭!\nTRUST JOB!',
+              '구인, 구직도 소개팅 처럼!\nJOB Ting!',
               textAlign: TextAlign.right,
               style: TextStyle(
                 color: Colors.white,
