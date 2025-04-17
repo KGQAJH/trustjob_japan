@@ -8,6 +8,7 @@ import 'profile_corp.dart';
 import 'nearmap.dart';
 import 'components/bottom_navigation_bar.dart';
 import 'info_page_corp.dart';
+import 'popup/popup_select_job.dart';
 
 class CategoryCorpPage extends StatefulWidget {
   @override
@@ -20,6 +21,10 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   List<Map<String, dynamic>> _companyList = [];
   // _selectedFilters: 드롭다운 및 간단한 칩에서 선택한 필터 조건을 저장 (예: {"지역": "서울", "업종": "요식업"})
   Map<String, String> _selectedFilters = {};
+
+  String _jobCategory = ''; // 대분류
+  String _jobSubCategory = ''; // 중분류
+  String _jobItem = ''; // 소분류(leaf)
 
   @override
   void initState() {
@@ -86,9 +91,41 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           children: [
             _buildSimpleChip('초기화'),
             _buildSimpleChip('내 주변'),
-            _buildSimpleChip('점수순'),
-            _buildDropdownChip(
-                '업종', ['A', 'B', '테스트', '테스트', '테스트', '테스트', '테스트', '테스트']),
+            GestureDetector(
+              onTap: () async {
+                final result = await showDialog<Map<String, String>>(
+                  context: context,
+                  builder: (_) => PopupSelectJob(),
+                );
+                if (result != null) {
+                  setState(() {
+                    _jobCategory = result['category']!;
+                    _jobSubCategory = result['sub']!;
+                    _jobItem = result['item']!;
+                  });
+                }
+              },
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 80, maxWidth: 120),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.purple,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  _jobItem.isNotEmpty
+                      ? '업종: $_jobItem'
+                      : _jobSubCategory.isNotEmpty
+                          ? '업종: $_jobSubCategory'
+                          : _jobCategory.isNotEmpty
+                              ? '업종: $_jobCategory'
+                              : '업종',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+            ),
             _buildDropdownChip('지역', [
               '서울',
               '경기',
@@ -136,13 +173,21 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             // 🔄 초기화: 필터 비우기
             setState(() {
               _selectedFilters.clear();
+              _selectedFilters.remove('검색어');
+              // 3) 계층형 업종 변수 초기화
+              _jobCategory = '';
+              _jobSubCategory = '';
+              _jobItem = '';
             });
           } else {
             setState(() {
               if (isSelected) {
                 _selectedFilters.remove(label);
               } else {
-                _selectedFilters[label] = label;
+                if (isSelected)
+                  _selectedFilters.remove(label);
+                else
+                  _selectedFilters[label] = label;
               }
             });
           }
@@ -226,10 +271,28 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             }
             break;
           case '지역':
-            if (company["corpAdrees"] != filterValue) matches = false;
+            final addr = (company["corpAdrees"] ?? '').toString();
+            // 필터값이 주소에 포함되어 있지 않으면 제외
+            if (!addr.contains(filterValue)) matches = false;
             break;
           case '업종':
-            if (company["category"] != filterValue) matches = false;
+            final List<dynamic> corpJobs = (company['corpJobs'] is String)
+                ? jsonDecode(company['corpJobs'])
+                : company['corpJobs'] ?? [];
+
+            if (_jobItem.isNotEmpty) {
+              if (!corpJobs.contains(_jobItem)) matches = false;
+            } else if (_jobSubCategory.isNotEmpty) {
+              // PopupSelectJob.categorizedItems 로 변경
+              final items = PopupSelectJob
+                  .categorizedItems[_jobCategory]![_jobSubCategory]!;
+              if (!corpJobs.any((job) => items.contains(job))) matches = false;
+            } else if (_jobCategory.isNotEmpty) {
+              final subMap = PopupSelectJob.categorizedItems[_jobCategory]!;
+              final allItems = subMap.values.expand((l) => l).toList();
+              if (!corpJobs.any((job) => allItems.contains(job)))
+                matches = false;
+            }
             break;
           case '성별':
             // DB의 gender_no_pref: 0 = 남자, 1 = 여자, 2 = 상관없음
@@ -346,16 +409,42 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             break;
         }
       });
-      return matches;
+      if (!matches) return false;
+
+      // 2) 계층형 '업종' 필터 강제 적용
+      if (_jobCategory.isNotEmpty) {
+        final List<dynamic> corpJobs = (company['corpJobs'] is String)
+            ? jsonDecode(company['corpJobs'])
+            : company['corpJobs'] ?? [];
+
+        // 2-1) 소분류(item) 선택
+        if (_jobItem.isNotEmpty) {
+          if (!corpJobs.contains(_jobItem)) return false;
+
+          // 2-2) 중분류(sub) 선택
+        } else if (_jobSubCategory.isNotEmpty) {
+          final items =
+              PopupSelectJob.categorizedItems[_jobCategory]![_jobSubCategory]!;
+          if (!corpJobs.any((job) => items.contains(job))) return false;
+
+          // 2-3) 대분류(category)만 선택
+        } else {
+          final allItems = PopupSelectJob.categorizedItems[_jobCategory]!.values
+              .expand((l) => l)
+              .toList();
+          if (!corpJobs.any((job) => allItems.contains(job))) return false;
+        }
+      }
+
+      return true;
     }).toList();
 
+    // 3) 위에서 만든 filteredCompanies 를 사용
     return ListView.builder(
       padding: EdgeInsets.zero,
       itemCount: filteredCompanies.length,
-      itemBuilder: (context, index) {
-        final company = filteredCompanies[index];
-        return _buildCompanyCard(company);
-      },
+      itemBuilder: (context, index) =>
+          _buildCompanyCard(filteredCompanies[index]),
     );
   }
 

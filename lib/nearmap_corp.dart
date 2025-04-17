@@ -70,6 +70,19 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
     }
   }
 
+  /// 현재 위치를 다시 얻어와서 카메라를 이동시킵니다.
+  Future<void> _goToCurrentLocation() async {
+    await _getCurrentLocation();
+    if (_currentPosition != null && _mapController != null) {
+      _mapController!.updateCamera(
+        NCameraUpdate.scrollAndZoomTo(
+          target: _currentPosition!,
+          zoom: 13, // 필요에 따라 조정
+        ),
+      );
+    }
+  }
+
   Future<void> _loadNearbyusers() async {
     final url = Uri.parse('http://43.203.226.194:3000/alluser');
     final response = await http.get(url);
@@ -185,52 +198,6 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
     _loadNearbyusers(); // ✅ 이게 호출되어야 마커도 그리고 리스트도 나옴
   }
 
-  Widget _buildSearchFilterBar() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.search, color: Colors.grey),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              decoration: const InputDecoration(
-                hintText: '유저 검색',
-                border: InputBorder.none,
-              ),
-              onChanged: (value) {
-                setState(() {
-                  _searchText = value;
-
-                  // 검색 결과 중 첫 번째 회사로 지도 이동
-                  final filtered = _nearbyusers
-                      .where((user) => user['name']
-                          .toLowerCase()
-                          .contains(value.toLowerCase()))
-                      .toList();
-
-                  if (filtered.isNotEmpty && _mapController != null) {
-                    final firstuserLatLng = filtered[0]['latLng'] as NLatLng;
-                    _mapController!.updateCamera(
-                      NCameraUpdate.scrollAndZoomTo(
-                          target: firstuserLatLng, zoom: 16),
-                    );
-                  }
-                });
-              },
-            ),
-          ),
-          const Icon(Icons.filter_list, color: Colors.grey),
-        ],
-      ),
-    );
-  }
-
   Widget _buildDraggableBottomSheet() {
     final filteredusers = _nearbyusers
         .where((user) =>
@@ -317,12 +284,24 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
             ),
             onMapReady: _onMapCreated,
           ),
+          // 2) 내 위치 버튼 (우측 상단)
           Positioned(
-            top: MediaQuery.of(context).padding.top + 8,
-            left: 16,
-            right: 16,
-            child: _buildSearchFilterBar(),
+            bottom: 180,
+            right: 5,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white70,
+                shape: BoxShape.circle,
+                boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 4)],
+              ),
+              child: IconButton(
+                icon: Icon(Icons.my_location, color: Colors.black87),
+                onPressed: _goToCurrentLocation,
+              ),
+            ),
           ),
+
+          // 3) 드래그 시트
           _buildDraggableBottomSheet(),
         ],
       ),
