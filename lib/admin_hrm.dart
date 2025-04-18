@@ -300,16 +300,24 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
 
       /// 2️⃣ 임금 정보 저장
       final salaryRes = await http.post(
-        Uri.parse("http://43.203.226.194:3000/hrm/salaries"),
-        headers: {"Content-Type": "application/json"},
-        body: jsonEncode({
-          "userId": userId,
-          "companyId": corpId,
-          "type": data['salaryType'],
-          "baseAmount": int.tryParse(data['salaryAmount'] ?? "0") ?? 0,
-          "incentive": int.tryParse(data['bonus'] ?? "0") ?? 0,
-        }),
-      );
+      Uri.parse("http://43.203.226.194:3000/hrm/salaries"),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({
+        "userId": userId,
+        "companyId": corpId,
+        "type": data['salaryType'],
+        "baseAmount": int.tryParse(data['salaryAmount'] ?? "0") ?? 0,
+        "incentive": int.tryParse(data['bonus'] ?? "0") ?? 0,
+
+        // ❷ extraItems 필드 추가
+        "extraItems": [
+          if ((data['extra1'] ?? "").toString().isNotEmpty)
+            { "name": "고정연장근무수당", "amount": int.tryParse(data['extra1']) ?? 0 },
+          if ((data['extra2'] ?? "").toString().isNotEmpty)
+            { "name": "식대",               "amount": int.tryParse(data['extra2']) ?? 0 },
+        ],
+      }),
+    );
 
       print("📡 임금 저장 응답: ${salaryRes.statusCode} | ${salaryRes.body}");
 
