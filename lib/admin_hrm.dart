@@ -10,6 +10,7 @@ import 'popup/popup_hrm_manager.dart'; // ✅ 추가
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'popup/msgbox.dart';
+import 'main.dart';
 
 
 
@@ -23,7 +24,7 @@ class AdminHrmPage extends StatefulWidget {
 }
 
 class _AdminHrmPageState extends State<AdminHrmPage>
-    with SingleTickerProviderStateMixin {
+  with SingleTickerProviderStateMixin, RouteAware {
   late TabController _tabController;
   late final String corpId;
   String corpUsername = ""; // 🔹 추가
@@ -33,7 +34,8 @@ class _AdminHrmPageState extends State<AdminHrmPage>
   String corpName = "";
   DateTime focusedDay = DateTime.now();
   DateTime? selectedDay;
-  bool _initialized = false;
+
+
 
 
   final String baseUrl = 'http://43.203.226.194:3000';
@@ -58,7 +60,8 @@ class _AdminHrmPageState extends State<AdminHrmPage>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_initialized) {
+    routeObserver.subscribe(this, ModalRoute.of(context)!); // ✅ 여기에 추가
+
       final args = ModalRoute.of(context)?.settings.arguments;
       print("🧾 전달받은 args: $args");
 
@@ -73,10 +76,14 @@ class _AdminHrmPageState extends State<AdminHrmPage>
       _fetchCalendarEvents();
       _fetchRequests();
       selectedDay = focusedDay;
-
-      _initialized = true;
-    }
   }
+
+  @override
+  void didPopNext() {
+    super.didPopNext();
+    _fetchEmployees();
+  }
+
 
   @override
   void initState() {
@@ -91,6 +98,7 @@ class _AdminHrmPageState extends State<AdminHrmPage>
 
   @override
   void dispose() {
+    routeObserver.unsubscribe(this); // ✅ 여기에 추가
     _tabController.dispose();
     super.dispose();
   }
