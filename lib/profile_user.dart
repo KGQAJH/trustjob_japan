@@ -22,6 +22,31 @@ class _UserProfileState extends State<UserProfile> {
   Map<String, dynamic> careerInfo = {};
   Map<String, dynamic> recruitmentInfo = {};
   Map<String, dynamic> keywordsInfo = {};
+  Map<String, dynamic> badgeInfo = {};
+  List<String> badgeAssets = []; // 이미지 경로 리스트
+  List<String> _determineBadges(Map<String, dynamic> b) {
+    final int cnt = (b['careerCount'] ?? 0) as int;
+
+    // ① 경력 Badge
+    String careerBadge;
+    if (cnt == 0)
+      careerBadge = 'assets/badges/G.png';
+    else if (cnt == 1)
+      careerBadge = 'assets/badges/A.png';
+    else if (cnt == 2)
+      careerBadge = 'assets/badges/B.png';
+    else
+      careerBadge = 'assets/badges/C.png'; // cnt >= 3
+
+    final List<String> list = [careerBadge];
+
+    // ② 증빙/포트폴리오 Badge
+    if (b['hasGrad'] == true) list.add('assets/badges/D.png');
+    if (b['hasCert'] == true) list.add('assets/badges/E.png');
+    if (b['hasPort'] == true) list.add('assets/badges/F.png');
+
+    return list;
+  }
 
   @override
   void initState() {
@@ -45,6 +70,8 @@ class _UserProfileState extends State<UserProfile> {
             careerInfo = data['user_career'] ?? {};
             recruitmentInfo = data['job_preferences'] ?? {};
             keywordsInfo = data['user_keywords'] ?? {};
+            badgeInfo = data['badgeInfo'] ?? {};
+            badgeAssets = _determineBadges(badgeInfo);
             isLoading = false;
           });
         } else {
@@ -258,6 +285,18 @@ class _UserProfileState extends State<UserProfile> {
                   _convertToDisplayString(basicInfo['address'])),
             ],
           ),
+// ───── Badge Row (기본 정보 하단) ─────
+          if (badgeAssets.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Wrap(
+                spacing: 8,
+                children: badgeAssets
+                    .map((path) => Image.asset(path, width: 48))
+                    .toList(),
+              ),
+            ),
+
           const SizedBox(height: 30),
 
           // [학력]

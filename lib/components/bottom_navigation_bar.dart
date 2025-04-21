@@ -60,6 +60,8 @@ class BottomNavigationBarWidget extends StatelessWidget {
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
+                if (selectedMenu == '매칭 리스트') return;
+
                 final prefs = await SharedPreferences.getInstance();
                 final String? userId = prefs.getString('userId');
                 if (userId != null && userId.isNotEmpty) {
@@ -87,6 +89,8 @@ class BottomNavigationBarWidget extends StatelessWidget {
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
+                if (selectedMenu == '내 주변 회사') return;
+
                 final prefs = await SharedPreferences.getInstance();
                 final String? userId = prefs.getString('userId');
                 if (userId != null && userId.isNotEmpty) {
@@ -109,6 +113,8 @@ class BottomNavigationBarWidget extends StatelessWidget {
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
+                if (selectedMenu == '검색') return;
+
                 final prefs = await SharedPreferences.getInstance();
                 final String? userId = prefs.getString('userId');
                 if (userId != null && userId.isNotEmpty) {
@@ -148,11 +154,12 @@ class BottomNavigationBarWidget extends StatelessWidget {
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
+                if (selectedMenu == '내 정보') return;
                 final prefs = await SharedPreferences.getInstance();
                 final String? userId = prefs.getString('userId');
 
                 if (userId != null && userId.isNotEmpty) {
-                  Navigator.push(
+                  Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
                       builder: (context) => UserProfile(userId: userId),

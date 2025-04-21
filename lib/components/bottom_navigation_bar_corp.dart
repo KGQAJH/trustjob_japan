@@ -59,6 +59,8 @@ class BottomNavigationBarWidget extends StatelessWidget {
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
+                if (selectedMenu == '카드 리스트') return;
+
                 final prefs = await SharedPreferences.getInstance();
                 final String? corpId = prefs.getString('corpId');
                 if (corpId != null && corpId.isNotEmpty) {
@@ -86,6 +88,8 @@ class BottomNavigationBarWidget extends StatelessWidget {
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
+                if (selectedMenu == '내 주변 유저') return;
+
                 final prefs = await SharedPreferences.getInstance();
                 final String? corpId = prefs.getString('corpId');
                 if (corpId != null && corpId.isNotEmpty) {
@@ -120,13 +124,15 @@ class BottomNavigationBarWidget extends StatelessWidget {
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
+                if (selectedMenu == '기업 정보') return;
+
                 // ✅ SharedPreferences에서 userId 불러오기
                 final prefs = await SharedPreferences.getInstance();
                 final String? corpId = prefs.getString('corpId');
 
                 if (corpId != null && corpId.isNotEmpty) {
                   // ✅ userId를 UserProfile 페이지로 전달
-                  Navigator.push(
+                  Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
                       builder: (context) => CorpProfile(corpId: corpId),

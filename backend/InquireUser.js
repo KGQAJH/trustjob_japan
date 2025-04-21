@@ -40,6 +40,20 @@ router.get("/:id", async (req, res) => {
     const [careerRows] = await pool.query(careerQuery, [userId]);
     const career = careerRows.length > 0 ? careerRows[0] : null;
 
+    const [careerCntRows] = await pool.query(
+      "SELECT COUNT(*) AS cnt FROM user_career WHERE user_id = ?", [userId]);
+    const careerCount = careerCntRows[0].cnt;   
+
+    // (추가) 3‑2) 파일 타입별 존재 여부
+    const [fileRows] = await pool.query(
+      `SELECT DISTINCT file_type FROM user_files WHERE user_id = ?`,
+      [userId]
+    );
+    const fileTypes = fileRows.map(r => r.file_type);  // ['tax', 'employment', …]
+    const hasGrad   = fileTypes.includes('tax');        // D
+    const hasCert   = fileTypes.includes('employment'); // E
+    const hasPort   = fileTypes.includes('portfolio');  // F
+
     // (4) 채용조건 (CSV 문자열 그대로)
     const recruitmentQuery = `
       SELECT work_types, locations, jobs, period, date, pay AS desiredSalary
@@ -91,6 +105,10 @@ router.get("/:id", async (req, res) => {
       user_career: career,
       job_preferences: recruitment,
       user_keywords: keywords,
+      careerCount,    // 숫자
+      hasGrad,        // true / false
+      hasCert,
+      hasPort
     };
 
     console.log(`[SUCCESS] userId=${userId} 데이터 반환 =>`, userData);
