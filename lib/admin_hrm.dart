@@ -27,7 +27,7 @@ class _AdminHrmPageState extends State<AdminHrmPage>
   with SingleTickerProviderStateMixin, RouteAware {
   late TabController _tabController;
   late final String corpId;
-  String corpUsername = ""; // 🔹 추가
+  bool _initialized = false;
   int _currentTabIndex = 1; // 기본값: 인력관리 탭
   List<Map<String, dynamic>> employeeList = [];
   List<bool> isExpanded = [];
@@ -57,32 +57,48 @@ class _AdminHrmPageState extends State<AdminHrmPage>
     return _events[target] ?? [];
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    routeObserver.subscribe(this, ModalRoute.of(context)!); // ✅ 여기에 추가
+@override
+void didChangeDependencies() {
+  super.didChangeDependencies();
 
-      final args = ModalRoute.of(context)?.settings.arguments;
-      print("🧾 전달받은 args: $args");
+    if (!_initialized) {
+      // RouteAware 구독
+      routeObserver.subscribe(this, ModalRoute.of(context)!);
 
-      if (args is Map && args.containsKey('corpId')) {
-        corpId = int.tryParse(args['corpId'].toString())?.toString() ?? '';
-        print("✅ corpId 초기화 완료: $corpId");
-      } else {
-        print("⚠️ corpId 전달되지 않음");
-      }
-      _fetchCorpName();         // ✅ 회사명 가져오기
-      _fetchEmployees();        // ✅ 직원 리스트 가져오기
+      // arguments 에서 corpId 꺼내기
+      final args = ModalRoute.of(context)!.settings.arguments as Map?;
+      corpId = args?['corpId']?.toString() ?? '';
+      print("✅ corpId 초기화 완료: $corpId");
+
+      // 초기 데이터 로드
+      _fetchCorpName();
+      _fetchEmployees();
       _fetchCalendarEvents();
       _fetchRequests();
+      _tabController.index = _currentTabIndex; // ← 강제 동기화
+
       selectedDay = focusedDay;
+      _initialized = true;
+    }
   }
+
+  @override
+  void dispose() {
+    // RouteAware 구독 해제
+    routeObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  
 
   @override
   void didPopNext() {
     super.didPopNext();
+    print("🔁 [didPopNext] 돌아왔을 때 _tabController.index: ${_tabController.index}");
+    print("🔁 [didPopNext] 현재 _currentTabIndex: $_currentTabIndex");
     _fetchEmployees();
   }
+
 
 
   @override
@@ -90,18 +106,14 @@ class _AdminHrmPageState extends State<AdminHrmPage>
     super.initState();
     _tabController = TabController(length: 2, vsync: this, initialIndex: widget.initialTabIndex);
     _tabController.addListener(() {
+      print("🟣 [TabController] 변경 감지: ${_tabController.index}");
       if (_tabController.indexIsChanging) {
         _currentTabIndex = _tabController.index;
+        print("🟣 [_currentTabIndex] 갱신됨: $_currentTabIndex");
       }
     });
   }
 
-  @override
-  void dispose() {
-    routeObserver.unsubscribe(this); // ✅ 여기에 추가
-    _tabController.dispose();
-    super.dispose();
-  }
 
   Future<void> _fetchEmployees() async {
   try {
@@ -355,17 +367,17 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
 
 
   Future<void> _openWorkStatusPopup(int index) async {
-    final userId = employeeList[index]['id']; // ✅ userId를 명확히 지정
+    final userId = employeeList[index]['id'] as int;
 
     await showDialog(
       context: context,
       builder: (_) => PopupWorkStatus(
-         initialWorkInfo: {
+        initialWorkInfo: {
           'status': employeeList[index]['status']?.toString() ?? '재직',
           'startDate': employeeList[index]['startDate']?.toString() ?? '',
           'endDate': employeeList[index]['endDate']?.toString() ?? '',
           'salaryType': employeeList[index]['salaryType']?.toString() ?? '시급',
-          'salaryAmount': employeeList[index]['salary']?.toString() ?? '0', // ⚠️ 필수 수정
+          'salaryAmount': employeeList[index]['salary']?.toString() ?? '0',
           'bonus': employeeList[index]['bonus']?.toString() ?? '',
           'extra1': employeeList[index]['fixedOvertime']?.toString() ?? '',
           'extra2': employeeList[index]['foodAllowance']?.toString() ?? '',
@@ -375,27 +387,9 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
           'breakTime': employeeList[index]['breakMinutes']?.toString() ?? '0',
         },
         onSubmit: (data) async {
-          await _saveWorkStatusToServer(userId, corpId, data); // ✅ 저장
-          await _fetchEmployees(); // ✅ 갱신
-
-          print("🔽 저장할 데이터: $data");
-          print("📌 userId: $userId | corpId: $corpId");
-
-          // 변경된 데이터를 employeeList에 반영
-          setState(() {
-            employeeList[index]['status'] = data['status'];
-            employeeList[index]['startDate'] = data['startDate'];
-            employeeList[index]['endDate'] = data['endDate'];
-            employeeList[index]['salaryType'] = data['salaryType'];
-            employeeList[index]['salary'] = data['salaryAmount'];
-            employeeList[index]['bonus'] = data['bonus'];
-            employeeList[index]['fixedOvertime'] = data['extra1'];
-            employeeList[index]['foodAllowance'] = data['extra2'];
-            employeeList[index]['workStart'] = data['workStartTime'];
-            employeeList[index]['workEnd'] = data['workEndTime'];
-            employeeList[index]['role'] = data['role'];
-            employeeList[index]['breakMinutes'] = data['breakTime']; // 휴게시간 갱신
-          });
+          await _saveWorkStatusToServer(userId, corpId, data);  // ✅ 서버 저장
+          await _fetchEmployees();  // ✅ 다시 데이터 로드
+          setState(() {});          // ✅ UI 갱신
         },
       ),
     );
@@ -403,27 +397,47 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
 
 
 
-  
+
+
+  String _formatDateString(String iso) {
+    if (iso.isEmpty) return '';
+    try {
+      final dt = DateTime.parse(iso);
+      // DateFormat 생성자 사용: 두 번째 인자는 로케일
+      return DateFormat('yyyy년 M월 d일', 'ko_KR').format(dt);
+    } catch (e) {
+      // 파싱 실패 시 원본 반환
+      return iso;
+    }
+  }
 
   String _buildEmploymentText(Map<String, dynamic> emp) {
-  String status = emp['status'] ?? '';
-  String start = emp['startDate'] ?? '2025.03.31'; // 첫 근무일
-  String end = emp['endDate'] ?? ''; // 퇴직일
-  String quitDate = emp['quitDate'] ?? ''; // 퇴사 예정일
-  String leaveStart = emp['leaveStart'] ?? ''; // 휴직 시작일
-  String leaveEnd = emp['leaveEnd'] ?? ''; // 휴직 종료일
+    final status    = emp['status']    as String? ?? '';
+    final startIso  = emp['startDate'] as String? ?? '';
+    final quitIso   = emp['quitDate']  as String? ?? '';
+    final leaveStartIso = emp['leaveStart'] as String? ?? '';
+    final leaveEndIso   = emp['leaveEnd']   as String? ?? '';
 
-  switch (status) {
-    case '재직':
-      return "$start ~ 현재 재직 중"; // 재직 상태일 경우
-    case '휴직':
-      return "$leaveStart ~ $leaveEnd [휴직]"; // 휴직 상태일 경우
-    case '퇴직':
-      return "$quitDate 에 퇴사 예정"; // 퇴사 상태일 경우
-    default:
-      return '';
+    switch (status) {
+      case '재직':
+        final start = _formatDateString(startIso);
+        return '$start ~ 현재 재직 중';
+
+      case '휴직':
+        final ls = _formatDateString(leaveStartIso);
+        final le = _formatDateString(leaveEndIso);
+        return '$ls ~ $le (휴직)';
+
+      case '퇴사':  // 혹은 '퇴사'인지 실제 status 값과 맞춰주세요
+        final qt = _formatDateString(quitIso);
+        return '$qt에 퇴사 예정';
+
+      default:
+        return '상태 정보 없음';
+    }
   }
-}
+
+
 
   String _buildSalaryText(Map<String, dynamic> emp) {
     final type = emp['salaryType'] ?? '';
@@ -502,7 +516,8 @@ String _buildEventText(Map<String, dynamic> data) {
 
   @override
   Widget build(BuildContext context) {
-    _tabController.index = _currentTabIndex;
+    print("✅ [build()] 현재 탭 index: ${_tabController.index}");
+    print("✅ [build()] 현재 선택된 인덱스(_currentTabIndex): $_currentTabIndex");
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -524,15 +539,31 @@ String _buildEventText(Map<String, dynamic> data) {
             ),
           ),
           Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                const Center(child: Text("업체 정보 탭입니다.")),
-                _buildHrmTabContent(),
-              ],
+            child: Builder(
+              builder: (_) {
+                print("🔁 TabBarView 재생성 시도");
+                return TabBarView(
+                  key: ValueKey(_currentTabIndex), // ✅ 핵심 포인트!
+                  controller: _tabController,
+                  children: [
+                    Builder(
+                      builder: (_) {
+                        print("📄 업체 정보 뷰 렌더링");
+                        return const Center(child: Text("업체 정보 탭입니다."));
+                      },
+                    ),
+                    Builder(
+                      builder: (_) {
+                        print("📄 인력관리 뷰 렌더링");
+                        return _buildHrmTabContent();
+                      },
+                    ),
+                  ],
+                );
+              },
             ),
           ),
-        ],
+        ]
       ),
     );
   }
@@ -554,12 +585,11 @@ String _buildEventText(Map<String, dynamic> data) {
           ),
         ),
 
-        const SizedBox(height: 0),
         ListView.separated(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: employeeList.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 16),
+          separatorBuilder: (_, __) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             final emp = employeeList[index];
             final statusColor = _getStatusColor(emp['status']);
@@ -573,7 +603,7 @@ String _buildEventText(Map<String, dynamic> data) {
                     borderRadius: BorderRadius.circular(10),
                     color: Colors.white,
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -723,126 +753,127 @@ String _buildEventText(Map<String, dynamic> data) {
         ),
         const Divider(thickness: 1),
         const SizedBox(height: 20),
-        TableCalendar(
-          locale: 'ko_KR',
-          firstDay: DateTime(2015),
-          lastDay: DateTime(2030),
-          focusedDay: focusedDay,
-          selectedDayPredicate: (day) => isSameDay(selectedDay, day),
-          calendarFormat: CalendarFormat.month,
-          eventLoader: (day) {
-            final target = DateTime(day.year, day.month, day.day);
-            return _events[target] ?? [];
-          },
-          onDaySelected: (selected, focused) async {
-            if (isSameDay(selectedDay, selected)) {
-              await _showAddEventPopup(selected);
-            } else {
-              setState(() {
-                selectedDay = selected;
-                focusedDay = focused;
-              });
-            }
-          },
-          onPageChanged: (focused) {
-            focusedDay = focused;
-            _fetchCalendarEventsByMonth(focused);
-          },
-          headerStyle: const HeaderStyle(
-            formatButtonVisible: false,
-            titleCentered: true,
-            titleTextStyle: TextStyle(
-              color: Colors.black,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-            leftChevronIcon: Icon(Icons.chevron_left, color: Colors.black),
-            rightChevronIcon: Icon(Icons.chevron_right, color: Colors.black),
-          ),
-          daysOfWeekHeight: 36, // ✅ 요일 높이 1 증가
-          daysOfWeekStyle: const DaysOfWeekStyle(
-            weekdayStyle: TextStyle(color: Colors.black),
-            weekendStyle: TextStyle(color: Colors.red),
-          ),
-          calendarStyle: CalendarStyle(
-            defaultTextStyle: const TextStyle(color: Colors.black),
-            weekendTextStyle: const TextStyle(color: Colors.red),
-            outsideTextStyle: const TextStyle(color: Colors.black38),
-            todayDecoration: const BoxDecoration(
-              color: Color(0xFF7851A9),
-              shape: BoxShape.circle,
-            ),
-            todayTextStyle: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-            selectedDecoration: BoxDecoration(
-              border: Border.all(color: Color(0xFF7851A9), width: 2),
-              shape: BoxShape.circle,
-              color: Colors.transparent,
-            ),
-            selectedTextStyle: const TextStyle(
-              color: Color(0xFF7851A9),
-              fontWeight: FontWeight.bold,
-            ),
-            markerDecoration: BoxDecoration(
-              color: Colors.blue,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          calendarBuilders: CalendarBuilders(
-          markerBuilder: (context, date, events) {
-            if (events.isEmpty) return null;
-
-            final colors = events.map((event) {
-            final title = event?.toString() ?? '';
-            if (title.contains("휴가")) return Colors.yellow.shade400;
-            if (title.contains("휴직")) return Colors.orange.shade400;
-            return Colors.blue;
-          }).toList();
-
-            return Positioned(
-              bottom: 1,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: colors
-                    .map((color) => Container(
-                          width: 6,
-                          height: 6,
-                          margin: const EdgeInsets.symmetric(horizontal: 1),
-                          decoration: BoxDecoration(
-                            color: color,
-                            shape: BoxShape.rectangle,
-
-                          ),
-                        ))
-                    .toList(),
+        ClipRect(
+          child: TableCalendar(
+            locale: 'ko_KR',
+            firstDay: DateTime(2015),
+            lastDay: DateTime(2030),
+            focusedDay: focusedDay,
+            selectedDayPredicate: (day) => isSameDay(selectedDay, day),
+            calendarFormat: CalendarFormat.month,
+            eventLoader: (day) {
+              final target = DateTime(day.year, day.month, day.day);
+              return _events[target] ?? [];
+            },
+            onDaySelected: (selected, focused) async {
+              if (isSameDay(selectedDay, selected)) {
+                await _showAddEventPopup(selected);
+              } else {
+                setState(() {
+                  selectedDay = selected;
+                  focusedDay = focused;
+                });
+              }
+            },
+            onPageChanged: (focused) {
+              focusedDay = focused;
+              _fetchCalendarEventsByMonth(focused);
+            },
+            headerStyle: const HeaderStyle(
+              formatButtonVisible: false,
+              titleCentered: true,
+              titleTextStyle: TextStyle(
+                color: Colors.black,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
               ),
-            );
-          },
+              leftChevronIcon: Icon(Icons.chevron_left, color: Colors.black),
+              rightChevronIcon: Icon(Icons.chevron_right, color: Colors.black),
+            ),
+            daysOfWeekHeight: 36,
+            daysOfWeekStyle: const DaysOfWeekStyle(
+              weekdayStyle: TextStyle(color: Colors.black),
+              weekendStyle: TextStyle(color: Colors.red),
+            ),
+            calendarStyle: CalendarStyle(
+              defaultTextStyle: const TextStyle(color: Colors.black),
+              weekendTextStyle: const TextStyle(color: Colors.red),
+              outsideTextStyle: const TextStyle(color: Colors.black38),
+              todayDecoration: const BoxDecoration(
+                color: Color(0xFF7851A9),
+                shape: BoxShape.circle,
+              ),
+              todayTextStyle: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+              selectedDecoration: BoxDecoration(
+                border: Border.all(color: Color(0xFF7851A9), width: 2),
+                shape: BoxShape.circle,
+                color: Colors.transparent,
+              ),
+              selectedTextStyle: const TextStyle(
+                color: Color(0xFF7851A9),
+                fontWeight: FontWeight.bold,
+              ),
+              markerDecoration: BoxDecoration(
+                color: Colors.blue,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            calendarBuilders: CalendarBuilders(
+              markerBuilder: (context, date, events) {
+                if (events.isEmpty) return null;
 
-            dowBuilder: (context, day) {
-              final text = DateFormat.E('ko_KR').format(day);
-              final isWeekend = day.weekday == DateTime.saturday || day.weekday == DateTime.sunday;
-              return Column(
-                children: [
-                  SizedBox(height: 6),
-                  Center(
-                    child: Text(
-                      text,
-                      style: TextStyle(
-                        color: isWeekend ? Colors.red : Colors.black,
-                        fontWeight: FontWeight.bold,
+                final colors = events.map((event) {
+                  final title = event?.toString() ?? '';
+                  if (title.contains("휴가")) return Colors.yellow.shade400;
+                  if (title.contains("휴직")) return Colors.orange.shade400;
+                  return Colors.blue;
+                }).toList();
+
+                return Positioned(
+                  bottom: 1,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: colors
+                        .map((color) => Container(
+                              width: 6,
+                              height: 6,
+                              margin: const EdgeInsets.symmetric(horizontal: 1),
+                              decoration: BoxDecoration(
+                                color: color,
+                                shape: BoxShape.rectangle,
+                              ),
+                            ))
+                        .toList(),
+                  ),
+                );
+              },
+              dowBuilder: (context, day) {
+                final text = DateFormat.E('ko_KR').format(day);
+                final isWeekend = day.weekday == DateTime.saturday || day.weekday == DateTime.sunday;
+                return Column(
+                  children: [
+                    const SizedBox(height: 6),
+                    Center(
+                      child: Text(
+                        text,
+                        style: TextStyle(
+                          color: isWeekend ? Colors.red : Colors.black,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(height: 1, color: Colors.grey.shade300), // ✅ 회색 선 추가
-                ],
-              );
-            },
+                    const SizedBox(height: 4),
+                    Container(height: 1, color: Colors.grey.shade300),
+                  ],
+                );
+              },
+            ),
           ),
         ),
+
 
         // ✅ 이벤트 리스트 UI 변경
         if (selectedDay != null)
