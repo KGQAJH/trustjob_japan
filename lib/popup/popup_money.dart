@@ -20,8 +20,7 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
   Map<String, dynamic> currentSalary = {};
   int userId = 0;
   String userName = '';
-  int workedHours = 0; // ✅ 여기에 선언해야 합니다
-
+  int workedHours = 0;
 
   late DateTime selectedMonth;
   late DateTime now;
@@ -45,10 +44,9 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
       curve: Curves.easeOut,
     ));
 
-    userId = (widget.salaryInfo['userId'] as int?) ?? 0; // ✅ null safe
+    userId = (widget.salaryInfo['userId'] as int?) ?? 0;
     _fetchSalary();
   }
-
 
   Future<void> _fetchSalary() async {
     final year = selectedMonth.year;
@@ -63,7 +61,7 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
         final data = jsonDecode(res.body);
         setState(() {
           currentSalary = data['details'] ?? {};
-          workedHours = data['hours'] ?? 0; // ✅ 핵심!
+          workedHours = data['hours'] ?? 0;
         });
       } else {
         print("[ERROR] 조회 실패: ${res.statusCode}");
@@ -208,7 +206,7 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
 
-                        // 🔻 상단 타이틀은 항상 표시
+                        // 상단 월 & 사용자명
                         Row(
                           children: [
                             IconButton(
@@ -235,7 +233,7 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
                         ),
                         const SizedBox(height: 20),
 
-                        // ✅ 조건 분기
+                        // 근무 기록 유무에 따른 UI 분기
                         if (workedHours == 0) ...[
                           Container(
                             width: double.infinity,
@@ -251,8 +249,19 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
                             ),
                           ),
                         ] else ...[
+                          // ─── 여기에 삽입 ───
                           if (details["지급"] is Map<String, dynamic>)
                             _buildDetailSection("지급 내역", details["지급"]),
+
+                          _buildSingleRow(
+                            "고정 연장 근무 수당",
+                            details["지급"]["고정연장근무수당"],
+                          ),
+                          _buildSingleRow(
+                            "식대",
+                            details["지급"]["식대"],
+                          ),
+
                           if (details["공제"] is Map<String, dynamic>)
                             _buildDetailSection("공제 내역", details["공제"]),
                           _buildSingleRow("공제 총액", details["공제 총액"], emphasize: true),
