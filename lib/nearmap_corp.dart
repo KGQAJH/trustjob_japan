@@ -231,6 +231,8 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
           boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
         ),
         child: ListView.builder(
+          padding: const EdgeInsets.symmetric(vertical: 6), // ✅ 내부 여백 제거
+
           controller: scrollController,
           itemCount: filteredusers.length,
           itemBuilder: (context, index) {
