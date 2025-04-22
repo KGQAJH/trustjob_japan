@@ -3,10 +3,12 @@ import '/function/back_act_btn.dart'; // BackActButton import
 
 class TopNavigationBarNomalForm extends StatelessWidget {
   final String title;
+  final VoidCallback? onBack; // ✅ 추가
 
   const TopNavigationBarNomalForm({
     Key? key,
-    required this.title, // 동적으로 텍스트를 받는 매개변수
+    required this.title,
+    this.onBack, // ✅ 선택적 콜백
   }) : super(key: key);
 
   @override
@@ -17,10 +19,10 @@ class TopNavigationBarNomalForm extends StatelessWidget {
           padding: const EdgeInsets.only(left: 10, top: 30),
           child: Row(
             children: [
-              const BackActButton(), // 공통 BackActButton 사용
+              BackActButton(onPressed: onBack), // ✅ 수정된 BackActButton
               const SizedBox(width: 0),
               Text(
-                title, // 동적으로 텍스트 설정
+                title,
                 style: const TextStyle(
                   fontFamily: 'NotoSans',
                   fontSize: 20,
@@ -32,11 +34,9 @@ class TopNavigationBarNomalForm extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 5),
-        Container(
-          height: 1,
-          color: const Color(0xFF7851A9),
-        ),
+        Container(height: 1, color: const Color(0xFF7851A9)),
       ],
     );
   }
 }
+

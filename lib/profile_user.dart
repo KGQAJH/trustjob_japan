@@ -3,6 +3,7 @@ import 'components/top_navigation_bar_nomal_form_info.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'components/bottom_navigation_bar.dart';
+import 'hrm_page.dart';
 
 class UserProfile extends StatefulWidget {
   final String userId;
@@ -13,10 +14,11 @@ class UserProfile extends StatefulWidget {
   _UserProfileState createState() => _UserProfileState();
 }
 
-class _UserProfileState extends State<UserProfile> {
+class _UserProfileState extends State<UserProfile> with SingleTickerProviderStateMixin {
   bool isLoading = false; // 데이터 로딩 없음
   bool isPhotoUpdated = false;
-
+  late TabController _tabController;
+  bool isNavigatingToHrm = false;
   Map<String, dynamic> basicInfo = {};
   Map<String, dynamic> educationInfo = {};
   Map<String, dynamic> careerInfo = {};
@@ -51,9 +53,43 @@ class _UserProfileState extends State<UserProfile> {
   @override
   void initState() {
     super.initState();
-    print("[DEBUG] userId=${widget.userId}");
-
+    _tabController = TabController(length: 2, vsync: this);
     fetchUserData(widget.userId);
+
+    _tabController.addListener(() async {
+      if (_tabController.index == 1 &&
+          _tabController.indexIsChanging &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          !isNavigatingToHrm) {
+        isNavigatingToHrm = true;
+
+        await Navigator.of(context).push(
+          PageRouteBuilder(
+            pageBuilder: (_, __, ___) => HrmPage(
+              initialTabIndex: 1, // 인력관리 탭 기본
+              key: const ValueKey("user_hrm"),
+            ),
+            settings: RouteSettings(
+              name: '/user_hrm',
+              arguments: {
+                'userId': widget.userId, // ✅ 여기에서 전달
+              },
+            ),
+            transitionsBuilder: (_, animation, __, child) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+            transitionDuration: const Duration(milliseconds: 200),
+          ),
+        );
+
+        Future.delayed(const Duration(milliseconds: 300), () {
+          if (mounted) {
+            _tabController.index = 0;
+          }
+          isNavigatingToHrm = false;
+        });
+      }
+    });
   }
 
   Future<void> fetchUserData(String userId) async {
@@ -172,30 +208,49 @@ class _UserProfileState extends State<UserProfile> {
         selectedMenu: '내 정보',
       ),
       backgroundColor: Colors.white,
-      body: isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                // (1) 상단 고정 영역
-                const FixedBar(),
-                const TopNavigationBarNomalFormInfo(title: "내 정보"),
-
-                // (2) 스크롤 가능한 영역
-                Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        _buildUserImage(context),
-                        const SizedBox(height: 20),
-                        _buildUserDetails(context),
-                      ],
+      body: Column(
+      children: [
+        const FixedBar(),
+        const TopNavigationBarNomalFormInfo(title: "내 정보"),
+        Container(
+          color: Colors.white,
+          child: TabBar(
+            controller: _tabController,
+            labelColor: Colors.black,
+            unselectedLabelColor: Colors.grey,
+            indicatorColor: Colors.purple,
+            tabs: const [
+              Tab(text: "내 정보"),
+              Tab(text: "근무 관리"),
+            ],
+          ),
+        ),
+        Expanded(
+          child: TabBarView(
+            controller: _tabController,
+            children: [
+              isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          _buildUserImage(context),
+                          const SizedBox(height: 20),
+                          _buildUserDetails(context),
+                        ],
+                      ),
                     ),
-                  ),
-                ),
-              ],
-            ),
-    );
-  }
+              const SizedBox.shrink(), // 두 번째 탭은 HRM으로 이동
+            ],
+          ),
+        ),
+      ]
+    )
+  );
+}
+
+      
+
 
   Widget _buildUserImage(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
@@ -495,6 +550,7 @@ class _UserProfileState extends State<UserProfile> {
     );
   }
 }
+
 
 class FixedBar extends StatelessWidget {
   const FixedBar({Key? key}) : super(key: key);

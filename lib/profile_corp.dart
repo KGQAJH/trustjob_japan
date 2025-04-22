@@ -3,7 +3,7 @@ import 'components/top_navigation_bar_nomal_form_info.dart';
 import 'main.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'admin_hrm.dart';
+import 'hrm_page.dart';
 import 'components/bottom_navigation_bar_corp.dart';
 
 class CorpProfile extends StatefulWidget {
@@ -212,7 +212,7 @@ class _CorpProfileState extends State<CorpProfile>
 
         await Navigator.of(context).push(
           PageRouteBuilder(
-            pageBuilder: (_, __, ___) => AdminHrmPage(initialTabIndex: 1),
+            pageBuilder: (_, __, ___) => HrmPage(initialTabIndex: 1),
             settings: RouteSettings(
               name: '/admin_hrm',
               arguments: {'corpId': widget.corpId},

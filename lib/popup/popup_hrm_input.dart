@@ -219,218 +219,229 @@ Widget build(BuildContext context) {
   final screenWidth = MediaQuery.of(context).size.width;
 
   return Scaffold(
-    backgroundColor: Colors.black54,
-    body: GestureDetector(
-      onTap: () {}, // ✅ 팝업 외부 터치 시 아무 일도 하지 않음
-      child: Align(
+  backgroundColor: Colors.black54,
+  body: Stack(
+    children: [
+      // 🔹 팝업 외부를 터치했을 때 닫히는 투명 영역
+      Positioned.fill(
+        child: GestureDetector(
+          onTap: () => Navigator.pop(context),
+          child: Container(color: Colors.transparent),
+        ),
+      ),
+      Align(
         alignment: Alignment.bottomCenter,
-        child: SlideTransition(
+        child: GestureDetector(
+          onTap: () {}, // 내부 터치 시 닫히지 않도록 막기
+          child: SlideTransition(
           position: _slideAnimation,
-          child: Material(
-            color: Colors.transparent,
-            child: Container(
-              width: screenWidth,
-              height: 800, // 고정 높이
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(25),
-                  topRight: Radius.circular(25),
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                width: screenWidth,
+                height: 800, // 고정 높이
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(25),
+                    topRight: Radius.circular(25),
+                  ),
                 ),
-              ),
-              padding: const EdgeInsets.all(20),
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                      Row(
-                        children: const [
-                          Icon(Icons.settings, color: Color(0xFF7851A9), size: 24),
-                          SizedBox(width: 8),
-                          Text(
-                            '직원 정보 설정',
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF7851A9)),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-
-                      DefaultTextStyle(
-                        style: TextStyle(color: Colors.black), // 폰트 색상 변경
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-
-                            // 각 항목들 (상태, 급여, 출퇴근 시간 등)
-                            _buildLabel('근무 상태'),
-                            DropdownButtonFormField<String>(
-                              value: _selectedStatus,
-                              dropdownColor: Colors.white,
-                              style: const TextStyle(color: Colors.black),
-                              items: _statusOptions
-                                  .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                                  .toList(),
-                              onChanged: (val) => setState(() => _selectedStatus = val),
-                              decoration: const InputDecoration(border: OutlineInputBorder()),
+                padding: const EdgeInsets.all(20),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                        Row(
+                          children: const [
+                            Icon(Icons.settings, color: Color(0xFF7851A9), size: 24),
+                            SizedBox(width: 8),
+                            Text(
+                              '직원 정보 설정',
+                              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF7851A9)),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 20),
 
-                            const SizedBox(height: 16),
+                        DefaultTextStyle(
+                          style: TextStyle(color: Colors.black), // 폰트 색상 변경
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
 
-                            if (_selectedStatus == '재직')
-                            TextField(
-                              controller: _startDateController,
-                              style: const TextStyle(color: Colors.black), // ✅ 추가
-                              readOnly: true,
-                              onTap: () => _pickDate(_startDateController),
-                              decoration: const InputDecoration(labelText: '시작일', border: OutlineInputBorder()),
-                            )
-                          else if (_selectedStatus == '퇴사')
-                            TextField(
-                              controller: _endDateController,
-                              style: const TextStyle(color: Colors.black), // ✅ 추가
-                              readOnly: true,
-                              onTap: () => _pickDate(_endDateController),
-                              decoration: const InputDecoration(labelText: '종료일', border: OutlineInputBorder()),
-                            ),
-                            const SizedBox(height: 20),
-                            _buildLabel('출퇴근 시간'),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextField(
-                                    readOnly: true,
-                                    style: const TextStyle(color: Colors.black), // ✅ 추가
-                                    controller: TextEditingController(
-                                      text: _workStartTime?.format(context) ?? '',
+                              // 각 항목들 (상태, 급여, 출퇴근 시간 등)
+                              _buildLabel('근무 상태'),
+                              DropdownButtonFormField<String>(
+                                value: _selectedStatus,
+                                dropdownColor: Colors.white,
+                                style: const TextStyle(color: Colors.black),
+                                items: _statusOptions
+                                    .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                                    .toList(),
+                                onChanged: (val) => setState(() => _selectedStatus = val),
+                                decoration: const InputDecoration(border: OutlineInputBorder()),
+                              ),
+
+                              const SizedBox(height: 16),
+
+                              if (_selectedStatus == '재직')
+                              TextField(
+                                controller: _startDateController,
+                                style: const TextStyle(color: Colors.black), // ✅ 추가
+                                readOnly: true,
+                                onTap: () => _pickDate(_startDateController),
+                                decoration: const InputDecoration(labelText: '시작일', border: OutlineInputBorder()),
+                              )
+                            else if (_selectedStatus == '퇴사')
+                              TextField(
+                                controller: _endDateController,
+                                style: const TextStyle(color: Colors.black), // ✅ 추가
+                                readOnly: true,
+                                onTap: () => _pickDate(_endDateController),
+                                decoration: const InputDecoration(labelText: '종료일', border: OutlineInputBorder()),
+                              ),
+                              const SizedBox(height: 20),
+                              _buildLabel('출퇴근 시간'),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      readOnly: true,
+                                      style: const TextStyle(color: Colors.black), // ✅ 추가
+                                      controller: TextEditingController(
+                                        text: _workStartTime?.format(context) ?? '',
+                                      ),
+                                      onTap: () => _pickTime(true),
+                                      decoration: const InputDecoration(labelText: '출근', border: OutlineInputBorder()),
                                     ),
-                                    onTap: () => _pickTime(true),
-                                    decoration: const InputDecoration(labelText: '출근', border: OutlineInputBorder()),
                                   ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: TextField(
-                                    readOnly: true,
-                                    style: const TextStyle(color: Colors.black), // ✅ 추가
-                                    controller: TextEditingController(
-                                      text: _workEndTime?.format(context) ?? '',
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: TextField(
+                                      readOnly: true,
+                                      style: const TextStyle(color: Colors.black), // ✅ 추가
+                                      controller: TextEditingController(
+                                        text: _workEndTime?.format(context) ?? '',
+                                      ),
+                                      onTap: () => _pickTime(false),
+                                      decoration: const InputDecoration(labelText: '퇴근', border: OutlineInputBorder()),
                                     ),
-                                    onTap: () => _pickTime(false),
-                                    decoration: const InputDecoration(labelText: '퇴근', border: OutlineInputBorder()),
                                   ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 20),
-                            _buildLabel('고정 휴게 시간'),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: TextField(
+                                ],
+                              ),
+                              const SizedBox(height: 20),
+                              _buildLabel('고정 휴게 시간'),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      style: const TextStyle(color: Colors.black), // ✅ 추가
+                                      controller: _breakTimeController,
+                                      keyboardType: TextInputType.number,
+                                      decoration: const InputDecoration(
+                                        labelText: '휴게시간 (분)',
+                                        border: OutlineInputBorder(),
+                                      ),
+                                    ),
+                                  )
+                                ],
+                              ),
+                              const SizedBox(height: 20),
+
+                              _buildLabel('임금 설정'),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    flex: 1,
+                                    child: DropdownButtonFormField<String>(
+                                      value: _selectedSalaryType,
+                                      style: const TextStyle(color: Colors.black), // ✅ 추가
+                                      items: _salaryTypeOptions
+                                          .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                                          .toList(),
+                                      onChanged: (val) => setState(() => _selectedSalaryType = val),
+                                      decoration: const InputDecoration(labelText: '형태', border: OutlineInputBorder()),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    flex: 2,
+                                    child: TextField(
+                                    controller: _salaryAmountController,
                                     style: const TextStyle(color: Colors.black), // ✅ 추가
-                                    controller: _breakTimeController,
                                     keyboardType: TextInputType.number,
-                                    decoration: const InputDecoration(
-                                      labelText: '휴게시간 (분)',
-                                      border: OutlineInputBorder(),
-                                    ),
+                                    onChanged: (_) => _formatMoney(_salaryAmountController),
+                                    decoration: const InputDecoration(labelText: '금액 (원)', border: OutlineInputBorder()),
+                                  ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              TextField(
+                                controller: _bonusController,
+                                style: const TextStyle(color: Colors.black), // ✅ 추가
+                                keyboardType: TextInputType.number,
+                                onChanged: (_) => _formatMoney(_bonusController),
+                                decoration: const InputDecoration(labelText: '보너스 (선택)', border: OutlineInputBorder()),
+                              ),
+                              const SizedBox(height: 16),
+
+                              _buildLabel('수당 항목'),
+                              TextField(
+                                controller: _extra1Controller,
+                                style: const TextStyle(color: Colors.black), // ✅ 추가
+                                keyboardType: TextInputType.number,
+                                onChanged: (_) => _formatMoney(_extra1Controller),
+                                decoration: const InputDecoration(labelText: '고정연장근무수당', border: OutlineInputBorder()),
+                              ),
+                              const SizedBox(height: 10),
+                              TextField(
+                                controller: _extra2Controller,
+                                style: const TextStyle(color: Colors.black), // ✅ 추가
+                                keyboardType: TextInputType.number,
+                                onChanged: (_) => _formatMoney(_extra2Controller),
+                                decoration: const InputDecoration(labelText: '식대', border: OutlineInputBorder()),
+                              ),
+                              const SizedBox(height: 20),
+
+                              _buildLabel('권한'),
+                              DropdownButtonFormField<String>(
+                                value: _selectedRole,
+                                style: const TextStyle(color: Colors.black), // ✅ 추가
+                                items: _roleOptions
+                                    .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                                    .toList(),
+                                onChanged: (val) => setState(() => _selectedRole = val),
+                                decoration: const InputDecoration(labelText: '권한 선택', border: OutlineInputBorder()),
+                              ),
+                              const SizedBox(height: 30),
+
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  onPressed: _submit,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xff7851a9),
+                                    padding: const EdgeInsets.symmetric(vertical: 14),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                  child: const Text('등록', style: TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.bold)),
                                   ),
                                 )
                               ],
                             ),
-                            const SizedBox(height: 20),
-
-                            _buildLabel('임금 설정'),
-                            Row(
-                              children: [
-                                Expanded(
-                                  flex: 1,
-                                  child: DropdownButtonFormField<String>(
-                                    value: _selectedSalaryType,
-                                    style: const TextStyle(color: Colors.black), // ✅ 추가
-                                    items: _salaryTypeOptions
-                                        .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                                        .toList(),
-                                    onChanged: (val) => setState(() => _selectedSalaryType = val),
-                                    decoration: const InputDecoration(labelText: '형태', border: OutlineInputBorder()),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  flex: 2,
-                                  child: TextField(
-                                  controller: _salaryAmountController,
-                                  style: const TextStyle(color: Colors.black), // ✅ 추가
-                                  keyboardType: TextInputType.number,
-                                  onChanged: (_) => _formatMoney(_salaryAmountController),
-                                  decoration: const InputDecoration(labelText: '금액 (원)', border: OutlineInputBorder()),
-                                ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            TextField(
-                              controller: _bonusController,
-                              style: const TextStyle(color: Colors.black), // ✅ 추가
-                              keyboardType: TextInputType.number,
-                              onChanged: (_) => _formatMoney(_bonusController),
-                              decoration: const InputDecoration(labelText: '보너스 (선택)', border: OutlineInputBorder()),
-                            ),
-                            const SizedBox(height: 16),
-
-                            _buildLabel('수당 항목'),
-                            TextField(
-                              controller: _extra1Controller,
-                              style: const TextStyle(color: Colors.black), // ✅ 추가
-                              keyboardType: TextInputType.number,
-                              onChanged: (_) => _formatMoney(_extra1Controller),
-                              decoration: const InputDecoration(labelText: '고정연장근무수당', border: OutlineInputBorder()),
-                            ),
-                            const SizedBox(height: 10),
-                            TextField(
-                              controller: _extra2Controller,
-                              style: const TextStyle(color: Colors.black), // ✅ 추가
-                              keyboardType: TextInputType.number,
-                              onChanged: (_) => _formatMoney(_extra2Controller),
-                              decoration: const InputDecoration(labelText: '식대', border: OutlineInputBorder()),
-                            ),
-                            const SizedBox(height: 20),
-
-                            _buildLabel('권한'),
-                            DropdownButtonFormField<String>(
-                              value: _selectedRole,
-                              style: const TextStyle(color: Colors.black), // ✅ 추가
-                              items: _roleOptions
-                                  .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                                  .toList(),
-                              onChanged: (val) => setState(() => _selectedRole = val),
-                              decoration: const InputDecoration(labelText: '권한 선택', border: OutlineInputBorder()),
-                            ),
-                            const SizedBox(height: 30),
-
-                            SizedBox(
-                              width: double.infinity,
-                              child: ElevatedButton(
-                                onPressed: _submit,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xff7851a9),
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                ),
-                                child: const Text('등록', style: TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.bold)),
-                                ),
-                              )
-                            ],
                           ),
-                        ),
-                      ]
+                        ]
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        )
-      );
+          )
+        ]
+      )
+    );
   }
 }

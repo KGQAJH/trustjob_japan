@@ -11,22 +11,28 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'popup/msgbox.dart';
 import 'main.dart';
+import 'profile_corp.dart';
+import 'profile_user.dart';
 
 
 
 
-class AdminHrmPage extends StatefulWidget {
+
+class HrmPage extends StatefulWidget {
   final int initialTabIndex;
-  const AdminHrmPage({super.key, this.initialTabIndex = 0});
+  const HrmPage({super.key, this.initialTabIndex = 0});
 
   @override
-  State<AdminHrmPage> createState() => _AdminHrmPageState();
+  State<HrmPage> createState() => _HrmPageState();
 }
 
-class _AdminHrmPageState extends State<AdminHrmPage>
+class _HrmPageState extends State<HrmPage>
   with SingleTickerProviderStateMixin, RouteAware {
   late TabController _tabController;
   late final String corpId;
+  bool isAdminAccess = false;
+  String? userId;    // userId 기반 접근을 위한 필드
+  late String userRole;  // 권한 판단용 (일반, 매니저, 관리자)
   bool _initialized = false;
   int _currentTabIndex = 1; // 기본값: 인력관리 탭
   List<Map<String, dynamic>> employeeList = [];
@@ -34,6 +40,8 @@ class _AdminHrmPageState extends State<AdminHrmPage>
   String corpName = "";
   DateTime focusedDay = DateTime.now();
   DateTime? selectedDay;
+  final ScrollController _scrollController = ScrollController(); // 클래스 상단에 추가
+
 
 
 
@@ -44,6 +52,7 @@ class _AdminHrmPageState extends State<AdminHrmPage>
 
 
   void _openRequestPopup() {
+    if (corpId.isEmpty) return;
     showDialog(
       context: context,
       builder: (_) => PopupManageRequests(requests: pendingRequests),
@@ -52,35 +61,38 @@ class _AdminHrmPageState extends State<AdminHrmPage>
 
 
 
+
   List<String> _getEventsForDay(DateTime day) {
     final target = DateTime(day.year, day.month, day.day);
     return _events[target] ?? [];
   }
 
-@override
-void didChangeDependencies() {
-  super.didChangeDependencies();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final args = ModalRoute.of(context)?.settings.arguments as Map?;
+    isAdminAccess = args?.containsKey('corpId') ?? false; // ⬅️ 전역 변수에 할당
 
     if (!_initialized) {
-      // RouteAware 구독
       routeObserver.subscribe(this, ModalRoute.of(context)!);
+      final passedUserId = args?['userId']?.toString();
 
-      // arguments 에서 corpId 꺼내기
-      final args = ModalRoute.of(context)!.settings.arguments as Map?;
-      corpId = args?['corpId']?.toString() ?? '';
-      print("✅ corpId 초기화 완료: $corpId");
+      if (passedUserId != null && passedUserId.isNotEmpty) {
+        userId = passedUserId;
+        print("✅ 전달받은 userId: $userId");
+        _loadUserInfoFromServer(userId!);
+      } else {
+        corpId = args?['corpId']?.toString() ?? '';
+        _initializeData();
+      }
 
-      // 초기 데이터 로드
-      _fetchCorpName();
-      _fetchEmployees();
-      _fetchCalendarEvents();
-      _fetchRequests();
-      _tabController.index = _currentTabIndex; // ← 강제 동기화
-
+      _tabController.index = _currentTabIndex;
       selectedDay = focusedDay;
       _initialized = true;
     }
   }
+
 
   @override
   void dispose() {
@@ -106,21 +118,73 @@ void didChangeDependencies() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this, initialIndex: widget.initialTabIndex);
     _tabController.addListener(() {
-      print("🟣 [TabController] 변경 감지: ${_tabController.index}");
       if (_tabController.indexIsChanging) {
         _currentTabIndex = _tabController.index;
-        print("🟣 [_currentTabIndex] 갱신됨: $_currentTabIndex");
+
+        if (_tabController.index == 0 && corpId.isNotEmpty) {
+          Future.microtask(() {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => CorpProfile(corpId: corpId)),
+              (route) => false,
+            );
+          });
+        }
       }
     });
   }
 
 
+Future<void> _loadUserInfoFromServer(String userId) async {
+  final url = '$baseUrl/hrm/employees/user/$userId/profile'; // ✅ 수정
+  print('📡 호출 URL: $url');
+
+  try {
+    final res = await http.get(Uri.parse(url));
+    print('📡 응답 코드: ${res.statusCode}');
+
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
+      corpId = data['corpId']?.toString() ?? '';
+      userRole = data['role']?.toString() ?? '일반';
+      _initializeData();
+    } else {
+      print("❌ 사용자 정보 조회 실패: ${res.statusCode}");
+    }
+  } catch (e) {
+    print("❌ 사용자 정보 로딩 에러: $e");
+  }
+}
+
+
+void _initializeData() {
+  _fetchCorpName();
+  _fetchEmployees();
+  _fetchCalendarEvents();
+  _fetchRequests();
+}
+
+
+
+
   Future<void> _fetchEmployees() async {
   try {
     print("📡 직원 정보 요청 시작 (corpId: $corpId)");
-    final response = await http.get(
-      Uri.parse('http://43.203.226.194:3000/hrm/employees/$corpId/list')
-    );
+    final uri = corpId.isNotEmpty
+    ? Uri.parse('$baseUrl/hrm/employees/$corpId/list')
+    : Uri.parse('$baseUrl/hrm/employees/user/$userId/info');
+    final response = await http.get(uri);
+    final json = jsonDecode(response.body); // 🔹 먼저 디코딩
+
+    if (corpId.isNotEmpty) {
+      employeeList = List<Map<String, dynamic>>.from(json['employees']);
+      isExpanded = List<bool>.filled(employeeList.length, false);
+    } else {
+      employeeList = [Map<String, dynamic>.from(json['employee'])]; // 단일 유저
+      isExpanded = [true]; // 항상 펼쳐진 상태
+    }
+
+
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body);
       if (json['success'] == true && json['employees'] != null) {
@@ -229,7 +293,10 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
 
   Future<void> _fetchCorpName() async {
   try {
+    if (corpId.isEmpty) return;
+
     final res = await http.get(Uri.parse('$baseUrl/hrm/corp/$corpId/info'));
+
     print("🔍 회사 정보 응답 상태: ${res.statusCode}");
     print("📦 응답 내용: ${res.body}");
 
@@ -368,10 +435,11 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
 
   Future<void> _openWorkStatusPopup(int index) async {
     final userId = employeeList[index]['id'] as int;
+    if (corpId.isEmpty && userRole != '관리자') return; // 관리자만 접근 허용
 
-    await showDialog(
-      context: context,
-      builder: (_) => PopupWorkStatus(
+      await showDialog(
+        context: context,
+        builder: (_) => PopupWorkStatus(
         initialWorkInfo: {
           'status': employeeList[index]['status']?.toString() ?? '재직',
           'startDate': employeeList[index]['startDate']?.toString() ?? '',
@@ -524,7 +592,17 @@ String _buildEventText(Map<String, dynamic> data) {
       body: Column(
         children: [
           const FixedBar(),
-          const TopNavigationBarNomalForm(title: "관리 페이지"),
+          TopNavigationBarNomalForm(
+          title: "관리 페이지",
+          onBack: () {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => CorpProfile(corpId: corpId),
+              ),
+            );
+          },
+        ),
           Container(
             color: Colors.white,
             child: TabBar(
@@ -569,327 +647,351 @@ String _buildEventText(Map<String, dynamic> data) {
   }
 
   Widget _buildHrmTabContent() {
-  return SingleChildScrollView(
-    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          corpName.isEmpty
-              ? "로딩 중..."
-              : "$corpName (${employeeList.length}명)",
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
-          ),
-        ),
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) => true,
+      child: GestureDetector(
+        onVerticalDragUpdate: (details) {
+          _scrollController.jumpTo(
+            _scrollController.offset - details.delta.dy,
+          );
+        },
+        child: SingleChildScrollView(
+          controller: _scrollController,
+          physics: const ClampingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                corpName.isEmpty ? "로딩 중..." : "$corpName (${employeeList.length}명)",
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
+              ),
+              const SizedBox(height: 10),
 
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: employeeList.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 12),
-          itemBuilder: (context, index) {
-            final emp = employeeList[index];
-            final statusColor = _getStatusColor(emp['status']);
+              if (employeeList.isNotEmpty)
+                const SizedBox(height: 10),
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300),
-                    borderRadius: BorderRadius.circular(10),
-                    color: Colors.white,
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+              ...List.generate(employeeList.length, (index) {
+                final emp = employeeList[index];
+                final bool isMyCard = userId != null && userId == emp['id']?.toString();
+                final statusColor = _getStatusColor(emp['status']);
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.grey.shade300),
+                        borderRadius: BorderRadius.circular(10),
+                        color: Colors.white,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: statusColor,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              emp['status'],
-                              style: const TextStyle(color: Colors.white, fontSize: 12),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              emp['userName'] ?? '',
-                              style: const TextStyle(
-                                color: Colors.black,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          GestureDetector(
-                            onTap: () => _openWorkStatusPopup(index),
-                            child: Container(
-                              width: 28,
-                              height: 28,
-                              margin: const EdgeInsets.only(right: 6),
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF9B59B6),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Center(
-                                child: Icon(Icons.settings, color: Colors.white, size: 16),
-                              ),
-                            ),
-                          ),
-                          GestureDetector(
-                          onTap: () {
-                            final idStr = employeeList[index]["id"]?.toString() ?? '';
-                            final userId = int.tryParse(idStr);
-                            final userName = employeeList[index]["userName"] ?? '';
-
-                            if (userId != null) {
-                              _openSalaryPopup(userId, userName); // ✅ 수정됨
-                            } else {
-                              print("[ERROR] 유효하지 않은 userId: $idStr");
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text("유효하지 않은 사용자 ID입니다.")),
-                              );
-                            }
-                          },
-                          child: Container(
-                            width: 28,
-                            height: 28,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFF9B59B6),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Center(
-                              child: Text(
-                                '\$',
-                                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                          ),
-                        ),
-
-                          // 편지 아이콘
-                          const SizedBox(width: 6),
-                          GestureDetector(
-                            onTap: _openRequestPopup, // ✅ 팝업 호출
-                            child: Stack(
-                              children: [
-                                Container(
-                                  width: 28,
-                                  height: 28,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFF9B59B6),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Center(
-                                    child: Icon(Icons.mail, color: Colors.white, size: 16),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: statusColor,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  emp['status'],
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                const Positioned(
-                                  right: 2,
-                                  top: 2,
-                                  child: Text(
-                                    '2', // ✅ 요청 수
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  emp['userName'] ?? '',
+                                  style: const TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+
+                              // ⚙ 설정 아이콘 - 관리자 권한만
+                              if (isAdminAccess || userRole == '관리자')
+                                  GestureDetector(
+                                  onTap: () => _openWorkStatusPopup(index),
+                                  child: Container(
+                                    width: 28,
+                                    height: 28,
+                                    margin: const EdgeInsets.only(right: 6),
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF9B59B6),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Center(
+                                      child: Icon(Icons.settings, color: Colors.white, size: 16),
                                     ),
                                   ),
                                 ),
+
+                              // 💰 급여 아이콘 - 자기 자신 or 관리자
+                              if (isAdminAccess || userRole == '관리자' || isMyCard)
+                                GestureDetector(
+                                  onTap: () {
+                                    final idStr = emp["id"]?.toString() ?? '';
+                                    final userIdParsed = int.tryParse(idStr);
+                                    final userName = emp["userName"] ?? '';
+
+                                    if (userIdParsed != null) {
+                                      _openSalaryPopup(userIdParsed, userName);
+                                    } else {
+                                      print("[ERROR] 유효하지 않은 userId: $idStr");
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text("유효하지 않은 사용자 ID입니다.")),
+                                      );
+                                    }
+                                  },
+                                  child: Container(
+                                    width: 28,
+                                    height: 28,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF9B59B6),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Center(
+                                      child: Text(
+                                        '\$',
+                                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+
+                              const SizedBox(width: 6),
+
+                              // 📩 요청 아이콘 - 매니저 or 관리자
+                              if (isAdminAccess ||userRole == '매니저' || userRole == '관리자')
+                                GestureDetector(
+                                  onTap: _openRequestPopup,
+                                  child: Stack(
+                                    children: [
+                                      Container(
+                                        width: 28,
+                                        height: 28,
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFF9B59B6),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Center(
+                                          child: Icon(Icons.mail, color: Colors.white, size: 16),
+                                        ),
+                                      ),
+                                      const Positioned(
+                                        right: 2,
+                                        top: 2,
+                                        child: Text(
+                                          '2',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              if (isAdminAccess || userRole == '관리자' || userRole == '매니저' || isMyCard)
+                                IconButton(
+                                  icon: Icon(
+                                    isExpanded[index] ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                                    color: Colors.black,
+                                  ),
+                                  onPressed: () {
+                                    if (isAdminAccess || userRole == '관리자' || userRole == '매니저' || isMyCard) {
+                                      setState(() {
+                                        isExpanded[index] = !isExpanded[index];
+                                      });
+                                    }
+                                  },
+                                ),
                               ],
                             ),
-                          ),
-
-                          IconButton(
-                            icon: Icon(
-                              isExpanded[index] ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                              color: Colors.black,
+                          if (isExpanded[index])
+                            Container(
+                              margin: const EdgeInsets.only(top: 10),
+                              padding: const EdgeInsets.all(12),
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF7F7F7),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(_buildEmploymentText(emp), style: const TextStyle(color: Colors.black)),
+                                  const SizedBox(height: 6),
+                                  Text(_buildSalaryText(emp), style: const TextStyle(color: Colors.black)),
+                                  const SizedBox(height: 6),
+                                  Text("권한 : ${emp['role'] ?? '일반'}", style: const TextStyle(color: Colors.black)),
+                                ],
+                              ),
                             ),
-                            onPressed: () {
-                              setState(() {
-                                isExpanded[index] = !isExpanded[index];
-                              });
-                            },
-                          )
                         ],
                       ),
-                      if (isExpanded[index])
-                      Container(
-                        margin: const EdgeInsets.only(top: 10),
-                        padding: const EdgeInsets.all(12),
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF7F7F7),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(_buildEmploymentText(emp), style: const TextStyle(color: Colors.black)),
-                            const SizedBox(height: 6),
-                            Text(_buildSalaryText(emp), style: const TextStyle(color: Colors.black)),
-                            const SizedBox(height: 6),
-                            Text("권한 : ${emp['role'] ?? '일반'}", style: const TextStyle(color: Colors.black)),
-                          ],
-                        ),
-                      )
-                    ],
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-        const Divider(thickness: 1),
-        const SizedBox(height: 20),
-        ClipRect(
-          child: TableCalendar(
-            locale: 'ko_KR',
-            firstDay: DateTime(2015),
-            lastDay: DateTime(2030),
-            focusedDay: focusedDay,
-            selectedDayPredicate: (day) => isSameDay(selectedDay, day),
-            calendarFormat: CalendarFormat.month,
-            eventLoader: (day) {
-              final target = DateTime(day.year, day.month, day.day);
-              return _events[target] ?? [];
-            },
-            onDaySelected: (selected, focused) async {
-              if (isSameDay(selectedDay, selected)) {
-                await _showAddEventPopup(selected);
-              } else {
-                setState(() {
-                  selectedDay = selected;
-                  focusedDay = focused;
-                });
-              }
-            },
-            onPageChanged: (focused) {
-              focusedDay = focused;
-              _fetchCalendarEventsByMonth(focused);
-            },
-            headerStyle: const HeaderStyle(
-              formatButtonVisible: false,
-              titleCentered: true,
-              titleTextStyle: TextStyle(
-                color: Colors.black,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-              leftChevronIcon: Icon(Icons.chevron_left, color: Colors.black),
-              rightChevronIcon: Icon(Icons.chevron_right, color: Colors.black),
-            ),
-            daysOfWeekHeight: 36,
-            daysOfWeekStyle: const DaysOfWeekStyle(
-              weekdayStyle: TextStyle(color: Colors.black),
-              weekendStyle: TextStyle(color: Colors.red),
-            ),
-            calendarStyle: CalendarStyle(
-              defaultTextStyle: const TextStyle(color: Colors.black),
-              weekendTextStyle: const TextStyle(color: Colors.red),
-              outsideTextStyle: const TextStyle(color: Colors.black38),
-              todayDecoration: const BoxDecoration(
-                color: Color(0xFF7851A9),
-                shape: BoxShape.circle,
-              ),
-              todayTextStyle: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-              selectedDecoration: BoxDecoration(
-                border: Border.all(color: Color(0xFF7851A9), width: 2),
-                shape: BoxShape.circle,
-                color: Colors.transparent,
-              ),
-              selectedTextStyle: const TextStyle(
-                color: Color(0xFF7851A9),
-                fontWeight: FontWeight.bold,
-              ),
-              markerDecoration: BoxDecoration(
-                color: Colors.blue,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            calendarBuilders: CalendarBuilders(
-              markerBuilder: (context, date, events) {
-                if (events.isEmpty) return null;
-
-                final colors = events.map((event) {
-                  final title = event?.toString() ?? '';
-                  if (title.contains("휴가")) return Colors.yellow.shade400;
-                  if (title.contains("휴직")) return Colors.orange.shade400;
-                  return Colors.blue;
-                }).toList();
-
-                return Positioned(
-                  bottom: 1,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: colors
-                        .map((color) => Container(
-                              width: 6,
-                              height: 6,
-                              margin: const EdgeInsets.symmetric(horizontal: 1),
-                              decoration: BoxDecoration(
-                                color: color,
-                                shape: BoxShape.rectangle,
-                              ),
-                            ))
-                        .toList(),
-                  ),
-                );
-              },
-              dowBuilder: (context, day) {
-                final text = DateFormat.E('ko_KR').format(day);
-                final isWeekend = day.weekday == DateTime.saturday || day.weekday == DateTime.sunday;
-                return Column(
-                  children: [
-                    const SizedBox(height: 6),
-                    Center(
-                      child: Text(
-                        text,
-                        style: TextStyle(
-                          color: isWeekend ? Colors.red : Colors.black,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
                     ),
-                    const SizedBox(height: 4),
-                    Container(height: 1, color: Colors.grey.shade300),
+                    if (index != employeeList.length - 1)
+                      const SizedBox(height: 15),
                   ],
                 );
-              },
+              }),
+        const SizedBox(height: 10),
+        const Divider(thickness: 1),
+        const SizedBox(height: 20),
+        AbsorbPointer(
+        absorbing: false,
+        child: TableCalendar(
+          locale: 'ko_KR',
+          firstDay: DateTime(2015),
+          lastDay: DateTime(2030),
+          focusedDay: focusedDay,
+          selectedDayPredicate: (day) => isSameDay(selectedDay, day),
+          calendarFormat: CalendarFormat.month,
+          eventLoader: (day) {
+            final target = DateTime(day.year, day.month, day.day);
+            return _events[target] ?? [];
+          },
+          onDaySelected: (selected, focused) async {
+            if (isSameDay(selectedDay, selected)) {
+              await _showAddEventPopup(selected);
+            } else {
+              setState(() {
+                selectedDay = selected;
+                focusedDay = focused;
+              });
+            }
+          },
+          onPageChanged: (focused) {
+            focusedDay = focused;
+            _fetchCalendarEventsByMonth(focused);
+          },
+          headerStyle: const HeaderStyle(
+            formatButtonVisible: false,
+            titleCentered: true,
+            titleTextStyle: TextStyle(
+              color: Colors.black,
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+            leftChevronIcon: Icon(Icons.chevron_left, color: Colors.black),
+            rightChevronIcon: Icon(Icons.chevron_right, color: Colors.black),
+          ),
+          daysOfWeekHeight: 36,
+          daysOfWeekStyle: const DaysOfWeekStyle(
+            weekdayStyle: TextStyle(color: Colors.black),
+            weekendStyle: TextStyle(color: Colors.red),
+          ),
+          calendarStyle: CalendarStyle(
+            defaultTextStyle: const TextStyle(color: Colors.black),
+            weekendTextStyle: const TextStyle(color: Colors.red),
+            outsideTextStyle: const TextStyle(color: Colors.black38),
+            todayDecoration: const BoxDecoration(
+              color: Color(0xFF7851A9),
+              shape: BoxShape.circle,
+            ),
+            todayTextStyle: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+            selectedDecoration: BoxDecoration(
+              border: Border.all(color: Color(0xFF7851A9), width: 2),
+              shape: BoxShape.circle,
+              color: Colors.transparent,
+            ),
+            selectedTextStyle: const TextStyle(
+              color: Color(0xFF7851A9),
+              fontWeight: FontWeight.bold,
+            ),
+            markerDecoration: BoxDecoration(
+              color: Colors.blue,
+              borderRadius: BorderRadius.circular(2),
             ),
           ),
+          calendarBuilders: CalendarBuilders(
+            markerBuilder: (context, date, events) {
+              if (events.isEmpty) return null;
+
+              final colors = events.map((event) {
+                final title = event?.toString() ?? '';
+                if (title.contains("휴가")) return Colors.yellow.shade400;
+                if (title.contains("휴직")) return Colors.orange.shade400;
+                return Colors.blue;
+              }).toList();
+
+              return Positioned(
+                bottom: 1,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: colors
+                      .map((color) => Container(
+                            width: 6,
+                            height: 6,
+                            margin: const EdgeInsets.symmetric(horizontal: 1),
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.rectangle,
+                            ),
+                          ))
+                      .toList(),
+                ),
+              );
+            },
+            dowBuilder: (context, day) {
+              final text = DateFormat.E('ko_KR').format(day);
+              final isWeekend = day.weekday == DateTime.saturday || day.weekday == DateTime.sunday;
+              return Column(
+                children: [
+                  const SizedBox(height: 6),
+                  Center(
+                    child: Text(
+                      text,
+                      style: TextStyle(
+                        color: isWeekend ? Colors.red : Colors.black,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Container(height: 1, color: Colors.grey.shade300),
+                ],
+              );
+            },
+          ),
         ),
+      ),
+      
 
 
         // ✅ 이벤트 리스트 UI 변경
         if (selectedDay != null)
-          Align(
-            alignment: Alignment.topCenter,
-            child: Container(
-              margin: const EdgeInsets.only(top: 20),
-              padding: const EdgeInsets.all(16),
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+          Container(
+            margin: const EdgeInsets.only(top: 20),
+            padding: const EdgeInsets.all(16),
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -931,11 +1033,12 @@ String _buildEventText(Map<String, dynamic> data) {
                 ],
               ),
             ),
-          ),
-        ],
+          ]
+        ),
       ),
-    );
-  }
+    ),
+  );
+}
 
 
 
