@@ -472,7 +472,7 @@ router.get("/", async (req, res) => {
       lat: null,
       lng: null,
     };
-
+z
     // 5) 모든 기업 목록 가져오기
     const [corpRows] = await db.query(`
       SELECT
@@ -636,6 +636,16 @@ router.get("/company", async (req, res) => {
         );
         const userCareerCount = careerCountResult.cnt || 0;
 
+            // (추가) 3‑2) 파일 타입별 존재 여부
+        const [fileRows] = await db.query(
+          `SELECT DISTINCT file_type FROM user_files WHERE user_id = ?`,
+          [user.id]
+        );
+        const fileTypes = fileRows.map(r => r.file_type);  // ['tax', 'employment', …]
+        const hasGrad   = fileTypes.includes('tax');        // D
+        const hasCert   = fileTypes.includes('employment'); // E
+        const hasPort   = fileTypes.includes('portfolio');  // F
+
         // 유저 데이터 합치기
         const userData = {
           id: user.id,
@@ -655,6 +665,10 @@ router.get("/company", async (req, res) => {
           userDate: userPref.date || null,
           lat: null,
           lng: null,
+          userCareerCount,    // 숫자
+          hasGrad,        // true / false
+          hasCert,
+          hasPort
         };
 
         // 매칭 점수 산출
@@ -679,6 +693,10 @@ router.get("/company", async (req, res) => {
           userMbti: userKeywords.mbti,
           userAppeal: userKeywords.appeal_status,
           gender: user.gender,
+          careerCount: userCareerCount,   // 👈 경력 수
+          hasGrad: hasGrad,           // 👈 졸업증빙 여부
+          hasCert: hasCert,           // 👈 자격증 여부
+          hasPort: hasPort,           // 👈 포트폴리오 여부
 
         };
       })

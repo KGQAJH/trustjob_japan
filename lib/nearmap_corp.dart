@@ -8,7 +8,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'components/bottom_navigation_bar_corp.dart';
 import 'profile_user.dart';
-import 'info_page_user.dart';
+import 'match_card_corp.dart';
+import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,16 +34,23 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
   final List<NMarker> _nearbyMarkers = [];
   String _searchText = '';
   bool _mapReady = false;
+  String? _corpId;
 
   @override
   void initState() {
     super.initState();
     _initializeMap();
+    _loadCorpId();
   }
 
   Future<void> _initializeMap() async {
     await _getCurrentLocation();
     if (_mapReady) await _loadNearbyusers();
+  }
+
+  Future<void> _loadCorpId() async {
+    final prefs = await SharedPreferences.getInstance();
+    _corpId = prefs.getString('corpId') ?? ''; // 없으면 빈 문자열
   }
 
   Future<void> _getCurrentLocation() async {
@@ -101,6 +109,10 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
         final userjob = user['job_experience'];
         final image = user['user_image'];
 
+        // (A) 나이 불러오기
+        final int? userAge = user['age'] as int?;
+        final String ageText = (userAge != null) ? "$userAge 세" : "나이 정보 없음";
+
         // (A) birthdate -> age 변환
         int? computedAge;
         if (birthdateStr is String && birthdateStr.isNotEmpty) {
@@ -143,6 +155,8 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
               caption: NOverlayCaption(text: name),
             ));
 
+            final image = user['user_image']; // ✅ 수정된 부분
+
             setState(() {
               _nearbyusers.add({
                 'id': userId,
@@ -151,7 +165,7 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
                 'job': userjob,
                 'location': address,
                 'latLng': loc,
-                'image': image,
+                'user_image': image, // ✅ 여기 반드시 'corp_images'로 저장되어야 함
                 'distance': distance,
               });
             });
@@ -223,38 +237,82 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
             final user = filteredusers[index];
             final distanceStr = (user['distance'] / 1000).toStringAsFixed(2);
 
-            // (A) 나이 불러오기
-            final int? userAge = user['age'] as int?;
-            final String ageText =
-                (userAge != null) ? "$userAge 세" : "나이 정보 없음";
-
-            return Card(
-              margin: const EdgeInsets.symmetric(vertical: 6),
-              child: ListTile(
-                leading: user['image'] != null
-                    ? Image.network(user['image'], width: 50, fit: BoxFit.cover)
-                    : const Icon(Icons.business),
-                title: Text(user['name'] ?? ''),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                        '${user['job'] is List ? user['job'].join(", ") : user['job'] ?? ""}'),
-                    Text('나이: $ageText'), // <-- 여기서 보여주기
-
-                    Text('${user['location']}\n거리: ${distanceStr}km'),
-                  ], // 주소 + 거리                  ],
-                ),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => InfoPageUser(
-                        userId: user['id'].toString(),
-                        corpId: '', // 또는 user['user_id']에 따라 수정
-                      ),
-                    ),
+            return GestureDetector(
+              onTap: () {
+                if (_corpId == null || _corpId!.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('corpId 를 찾을 수 없습니다')),
                   );
-                },
+                  return;
+                }
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => MatchUserCardFromCorp(
+                      userId: user['id'].toString(),
+                      corpId: _corpId!,
+                      allUsers: filteredusers,
+                      currentIndex: index,
+                      userData: user,
+                      matchScore: {},
+                      onLike: () {},
+                      summaryText: '',
+                      item: {},
+                    ),
+                  ),
+                );
+              },
+              child: Card(
+                color: Colors.white,
+                shape: RoundedRectangleBorder(
+                  side: const BorderSide(color: Colors.black),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                margin: const EdgeInsets.symmetric(vertical: 9),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 1,
+                        child: user['user_image'] != null &&
+                                user['user_image'] is String
+                            ? Image.network(
+                                user['user_image'],
+                                fit: BoxFit.cover,
+                                height: 80,
+                              )
+                            : const Icon(Icons.business,
+                                size: 50, color: Colors.grey),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '이름: ${user['name'] ?? ''}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                                color: Colors.black,
+                              ),
+                            ),
+                            Text(
+                              '직무: ${user['job'] ?? ''}',
+                              style: const TextStyle(color: Colors.black),
+                            ),
+                            Text(
+                              '주소: ${user['location']}\n나와의 거리: ${distanceStr}km',
+                              style: const TextStyle(color: Colors.black),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             );
           },

@@ -1,7 +1,8 @@
 const express = require("express");
 const router = express.Router();
 const pool = require("./db");
-const { getPresignedUrl_corp } = require("./getPresignedUrl");
+const { getPresignedUrl, getPresignedUrl_corp } = require("./getPresignedUrl"); // ✅ 이 줄만 유지
+
 
 
 router.get("/", async (req, res) => {
@@ -26,7 +27,7 @@ router.get("/", async (req, res) => {
       LIMIT 3
     `;
     for (const row of rows) {
-      const [imageRows] = await pool.query(imageQuery, [row.user_id]);
+      const [imageRows] = await pool.query(imageQuery, [row.id]);
       let userImageUrl = null;
       if (imageRows.length > 0) {
         const { compressed_s3_key, s3_key } = imageRows[0];

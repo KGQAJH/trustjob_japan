@@ -52,8 +52,8 @@ import 'package:intl/date_symbol_data_local.dart'; // ✅ 추가
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
-final RouteObserver<ModalRoute<void>> routeObserver = RouteObserver<ModalRoute<void>>();
-
+final RouteObserver<ModalRoute<void>> routeObserver =
+    RouteObserver<ModalRoute<void>>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -288,11 +288,11 @@ class LoginApp extends StatelessWidget {
         '/home_data_user': (context) =>
             HomeScreenDataUser(userId: 'defaultUserId'),
         '/user_career_input_all': (context) => CombinedCareerPage(),
-        },
-        navigatorObservers: [routeObserver], // ✅ 필수 추가
-      );
-    }
+      },
+      navigatorObservers: [routeObserver], // ✅ 필수 추가
+    );
   }
+}
 
 class AosRun extends StatelessWidget {
   const AosRun({super.key});

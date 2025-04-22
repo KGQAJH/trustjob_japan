@@ -9,6 +9,8 @@ import 'nearmap.dart';
 import 'components/bottom_navigation_bar.dart';
 import 'info_page_corp.dart';
 import 'popup/popup_select_job.dart';
+import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
+import 'match_card_user.dart';
 
 class CategoryCorpPage extends StatefulWidget {
   @override
@@ -25,11 +27,20 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   String _jobCategory = ''; // 대분류
   String _jobSubCategory = ''; // 중분류
   String _jobItem = ''; // 소분류(leaf)
+  String? _userId;
 
   @override
   void initState() {
     super.initState();
     _fetchCompanies(); // 초기 데이터 불러오기
+    _loadUserId(); // ✅ userId 로드
+  }
+
+  Future<void> _loadUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _userId = prefs.getString('userId');
+    });
   }
 
   Future<void> _fetchCompanies() async {
@@ -490,14 +501,20 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             .toList() ??
         [];
 
+    int index = _companyList.indexOf(company); // ✅ currentIndex 지정용
+    final newItem = Map<String, dynamic>.from(company);
+    newItem['corpId'] = company['corp_id']; // ✅ 키 이름 맞춰줌
+
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => InfoPageCorp(
-              corpId: company['corp_id'].toString(),
-              userId: '',
+            builder: (_) => MatchUserCardUnified(
+              item: newItem,
+              userId: _userId ?? '',
+              allCorps: _companyList,
+              currentIndex: index,
             ),
           ),
         );

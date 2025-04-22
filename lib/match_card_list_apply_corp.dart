@@ -80,16 +80,14 @@ class MatchCardAllListApplyCorp extends StatelessWidget {
           context,
           MaterialPageRoute(
             builder: (context) => MatchUserCardFromCorp(
-              userData: item,
+              userId: item['userId'].toString(), // 선택한 유저 ID
+              corpId: corpId, // 로그인 기업 ID
+              userData: item, // 이미 보유한 상세
               matchScore: item['matchScore'] ?? {},
-              corpId: corpId, // ✅ 이 줄 추가
-              onLike: () {
-                // TODO: 찜하기 기능 구현
-                print('찜하기 눌림: ${item['userName']}');
-              },
+              currentIndex: index, // ★ null → index
               isLiked: item['isLiked'] ?? false,
-              summaryText: item['summary'] ?? 'AI 요약 없음', // ✅ 필수 인자
-              item: item, // ✅ 필수 인자
+              summaryText: item['summary'] ?? 'AI 요약 없음', allUsers: [],
+              onLike: () {}, item: {},
             ),
           ),
         );

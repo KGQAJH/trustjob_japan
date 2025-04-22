@@ -82,6 +82,13 @@ flutter:
     - assets/icon_img/items/category_4/item_icon_2.svg
     - assets/icon_img/items/category_4/item_icon_3.svg
     - assets/icon_img/items/placeholder.svg 
+    - assets/badges/newbi.svg
+    - assets/badges/career1.svg
+    - assets/badges/career2.svg
+    - assets/badges/career3.svg
+    - assets/badges/portfolio.svg
+    - assets/badges/tax.svg
+    - assets/badges/employment.svg
     # 추가적인 SVG 파일 유지
 
 fonts:

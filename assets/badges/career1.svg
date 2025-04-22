@@ -1,0 +1,11 @@
+<!-- 경력 1개 -->
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="100" height="100" viewBox="0 0 100 100"
+     xmlns="http://www.w3.org/2000/svg">
+  <!-- 배경 원 -->
+  <circle cx="50" cy="50" r="48" fill="#FFD776" stroke="#7a5100" stroke-width="4"/>
+  <!-- 텍스트 -->
+  <text x="50" y="58" text-anchor="middle"
+        font-size="22" font-family="Arial"
+        fill="#7a5100" font-weight="bold">1.Career</text>
+</svg>
