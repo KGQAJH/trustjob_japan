@@ -8,10 +8,15 @@ import 'components/top_navigation_bar_nomal_form.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart'; // ML Kit for Face
 import 'face.dart'; // face.dart 파일 (관상 로직) import
 import 'package:path_provider/path_provider.dart'; // 임시 디렉토리
+import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
 
 class MatchUserCardFromCorp extends StatefulWidget {
   final Map<String, dynamic> userData;
   final Map<String, dynamic> matchScore;
+  final String userId; // ✔ 유저 ID
+  final List<Map<String, dynamic>> allUsers; // ✔ 스와이프용
+  final int currentIndex;
+
   final String corpId;
   final VoidCallback onLike;
   final bool isLiked;
@@ -22,7 +27,10 @@ class MatchUserCardFromCorp extends StatefulWidget {
     Key? key,
     required this.userData,
     required this.matchScore,
+    required this.userId,
     required this.corpId,
+    required this.allUsers,
+    required this.currentIndex,
     required this.onLike,
     this.isLiked = false,
     required this.summaryText,
@@ -35,20 +43,86 @@ class MatchUserCardFromCorp extends StatefulWidget {
 
 class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
   String summaryText = "AI 요약 로딩 중...";
+  Map<String, dynamic>? userData; // 서버에서 받아온 전체 유저 정보
+  Map<String, dynamic>? matchScore; // 디테일 스코어
   bool isLiked = false;
+  List<String> badgeAssets = [];
+  late Map<String, dynamic> _user; // 반드시 초기화
+  late Map<String, dynamic> _score; // 반드시 초기화
 
   // (A) 관상 점수/코멘트를 담을 변수
   int? faceScore;
   String? faceComment;
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
     summaryText = widget.summaryText;
     isLiked = widget.isLiked;
+    _user = widget.userData ?? {};
+    _score = widget.matchScore ?? {};
+
+    // 필요한 값이 없으면 API 호출
+    if (_user.isEmpty || _score.isEmpty) {
+      _fetchDetailFromServer();
+    } else {
+      _isLoading = false;
+    }
 
     _fetchSummaryText();
     _analyzeFace(); // (B) 첫 번째 이미지(userImage1)로 얼굴 분석 시도
+    badgeAssets = _determineBadges(_user); // widget.userData → _user
+  }
+
+  int? _calcAge(dynamic birth) {
+    if (birth is! String || birth.isEmpty) return null;
+    final bd = DateTime.tryParse(birth);
+    if (bd == null) return null;
+    final now = DateTime.now();
+    int age = now.year - bd.year;
+    if (now.month < bd.month || (now.month == bd.month && now.day < bd.day)) {
+      age--;
+    }
+    return age;
+  }
+
+  List<String> _toStringList(dynamic raw) {
+    if (raw == null) return [];
+    if (raw is List) {
+      return raw
+          .where((e) => e != null)
+          .map((e) => e.toString())
+          .where((s) => s.trim().isNotEmpty)
+          .toList();
+    }
+    return [];
+  }
+
+  Future<void> _fetchDetailFromServer() async {
+    final url = Uri.parse(
+        "http://43.203.226.194:3000/matching_corp_user/company?corpId=${widget.corpId}");
+    final res = await http.get(url);
+    if (res.statusCode == 200) {
+      final list = jsonDecode(res.body) as List;
+      final found = list.firstWhere(
+          (e) => e['userId'].toString() == widget.userId,
+          orElse: () => null);
+      if (found != null) {
+        // (A) age 없으면 birthdate 로 계산
+        if (found['age'] == null && found['birthdate'] != null) {
+          found['age'] = _calcAge(found['birthdate']);
+        }
+        setState(() {
+          _user = found;
+          _score = found['matchScore'] ?? {};
+          badgeAssets = _determineBadges(_user);
+          _isLoading = false; // ✅ 데이터 세팅 완료 후 표시
+        });
+        _analyzeFace();
+        _fetchSummaryText();
+      }
+    }
   }
 
   /// (B) 첫 번째 이미지(userImage1)를 다운로드하여 얼굴 분석 + 관상 점수 계산
@@ -113,6 +187,27 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
       print("[ERROR] 얼굴 분석 오류: $e");
     }
   }
+
+  /// (프로필 페이지와 동일) – careerCount / hasGrad / hasCert / hasPort 키 사용
+  List<String> _determineBadges(Map<String, dynamic> b) {
+    final int cnt = (b['careerCount'] ?? 0) as int;
+    final careerBadge = [
+      'assets/badges/newbi.svg', // 0
+      'assets/badges/career1.svg', // 1
+      'assets/badges/career2.svg', // 2
+      'assets/badges/career3.svg', // 3+
+    ][cnt.clamp(0, 3)];
+
+    final List<String> result = [careerBadge];
+    if (b['hasGrad'] == true) result.add('assets/badges/tax.svg');
+    if (b['hasCert'] == true) result.add('assets/badges/employment.svg');
+    if (b['hasPort'] == true) result.add('assets/badges/portfolio.svg');
+    return result.take(8).toList();
+  }
+
+  Widget _buildBadge(String path) => path.toLowerCase().endsWith('.svg')
+      ? SvgPicture.asset(path, width: 48)
+      : Image.asset(path, width: 48);
 
   Future<void> _fetchSummaryText() async {
     final userIntro = widget.userData['userIntro'] ?? "";
@@ -195,8 +290,24 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
 
   @override
   Widget build(BuildContext context) {
-    final detailScores = widget.matchScore['detail'] ?? {};
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    final _safeUser = _user ?? {};
+    final detailScores = _score['detail'] ?? {};
     final totalScore = widget.matchScore['total'] ?? 0;
+// 예시 - 직무경험
+    final expList = _toStringList(_user['userExp']);
+    final expStr = expList.isNotEmpty ? expList.join(', ') : "-";
+    print("userExp raw: ${_user['userExp']}");
+
+    final mbtiList = _toStringList(_user['userMbti']);
+    final mbtiStr = mbtiList.isNotEmpty ? mbtiList.join(', ') : "-";
+
+    final appealList = _toStringList(_user['userAppeal']);
+    final appealStr = appealList.isNotEmpty ? appealList.join(', ') : "-";
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -218,46 +329,47 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildImage(widget.userData['userImage1']),
+                    _buildImage(_user['userImage1']),
+                    if (badgeAssets.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8.0),
+                        child: SizedBox(
+                          height: 52,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: badgeAssets.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (_, idx) =>
+                                _buildBadge(badgeAssets[idx]),
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 10),
                     Text("유저 기본 정보",
                         style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                             color: Colors.black)),
-                    _buildTextItem("이름", widget.userData['userName']),
-                    _buildTextItem("성별", widget.userData['gender']),
-                    _buildTextItem("나이", widget.userData['age']?.toString()),
-                    _buildTextItem("거주지", widget.userData['address']),
+                    _buildTextItem("이름", _user['userName']),
+                    _buildTextItem("성별", _user['gender']),
+                    _buildTextItem("나이", _user['age']?.toString()),
+                    _buildTextItem("거주지", _user['address']),
                     const SizedBox(height: 10),
-                    _buildImage(widget.userData['userImage2']),
+                    _buildImage(_user['userImage2']),
                     const SizedBox(height: 10),
                     Text("유저 성향",
                         style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                             color: Colors.black)),
-                    _buildTextItem(
-                        "직무경험",
-                        (widget.userData['userExp'] is List)
-                            ? (widget.userData['userExp'] as List).join(', ')
-                            : widget.userData['userExp']),
-                    _buildTextItem(
-                      "MBTI",
-                      (widget.userData['userMbti'] is List)
-                          ? (widget.userData['userMbti'] as List).join(', ')
-                          : widget.userData['userMbti']?.toString(),
-                    ),
-                    _buildTextItem(
-                      "어필",
-                      (widget.userData['userAppeal'] is List)
-                          ? (widget.userData['userAppeal'] as List).join(', ')
-                          : widget.userData['userAppeal']?.toString(),
-                    ),
+                    _buildTextItem("직무경험", expStr),
+                    _buildTextItem("MBTI", mbtiStr),
+                    _buildTextItem("어필", appealStr),
                     const SizedBox(height: 10),
-                    _buildImage(widget.userData['userImage3']),
+                    _buildImage(_user['userImage3']),
                     const SizedBox(height: 10),
-                    if (widget.userData['userIntro'] != null)
+                    if (_user['userIntro'] != null)
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -266,7 +378,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
                                   color: Colors.black)),
-                          _buildTextItem("", widget.userData['userIntro']),
+                          _buildTextItem("", _user['userIntro']),
                           const SizedBox(height: 10),
                         ],
                       ),
@@ -343,7 +455,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
 
 Widget _buildImage(String? imageUrl) => Container(
       width: double.infinity,
-      height: 200,
+      height: 400,
       margin: const EdgeInsets.only(bottom: 10),
       color: Colors.grey[300],
       child: imageUrl != null && imageUrl.isNotEmpty

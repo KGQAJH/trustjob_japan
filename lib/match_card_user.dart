@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'components/top_navigation_bar_nomal_form.dart';
+import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
 
 class MatchUserCardUnified extends StatefulWidget {
   final Map<String, dynamic> item;
   final String userId;
   final List<Map<String, dynamic>> allCorps;
   final int currentIndex;
+  final dynamic corpId; // 기존 유지
 
   const MatchUserCardUnified({
     Key? key,
@@ -16,6 +18,7 @@ class MatchUserCardUnified extends StatefulWidget {
     required this.userId,
     required this.allCorps,
     required this.currentIndex,
+    this.corpId, // ✅ 선택적 파라미터로 변경
   }) : super(key: key);
 
   @override
@@ -30,6 +33,10 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   String corpImage3 = "";
   String summaryText = "AI 요약 로딩 중...";
   bool isApplied = false;
+  List<String> badgeAssets = [];
+  Map<String, dynamic> _corp = {}; // ✅ 여기에 추가
+  Map<String, dynamic> _score = {};
+  bool _isLoading = true;
 
   // careerNoPref 값을 신입/경력/상관없음으로 변환하는 함수 추가
   String getCareerLabel(dynamic careerNoPref) {
@@ -48,8 +55,49 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   @override
   void initState() {
     super.initState();
-    _fetchCompanyDetail();
-    checkIfApplied();
+
+    if (widget.item.containsKey('corpName')) {
+      // 이미 데이터를 받은 상태면 모든 세팅 후 함수 호출
+      _corp = widget.item;
+      _score = widget.item['matchScore'] ?? {};
+      _isLoading = false;
+
+      _fetchCompanyDetail(); // ✅ corp 정보 이후 호출
+      checkIfApplied(); // ✅ corp 정보 이후 호출
+    } else {
+      // 서버에서 fetch한 후 내부에서 위 함수들을 호출하도록 수정
+      _fetchCorpInfo();
+    }
+  }
+
+  Future<void> _fetchCorpInfo() async {
+    final corpId = widget.item['corpId']?.toString() ??
+        widget.item['corp_id']?.toString() ??
+        '';
+    if (corpId.isEmpty) return;
+
+    final url = Uri.parse(
+        "http://43.203.226.194:3000/matching_user_corp?corpId=$corpId&userId=${widget.userId}");
+
+    final res = await http.get(url);
+
+    if (res.statusCode == 200) {
+      final List<dynamic> list = jsonDecode(res.body);
+      final found = list.firstWhere(
+        (e) => e['corpId'].toString() == corpId,
+        orElse: () => {},
+      );
+
+      setState(() {
+        _corp = found;
+        _score = found['matchScore'] ?? {};
+        _isLoading = false;
+      });
+
+      // ✅ fetch 후 이후 함수들 호출
+      _fetchCompanyDetail();
+      checkIfApplied();
+    }
   }
 
   Future<void> _fetchCompanyDetail() async {
@@ -91,6 +139,27 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
       setState(() => isLoading = false);
     }
   }
+
+  /// (프로필 페이지와 동일) – careerCount / hasGrad / hasCert / hasPort 키 사용
+  List<String> _determineBadges(Map<String, dynamic> b) {
+    final int cnt = (b['careerCount'] ?? 0) as int;
+    final careerBadge = [
+      'assets/badges/newbi.svg', // 0
+      'assets/badges/career1.svg', // 1
+      'assets/badges/career2.svg', // 2
+      'assets/badges/career3.svg', // 3+
+    ][cnt.clamp(0, 3)];
+
+    final List<String> result = [careerBadge];
+    if (b['hasGrad'] == true) result.add('assets/badges/tax.svg');
+    if (b['hasCert'] == true) result.add('assets/badges/certificate.svg');
+    if (b['hasPort'] == true) result.add('assets/badges/portfolio.svg');
+    return result.take(8).toList();
+  }
+
+  Widget _buildBadge(String path) => path.toLowerCase().endsWith('.svg')
+      ? SvgPicture.asset(path, width: 48)
+      : Image.asset(path, width: 48);
 
   Future<void> _fetchSummaryText() async {
     final corpIntro = companyData?['corpIntro'] ?? "소개 정보 없음";
@@ -173,7 +242,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   }
 
   Widget _buildImageSection(String url) => Container(
-        height: 200,
+        height: 400,
         width: double.infinity,
         color: Colors.grey[300],
         child: url.isNotEmpty
@@ -250,6 +319,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
 
     final detailScores = companyData?['matchScore']?['detail'] ?? {};
     final totalScore = companyData?['matchScore']?['total'] ?? 0;
+    final corpId = widget.item['corpId'] ?? widget.item['id'];
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -272,6 +342,21 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _buildImageSection(corpImage1),
+                    if (badgeAssets.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8.0),
+                        child: SizedBox(
+                          height: 52,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: badgeAssets.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (_, idx) =>
+                                _buildBadge(badgeAssets[idx]),
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 10),
                     Text(
                       "기업 기본 정보",

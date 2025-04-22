@@ -3,6 +3,7 @@ import 'components/top_navigation_bar_nomal_form_info.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'components/bottom_navigation_bar.dart';
+import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 추가
 
 class UserProfile extends StatefulWidget {
   final String userId;
@@ -27,26 +28,28 @@ class _UserProfileState extends State<UserProfile> {
   List<String> _determineBadges(Map<String, dynamic> b) {
     final int cnt = (b['careerCount'] ?? 0) as int;
 
-    // ① 경력 Badge
-    String careerBadge;
-    if (cnt == 0)
-      careerBadge = 'assets/badges/G.png';
-    else if (cnt == 1)
-      careerBadge = 'assets/badges/A.png';
-    else if (cnt == 2)
-      careerBadge = 'assets/badges/B.png';
-    else
-      careerBadge = 'assets/badges/C.png'; // cnt >= 3
+    // 경력 배지
+    final careerBadge = [
+      'assets/badges/newbi.svg', // 0
+      'assets/badges/career1.svg', // 1
+      'assets/badges/career2.svg', // 2
+      'assets/badges/career3.svg', // 3+
+    ][cnt.clamp(0, 3)];
 
-    final List<String> list = [careerBadge];
+    final List<String> result = [careerBadge];
 
-    // ② 증빙/포트폴리오 Badge
-    if (b['hasGrad'] == true) list.add('assets/badges/D.png');
-    if (b['hasCert'] == true) list.add('assets/badges/E.png');
-    if (b['hasPort'] == true) list.add('assets/badges/F.png');
+    // 증빙 / 포트폴리오 (순서: 졸업증 → 자격증 → 포트폴리오)
+    if (b['hasGrad'] == true) result.add('assets/badges/tax.svg');
+    if (b['hasCert'] == true) result.add('assets/badges/employment.svg');
+    if (b['hasPort'] == true) result.add('assets/badges/portfolio.svg');
 
-    return list;
+    return result.take(8).toList(); // 안전 ‑ 최대 5개
   }
+
+  /// SVG/PNG 구분 렌더
+  Widget _buildBadge(String path) => path.toLowerCase().endsWith('.svg')
+      ? SvgPicture.asset(path, width: 48)
+      : Image.asset(path, width: 48);
 
   @override
   void initState() {
@@ -70,7 +73,8 @@ class _UserProfileState extends State<UserProfile> {
             careerInfo = data['user_career'] ?? {};
             recruitmentInfo = data['job_preferences'] ?? {};
             keywordsInfo = data['user_keywords'] ?? {};
-            badgeInfo = data['badgeInfo'] ?? {};
+            // 👉 루트에 이미 careerCount / hasGrad … 가 있으므로 그대로 전달
+            badgeInfo = data; // ★ 변경
             badgeAssets = _determineBadges(badgeInfo);
             isLoading = false;
           });
@@ -289,11 +293,15 @@ class _UserProfileState extends State<UserProfile> {
           if (badgeAssets.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Wrap(
-                spacing: 8,
-                children: badgeAssets
-                    .map((path) => Image.asset(path, width: 48))
-                    .toList(),
+              // 가로 스크롤로 최대 5개까지 노출
+              child: SizedBox(
+                height: 52, // 배지(48) + 여유
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: badgeAssets.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (_, idx) => _buildBadge(badgeAssets[idx]),
+                ),
               ),
             ),
 

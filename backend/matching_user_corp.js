@@ -486,6 +486,17 @@ router.get("/", async (req, res) => {
           const corpImages = await getCorpImages(corp.corp_id);
           const appliedFlag = (corp.applied === 1);
           console.log("[DEBUG] corpName:", corp.corpName, " matchScore:", matchScore);
+
+          // (추가) 3‑2) 파일 타입별 존재 여부
+          //const [fileRows] = await db.query(
+            //`SELECT DISTINCT file_type FROM user_files WHERE user_id = ?`,
+            //[user.id]
+          // );
+          //const fileTypes = fileRows.map(r => r.file_type);  // ['tax', 'employment', …]
+          //const hasGrad   = fileTypes.includes('tax');        // D
+          //const hasCert   = fileTypes.includes('employment'); // E
+          //const hasPort   = fileTypes.includes('portfolio');  // F
+
           return {
             corpId: corp.corp_id,
             corpName: corp.corpName,  // 여기엔 디버그 문자열 추가 X
@@ -515,6 +526,7 @@ router.get("/", async (req, res) => {
 
     // 7) 점수 내림차순 정렬
     results.sort((a, b) => b.matchScore.total - a.matchScore.total);
+    
 
     // 8) 모든 기업의 (corpId, matchScore) 리스트를 응답
     res.status(200).json(results);

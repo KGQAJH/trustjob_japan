@@ -253,16 +253,15 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => MatchUserCardFromCorp(
-              userData: item,
-              matchScore: item['matchScore'] ?? {},
-              corpId: widget.corpId, // ✅ 추가
-              onLike: () {
-                print('찜하기 눌림: ${item['userName']}');
-              },
+            builder: (_) => MatchUserCardFromCorp(
+              userId: item['userId'].toString(),
+              corpId: widget.corpId,
+              userData: item, // 이미 갖고 있으므로 전달
+              matchScore: item['matchScore'],
               isLiked: item['isLiked'] ?? false,
-              summaryText: item['summary'] ?? 'AI 요약 없음', // ✅ 필수 인자
-              item: item, // ✅ 필수 인자
+              summaryText: item['summary'] ?? 'AI 요약 없음',
+              allUsers: _allData,
+              currentIndex: index, onLike: () {}, item: {},
             ),
           ),
         );
@@ -309,7 +308,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                             color: Colors.grey,
                           ),
                   ),
-                  // BEST 배지
+                  // BEST 뱃지
                   if (isBest)
                     Positioned(
                       top: 8,
@@ -329,6 +328,18 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                      ),
+                    ),
+
+                  // ❤️ 하트 (찜한 유저일 때만 우측 상단)
+                  if (isLiked)
+                    const Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Icon(
+                        Icons.favorite,
+                        color: Colors.red,
+                        size: 28,
                       ),
                     ),
                 ],
@@ -379,14 +390,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                   ),
 
                   const SizedBox(height: 4),
-                  // 매칭 점수 + 좋아요(하트)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      if (isLiked)
-                        const Icon(Icons.favorite, color: Colors.red, size: 20),
-                    ],
-                  ),
                 ],
               ),
             ),

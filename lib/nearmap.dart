@@ -8,7 +8,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'components/bottom_navigation_bar.dart';
 import 'profile_corp.dart';
-import 'info_page_corp.dart';
+import 'match_card_user.dart';
+import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,16 +34,23 @@ class _NaverMapAppState extends State<NaverMapApp> {
   final List<NMarker> _nearbyMarkers = [];
   String _searchText = '';
   bool _mapReady = false;
+  String? _userId;
 
   @override
   void initState() {
     super.initState();
     _initializeMap();
+    _loadUserId(); // ✅ 추가
   }
 
   Future<void> _initializeMap() async {
     await _getCurrentLocation();
     if (_mapReady) await _loadNearbyCorps();
+  }
+
+  Future<void> _loadUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    _userId = prefs.getString('userId') ?? '';
   }
 
   Future<void> _getCurrentLocation() async {
@@ -125,14 +133,16 @@ class _NaverMapAppState extends State<NaverMapApp> {
               caption: NOverlayCaption(text: name),
             ));
 
+            final image = corp['corp_images']; // ✅ 수정된 부분
+
             setState(() {
               _nearbyCorps.add({
-                'id': corpId,
+                'corpId': corpId,
                 'name': name,
                 'job': corpjob,
                 'location': address,
                 'latLng': loc,
-                'image': image,
+                'corp_images': image, // ✅ 여기 반드시 'corp_images'로 저장되어야 함
                 'distance': distance,
               });
             });
@@ -187,48 +197,98 @@ class _NaverMapAppState extends State<NaverMapApp> {
     print("✔ 전체 기업 수: ${_nearbyCorps.length}");
 
     return DraggableScrollableSheet(
-      initialChildSize: 0.2,
+      initialChildSize: 0.21,
       minChildSize: 0.1,
       maxChildSize: 0.6,
       builder: (context, scrollController) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.only(
+            left: 16, right: 16, bottom: 8), // ✅ top padding 제거
+
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
           boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
         ),
         child: ListView.builder(
+          padding: const EdgeInsets.symmetric(vertical: 6), // ✅ 내부 여백 제거
+
           controller: scrollController,
           itemCount: filteredCorps.length,
           itemBuilder: (context, index) {
             final corp = filteredCorps[index];
             final distanceStr = (corp['distance'] / 1000).toStringAsFixed(2);
 
-            return Card(
-              margin: const EdgeInsets.symmetric(vertical: 6),
-              child: ListTile(
-                leading: corp['image'] != null
-                    ? Image.network(corp['image'], width: 50, fit: BoxFit.cover)
-                    : const Icon(Icons.business),
-                title: Text(corp['name'] ?? ''),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(corp['job'] ?? ''), // 카테고리
-                    Text(
-                        '${corp['location']}\n거리: ${distanceStr}km'), // 주소 + 거리
-                  ],
-                ),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => InfoPageCorp(
-                        corpId: corp['id'].toString(),
-                        userId: '', // 또는 corp['corp_id']에 따라 수정
-                      ),
-                    ),
+            return GestureDetector(
+              onTap: () {
+                if (_userId == null || _userId!.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('userId를 찾을 수 없습니다')),
                   );
-                },
+                  return;
+                }
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => MatchUserCardUnified(
+                      item: corp,
+                      userId: _userId!,
+                      allCorps: filteredCorps,
+                      currentIndex: index,
+                    ),
+                  ),
+                );
+              },
+              child: Card(
+                color: Colors.white,
+                shape: RoundedRectangleBorder(
+                  side: const BorderSide(color: Colors.black),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                margin: const EdgeInsets.symmetric(vertical: 9),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 1,
+                        child: corp['corp_images'] != null &&
+                                corp['corp_images'] is List &&
+                                corp['corp_images'].isNotEmpty
+                            ? Image.network(
+                                corp['corp_images'][0],
+                                fit: BoxFit.cover,
+                                height: 80,
+                              )
+                            : const Icon(Icons.business,
+                                size: 50, color: Colors.grey),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '회사명: ${corp['name'] ?? ''}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                                color: Colors.black,
+                              ),
+                            ),
+                            Text(
+                              '직무: ${corp['job'] ?? ''}',
+                              style: const TextStyle(color: Colors.black),
+                            ),
+                            Text(
+                              '주소: ${corp['location']}\n나와의 거리: ${distanceStr}km',
+                              style: const TextStyle(color: Colors.black),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             );
           },

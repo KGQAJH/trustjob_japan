@@ -299,6 +299,29 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                         ),
                       ),
                     ),
+
+                  // ✅ 지원 완료 뱃지 (우측 상단)
+                  if (isApplied)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.green,
+                          borderRadius: BorderRadius.circular(5),
+                        ),
+                        child: const Text(
+                          '지원 완료',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -348,33 +371,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                   ),
 
                   const SizedBox(height: 4),
-
-                  // 점수 & 지원 완료
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      // 지원 완료
-                      if (isApplied)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.green,
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          child: const Text(
-                            '지원 완료',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
                 ],
               ),
             ),
