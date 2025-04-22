@@ -106,7 +106,7 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
         final name = user['name'];
         final birthdateStr = user['birthdate'];
         final userId = user['id'];
-        final userjob = user['job_experience'];
+        final userjob = user['jobs'];
         final image = user['user_image'];
 
         // (A) 나이 불러오기

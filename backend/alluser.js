@@ -13,9 +13,11 @@ router.get("/", async (req, res) => {
         u.name, 
         u.birthdate, 
         u.address,
-        k.job_experience
+        k.job_experience,
+        p.jobs
       FROM users u
       LEFT JOIN user_keywords k ON u.id = k.user_id
+      LEFT JOIN job_preferences p ON u.id = p.user_id
     `);
 
     // 각 기업 정보에 대해 이미지 조회 및 presigned URL 생성
