@@ -224,8 +224,8 @@ class _UserProfileState extends State<UserProfile> with SingleTickerProviderStat
             unselectedLabelColor: Colors.grey,
             indicatorColor: Colors.purple,
             tabs: const [
-              Tab(text: "내 정보"),
-              Tab(text: "근무 관리"),
+              Tab(text: "정보"),
+              Tab(text: "일터"),
             ],
           ),
         ),

@@ -30,6 +30,7 @@ class _HrmPageState extends State<HrmPage>
   with SingleTickerProviderStateMixin, RouteAware {
   late TabController _tabController;
   late final String corpId;
+  late String _backRoute;  // 'user' 또는 'corp' 중 하나
   bool isAdminAccess = false;
   String? userId;    // userId 기반 접근을 위한 필드
   late String userRole;  // 권한 판단용 (일반, 매니저, 관리자)
@@ -71,19 +72,22 @@ class _HrmPageState extends State<HrmPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
 
-    final args = ModalRoute.of(context)?.settings.arguments as Map?;
-    isAdminAccess = args?.containsKey('corpId') ?? false; // ⬅️ 전역 변수에 할당
-
     if (!_initialized) {
       routeObserver.subscribe(this, ModalRoute.of(context)!);
+      final args = ModalRoute.of(context)?.settings.arguments as Map?;
+
       final passedUserId = args?['userId']?.toString();
+      final passedCorpId = args?['corpId']?.toString();
 
       if (passedUserId != null && passedUserId.isNotEmpty) {
         userId = passedUserId;
+        _backRoute = 'user';
         print("✅ 전달받은 userId: $userId");
         _loadUserInfoFromServer(userId!);
-      } else {
-        corpId = args?['corpId']?.toString() ?? '';
+      } else if (passedCorpId != null && passedCorpId.isNotEmpty) {
+        corpId = passedCorpId;
+        userRole = '관리자'; // ✅ 업체 계정은 항상 관리자 권한
+        _backRoute = 'corp';
         _initializeData();
       }
 
@@ -92,6 +96,7 @@ class _HrmPageState extends State<HrmPage>
       _initialized = true;
     }
   }
+
 
 
   @override
@@ -106,10 +111,17 @@ class _HrmPageState extends State<HrmPage>
   @override
   void didPopNext() {
     super.didPopNext();
+
     print("🔁 [didPopNext] 돌아왔을 때 _tabController.index: ${_tabController.index}");
     print("🔁 [didPopNext] 현재 _currentTabIndex: $_currentTabIndex");
-    _fetchEmployees();
+
+    // ✅ 뒤로 돌아왔을 때 탭 인덱스 초기화 및 데이터 재불러오기 보장
+    if (_currentTabIndex == 1 && employeeList.isEmpty) {
+      print("🔁 [didPopNext] employeeList 비어있음. 강제 재로딩 실행");
+      _initializeData();
+    }
   }
+
 
 
 
@@ -121,14 +133,20 @@ class _HrmPageState extends State<HrmPage>
       if (_tabController.indexIsChanging) {
         _currentTabIndex = _tabController.index;
 
-        if (_tabController.index == 0 && corpId.isNotEmpty) {
-          Future.microtask(() {
+        if (_tabController.index == 0) {
+          if (_backRoute == 'corp') {
             Navigator.pushAndRemoveUntil(
               context,
               MaterialPageRoute(builder: (_) => CorpProfile(corpId: corpId)),
               (route) => false,
             );
-          });
+          } else if (_backRoute == 'user') {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (_) => UserProfile(userId: userId!)),
+              (route) => false,
+            );
+          }
         }
       }
     });
@@ -142,11 +160,14 @@ Future<void> _loadUserInfoFromServer(String userId) async {
   try {
     final res = await http.get(Uri.parse(url));
     print('📡 응답 코드: ${res.statusCode}');
+    
 
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       corpId = data['corpId']?.toString() ?? '';
       userRole = data['role']?.toString() ?? '일반';
+      print("📡 서버에서 받아온 user 정보: $data");
+      print("📡 corpId: $corpId | userRole: $userRole");
       _initializeData();
     } else {
       print("❌ 사용자 정보 조회 실패: ${res.statusCode}");
@@ -170,6 +191,9 @@ void _initializeData() {
   Future<void> _fetchEmployees() async {
   try {
     print("📡 직원 정보 요청 시작 (corpId: $corpId)");
+    print("📌 직원 데이터 로드 완료");
+    print("📌 첫 번째 직원 샘플: ${employeeList.isNotEmpty ? employeeList[0] : '없음'}");
+    print("📌 현재 userId: $userId");
     final uri = corpId.isNotEmpty
     ? Uri.parse('$baseUrl/hrm/employees/$corpId/list')
     : Uri.parse('$baseUrl/hrm/employees/user/$userId/info');
@@ -587,64 +611,180 @@ String _buildEventText(Map<String, dynamic> data) {
     print("✅ [build()] 현재 탭 index: ${_tabController.index}");
     print("✅ [build()] 현재 선택된 인덱스(_currentTabIndex): $_currentTabIndex");
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          const FixedBar(),
-          TopNavigationBarNomalForm(
-          title: "관리 페이지",
-          onBack: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (_) => CorpProfile(corpId: corpId),
-              ),
-            );
-          },
-        ),
-          Container(
-            color: Colors.white,
-            child: TabBar(
-              controller: _tabController,
-              labelColor: Colors.black,
-              unselectedLabelColor: Colors.grey,
-              indicatorColor: Colors.purple,
-              tabs: const [
-                Tab(text: "업체 정보"),
-                Tab(text: "인력 관리"),
-              ],
-            ),
-          ),
-          Expanded(
-            child: Builder(
-              builder: (_) {
-                print("🔁 TabBarView 재생성 시도");
-                return TabBarView(
-                  key: ValueKey(_currentTabIndex), // ✅ 핵심 포인트!
-                  controller: _tabController,
-                  children: [
-                    Builder(
-                      builder: (_) {
-                        print("📄 업체 정보 뷰 렌더링");
-                        return const Center(child: Text("업체 정보 탭입니다."));
-                      },
-                    ),
-                    Builder(
-                      builder: (_) {
-                        print("📄 인력관리 뷰 렌더링");
-                        return _buildHrmTabContent();
-                      },
-                    ),
-                  ],
-                );
+    return WillPopScope(
+      onWillPop: () async {
+        if (_backRoute == 'corp') {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => CorpProfile(corpId: corpId)),
+          );
+        } else {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => UserProfile(userId: userId!)),
+          );
+        }
+        return false; // 👉 기본 pop 방지
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          children: [
+            const FixedBar(),
+            TopNavigationBarNomalForm(
+              title: "관리 페이지",
+              onBack: () {
+                if (_backRoute == 'corp') {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(builder: (_) => CorpProfile(corpId: corpId)),
+                  );
+                } else {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(builder: (_) => UserProfile(userId: userId!)),
+                  );
+                }
               },
             ),
-          ),
-        ]
+            Container(
+              color: Colors.white,
+              child: TabBar(
+                controller: _tabController,
+                labelColor: Colors.black,
+                unselectedLabelColor: Colors.grey,
+                indicatorColor: Colors.purple,
+                tabs: const [
+                  Tab(text: "정보"),
+                  Tab(text: "일터"),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Builder(
+                builder: (_) {
+                  print("🔁 TabBarView 재생성 시도");
+                  return TabBarView(
+                    key: ValueKey(_currentTabIndex),
+                    controller: _tabController,
+                    children: [
+                      const Center(child: Text("업체 정보 탭입니다.")),
+                      _buildHrmTabContent(),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
+
+  Widget _buildCheckInButton() {
+    print("📌 출근 버튼 체크 시작");
+    print("📌 현재 userId: $userId");
+    print("📌 employeeList 길이: ${employeeList.length}");
+    final myData = employeeList.firstWhere(
+      (emp) => emp['id']?.toString() == userId,
+      orElse: () {
+        print("❌ userId에 해당하는 직원 정보 없음");
+        return {};
+      },
+    );
+    print("📌 내 정보: $myData");
+
+    final String? start = myData['workStart']?.toString();
+    final String? end = myData['workEnd']?.toString();
+    final String name = myData['userName']?.toString() ?? '이름없음';
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final String todayEventTitle = "$name 출근 ($start ~ $end)";
+
+    final bool isWorkTimeMissing = (start == null || start.isEmpty || end == null || end.isEmpty);
+    final bool hasAlreadyCheckedIn = _events[today]?.any((e) => e.toString().contains("$name 출근")) ?? false;
+
+    String buttonText = "출근 하기";
+    if (isWorkTimeMissing) {
+      buttonText = "설정 필요";
+    } else if (hasAlreadyCheckedIn) {
+      buttonText = "출근 완료";
+    }
+
+    final bool isDisabled = isWorkTimeMissing || hasAlreadyCheckedIn;
+
+    return ElevatedButton(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: isDisabled ? Colors.grey.shade300 : const Color(0xFF9B59B6),
+        foregroundColor: isDisabled ? Colors.grey.shade600 : Colors.white,
+        disabledBackgroundColor: Colors.grey.shade300,
+        disabledForegroundColor: Colors.grey.shade600,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      ),
+      onPressed: isDisabled
+      ? null
+      : () async {
+          final now = DateTime.now();
+          final today = DateTime(now.year, now.month, now.day);
+          final title = "$name 출근 ($start ~ $end)";
+
+          setState(() {
+            if (_events.containsKey(today)) {
+              _events[today]!.add(title);
+            } else {
+              _events[today] = [title];
+            }
+          });
+
+          await _saveCheckInEventToServer(title); // 🔹 서버 저장 추가
+
+          msgbox(
+            context,
+            "출근 완료",
+            "출근이 등록되었습니다.",
+            Icons.check_circle,
+            true,
+            () {}, // 확인 누르면 아무 동작 없음
+          );
+        },
+      child: Text(
+        buttonText,
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+
+  Future<void> _saveCheckInEventToServer(String title) async {
+    try {
+      final now = DateTime.now();
+      final eventDate = DateFormat('yyyy-MM-dd').format(now);
+      final start = now.toIso8601String().substring(11, 16); // HH:mm
+      final end = now.add(const Duration(hours: 1)).toIso8601String().substring(11, 16); // 가정: 1시간 후
+
+      final res = await http.post(
+        Uri.parse('$baseUrl/hrm/calendar'),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "userId": userId,
+          "companyId": corpId,
+          "eventType": "출근",
+          "eventDate": eventDate,
+          "title": title,
+          "startTime": start,
+          "endTime": end,
+        }),
+      );
+
+      print("📡 출근 이벤트 저장 응답: ${res.statusCode} | ${res.body}");
+    } catch (e) {
+      print("❌ 출근 이벤트 서버 저장 실패: $e");
+    }
+  }
+
+
+
 
   Widget _buildHrmTabContent() {
     return NotificationListener<ScrollNotification>(
@@ -662,13 +802,21 @@ String _buildEventText(Map<String, dynamic> data) {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                corpName.isEmpty ? "로딩 중..." : "$corpName (${employeeList.length}명)",
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    corpName.isEmpty ? "직원 정보가 없습니다." : "$corpName (${employeeList.length}명)",
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                  ),
+                  if (userId != null && employeeList.isNotEmpty)
+                    _buildCheckInButton(), // ⬅️ 출근 버튼 추가
+                ],
               ),
               const SizedBox(height: 10),
 

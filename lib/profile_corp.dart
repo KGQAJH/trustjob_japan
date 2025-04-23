@@ -146,7 +146,7 @@ class _CorpProfileState extends State<CorpProfile>
   Widget build(BuildContext context) {
     return Scaffold(
       bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: '기업 정보',
+        selectedMenu: '업체 정보',
       ),
       backgroundColor: Colors.white,
       body: isLoading
@@ -165,8 +165,8 @@ class _CorpProfileState extends State<CorpProfile>
                     unselectedLabelColor: Colors.grey,
                     indicatorColor: Colors.purple,
                     tabs: const [
-                      Tab(text: "업체 정보"),
-                      Tab(text: "인력 관리"),
+                      Tab(text: "정보"),
+                      Tab(text: "일터"),
                     ],
                   ),
                 ),

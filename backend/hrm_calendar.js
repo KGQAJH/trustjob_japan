@@ -35,6 +35,47 @@ router.get("/", async (req, res) => {
   }
 });
 
+// 출근 이벤트 등록
+router.post("/", async (req, res) => {
+  const {
+    userId,
+    companyId,
+    eventType = '출근',
+    eventDate,
+    title,
+    startTime,
+    endTime
+  } = req.body;
+
+  const cleanCompanyId = parseInt(companyId.toString().replace(/\D/g, ''));
+  const cleanUserId = parseInt(userId.toString().replace(/\D/g, ''));
+
+  if (!cleanUserId || !cleanCompanyId || !eventDate || !title) {
+    return res.status(400).json({ success: false, message: "필수 필드 누락 또는 형식 오류" });
+  }
+
+  try {
+    const [result] = await pool.query(`
+      INSERT INTO hrm_events (user_id, corp_id, event_type, event_date, title, is_all_day, start_time, end_time)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `, [
+      cleanUserId,
+      cleanCompanyId,
+      eventType,
+      eventDate,
+      title,
+      false,
+      startTime || null,
+      endTime || null,
+    ]);
+
+    console.log("✅ 출근 이벤트 저장 완료:", result.insertId);
+    return res.json({ success: true, message: "출근 이벤트 저장됨", eventId: result.insertId });
+  } catch (err) {
+    console.error("❌ 출근 이벤트 저장 실패:", err.message);
+    return res.status(500).json({ success: false, message: "서버 오류" });
+  }
+});
 
 
 module.exports = router;
