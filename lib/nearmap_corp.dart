@@ -203,6 +203,25 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
       );
   }
 
+//직무 대문자 파싱 코드
+  String _parseJob(dynamic rawJob) {
+    try {
+      if (rawJob is List) {
+        return rawJob.join(', ');
+      } else if (rawJob is String && rawJob.startsWith('[')) {
+        final decoded = jsonDecode(rawJob);
+        if (decoded is List) {
+          return decoded.join(', ');
+        }
+      } else if (rawJob is String) {
+        return rawJob;
+      }
+    } catch (e) {
+      print('❌ 직무 파싱 오류: $e');
+    }
+    return '';
+  }
+
   void _onMapCreated(NaverMapController controller) {
     _mapController = controller;
     _mapReady = true;
@@ -302,7 +321,7 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
                               ),
                             ),
                             Text(
-                              '직무: ${user['job'] ?? ''}',
+                              '직무: ${_parseJob(user['job'])}',
                               style: const TextStyle(color: Colors.black),
                             ),
                             Text(

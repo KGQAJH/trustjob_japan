@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/function/back_act_btn.dart';
 import 'package:trustjob/info_page_user.dart';
 import 'package:trustjob/info_page_corp.dart';
+import 'package:trustjob/match_card_corp.dart';
+import 'package:trustjob/match_card_user.dart';
 import 'package:trustjob/profile_user.dart';
 import 'package:trustjob/profile_corp.dart';
 import 'dart:convert';
@@ -151,7 +153,20 @@ class _TopNavigationBarNomalFormState
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => UserProfile(userId: user['userId']!),
+                        builder: (_) => MatchUserCardFromCorp(
+                          userData: {
+                            "userId": user['userId'],
+                            "userName": user['name'],
+                          },
+                          matchScore: {},
+                          userId: user['userId']!,
+                          corpId: _corpId ?? '', // ✔ 현재 로그인 기업 ID
+                          allUsers: [], // 아직 목록이 없으므로 빈 리스트
+                          currentIndex: 0,
+                          onLike: () {},
+                          summaryText: '',
+                          item: {},
+                        ),
                       ),
                     );
                   },
@@ -193,7 +208,15 @@ class _TopNavigationBarNomalFormState
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => CorpProfile(corpId: corp['corpId']!),
+                        builder: (_) => MatchUserCardUnified(
+                          item: {
+                            "corpId": corp['corpId'],
+                            "corpName": corp['corpName'],
+                          },
+                          userId: _userId ?? '', // ✅ 현재 로그인한 유저의 ID
+                          allCorps: [],
+                          currentIndex: 0,
+                        ),
                       ),
                     );
                   },
