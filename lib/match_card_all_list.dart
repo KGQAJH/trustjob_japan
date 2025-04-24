@@ -441,18 +441,25 @@ class _MatchCardAllListState extends State<MatchCardAllList>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('회사명: $corpName',
-                    style:
-                        TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    style: TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.bold,
+                      color: Colors.black, // ✅ 검정색으로 지정
+                    )),
                 SizedBox(height: 4),
                 Text('업종명: $corpcategory',
-                    style:
-                        TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    style: TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.bold,
+                      color: Colors.black, // ✅ 검정색으로 지정
+                    )),
                 SizedBox(height: 6),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text('지원 업무: ',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black, // ✅ 검정색으로 지정
+                        )),
                     Expanded(child: _buildUserExpButtons(corpJobs)),
                   ],
                 ),
