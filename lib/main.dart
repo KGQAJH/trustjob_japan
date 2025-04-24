@@ -150,9 +150,14 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      checkFirstRun();
-      checkLoginStatus();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final prefs = await SharedPreferences.getInstance(); // ✅
+      await prefs.setBool('event_popup_active', false);
+      debugPrint("✅ 앱 시작 시 event_popup_active 초기화 완료");
+
+      // ✅ 그 다음에 로그인 상태 확인
+      await checkFirstRun();      // 권한/마케팅 팝업 등
+      await checkLoginStatus();   // 로그인 상태에 따라 화면 이동
       ServerMonitor().startMonitoring(context: context);
     });
   }

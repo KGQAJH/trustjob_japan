@@ -13,6 +13,8 @@ import 'popup/msgbox.dart';
 import 'main.dart';
 import 'profile_corp.dart';
 import 'profile_user.dart';
+import 'popup/popup_hrm_event_request.dart'; // ✅ 요청 승인 팝업
+
 
 
 
@@ -72,6 +74,11 @@ class _HrmPageState extends State<HrmPage>
   void didChangeDependencies() {
     super.didChangeDependencies();
 
+    SharedPreferences.getInstance().then((prefs) {
+    prefs.setBool('event_popup_active', false);
+    print("✅ didChangeDependencies에서 popup_active false 초기화");
+  });
+
     if (!_initialized) {
       routeObserver.subscribe(this, ModalRoute.of(context)!);
       final args = ModalRoute.of(context)?.settings.arguments as Map?;
@@ -89,6 +96,16 @@ class _HrmPageState extends State<HrmPage>
         userRole = '관리자'; // ✅ 업체 계정은 항상 관리자 권한
         _backRoute = 'corp';
         _initializeData();
+      } else {
+              print("❌ userId 또는 corpId 전달되지 않음");
+        msgbox(
+          context,
+          "접근 오류",
+          "userId 또는 corpId가 전달되지 않아 페이지를 표시할 수 없습니다.",
+          Icons.error,
+          true,
+          () => Navigator.pop(context),
+        );
       }
 
       _tabController.index = _currentTabIndex;
@@ -128,6 +145,10 @@ class _HrmPageState extends State<HrmPage>
   @override
   void initState() {
     super.initState();
+
+    _resetPopupImmediately();  // ✅ 아래 정의된 함수 호출
+
+
     _tabController = TabController(length: 2, vsync: this, initialIndex: widget.initialTabIndex);
     _tabController.addListener(() {
       if (_tabController.indexIsChanging) {
@@ -152,6 +173,11 @@ class _HrmPageState extends State<HrmPage>
     });
   }
 
+  void _resetPopupImmediately() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('event_popup_active', false);
+    print("✅ initState에서 popup_active 즉시 초기화 완료");
+  }
 
 Future<void> _loadUserInfoFromServer(String userId) async {
   final url = '$baseUrl/hrm/employees/user/$userId/profile'; // ✅ 수정
@@ -201,12 +227,18 @@ void _initializeData() {
     final json = jsonDecode(response.body); // 🔹 먼저 디코딩
 
     if (corpId.isNotEmpty) {
-      employeeList = List<Map<String, dynamic>>.from(json['employees']);
-      isExpanded = List<bool>.filled(employeeList.length, false);
+      setState(() {
+        employeeList = List<Map<String, dynamic>>.from(json['employees']);
+        isExpanded = List<bool>.filled(employeeList.length, false);
+      });
     } else {
-      employeeList = [Map<String, dynamic>.from(json['employee'])]; // 단일 유저
-      isExpanded = [true]; // 항상 펼쳐진 상태
+      setState(() {
+        employeeList = [Map<String, dynamic>.from(json['employee'])]; // 단일 유저
+        isExpanded = [true]; // 항상 펼쳐진 상태
+      });
     }
+
+  
 
 
     if (response.statusCode == 200) {
@@ -556,54 +588,43 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
     return formatter.format(value);
   }
 
-
-
-    Future<void> _showAddEventPopup(DateTime date) async {
+  Future<void> _resetEventPopupFlag() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('event_popup_active', true); // ✅ 팝업 시작
+    await prefs.setBool('event_popup_active', false);
+    print("✅ 팝업 상태 초기화 완료");
+  }
 
-    final result = await showDialog<Map<String, dynamic>>(
-      context: context,
-      builder: (_) => PopupAddEvent(
-      date: date,
-      onSubmit: (title, start, end, isAllDay) {
-        // ✅ 팝업 내부에서 pop하지 않고, 외부에서 처리
-        Navigator.of(context).pop({
-          'title': title,
-          'start': start,
-          'end': end,
-          'isAllDay': isAllDay,
-        });
-      },
-    ),
-  );
+  Future<void> _showAddEventPopup(DateTime date) async {
+    final prefs = await SharedPreferences.getInstance();
 
-    await prefs.setBool('event_popup_active', false); // ✅ 팝업 종료
+    if (prefs.getBool('event_popup_active') ?? false) {
+      print("⛔ 이벤트 팝업 중이므로 자동 이동 중지");
+      return;
+    }
 
-    if (result != null && result['title']?.isNotEmpty == true) {
-      setState(() {
-        final target = DateTime(date.year, date.month, date.day);
-        final eventText = _buildEventText(result);
-        if (_events.containsKey(target)) {
-          _events[target]!.add(eventText);
-        } else {
-          _events[target] = [eventText];
-        }
-      });
+    await prefs.setBool('event_popup_active', true);
+
+    try {
+      await showDialog(
+        context: context,
+        builder: (_) => PopupHrmEvent(
+          date: date,
+          userId: int.parse(userId!),
+          corpId: corpId,
+        ),
+      );
+    } finally {
+      await prefs.setBool('event_popup_active', false); // ✅ 무조건 초기화
+      print("✅ 팝업 상태 false로 초기화됨");
+    }
+
+    if (userRole == '관리자' || userRole == '매니저') {
+      _fetchRequests();
     }
   }
 
-// ✅ 클래스 내부에 따로 정의
-String _buildEventText(Map<String, dynamic> data) {
-  if (data['isAllDay'] == true) return data['title'];
 
-  final start = data['start'] as TimeOfDay?;
-  final end = data['end'] as TimeOfDay?;
 
-  if (start == null || end == null) return data['title'];
-
-  return '${data['title']} (${start.format(context)}~${end.format(context)})';
-}
 
 
   @override
@@ -698,9 +719,22 @@ String _buildEventText(Map<String, dynamic> data) {
     final String? end = myData['workEnd']?.toString();
     final String name = myData['userName']?.toString() ?? '이름없음';
 
+    String _formatTime(String timeStr) {
+      try {
+        final t = TimeOfDay(
+          hour: int.parse(timeStr.split(":")[0]),
+          minute: int.parse(timeStr.split(":")[1]),
+        );
+        return "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}";
+      } catch (e) {
+        return timeStr;
+      }
+    }
+
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final String todayEventTitle = "$name 출근 ($start ~ $end)";
+    final formattedStart = _formatTime(start ?? '');
+    final formattedEnd = _formatTime(end ?? '');
 
     final bool isWorkTimeMissing = (start == null || start.isEmpty || end == null || end.isEmpty);
     final bool hasAlreadyCheckedIn = _events[today]?.any((e) => e.toString().contains("$name 출근")) ?? false;
@@ -728,7 +762,7 @@ String _buildEventText(Map<String, dynamic> data) {
       : () async {
           final now = DateTime.now();
           final today = DateTime(now.year, now.month, now.day);
-          final title = "$name 출근 ($start ~ $end)";
+          final title = "$name 출근 ($formattedStart ~ $formattedEnd)";
 
           setState(() {
             if (_events.containsKey(today)) {
@@ -738,7 +772,11 @@ String _buildEventText(Map<String, dynamic> data) {
             }
           });
 
-          await _saveCheckInEventToServer(title); // 🔹 서버 저장 추가
+        await _saveCheckInEventToServer(
+          title: title,
+          startTime: start,
+          endTime: end,
+        );
 
           msgbox(
             context,
@@ -756,31 +794,31 @@ String _buildEventText(Map<String, dynamic> data) {
     );
   }
 
-  Future<void> _saveCheckInEventToServer(String title) async {
-    try {
-      final now = DateTime.now();
-      final eventDate = DateFormat('yyyy-MM-dd').format(now);
-      final start = now.toIso8601String().substring(11, 16); // HH:mm
-      final end = now.add(const Duration(hours: 1)).toIso8601String().substring(11, 16); // 가정: 1시간 후
+  Future<void> _saveCheckInEventToServer({
+    required String title,
+    required String? startTime,
+    required String? endTime,
+  }) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day).toIso8601String().split('T').first;
 
-      final res = await http.post(
-        Uri.parse('$baseUrl/hrm/calendar'),
-        headers: {"Content-Type": "application/json"},
-        body: jsonEncode({
-          "userId": userId,
-          "companyId": corpId,
-          "eventType": "출근",
-          "eventDate": eventDate,
-          "title": title,
-          "startTime": start,
-          "endTime": end,
-        }),
-      );
+    final url = "http://43.203.226.194:3000/hrm/calendar";
 
-      print("📡 출근 이벤트 저장 응답: ${res.statusCode} | ${res.body}");
-    } catch (e) {
-      print("❌ 출근 이벤트 서버 저장 실패: $e");
-    }
+    final response = await http.post(
+      Uri.parse(url),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({
+        "userId": userId,
+        "companyId": corpId,
+        "eventType": "출근",
+        "eventDate": today,
+        "title": title,
+        "startTime": startTime,
+        "endTime": endTime,
+      }),
+    );
+
+    print("📡 출근 이벤트 저장 응답: ${response.statusCode} | ${response.body}");
   }
 
 
@@ -927,7 +965,12 @@ String _buildEventText(Map<String, dynamic> data) {
                               // 📩 요청 아이콘 - 매니저 or 관리자
                               if (isAdminAccess ||userRole == '매니저' || userRole == '관리자')
                                 GestureDetector(
-                                  onTap: _openRequestPopup,
+                                  onTap: () {
+                                    showDialog(
+                                      context: context,
+                                      builder: (_) => PopupEventRequest(corpId: corpId),
+                                    );
+                                  },
                                   child: Stack(
                                     children: [
                                       Container(
@@ -941,18 +984,19 @@ String _buildEventText(Map<String, dynamic> data) {
                                           child: Icon(Icons.mail, color: Colors.white, size: 16),
                                         ),
                                       ),
-                                      const Positioned(
-                                        right: 2,
-                                        top: 2,
-                                        child: Text(
-                                          '2',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
+                                      if (pendingRequests.isNotEmpty)
+                                        const Positioned(
+                                          right: 2,
+                                          top: 2,
+                                          child: Text(
+                                            '!',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                            ),
                                           ),
                                         ),
-                                      ),
                                     ],
                                   ),
                                 ),

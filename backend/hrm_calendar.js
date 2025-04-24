@@ -78,4 +78,48 @@ router.post("/", async (req, res) => {
 });
 
 
+// ✅ 이벤트 요청 등록 API
+router.post("/request", async (req, res) => {
+  const {
+    userId,
+    companyId,
+    eventType = '일반',
+    eventDate,
+    title,
+    startTime,
+    endTime,
+    isAllDay = false,
+  } = req.body;
+
+  // 값 검증
+  if (!userId || !companyId || !eventDate || !title) {
+    return res.status(400).json({ success: false, message: "필수 필드 누락" });
+  }
+
+  const cleanUserId = parseInt(userId.toString().replace(/\D/g, ''));
+  const cleanCompanyId = parseInt(companyId.toString().replace(/\D/g, ''));
+
+  try {
+    const [result] = await pool.query(`
+      INSERT INTO hrm_events_requests (user_id, corp_id, event_type, event_date, title, is_all_day, start_time, end_time)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `, [
+      cleanUserId,
+      cleanCompanyId,
+      eventType,
+      eventDate,
+      title,
+      isAllDay,
+      startTime || null,
+      endTime || null,
+    ]);
+
+    console.log("✅ 이벤트 요청 저장 완료:", result.insertId);
+    return res.json({ success: true, message: "이벤트 요청 저장됨", requestId: result.insertId });
+  } catch (err) {
+    console.error("❌ 이벤트 요청 저장 실패:", err.message);
+    return res.status(500).json({ success: false, message: "서버 오류" });
+  }
+});
+
 module.exports = router;
