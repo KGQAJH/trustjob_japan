@@ -163,7 +163,7 @@ class _TopNavigationBarNomalFormState
                           corpId: _corpId ?? '', // ✔ 현재 로그인 기업 ID
                           allUsers: [], // 아직 목록이 없으므로 빈 리스트
                           currentIndex: 0,
-                          onLike: () {},
+                          onLike: (bool liked) {}, // 🔹 수정: bool 매개변수 추가
                           summaryText: '',
                           item: {},
                         ),

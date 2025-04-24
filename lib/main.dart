@@ -49,6 +49,8 @@ import 'nearmap.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'nearmap_corp.dart';
 import 'package:intl/date_symbol_data_local.dart'; // ✅ 추가
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -236,8 +238,25 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     final userId = prefs.getString('userId');
     final corpId = prefs.getString('corpId');
 
-    // 개인회원인 경우: userId가 존재하면 바로 MatchCardAllList로 이동
     if (userId != null && userId != "-1") {
+      // ✅ 개인회원일 경우 서버에서 경력/학력 확인
+      final response = await http.get(
+        Uri.parse('http://43.203.226.194:3000/user-data?userId=$userId'),
+      );
+
+      if (response.statusCode == 200) {
+        final userData = jsonDecode(response.body);
+        final hasCareer = userData['hasCareer'] == true;
+        final hasEducation = userData['hasEducation'] == true;
+
+        if (!hasCareer && !hasEducation) {
+          // 경력/학력 없음 → 입력 페이지로 이동
+          Navigator.of(context).pushReplacementNamed('/user_career_input_all');
+          return;
+        }
+      }
+
+      // 경력/학력 있음 → 매칭 페이지로 이동
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (context) => MatchCardAllList(
@@ -246,9 +265,23 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           ),
         ),
       );
-    }
-    // 기업회원인 경우: corpId가 존재하면 바로 MatchCardAllListCorp로 이동
-    else if (corpId != null && corpId != "-1") {
+    } else if (corpId != null && corpId != "-1") {
+      // ✅ 기업회원일 경우 서버에서 기업 정보 확인
+      final response = await http.get(
+        Uri.parse('http://43.203.226.194:3000/corp-data?corpId=$corpId'),
+      );
+
+      if (response.statusCode == 200) {
+        final corpData = jsonDecode(response.body);
+        final hasCorpInfo = corpData['hasCorpinformation'] == true;
+
+        if (!hasCorpInfo) {
+          Navigator.of(context).pushReplacementNamed('/corp_career_input_all');
+          return;
+        }
+      }
+
+      // 기업정보 있음 → 매칭 페이지로 이동
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (context) => MatchCardAllListCorp(
@@ -257,9 +290,8 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           ),
         ),
       );
-    }
-    // 자동 로그인 정보가 없으면 로그인 화면으로 이동
-    else {
+    } else {
+      // 자동 로그인 정보 없으면 로그인 화면으로
       Navigator.of(context).pushReplacementNamed('/login');
     }
   }

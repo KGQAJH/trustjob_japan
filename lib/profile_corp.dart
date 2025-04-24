@@ -22,13 +22,11 @@ class _CorpProfileState extends State<CorpProfile>
   bool isNavigatingToHrm = false;
   bool alreadyPushed = false; // ✅ 추가: 최초 진입 시 중복 방지
 
-
   Map<String, dynamic> basicInfo = {};
   Map<String, dynamic> intro = {};
   Map<String, dynamic> recruitmentInfo = {};
   Map<String, dynamic> keywordsInfo = {};
   late TabController _tabController;
-
 
   @override
   void dispose() {
@@ -205,11 +203,10 @@ class _CorpProfileState extends State<CorpProfile>
     _tabController = TabController(length: 2, vsync: this);
 
     _tabController.addListener(() async {
-  if (_tabController.index == 1 &&
-      _tabController.indexIsChanging &&
-      ModalRoute.of(context)?.isCurrent == true && // 🔒 현재 페이지일 때만
-      !isNavigatingToHrm) {
-
+      if (_tabController.index == 1 &&
+          _tabController.indexIsChanging &&
+          ModalRoute.of(context)?.isCurrent == true && // 🔒 현재 페이지일 때만
+          !isNavigatingToHrm) {
         await Navigator.of(context).push(
           PageRouteBuilder(
             pageBuilder: (_, __, ___) => HrmPage(initialTabIndex: 1),
@@ -228,8 +225,7 @@ class _CorpProfileState extends State<CorpProfile>
         );
 
         Future.delayed(const Duration(milliseconds: 300), () {
-          if (mounted) {
-          }
+          if (mounted) {}
           isNavigatingToHrm = false;
         });
       }
@@ -501,7 +497,6 @@ class _CorpProfileState extends State<CorpProfile>
     );
   }
 }
-
 
 class FixedBar extends StatelessWidget {
   const FixedBar({Key? key}) : super(key: key);

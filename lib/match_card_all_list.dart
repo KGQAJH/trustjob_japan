@@ -1,10 +1,14 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:trustjob/components/bottom_navigation_bar.dart';
 import 'dart:convert';
 import 'package:trustjob/match_card_user.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
 import 'package:trustjob/components/bottom_navigation_bar.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const Duration kCacheDuration = Duration(minutes: 1);
 
 /// ✔ "내 모든 매칭 리스트" 페이지
 class MatchCardAllList extends StatefulWidget {
@@ -24,6 +28,14 @@ class MatchCardAllList extends StatefulWidget {
 
 class _MatchCardAllListState extends State<MatchCardAllList>
     with SingleTickerProviderStateMixin {
+  // ─── 상단에 추가된 캐시 관련 변수 ───
+  DateTime? _cacheTime;
+  List<Map<String, dynamic>> _cachedRecommendedList = [];
+
+  // 블라인드 해제된 카드 ID 저장
+  Set<String> _unblindedIds = {};
+  late SharedPreferences _prefs; // 🔹 추가
+
   late TabController _tabController;
 
   /// 🔹 서버에서 가져온 매칭 데이터를 저장할 리스트
@@ -38,21 +50,115 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
     _tabController = TabController(length: 2, vsync: this);
 
-    // 🔄 탭 이동 시 "찜한 지원자" 탭이면 데이터를 새로고침
+    // 탭 인덱스 비교: '지원한 기업'(index 1)일 때만 새로고침
     _tabController.addListener(() {
-      if (_tabController.indexIsChanging == false &&
-          _tabController.index == 2) {
-        _fetchDataFromServer(); // 데이터 다시 불러오기
+      if (!_tabController.indexIsChanging) {
+        // 캐시가 없거나, 캐시가 만료됐을 때만 서버 호출
+        if (_cacheTime == null ||
+            DateTime.now().difference(_cacheTime!) >= kCacheDuration) {
+          _fetchDataFromServer();
+        }
       }
     });
 
+    _initAsync(); // 🔹 SharedPreferences + 서버 동시 로드
+
     _fetchDataFromServer();
+  }
+
+// _initAsync 내부 수정
+  Future<void> _initAsync() async {
+    _prefs = await SharedPreferences.getInstance();
+
+    final idKey = 'unblind_${widget.userId}';
+    final list = _prefs.getStringList(idKey);
+    print("[DEBUG] 불러온 unblindedIds: $list"); // ✅ 확인용 로그
+    _unblindedIds = list?.toSet() ?? {};
+
+    final ts = _prefs.getInt('cache_time_${widget.userId}');
+    if (ts != null) {
+      _cacheTime = DateTime.fromMillisecondsSinceEpoch(ts);
+      final jsonList = _prefs.getString('cache_list_${widget.userId}');
+      if (jsonList != null) {
+        _cachedRecommendedList =
+            (jsonDecode(jsonList) as List).cast<Map<String, dynamic>>();
+      }
+    }
+
+    // 캐시 만료 시만 서버 데이터 불러오기
+    if (_cacheTime == null ||
+        DateTime.now().difference(_cacheTime!) >= kCacheDuration) {
+      await _fetchDataFromServer();
+    }
+
+    setState(() {
+      _isLoading = false;
+    });
+  }
+
+  // ─── 새롭게 추가된 캐시 반환 메서드 ───
+  List<Map<String, dynamic>> _getDisplayRecommended(
+      List<Map<String, dynamic>> recommendedList) {
+    // 1) 캐시 유효 기간 안이면 기존 캐시 그대로
+    if (_cacheTime != null &&
+        DateTime.now().difference(_cacheTime!) < kCacheDuration) {
+      return _cachedRecommendedList;
+    }
+
+    // 2) 캐시 만료 시에만 새로 갱신
+    _cacheTime = DateTime.now();
+    // 필요시 블라인드 기록도 초기화
+    // _unblindedIds.clear();
+    // _prefs.remove('unblind_${widget.xxx}');
+
+    final shuffled = List<Map<String, dynamic>>.from(recommendedList)
+      ..shuffle();
+
+// 중복 제거 및 랜덤 10개 추출
+    final deduplicated = <String, Map<String, dynamic>>{};
+    for (var item in shuffled) {
+      final id = item['corpId']?.toString();
+      if (id != null && !deduplicated.containsKey(id)) {
+        deduplicated[id] = item;
+      }
+    }
+    _cachedRecommendedList = deduplicated.values.take(10).toList();
+
+    // 3) 갱신된 캐시와 타임스탬프를 SharedPreferences에 저장
+    _prefs.setInt(
+        'cache_time_${widget.userId}', _cacheTime!.millisecondsSinceEpoch);
+    _prefs.setString(
+      'cache_list_${widget.userId}',
+      jsonEncode(_cachedRecommendedList),
+    );
+
+    return _cachedRecommendedList;
   }
 
   @override
   void dispose() {
     _tabController.dispose();
     super.dispose();
+  }
+
+  void _onApplyChanged(String corpId, bool applied) {
+    setState(() {
+      // (1) _allData 갱신
+      _allData = _allData.map((item) {
+        if (item['corpId'].toString() == corpId) {
+          return {...item, 'applied': applied};
+        }
+        return item;
+      }).toList();
+
+      // (2) _cachedRecommendedList도 같이 갱신
+      _cachedRecommendedList = _cachedRecommendedList.map((item) {
+        if (item['corpId'].toString() == corpId) {
+          return {...item, 'applied': applied};
+        }
+        return item;
+      }).toList();
+    });
   }
 
   /// (A) 서버에서 매칭 데이터 불러오는 함수
@@ -65,6 +171,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
       if (response.statusCode == 200) {
         final rawList = jsonDecode(response.body) as List<dynamic>;
+
         setState(() {
           // List<dynamic> → List<Map<String,dynamic>> 변환
           _allData = rawList.map((e) => e as Map<String, dynamic>).toList();
@@ -104,25 +211,15 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       );
     }
 
-    // (2) 데이터가 로딩되었으면 정렬 후 UI 구성
-    // ① 정렬(점수가 높은 순)
-    List<Map<String, dynamic>> sortedData = List.from(_allData);
-    sortedData.sort((a, b) {
-      int scoreA = _extractTotalScore(a['matchScore']);
-      int scoreB = _extractTotalScore(b['matchScore']);
-      return scoreB.compareTo(scoreA); // 내림차순
-    });
-
-    // ② applied 필드 여부로 분류
-    List<Map<String, dynamic>> recommendedList = sortedData
-        .where((item) => (item['applied'] ?? false) == false)
-        .toList();
+    // 수정 (모든 추천 기업 대상)
+    List<Map<String, dynamic>> recommendedList =
+        _allData.where((item) => (item['applied'] ?? false) == false).toList();
     List<Map<String, dynamic>> appliedList =
-        sortedData.where((item) => (item['applied'] ?? false) == true).toList();
-    print('서버로부터 받은 사용자 리스트:');
-    for (var user in _allData) {
-      print('이름: ${user['corpName']}, applied: ${user['applied']}');
-    }
+        _allData.where((item) => (item['applied'] ?? false) == true).toList();
+
+    // 캐시 또는 새 랜덤 10개 리스트
+    List<Map<String, dynamic>> displayRecommended =
+        _getDisplayRecommended(recommendedList);
 
     // (3) 실제 페이지 렌더링
     return Scaffold(
@@ -157,9 +254,10 @@ class _MatchCardAllListState extends State<MatchCardAllList>
               controller: _tabController,
               children: [
                 // 첫 번째 탭: 추천받은 기업
-                _buildGridView(recommendedList),
-                // 두 번째 탭: 지원한 기업
-                _buildGridView(appliedList),
+                _buildGridView(displayRecommended,
+                    blind:
+                        true), // 추천(블라인드 모드)                // 두 번째 탭: 지원한 기업
+                _buildGridView(appliedList, blind: false), // 지원
               ],
             ),
           ),
@@ -169,24 +267,33 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   }
 
   /// dataList를 그리드로 보여주는 부분 (원본과 동일)
-  Widget _buildGridView(List<Map<String, dynamic>> dataList) {
+  Widget _buildGridView(List<Map<String, dynamic>> dataList,
+      {required bool blind}) {
     return Container(
       color: const Color(0xFFF5F5F5),
       child: GridView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2, // 2열
-          crossAxisSpacing: 10, // 좌우 여백
-          mainAxisSpacing: 10, // 상하 여백
-          childAspectRatio: 0.5, // 카드 비율 (원본 코드 그대로)
-        ),
-        itemCount: dataList.length,
-        itemBuilder: (context, index) {
-          final item = dataList[index];
-          // 첫 번째(인덱스 0)만 'BEST' 표시
-          return _buildCard(context, item, index, index == 0);
-        },
-      ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2, // 2열
+            crossAxisSpacing: 10, // 좌우 여백
+            mainAxisSpacing: 10, // 상하 여백
+            childAspectRatio: 0.5, // 카드 비율 (원본 코드 그대로)
+          ),
+          itemCount: dataList.length,
+          itemBuilder: (context, index) {
+            final item = dataList[index];
+            final id = item['corpId']?.toString() ?? index.toString();
+            final isInBlindRange = index >= 5;
+            final isBlind = blind &&
+                isInBlindRange &&
+                !_unblindedIds.contains(id); // 첫 번째(인덱스 0)만 'BEST' 표시
+            print(
+                "[DEBUG] 카드 id: $id, index: $index, 블라인드 범위 여부: $isInBlindRange, 블라인드 여부: $isBlind");
+
+            return _buildCard(context, item, index,
+                isBest: false, id: id, isBlind: isBlind);
+          } // 🔹 인자 전달
+          ),
     );
   }
 
@@ -194,31 +301,22 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   Widget _buildCard(
     BuildContext context,
     Map<String, dynamic> item,
-    int index,
-    bool isBest,
-  ) {
-    final int totalScore = item['matchScore'] is int
-        ? item['matchScore']
-        : (item['matchScore']?['total'] ?? 0);
-    final String corpName = item['corpName'] ?? "이름 없음";
-    final String corpcategory = item['category'] ?? "업종 미기재";
-    final bool isApplied = item['applied'] ?? false;
-    final String? corpImage = item['corpImage1'];
-
-    final dynamic corpJobs = item['corpJobs'];
-    // userExp 표시용 문자열
-    String userExpString = "";
-    if (corpJobs is List) {
-      userExpString = corpJobs.join(", ");
-    } else if (corpJobs is String) {
-      userExpString = corpJobs;
-    } else {
-      userExpString = "없음";
-    }
-
+    int index, {
+    required bool isBest,
+    required String id,
+    required bool isBlind,
+  }) {
     return GestureDetector(
       onTap: () async {
-        // 상세 페이지로 이동
+        if (isBlind && !_unblindedIds.contains(id)) {
+          setState(() => _unblindedIds.add(id));
+          await _prefs.setStringList(
+            'unblind_${widget.userId}',
+            _unblindedIds.toList(),
+          );
+          return; // 블라인드 해제만 하고 상세 페이지 진입 안함
+        }
+
         final result = await Navigator.push(
           context,
           MaterialPageRoute(
@@ -227,197 +325,190 @@ class _MatchCardAllListState extends State<MatchCardAllList>
               userId: widget.userId,
               allCorps: _allData,
               currentIndex: index,
+              onApplyChanged: _onApplyChanged,
             ),
           ),
         );
 
-        // 지원 완료 후 돌아온 경우 데이터 다시 불러오기
         if (result == true) {
           _fetchDataFromServer();
         }
       },
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 5,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Column(
-          children: [
-            // (A) 이미지 영역
-            ClipRRect(
-              borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(10), topRight: Radius.circular(10)),
-              child: Stack(
-                children: [
-                  // 1) 회사 이미지 or 기본 아이콘
-                  SizedBox(
-                    width: double.infinity,
-                    height: 240,
-                    child: (corpImage != null && corpImage.isNotEmpty)
-                        ? Image.network(
-                            corpImage,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const Icon(
-                              Icons.business,
-                              size: 80,
-                              color: Colors.grey,
-                            ),
-                          )
-                        : const Icon(
-                            Icons.business,
-                            size: 80,
-                            color: Colors.grey,
-                          ),
-                  ),
-                  // 2) BEST 배지 (왼쪽 상단)
-                  if (isBest)
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.red,
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: const Text(
-                          'BEST',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: isBlind ? 0 : pi, end: isBlind ? 0 : pi),
+        duration: const Duration(milliseconds: 500),
+        builder: (context, angle, _) {
+          final transform = Matrix4.rotationY(angle)..setEntry(3, 2, 0.001);
+          final display = angle < pi / 2
+              ? _buildBlindCard()
+              : Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.rotationY(pi),
+                  child: _buildActualCard(item),
+                );
+          return Transform(
+              alignment: Alignment.center,
+              transform: transform,
+              child: display);
+        },
+      ),
+    );
+  }
 
-                  // ✅ 지원 완료 뱃지 (우측 상단)
-                  if (isApplied)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.green,
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: const Text(
-                          '지원 완료',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            // (B) 아래쪽 텍스트 정보
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 회사 이름
-                  Text(
-                    '회사명: $corpName',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  // 업종
-                  Text(
-                    '업종명: $corpcategory',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 6),
+  Widget _buildBlindCard() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.grey[400],
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: const Center(
+        child: Icon(Icons.lock, size: 48, color: Colors.white),
+      ),
+    );
+  }
 
-                  // 지원 업무 (보라색 버튼들)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        '지원 업무: ',
+  Widget _buildActualCard(Map<String, dynamic> item) {
+    final String corpName = item['corpName'] ?? "이름 없음";
+    final String corpcategory = item['category'] ?? "업종 미기재";
+    final bool isApplied = item['applied'] ?? false;
+    final String? corpImage = item['corpImage1'];
+    final dynamic corpJobs = item['corpJobs'];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 5,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // (A) 이미지 + 지원완료 뱃지
+          ClipRRect(
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(10),
+              topRight: Radius.circular(10),
+            ),
+            child: Stack(
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  height: 240,
+                  child: (corpImage != null && corpImage.isNotEmpty)
+                      ? Image.network(
+                          corpImage,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Icon(Icons.business,
+                                  size: 80, color: Colors.grey),
+                        )
+                      : const Icon(Icons.business,
+                          size: 80, color: Colors.grey),
+                ),
+                if (isApplied)
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.green,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: const Text(
+                        '지원 완료',
                         style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.black,
+                          fontSize: 13,
+                          color: Colors.white,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      Expanded(child: _buildUserExpButtons(corpJobs)),
-                    ],
+                    ),
                   ),
-
-                  const SizedBox(height: 4),
-                ],
-              ),
+              ],
             ),
-          ],
+          ),
+          // (B) 텍스트 정보
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('회사명: $corpName',
+                    style: TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.bold,
+                      color: Colors.black, // ✅ 검정색으로 지정
+                    )),
+                SizedBox(height: 4),
+                Text('업종명: $corpcategory',
+                    style: TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.bold,
+                      color: Colors.black, // ✅ 검정색으로 지정
+                    )),
+                SizedBox(height: 6),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('지원 업무: ',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black, // ✅ 검정색으로 지정
+                        )),
+                    Expanded(child: _buildUserExpButtons(corpJobs)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 보라색 둥근 모서리 버튼들 (userExp)
+  Widget _buildUserExpButtons(dynamic userExp) {
+    if (userExp is List) {
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: userExp.map((expItem) {
+          return _buildPurpleButton(expItem.toString());
+        }).toList(),
+      );
+    } else if (userExp is String) {
+      // 문자열 하나만 있는 경우
+      return _buildPurpleButton(userExp);
+    } else {
+      return const Text("지원 업무 없음");
+    }
+  }
+
+  Widget _buildPurpleButton(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.orange, // 예: 오렌지(기존 코드상)
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: 8,
         ),
       ),
     );
   }
 }
 
-/// 보라색 둥근 모서리 버튼들 (userExp)
-Widget _buildUserExpButtons(dynamic userExp) {
-  if (userExp is List) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: userExp.map((expItem) {
-        return _buildPurpleButton(expItem.toString());
-      }).toList(),
-    );
-  } else if (userExp is String) {
-    // 문자열 하나만 있는 경우
-    return _buildPurpleButton(userExp);
-  } else {
-    return const Text("지원 업무 없음");
-  }
-}
-
-Widget _buildPurpleButton(String text) {
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-    decoration: BoxDecoration(
-      color: Colors.orange, // 예: 오렌지(기존 코드상)
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Text(
-      text,
-      style: const TextStyle(
-        color: Colors.white,
-        fontWeight: FontWeight.bold,
-        fontSize: 8,
-      ),
-    ),
-  );
-}
-
-/// ✔ 상단 고정 바
+/// 상단 고정 바
 class FixedBar extends StatelessWidget {
   const FixedBar({Key? key}) : super(key: key);
 
