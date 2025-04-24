@@ -18,7 +18,7 @@ class MatchUserCardFromCorp extends StatefulWidget {
   final int currentIndex;
 
   final String corpId;
-  final VoidCallback onLike;
+  final ValueChanged<bool> onLike;
   final bool isLiked;
   final String summaryText;
   final Map<String, dynamic> item;
@@ -59,7 +59,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
   void initState() {
     super.initState();
     summaryText = widget.summaryText;
-    isLiked = widget.isLiked;
+    isLiked = widget.userData['isLiked'] ?? widget.isLiked;
     _user = widget.userData ?? {};
     _score = widget.matchScore ?? {};
 
@@ -116,6 +116,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
         setState(() {
           _user = found;
           _score = found['matchScore'] ?? {};
+          isLiked = found['isLiked'] ?? false;
           badgeAssets = _determineBadges(_user);
           _isLoading = false; // ✅ 데이터 세팅 완료 후 표시
         });
@@ -280,6 +281,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
 
       if (response.statusCode == 200) {
         setState(() => isLiked = !isLiked);
+        widget.onLike(isLiked); // 🔹 부모에 상태 전달
       } else {
         print('찜 ${isLiked ? '취소' : '등록'} 실패: ${response.body}');
       }

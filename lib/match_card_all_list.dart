@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:trustjob/components/bottom_navigation_bar.dart';
 import 'dart:convert';
 import 'package:trustjob/match_card_user.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
 import 'package:trustjob/components/bottom_navigation_bar.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// ✔ "내 모든 매칭 리스트" 페이지
 class MatchCardAllList extends StatefulWidget {
@@ -24,6 +24,14 @@ class MatchCardAllList extends StatefulWidget {
 
 class _MatchCardAllListState extends State<MatchCardAllList>
     with SingleTickerProviderStateMixin {
+  // ─── 상단에 추가된 캐시 관련 변수 ───
+  DateTime? _cacheTime;
+  List<Map<String, dynamic>> _cachedRecommendedList = [];
+
+  // 블라인드 해제된 카드 ID 저장
+  Set<String> _unblindedIds = {};
+  late SharedPreferences _prefs; // 🔹 추가
+
   late TabController _tabController;
 
   /// 🔹 서버에서 가져온 매칭 데이터를 저장할 리스트
@@ -38,15 +46,35 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
     _tabController = TabController(length: 2, vsync: this);
 
-    // 🔄 탭 이동 시 "찜한 지원자" 탭이면 데이터를 새로고침
+    // 탭 인덱스 비교: '지원한 기업'(index 1)일 때만 새로고침
     _tabController.addListener(() {
-      if (_tabController.indexIsChanging == false &&
-          _tabController.index == 2) {
-        _fetchDataFromServer(); // 데이터 다시 불러오기
+      if (!_tabController.indexIsChanging && _tabController.index == 1) {
+        _fetchDataFromServer();
       }
     });
 
+    _initAsync(); // 🔹 SharedPreferences + 서버 동시 로드
     _fetchDataFromServer();
+  }
+
+  Future<void> _initAsync() async {
+    _prefs = await SharedPreferences.getInstance();
+    _unblindedIds =
+        _prefs.getStringList('unblind_${widget.userId}')?.toSet() ?? {};
+    await _fetchDataFromServer();
+  }
+
+  // ─── 새롭게 추가된 캐시 반환 메서드 ───
+  List<Map<String, dynamic>> _getDisplayRecommended(
+      List<Map<String, dynamic>> recommendedList) {
+    if (_cacheTime != null &&
+        DateTime.now().difference(_cacheTime!).inMinutes < 10) {
+      return _cachedRecommendedList;
+    } else {
+      _cacheTime = DateTime.now();
+      _cachedRecommendedList = recommendedList.take(10).toList();
+      return _cachedRecommendedList;
+    }
   }
 
   @override
@@ -104,25 +132,14 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       );
     }
 
-    // (2) 데이터가 로딩되었으면 정렬 후 UI 구성
-    // ① 정렬(점수가 높은 순)
-    List<Map<String, dynamic>> sortedData = List.from(_allData);
-    sortedData.sort((a, b) {
-      int scoreA = _extractTotalScore(a['matchScore']);
-      int scoreB = _extractTotalScore(b['matchScore']);
-      return scoreB.compareTo(scoreA); // 내림차순
-    });
-
-    // ② applied 필드 여부로 분류
-    List<Map<String, dynamic>> recommendedList = sortedData
-        .where((item) => (item['applied'] ?? false) == false)
-        .toList();
+    List<Map<String, dynamic>> recommendedList =
+        _allData.where((item) => (item['applied'] ?? false) == false).toList();
     List<Map<String, dynamic>> appliedList =
-        sortedData.where((item) => (item['applied'] ?? false) == true).toList();
-    print('서버로부터 받은 사용자 리스트:');
-    for (var user in _allData) {
-      print('이름: ${user['corpName']}, applied: ${user['applied']}');
-    }
+        _allData.where((item) => (item['applied'] ?? false) == true).toList();
+
+    // 캐시 또는 새 랜덤 10개 리스트
+    List<Map<String, dynamic>> displayRecommended =
+        _getDisplayRecommended(recommendedList);
 
     // (3) 실제 페이지 렌더링
     return Scaffold(
@@ -157,9 +174,10 @@ class _MatchCardAllListState extends State<MatchCardAllList>
               controller: _tabController,
               children: [
                 // 첫 번째 탭: 추천받은 기업
-                _buildGridView(recommendedList),
-                // 두 번째 탭: 지원한 기업
-                _buildGridView(appliedList),
+                _buildGridView(displayRecommended,
+                    blind:
+                        true), // 추천(블라인드 모드)                // 두 번째 탭: 지원한 기업
+                _buildGridView(appliedList, blind: false), // 지원
               ],
             ),
           ),
@@ -169,24 +187,32 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   }
 
   /// dataList를 그리드로 보여주는 부분 (원본과 동일)
-  Widget _buildGridView(List<Map<String, dynamic>> dataList) {
+  Widget _buildGridView(List<Map<String, dynamic>> dataList,
+      {required bool blind}) {
     return Container(
       color: const Color(0xFFF5F5F5),
       child: GridView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2, // 2열
-          crossAxisSpacing: 10, // 좌우 여백
-          mainAxisSpacing: 10, // 상하 여백
-          childAspectRatio: 0.5, // 카드 비율 (원본 코드 그대로)
-        ),
-        itemCount: dataList.length,
-        itemBuilder: (context, index) {
-          final item = dataList[index];
-          // 첫 번째(인덱스 0)만 'BEST' 표시
-          return _buildCard(context, item, index, index == 0);
-        },
-      ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2, // 2열
+            crossAxisSpacing: 10, // 좌우 여백
+            mainAxisSpacing: 10, // 상하 여백
+            childAspectRatio: 0.5, // 카드 비율 (원본 코드 그대로)
+          ),
+          itemCount: dataList.length,
+          itemBuilder: (context, index) {
+            final item = dataList[index];
+            final id = item['corpId']?.toString() ?? index.toString();
+            final isBlind = blind // 추천 탭에서만
+                &&
+                index >= 5 // 하단 5개
+                &&
+                !_unblindedIds.contains(id);
+            // 첫 번째(인덱스 0)만 'BEST' 표시
+            return _buildCard(context, item, index,
+                isBest: false, id: id, isBlind: isBlind);
+          } // 🔹 인자 전달
+          ),
     );
   }
 
@@ -194,9 +220,13 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   Widget _buildCard(
     BuildContext context,
     Map<String, dynamic> item,
-    int index,
-    bool isBest,
-  ) {
+    int index, {
+    required bool isBest,
+    required String id,
+    required bool isBlind,
+  }) {
+    final bool isUnblinded = _unblindedIds.contains(id);
+
     final int totalScore = item['matchScore'] is int
         ? item['matchScore']
         : (item['matchScore']?['total'] ?? 0);
@@ -218,6 +248,11 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
     return GestureDetector(
       onTap: () async {
+        if (isBlind && !_unblindedIds.contains(id)) {
+          setState(() => _unblindedIds.add(id));
+          _prefs.setStringList(
+              'unblind_${widget.userId}', _unblindedIds.toList()); // 🔹 영구 저장
+        }
         // 상세 페이지로 이동
         final result = await Navigator.push(
           context,
@@ -277,28 +312,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                             color: Colors.grey,
                           ),
                   ),
-                  // 2) BEST 배지 (왼쪽 상단)
-                  if (isBest)
-                    Positioned(
-                      top: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.red,
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: const Text(
-                          'BEST',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
 
                   // ✅ 지원 완료 뱃지 (우측 상단)
                   if (isApplied)

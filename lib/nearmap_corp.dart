@@ -276,7 +276,11 @@ class _NaverMapAppState extends State<NaverMapAppCorp> {
                       currentIndex: index,
                       userData: user,
                       matchScore: {},
-                      onLike: () {},
+                      onLike: (bool liked) {
+                        setState(() {
+                          user['isLiked'] = liked; // 리스트 카드 즉시 갱신
+                        });
+                      },
                       summaryText: '',
                       item: {},
                     ),
