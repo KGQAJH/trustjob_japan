@@ -323,7 +323,7 @@ class _CorpProfileState extends State<CorpProfile>
           _buildInfoSection(
             context,
             title: "업체 소개",
-            editRoute: '/corp_career_input_all',
+            editRoute: '/career_user_input_1',
             children: [
               _buildDetailRow(Icons.school, "소개",
                   _convertToDisplayString(intro['corp_introduce'])),
@@ -338,7 +338,7 @@ class _CorpProfileState extends State<CorpProfile>
           _buildInfoSection(
             context,
             title: "채용 조건",
-            editRoute: '/corp_career_input_all',
+            editRoute: '/career_user_input_2',
             children: [
               _buildDetailRow(
                   Icons.assignment,
@@ -381,7 +381,7 @@ class _CorpProfileState extends State<CorpProfile>
           _buildInfoSection(
             context,
             title: "키워드",
-            editRoute: '/corp_career_input_all',
+            editRoute: '/career_user_input_3',
             children: [
               _buildDetailRow(Icons.code, "기술",
                   _convertToDisplayString(keywordsInfo['job_experience'])),

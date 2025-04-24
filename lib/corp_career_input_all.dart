@@ -7,6 +7,7 @@ import 'popup/popup_complete_corp.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'popup/msgbox_movement.dart';
 import 'match_card_all_list_corp.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class CombinedCorpCareerPage extends StatelessWidget {
   CombinedCorpCareerPage({Key? key}) : super(key: key);
@@ -58,18 +59,27 @@ class CombinedCorpCareerPage extends StatelessWidget {
                         await corpCareerInputKeyWordKey.currentState
                             ?.saveCorpKeywordData();
                         // 저장 완료 후 msgbox를 호출하고, 확인 버튼 클릭 시 MatchCardAllListCorp 페이지로 이동
+// ↙︎ 1) SharedPreferences 에서 corpId 가져오기
+                        final prefs = await SharedPreferences.getInstance();
+                        final corpId = prefs.getString('corpId') ?? "-1";
+
+                        // ↙︎ 2) 저장 완료 알림만 띄우고, 확인 시 “매칭 리스트”로 직행
                         await msgbox(
                           context,
-                          "저장 완료", // 제목
-                          "회사 정보가 저장되었습니다.", // 메시지
-                          Icons.check_circle, // 아이콘 (원하는 아이콘 선택)
-                          true, // yesOnly: 확인 버튼만 노출
+                          "저장 완료",
+                          "회사 정보가 저장되었습니다.",
+                          Icons.check_circle,
+                          true,
                           () {
-                            // onYesPressed 콜백에서 '/loading' 경로로 이동
-                            Navigator.pushNamedAndRemoveUntil(
+                            Navigator.pushAndRemoveUntil(
                               context,
-                              '/loading', // 앱 엔트리 스크린 경로
-                              (Route<dynamic> route) => false,
+                              MaterialPageRoute(
+                                builder: (_) => MatchCardAllListCorp(
+                                  title: "내 모든 매칭 리스트",
+                                  corpId: corpId, // ★ 반드시 실제 corpId 전달
+                                ),
+                              ),
+                              (route) => false, // 스택 초기화 → 뒤로가기로 입력 페이지 안 돌아옴
                             );
                           },
                         );

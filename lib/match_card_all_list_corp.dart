@@ -8,6 +8,8 @@ import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
 import 'package:trustjob/components/bottom_navigation_bar_corp.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // 상단 import
 
+const Duration kCacheDuration = Duration(minutes: 10);
+
 class MatchCardAllListCorp extends StatefulWidget {
   final String title;
   final String corpId; // 'data' 대신 corpId만 받음
@@ -47,8 +49,12 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
 
     // 🔄 탭 이동 시 "찜한 지원자" 탭이면 데이터를 새로고침
     _tabController.addListener(() {
-      if (!_tabController.indexIsChanging && _tabController.index == 1) {
-        _fetchDataFromServer(); // 데이터 다시 불러오기
+      if (!_tabController.indexIsChanging) {
+        // 캐시가 없거나, 캐시가 만료됐을 때만 서버 호출
+        if (_cacheTime == null ||
+            DateTime.now().difference(_cacheTime!) >= kCacheDuration) {
+          _fetchDataFromServer();
+        }
       }
     });
     _initialize(); // 🔹 prefs + 데이터 동시 초기화
@@ -58,25 +64,70 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
 
   Future<void> _initialize() async {
     _prefs = await SharedPreferences.getInstance();
-    // 저장된 해제 ID 불러오기
     _unblindedIds =
         _prefs.getStringList('unblind_${widget.corpId}')?.toSet() ?? {};
+
+    // 이전에 저장된 캐시 정보 불러오기
+    final ts = _prefs.getInt('cache_time_${widget.corpId}');
+    if (ts != null) {
+      _cacheTime = DateTime.fromMillisecondsSinceEpoch(ts);
+      final jsonList = _prefs.getString('cache_list_${widget.corpId}');
+      if (jsonList != null) {
+        _cachedRecommendedList =
+            (jsonDecode(jsonList) as List).cast<Map<String, dynamic>>();
+      }
+    }
+
+    // 이 시점에 _fetchDataFromServer()는 캐시 만료 여부에 따라 호출됩니다
     await _fetchDataFromServer();
+  }
+
+  void _onLikeChanged(String userId, bool isLiked) {
+    setState(() {
+      // _allData 전체에서 갱신
+      final index =
+          _allData.indexWhere((item) => item['userId'].toString() == userId);
+      if (index != -1) {
+        _allData[index]['isLiked'] = isLiked;
+      }
+
+      // 추천 캐시(_cachedRecommendedList)에도 반영
+      final cacheIndex = _cachedRecommendedList
+          .indexWhere((item) => item['userId'].toString() == userId);
+      if (cacheIndex != -1) {
+        _cachedRecommendedList[cacheIndex]['isLiked'] = isLiked;
+      }
+    });
   }
 
   // ─── 새롭게 추가된 캐시 반환 메서드 ───
   List<Map<String, dynamic>> _getDisplayRecommended(
       List<Map<String, dynamic>> recommendedList) {
+    // 1) 캐시 유효 기간 안이면 기존 캐시 그대로
     if (_cacheTime != null &&
-        DateTime.now().difference(_cacheTime!).inMinutes < 10) {
-      return _cachedRecommendedList;
-    } else {
-      _cacheTime = DateTime.now();
-      //_unblindedIds.clear(); // ← 여기 추가
-
-      _cachedRecommendedList = recommendedList.take(10).toList();
+        DateTime.now().difference(_cacheTime!) < kCacheDuration) {
       return _cachedRecommendedList;
     }
+
+    // 2) 캐시 만료 시에만 새로 갱신
+    _cacheTime = DateTime.now();
+    // 필요시 블라인드 기록도 초기화
+    // _unblindedIds.clear();
+    // _prefs.remove('unblind_${widget.xxx}');
+
+    final shuffled = List<Map<String, dynamic>>.from(recommendedList)
+      ..shuffle();
+    _cachedRecommendedList = shuffled.take(10).toList();
+
+    // 3) 갱신된 캐시와 타임스탬프를 SharedPreferences에 저장
+    _prefs.setInt(
+        'cache_time_${widget.corpId}', _cacheTime!.millisecondsSinceEpoch);
+    _prefs.setString(
+      'cache_list_${widget.corpId}',
+      jsonEncode(_cachedRecommendedList),
+    );
+
+    return _cachedRecommendedList;
   }
 
   @override
@@ -270,9 +321,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                 currentIndex: index,
                 item: {},
                 onLike: (bool liked) {
-                  setState(() {
-                    item['isLiked'] = liked;
-                  });
+                  _onLikeChanged(item['userId'].toString(), liked);
                 },
               ),
             ),

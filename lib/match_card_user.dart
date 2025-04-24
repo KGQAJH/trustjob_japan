@@ -11,6 +11,7 @@ class MatchUserCardUnified extends StatefulWidget {
   final List<Map<String, dynamic>> allCorps;
   final int currentIndex;
   final dynamic corpId; // 기존 유지
+  final void Function(String corpId, bool applied)? onApplyChanged; // ✅ 추가
 
   const MatchUserCardUnified({
     Key? key,
@@ -19,6 +20,7 @@ class MatchUserCardUnified extends StatefulWidget {
     required this.allCorps,
     required this.currentIndex,
     this.corpId, // ✅ 선택적 파라미터로 변경
+    this.onApplyChanged, // ✅ 생성자에도 포함
   }) : super(key: key);
 
   @override
@@ -236,8 +238,11 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
         'corp_id': widget.item['corpId'].toString(),
       }),
     );
+
     if (response.statusCode == 200 || response.statusCode == 409) {
       setState(() => isApplied = true);
+      // 리스트 갱신
+      widget.onApplyChanged?.call(widget.item['corpId'].toString(), true);
     }
   }
 
@@ -305,6 +310,23 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
           ),
         ),
       );
+    }
+  }
+
+  Future<void> cancelApply() async {
+    final url = Uri.parse("http://43.203.226.194:3000/user_apply/apply");
+    final response = await http.delete(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'user_id': widget.userId,
+        'corp_id': widget.item['corpId'].toString(),
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      setState(() => isApplied = false);
+      widget.onApplyChanged?.call(widget.item['corpId'].toString(), false);
     }
   }
 
@@ -440,17 +462,16 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                     ),
                     const SizedBox(height: 20),
                     Center(
-                      child: ElevatedButton(
-                        onPressed: isApplied ? null : applyToFavorite,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.purple,
-                        ),
-                        child: Text(
-                          isApplied ? "지원 완료" : "지원하기",
-                          style: const TextStyle(color: Colors.white),
-                        ),
+                        child: ElevatedButton(
+                      onPressed: isApplied ? cancelApply : applyToFavorite,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isApplied ? Colors.red : Colors.purple,
                       ),
-                    )
+                      child: Text(
+                        isApplied ? "지원 취소" : "지원하기",
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ))
                   ],
                 ),
               ),

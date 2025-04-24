@@ -587,11 +587,7 @@ class _PopupSelectJobState extends State<PopupSelectJob>
                     if (_isProcessing) return; // 이미 처리 중이면 무시
                     _isProcessing = true;
 
-                    Navigator.pop(context, {
-                      'category': selectedCategory,
-                      'sub': selectedSubCategory,
-                      'item': selectedItem,
-                    });
+                    Navigator.pop(context, selectedItem);
 
                     _isProcessing = false; // 처리 완료 후 해제
                   }

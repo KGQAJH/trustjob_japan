@@ -8,7 +8,7 @@ import 'profile_corp.dart';
 import 'nearmap.dart';
 import 'components/bottom_navigation_bar.dart';
 import 'info_page_corp.dart';
-import 'popup/popup_select_job.dart';
+import 'popup/popup_select_job_search.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
 import 'match_card_user.dart';
 
@@ -106,7 +106,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               onTap: () async {
                 final result = await showDialog<Map<String, String>>(
                   context: context,
-                  builder: (_) => PopupSelectJob(),
+                  builder: (_) => PopupSelectJobSearch(),
                 );
                 if (result != null) {
                   setState(() {
@@ -295,11 +295,12 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               if (!corpJobs.contains(_jobItem)) matches = false;
             } else if (_jobSubCategory.isNotEmpty) {
               // PopupSelectJob.categorizedItems 로 변경
-              final items = PopupSelectJob
+              final items = PopupSelectJobSearch
                   .categorizedItems[_jobCategory]![_jobSubCategory]!;
               if (!corpJobs.any((job) => items.contains(job))) matches = false;
             } else if (_jobCategory.isNotEmpty) {
-              final subMap = PopupSelectJob.categorizedItems[_jobCategory]!;
+              final subMap =
+                  PopupSelectJobSearch.categorizedItems[_jobCategory]!;
               final allItems = subMap.values.expand((l) => l).toList();
               if (!corpJobs.any((job) => allItems.contains(job)))
                 matches = false;
@@ -434,13 +435,14 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
 
           // 2-2) 중분류(sub) 선택
         } else if (_jobSubCategory.isNotEmpty) {
-          final items =
-              PopupSelectJob.categorizedItems[_jobCategory]![_jobSubCategory]!;
+          final items = PopupSelectJobSearch
+              .categorizedItems[_jobCategory]![_jobSubCategory]!;
           if (!corpJobs.any((job) => items.contains(job))) return false;
 
           // 2-3) 대분류(category)만 선택
         } else {
-          final allItems = PopupSelectJob.categorizedItems[_jobCategory]!.values
+          final allItems = PopupSelectJobSearch
+              .categorizedItems[_jobCategory]!.values
               .expand((l) => l)
               .toList();
           if (!corpJobs.any((job) => allItems.contains(job))) return false;
