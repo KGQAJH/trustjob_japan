@@ -18,6 +18,9 @@ android {
         // Manifest 플레이스홀더 설정
         manifestPlaceholders = [
             naverMapClientId: "uuywra4cwo", // 네이버 지도 클라이언트 ID
+
+        missingDimensionStrategy 'store', 'play'
+
         ]
     }
 

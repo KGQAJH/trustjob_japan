@@ -98,6 +98,9 @@
     <key>io.flutter.embedded_views_preview</key>
     <true/>
 
+    <key>SKAdNe tworkItems</key>
+    <array/>
+
 
     <!-- 네이버 지도 API Client ID 추가 -->
     <key>NMFClientId</key>

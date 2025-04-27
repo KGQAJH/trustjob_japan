@@ -295,6 +295,19 @@ class _LoginFormState extends State<LoginForm> {
     }
   }
 
+  Future<void> checkSubscription(String userId) async {
+    final url = Uri.parse(
+        'https://your-server.com/api/check_subscription?user_id=$userId');
+    final response = await http.get(url);
+
+    if (response.statusCode == 200) {
+      final result = jsonDecode(response.body);
+      final prefs = await SharedPreferences.getInstance();
+      prefs.setBool('hasSubscription', result['hasSubscription']);
+      prefs.setString('subscriptionType', result['productId']);
+    }
+  }
+
   // _showErrorDialog 메서드: 오류 메시지를 AlertDialog로 표시
   void _showErrorDialog(String message) {
     showDialog(
