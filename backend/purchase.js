@@ -1,28 +1,37 @@
 const express = require("express");
 const router = express.Router();
 const pool = require("./db");
+const AWS = require("aws-sdk");
 
-// ✅ POST /api/purchase → 유저 결제 저장
-router.post("/", async (req, res) => {
-  const { user_id, product_id } = req.body;
 
-  if (!user_id || !product_id) {
-    return res.status(400).json({ success: false, message: "필수 값 누락" });
+// 2) 저장 API
+router.post('/', async (req, res) => {
+  const { user_id, product_id, order_id, receipt } = req.body; // ✅ receipt도 저장하려면 추가
+  if (!user_id || !product_id || !order_id) {
+    return res.status(400).json({ success:false, message:'필수 값 누락'});
   }
-
   try {
-    const query = `
-      INSERT INTO user_subscriptions (user_id, product_id)
-      VALUES (?, ?)
-      ON DUPLICATE KEY UPDATE product_id = VALUES(product_id), purchased_at = NOW()
-    `;
-    const [result] = await pool.query(query, [user_id, product_id]);
-
-    return res.json({ success: true, message: "결제 정보 저장 완료" });
-  } catch (err) {
-    console.error("❌ /api/purchase 저장 오류:", err);
-    return res.status(500).json({ success: false, message: "서버 오류" });
+    await pool.query(
+      `INSERT INTO user_consumable_purchases (user_id, product_id, order_id)
+       VALUES (?, ?, ?)
+       ON DUPLICATE KEY IGNORE`,             // ✅ 동일 주문번호 재삽입 방지
+      [user_id, product_id, order_id]
+    );
+    return res.json({ success:true });
+  } catch (e) {
+    console.error(e);
+    return res.status(500).json({ success:false });
   }
+});
+
+// (선택) 잔여 수량 확인 API
+router.get('/balance', async (req, res) => {
+  const { user_id, product_id } = req.query;
+  const [[row]] = await pool.query(
+    `SELECT COALESCE(SUM(remaining),0) AS balance
+       FROM user_consumable_purchases
+      WHERE user_id=? AND product_id=?`, [user_id, product_id]);
+  res.json({ balance: row.balance });
 });
 
 // ✅ GET /api/check_subscription?user_id=1

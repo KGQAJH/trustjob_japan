@@ -134,9 +134,19 @@ class FigmaToCodeApp extends StatelessWidget {
         '/category_corp_page': (context) => CategoryCorpPage(),
         '/account_sns': (context) => AccountSnsForm(),
         '/account_sns_apple': (context) => AccountSnsFormApple(),
-        '/SubscriptionPage': (context) => SubscriptionPage(
-              userId: '',
-            ),
+        '/SubscriptionPage': (context) {
+          return FutureBuilder<SharedPreferences>(
+            future: SharedPreferences.getInstance(),
+            builder: (ctx, snap) {
+              if (!snap.hasData) {
+                return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()));
+              }
+              final uid = snap.data!.getString('userId') ?? ''; // ✅ 저장값 사용
+              return SubscriptionPage(userId: uid);
+            },
+          );
+        },
       },
     );
   }
