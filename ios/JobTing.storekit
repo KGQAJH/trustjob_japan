@@ -9,25 +9,24 @@
       }
     ]
   },
-  "identifier" : "F772BACC",
+  "identifier" : "A3DD9A10",
   "nonRenewingSubscriptions" : [
 
   ],
   "products" : [
     {
-      "displayPrice" : "0.99",
+      "displayPrice" : "1000.00",
       "familyShareable" : false,
-      "internalID" : "6745179747",
+      "internalID" : "6745215045",
       "localizations" : [
         {
-          "description" : "100 코인 입니다.",
-          "displayName" : "100 코인",
+          "description" : "테스트 1000코인 입니다.",
+          "displayName" : "1000 코인",
           "locale" : "ko"
         }
       ],
-      "productID" : "coin_100",
-      "promotionalImageID" : "3EBC8D0A",
-      "referenceName" : "100 코인",
+      "productID" : "coin_1000",
+      "referenceName" : "1000코인",
       "type" : "Consumable"
     }
   ],
@@ -35,9 +34,9 @@
     "_applicationInternalID" : "6744726207",
     "_developerTeamID" : "3RL5264CVK",
     "_failTransactionsEnabled" : false,
-    "_lastSynchronizedDate" : 767542785.95980501,
-    "_locale" : "ko",
-    "_storefront" : "KOR",
+    "_lastSynchronizedDate" : 767690769.48579502,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
     "_storeKitErrors" : [
       {
         "current" : null,
