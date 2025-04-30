@@ -51,6 +51,7 @@ import 'nearmap_corp.dart';
 import 'package:intl/date_symbol_data_local.dart'; // ✅ 추가
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'SubscriptionPage.dart';
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -133,6 +134,19 @@ class FigmaToCodeApp extends StatelessWidget {
         '/category_corp_page': (context) => CategoryCorpPage(),
         '/account_sns': (context) => AccountSnsForm(),
         '/account_sns_apple': (context) => AccountSnsFormApple(),
+        '/SubscriptionPage': (context) {
+          return FutureBuilder<SharedPreferences>(
+            future: SharedPreferences.getInstance(),
+            builder: (ctx, snap) {
+              if (!snap.hasData) {
+                return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()));
+              }
+              final uid = snap.data!.getString('userId') ?? ''; // ✅ 저장값 사용
+              return SubscriptionPage(userId: uid);
+            },
+          );
+        },
       },
     );
   }
@@ -158,8 +172,8 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       debugPrint("✅ 앱 시작 시 event_popup_active 초기화 완료");
 
       // ✅ 그 다음에 로그인 상태 확인
-      await checkFirstRun();      // 권한/마케팅 팝업 등
-      await checkLoginStatus();   // 로그인 상태에 따라 화면 이동
+      await checkFirstRun(); // 권한/마케팅 팝업 등
+      await checkLoginStatus(); // 로그인 상태에 따라 화면 이동
       ServerMonitor().startMonitoring(context: context);
     });
   }

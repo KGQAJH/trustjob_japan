@@ -49,6 +49,7 @@ const Alarm = require('./alarm');
 const hrmAllowances = require('./hrm_salaries_allowances');
 const calendarRequests = require('./hrm_calendar_requests');
 const pingRouter = require('./ping');  // ping.js 파일을 require 합니다.
+const purchaseRouter = require('./purchase');
 
 
 
@@ -205,9 +206,11 @@ console.log("[DEBUG] /hrm_salaries_allowances 라우트 마운트 완료.");
 app.use('/hrm/calendar/request', calendarRequests);
 console.log("[DEBUG] /hrm_event_requests 라우트 마운트 완료.");
 
-app.use('/ping', pingRouter);
+app.use('/ping', pingRouter );
 console.log("[DEBUG] /ping 라우트 마운트 완료.");
 
+app.use('/purchase', purchaseRouter);
+console.log("[DEBUG] /purchase 라우트 마운트 완료.");
 
 
 
