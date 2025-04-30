@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
+import 'package:trustjob/components/bottom_navigation_bar_corp.dart'; // ✅ 하단 바 추가
 
 // ───────────────────────────────────────────────────────────────────────────────
 class SubscriptionPage extends StatefulWidget {
@@ -163,26 +164,51 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    if (_products.isEmpty) {
-      return const Scaffold(
-        body: Center(child: Text('스토어를 사용할 수 없습니다.\n(시뮬레이터 또는 설정 확인)')),
-      );
-    }
-
     return Scaffold(
-      appBar: AppBar(title: const Text('소모품 구매')),
-      body: ListView(
-        children: _products
-            .map(
-              (pd) => ListTile(
-                title: Text(pd.title),
-                subtitle: Text(pd.description),
-                trailing: Text(pd.price),
-                onTap: () => _buy(pd),
-              ),
-            )
-            .toList(),
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const FixedBar(),
+            const TopNavigationBarNomalForm(title: '결제'),
+            Expanded(
+              child: _products.isEmpty
+                  ? const Center(
+                      child: Text(
+                        '스토어를 사용할 수 없습니다.\n(시뮬레이터 또는 설정 확인)',
+                        style: TextStyle(color: Colors.black),
+                      ),
+                    )
+                  : ListView(
+                      children: _products
+                          .map(
+                            (pd) => ListTile(
+                              title: Text(pd.title),
+                              subtitle: Text(pd.description),
+                              trailing: Text(pd.price),
+                              onTap: () => _buy(pd),
+                            ),
+                          )
+                          .toList(),
+                    ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: const BottomNavigationBarWidget(
+        selectedMenu: '결제',
       ),
     );
+  }
+}
+
+/// 상단 고정 바 위젯 정의
+class FixedBar extends StatelessWidget {
+  const FixedBar({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(height: 30, color: Colors.white);
   }
 }
