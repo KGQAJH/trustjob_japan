@@ -31,27 +31,33 @@ router.post("/approve", async (req, res) => {
   }
 
   try {
-    const [reqRows] = await pool.query(`SELECT * FROM hrm_event_requests WHERE id = ?`, [requestId]);
+    const [reqRows] = await pool.query(`SELECT * FROM hrm_events_requests WHERE id = ?`, [requestId]);
     if (reqRows.length === 0) return res.status(404).json({ success: false, message: "요청 없음" });
 
     const reqData = reqRows[0];
 
-    // 1. 이벤트 정식 등록
+    // 1. 사용자 이름 가져오기
+    const [userRows] = await pool.query(`SELECT name FROM users WHERE id = ?`, [reqData.user_id]);
+    const username = userRows[0]?.name || '';
+
+    // 2. 이벤트 정식 등록 (username 포함)
     await pool.query(`
-      INSERT INTO hrm_events (user_id, corp_id, event_type, event_date, title, is_all_day, start_time, end_time)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO hrm_events 
+      (user_id, username, corp_id, event_type, event_date, title, is_all_day, start_time, end_time)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
       reqData.user_id,
+      username,
       reqData.corp_id,
       reqData.event_type,
       reqData.event_date,
-      reqData.title,
+      reqData.event_type === '일반' ? reqData.title : null,
       reqData.is_all_day,
       reqData.start_time,
       reqData.end_time
     ]);
 
-    // 2. 요청 삭제
+    // 3. 요청 삭제
     await pool.query(`DELETE FROM hrm_events_requests WHERE id = ?`, [requestId]);
 
     return res.json({ success: true, message: "요청 승인 완료" });

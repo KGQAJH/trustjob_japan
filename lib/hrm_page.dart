@@ -44,6 +44,7 @@ class _HrmPageState extends State<HrmPage>
   DateTime focusedDay = DateTime.now();
   DateTime? selectedDay;
   final ScrollController _scrollController = ScrollController(); // 클래스 상단에 추가
+  Map<DateTime, List<Map<String, dynamic>>> _eventDetails = {};
 
 
 
@@ -275,27 +276,44 @@ Future<void> _fetchCalendarEvents() async {
       final data = jsonDecode(res.body);
       final List events = data['events'] ?? [];
       final Map<DateTime, List<String>> parsed = {};
+      final Map<DateTime, List<Map<String, dynamic>>> detailMap = {};
 
       for (var ev in events) {
         final dayStr = ev['event_date'] ?? '2000-01-01';
-        final title = ev['title']?.toString() ?? '(제목 없음)';
         final day = DateTime.tryParse(dayStr);
-        if (day != null) {
-          final normalized = DateTime(day.year, day.month, day.day); // ✅ 핵심!
-          parsed.putIfAbsent(normalized, () => []).add(title);
-        }
+        if (day == null) continue;
+
+        final normalized = DateTime(day.year, day.month, day.day);
+
+        final title = ev['title']?.toString() ?? '(제목 없음)';
+
+        // 기존 텍스트 저장
+        parsed.putIfAbsent(normalized, () => []).add(title);
+
+        // 원본 이벤트 저장
+        detailMap.putIfAbsent(normalized, () => []).add(ev);
       }
 
       setState(() {
         _events.clear();
         _events.addAll(parsed);
+
+        _eventDetails.clear();
+        _eventDetails.addAll(detailMap);
       });
+
     } else {
       print("❌ 캘린더 이벤트 요청 실패: ${res.statusCode}");
     }
   } catch (e) {
     print("❌ 이벤트 불러오기 예외: $e");
   }
+}
+
+List<Map<String, dynamic>> _getMyEventsForDay(DateTime day) {
+  final target = DateTime(day.year, day.month, day.day);
+  final events = _eventDetails[target] ?? [];
+  return events.where((e) => e['user_id']?.toString() == userId?.toString()).toList();
 }
 
 
@@ -776,6 +794,7 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
           title: title,
           startTime: start,
           endTime: end,
+          username: name, // 추가
         );
 
           msgbox(
@@ -798,6 +817,7 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
     required String title,
     required String? startTime,
     required String? endTime,
+    required String username, // 👈 추가
   }) async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day).toIso8601String().split('T').first;
@@ -815,6 +835,7 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
         "title": title,
         "startTime": startTime,
         "endTime": endTime,
+        "username": username, // 👈 여기도 추가
       }),
     );
 
@@ -822,9 +843,33 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
   }
 
 
+  void _editMyEvent(DateTime date, Map<String, dynamic> eventData) async {
+    await showDialog(
+      context: context,
+      builder: (_) => PopupHrmEvent(
+        date: date,
+        userId: int.parse(userId!),
+        corpId: corpId,
+        initialEventData: {
+          "event_type": eventData['event_type'],
+          "start_time": eventData['start_time'],
+          "end_time": eventData['end_time'],
+          "title": eventData['title'],
+        },
+      ),
+    );
+
+    _fetchCalendarEventsByMonth(date); // 팝업 닫힌 후 이벤트 새로고침
+  }
 
 
   Widget _buildHrmTabContent() {
+    final selectedKey = _eventDetails.keys.firstWhere(
+      (k) => isSameDay(k, selectedDay!),
+      orElse: () => DateTime(2000),
+    );
+    final List<Map<String, dynamic>> events = _eventDetails[selectedKey] ?? [];
+
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) => true,
       child: GestureDetector(
@@ -1201,11 +1246,21 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  ..._getEventsForDay(selectedDay!).map(
-                    (event) {
+                    ...events.map((event) {
+                      final isMine = event['user_id']?.toString() == userId?.toString();
+                      final title = event['title']?.toString() ?? '';
+                      final type = event['event_type']?.toString() ?? '';
+                      final start = (event['start_time'] ?? '').toString().padRight(5).substring(0, 5);
+                      final end = (event['end_time'] ?? '').toString().padRight(5).substring(0, 5);
+                      final username = event['username']?.toString() ?? '';
+                      final isGeneral = type == '일반';
+                      final displayText = isGeneral
+                        ? "$username $title ($start ~ $end)"
+                        : "$username $type ($start ~ $end)";
+
                       Color bgColor = const Color(0xFFF2F6FF);
-                      if (event.contains("휴가")) bgColor = Colors.yellow.shade300;
-                      if (event.contains("휴직")) bgColor = Colors.orange.shade300;
+                      if (type == "휴가") bgColor = Colors.yellow.shade300;
+                      if (type == "휴직") bgColor = Colors.orange.shade300;
 
                       return Container(
                         margin: const EdgeInsets.symmetric(vertical: 6),
@@ -1215,13 +1270,38 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
                           color: bgColor,
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Text(
-                          event,
-                          style: const TextStyle(color: Colors.black),
-                        ),
+                        child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(displayText, style: const TextStyle(color: Colors.black)),
+                          ),
+                          Container(
+                            width: 40,
+                            height: 20,
+                            alignment: Alignment.center,
+                            child: isMine
+                                ? IconButton(
+                                    icon: const Icon(Icons.edit, size: 18, color: Colors.black),
+                                    padding: EdgeInsets.zero, // 아이콘만 딱 보이게
+                                    constraints: const BoxConstraints(),
+                                    onPressed: () {
+                                      _editMyEvent(selectedDay!, {
+                                        "event_type": type,
+                                        "start_time": event['start_time'],
+                                        "end_time": event['end_time'],
+                                        "title": event['title'],
+                                      });
+                                    },
+                                  )
+                                : const SizedBox(width: 18, height: 18), // 아이콘 크기만큼 더미 공간
+                          ),
+                        ],
+                      ),
+
                       );
-                    },
-                  ),
+                    }).toList(),
+
                 ],
               ),
             ),
