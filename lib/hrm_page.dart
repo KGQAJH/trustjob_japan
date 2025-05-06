@@ -66,9 +66,9 @@ class _HrmPageState extends State<HrmPage>
 
 
 
-  List<String> _getEventsForDay(DateTime day) {
-    final target = DateTime(day.year, day.month, day.day);
-    return _events[target] ?? [];
+  List<Map<String, dynamic>> _getEventsForDay(DateTime day) {
+    final normalized = DateTime(day.year, day.month, day.day);
+    return _eventDetails[normalized] ?? [];
   }
 
   @override
@@ -280,18 +280,20 @@ Future<void> _fetchCalendarEvents() async {
 
       for (var ev in events) {
         final dayStr = ev['event_date'] ?? '2000-01-01';
-        final day = DateTime.tryParse(dayStr);
+        final day = DateTime.tryParse(dayStr)?.toLocal();
         if (day == null) continue;
-
         final normalized = DateTime(day.year, day.month, day.day);
 
         final title = ev['title']?.toString() ?? '(제목 없음)';
+        final type = ev['event_type']?.toString() ?? '';
+        final username = ev['username']?.toString() ?? '';
 
-        // 기존 텍스트 저장
+        detailMap.putIfAbsent(normalized, () => []);
+        final alreadyExists = detailMap[normalized]!.any((e) => e['event_type'] == type);
+        if (alreadyExists) continue;
+
         parsed.putIfAbsent(normalized, () => []).add(title);
-
-        // 원본 이벤트 저장
-        detailMap.putIfAbsent(normalized, () => []).add(ev);
+        detailMap[normalized]!.add(ev);
       }
 
       setState(() {
@@ -300,7 +302,14 @@ Future<void> _fetchCalendarEvents() async {
 
         _eventDetails.clear();
         _eventDetails.addAll(detailMap);
+        print("✅ [이벤트 불러오기 완료]");
+        _eventDetails.forEach((k, v) {
+          print("📆 ${k.toIso8601String()} → ${v.length}건");
+        });
+
+        print("✅ [선택일: ${selectedDay?.toIso8601String()}]");
       });
+
 
     } else {
       print("❌ 캘린더 이벤트 요청 실패: ${res.statusCode}");
@@ -327,27 +336,38 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       final List events = data['events'] ?? [];
+
       final Map<DateTime, List<String>> parsed = {};
+      final Map<DateTime, List<Map<String, dynamic>>> parsedDetail = {}; // ✅ detail도 추가
 
       for (var ev in events) {
         final dayStr = ev['event_date'] ?? '2000-01-01';
+        final day = DateTime.tryParse(dayStr)?.toLocal();
+        if (day == null) continue;
+
+        final normalized = DateTime(day.year, day.month, day.day);
         final title = ev['title']?.toString() ?? '(제목 없음)';
-        final day = DateTime.tryParse(dayStr);
-        if (day != null) {
-          final normalized = DateTime(day.year, day.month, day.day);
-          parsed.putIfAbsent(normalized, () => []).add(title);
-        }
+
+        parsed.putIfAbsent(normalized, () => []).add(title);
+        parsedDetail.putIfAbsent(normalized, () => []).add(ev); // ✅ 이벤트 상세 저장
       }
 
       setState(() {
         _events.clear();
         _events.addAll(parsed);
+
+        _eventDetails.clear();          // ✅ 꼭 지우고 덮어쓰기
+        _eventDetails.addAll(parsedDetail);
       });
+
+    } else {
+      print("❌ 월별 이벤트 요청 실패: ${res.statusCode}");
     }
   } catch (e) {
-    print("❌ 이벤트 불러오기 예외: $e");
+    print("❌ 월별 이벤트 불러오기 예외: $e");
   }
 }
+
 
 
 
@@ -721,21 +741,32 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
   }
 
   Widget _buildCheckInButton() {
-    print("📌 출근 버튼 체크 시작");
-    print("📌 현재 userId: $userId");
-    print("📌 employeeList 길이: ${employeeList.length}");
     final myData = employeeList.firstWhere(
       (emp) => emp['id']?.toString() == userId,
-      orElse: () {
-        print("❌ userId에 해당하는 직원 정보 없음");
-        return {};
-      },
+      orElse: () => {},
     );
-    print("📌 내 정보: $myData");
 
     final String? start = myData['workStart']?.toString();
     final String? end = myData['workEnd']?.toString();
     final String name = myData['userName']?.toString() ?? '이름없음';
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    // ✅ 선택된 날짜가 오늘이 아니면 버튼 숨김
+    if (selectedDay?.year != now.year || selectedDay?.month != now.month || selectedDay?.day != now.day) {
+      return const SizedBox.shrink();
+    }
+
+    bool hasAlreadyCheckedIn = _getMyEventsForDay(today)
+        .any((e) => e['event_type'] == "출근");
+        bool isWorkTimeMissing = (start == null || start.isEmpty || end == null || end.isEmpty);
+
+    String buttonText = "출근 하기";
+    if (isWorkTimeMissing) buttonText = "설정 필요";
+    else if (hasAlreadyCheckedIn) buttonText = "출근 완료";
+
+    bool isDisabled = isWorkTimeMissing || hasAlreadyCheckedIn;
 
     String _formatTime(String timeStr) {
       try {
@@ -744,27 +775,13 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
           minute: int.parse(timeStr.split(":")[1]),
         );
         return "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}";
-      } catch (e) {
+      } catch (_) {
         return timeStr;
       }
     }
 
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
     final formattedStart = _formatTime(start ?? '');
     final formattedEnd = _formatTime(end ?? '');
-
-    final bool isWorkTimeMissing = (start == null || start.isEmpty || end == null || end.isEmpty);
-    final bool hasAlreadyCheckedIn = _events[today]?.any((e) => e.toString().contains("$name 출근")) ?? false;
-
-    String buttonText = "출근 하기";
-    if (isWorkTimeMissing) {
-      buttonText = "설정 필요";
-    } else if (hasAlreadyCheckedIn) {
-      buttonText = "출근 완료";
-    }
-
-    final bool isDisabled = isWorkTimeMissing || hasAlreadyCheckedIn;
 
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
@@ -776,36 +793,39 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       ),
       onPressed: isDisabled
-      ? null
-      : () async {
-          final now = DateTime.now();
-          final today = DateTime(now.year, now.month, now.day);
-          final title = "$name 출근 ($formattedStart ~ $formattedEnd)";
-
-          setState(() {
-            if (_events.containsKey(today)) {
-              _events[today]!.add(title);
-            } else {
-              _events[today] = [title];
+        ? null
+        : () async {
+            if ((start == null || start.isEmpty) || (end == null || end.isEmpty)) {
+              msgbox(context, "오류", "출근시간이 설정되지 않았습니다.", Icons.error, true, () {});
+              return;
             }
-          });
 
-        await _saveCheckInEventToServer(
-          title: title,
-          startTime: start,
-          endTime: end,
-          username: name, // 추가
-        );
+            final title = "$name 출근 ($formattedStart ~ $formattedEnd)";
+            setState(() {
+              selectedDay = today;
+              if (_events.containsKey(today)) {
+                _events[today]!.add(title);
+              } else {
+                _events[today] = [title];
+              }
+            });
 
-          msgbox(
-            context,
-            "출근 완료",
-            "출근이 등록되었습니다.",
-            Icons.check_circle,
-            true,
-            () {}, // 확인 누르면 아무 동작 없음
-          );
-        },
+            await _saveCheckInEventToServer(
+              title: title,
+              startTime: start,
+              endTime: end,
+              username: name,
+            );
+
+            msgbox(
+              context,
+              "출근 완료",
+              "출근이 등록되었습니다.",
+              Icons.check_circle,
+              true,
+              () {},
+            );
+          },
       child: Text(
         buttonText,
         style: const TextStyle(fontWeight: FontWeight.bold),
@@ -813,12 +833,18 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
     );
   }
 
+
   Future<void> _saveCheckInEventToServer({
     required String title,
     required String? startTime,
     required String? endTime,
-    required String username, // 👈 추가
+    required String username,
   }) async {
+    if (title.isEmpty || startTime == null || endTime == null || startTime.isEmpty || endTime.isEmpty) {
+      print("❌ 출근 이벤트 저장 실패: 필수값 누락");
+      return;
+    }
+
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day).toIso8601String().split('T').first;
 
@@ -832,14 +858,25 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
         "companyId": corpId,
         "eventType": "출근",
         "eventDate": today,
-        "title": title,
+        "title": "",
         "startTime": startTime,
         "endTime": endTime,
-        "username": username, // 👈 여기도 추가
+        "username": username,
       }),
     );
 
     print("📡 출근 이벤트 저장 응답: ${response.statusCode} | ${response.body}");
+
+    // ✅ 저장 후 UI 동기화
+    final nowDate = DateTime.now();
+    final normalizedToday = DateTime(nowDate.year, nowDate.month, nowDate.day);
+
+    await _fetchCalendarEvents(); // DB에서 다시 받아오기
+
+    setState(() {
+      selectedDay = normalizedToday;
+      focusedDay = normalizedToday;
+    });
   }
 
 
@@ -864,11 +901,8 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
 
 
   Widget _buildHrmTabContent() {
-    final selectedKey = _eventDetails.keys.firstWhere(
-      (k) => isSameDay(k, selectedDay!),
-      orElse: () => DateTime(2000),
-    );
-    final List<Map<String, dynamic>> events = _eventDetails[selectedKey] ?? [];
+    final normalizedSelectedDay = DateTime(selectedDay!.year, selectedDay!.month, selectedDay!.day);
+    final events = _eventDetails[normalizedSelectedDay] ?? [];
 
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) => true,
@@ -1103,7 +1137,8 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
           calendarFormat: CalendarFormat.month,
           eventLoader: (day) {
             final target = DateTime(day.year, day.month, day.day);
-            return _events[target] ?? [];
+            final events = _eventDetails[target] ?? [];
+            return events.map((e) => e['title']?.toString() ?? '').toList();
           },
           onDaySelected: (selected, focused) async {
             if (isSameDay(selectedDay, selected)) {
@@ -1118,6 +1153,14 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
           onPageChanged: (focused) {
             focusedDay = focused;
             _fetchCalendarEventsByMonth(focused);
+
+            // ✅ 오늘 날짜와 다른 달로 넘어갔다면 selectedDay도 해당 달 첫날로 변경
+            final now = DateTime.now();
+            if (focused.year != now.year || focused.month != now.month) {
+              setState(() {
+                selectedDay = DateTime(focused.year, focused.month, 1); // or null도 가능
+              });
+            }
           },
           headerStyle: const HeaderStyle(
             formatButtonVisible: false,
@@ -1164,13 +1207,28 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
           calendarBuilders: CalendarBuilders(
             markerBuilder: (context, date, events) {
               if (events.isEmpty) return null;
+                final Set<String> types = {};  // ✅ 이 위치로 이동
+                final List<Color> colors = [];
 
-              final colors = events.map((event) {
+              for (var event in events) {
                 final title = event?.toString() ?? '';
-                if (title.contains("휴가")) return Colors.yellow.shade400;
-                if (title.contains("휴직")) return Colors.orange.shade400;
-                return Colors.blue;
-              }).toList();
+
+                if (title.contains("휴가") && !types.contains("휴가")) {
+                  types.add("휴가");
+                  colors.add(Colors.yellow.shade400);
+                } else if (title.contains("휴직") && !types.contains("휴직")) {
+                  types.add("휴직");
+                  colors.add(Colors.orange.shade400);
+                } else if (title.contains("일반") && !types.contains("일반")) {
+                  types.add("일반");
+                  colors.add(Colors.green.shade400); // 연한 초록
+                }
+              }
+
+              // 📌 기본값(기타)로 파란색 하나라도 표시하고 싶다면
+              if (colors.isEmpty) {
+                colors.add(Colors.blue); // 파란색 기본 유지
+              }
 
               return Positioned(
                 bottom: 1,
@@ -1254,13 +1312,19 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
                       final end = (event['end_time'] ?? '').toString().padRight(5).substring(0, 5);
                       final username = event['username']?.toString() ?? '';
                       final isGeneral = type == '일반';
-                      final displayText = isGeneral
-                        ? "$username $title ($start ~ $end)"
-                        : "$username $type ($start ~ $end)";
+                      String displayText;
+                        if (event['is_all_day'] == 1 && type == "휴가") {
+                          displayText = "$username 전일 휴가";
+                        } else if (type == "일반") {
+                          displayText = "$username $title ($start ~ $end)";
+                        } else {
+                          displayText = "$username $type ($start ~ $end)";
+                        }
 
                       Color bgColor = const Color(0xFFF2F6FF);
-                      if (type == "휴가") bgColor = Colors.yellow.shade300;
-                      if (type == "휴직") bgColor = Colors.orange.shade300;
+                        if (type == "휴가") bgColor = Colors.yellow.shade300;
+                        else if (type == "휴직") bgColor = Colors.orange.shade300;
+                        else if (type == "일반") bgColor = Colors.green.shade100;
 
                       return Container(
                         margin: const EdgeInsets.symmetric(vertical: 6),
@@ -1301,7 +1365,6 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
 
                       );
                     }).toList(),
-
                 ],
               ),
             ),
