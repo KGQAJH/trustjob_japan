@@ -9,32 +9,32 @@
       }
     ]
   },
-  "identifier" : "A3DD9A10",
+  "identifier" : "35E7B2B5",
   "nonRenewingSubscriptions" : [
 
   ],
   "products" : [
     {
-      "displayPrice" : "1000.00",
+      "displayPrice" : "2.99",
       "familyShareable" : false,
-      "internalID" : "6745215045",
+      "internalID" : "6745533393",
       "localizations" : [
         {
-          "description" : "테스트 1000코인 입니다.",
-          "displayName" : "1000 코인",
+          "description" : "200 Coin",
+          "displayName" : "200 코인",
           "locale" : "ko"
         }
       ],
-      "productID" : "coin_1000",
-      "referenceName" : "1000코인",
+      "productID" : "coin_2000",
+      "referenceName" : "2000 코인",
       "type" : "Consumable"
     }
   ],
   "settings" : {
-    "_applicationInternalID" : "6744726207",
+    "_applicationInternalID" : "6745532924",
     "_developerTeamID" : "3RL5264CVK",
     "_failTransactionsEnabled" : false,
-    "_lastSynchronizedDate" : 767690769.48579502,
+    "_lastSynchronizedDate" : 768285110.68315196,
     "_locale" : "en_US",
     "_storefront" : "USA",
     "_storeKitErrors" : [

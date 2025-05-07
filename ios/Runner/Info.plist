@@ -2,118 +2,104 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CADisableMinimumFrameDurationOnPhone</key>
-    <true/>
-    <key>CFBundleDevelopmentRegion</key>
-    <string>$(DEVELOPMENT_LANGUAGE)</string>
-    <key>CFBundleDisplayName</key>
-    <string>Trustjob</string>
-    <key>CFBundleExecutable</key>
-    <string>$(EXECUTABLE_NAME)</string>
-    <key>CFBundleIdentifier</key>
-    <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-    <key>CFBundleInfoDictionaryVersion</key>
-    <string>6.0</string>
-    <key>CFBundleName</key>
-    <string>trustjob</string>
-    <key>CFBundlePackageType</key>
-    <string>APPL</string>
-    <key>CFBundleShortVersionString</key>
-    <string>$(FLUTTER_BUILD_NAME)</string>
-    <key>CFBundleSignature</key>
-    <string>????</string>
-    <key>CFBundleURLTypes</key>
-    <array>
-        <dict>
-            <key>CFBundleTypeRole</key>
-            <string>Editor</string>
-            <key>CFBundleURLSchemes</key>
-            <array>
-                <!-- Google Sign-In -->
-                <string>com.googleusercontent.apps.520612497294-qs370dpsillaj11m3faec3o2mhm9a0ph</string>
-                <string>com.googleusercontent.apps.72607886566-b7eb8ce3e1c4918d8cdf27</string>
-                <string>app-1-72607886566-ios-b7eb8ce3e1c4918d8cdf27</string>
-                <!-- Naver Sign-In -->
-                <string>naver</string>
-                <!-- Kakao Sign-In -->
-                <string>kakaoed69126b87625ccd6f432cbc1635c95f</string>
-                <!-- 번들 ID -->
-                <string>com.example.trustjob</string> 
-            </array>
-        </dict>
-    </array>
-    <key>ASAuthorizationAppleID</key>
-    <string>이 앱은 Apple ID를 사용하여 로그인합니다.</string>
-    <key>CFBundleVersion</key>
-    <string>$(FLUTTER_BUILD_NUMBER)</string>
-    <key>FirebaseAppDelegateProxyEnabled</key>
-    <true/>
-    <key>GIDClientID</key>
-    <string>520612497294-qs370dpsillaj11m3faec3o2mhm9a0ph.apps.googleusercontent.com</string>
-    <key>LSApplicationQueriesSchemes</key>
-    <array>
-        <string>naversearchapp</string>
-        <string>naversearchthirdlogin</string>
-        <string>kakaokompassauth</string>
-        <string>kakaolink</string>
-    </array>
-    <key>LSRequiresIPhoneOS</key>
-    <true/>
-    <key>NSAppTransportSecurity</key>
-    <dict>
-        <key>NSAllowsArbitraryLoads</key>
-        <true/>
-    </dict>
-    <key>NSPhotoLibraryUsageDescription</key>
-    <string>이 앱은 사진 라이브러리 액세스가 필요합니다.</string>
-
-    <key>NSPhotoLibraryAddUsageDescription</key>
-    <string>이 앱은 사진 라이브러리에 이미지를 추가할 수 있습니다.</string>
-
-    <key>NSCameraUsageDescription</key>
-    <string>이 앱은 카메라 액세스가 필요합니다.</string>
-
-    <key>NSLocationWhenInUseUsageDescription</key>
-    <string>이 앱은 현재 위치를 필요로 합니다.</string>
-    
-    <key>UIApplicationSupportsIndirectInputEvents</key>
-    <true/>
-    <key>UILaunchStoryboardName</key>
-    <string>LaunchScreen</string>
-    <key>UIMainStoryboardFile</key>
-    <string>Main</string>
-    <key>UISupportedInterfaceOrientations</key>
-    <array>
-        <string>UIInterfaceOrientationPortrait</string>
-        <string>UIInterfaceOrientationLandscapeLeft</string>
-        <string>UIInterfaceOrientationLandscapeRight</string>
-    </array>
-    <key>UISupportedInterfaceOrientations~ipad</key>
-    <array>
-        <string>UIInterfaceOrientationPortrait</string>
-        <string>UIInterfaceOrientationPortraitUpsideDown</string>
-        <string>UIInterfaceOrientationLandscapeLeft</string>
-        <string>UIInterfaceOrientationLandscapeRight</string>
-    </array>
-    <key>io.flutter.embedded_views_preview</key>
-    <true/>
-
-    <key>SKAdNe tworkItems</key>
-    <array/>
-
-
-    <!-- 네이버 지도 API Client ID 추가 -->
-    <key>NMFClientId</key>
-    <string>uuywra4cwo</string>
-
-    <!-- 네이버 로그인 SDK 관련 키 -->
-    <key>naverConsumerKey</key>
-    <string>JJjfegBLcVPMvxweQrNG</string>
-    <key>naverConsumerSecret</key>
-    <string>QikIsMD7WU</string>
-    <key>naverServiceAppName</key>
-    <string>com.example.trustjob</string>
-    <key>naverServiceAppUrlScheme</key>
-    <string>naver</string>
+	<key>ASAuthorizationAppleID</key>
+	<string>이 앱은 Apple ID를 사용하여 로그인합니다.</string>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>Trustjob</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>trustjob</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(FLUTTER_BUILD_NAME)</string>
+	<key>CFBundleSignature</key>
+	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.520612497294-qs370dpsillaj11m3faec3o2mhm9a0ph</string>
+				<string>com.googleusercontent.apps.72607886566-b7eb8ce3e1c4918d8cdf27</string>
+				<string>app-1-72607886566-ios-b7eb8ce3e1c4918d8cdf27</string>
+				<string>naver</string>
+				<string>kakaoed69126b87625ccd6f432cbc1635c95f</string>
+				<string>com.need4u.jobting</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<true/>
+	<key>GIDClientID</key>
+	<string>520612497294-qs370dpsillaj11m3faec3o2mhm9a0ph.apps.googleusercontent.com</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>naversearchapp</string>
+		<string>naversearchthirdlogin</string>
+		<string>kakaokompassauth</string>
+		<string>kakaolink</string>
+	</array>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>NMFClientId</key>
+	<string>uuywra4cwo</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>이 앱은 카메라 액세스가 필요합니다.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>이 앱은 현재 위치를 필요로 합니다.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>이 앱은 사진 라이브러리에 이미지를 추가할 수 있습니다.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>이 앱은 사진 라이브러리 액세스가 필요합니다.</string>
+	<key>SKAdNe tworkItems</key>
+	<array/>
+	<key>UIApplicationSupportsIndirectInputEvents</key>
+	<true/>
+	<key>UILaunchStoryboardName</key>
+	<string>LaunchScreen</string>
+	<key>UIMainStoryboardFile</key>
+	<string>Main</string>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>io.flutter.embedded_views_preview</key>
+	<true/>
+	<key>naverConsumerKey</key>
+	<string>JJjfegBLcVPMvxweQrNG</string>
+	<key>naverConsumerSecret</key>
+	<string>QikIsMD7WU</string>
+	<key>naverServiceAppName</key>
+	<string>com.need4u.jobting</string>
+	<key>naverServiceAppUrlScheme</key>
+	<string>naver</string>
 </dict>
 </plist>

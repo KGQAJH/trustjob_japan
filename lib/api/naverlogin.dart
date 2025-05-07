@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class NaverLoginService {
-  static const _platform = MethodChannel('com.example.trustjob_real/naver_login');
+  static const _platform = MethodChannel('com.need4u.jobting/naver_login');
 
   /// 네이버 로그인 메서드
   Future<String?> loginWithNaver(BuildContext context) async {
@@ -13,7 +13,8 @@ class NaverLoginService {
       const String clientName = 'YOUR_APP_NAME';
 
       // 네이버 로그인 요청
-      final String? accessToken = await _platform.invokeMethod('loginWithNaver', {
+      final String? accessToken =
+          await _platform.invokeMethod('loginWithNaver', {
         'clientId': clientId,
         'clientSecret': clientSecret,
         'clientName': clientName,

@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace "com.example.trustjob_real"
+    namespace "com.need4u.jobting"
     compileSdk 35
 
     defaultConfig {
-        applicationId "com.example.trustjob_real"
+        applicationId "com.need4u.jobting"
         minSdkVersion 23
         targetSdkVersion 35
         versionCode 1

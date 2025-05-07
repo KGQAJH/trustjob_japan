@@ -51,7 +51,7 @@
       </Testables>
    </TestAction>
    <LaunchAction
-      buildConfiguration = "Debug"
+      buildConfiguration = "Release"
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       launchStyle = "0"
@@ -75,7 +75,7 @@
          referenceType = "1">
       </LocationScenarioReference>
       <StoreKitConfigurationFileReference
-         identifier = "../JobTing.storekit">
+         identifier = "../&#x110c;&#x1161;&#x11b8;&#x1110;&#x1175;&#x11bc;.storekit">
       </StoreKitConfigurationFileReference>
    </LaunchAction>
    <ProfileAction

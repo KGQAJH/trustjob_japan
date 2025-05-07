@@ -1,4 +1,4 @@
-package com.example.trustjob_real
+package com.need4u.jobting
 
 import android.os.Bundle
 import androidx.annotation.NonNull
@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : FlutterActivity() {
 
-    private val CHANNEL = "com.example.trustjob_real/naver_login"
+    private val CHANNEL = "com.need4u.jobting/naver_login"
 
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

@@ -27,19 +27,100 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   bool _loading = true;
   late String? _corpId;
 
+  int userCoin = 0; // 보유 코인 (서버에서 가져옴)
+  final userId = "123"; // 예제 user_id
+
+  final coinProducts = [
+    {'name': '2000코인', 'productId': 'coin_2000'},
+    {'name': '4000코인', 'productId': 'coin_4000'},
+    {'name': '6000코인', 'productId': 'coin_6000'},
+    {'name': '10000코인', 'productId': 'coin_10000'},
+    {'name': '30000코인', 'productId': 'coin_30000'},
+    {'name': '60000코인', 'productId': 'coin_60000'},
+  ];
+  final purchasableItems = [
+    {'name': 'A상품', 'icon': Icons.star, 'desc': '프리미엄 혜택', 'cost': 300},
+    {'name': 'B상품', 'icon': Icons.lock_open, 'desc': '잠긴 콘텐츠 열기', 'cost': 200},
+    {'name': 'C상품', 'icon': Icons.coffee, 'desc': '커피 쿠폰', 'cost': 400},
+    {
+      'name': 'D상품',
+      'icon': Icons.videogame_asset,
+      'desc': '게임 아이템',
+      'cost': 500
+    },
+    {'name': 'E상품', 'icon': Icons.local_offer, 'desc': '할인 쿠폰', 'cost': 600},
+    {'name': 'F상품', 'icon': Icons.card_giftcard, 'desc': '선물하기', 'cost': 1000},
+  ];
+
+  final Map<String, int> productCoinMap = {
+    'coin_2000': 2000,
+    'coin_4000': 4000,
+    'coin_6000': 6000,
+    'coin_10000': 10000,
+    'coin_20000': 20000,
+    'coin_30000': 30000,
+    'coin_60000': 60000,
+  };
+
   // ────────────────────────────────────────────────────────────────────────────
   @override
   void initState() {
     super.initState();
     debugPrint('[00] initState 호출');
-    _loadCorpId();
-    _prepareIAP();
+
+    _initPage();
+  }
+
+  Future<void> _initPage() async {
+    await _loadCorpId(); // 반드시 먼저 corpId 가져오기
+    await _fetchUserCoin(); // 그 다음 → corpId가 있으니 코인 불러오기
+    _prepareIAP(); // 인앱결제 준비는 마지막
   }
 
   Future<void> _loadCorpId() async {
     final prefs = await SharedPreferences.getInstance();
     _corpId = prefs.getString('corpId');
     debugPrint("✅ corpId 불러옴: $_corpId");
+  }
+
+  /// 서버에서 보유 코인 가져오기
+  Future<void> _fetchUserCoin() async {
+    if (_corpId == null) return; // 회사 ID 없으면 실행 안함
+
+    try {
+      final url = Uri.parse(
+          'http://43.203.226.194:3000/purchase/corp/total_balance?corp_id=$_corpId');
+      final res = await http.get(url);
+
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        setState(() {
+          userCoin = int.tryParse(data['balance'].toString()) ??
+              0; // ← 여기서 문자열을 int로 변환
+        });
+      } else {
+        debugPrint("보유 코인 가져오기 실패 ${res.statusCode}");
+      }
+    } catch (e) {
+      debugPrint("보유 코인 가져오기 오류 $e");
+    }
+  }
+
+  /// 상품 구매 처리 (코인 차감)
+  void _buyItem(Map<String, dynamic> item) {
+    final cost = item['cost'] as int;
+
+    if (userCoin >= cost) {
+      setState(() {
+        userCoin -= cost;
+      });
+      debugPrint("${item['name']} 상품 구매 완료 → ${cost}코인 차감됨");
+    } else {
+      debugPrint("${item['name']} 상품 구매 실패 → 코인 부족");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("코인이 부족합니다.")),
+      );
+    }
   }
 
   @override
@@ -82,7 +163,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   Future<void> _loadProducts() async {
     debugPrint('[05] _loadProducts 호출');
 
-    final ids = {'coin_1000'};
+    final ids = {'coin_2000'};
     final response = await _iap.queryProductDetails(ids);
 
     debugPrint('[06] queryProductDetails 결과'
@@ -109,6 +190,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       if (p.status != PurchaseStatus.purchased) continue;
 
       await _sendPurchase(widget.userId, p);
+      await _fetchUserCoin(); // ← 구매 후 코인 다시 불러와서 UI 갱신
 
       if (p.pendingCompletePurchase) {
         debugPrint('[09] completePurchase 호출');
@@ -136,18 +218,28 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         p.purchaseID ?? p.transactionDate ?? DateTime.now().toIso8601String();
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
+
+    final isCorp = corpId != null && corpId.isNotEmpty;
+
+    // 🔥 상품 ID → 코인 수량 가져오기
+    final coinAmount = productCoinMap[p.productID] ?? 1;
+
     final body = {
-      'corp_id': _corpId,
+      if (isCorp) 'corp_id': corpId else 'user_id': uid,
       'product_id': p.productID,
       'order_id': orderId,
       'receipt': p.verificationData.serverVerificationData,
-      'quantity': 1, // 소모품은 일반적으로 1건 단위 구매
+      'quantity': coinAmount, // 코인 수량 적용
     };
+
+    final url = isCorp
+        ? 'http://43.203.226.194:3000/purchase/corp'
+        : 'http://43.203.226.194:3000/purchase/user';
 
     debugPrint('[11] 서버 전송 시작 → $body');
     try {
       final res = await http.post(
-        Uri.parse('http://43.203.226.194:3000/purchase/corp'),
+        Uri.parse(url),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
@@ -159,45 +251,165 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
   // ───────────────────────── UI ───────────────────────────────────────────────
   @override
-  Widget build(BuildContext ctx) {
-    if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const FixedBar(),
-            const TopNavigationBarNomalForm(title: '결제'),
-            Expanded(
-              child: _products.isEmpty
-                  ? const Center(
-                      child: Text(
-                        '스토어를 사용할 수 없습니다.\n(시뮬레이터 또는 설정 확인)',
-                        style: TextStyle(color: Colors.black),
-                      ),
-                    )
-                  : ListView(
-                      children: _products
-                          .map(
-                            (pd) => ListTile(
-                              title: Text(pd.title),
-                              subtitle: Text(pd.description),
-                              trailing: Text(pd.price),
-                              onTap: () => _buy(pd),
-                            ),
-                          )
-                          .toList(),
+      bottomNavigationBar: const BottomNavigationBarWidget(selectedMenu: '결제'),
+      body: Column(
+        children: [
+          // 🔥 네비게이션바를 AppBar → Custom Bar로 교체
+          const FixedBar(),
+          const TopNavigationBarNomalForm(title: "코인 결제"),
+
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 16),
+                  _buildCoinStatus(),
+                  const SizedBox(height: 20),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      '코인 상품',
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
+                  ),
+                  _buildGridCoinButtons(coinProducts),
+                  const Divider(height: 40, thickness: 2),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      '코인으로 구매 가능한 상품',
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  _buildItemGridButtons(purchasableItems, _buyItem),
+                  const SizedBox(height: 30),
+                ],
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-      bottomNavigationBar: const BottomNavigationBarWidget(
-        selectedMenu: '결제',
+    );
+  }
+
+  Widget _buildGridCoinButtons(List<Map<String, String>> items) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: GridView.count(
+        physics: const NeverScrollableScrollPhysics(),
+        shrinkWrap: true,
+        crossAxisCount: 3,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 2.5,
+        children: items.map((item) {
+          final matched = _products.where((p) => p.id == item['productId']);
+          final pd = matched.isNotEmpty ? matched.first : null;
+
+          return ElevatedButton(
+            onPressed: pd != null ? () => _buy(pd!) : null, // 없으면 비활성화
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.blueGrey[50],
+              foregroundColor: Colors.black,
+            ),
+            child: Text(item['name'] ?? ''),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  /// 보유 코인 표시
+  Widget _buildCoinStatus() {
+    return Center(
+      child: Column(
+        children: [
+          const Text(
+            "보유 코인",
+            style: TextStyle(fontSize: 16),
+          ),
+          Text(
+            "$userCoin 개",
+            style: const TextStyle(
+                fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 코인 구매 버튼
+  Widget _buildGridButtons(List<String> items, Function(String) onTap) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: GridView.count(
+        physics: const NeverScrollableScrollPhysics(),
+        shrinkWrap: true,
+        crossAxisCount: 3,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 2.5,
+        children: items
+            .map(
+              (text) => ElevatedButton(
+                onPressed: () => onTap(text),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blueGrey[50],
+                  foregroundColor: Colors.black,
+                ),
+                child: Text(text),
+              ),
+            )
+            .toList(),
+      ),
+    );
+  }
+
+  /// 상품 구매 버튼 + 아이콘 + 설명 + 가격
+  Widget _buildItemGridButtons(
+      List<Map<String, dynamic>> items, Function(Map<String, dynamic>) onTap) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: GridView.count(
+        physics: const NeverScrollableScrollPhysics(),
+        shrinkWrap: true,
+        crossAxisCount: 3,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 0.9,
+        children: items
+            .map(
+              (item) => ElevatedButton(
+                onPressed: () => onTap(item),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.teal[50],
+                  foregroundColor: Colors.black,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(item['icon'], size: 32),
+                    const SizedBox(height: 8),
+                    Text(item['name'],
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 4),
+                    Text(item['desc'],
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12)),
+                    const SizedBox(height: 8),
+                    Text("${item['cost']} 코인",
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+            )
+            .toList(),
       ),
     );
   }
