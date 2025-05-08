@@ -6,6 +6,7 @@ class TextEdit extends StatefulWidget {
   final bool privacy; // 텍스트 숨김 여부
   final String? group; // 그룹 (옵션)
   final TextEditingController? controller; // 외부에서 컨트롤러를 전달받는 경우
+  final bool readOnly; // ✅ 여기에 추가
 
   const TextEdit({
     Key? key,
@@ -14,6 +15,7 @@ class TextEdit extends StatefulWidget {
     this.privacy = false, // 기본값: 숨김 해제
     this.group, // 옵션
     this.controller,
+    this.readOnly = false, // ✅ 기본값 false
   }) : super(key: key);
 
   @override
@@ -103,6 +105,8 @@ class _TextEditState extends State<TextEdit> {
                   controller: widget.controller,
                   focusNode: _focusNode,
                   obscureText: widget.privacy, // 텍스트 숨김 여부
+                  readOnly: widget.readOnly, // ✅ 여기에 적용하면 끝!
+
                   onChanged: (value) {
                     debugPrint("값 변경: $value"); // 디버깅
                     setState(() {

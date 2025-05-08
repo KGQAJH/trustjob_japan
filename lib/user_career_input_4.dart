@@ -23,6 +23,34 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
   List<Map<String, dynamic>> employmentFiles = [];
   List<Map<String, dynamic>> portfolioFiles = [];
 
+  void setData(List<dynamic> userFiles) {
+    setState(() {
+      taxFiles.clear();
+      employmentFiles.clear();
+      portfolioFiles.clear();
+
+      for (var file in userFiles) {
+        final type = (file['file_type'] ?? "").toString().trim().toLowerCase();
+
+        // 📌 파일 이름 처리 → original_name 이 없으면 stored_name 사용
+        final fileName = (file['original_name'] ?? "").toString().trim().isEmpty
+            ? (file['stored_name'] ?? "이름없음").toString()
+            : file['original_name'];
+
+        final fileData = {
+          'path': file['original_s3_url'],
+          'name': fileName,
+        };
+
+        if (type == 'tax')
+          taxFiles.add(fileData);
+        else if (type == 'employment')
+          employmentFiles.add(fileData);
+        else if (type == 'portfolio') portfolioFiles.add(fileData);
+      }
+    });
+  }
+
   Future<void> _pickImage(
       List<Map<String, dynamic>> targetList, String requiredDocType) async {
     final ImagePicker picker = ImagePicker();

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'hrm_page.dart';
 import 'components/bottom_navigation_bar_corp.dart';
+import 'account_edit_corp.dart';
 
 class CorpProfile extends StatefulWidget {
   final String corpId; // 전달받은 userId
@@ -42,6 +43,7 @@ class _CorpProfileState extends State<CorpProfile>
         final jsonResult = jsonDecode(response.body);
         if (jsonResult['success'] == true) {
           final data = jsonResult['data'];
+
           setState(() {
             basicInfo = data['users'] ?? {};
             intro = data['corp_intro'] ?? {};
@@ -307,14 +309,23 @@ class _CorpProfileState extends State<CorpProfile>
           // [기본 정보]
           _buildInfoSection(
             context,
-            title: "정보",
-            editRoute: '/account_corp',
+            title: "기본 정보",
+            editRoute: '/account_edit_corp',
             children: [
-              _buildDetailRow(
-                  Icons.cake, "업체명", _formatDateString(basicInfo['corp_name'])),
+              _buildDetailRow(Icons.business, "업체명",
+                  _convertToDisplayString(basicInfo['business_name'])),
               _buildDivider(),
-              _buildDetailRow(Icons.location_on, "주소",
-                  _convertToDisplayString(basicInfo['corp_location'])),
+              _buildDetailRow(Icons.person_pin, "대표자 이름",
+                  _convertToDisplayString(basicInfo['representative_name'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.phone, "대표 전화번호",
+                  _formatPhoneNumber(basicInfo['companyphonenumber'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.location_city, "주소",
+                  _convertToDisplayString(basicInfo['address'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.location_city_outlined, "상세 주소",
+                  _convertToDisplayString(basicInfo['detailed_address'])),
             ],
           ),
           const SizedBox(height: 30),
@@ -431,7 +442,34 @@ class _CorpProfileState extends State<CorpProfile>
                       color: Colors.white,
                     )),
                 GestureDetector(
-                  onTap: () => Navigator.pushNamed(context, editRoute),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => AccountEditCorpPage(
+                          corpId: widget.corpId,
+                          corpData: {
+                            'username': basicInfo['username'],
+                            'password': basicInfo['password'],
+                            'business_name': basicInfo['business_name'],
+                            'business_number': basicInfo['business_number'],
+                            'companyphonenumber':
+                                basicInfo['companyphonenumber'],
+                            'address': basicInfo['address'],
+                            'detailed_address':
+                                basicInfo['detailed_address'] ?? '',
+                            'representative_name':
+                                basicInfo['representative_name'],
+                          },
+                        ),
+                      ),
+                    ).then((needRefresh) {
+                      if (needRefresh == true) {
+                        // 수정 후 돌아왔을 때 다시 불러오기
+                        fetchCorpData(widget.corpId);
+                      }
+                    });
+                  },
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: const BoxDecoration(
@@ -441,7 +479,7 @@ class _CorpProfileState extends State<CorpProfile>
                     child: const Icon(Icons.edit,
                         color: Color(0xFF9B59B6), size: 18),
                   ),
-                ),
+                )
               ],
             ),
           ),

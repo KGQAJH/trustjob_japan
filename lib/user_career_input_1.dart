@@ -220,6 +220,46 @@ class UserCareerInputState extends State<UserCareerInput> {
         "Initialized widgetGroupKeys: $widgetGroupKeys, educationData: $educationData");
   }
 
+  /// 여기에 추가 → [ 외부에서 학력/경력 데이터를 초기값으로 세팅하기 위한 메서드 ]
+  void setData(Map<String, dynamic> userData) {
+    // 학력 초기화
+    setState(() {
+      educationData.clear();
+      widgetGroupKeys.clear();
+      currentKey = 0;
+
+      List<dynamic> educationList = userData['user_education'] ?? [];
+      for (var edu in educationList) {
+        educationData.add({
+          'level': edu['level'],
+          'state': edu['state'],
+          'schoolName': edu['school_name'],
+          'duration': edu['duration'],
+        });
+        widgetGroupKeys.add(currentKey++);
+      }
+
+      // 경력 초기화
+      careers.clear();
+      List<dynamic> careerList = userData['user_career'] ?? [];
+      for (var career in careerList) {
+        careers.add({
+          'company': career['company'] ?? "",
+          'task': career['task'] ?? "",
+          'duration': career['duration'] ?? "",
+        });
+      }
+    });
+  }
+
+  List<Map<String, String?>> getEducationList() {
+    return educationData;
+  }
+
+  List<Map<String, String>> getCareerList() {
+    return careers;
+  }
+
   List<String> _getItems(String level) {
     switch (level) {
       case "중학교":

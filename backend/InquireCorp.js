@@ -20,6 +20,17 @@ router.get("/:id", async (req, res) => {
   }
 
   try {
+    console.log(`[SQL] SELECT username, password, business_name, business_number, companyphonenumber, address, detailed_address, representative_name FROM company WHERE id = ${corpId}`);
+const companyQuery = `
+  SELECT username, password, business_name, business_number, companyphonenumber, address, detailed_address, representative_name
+  FROM company
+  WHERE id = ?
+`;
+const [companyRows] = await pool.query(companyQuery, [corpId]);
+console.log("[SQL RESULT] company =>", companyRows);
+
+const companyInfo = companyRows.length > 0 ? companyRows[0] : {};
+
     // 1) 기업 기본 정보
     console.log(`[SQL] SELECT corp_name, corp_location FROM corp_information WHERE corp_id = ${corpId}`);
     const corpQuery = "SELECT corp_name, corp_location FROM corp_information WHERE corp_id = ?";
@@ -91,6 +102,8 @@ router.get("/:id", async (req, res) => {
     // 종합 데이터
     const corpData = {
       users: {
+        ...companyInfo,  // ✅ company 테이블 정보 포함
+
         ...basicInfo,
         corp_image: corpImageUrl,  // presigned URL
       },

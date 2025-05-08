@@ -50,6 +50,8 @@ const hrmAllowances = require('./hrm_salaries_allowances');
 const calendarRequests = require('./hrm_calendar_requests');
 const pingRouter = require('./ping');  // ping.js 파일을 require 합니다.
 const purchaseRouter = require('./purchase');
+const updateuserRouter = require('./update_user');
+const updatecorpRouter = require('./update_corp');
 
 
 
@@ -211,6 +213,12 @@ console.log("[DEBUG] /ping 라우트 마운트 완료.");
 
 app.use('/purchase', purchaseRouter);
 console.log("[DEBUG] /purchase 라우트 마운트 완료.");
+
+app.use('/update_user', updateuserRouter);
+console.log("[DEBUG] /update_user 라우트 마운트 완료.");
+
+app.use('/update_corp', updatecorpRouter);
+console.log("[DEBUG] /update_corp 라우트 마운트 완료.");
 
 
 

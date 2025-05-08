@@ -27,6 +27,19 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
   String _selectedWorkDate = "";
   String _selectedWorkPay = "";
 
+  void setData(Map<String, dynamic> jobPref) {
+    setState(() {
+      selectedWorkTypes =
+          Set<String>.from(jsonDecode(jobPref['work_types'] ?? "[]"));
+      selectedLocations =
+          List<String>.from(jsonDecode(jobPref['locations'] ?? "[]"));
+      selectedJobs = List<String>.from(jsonDecode(jobPref['jobs'] ?? "[]"));
+      _selectedWorkPeriod = jobPref['period'] ?? "";
+      _selectedWorkDate = jobPref['date'] ?? "";
+      _selectedWorkPay = jobPref['pay']?.toString() ?? "";
+    });
+  }
+
   Map<String, String> _workingConditions = {
     "근무기간": "",
     "근무일시": "",
@@ -93,6 +106,17 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
         SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
       );
     }
+  }
+
+  Map<String, dynamic> getJobPreferences() {
+    return {
+      "work_types": selectedWorkTypes.toList(),
+      "locations": selectedLocations,
+      "jobs": selectedJobs,
+      "period": _selectedWorkPeriod,
+      "date": _selectedWorkDate,
+      "pay": _selectedWorkPay,
+    };
   }
 
   @override

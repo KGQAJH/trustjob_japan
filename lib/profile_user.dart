@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 import 'components/bottom_navigation_bar.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 추가
 import 'hrm_page.dart';
+import 'account_edit.dart';
+import 'user_career_input_all_edit.dart';
 
 class UserProfile extends StatefulWidget {
   final String userId;
@@ -15,7 +17,8 @@ class UserProfile extends StatefulWidget {
   _UserProfileState createState() => _UserProfileState();
 }
 
-class _UserProfileState extends State<UserProfile> with SingleTickerProviderStateMixin {
+class _UserProfileState extends State<UserProfile>
+    with SingleTickerProviderStateMixin {
   bool isLoading = false; // 데이터 로딩 없음
   bool isPhotoUpdated = false;
   late TabController _tabController;
@@ -29,6 +32,17 @@ class _UserProfileState extends State<UserProfile> with SingleTickerProviderStat
   List<String> badgeAssets = []; // 이미지 경로 리스트
   List<String> _determineBadges(Map<String, dynamic> b) {
     final int cnt = (b['careerCount'] ?? 0) as int;
+    List<dynamic> userFilesInfo = [];
+
+    List<Map<String, dynamic>> taxFiles = [];
+    List<Map<String, dynamic>> employmentFiles = [];
+    List<Map<String, dynamic>> portfolioFiles = [];
+
+    for (var file in userFilesInfo) {
+      if (file['file_type'] == 'tax') taxFiles.add(file);
+      if (file['file_type'] == 'employment') employmentFiles.add(file);
+      if (file['file_type'] == 'portfolio') portfolioFiles.add(file);
+    }
 
     // 경력 배지
     final careerBadge = [
@@ -103,12 +117,39 @@ class _UserProfileState extends State<UserProfile> with SingleTickerProviderStat
         final jsonResult = jsonDecode(response.body);
         if (jsonResult['success'] == true) {
           final data = jsonResult['data'];
+
           setState(() {
-            basicInfo = data['users'] ?? {};
-            educationInfo = data['user_education'] ?? {};
-            careerInfo = data['user_career'] ?? {};
-            recruitmentInfo = data['job_preferences'] ?? {};
-            keywordsInfo = data['user_keywords'] ?? {};
+            setState(() {
+              basicInfo = data['users'] ?? {};
+
+              // 학력 → 배열 → 첫번째 데이터로
+              var educationList = data['user_education'] ?? [];
+              educationInfo = educationList.isNotEmpty ? educationList[0] : {};
+
+              // 경력 → 배열 → 첫번째 데이터로
+              var careerList = data['user_career'] ?? [];
+              careerInfo = careerList.isNotEmpty ? careerList[0] : {};
+
+              recruitmentInfo = data['job_preferences'] ?? {};
+              keywordsInfo = data['user_keywords'] ?? {};
+
+              if (keywordsInfo['job_experience'] is String) {
+                keywordsInfo['job_experience'] =
+                    jsonDecode(keywordsInfo['job_experience']);
+              }
+              if (keywordsInfo['mbti'] is String) {
+                keywordsInfo['mbti'] = jsonDecode(keywordsInfo['mbti']);
+              }
+              if (keywordsInfo['appeal_status'] is String) {
+                keywordsInfo['appeal_status'] =
+                    jsonDecode(keywordsInfo['appeal_status']);
+              }
+
+              badgeInfo = data;
+              badgeAssets = _determineBadges(badgeInfo);
+              isLoading = false;
+            });
+
             // 👉 루트에 이미 careerCount / hasGrad … 가 있으므로 그대로 전달
             badgeInfo = data; // ★ 변경
             badgeAssets = _determineBadges(badgeInfo);
@@ -208,53 +249,47 @@ class _UserProfileState extends State<UserProfile> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: '내 정보',
-      ),
-      backgroundColor: Colors.white,
-      body: Column(
-      children: [
-        const FixedBar(),
-        const TopNavigationBarNomalFormInfo(title: "내 정보"),
-        Container(
-          color: Colors.white,
-          child: TabBar(
-            controller: _tabController,
-            labelColor: Colors.black,
-            unselectedLabelColor: Colors.grey,
-            indicatorColor: Colors.purple,
-            tabs: const [
-              Tab(text: "정보"),
-              Tab(text: "일터"),
-            ],
-          ),
+        bottomNavigationBar: BottomNavigationBarWidget(
+          selectedMenu: '내 정보',
         ),
-        Expanded(
-          child: TabBarView(
-            controller: _tabController,
-            children: [
-              isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          _buildUserImage(context),
-                          const SizedBox(height: 20),
-                          _buildUserDetails(context),
-                        ],
+        backgroundColor: Colors.white,
+        body: Column(children: [
+          const FixedBar(),
+          const TopNavigationBarNomalFormInfo(title: "내 정보"),
+          Container(
+            color: Colors.white,
+            child: TabBar(
+              controller: _tabController,
+              labelColor: Colors.black,
+              unselectedLabelColor: Colors.grey,
+              indicatorColor: Colors.purple,
+              tabs: const [
+                Tab(text: "정보"),
+                Tab(text: "일터"),
+              ],
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            _buildUserImage(context),
+                            const SizedBox(height: 20),
+                            _buildUserDetails(context),
+                          ],
+                        ),
                       ),
-                    ),
-              const SizedBox.shrink(), // 두 번째 탭은 HRM으로 이동
-            ],
+                const SizedBox.shrink(), // 두 번째 탭은 HRM으로 이동
+              ],
+            ),
           ),
-        ),
-      ]
-    )
-  );
-}
-
-      
-
+        ]));
+  }
 
   Widget _buildUserImage(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
@@ -333,7 +368,36 @@ class _UserProfileState extends State<UserProfile> with SingleTickerProviderStat
             context,
             title: "기본 정보",
             editRoute: '/account',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => AccountScreen(
+                    userId: widget.userId, // ✅ 유저 ID를 넘김
+                    userData: {
+                      'username': basicInfo['username'],
+                      'password': basicInfo['password'],
+                      'name': basicInfo['name'],
+                      'birthdate': basicInfo['birthdate'],
+                      'phone': basicInfo['phone'],
+                      'address': basicInfo['address'],
+                      'detailedAddress': basicInfo['detailedAddress'] ?? '',
+                      'gender': basicInfo['gender'],
+                      'nationality': basicInfo['nationality'],
+                    }, // ✅ 유저 데이터 넘김
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  // 수정 후 돌아왔을 때 새로고침
+                  fetchUserData(widget.userId); // ✅ userId 넘겨줘야 함
+                }
+              });
+            },
             children: [
+              _buildDetailRow(
+                  Icons.cake, "이름", _formatDateString(basicInfo['name'])),
+              _buildDivider(),
               _buildDetailRow(Icons.cake, "생년월일",
                   _formatDateString(basicInfo['birthdate'])),
               _buildDivider(),
@@ -342,6 +406,9 @@ class _UserProfileState extends State<UserProfile> with SingleTickerProviderStat
               _buildDivider(),
               _buildDetailRow(Icons.location_on, "주소",
                   _convertToDisplayString(basicInfo['address'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.location_city_outlined, "상세 주소",
+                  _convertToDisplayString(basicInfo['detailed_address'])),
             ],
           ),
 // ───── Badge Row (기본 정보 하단) ─────
@@ -367,6 +434,21 @@ class _UserProfileState extends State<UserProfile> with SingleTickerProviderStat
             context,
             title: "학력",
             editRoute: '/career_user_input_1',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CombinedCareerPageedit(
+                    userId: widget.userId, // ✅ userId 넘김
+                    isEditMode: true, // ✅ 수정 모드로 진입
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchUserData(widget.userId); // 수정 후 돌아오면 새로고침
+                }
+              });
+            },
             children: [
               _buildDetailRow(Icons.school, "최종 학력",
                   _convertToDisplayString(educationInfo['level'])),
@@ -388,6 +470,21 @@ class _UserProfileState extends State<UserProfile> with SingleTickerProviderStat
             context,
             title: "경력",
             editRoute: '/career_user_input_2',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CombinedCareerPageedit(
+                    userId: widget.userId, // ✅ userId 넘김
+                    isEditMode: true, // ✅ 수정 모드로 진입
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchUserData(widget.userId); // 수정 후 돌아오면 새로고침
+                }
+              });
+            },
             children: [
               _buildDetailRow(Icons.work, "회사명",
                   _convertToDisplayString(careerInfo['company'])),
@@ -406,6 +503,21 @@ class _UserProfileState extends State<UserProfile> with SingleTickerProviderStat
             context,
             title: "채용 조건",
             editRoute: '/career_user_input_2',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CombinedCareerPageedit(
+                    userId: widget.userId, // ✅ userId 넘김
+                    isEditMode: true, // ✅ 수정 모드로 진입
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchUserData(widget.userId); // 수정 후 돌아오면 새로고침
+                }
+              });
+            },
             children: [
               _buildDetailRow(Icons.assignment, "채용 형태",
                   _convertToDisplayString(recruitmentInfo['work_types'])),
@@ -443,6 +555,21 @@ class _UserProfileState extends State<UserProfile> with SingleTickerProviderStat
             context,
             title: "키워드",
             editRoute: '/career_user_input_3',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CombinedCareerPageedit(
+                    userId: widget.userId, // ✅ userId 넘김
+                    isEditMode: true, // ✅ 수정 모드로 진입
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchUserData(widget.userId); // 수정 후 돌아오면 새로고침
+                }
+              });
+            },
             children: [
               _buildDetailRow(Icons.code, "기술",
                   _convertToDisplayString(keywordsInfo['job_experience'])),
@@ -466,7 +593,10 @@ class _UserProfileState extends State<UserProfile> with SingleTickerProviderStat
   Widget _buildInfoSection(BuildContext context,
       {required String title,
       required String editRoute,
-      required List<Widget> children}) {
+      required List<Widget> children,
+      VoidCallback? onEdit}) {
+    // ✅ onEdit 파라미터 추가 (선택형)
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -492,7 +622,8 @@ class _UserProfileState extends State<UserProfile> with SingleTickerProviderStat
                       color: Colors.white,
                     )),
                 GestureDetector(
-                  onTap: () => Navigator.pushNamed(context, editRoute),
+                  onTap:
+                      onEdit ?? () => Navigator.pushNamed(context, editRoute),
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: const BoxDecoration(
@@ -507,7 +638,6 @@ class _UserProfileState extends State<UserProfile> with SingleTickerProviderStat
             ),
           ),
           const SizedBox(height: 10),
-          // 섹션 내용
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Column(children: children),
@@ -558,7 +688,6 @@ class _UserProfileState extends State<UserProfile> with SingleTickerProviderStat
     );
   }
 }
-
 
 class FixedBar extends StatelessWidget {
   const FixedBar({Key? key}) : super(key: key);

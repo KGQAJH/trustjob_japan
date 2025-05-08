@@ -62,73 +62,83 @@ const upload = multer({
 // 학력 데이터 저장 엔드포인트
 router.post("/saveEducation", async (req, res) => {
     try {
-        const { userId, level, state, schoolName, duration } = req.body;
+        const { userId, educationList } = req.body;
 
-        if (!userId || !level || !state || !schoolName || !duration) {
+        if (!userId || !educationList) {
             return res.status(400).send("필수 데이터가 누락되었습니다.");
         }
 
-        const sql = `
-            INSERT INTO user_education (user_id, level, state, school_name, duration)
-            VALUES (?, ?, ?, ?, ?)
-        `;
-        const [result] = await db.execute(sql, [userId, level, state, schoolName, duration]);
+        // 기존 학력 삭제
+        await db.execute("DELETE FROM user_education WHERE user_id = ?", [userId]);
 
-        res.status(200).send({ message: "학력 데이터가 저장되었습니다.", id: result.insertId });
+        // 새로 삽입
+        for (const edu of educationList) {
+            await db.execute(
+                `
+                INSERT INTO user_education (user_id, level, state, school_name, duration)
+                VALUES (?, ?, ?, ?, ?)
+            `,
+                [userId, edu.level, edu.state, edu.schoolName, edu.duration]
+            );
+        }
+
+        res.status(200).send({ message: "학력 데이터가 저장되었습니다." });
     } catch (err) {
-        console.error("학력 데이터 저장 중 오류 발생:", err);
-        res.status(500).send("DB에 데이터를 저장하지 못했습니다.");
+        console.error("학력 데이터 저장 오류:", err);
+        res.status(500).send("DB 저장 오류 발생");
     }
 });
 
 // 경력 데이터 저장 엔드포인트 (트랜잭션 적용)
 router.post("/career", async (req, res) => {
-    const connection = await db.getConnection(); // 트랜잭션 시작
+    const connection = await db.getConnection();
     await connection.beginTransaction();
 
     try {
-        const { userId, company, task, duration } = req.body;
+        const { userId, careerList } = req.body;
 
-        if (!userId || !company || !task || !duration) {
-            await connection.rollback(); // 트랜잭션 롤백
+        if (!userId || !careerList) {
+            await connection.rollback();
             return res.status(400).send("필수 데이터가 누락되었습니다.");
         }
 
-        // 1️⃣ 새로운 경력 추가 (INSERT)
-        const sql = `
-            INSERT INTO user_career (user_id, company, task, duration)
-            VALUES (?, ?, ?, ?);
-        `;
-        await connection.execute(sql, [userId, company, task, duration]);
+        // 기존 경력 삭제
+        await connection.execute("DELETE FROM user_career WHERE user_id = ?", [userId]);
 
-        // 2️⃣ 기존 경력 개수 조회 (SELECT)
-        const [existingCareers] = await connection.query(
+        // 새로 삽입
+        for (const career of careerList) {
+            await connection.execute(
+                `
+                INSERT INTO user_career (user_id, company, task, duration)
+                VALUES (?, ?, ?, ?)
+            `,
+                [userId, career.company, career.task, career.duration]
+            );
+        }
+
+        // 경력 점수 업데이트
+        const [careers] = await connection.query(
             "SELECT COUNT(*) as careerCount FROM user_career WHERE user_id = ? FOR UPDATE",
             [userId]
         );
 
-        let careerCount = existingCareers[0].careerCount;
-        let careerScore = Math.min(careerCount, 3); // 최대 3점
+        const careerCount = careers[0].careerCount;
+        const careerScore = Math.min(careerCount, 3);
 
-        // 3️⃣ `career_score` 업데이트 (UPDATE)
         await connection.execute(
             "UPDATE users SET career_score = ? WHERE id = ?",
             [careerScore, userId]
         );
 
-        await connection.commit(); // 트랜잭션 커밋
-        connection.release(); // 연결 해제
-
-        res.status(200).send({ 
-            message: "경력 데이터가 저장되었습니다.", 
-            careerCount, 
-            careerScore 
-        });
-    } catch (err) {
-        await connection.rollback(); // 오류 발생 시 롤백
+        await connection.commit();
         connection.release();
-        console.error("경력 데이터 저장 중 오류 발생:", err);
-        res.status(500).send("DB에 경력 데이터를 저장하지 못했습니다.");
+
+        res.status(200).send({ message: "경력 데이터가 저장되었습니다.", careerCount, careerScore });
+    } catch (err) {
+        await connection.rollback();
+        connection.release();
+        console.error("경력 데이터 저장 오류:", err);
+        res.status(500).send("DB 저장 오류 발생");
     }
 });
 

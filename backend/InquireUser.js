@@ -20,7 +20,11 @@ router.get("/:id", async (req, res) => {
 
   try {
     // (1) 기본정보
-    const userQuery = "SELECT name, birthdate, phone, address FROM users WHERE id = ?";
+    const userQuery = `
+    SELECT username, password, name, gender, nationality, birthdate, phone, address, detailed_address
+    FROM users
+    WHERE id = ?
+  `;
     const [userRows] = await pool.query(userQuery, [userId]);
     if (userRows.length === 0) {
       return res.status(404).json({
@@ -33,12 +37,14 @@ router.get("/:id", async (req, res) => {
     // (2) 학력
     const eduQuery = "SELECT level, state, school_name, duration FROM user_education WHERE user_id = ?";
     const [eduRows] = await pool.query(eduQuery, [userId]);
-    const education = eduRows.length > 0 ? eduRows[0] : null;
+    // const education = eduRows.length > 0 ? eduRows[0] : null;  ❌ 단일
+    const education = eduRows;  // ✅ 배열로
 
     // (3) 경력
     const careerQuery = "SELECT company, task, duration FROM user_career WHERE user_id = ?";
     const [careerRows] = await pool.query(careerQuery, [userId]);
-    const career = careerRows.length > 0 ? careerRows[0] : null;
+    // const career = careerRows.length > 0 ? careerRows[0] : null;  ❌ 단일
+    const career = careerRows;  // ✅ 배열로
 
     const [careerCntRows] = await pool.query(
       "SELECT COUNT(*) AS cnt FROM user_career WHERE user_id = ?", [userId]);
@@ -70,6 +76,8 @@ router.get("/:id", async (req, res) => {
     const [keywordRows] = await pool.query(keywordsQuery, [userId]);
     const keywords = keywordRows.length > 0 ? keywordRows[0] : null;
 
+    
+
     // 5) 이미지 테이블 - 가장 최신 레코드
     console.log(`[SQL] SELECT s3_key, compressed_s3_key FROM uploaded_images WHERE user_id=${userId}`);
     const imageQuery = `
@@ -81,6 +89,17 @@ router.get("/:id", async (req, res) => {
     `;
     const [imageRows] = await pool.query(imageQuery, [userId]);
     console.log("[SQL RESULT] uploaded_images =>", imageRows);
+
+    // (6) 업로드 파일 전체
+const [userFiles] = await pool.query(
+  `
+  SELECT id, file_type, original_name, stored_name, original_s3_url, compressed_s3_url
+  FROM user_files
+  WHERE user_id = ?
+  ORDER BY id ASC
+  `,
+  [userId]
+);
 
     let userImageUrl = null;
     if (imageRows.length > 0) {
@@ -105,8 +124,9 @@ router.get("/:id", async (req, res) => {
       user_career: career,
       job_preferences: recruitment,
       user_keywords: keywords,
-      careerCount,    // 숫자
-      hasGrad,        // true / false
+      user_files: userFiles,   // ✅ 추가됨
+      careerCount,
+      hasGrad,
       hasCert,
       hasPort
     };

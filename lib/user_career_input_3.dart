@@ -27,6 +27,16 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
   final FocusNode _taskFocusNode = FocusNode();
   final FocusNode _companyFocusNode = FocusNode();
 
+  void setData(Map<String, dynamic> keywordData) {
+    setState(() {
+      selectedLocations =
+          List<String>.from(keywordData['job_experience'] ?? []);
+      selectedJobs = List<String>.from(keywordData['mbti'] ?? []);
+      selectedStatuses = List<String>.from(keywordData['appeal_status'] ?? []);
+      _taskController.text = keywordData['self_intro'] ?? "";
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -97,6 +107,15 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
         const SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
       );
     }
+  }
+
+  Map<String, dynamic> getKeywordData() {
+    return {
+      "job_experience": selectedLocations,
+      "mbti": selectedJobs,
+      "appeal_status": selectedStatuses,
+      "self_intro": _taskController.text,
+    };
   }
 
   void _showPopupForLocations() async {
