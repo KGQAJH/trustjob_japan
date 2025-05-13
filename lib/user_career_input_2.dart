@@ -29,14 +29,26 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
 
   void setData(Map<String, dynamic> jobPref) {
     setState(() {
-      selectedWorkTypes =
-          Set<String>.from(jsonDecode(jobPref['work_types'] ?? "[]"));
-      selectedLocations =
-          List<String>.from(jsonDecode(jobPref['locations'] ?? "[]"));
-      selectedJobs = List<String>.from(jsonDecode(jobPref['jobs'] ?? "[]"));
+      // ✅ 쉼표로 나눈 문자열을 리스트로 변환
+      selectedWorkTypes = Set<String>.from((jobPref['work_types'] ?? "")
+          .toString()
+          .split(',')
+          .map((e) => e.trim()));
+      selectedLocations = (jobPref['locations'] ?? "")
+          .toString()
+          .split(',')
+          .map((e) => e.trim())
+          .toList();
+      selectedJobs = (jobPref['jobs'] ?? "")
+          .toString()
+          .split(',')
+          .map((e) => e.trim())
+          .toList();
+
       _selectedWorkPeriod = jobPref['period'] ?? "";
       _selectedWorkDate = jobPref['date'] ?? "";
       _selectedWorkPay = jobPref['pay']?.toString() ?? "";
+      print("✅ 급여 설정됨: $_selectedWorkPay");
     });
   }
 

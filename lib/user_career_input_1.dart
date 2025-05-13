@@ -210,12 +210,7 @@ class UserCareerInputState extends State<UserCareerInput> {
   void initState() {
     super.initState();
     widgetGroupKeys.add(currentKey++);
-    educationData.add({
-      'level': null,
-      'state': null,
-      'schoolName': null,
-      'duration': null,
-    });
+
     print(
         "Initialized widgetGroupKeys: $widgetGroupKeys, educationData: $educationData");
   }
@@ -253,10 +248,18 @@ class UserCareerInputState extends State<UserCareerInput> {
   }
 
   List<Map<String, String?>> getEducationList() {
-    return educationData;
+    return educationData
+        .where((edu) =>
+            edu['level']?.isNotEmpty == true &&
+            edu['state']?.isNotEmpty == true &&
+            edu['schoolName']?.isNotEmpty == true &&
+            edu['duration']?.isNotEmpty == true)
+        .toList();
   }
 
   List<Map<String, String>> getCareerList() {
+    print("[getCareerList] 현재 careers 리스트: $careers");
+
     return careers;
   }
 

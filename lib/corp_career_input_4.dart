@@ -29,6 +29,12 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
   final FocusNode _taskFocusNode = FocusNode();
   final FocusNode _companyFocusNode = FocusNode();
 
+  List<String> get getSelectedLocations => selectedLocations;
+  List<String> get getSelectedJobs => selectedJobs;
+  List<String> get getSelectedStatuses => selectedStatuses;
+
+  TextEditingController get taskController => _taskController;
+
   @override
   void initState() {
     super.initState();
@@ -41,6 +47,15 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
     _taskFocusNode.dispose();
     _companyFocusNode.dispose();
     super.dispose();
+  }
+
+  void setData(Map<String, dynamic> data) {
+    setState(() {
+      selectedLocations = List<String>.from(data['job_experience'] ?? []);
+      selectedJobs = List<String>.from(data['mbti'] ?? []);
+      selectedStatuses = List<String>.from(data['appeal_status'] ?? []);
+      _taskController.text = data['self_intro'] ?? '';
+    });
   }
 
   /// 1. 서버로 데이터 전송하는 API 호출 메서드 추가

@@ -39,9 +39,10 @@ class _CombinedCareerPageState extends State<CombinedCareerPageedit> {
   void initState() {
     super.initState();
 
-    // ✅ isEditMode면 데이터를 미리 불러와서 자식 위젯에 전달
     if (widget.isEditMode) {
-      _fetchUserCareerData();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _fetchUserCareerData();
+      });
     }
   }
 
@@ -54,11 +55,23 @@ class _CombinedCareerPageState extends State<CombinedCareerPageedit> {
       final jsonResult = jsonDecode(response.body);
       final data = jsonResult['data'];
 
-      // 하위 위젯에 데이터 전달
-      userCareerInputKey.currentState?.setData(data); // 학력 + 경력 포함
-      userCareerJobKey.currentState?.setData(data['job_preferences']);
+      print("📦 서버 전체 응답: $data");
 
-      // 키워드 → JSON decode 후 전달
+      // ✅ 학력/경력 포함
+      if (userCareerInputKey.currentState != null) {
+        userCareerInputKey.currentState?.setData(data);
+      } else {
+        print("❌ userCareerInputKey 상태 null");
+      }
+
+      // ✅ 채용조건
+      if (userCareerJobKey.currentState != null) {
+        userCareerJobKey.currentState?.setData(data['job_preferences']);
+      } else {
+        print("❌ userCareerJobKey 상태 null");
+      }
+
+      // ✅ 키워드
       var keywords = data['user_keywords'] ?? {};
       if (keywords['job_experience'] is String) {
         keywords['job_experience'] = jsonDecode(keywords['job_experience']);
@@ -69,11 +82,22 @@ class _CombinedCareerPageState extends State<CombinedCareerPageedit> {
       if (keywords['appeal_status'] is String) {
         keywords['appeal_status'] = jsonDecode(keywords['appeal_status']);
       }
-      userCareerKeyWordKey.currentState?.setData(keywords);
 
-      // 업로드 파일 → 그대로 전달
-      userCareerUploadKey.currentState
-          ?.setData((data['user_files'] ?? []) as List<dynamic>);
+      if (userCareerKeyWordKey.currentState != null) {
+        userCareerKeyWordKey.currentState?.setData(keywords);
+      } else {
+        print("❌ userCareerKeyWordKey 상태 null");
+      }
+
+      // ✅ 파일
+      if (userCareerUploadKey.currentState != null) {
+        userCareerUploadKey.currentState
+            ?.setData((data['user_files'] ?? []) as List<dynamic>);
+      } else {
+        print("❌ userCareerUploadKey 상태 null");
+      }
+    } else {
+      print("❌ 서버 요청 실패: ${response.statusCode}");
     }
   }
 
@@ -112,46 +136,63 @@ class _CombinedCareerPageState extends State<CombinedCareerPageedit> {
                             ?.saveKeywordData();
                         await userCareerUploadKey.currentState
                             ?.uploadFilesToServer();
-                        // 모든 데이터 한번에 가져오기
-                        final educationList = userCareerInputKey.currentState
-                                ?.getEducationList() ??
-                            [];
-                        final careerList =
-                            userCareerInputKey.currentState?.getCareerList() ??
-                                [];
-                        final jobPref = userCareerJobKey.currentState
-                                ?.getJobPreferences() ??
-                            {};
-                        final keywords = userCareerKeyWordKey.currentState
-                                ?.getKeywordData() ??
-                            {};
 
-// 서버로 한번에 전송
+                        final educationList =
+                            userCareerInputKey.currentState?.getEducationList();
+                        final careerList =
+                            userCareerInputKey.currentState?.getCareerList();
+                        final jobPref =
+                            userCareerJobKey.currentState?.getJobPreferences();
+                        final keywords =
+                            userCareerKeyWordKey.currentState?.getKeywordData();
+
+                        print("🧾 학력: $educationList");
+                        print("📁 경력: $careerList");
+                        print("⚙️ 채용조건: $jobPref");
+                        print("🧠 키워드: $keywords");
+
+                        // ✅ 먼저 선언
+                        final Map<String, dynamic> requestBody = {
+                          "userId": widget.userId,
+                        };
+
+                        // ✅ 조건을 따로 분기
+                        if (educationList != null &&
+                            educationList.any((e) =>
+                                e['school_name'] != null &&
+                                e['school_name'].toString().isNotEmpty)) {
+                          requestBody["educationList"] = educationList;
+                        }
+
+                        if (careerList != null && careerList.isNotEmpty) {
+                          requestBody["careerList"] = careerList;
+                        }
+
+                        if (jobPref != null && jobPref.isNotEmpty) {
+                          requestBody["jobPreferences"] = jobPref;
+                        }
+
+                        if (keywords != null && keywords.isNotEmpty) {
+                          requestBody["keywords"] = keywords;
+                        }
+
                         final url = Uri.parse(
                             "http://43.203.226.194:3000/update_user/${widget.userId}");
                         final response = await http.post(
                           url,
                           headers: {"Content-Type": "application/json"},
-                          body: jsonEncode({
-                            "userId": widget.userId,
-                            "educationList": educationList,
-                            "careerList": careerList,
-                            "jobPreferences": jobPref,
-                            "keywords": keywords,
-                          }),
+                          body: jsonEncode(requestBody),
                         );
 
                         if (response.statusCode != 200) {
-                          if (!mounted) return; // ✅ 이거 추가
-
+                          if (!mounted) return;
                           throw Exception("전체 데이터 업데이트 실패");
                         }
 
-                        // 저장 완료 후 msgbox를 호출하고, 확인 버튼 클릭 시 MatchCardAllListCorp 페이지로 이동
                         await msgbox(
                           context,
                           "저장 완료",
-                          "회사 정보가 저장되었습니다.",
+                          "유저 정보가 저장되었습니다.",
                           Icons.check_circle,
                           true,
                           () {

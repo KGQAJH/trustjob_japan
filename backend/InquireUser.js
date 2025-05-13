@@ -62,7 +62,7 @@ router.get("/:id", async (req, res) => {
 
     // (4) 채용조건 (CSV 문자열 그대로)
     const recruitmentQuery = `
-      SELECT work_types, locations, jobs, period, date, pay AS desiredSalary
+      SELECT work_types, locations, jobs, period, date, pay
       FROM job_preferences
       WHERE user_id = ?`;
     const [recruitRows] = await pool.query(recruitmentQuery, [userId]);

@@ -36,6 +36,19 @@ class CorpCareerInputState extends State<CorpCareerInput> {
     _loadAccountCorpInfo(); // 업체정보 불러오기
   }
 
+  void setData(Map<String, dynamic> data) {
+    setState(() {
+      CorpData = [
+        {
+          'corpName': data['corp_name'] ?? '',
+          'corpLocation': data['corp_location'] ?? '',
+          'corpLocationDetail': data['corp_location_detail'] ?? '',
+        }
+      ];
+      _selectedJob = data['category'];
+    });
+  }
+
   /// Account_corp에서 저장한 업체 정보를 SharedPreferences에서 불러와 CorpData에 초기값으로 설정
   Future<void> _loadAccountCorpInfo() async {
     final prefs = await SharedPreferences.getInstance();

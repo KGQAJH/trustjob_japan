@@ -26,10 +26,20 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
   final TextEditingController _secondTextController = TextEditingController();
   final FocusNode _secondFocusNode = FocusNode();
 
+  String get corpIntroduce => _firstTextController.text;
+  String get corpDifferent => _secondTextController.text;
+
   // 서버 URL (백엔드 엔드포인트)
   final String serverUrl = "http://43.203.226.194:3000/corp_career_input2";
 
   bool _isSaving = false; // 현재 저장 중인지 여부
+
+  void setData(Map<String, dynamic> data) {
+    setState(() {
+      _firstTextController.text = data['corp_introduce'] ?? '';
+      _secondTextController.text = data['corp_different'] ?? '';
+    });
+  }
 
   // 사용자 ID 가져오기
   Future<String?> _getcorpId() async {

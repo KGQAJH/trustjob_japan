@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'hrm_page.dart';
 import 'components/bottom_navigation_bar_corp.dart';
 import 'account_edit_corp.dart';
+import 'corp_career_input_all_edit.dart';
 
 class CorpProfile extends StatefulWidget {
   final String corpId; // 전달받은 userId
@@ -334,7 +335,22 @@ class _CorpProfileState extends State<CorpProfile>
           _buildInfoSection(
             context,
             title: "업체 소개",
-            editRoute: '/career_user_input_1',
+            editRoute: '',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CombinedCorpCareerPage(
+                    corpId: widget.corpId,
+                    isEditMode: true,
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchCorpData(widget.corpId);
+                }
+              });
+            },
             children: [
               _buildDetailRow(Icons.school, "소개",
                   _convertToDisplayString(intro['corp_introduce'])),
@@ -349,7 +365,22 @@ class _CorpProfileState extends State<CorpProfile>
           _buildInfoSection(
             context,
             title: "채용 조건",
-            editRoute: '/career_user_input_2',
+            editRoute: '',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CombinedCorpCareerPage(
+                    corpId: widget.corpId,
+                    isEditMode: true,
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchCorpData(widget.corpId);
+                }
+              });
+            },
             children: [
               _buildDetailRow(
                   Icons.assignment,
@@ -366,24 +397,18 @@ class _CorpProfileState extends State<CorpProfile>
               _buildDetailRow(Icons.work_outline, "직종",
                   _convertToDisplayString(recruitmentInfo['selected_jobs'])),
               _buildDivider(),
-              _buildDetailRow(
-                Icons.timelapse,
-                "최소 기간",
-                recruitmentInfo['period'] != null
-                    ? "${recruitmentInfo['work_period']}"
-                    : "",
-              ),
+              _buildDetailRow(Icons.timelapse, "최소 기간",
+                  _convertToDisplayString(recruitmentInfo['work_period'])),
               _buildDivider(),
               _buildDetailRow(Icons.date_range, "출근 날짜",
                   _convertToDisplayString(recruitmentInfo['work_date'])),
               _buildDivider(),
               _buildDetailRow(
-                Icons.monetization_on,
-                "희망 연봉",
-                (recruitmentInfo['work_pay'] != null)
-                    ? "${recruitmentInfo['work_pay']}만원"
-                    : "",
-              ),
+                  Icons.monetization_on,
+                  "희망 연봉",
+                  (recruitmentInfo['work_pay'] != null)
+                      ? "${recruitmentInfo['work_pay']}만원"
+                      : ""),
             ],
           ),
           const SizedBox(height: 30),
@@ -392,7 +417,22 @@ class _CorpProfileState extends State<CorpProfile>
           _buildInfoSection(
             context,
             title: "키워드",
-            editRoute: '/career_user_input_3',
+            editRoute: '',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CombinedCorpCareerPage(
+                    corpId: widget.corpId,
+                    isEditMode: true,
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchCorpData(widget.corpId);
+                }
+              });
+            },
             children: [
               _buildDetailRow(Icons.code, "기술",
                   _convertToDisplayString(keywordsInfo['job_experience'])),
@@ -413,10 +453,13 @@ class _CorpProfileState extends State<CorpProfile>
     );
   }
 
-  Widget _buildInfoSection(BuildContext context,
-      {required String title,
-      required String editRoute,
-      required List<Widget> children}) {
+  Widget _buildInfoSection(
+    BuildContext context, {
+    required String title,
+    required String editRoute,
+    required List<Widget> children,
+    VoidCallback? onEdit, // ✅ 추가
+  }) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -442,34 +485,34 @@ class _CorpProfileState extends State<CorpProfile>
                       color: Colors.white,
                     )),
                 GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => AccountEditCorpPage(
-                          corpId: widget.corpId,
-                          corpData: {
-                            'username': basicInfo['username'],
-                            'password': basicInfo['password'],
-                            'business_name': basicInfo['business_name'],
-                            'business_number': basicInfo['business_number'],
-                            'companyphonenumber':
-                                basicInfo['companyphonenumber'],
-                            'address': basicInfo['address'],
-                            'detailed_address':
-                                basicInfo['detailed_address'] ?? '',
-                            'representative_name':
-                                basicInfo['representative_name'],
-                          },
-                        ),
-                      ),
-                    ).then((needRefresh) {
-                      if (needRefresh == true) {
-                        // 수정 후 돌아왔을 때 다시 불러오기
-                        fetchCorpData(widget.corpId);
-                      }
-                    });
-                  },
+                  onTap: onEdit ??
+                      () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => AccountEditCorpPage(
+                              corpId: widget.corpId,
+                              corpData: {
+                                'username': basicInfo['username'],
+                                'password': basicInfo['password'],
+                                'business_name': basicInfo['business_name'],
+                                'business_number': basicInfo['business_number'],
+                                'companyphonenumber':
+                                    basicInfo['companyphonenumber'],
+                                'address': basicInfo['address'],
+                                'detailed_address':
+                                    basicInfo['detailed_address'] ?? '',
+                                'representative_name':
+                                    basicInfo['representative_name'],
+                              },
+                            ),
+                          ),
+                        ).then((needRefresh) {
+                          if (needRefresh == true) {
+                            fetchCorpData(widget.corpId);
+                          }
+                        });
+                      },
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: const BoxDecoration(

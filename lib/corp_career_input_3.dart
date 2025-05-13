@@ -48,12 +48,42 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
 
   /// 근무 조건 데이터
   Map<String, dynamic> _targetData = {};
-
   final String serverUrl = "http://43.203.226.194:3000/corp_career_input3";
+
+// ⬇️ 기존 selectedWorkTypes 변수와 충돌하지 않도록 이름 변경된 getter
+  Set<String> get getSelectedWorkTypes => selectedWorkTypes;
+  List<String> get getSelectedLocations => selectedLocations;
+  List<String> get getSelectedJobs => selectedJobs;
+
+  String get workPeriod => _selectedWorkPeriod;
+  String get workDate => _selectedWorkDate;
+  String get workPay => _selectedWorkPay;
+  String get birthYear => _selectedBirthYear;
+
+  int get gender => _selectedGender;
+  int get career => _selectedCareer;
+  int get nationality => _selectedNationality;
 
   @override
   void initState() {
     super.initState();
+  }
+
+  void setData(Map<String, dynamic> data) {
+    setState(() {
+      _selectedGender = data['gender_no_pref'] ?? 2;
+      _selectedCareer = data['career_no_pref'] ?? 2;
+      _selectedNationality = data['nationality_no_pref'] ?? 2;
+
+      selectedWorkTypes = Set<String>.from(data['selected_work_types'] ?? []);
+      selectedLocations = List<String>.from(data['selected_locations'] ?? []);
+      selectedJobs = List<String>.from(data['selected_jobs'] ?? []);
+
+      _selectedWorkPeriod = data['work_period'] ?? '';
+      _selectedBirthYear = data['worker_age'] ?? '';
+      _selectedWorkDate = data['work_date'] ?? '';
+      _selectedWorkPay = data['work_pay'] ?? '';
+    });
   }
 
   /// 위치 추가 팝업

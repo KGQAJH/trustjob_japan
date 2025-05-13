@@ -66,10 +66,10 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     // 서버로 전송할 데이터 구성
     final keywordData = {
       'userId': userId,
-      'jobExperience': selectedLocations,
+      'job_experience': selectedLocations,
       'mbti': selectedJobs,
-      'appealStatus': selectedStatuses,
-      'selfIntro': _taskController.text, // 자기소개 추가
+      'appeal_status': selectedStatuses,
+      'self_intro': _taskController.text, // 자기소개 추가
     };
 
     print("전송할 데이터: $keywordData");
