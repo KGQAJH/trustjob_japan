@@ -7,6 +7,7 @@ import 'user_career_input_4.dart'; //유저 4페이지
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'profile_user.dart';
 
 class UserCareerInputKeyWord extends StatefulWidget {
   const UserCareerInputKeyWord({Key? key}) : super(key: key);
@@ -26,6 +27,9 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
   final TextEditingController _companyController = TextEditingController();
   final FocusNode _taskFocusNode = FocusNode();
   final FocusNode _companyFocusNode = FocusNode();
+  String? selectedHeight;
+  String? selectedBody;
+  String? selectedFace;
 
   void setData(Map<String, dynamic> keywordData) {
     setState(() {
@@ -34,6 +38,9 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
       selectedJobs = List<String>.from(keywordData['mbti'] ?? []);
       selectedStatuses = List<String>.from(keywordData['appeal_status'] ?? []);
       _taskController.text = keywordData['self_intro'] ?? "";
+      selectedHeight = keywordData['height'] ?? "";
+      selectedBody = keywordData['body'] ?? "";
+      selectedFace = keywordData['face'] ?? "";
     });
   }
 
@@ -70,6 +77,9 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
       'mbti': selectedJobs,
       'appeal_status': selectedStatuses,
       'self_intro': _taskController.text, // 자기소개 추가
+      'height': selectedHeight,
+      'body': selectedBody,
+      'face': selectedFace,
     };
 
     print("전송할 데이터: $keywordData");
@@ -86,14 +96,17 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
 
       if (response.statusCode == 200) {
         print("키워드 정보 저장 성공!");
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("키워드 정보가 저장되었습니다.")),
         );
-        Navigator.pushReplacement(
+
+        Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(
-            builder: (context) => const UserCareerUploadFile(),
+            builder: (context) => UserProfile(userId: userId),
           ),
+          (Route<dynamic> route) => false,
         );
       } else {
         print("저장 실패: ${response.body}");
@@ -115,6 +128,9 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
       "mbti": selectedJobs,
       "appeal_status": selectedStatuses,
       "self_intro": _taskController.text,
+      "height": selectedHeight ?? "",
+      "body": selectedBody ?? "",
+      "face": selectedFace ?? "",
     };
   }
 
@@ -476,11 +492,66 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
                   ),
                 ),
               ),
+              _buildSelectableChips(
+                title: "키 선택",
+                options: ['~140', '150', '160', '170', '180', '190', '200'],
+                selectedValue: selectedHeight,
+                onSelect: (val) => selectedHeight = val,
+              ),
+              _buildSelectableChips(
+                title: "몸매 선택",
+                options: ['마른', '날씬한', '퉁퉁한', '뚱뚱한', '글래머', '근육질'],
+                selectedValue: selectedBody,
+                onSelect: (val) => selectedBody = val,
+              ),
+              _buildSelectableChips(
+                title: "얼굴형 선택",
+                options: ['달걀형', '긴얼굴형', '둥근형', '각진형', '역삼각형'],
+                selectedValue: selectedFace,
+                onSelect: (val) => selectedFace = val,
+              ),
               const SizedBox(height: 100),
             ],
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildSelectableChips({
+    required String title,
+    required List<String> options,
+    required String? selectedValue,
+    required Function(String) onSelect,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            children: options.map((option) {
+              final isSelected = selectedValue == option;
+              return ChoiceChip(
+                label: Text(option),
+                selected: isSelected,
+                onSelected: (_) => setState(() => onSelect(option)),
+                selectedColor: const Color(0xFF7851A9),
+                backgroundColor: Colors.grey[200],
+                labelStyle: TextStyle(
+                  color: isSelected ? Colors.white : Colors.black,
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
     );
   }
 

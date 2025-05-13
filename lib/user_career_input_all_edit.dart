@@ -9,6 +9,7 @@ import 'popup/popup_complete.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'popup/msgbox_movement.dart';
 import 'match_card_all_list.dart';
+import 'profile_user.dart';
 
 class CombinedCareerPageedit extends StatefulWidget {
   final String userId;
@@ -38,11 +39,10 @@ class _CombinedCareerPageState extends State<CombinedCareerPageedit> {
   @override
   void initState() {
     super.initState();
+    _fetchUserCareerData(); // 이 함수가 서버에서 다시 career list 받아오는 함수여야 함
 
     if (widget.isEditMode) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _fetchUserCareerData();
-      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {});
     }
   }
 
@@ -82,6 +82,9 @@ class _CombinedCareerPageState extends State<CombinedCareerPageedit> {
       if (keywords['appeal_status'] is String) {
         keywords['appeal_status'] = jsonDecode(keywords['appeal_status']);
       }
+      keywords['height'] = keywords['height'] ?? "";
+      keywords['body'] = keywords['body'] ?? "";
+      keywords['face'] = keywords['face'] ?? "";
 
       if (userCareerKeyWordKey.currentState != null) {
         userCareerKeyWordKey.currentState?.setData(keywords);
@@ -129,6 +132,7 @@ class _CombinedCareerPageState extends State<CombinedCareerPageedit> {
                   ElevatedButton(
                     onPressed: () async {
                       try {
+                        // ✅ 순차 저장, 실패 시 예외 발생
                         await userCareerInputKey.currentState
                             ?.saveDataToServer();
                         await userCareerJobKey.currentState?.saveJobData();
@@ -137,10 +141,14 @@ class _CombinedCareerPageState extends State<CombinedCareerPageedit> {
                         await userCareerUploadKey.currentState
                             ?.uploadFilesToServer();
 
+                        // ✅ 저장된 데이터 확인
                         final educationList =
                             userCareerInputKey.currentState?.getEducationList();
                         final careerList =
                             userCareerInputKey.currentState?.getCareerList();
+                        if (careerList == null || careerList.isEmpty) {
+                          print("❌ 경력 리스트 없음 또는 접근 실패");
+                        }
                         final jobPref =
                             userCareerJobKey.currentState?.getJobPreferences();
                         final keywords =
@@ -151,12 +159,11 @@ class _CombinedCareerPageState extends State<CombinedCareerPageedit> {
                         print("⚙️ 채용조건: $jobPref");
                         print("🧠 키워드: $keywords");
 
-                        // ✅ 먼저 선언
+                        // ✅ 서버 전송 payload 구성
                         final Map<String, dynamic> requestBody = {
                           "userId": widget.userId,
                         };
 
-                        // ✅ 조건을 따로 분기
                         if (educationList != null &&
                             educationList.any((e) =>
                                 e['school_name'] != null &&
@@ -176,6 +183,7 @@ class _CombinedCareerPageState extends State<CombinedCareerPageedit> {
                           requestBody["keywords"] = keywords;
                         }
 
+                        // ✅ 서버 전송
                         final url = Uri.parse(
                             "http://43.203.226.194:3000/update_user/${widget.userId}");
                         final response = await http.post(
@@ -184,11 +192,14 @@ class _CombinedCareerPageState extends State<CombinedCareerPageedit> {
                           body: jsonEncode(requestBody),
                         );
 
+                        // ✅ 응답 체크
                         if (response.statusCode != 200) {
                           if (!mounted) return;
                           throw Exception("전체 데이터 업데이트 실패");
                         }
 
+                        // ✅ 저장 완료 팝업 + 페이지 이동
+                        if (!mounted) return;
                         await msgbox(
                           context,
                           "저장 완료",
@@ -196,15 +207,19 @@ class _CombinedCareerPageState extends State<CombinedCareerPageedit> {
                           Icons.check_circle,
                           true,
                           () {
-                            Navigator.pushNamedAndRemoveUntil(
+                            if (!mounted) return;
+                            Navigator.pushAndRemoveUntil(
                               context,
-                              '/profile_user',
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    UserProfile(userId: widget.userId),
+                              ),
                               (Route<dynamic> route) => false,
-                              arguments: {"userId": widget.userId},
                             );
                           },
                         );
                       } catch (e) {
+                        if (!mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text("저장 중 오류 발생")),
                         );

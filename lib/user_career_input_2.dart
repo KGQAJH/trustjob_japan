@@ -29,26 +29,15 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
 
   void setData(Map<String, dynamic> jobPref) {
     setState(() {
-      // ✅ 쉼표로 나눈 문자열을 리스트로 변환
-      selectedWorkTypes = Set<String>.from((jobPref['work_types'] ?? "")
-          .toString()
-          .split(',')
-          .map((e) => e.trim()));
-      selectedLocations = (jobPref['locations'] ?? "")
-          .toString()
-          .split(',')
-          .map((e) => e.trim())
-          .toList();
-      selectedJobs = (jobPref['jobs'] ?? "")
-          .toString()
-          .split(',')
-          .map((e) => e.trim())
-          .toList();
+      selectedWorkTypes = Set<String>.from(parseList(jobPref['work_types']));
+      selectedLocations = parseList(jobPref['locations']);
+      selectedJobs = parseList(jobPref['jobs']);
 
       _selectedWorkPeriod = jobPref['period'] ?? "";
-      _selectedWorkDate = jobPref['date'] ?? "";
+      String rawDate = jobPref['date']?.toString() ?? "";
+      _selectedWorkDate =
+          rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
       _selectedWorkPay = jobPref['pay']?.toString() ?? "";
-      print("✅ 급여 설정됨: $_selectedWorkPay");
     });
   }
 
@@ -57,6 +46,47 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
     "근무일시": "",
     "급여": "",
   };
+
+  List<String> parseList(dynamic raw) {
+    try {
+      // JSON 문자열이면 디코드
+      if (raw is String) {
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is List) {
+            return decoded.map((e) => e.toString().trim()).toList();
+          }
+        } catch (_) {
+          // 쉼표로만 나눈 일반 문자열로 처리
+          return raw.split(',').map((e) => e.trim()).toList();
+        }
+      }
+
+      // 이미 List<String>이거나 List<dynamic>이 들어온 경우
+      if (raw is List) {
+        return raw
+            .expand((item) {
+              try {
+                // 이중 인코딩된 항목 처리: '["정규직"]' 같은 것
+                final decoded = jsonDecode(item);
+                if (decoded is List) {
+                  return decoded;
+                } else {
+                  return [decoded.toString()];
+                }
+              } catch (_) {
+                return [item.toString()];
+              }
+            })
+            .map((e) => e.toString().trim())
+            .toList();
+      }
+    } catch (e) {
+      print("parseList 오류: $e");
+    }
+
+    return [];
+  }
 
   Future<void> _saveJobData() async {
     final prefs = await SharedPreferences.getInstance();

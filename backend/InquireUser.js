@@ -70,7 +70,7 @@ router.get("/:id", async (req, res) => {
 
     // (5) 키워드 (CSV 문자열 그대로)
     const keywordsQuery = `
-      SELECT job_experience, mbti, appeal_status, self_intro
+      SELECT job_experience, mbti, appeal_status, self_intro, height, body, face
       FROM user_keywords
       WHERE user_id = ?`;
     const [keywordRows] = await pool.query(keywordsQuery, [userId]);

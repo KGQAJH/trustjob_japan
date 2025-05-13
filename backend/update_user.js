@@ -20,15 +20,15 @@ router.post("/:id", async (req, res) => {
     keywords
   } = req.body;
 
-// JSON 컬럼용
-function safeJson(value) {
-  return value !== undefined && value !== null ? JSON.stringify(value) : null;
-}
+  function normalizeJsonInput(val) {
+    if (typeof val === "string") return val;
+    if (Array.isArray(val)) return JSON.stringify(val);
+    return "[]"; // fallback
+  }
 
-// TEXT 컬럼용
-function safeText(value) {
-  return value !== undefined && value !== null ? value : "";
-}
+  function safeText(value) {
+    return value !== undefined && value !== null ? value : "";
+  }
 
   if (!userId) {
     return res.status(400).json({ success: false, message: "유효한 ID가 없습니다." });
@@ -69,145 +69,113 @@ function safeText(value) {
       await conn.query(query, updateValues);
     }
 
-// ======= [2] 학력 =======
-if (educationList && educationList.length > 0) {
-  const validEducationList = educationList.filter(
-    edu => edu.level && edu.state && edu.school_name && edu.duration
-  );
-
-  if (validEducationList.length > 0) {
-    // 🔁 기존 삭제 시점 이동
-    await conn.query("DELETE FROM user_education WHERE user_id = ?", [userId]);
-
-    for (const edu of validEducationList) {
-      await conn.query(
-        `INSERT INTO user_education (user_id, level, state, school_name, duration) VALUES (?, ?, ?, ?, ?)`,
-        [userId, edu.level, edu.state, edu.school_name, edu.duration]
+    // ======= [2] 학력 =======
+    if (educationList && educationList.length > 0) {
+      const validEducationList = educationList.filter(
+        edu => edu.level && edu.state && edu.school_name && edu.duration
       );
-    }
-  } else {
-    console.warn("[SKIP] 유효한 학력 정보가 없어 기존 데이터를 유지합니다.");
-  }
-}
-// ======= [3] 경력 =======
-if (careerList && careerList.length > 0) {
-  console.log("[CAREER] 삭제 후 재삽입 시작");
 
-  if (careerList.length > 3) {
-    return res.status(400).json({ success: false, message: "경력은 최대 3개까지만 등록 가능합니다." });
-  }
+      if (validEducationList.length > 0) {
+        await conn.query("DELETE FROM user_education WHERE user_id = ?", [userId]);
 
-  await conn.query("DELETE FROM user_career WHERE user_id = ?", [userId]);
-
-  for (const career of careerList) {
-    console.log("[CAREER] 삽입 시도:", career);
-
-    if (!career.company || !career.task || !career.duration) {
-      console.warn("[SKIP] 필수 필드 누락 →", career);
-      continue;
+        for (const edu of validEducationList) {
+          await conn.query(
+            `INSERT INTO user_education (user_id, level, state, school_name, duration) VALUES (?, ?, ?, ?, ?)`,
+            [userId, edu.level, edu.state, edu.school_name, edu.duration]
+          );
+        }
+      } else {
+        console.warn("[SKIP] 유효한 학력 정보가 없어 기존 데이터를 유지합니다.");
+      }
     }
 
-    try {
-      await conn.query(
-        `INSERT INTO user_career (user_id, company, task, duration) VALUES (?, ?, ?, ?)`,
-        [userId, career.company, career.task, career.duration]
+    // ======= [3] 경력 =======
+    if (careerList && careerList.length > 0) {
+      console.log("[CAREER] 삭제 후 재삽입 시작");
+
+      if (careerList.length > 3) {
+        return res.status(400).json({ success: false, message: "경력은 최대 3개까지만 등록 가능합니다." });
+      }
+
+      await conn.query("DELETE FROM user_career WHERE user_id = ?", [userId]);
+
+      for (const career of careerList) {
+        console.log("[CAREER] 삽입 시도:", career);
+
+        if (!career.company || !career.task || !career.duration) {
+          console.warn("[SKIP] 필수 필드 누락 →", career);
+          continue;
+        }
+
+        try {
+          await conn.query(
+            `INSERT INTO user_career (user_id, company, task, duration) VALUES (?, ?, ?, ?)`,
+            [userId, career.company, career.task, career.duration]
+          );
+          console.log("[CAREER] 삽입 성공:", career);
+        } catch (err) {
+          console.error("[CAREER] 삽입 실패:", err);
+        }
+      }
+    }
+
+    // ======= [4] 채용조건 =======
+    if (jobPreferences) {
+      const [jobRows] = await conn.query("SELECT id FROM job_preferences WHERE user_id = ?", [userId]);
+
+      const workTypes = normalizeJsonInput(jobPreferences.work_types);
+      const locations = normalizeJsonInput(jobPreferences.locations);
+      const jobs = normalizeJsonInput(jobPreferences.jobs);
+      const period = jobPreferences.period ?? "";
+      const date = jobPreferences.date ?? "";
+      const pay = jobPreferences.pay ?? "";
+
+      if (jobRows.length > 0) {
+        await conn.query(
+          `UPDATE job_preferences SET work_types=?, locations=?, jobs=?, period=?, date=?, pay=? WHERE user_id=?`,
+          [workTypes, locations, jobs, period, date, pay, userId]
+        );
+      } else {
+        await conn.query(
+          `INSERT INTO job_preferences (user_id, work_types, locations, jobs, period, date, pay) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [userId, workTypes, locations, jobs, period, date, pay]
+        );
+      }
+    }
+
+    // ======= [5] 키워드 =======
+    if (keywords) {
+      console.log("[KEYWORDS] 받은 값:", keywords);
+
+      const [keywordRows] = await conn.query("SELECT id FROM user_keywords WHERE user_id = ?", [userId]);
+
+      const jobExpLog = normalizeJsonInput(keywords.job_experience);
+      const mbtiLog = normalizeJsonInput(keywords.mbti);
+      const appealLog = normalizeJsonInput(keywords.appeal_status);
+      const introLog = safeText(keywords.self_intro);
+      const height = keywords.height ?? "";
+      const body = keywords.body ?? "";
+      const face = keywords.face ?? "";
+
+      console.log("[KEYWORDS] UPDATE 시도 값:", { jobExpLog, mbtiLog, appealLog, introLog });
+
+      const [updateResult] = await conn.query(
+        `UPDATE user_keywords SET job_experience=?, mbti=?, appeal_status=?, self_intro=?, height=?, body=?, face=? WHERE user_id=?`,
+        [jobExpLog, mbtiLog, appealLog, introLog, height, body, face, userId]
       );
-      console.log("[CAREER] 삽입 성공:", career);
-    } catch (err) {
-      console.error("[CAREER] 삽입 실패:", err);
+
+      if (updateResult.affectedRows === 0) {
+        console.log("[KEYWORDS] INSERT 실행");
+
+        await conn.query(
+          `INSERT INTO user_keywords (user_id, job_experience, mbti, appeal_status, self_intro, height, body, face) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [jobExpLog, mbtiLog, appealLog, introLog, height, body, face, userId]
+        );
+      } else {
+        console.log("[KEYWORDS] UPDATE 완료");
+      }
     }
-  }
-}
-// ======= [4] 채용조건 =======
-function arrayToText(value) {
-  return Array.isArray(value) ? value.join(", ") : value;
-}
 
-if (jobPreferences) {
-  const [jobRows] = await conn.query("SELECT id FROM job_preferences WHERE user_id = ?", [userId]);
-
-  if (jobRows.length > 0) {
-    await conn.query(
-      `UPDATE job_preferences SET work_types=?, locations=?, jobs=?, period=?, date=?, pay=? WHERE user_id=?`,
-      [
-        arrayToText(jobPreferences.work_types),
-        arrayToText(jobPreferences.locations),
-        arrayToText(jobPreferences.jobs),
-        jobPreferences.period,
-        jobPreferences.date,
-        jobPreferences.pay,
-        userId
-      ]
-    );
-  } else {
-    await conn.query(
-      `INSERT INTO job_preferences (user_id, work_types, locations, jobs, period, date, pay) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [
-        userId,
-        arrayToText(jobPreferences.work_types),
-        arrayToText(jobPreferences.locations),
-        arrayToText(jobPreferences.jobs),
-        jobPreferences.period,
-        jobPreferences.date,
-        jobPreferences.pay
-      ]
-    );
-  }
-}
-
-// ======= [5] 키워드 =======
-// ======= [5] 키워드 =======
-if (keywords) {
-  console.log("[KEYWORDS] 받은 값:", keywords);
-
-  const [keywordRows] = await conn.query(
-    "SELECT id FROM user_keywords WHERE user_id = ?",
-    [userId]
-  );
-
-  const jobExpLog = safeJson(keywords.job_experience);
-  const mbtiLog = safeJson(keywords.mbti);
-  const appealLog = safeJson(keywords.appeal_status);
-  const introLog = safeText(keywords.self_intro);
-
-  console.log("[KEYWORDS] UPDATE 시도 값:");
-  console.log("  job_experience:", jobExpLog);
-  console.log("  mbti:", mbtiLog);
-  console.log("  appeal_status:", appealLog);
-  console.log("  self_intro:", introLog);
-
-  const [updateResult] = await conn.query(
-    `UPDATE user_keywords SET job_experience=?, mbti=?, appeal_status=?, self_intro=? WHERE user_id=?`,
-    [
-      jobExpLog,
-      mbtiLog,
-      appealLog,
-      introLog,
-      userId
-    ]
-  );
-
-  console.log("[KEYWORDS] UPDATE affectedRows:", updateResult.affectedRows);
-
-  if (updateResult.affectedRows === 0) {
-    console.log("[KEYWORDS] INSERT 실행");
-
-    await conn.query(
-      `INSERT INTO user_keywords (user_id, job_experience, mbti, appeal_status, self_intro) VALUES (?, ?, ?, ?, ?)`,
-      [
-        userId,
-        jobExpLog,
-        mbtiLog,
-        appealLog,
-        introLog
-      ]
-    );
-
-    console.log("[KEYWORDS] INSERT 완료");
-  } else {
-    console.log("[KEYWORDS] UPDATE 완료");
-  }
-}
     await conn.commit();
     res.json({ success: true, message: "유저 전체 정보가 성공적으로 업데이트되었습니다." });
   } catch (err) {

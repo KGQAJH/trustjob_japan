@@ -4,7 +4,7 @@ const router = express.Router();
 
 router.post("/saveKeywordData", async (req, res) => {
     try {
-        const { userId, job_experience, mbti, appeal_status, self_intro } = req.body;
+        const { userId, job_experience, mbti, appeal_status, self_intro, height, body, face } = req.body;
 
         if (!userId) {
             return res.status(400).send("유저 ID가 필요합니다.");
@@ -23,19 +23,19 @@ router.post("/saveKeywordData", async (req, res) => {
             await db.query(
                 `
                 UPDATE user_keywords
-                SET job_experience = ?, mbti = ?, appeal_status = ?, self_intro = ?
+                SET job_experience = ?, mbti = ?, appeal_status = ?, self_intro = ?, height = ?, body = ?, face = ?
                 WHERE user_id = ?
                 `,
-                [job_experience_str, mbti_str, appeal_status_str, self_intro, userId]
+                [job_experience_str, mbti_str, appeal_status_str, self_intro, height, body, face, userId]
             );
         } else {
             // 없으면 추가
             await db.query(
                 `
-                INSERT INTO user_keywords (user_id, job_experience, mbti, appeal_status, self_intro)
-                VALUES (?, ?, ?, ?, ?)
+                INSERT INTO user_keywords (user_id, job_experience, mbti, appeal_status, self_intro, height, body, face)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 `,
-                [userId, job_experience_str, mbti_str, appeal_status_str, self_intro]
+                [job_experience_str, mbti_str, appeal_status_str, self_intro, height, body, face, userId]
             );
         }
 
