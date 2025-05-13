@@ -153,6 +153,10 @@ router.post("/:id", async (req, res) => {
       const mbtiLog = normalizeJsonInput(keywords.mbti);
       const appealLog = normalizeJsonInput(keywords.appeal_status);
       const introLog = safeText(keywords.self_intro);
+      const introLog2 = safeText(keywords.self_intro2);
+
+      const introLog3 = safeText(keywords.self_intro3);
+
       const height = keywords.height ?? "";
       const body = keywords.body ?? "";
       const face = keywords.face ?? "";
@@ -160,16 +164,16 @@ router.post("/:id", async (req, res) => {
       console.log("[KEYWORDS] UPDATE 시도 값:", { jobExpLog, mbtiLog, appealLog, introLog });
 
       const [updateResult] = await conn.query(
-        `UPDATE user_keywords SET job_experience=?, mbti=?, appeal_status=?, self_intro=?, height=?, body=?, face=? WHERE user_id=?`,
-        [jobExpLog, mbtiLog, appealLog, introLog, height, body, face, userId]
+        `UPDATE user_keywords SET job_experience=?, mbti=?, appeal_status=?, self_intro=?, self_intro2=?, self_intro3=?, height=?, body=?, face=? WHERE user_id=?`,
+        [jobExpLog, mbtiLog, appealLog, introLog, introLog2, introLog3, height, body, face, userId]
       );
 
       if (updateResult.affectedRows === 0) {
         console.log("[KEYWORDS] INSERT 실행");
 
         await conn.query(
-          `INSERT INTO user_keywords (user_id, job_experience, mbti, appeal_status, self_intro, height, body, face) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          [jobExpLog, mbtiLog, appealLog, introLog, height, body, face, userId]
+          `INSERT INTO user_keywords (user_id, job_experience, mbti, appeal_status, self_intro, self_intro2, self_intro3, height, body, face) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [jobExpLog, mbtiLog, appealLog, introLog, introLog2, introLog3, height, body, face, userId]
         );
       } else {
         console.log("[KEYWORDS] UPDATE 완료");

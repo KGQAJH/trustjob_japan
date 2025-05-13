@@ -23,7 +23,9 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
   List<String> selectedLocations = []; // 업직종 관련 경험
   List<String> selectedJobs = []; // MBTI
   List<String> selectedStatuses = []; // 업직종 관련 어필
-  final TextEditingController _taskController = TextEditingController();
+  final TextEditingController _introController1 = TextEditingController();
+  final TextEditingController _introController2 = TextEditingController();
+  final TextEditingController _introController3 = TextEditingController();
   final TextEditingController _companyController = TextEditingController();
   final FocusNode _taskFocusNode = FocusNode();
   final FocusNode _companyFocusNode = FocusNode();
@@ -37,7 +39,9 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
           List<String>.from(keywordData['job_experience'] ?? []);
       selectedJobs = List<String>.from(keywordData['mbti'] ?? []);
       selectedStatuses = List<String>.from(keywordData['appeal_status'] ?? []);
-      _taskController.text = keywordData['self_intro'] ?? "";
+      _introController1.text = keywordData['self_intro'] ?? "";
+      _introController2.text = keywordData['self_intro2'] ?? "";
+      _introController3.text = keywordData['self_intro3'] ?? "";
       selectedHeight = keywordData['height'] ?? "";
       selectedBody = keywordData['body'] ?? "";
       selectedFace = keywordData['face'] ?? "";
@@ -51,7 +55,9 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
 
   @override
   void dispose() {
-    _taskController.dispose();
+    _introController1.dispose();
+    _introController2.dispose();
+    _introController3.dispose();
     _companyController.dispose();
     _taskFocusNode.dispose();
     _companyFocusNode.dispose();
@@ -76,7 +82,9 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
       'job_experience': selectedLocations,
       'mbti': selectedJobs,
       'appeal_status': selectedStatuses,
-      'self_intro': _taskController.text, // 자기소개 추가
+      'self_intro': _introController1.text, // 자기소개 추가
+      'self_intro2': _introController2.text, // 자기소개 추가
+      'self_intro3': _introController3.text, // 자기소개 추가
       'height': selectedHeight,
       'body': selectedBody,
       'face': selectedFace,
@@ -127,7 +135,9 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
       "job_experience": selectedLocations,
       "mbti": selectedJobs,
       "appeal_status": selectedStatuses,
-      "self_intro": _taskController.text,
+      "self_intro": _introController1.text,
+      "self_intro2": _introController2.text,
+      "self_intro3": _introController3.text,
       "height": selectedHeight ?? "",
       "body": selectedBody ?? "",
       "face": selectedFace ?? "",
@@ -475,7 +485,47 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: TextField(
-                  controller: _taskController,
+                  controller: _introController1,
+                  focusNode: _taskFocusNode,
+                  maxLength: 100,
+                  style: const TextStyle(fontSize: 15, color: Colors.black),
+                  maxLines: 5,
+                  decoration: InputDecoration(
+                    labelText: '자기어필을 위한 소개를 작성해주세요!',
+                    labelStyle:
+                        const TextStyle(fontSize: 15, color: Colors.grey),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    filled: true,
+                    fillColor: Colors.white,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: TextField(
+                  controller: _introController2,
+                  focusNode: _taskFocusNode,
+                  maxLength: 100,
+                  style: const TextStyle(fontSize: 15, color: Colors.black),
+                  maxLines: 5,
+                  decoration: InputDecoration(
+                    labelText: '자기어필을 위한 소개를 작성해주세요!',
+                    labelStyle:
+                        const TextStyle(fontSize: 15, color: Colors.grey),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    filled: true,
+                    fillColor: Colors.white,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: TextField(
+                  controller: _introController3,
                   focusNode: _taskFocusNode,
                   maxLength: 100,
                   style: const TextStyle(fontSize: 15, color: Colors.black),
