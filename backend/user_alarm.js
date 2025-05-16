@@ -21,7 +21,7 @@ router.get("/corp", async (req, res) => {
     //  - f.user_id, u.name
     //  - WHERE f.corp_id = ?
     const query = `
-      SELECT f.user_id, u.name
+      SELECT f.user_id, u.name, f.created_at
       FROM favorites f
       JOIN users u ON u.id = f.user_id
       WHERE f.corp_id = ?

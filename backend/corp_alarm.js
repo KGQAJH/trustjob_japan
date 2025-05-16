@@ -19,7 +19,7 @@ router.get("/user", async (req, res) => {
     // JOIN favorites_corp f + corp_information ci
     // corp_name을 corpName으로 별칭
     const query = `
-      SELECT f.corp_id, ci.corp_name AS corpName
+      SELECT f.corp_id, ci.corp_name AS corpName, f.created_at
       FROM favorites_corp f
       JOIN corp_information ci ON f.corp_id = ci.corp_id
       WHERE f.user_id = ?

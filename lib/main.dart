@@ -51,9 +51,10 @@ import 'nearmap_corp.dart';
 import 'package:intl/date_symbol_data_local.dart'; // ✅ 추가
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'SubscriptionPage.txt';
+import 'SubscriptionPage.dart';
 import 'chat_detail_page.dart';
 import 'chat_main_page.dart';
+import 'noti_page.dart';
 
 
 
@@ -98,7 +99,7 @@ class FigmaToCodeApp extends StatelessWidget {
 
       // onGenerateRoute를 통해 '/match_card_user'로 이동 시, 필요한 corpId를 전달합니다.
 
-      initialRoute: '/chat_main',
+      initialRoute: '/loading',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NaverMapApp(),
@@ -151,9 +152,15 @@ class FigmaToCodeApp extends StatelessWidget {
             },
           );
         },
+        '/alarm_redirect': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+          return ChatAlarmRedirectPage(
+            userId: args['userId'],
+            corpId: args['corpId'],
+          );
+        },
         '/chat_main': (context) => const ChatMainPage(),
         '/chat_detail': (context) => const ChatDetailPage(),
-
       },
     );
   }

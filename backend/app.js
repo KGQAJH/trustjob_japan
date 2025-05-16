@@ -52,6 +52,12 @@ const pingRouter = require('./ping');  // ping.js 파일을 require 합니다.
 const purchaseRouter = require('./purchase');
 const updateuserRouter = require('./update_user');
 const updatecorpRouter = require('./update_corp');
+const chatInviteRoutes = require('./chat_invite');
+const chatAcceptRoutes = require('./chat_accept');
+const userChatRoomRoutes = require('./chat_rooms_user');
+
+
+
 
 
 
@@ -220,10 +226,14 @@ console.log("[DEBUG] /update_user 라우트 마운트 완료.");
 app.use('/update_corp', updatecorpRouter);
 console.log("[DEBUG] /update_corp 라우트 마운트 완료.");
 
+app.use('/chat_invite', chatInviteRoutes);
+console.log("[DEBUG] /chat_invite 라우트 마운트 완료.");
 
+app.use('/chat', chatAcceptRoutes);
+console.log("[DEBUG] /chat 라우트 마운트 완료.");
 
-
-
+app.use('/chat_rooms', userChatRoomRoutes);
+console.log("[DEBUG] /chat_rooms (유저용) 라우트 마운트 완료.");
 
 
 // 기본 라우트

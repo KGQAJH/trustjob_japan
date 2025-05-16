@@ -10,6 +10,7 @@ import 'package:trustjob/profile_user.dart';
 import 'package:trustjob/profile_corp.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:trustjob/noti_page.dart';
 
 class TopNavigationBarNomalFormInfo extends StatefulWidget {
   final String title;
@@ -30,8 +31,6 @@ class _TopNavigationBarNomalFormState
   String? _userId;
   String? _corpId;
   bool _hasNewAlarm = false;
-  List<Map<String, String>> _favoriteUsers = [];
-  List<Map<String, String>> _favoriteCorps = [];
 
   @override
   void initState() {
@@ -67,8 +66,6 @@ class _TopNavigationBarNomalFormState
       _userId = null;
       _corpId = null;
       _hasNewAlarm = false;
-      _favoriteUsers.clear();
-      _favoriteCorps.clear();
     });
     Navigator.pushReplacementNamed(context, "/login");
   }
@@ -84,12 +81,6 @@ class _TopNavigationBarNomalFormState
         final List<dynamic> favList = jsonResult['favorites'] ?? [];
         setState(() {
           _hasNewAlarm = hasAlarm;
-          _favoriteUsers = favList
-              .map((e) => {
-                    "userId": e['user_id'].toString(),
-                    "name": e['name']?.toString() ?? "이름없음",
-                  })
-              .toList();
         });
       }
     } catch (e) {
@@ -108,148 +99,11 @@ class _TopNavigationBarNomalFormState
         final List<dynamic> corpList = jsonResult['favorites'] ?? [];
         setState(() {
           _hasNewAlarm = hasAlarm;
-          _favoriteCorps = corpList
-              .map((e) => {
-                    "corpId": e['corp_id'].toString(),
-                    "corpName": e['corpName']?.toString() ?? "기업명없음",
-                  })
-              .toList();
         });
       }
     } catch (e) {
       print("[user alarm] error: $e");
     }
-  }
-
-  void _showAlarmDialog() {
-    if (_corpId != null && _corpId!.isNotEmpty) {
-      _showCorpAlarmDialog();
-    } else if (_userId != null && _userId!.isNotEmpty) {
-      _showUserAlarmDialog();
-    } else {
-      _showNoAlarmDialog("로그인이 필요합니다.");
-    }
-  }
-
-  void _showCorpAlarmDialog() {
-    if (_favoriteUsers.isEmpty) {
-      _showNoAlarmDialog("지원자가 없습니다.");
-      return;
-    }
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("알림"),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: _favoriteUsers.map((user) {
-            return Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(user['name'] ?? '이름없음'),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => MatchUserCardFromCorp(
-                          userData: {
-                            "userId": user['userId'],
-                            "userName": user['name'],
-                          },
-                          matchScore: {},
-                          userId: user['userId']!,
-                          corpId: _corpId ?? '', // ✔ 현재 로그인 기업 ID
-                          allUsers: [], // 아직 목록이 없으므로 빈 리스트
-                          currentIndex: 0,
-                          onLike: (bool liked) {}, // 🔹 수정: bool 매개변수 추가
-                          summaryText: '',
-                          item: {},
-                        ),
-                      ),
-                    );
-                  },
-                  child: const Text("바로가기"),
-                )
-              ],
-            );
-          }).toList(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text("닫기"),
-          )
-        ],
-      ),
-    );
-  }
-
-  void _showUserAlarmDialog() {
-    if (_favoriteCorps.isEmpty) {
-      _showNoAlarmDialog("찜한 기업이 없습니다.");
-      return;
-    }
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("알림"),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: _favoriteCorps.map((corp) {
-            return Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(corp['corpName'] ?? '기업명없음'),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => MatchUserCardUnified(
-                          item: {
-                            "corpId": corp['corpId'],
-                            "corpName": corp['corpName'],
-                          },
-                          userId: _userId ?? '', // ✅ 현재 로그인한 유저의 ID
-                          allCorps: [],
-                          currentIndex: 0,
-                        ),
-                      ),
-                    );
-                  },
-                  child: const Text("바로가기"),
-                )
-              ],
-            );
-          }).toList(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text("닫기"),
-          )
-        ],
-      ),
-    );
-  }
-
-  void _showNoAlarmDialog(String message) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("알림"),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text("확인"),
-          )
-        ],
-      ),
-    );
   }
 
   @override
@@ -281,19 +135,28 @@ class _TopNavigationBarNomalFormState
                   IconButton(
                     icon: Stack(
                       children: [
-                        const Icon(Icons.notifications, color: Colors.black),
+                        const Icon(Icons.notifications, color: Color(0xFF7851A9)),
                         if (_hasNewAlarm)
                           const Positioned(
-                            right: 0,
+                            right: 1,
+                            top: 0,
                             child: CircleAvatar(
                               backgroundColor: Colors.red,
-                              radius: 4,
+                              radius: 3,
                             ),
                           )
                       ],
                     ),
-                    onPressed: _showAlarmDialog,
-                  ),
+                    onPressed: () {
+                      Navigator.pushNamed(
+                        context,
+                        '/alarm_redirect',
+                        arguments: {
+                          'userId': _userId,
+                          'corpId': _corpId,
+                        },
+                      );
+                    },                  ),
                   TextButton(
                     onPressed: _loginText == "로그아웃"
                         ? _logout
@@ -301,7 +164,7 @@ class _TopNavigationBarNomalFormState
                             Navigator.pushReplacementNamed(context, "/login");
                           },
                     child: Text(_loginText,
-                        style: const TextStyle(color: Colors.black)),
+                        style: const TextStyle(color: Color(0xFF7851A9))),
                   ),
                 ],
               )
