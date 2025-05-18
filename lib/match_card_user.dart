@@ -142,6 +142,25 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     }
   }
 
+  Future<void> applyToFavorite() async {
+    final url = Uri.parse("http://43.203.226.194:3000/user_apply/apply");
+    final response = await http.post(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'user_id': widget.userId,
+        'corp_id': widget.item['corpId'].toString(),
+        'message': "눈 여겨보던 [${widget.userId}]님이 채용 지원했습니다.👏",
+        'extraMessage': "궁금한게 있다면 터치하여 대화를 시작해주세요!"
+      }),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 409) {
+      setState(() => isApplied = true);
+      widget.onApplyChanged?.call(widget.item['corpId'].toString(), true);
+    }
+  }
+
   /// (프로필 페이지와 동일) – careerCount / hasGrad / hasCert / hasPort 키 사용
   List<String> _determineBadges(Map<String, dynamic> b) {
     final int cnt = (b['careerCount'] ?? 0) as int;
@@ -169,13 +188,13 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     final userIntro = companyData?['userIntro'] ?? "자기소개 정보 없음";
 
     final userPrompt = """
-이 회사에 대한 정보:
-기업 소개: $corpIntro
-기업 차별점: $corpDifferent
-사용자 자기소개: $userIntro
+      이 회사에 대한 정보:
+      기업 소개: $corpIntro
+      기업 차별점: $corpDifferent
+      사용자 자기소개: $userIntro
 
-이 내용을 기반으로 기업과 사용자 매칭에 대해 100자 이내로 요약해 주세요.
-""";
+      이 내용을 기반으로 기업과 사용자 매칭에 대해 100자 이내로 요약해 주세요.
+      """;
 
     try {
       final response = await http.post(
@@ -225,24 +244,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
       }
     } catch (e) {
       print("지원 여부 확인 에러: $e");
-    }
-  }
-
-  Future<void> applyToFavorite() async {
-    final url = Uri.parse("http://43.203.226.194:3000/user_apply/apply");
-    final response = await http.post(
-      url,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'user_id': widget.userId,
-        'corp_id': widget.item['corpId'].toString(),
-      }),
-    );
-
-    if (response.statusCode == 200 || response.statusCode == 409) {
-      setState(() => isApplied = true);
-      // 리스트 갱신
-      widget.onApplyChanged?.call(widget.item['corpId'].toString(), true);
     }
   }
 

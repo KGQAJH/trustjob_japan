@@ -14,13 +14,13 @@ async function checkIfApplied(user_id, corp_id) {
 // ✅ POST /user_apply/apply → favorites 테이블에 (user_id, corp_id) 추가
 router.post("/apply", async (req, res) => {
   try {
-    const { user_id, corp_id } = req.body;
+    const { user_id, corp_id, message, extraMessage } = req.body;
     console.log("[POST /user_apply/apply]", user_id, corp_id);
 
-    if (!user_id || !corp_id) {
+    if (!user_id || !corp_id || !message) {
       return res.status(400).json({
         success: false,
-        message: "user_id, corp_id가 필요합니다.",
+        message: "user_id, corp_id, message는 필수입니다.",
       });
     }
 
@@ -39,18 +39,32 @@ router.post("/apply", async (req, res) => {
     const [result] = await pool.query(insertQuery, [user_id, corp_id]);
     console.log("[DB] favorites INSERT result:", result);
 
-    // 🔔 기업에게 알림 전송 (corp_notifications 테이블)
-    const alarmQuery = `
-      INSERT INTO corp_notifications (corp_id, user_id, message)
-      VALUES (?, ?, ?)
-    `;
-    const message = `유저 ${user_id}가 귀사에 지원했습니다.`;
-    await pool.query(alarmQuery, [corp_id, user_id, message]);
-    console.log("[알람 전송 완료] corp_id:", corp_id, "user_id:", user_id);
+    // 🔔 기본 알림 전송 (클라이언트에서 받은 메시지 사용)
+    await pool.query(
+      `INSERT INTO corp_notifications (corp_id, user_id, message, created_at)
+       VALUES (?, ?, ?, NOW())`,
+      [corp_id, user_id, message]
+    );
+    console.log("[알람 전송 완료] 기본 알림", message);
+
+    // ✅ 추가 조건: 기업이 유저를 이미 찜한 경우 → 추가 알림
+    const [bookmarked] = await pool.query(
+      'SELECT 1 FROM favorites_corp WHERE corp_id = ? AND user_id = ?',
+      [corp_id, user_id]
+    );
+
+    if (bookmarked.length > 0 && extraMessage) {
+      await pool.query(
+        `INSERT INTO corp_notifications (corp_id, user_id, message, created_at)
+         VALUES (?, ?, ?, NOW())`,
+        [corp_id, user_id, extraMessage]
+      );
+      console.log("[추가 알림 전송 완료] 조건 만족 알림", extraMessage);
+    }
 
     return res.json({
       success: true,
-      message: "지원(찜) 완료 + 알람 전송",
+      message: "지원(찜) 완료 + 알림 전송",
       data: { id: result.insertId, user_id, corp_id },
     });
   } catch (err) {

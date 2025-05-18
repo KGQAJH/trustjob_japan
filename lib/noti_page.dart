@@ -64,7 +64,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
             'name': e['name'] ?? '이름없음',
             'userId': e['user_id']?.toString() ?? '',
             'created_at': e['created_at'] ?? '',
-            'message': '${e['name']}님이 회원님의 업체에 호감을 보냈습니다! 💕\n 터치 후 정보를 확인해보세요!'
+            'message': '${e['name']}님이 회원님의 업체에 호감을 보냈습니다! 💕\n터치 후 정보를 확인해보세요!'
           }).toList();
         });
       }
