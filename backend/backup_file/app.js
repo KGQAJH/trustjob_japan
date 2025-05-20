@@ -1,0 +1,265 @@
+const express = require("express");
+const path = require("path");
+const axios = require("axios");
+const cors = require("cors");
+const bodyParser = require("body-parser");
+const db = require("./db");
+const locationRoutes = require("./location");
+const postcodeRoutes = require("./postcode");
+const businessRoutes = require("./businessNumber");
+const loginRoutes = require("./login");
+const registerUserRoutes = require("./registerUser"); // 회원 데이터 저장 API 라우트 추가
+const registerCompanyRoutes = require("./registerCompany"); // 기업회원 데이터 저장 API 라우트 추가
+const userCareerInput1Routes = require("./user_career_input1"); // 경력 입력 관련 라우트
+const userCareerInput2Routes = require("./user_career_input2");
+const userCareerInput3Routes = require("./user_career_input3");
+const userCareerInput4Routes = require("./user_career_input4");
+const dataRoutes = require("./data");  // data.js 불러오기
+const dataCorpRoutes = require("./data_corp");
+const loginCorpRoutes = require("./login_corp");
+const corpCareerInput1Routes = require("./corp_career_input1");
+const corpCareerInput2Routes = require("./corp_career_input2");
+const corpCareerInput3Routes = require("./corp_career_input3");
+const corpCareerInput4Routes = require("./corp_career_input4");
+const userGradeRoutes = require("./userGrade"); // 분리된 userGrade API
+const matchingUserCorpRoutes = require("./matching_user_corp");
+const matchingCorpUserRoutes = require("./matching_corp_user");
+const matchingCardUserRoutes = require("./match_card_detail_user");
+const favoritesCorpRoutes = require("./favorites_corp");
+const userApplyRoutes = require("./user_apply");
+const userInquiryRoutes = require("./InquireUser"); // ✅ 개인 회원 조회 API 추가
+const corpInquiryRoutes = require("./InquireCorp"); // ✅ 기업 회원 조회 API 추가
+const UserAlarmRoutes = require("./user_alarm");
+const CorpAlarmRoutes = require("./corp_alarm");
+const matchcorpcardCache = require("./match_cache_corp");
+const matchusercardCache = require("./match_cache_user");
+const loginGoogle = require("./login_google");
+const loginApple = require("./login_apple");
+const AllCorp = require("./allcorp");
+const AllUser = require("./alluser");
+const hrmStatus = require('./hrm_status');
+const hrmEmployees = require('./hrm_employees');
+const hrmSalaries = require("./hrm_salaries");
+const hrmCalendar = require("./hrm_calendar");
+const hrmRequests = require("./hrm_requests");
+const hrmCorpInfoRoutes = require('./hrm_corpinfo');
+const hrmSalaryDetail = require('./hrm_salaryDetail');
+const checkDocumentTypeRouter = require('./checkDocumentType');
+const Alarm = require('./alarm');
+const hrmAllowances = require('./hrm_salaries_allowances');
+const calendarRequests = require('./hrm_calendar_requests');
+const pingRouter = require('./ping');  // ping.js 파일을 require 합니다.
+const purchaseRouter = require('./purchase');
+const updateuserRouter = require('./update_user');
+const updatecorpRouter = require('./update_corp');
+const chatInviteRoutes = require('./chat_invite');// 안써요
+const chatAcceptRoutes = require('./chat_accept');// 안써요
+const chatRoutes = require('./chat');
+const chatRoomRoutes = require('./chat_rooms');
+const notificationRoutes = require('./notification');
+const inAppSettingRoutes = require('./in_app_setting'); // ✅ 상단에 추가
+const fcmTokenRoutes = require('./fcm_token'); // 상단에 추가
+
+
+
+
+
+
+
+
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// 미들웨어 설정
+app.use(cors());
+app.use(bodyParser.json());
+app.use(express.json());
+app.use(express.static(path.join(__dirname, "public"))); // 정적 파일 제공
+app.use(express.urlencoded({ extended: true }));
+
+
+// 라우터 마운트 시점에 로그 추가
+
+console.log("[DEBUG] 실제 S3_BUCKET_NAME:", process.env.S3_BUCKET_NAME);
+console.log("[DEBUG] 실제 S3_BUCKET_NAME2:", process.env.S3_BUCKET_NAME2);
+console.log("[DEBUG] 실제 S3_BUCKET_NAME2:", process.env.S3_BUCKET_NAME3);
+
+
+
+app.use("/location", locationRoutes);
+console.log("[DEBUG] /api/location 라우트 마운트 완료.");
+
+app.use("/api/postcode", postcodeRoutes);
+console.log("[DEBUG] /api/postcode 라우트 마운트 완료.");
+
+app.use("/api/check-business-number", businessRoutes);
+console.log("[DEBUG] /api/check-business-number 라우트 마운트 완료.");
+
+app.use("/login", loginRoutes); // login.js에서 정의한 라우트 사용
+console.log("[DEBUG] /login 라우트 마운트 완료.");
+
+app.use("/login_corp", loginCorpRoutes); // login.js에서 정의한 라우트 사용
+console.log("[DEBUG] /login_corp 라우트 마운트 완료.");
+
+app.use("/register", registerUserRoutes); // 회원 데이터 저장 라우트 연결
+console.log("[DEBUG] /register 라우트 마운트 완료.");
+
+app.use("/register-company", registerCompanyRoutes); // 회원 데이터 저장 라우트 연결
+console.log("[DEBUG] /register-company 라우트 마운트 완료.");
+
+app.use("/user_career_input1", userCareerInput1Routes); // 라우트 연결 수정
+console.log("[DEBUG] /user_career_input1 라우트 마운트 완료.");
+
+app.use("/user_career_input2", userCareerInput2Routes);
+console.log("[DEBUG] /user_career_input2 라우트 마운트 완료.");
+
+app.use("/user_career_input3", userCareerInput3Routes);
+console.log("[DEBUG] /user_career_input3 라우트 마운트 완료.");
+
+app.use("/user_career_input4", userCareerInput4Routes);
+console.log("[DEBUG] /user_career_input4 라우트 마운트 완료.");
+
+app.use("/user-data", dataRoutes);  // /user-data로 등록
+console.log("[DEBUG] /user-data 라우트 마운트 완료.");
+
+app.use("/corp_career_input1", corpCareerInput1Routes);
+console.log("[DEBUG] /corp_career_input1 라우트 마운트 완료.");
+
+app.use("/corp_career_input2", corpCareerInput2Routes);
+console.log("[DEBUG] /corp_career_input2 라우트 마운트 완료.");
+
+app.use("/corp_career_input3", corpCareerInput3Routes);
+console.log("[DEBUG] /corp_career_input3 라우트 마운트 완료.");
+
+app.use("/corp_career_input4", corpCareerInput4Routes);
+console.log("[DEBUG] /corp_career_input4 라우트 마운트 완료.");
+
+app.use("/corp-data", dataCorpRoutes);  // /user-data로 등록
+console.log("[DEBUG] /corp-data 라우트 마운트 완료.");
+
+app.use("/getUserGrade", userGradeRoutes);
+console.log("[DEBUG] /userGradeRoutes 라우트 마운트 완료.");
+
+app.use("/matching_user_corp", matchingUserCorpRoutes);
+console.log("[DEBUG] /matching_user_corp 라우트 마운트 완료.");
+
+app.use("/matching_corp_user", matchingCorpUserRoutes);
+console.log("[DEBUG] /matching_corp_user 라우트 마운트 완료.");
+
+app.use("/match_card_detail_user", matchingCardUserRoutes);
+console.log("[DEBUG] /match_card_detail_user 라우트 마운트 완료.");
+
+app.use("/favorites_corp", favoritesCorpRoutes);
+console.log("[DEBUG] /favorites_corp 라우트 마운트 완료.");
+
+app.use("/user_apply", userApplyRoutes);
+console.log("[DEBUG] /user_apply 라우트 마운트 완료.");
+
+app.use("/InquireUser", userInquiryRoutes);
+console.log("[DEBUG] /InquireUser 라우트 마운트 완료.");
+
+app.use("/InquireCorp", corpInquiryRoutes);
+console.log("[DEBUG] /InquireCorp 라우트 마운트 완료.");
+
+app.use("/user_alarm", UserAlarmRoutes);
+console.log("[DEBUG] /user_alarm 라우트 마운트 완료.");
+
+app.use("/corp_alarm", CorpAlarmRoutes);
+console.log("[DEBUG] /corp_alarm 라우트 마운트 완료.");
+
+app.use("/match_cache_corp", matchcorpcardCache);
+console.log("[DEBUG] /match_cache_corp 라우트 마운트 완료.");
+
+app.use("/match_cache_user", matchusercardCache);
+console.log("[DEBUG] /match_cache_user 라우트 마운트 완료.");
+
+app.use("/login_google", loginGoogle);
+console.log("[DEBUG] /login_google 라우트 마운트 완료.");
+
+app.use("/login_apple", loginApple);
+console.log("[DEBUG] /login_apple 라우트 마운트 완료.");
+
+app.use("/allcorp", AllCorp);
+console.log("[DEBUG] /allcorp 라우트 마운트 완료.");
+
+app.use("/alluser", AllUser);
+console.log("[DEBUG] /alluser 라우트 마운트 완료.");
+
+app.use('/hrm/employees', hrmEmployees);  // ✅ 반드시 필요
+console.log("[DEBUG] /hrm/employees 라우트 마운트 완료.");
+
+app.use("/hrm/status", hrmStatus);
+console.log("[DEBUG] /hrm_status 라우트 마운트 완료.");
+
+app.use("/hrm/salaries", hrmSalaries);
+console.log("[DEBUG] /hrm_salaries 라우트 마운트 완료.");
+
+app.use("/hrm/calendar", hrmCalendar);
+console.log("[DEBUG] /hrm_calendar 라우트 마운트 완료.");
+
+app.use("/hrm/requests", hrmRequests);
+console.log("[DEBUG] /hrm_requests 라우트 마운트 완료.");
+
+app.use('/hrm/corp', hrmCorpInfoRoutes);
+console.log("[DEBUG] /hrm_corp 라우트 마운트 완료.");
+
+app.use('/hrm/salary-detail', hrmSalaryDetail);
+console.log("[DEBUG] /hrm_salary-detail 라우트 마운트 완료.");
+
+app.use('/checkDocumentType', checkDocumentTypeRouter);
+console.log("[DEBUG] /checkDocumentType 라우트 마운트 완료.");
+
+app.use('/alarm', Alarm);
+console.log("[DEBUG] /alarm 라우트 마운트 완료.");
+
+app.use('/hrm/salaries/allowances', hrmAllowances);
+console.log("[DEBUG] /hrm_salaries_allowances 라우트 마운트 완료.");
+
+app.use('/hrm/calendar/request', calendarRequests);
+console.log("[DEBUG] /hrm_event_requests 라우트 마운트 완료.");
+
+app.use('/ping', pingRouter );
+console.log("[DEBUG] /ping 라우트 마운트 완료.");
+
+app.use('/purchase', purchaseRouter);
+console.log("[DEBUG] /purchase 라우트 마운트 완료.");
+
+app.use('/update_user', updateuserRouter);
+console.log("[DEBUG] /update_user 라우트 마운트 완료.");
+
+app.use('/update_corp', updatecorpRouter);
+console.log("[DEBUG] /update_corp 라우트 마운트 완료.");
+
+app.use('/chat_invite', chatInviteRoutes);
+console.log("[DEBUG] /chat_invite 라우트 마운트 완료.");
+
+app.use('/chat', chatAcceptRoutes);
+console.log("[DEBUG] /chat 라우트 마운트 완료.");
+
+app.use('/chat_rooms', chatRoomRoutes);
+console.log("[DEBUG] /chat_rooms 라우트 마운트 완료.");
+
+app.use('/notifications', notificationRoutes);
+console.log("[DEBUG] /notifications 라우트 마운트 완료.");
+
+app.use('/in_app_setting', inAppSettingRoutes);          // ✅ 하단에 등록
+console.log("[DEBUG] /in_app_setting 라우트 마운트 완료.");
+
+app.use('/fcm_token', fcmTokenRoutes);         // 하단에 등록
+console.log("[DEBUG] /fcm_token 라우트 마운트 완료.");
+
+app.use('/chat', chatRoutes); // ✅ 이 줄이 누락되었을 가능성
+console.log("[DEBUG] /chat 라우트 마운트 완료.");
+
+
+
+// 기본 라우트
+app.get("/", (req, res) => {
+    res.send("Node.js 서버가 정상적으로 작동하고 있습니다.");
+});
+
+// 서버 실행
+app.listen(PORT, () => {
+  console.log(`[DEBUG] 서버가 http://43.203.226.194:${PORT}에서 실행 중입니다.`);
+});

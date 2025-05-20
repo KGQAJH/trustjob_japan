@@ -160,7 +160,10 @@ class FigmaToCodeApp extends StatelessWidget {
           );
         },
         '/chat_main': (context) => const ChatMainPage(),
-        '/chat_detail': (context) => const ChatDetailPage(),
+        '/chat_detail': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments as Map<String, String>;
+          return ChatDetailPage(userId: args['userId']!, corpId: args['corpId']!);
+        },
       },
     );
   }

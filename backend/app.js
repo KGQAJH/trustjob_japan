@@ -1,3 +1,5 @@
+const http = require("http");
+const socketIo = require("socket.io");
 const express = require("express");
 const path = require("path");
 const axios = require("axios");
@@ -52,9 +54,14 @@ const pingRouter = require('./ping');  // ping.js 파일을 require 합니다.
 const purchaseRouter = require('./purchase');
 const updateuserRouter = require('./update_user');
 const updatecorpRouter = require('./update_corp');
-const chatInviteRoutes = require('./chat_invite');
-const chatAcceptRoutes = require('./chat_accept');
-const userChatRoomRoutes = require('./chat_rooms_user');
+const chatInviteRoutes = require('./chat_invite');// 안써요
+const chatAcceptRoutes = require('./chat_accept');// 안써요
+const chatRoutes = require('./chat');
+const chatRoomRoutes = require('./chat_rooms');
+const notificationRoutes = require('./notification');
+const inAppSettingRoutes = require('./in_app_setting'); // ✅ 상단에 추가
+const fcmTokenRoutes = require('./fcm_token'); // 상단에 추가
+
 
 
 
@@ -64,6 +71,12 @@ const userChatRoomRoutes = require('./chat_rooms_user');
 
 
 const app = express();
+const server = http.createServer(app); // 기존 app 유지
+const io = socketIo(server, {
+  cors: {
+    origin: "*", // 개발 중 전체 허용
+  },
+});
 const PORT = process.env.PORT || 3000;
 
 // 미들웨어 설정
@@ -72,6 +85,41 @@ app.use(bodyParser.json());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public"))); // 정적 파일 제공
 app.use(express.urlencoded({ extended: true }));
+
+io.on("connection", (socket) => {
+  console.log("🟢 WebSocket 연결됨:", socket.id);
+
+  socket.on("joinRoom", ({ roomId }) => {
+    socket.join(roomId);
+    console.log(`📌 ${socket.id} → 방 입장: ${roomId}`);
+  });
+
+  socket.on("sendMessage", async (data) => {
+    const { roomId, sender_type, message } = data;
+    try {
+      const [result] = await db.query(
+        'INSERT INTO chat_messages (room_id, sender_type, message) VALUES (?, ?, ?)',
+        [roomId, sender_type, message]
+      );
+      const messageId = result.insertId;
+
+      const fullMessage = {
+        room_id: roomId,
+        sender_type,
+        message,
+        message_id: messageId,
+      };
+
+      io.to(roomId).emit("receiveMessage", fullMessage);
+    } catch (error) {
+      console.error("❌ [WebSocket 메시지 저장 실패]", error);
+    }
+  });
+
+  socket.on("disconnect", () => {
+    console.log("🔴 WebSocket 연결 해제:", socket.id);
+  });
+});
 
 
 // 라우터 마운트 시점에 로그 추가
@@ -232,8 +280,21 @@ console.log("[DEBUG] /chat_invite 라우트 마운트 완료.");
 app.use('/chat', chatAcceptRoutes);
 console.log("[DEBUG] /chat 라우트 마운트 완료.");
 
-app.use('/chat_rooms', userChatRoomRoutes);
-console.log("[DEBUG] /chat_rooms (유저용) 라우트 마운트 완료.");
+app.use('/chat_rooms', chatRoomRoutes);
+console.log("[DEBUG] /chat_rooms 라우트 마운트 완료.");
+
+app.use('/notifications', notificationRoutes);
+console.log("[DEBUG] /notifications 라우트 마운트 완료.");
+
+app.use('/in_app_setting', inAppSettingRoutes);          // ✅ 하단에 등록
+console.log("[DEBUG] /in_app_setting 라우트 마운트 완료.");
+
+app.use('/fcm_token', fcmTokenRoutes);         // 하단에 등록
+console.log("[DEBUG] /fcm_token 라우트 마운트 완료.");
+
+app.use('/chat', chatRoutes); // ✅ 이 줄이 누락되었을 가능성
+console.log("[DEBUG] /chat 라우트 마운트 완료.");
+
 
 
 // 기본 라우트
@@ -242,6 +303,6 @@ app.get("/", (req, res) => {
 });
 
 // 서버 실행
-app.listen(PORT, () => {
-  console.log(`[DEBUG] 서버가 http://43.203.226.194:${PORT}에서 실행 중입니다.`);
+server.listen(PORT, () => {
+  console.log(`[DEBUG] WebSocket 포함 서버가 http://43.203.226.194:${PORT} 에서 실행 중입니다.`);
 });

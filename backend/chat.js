@@ -1,29 +1,29 @@
+// chat.js
 const express = require('express');
 const router = express.Router();
-const db = require('./db'); // MySQL 연결 모듈 (mysql2 또는 sequelize 등 사용)
-const admin = require('firebase-admin'); // Firebase 초기화 필요
+const db = require('./db');
+const { sendNotification } = require('./utils/notify');
 
-// ✅ 채팅방 생성 (조건 충족 시에만)
+// ✅ 채팅방 생성 요청 (기업 측에서 유저 찜 + 지원 완료 상태일 때만 허용)
 router.post('/chat_rooms', async (req, res) => {
   const { userId, corpId } = req.body;
+
   try {
-    // 조건 1: 유저가 기업에 지원했는지 확인
+    // 양방향 찜 여부 확인
     const [applied] = await db.query(
       'SELECT 1 FROM favorites WHERE user_id = ? AND corp_id = ?',
       [userId, corpId]
     );
-
-    // 조건 2: 기업이 유저를 찜했는지 확인
     const [bookmarked] = await db.query(
-      'SELECT 1 FROM favorites_corp WHERE user_id = ? AND corp_id = ?',
-      [userId, corpId]
+      'SELECT 1 FROM favorites_corp WHERE corp_id = ? AND user_id = ?',
+      [corpId, userId]
     );
 
     if (!applied.length || !bookmarked.length) {
       return res.status(403).json({ message: '채팅 조건이 충족되지 않았습니다.' });
     }
 
-    // 채팅방 생성 또는 중복 조회
+    // 기존 채팅방 존재 여부
     const [existingRoom] = await db.query(
       'SELECT * FROM chat_rooms WHERE corp_id = ? AND user_id = ?',
       [corpId, userId]
@@ -33,14 +33,44 @@ router.post('/chat_rooms', async (req, res) => {
       return res.json({ success: true, roomId: existingRoom[0].id });
     }
 
+    // 채팅방 생성
     const [result] = await db.query(
       'INSERT INTO chat_rooms (corp_id, user_id, created_by_corp) VALUES (?, ?, true)',
       [corpId, userId]
     );
+    const roomId = result.insertId;
 
-    res.json({ success: true, roomId: result.insertId });
+    // 이름 조회
+    const [[corp]] = await db.query('SELECT corp_name FROM company WHERE corp_id = ?', [corpId]);
+    const [[user]] = await db.query('SELECT name FROM users WHERE id = ?', [userId]);
+    const corpName = corp?.corp_name || '기업';
+    const userName = user?.name || '유저';
+
+    // ✅ 알림: 유저에게
+    await sendNotification({
+      typeCode: 'chat_start',
+      targetType: 'user',
+      targetId: userId,
+      senderType: 'corp',
+      senderId: corpId,
+      variables: { corp: corpName },
+      linkUrl: `/chat_detail?corp_id=${corpId}&user_id=${userId}`
+    });
+
+    // ✅ 알림: 기업에게
+    await sendNotification({
+      typeCode: 'chat_start',
+      targetType: 'corp',
+      targetId: corpId,
+      senderType: 'user',
+      senderId: userId,
+      variables: { user: userName },
+      linkUrl: `/chat_detail?corp_id=${corpId}&user_id=${userId}`
+    });
+
+    res.json({ success: true, roomId });
   } catch (err) {
-    console.error(err);
+    console.error('[채팅방 생성 오류]', err);
     res.status(500).json({ message: '서버 오류' });
   }
 });
@@ -53,19 +83,14 @@ router.post('/chat_messages', async (req, res) => {
       'INSERT INTO chat_messages (room_id, sender_type, message) VALUES (?, ?, ?)',
       [roomId, senderType, message]
     );
-
-    // Firebase 알림 전송 (선택)
-    // const token = await getOpponentFcmToken(roomId, senderType);
-    // await sendPush(token, '새 메시지가 도착했습니다', message);
-
     res.json({ success: true, messageId: result.insertId });
   } catch (err) {
-    console.error(err);
+    console.error('[메시지 전송 오류]', err);
     res.status(500).json({ message: '서버 오류' });
   }
 });
 
-// ✅ 채팅방별 메시지 불러오기
+// ✅ 메시지 불러오기
 router.get('/chat_messages', async (req, res) => {
   const roomId = req.query.roomId;
   try {
@@ -75,29 +100,25 @@ router.get('/chat_messages', async (req, res) => {
     );
     res.json(rows);
   } catch (err) {
-    console.error(err);
+    console.error('[채팅 메시지 불러오기 오류]', err);
     res.status(500).json({ message: '서버 오류' });
   }
 });
 
-// ✅ 기업의 채팅방 목록 가져오기 (최근 메시지 포함)
+// ✅ 채팅방 목록 (기업용)
 router.get('/chat_rooms', async (req, res) => {
   const corpId = req.query.corpId;
   try {
     const [rooms] = await db.query(
       `SELECT r.*, 
-              (SELECT message FROM chat_messages m 
-               WHERE m.room_id = r.id 
-               ORDER BY created_at DESC LIMIT 1) AS last_message,
-              (SELECT created_at FROM chat_messages m 
-               WHERE m.room_id = r.id 
-               ORDER BY created_at DESC LIMIT 1) AS last_time
+              (SELECT message FROM chat_messages m WHERE m.room_id = r.id ORDER BY created_at DESC LIMIT 1) AS last_message,
+              (SELECT created_at FROM chat_messages m WHERE m.room_id = r.id ORDER BY created_at DESC LIMIT 1) AS last_time
        FROM chat_rooms r WHERE r.corp_id = ?`,
       [corpId]
     );
     res.json(rooms);
   } catch (err) {
-    console.error(err);
+    console.error('[채팅방 목록 오류]', err);
     res.status(500).json({ message: '서버 오류' });
   }
 });

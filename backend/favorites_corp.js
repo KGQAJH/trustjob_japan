@@ -1,27 +1,77 @@
-// favorites.js
+// favorites_corp.js
 const express = require('express');
 const router = express.Router();
-const pool = require('./db'); // db.js 파일에서 내보낸 MySQL connection pool
+const pool = require('./db');
+const { sendNotification } = require('./utils/notify');
 
-
-// 찜 추가 API
+// ✅ 기업 찜 등록
 router.post('/', async (req, res) => {
   try {
     const { user_id, corp_id } = req.body;
-    console.log(`[POST /favorites_corp] Received request with user_id: ${user_id}, corp_id: ${corp_id}`);
     if (!user_id || !corp_id) {
-      console.log('[POST /favorites_corp] Missing user_id or corp_id');
       return res.status(400).json({ error: 'user_id와 corp_id는 필수입니다.' });
     }
 
-    const sql = `
-      INSERT INTO favorites_corp (user_id, corp_id)
-      VALUES (?, ?)
-      ON DUPLICATE KEY UPDATE created_at = CURRENT_TIMESTAMP
-    `;
-    console.log(`[POST /favorite_corp] Executing SQL: ${sql.trim()} with params: ${user_id}, ${corp_id}`);
+    const sql = `INSERT INTO favorites_corp (user_id, corp_id)
+                 VALUES (?, ?)
+                 ON DUPLICATE KEY UPDATE created_at = CURRENT_TIMESTAMP`;
     const [result] = await pool.query(sql, [user_id, corp_id]);
-    console.log(`[POST /favorites_corp] Query result: ${JSON.stringify(result)}`);
+
+    // ✅ 유저 이름
+    const [[userRow]] = await pool.query(`SELECT name FROM users WHERE id = ?`, [user_id]);
+    const userName = userRow?.name || '유저';
+
+    // ✅ 기업 이름
+    const [[corpRow]] = await pool.query(`SELECT business_name FROM company WHERE id = ?`, [corp_id]);
+    const corpName = corpRow?.business_name || '기업';
+
+    // ✅ 유저가 이미 지원했는지 확인
+    const [alreadyApplied] = await pool.query(
+      'SELECT 1 FROM favorites WHERE user_id = ? AND corp_id = ?',
+      [user_id, corp_id]
+    );
+
+    if (alreadyApplied.length > 0) {
+      // ✅ 채팅방 중복 여부 확인
+      const [existingRoom] = await pool.query(
+        `SELECT id FROM chat_rooms WHERE corp_id = ? AND user_id = ?`,
+        [corp_id, user_id]
+      );
+
+      if (existingRoom.length === 0) {
+        await pool.query(`
+          INSERT INTO chat_rooms (corp_id, user_id, created_at)
+          VALUES (?, ?, NOW())
+        `, [corp_id, user_id]);
+
+        console.log(`[채팅방 생성 완료] 기업:${corp_id}, 유저:${user_id}`);
+      } else {
+        console.log(`[채팅방 이미 존재] 기업:${corp_id}, 유저:${user_id}`);
+      }
+
+      // ✅ 유저에게 알림
+      await sendNotification({
+        typeCode: 'chat_start',
+        targetType: 'user',
+        targetId: user_id,
+        senderType: 'corp',
+        senderId: corp_id,
+        variables: { corp: corpName },
+        linkUrl: `/chat_detail?corp_id=${corp_id}&user_id=${user_id}`
+      });
+
+      // ✅ 기업에게 알림
+      await sendNotification({
+        typeCode: 'chat_start',
+        targetType: 'corp',
+        targetId: corp_id,
+        senderType: 'user',
+        senderId: user_id,
+        variables: { user: userName },
+        linkUrl: `/chat_detail?corp_id=${corp_id}&user_id=${user_id}`
+      });
+    }
+
     res.status(200).json({ message: '찜이 저장되었습니다.', favoriteId: result.insertId });
   } catch (error) {
     console.error('[POST /favorites_corp] Error occurred:', error);
@@ -29,20 +79,18 @@ router.post('/', async (req, res) => {
   }
 });
 
-// 찜 삭제 API
+
+// ✅ 찜 삭제 API
 router.delete('/', async (req, res) => {
   try {
     const { user_id, corp_id } = req.body;
-    console.log(`[DELETE /favorites_corp] Received request with user_id: ${user_id}, corp_id: ${corp_id}`);
     if (!user_id || !corp_id) {
-      console.log('[DELETE /favorites_corp] Missing user_id or corp_id');
       return res.status(400).json({ error: 'user_id와 corp_id는 필수입니다.' });
     }
 
     const sql = 'DELETE FROM favorites_corp WHERE user_id = ? AND corp_id = ?';
-    console.log(`[DELETE /favorites_corp] Executing SQL: ${sql} with params: ${user_id}, ${corp_id}`);
     const [result] = await pool.query(sql, [user_id, corp_id]);
-    console.log(`[DELETE /favorites_corp] Query result: ${JSON.stringify(result)}`);
+
     if (result.affectedRows > 0) {
       res.status(200).json({ message: '찜이 삭제되었습니다.' });
     } else {
@@ -58,15 +106,11 @@ router.delete('/', async (req, res) => {
 router.get('/', async (req, res) => {
   try {
     const { user_id } = req.query;
-    console.log(`[GET /favorites_corp] Received request with user_id: ${user_id}`);
     if (!user_id) {
-      console.log('[GET /favorites_corp] Missing user_id');
       return res.status(400).json({ error: 'user_id가 필요합니다.' });
     }
     const sql = 'SELECT * FROM favorites_corp WHERE user_id = ?';
-    console.log(`[GET /favorites_corp] Executing SQL: ${sql} with param: ${user_id}`);
     const [rows] = await pool.query(sql, [user_id]);
-    console.log(`[GET /favorites_corp] Retrieved rows: ${JSON.stringify(rows)}`);
     res.status(200).json({ favorites_corp: rows });
   } catch (error) {
     console.error('[GET /favorites_corp] Error occurred:', error);
@@ -78,23 +122,17 @@ router.get('/', async (req, res) => {
 router.get('/corp', async (req, res) => {
   try {
     const { corp_id } = req.query;
-    console.log(`[GET /favorites_corp/corp] Received request with corp_id: ${corp_id}`);
     if (!corp_id) {
-      console.log('[GET /favorites_corp/corp] Missing corp_id');
       return res.status(400).json({ error: 'corp_id가 필요합니다.' });
     }
 
     const sql = `
-    SELECT f.*, u.name AS user_name
-    FROM favorites_corp f
-    LEFT JOIN users u ON u.id = f.user_id
-    WHERE f.corp_id = ?
-  `;
-    console.log(`[GET /favorites_corp/corp] Executing SQL: ${sql} with param: ${corp_id}`);
+      SELECT f.*, u.name AS user_name
+      FROM favorites_corp f
+      LEFT JOIN users u ON u.id = f.user_id
+      WHERE f.corp_id = ?
+    `;
     const [rows] = await pool.query(sql, [corp_id]);
-    console.log(`[GET /favorites_corp/corp] Retrieved rows: ${JSON.stringify(rows)}`);
-
-    // 응답 구조는 기존과 맞추거나, 원하는 대로 변경 가능합니다.
     return res.status(200).json({ favorites_corp: rows });
   } catch (error) {
     console.error('[GET /favorites_corp/corp] Error occurred:', error);

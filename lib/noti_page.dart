@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import '/components/top_navigation_bar_nomal_form.dart';
-import '/function/back_act_btn.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:intl/intl.dart';
 import 'match_card_corp.dart';
 import 'match_card_user.dart';
 import 'chat_main_page.dart';
@@ -32,10 +30,11 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
   @override
   void initState() {
     super.initState();
-    _loadIdsAndFetch();
+    _fetchAlarms();
   }
 
-  Future<void> _loadIdsAndFetch() async {
+
+  Future<void> _fetchAlarms() async {
     final prefs = await SharedPreferences.getInstance();
     final userId = widget.userId ?? prefs.getString('userId');
     final corpId = widget.corpId ?? prefs.getString('corpId');
@@ -45,54 +44,48 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       _corpId = corpId;
     });
 
-    if (corpId != null && corpId.isNotEmpty) {
-      await _fetchCorpAlarms(corpId);
-    } else if (userId != null && userId.isNotEmpty) {
-      await _fetchUserAlarms(userId);
-    }
-  }
+    final queryParam = userId != null
+        ? 'user_id=$userId'
+        : corpId != null
+            ? 'corp_id=$corpId'
+            : null;
 
-  Future<void> _fetchCorpAlarms(String corpId) async {
-    final url = Uri.parse("http://43.203.226.194:3000/user_alarm/corp?corp_id=$corpId");
-    try {
-      final res = await http.get(url);
+    if (queryParam == null) return;
+
+    final url = Uri.parse("http://43.203.226.194:3000/notifications?$queryParam");
+
+    final res = await http.get(url);
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
-        final List<dynamic> list = data['favorites'] ?? [];
-        setState(() {
-          alarms = list.map((e) => {
-            'name': e['name'] ?? '이름없음',
-            'userId': e['user_id']?.toString() ?? '',
-            'created_at': e['created_at'] ?? '',
-            'message': '${e['name']}님이 회원님의 업체에 호감을 보냈습니다! 💕\n터치 후 정보를 확인해보세요!'
-          }).toList();
-        });
+
+        if (data['success'] == true && data['notifications'] is List) {
+          final List<dynamic> list = data['notifications'];
+
+          setState(() {
+            alarms = list.map((e) => {
+              'id': e['id'],
+              'message': e['message'] ?? '',
+              'created_at': e['created_at'] ?? '',
+              'senderType': e['sender_type'],
+              'senderId': e['sender_id'],
+              'linkUrl': e['link_url'],
+              'is_read': e['is_read'], // ✔️ UI에서 회색 처리도 가능하게 함
+            }).toList();
+          });
+        } else {
+          debugPrint('❌ 응답 내에 notifications 필드 없음: $data');
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('알림을 불러오지 못했습니다.')),
+          );
+        }
+      } else {
+        debugPrint('❌ 알림 API 실패: ${res.statusCode} - ${res.body}');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('서버 오류로 알림을 가져올 수 없습니다.')),
+        );
       }
-    } catch (e) {
-      debugPrint('알림 로딩 오류: $e');
-    }
   }
 
-  Future<void> _fetchUserAlarms(String userId) async {
-    final url = Uri.parse("http://43.203.226.194:3000/corp_alarm/user?user_id=$userId");
-    try {
-      final res = await http.get(url);
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body);
-        final List<dynamic> list = data['favorites'] ?? [];
-        setState(() {
-          alarms = list.map((e) => {
-            'name': e['corpName'] ?? '기업명없음',
-            'corpId': e['corp_id']?.toString() ?? '',
-            'created_at': e['created_at'] ?? '',
-            'message': '${e['corpName']} 에서 회원님에게 호감을 보냈습니다! 💕\n터치 후 정보를 확인해보세요!'
-          }).toList();
-        });
-      }
-    } catch (e) {
-      debugPrint('알림 로딩 오류: $e');
-    }
-  }
 
   Widget _buildTabItem(String label, String selectedTab, VoidCallback onTap) {
     final isSelected = selectedTab == label;
@@ -197,13 +190,16 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
           }),
           _buildTabItem('채팅', _selectedTab, () {
             setState(() => _selectedTab = '채팅');
-            Navigator.of(context)
-            .push(_createSlideRoute(const ChatMainPage()))
-            .then((_) {
-              if (mounted) {
-                setState(() => _selectedTab = '알림'); // 복귀 시 "알림"으로 복구
-              }
-            });;
+            Navigator.of(context).push(
+          _createSlideRoute(ChatMainPage(
+            userId: widget.userId, // 또는 필요한 경우 prefs 등에서 받아오기
+            corpId: widget.corpId,
+          )),
+        ).then((_) {
+          if (mounted) {
+            setState(() => _selectedTab = '알림');
+          }
+        });
           }),
           _buildTabItem('쪽지함', _selectedTab, () {
             setState(() => _selectedTab = '쪽지함');
@@ -233,15 +229,31 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       itemBuilder: (context, index) {
         final alarm = alarms[index];
         return GestureDetector(
-          onTap: () {
-            if (_corpId != null && alarm['userId'] != '') {
+          onTap: () async {
+            final alarmId = alarm['id'];
+            final linkUrl = alarm['linkUrl'] ?? alarm['fallback'];
+            final senderId = alarm['senderId'];
+            final senderType = alarm['senderType'];
+
+            // ✅ 알림 읽음 처리
+            await http.patch(
+              Uri.parse("http://43.203.226.194:3000/notifications/$alarmId/read"),
+            );
+
+            if (linkUrl != null && linkUrl.toString().isNotEmpty) {
+              // 예: /chat_detail?corp_id=123&user_id=456 → 이 경로는 무시
+              debugPrint('링크 URL 있음, 무시하고 match_card 이동 처리');
+            }
+
+            // ✅ 알림을 보낸 대상 유형에 따라 이동
+            if (_corpId != null && senderType == 'user') {
               Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (_) => MatchUserCardFromCorp(
-                    userId: alarm['userId'],
+                    userId: senderId,
                     corpId: _corpId!,
-                    userData: {},
+                    userData: {},        // 필요시 서버로 불러올 수 있음
                     matchScore: {},
                     allUsers: [],
                     currentIndex: 0,
@@ -251,12 +263,12 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                   ),
                 ),
               );
-            } else if (_userId != null && alarm['corpId'] != '') {
+            } else if (_userId != null && senderType == 'corp') {
               Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (_) => MatchUserCardUnified(
-                    item: {'corpId': alarm['corpId'], 'corpName': alarm['name']},
+                    item: {'corpId': senderId, 'corpName': ''},
                     userId: _userId!,
                     allCorps: [],
                     currentIndex: 0,
@@ -264,8 +276,9 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                 ),
               );
             } else {
-              debugPrint('⛔️ 누락된 ID로 인해 이동 불가: $alarm');
+              debugPrint('⛔️ 이동 불가: $alarm');
             }
+
           },
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -296,8 +309,8 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                         children: [
                           Text(
                             alarm['message'] ?? '',
-                            style: const TextStyle(
-                              color: Colors.black,
+                            style: TextStyle(
+                              color: alarm['is_read'] == 1 ? Colors.grey : Colors.black,
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                               fontFamily: 'NotoSansKR',

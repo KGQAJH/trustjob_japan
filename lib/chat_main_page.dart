@@ -7,6 +7,7 @@ import '/components/top_navigation_bar_nomal_form.dart';
 import 'noti_page.dart';
 import 'letterbox_main_page.dart';
 import 'components/bottom_navigation_bar.dart';
+import 'chat_detail_page.dart';
 
 class ChatMainPage extends StatefulWidget {
   final String? userId;
@@ -20,7 +21,7 @@ class ChatMainPage extends StatefulWidget {
 
 class _ChatMainPageState extends State<ChatMainPage> {
   List<Map<String, dynamic>> chatRooms = [];
-  String _selectedTab = '채팅'; // 기본 선택값
+  String _selectedTab = '채팅';
 
   @override
   void initState() {
@@ -33,12 +34,14 @@ class _ChatMainPageState extends State<ChatMainPage> {
     String? userId = widget.userId;
 
     Uri? url;
-    if (corpId != null && corpId.isNotEmpty) {
-      url = Uri.parse('http://43.203.226.194:3000/chat_rooms?corpId=$corpId');
-    } else if (userId != null && userId.isNotEmpty) {
+    if (userId != null && userId.isNotEmpty) {
       url = Uri.parse('http://43.203.226.194:3000/chat_rooms/user?userId=$userId');
+    }
+    else if (corpId != null && corpId.isNotEmpty) {
+      url = Uri.parse('http://43.203.226.194:3000/chat_rooms?corpId=$corpId');
     } else {
       debugPrint('corpId와 userId 모두 없음.');
+      
       return;
     }
 
@@ -56,6 +59,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
     } catch (e) {
       debugPrint('오류 발생: $e');
     }
+    debugPrint(jsonEncode(chatRooms));
   }
 
   @override
@@ -70,6 +74,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
             onBack: () => Navigator.pop(context),
           ),
           _buildTabBar(),
+          SizedBox(height: 10),
           Expanded(child: _buildChatList()),
         ],
       ),
@@ -141,11 +146,6 @@ class _ChatMainPageState extends State<ChatMainPage> {
           }),
           _buildTabItem('채팅', _selectedTab, () {
             setState(() => _selectedTab = '채팅');
-            Navigator.of(context)
-              .push(_createSlideRoute(ChatMainPage(userId: widget.userId, corpId: widget.corpId)))
-              .then((_) {
-                if (mounted) setState(() => _selectedTab = '채팅');
-              });
           }),
           _buildTabItem('쪽지함', _selectedTab, () {
             setState(() => _selectedTab = '쪽지함');
@@ -160,40 +160,188 @@ class _ChatMainPageState extends State<ChatMainPage> {
     );
   }
 
+  String formatKoreanDate(String input) {
+    try {
+      final dt = DateTime.parse(input);
+      final now = DateTime.now();
+      final koreanWeekday = ['월', '화', '수', '목', '금', '토', '일'][dt.weekday - 1];
+      final amPm = dt.hour < 12 ? '오전' : '오후';
+      final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+      final minute = dt.minute.toString().padLeft(2, '0');
+      final showYear = dt.year != now.year;
+      final yearPart = showYear ? '${dt.year % 100}년 ' : '';
+      return '$yearPart${dt.month}월 ${dt.day}일($koreanWeekday) $amPm $hour시 $minute분';
+    } catch (_) {
+      return input;
+    }
+  }
+
   Widget _buildChatList() {
     if (chatRooms.isEmpty) {
       return const Center(child: Text('채팅방이 없습니다.'));
     }
 
     return ListView.builder(
+      padding: EdgeInsets.zero,
       itemCount: chatRooms.length,
       itemBuilder: (context, index) {
         final room = chatRooms[index];
-        return ListTile(
-          leading: const CircleAvatar(backgroundColor: Color(0xFF9D9D9D)),
-          title: Text(
-            room['corp_name'] ?? room['last_message'] ?? '대화 없음',
-            style: const TextStyle(fontSize: 12),
-          ),
-          subtitle: Text(
-            'ID: ${room['user_id'] ?? room['corp_id']}\n최근: ${room['last_time'] ?? room['created_at'] ?? ''}',
-            style: const TextStyle(fontSize: 10, color: Color(0xFF9D9D9D)),
-          ),
+        final userName = room['user_name'] ?? '';
+        final corpName = room['corp_name'] ?? '';
+        final isUser = widget.userId != null;
+        final displayName = isUser ? corpName : userName;
+        final lastMessage = room['last_message'] ?? '채팅방이 개설되었어요! 🎉';
+        final rawTimestamp = room['last_time'] ?? room['created_at'];
+        final timestamp = formatKoreanDate(rawTimestamp);
+
+
+
+        return GestureDetector(
           onTap: () {
-            Navigator.pushNamed(
-              context,
-              '/chat_detail',
-              arguments: {
-                'roomId': room['room_id'] ?? room['id'],
-                'userId': room['user_id'],
-              },
-            );
+            final userId = room['user_id'];
+            final corpId = room['corp_id'];
+
+            if (userId != null && corpId != null) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ChatDetailPage(
+                    userId: userId.toString(),
+                    corpId: corpId.toString(),
+                  ),
+                ),
+              );
+            }
           },
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            padding: const EdgeInsets.only(bottom: 0, top: 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const CircleAvatar(
+                      backgroundColor: Color.fromARGB(255, 120, 81, 169),
+                      radius: 20,
+                      child: Text(
+                        '잡팅',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontFamily: 'NotoSansKR',
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 15),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            displayName,
+                            style: const TextStyle(
+                              color: Colors.black,
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                          Text(
+                            lastMessage,
+                            style: const TextStyle(
+                              color: Colors.black,
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            formatKoreanDate(room['last_time'] ?? room['created_at']),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey,
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  ],
+                ),
+                const SizedBox(height: 10),
+                const SizedBox(width: double.infinity, child: DashedLine()),
+              ],
+            ),
+          ),
         );
       },
     );
   }
 }
+
+class DashedLine extends StatelessWidget {
+  final double height;
+  final Color color;
+  final double dashWidth;
+  final double dashSpacing;
+
+  const DashedLine({
+    super.key,
+    this.height = 1,
+    this.color = const Color(0xFFCCCCCC),
+    this.dashWidth = 4,
+    this.dashSpacing = 4,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: CustomPaint(
+        painter: _DashedLinePainter(
+          color: color,
+          dashWidth: dashWidth,
+          dashSpacing: dashSpacing,
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedLinePainter extends CustomPainter {
+  final Color color;
+  final double dashWidth;
+  final double dashSpacing;
+
+  _DashedLinePainter({
+    required this.color,
+    required this.dashWidth,
+    required this.dashSpacing,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+
+    double x = 0;
+    while (x < size.width) {
+      canvas.drawLine(Offset(x, 0), Offset(x + dashWidth, 0), paint);
+      x += dashWidth + dashSpacing;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+
 
 class FixedBar extends StatelessWidget {
   const FixedBar({super.key});

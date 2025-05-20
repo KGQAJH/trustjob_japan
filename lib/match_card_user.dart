@@ -158,8 +158,17 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     if (response.statusCode == 200 || response.statusCode == 409) {
       setState(() => isApplied = true);
       widget.onApplyChanged?.call(widget.item['corpId'].toString(), true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('지원이 완료되었습니다.')),
+      );
+    } else {
+      print('❌ 지원 실패: ${response.statusCode} - ${response.body}');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('지원에 실패했습니다. 다시 시도해주세요.')),
+      );
     }
   }
+
 
   /// (프로필 페이지와 동일) – careerCount / hasGrad / hasCert / hasPort 키 사용
   List<String> _determineBadges(Map<String, dynamic> b) {
