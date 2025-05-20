@@ -56,8 +56,6 @@ import 'chat_detail_page.dart';
 import 'chat_main_page.dart';
 import 'noti_page.dart';
 
-
-
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 final RouteObserver<ModalRoute<void>> routeObserver =
@@ -81,6 +79,9 @@ void main() async {
   KakaoSdk.init(
     nativeAppKey: 'ed69126b87625ccd6f432cbc1635c95f', // 카카오 네이티브 앱 키로 교체
   );
+
+  WidgetsFlutterBinding.ensureInitialized(); // 추가
+
   runApp(const FigmaToCodeApp());
 }
 
@@ -104,9 +105,11 @@ class FigmaToCodeApp extends StatelessWidget {
         '/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NaverMapApp(),
         '/nearmap_corp': (context) => NaverMapAppCorp(),
-        '/user_career_input_all': (context) => CombinedCareerPage(),
+        '/user_career_input_all': (context) => UserCareerAllPage(),
         '/corp_career_input_all': (context) => CombinedCorpCareerPage(),
-        '/career_user_input_1': (context) => const UserCareerInput(),
+        '/career_user_input_1': (context) => const UserCareerInput(
+              userId: '',
+            ),
         '/career_user_input_2': (context) => const UserCareerInputJob(),
         '/career_user_input_3': (context) => const UserCareerInputKeyWord(),
         '/career_user_input_4': (context) => const UserCareerUploadFile(),
@@ -153,7 +156,8 @@ class FigmaToCodeApp extends StatelessWidget {
           );
         },
         '/alarm_redirect': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
           return ChatAlarmRedirectPage(
             userId: args['userId'],
             corpId: args['corpId'],
@@ -352,7 +356,7 @@ class LoginApp extends StatelessWidget {
         '/': (context) => const LoginScreen(),
         '/home_data_user': (context) =>
             HomeScreenDataUser(userId: 'defaultUserId'),
-        '/user_career_input_all': (context) => CombinedCareerPage(),
+        '/user_career_input_all': (context) => UserCareerAllPage(),
       },
       navigatorObservers: [routeObserver], // ✅ 필수 추가
     );

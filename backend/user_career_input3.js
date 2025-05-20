@@ -26,7 +26,7 @@ router.post("/saveKeywordData", async (req, res) => {
                 SET job_experience = ?, mbti = ?, appeal_status = ?, self_intro = ?, self_intro2 = ?, self_intro3 = ?, height = ?, body = ?, face = ?
                 WHERE user_id = ?
                 `,
-                [job_experience_str, mbti_str, appeal_status_str, self_intro, self_intro2, self_intro3, height, body, face, userId]
+                [userId, job_experience_str, mbti_str, appeal_status_str, self_intro, self_intro2, self_intro3, height, body, face]
             );
         } else {
             // 없으면 추가
@@ -35,7 +35,7 @@ router.post("/saveKeywordData", async (req, res) => {
                 INSERT INTO user_keywords (user_id, job_experience, mbti, appeal_status, self_intro, self_intro2, self_intro3, height, body, face)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 `,
-                [job_experience_str, mbti_str, appeal_status_str, self_intro, self_intro2, self_intro3, height, body, face, userId]
+                [userId, job_experience_str, mbti_str, appeal_status_str, self_intro, self_intro2, self_intro3, height, body, face]
             );
         }
 

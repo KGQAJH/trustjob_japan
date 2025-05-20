@@ -129,13 +129,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("근무 정보가 저장되었습니다.")),
         );
-        // 성공 시 다음 페이지로 이동
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const UserCareerInputKeyWord(),
-          ),
-        );
       } else {
         print("저장 실패: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
@@ -358,50 +351,54 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
 
   @override
   Widget build(BuildContext context) {
-    // Scaffold, Expanded, SingleChildScrollView 제거
-    // 단순 Column으로 수정
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          "기업 기본 정보",
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
+    // 상위 스크롤뷰에서 감싸주므로 여기선 내용만 반환
+    return Container(
+      color: const Color(0xFFF3F3F3),
+      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // (선택) 이 제목은 통합 페이지에서 이미 보여주면 삭제해도 됩니다
+          Padding(
+            padding: const EdgeInsets.only(top: 16, bottom: 8),
+            child: Text(
+              '유저 기본 정보',
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.black,
+              ),
+            ),
           ),
-        ),
 
-        // 본문
-        Container(
-          color: const Color(0xFFF3F3F3),
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 30),
-              _buildSection(
-                title: "근무위치",
-                addFrameText: "+ 위치 추가하기",
-                onAddFrame: _showPopupAddCityCareer,
-                child: _buildLocationFrame(),
-              ),
-              const SizedBox(height: 20),
-              _buildSection(
-                title: "업직종",
-                addFrameText: "+ 업종 추가하기",
-                onAddFrame: _showPopupAddJobCareer,
-                child: _buildJobFrame(),
-              ),
-              const SizedBox(height: 20),
-              _buildWorkTypeSelection(),
-              const SizedBox(height: 20),
-              _buildWorkWriteSelection(),
-              const SizedBox(height: 50),
-            ],
+          const SizedBox(height: 30),
+
+          // 근무 위치
+          _buildSection(
+            title: '근무위치',
+            addFrameText: '+ 위치 추가하기',
+            onAddFrame: _showPopupAddCityCareer,
+            child: _buildLocationFrame(),
           ),
-        ),
-      ],
+          const SizedBox(height: 20),
+
+          // 업직종
+          _buildSection(
+            title: '업직종',
+            addFrameText: '+ 업종 추가하기',
+            onAddFrame: _showPopupAddJobCareer,
+            child: _buildJobFrame(),
+          ),
+          const SizedBox(height: 20),
+
+          // 근무 형태 & 기간
+          _buildWorkTypeSelection(),
+          const SizedBox(height: 20),
+          _buildWorkWriteSelection(),
+
+          const SizedBox(height: 50), // 하단 여유
+        ],
+      ),
     );
   }
 
@@ -557,46 +554,53 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
 
   Widget _buildWorkTypeSelection() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 55),
+      // 🔸 좌우 여백을 55 → 70 으로 확대
+      padding: const EdgeInsets.symmetric(horizontal: 70),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            "근무형태",
+            '근무형태',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
               color: Colors.black,
             ),
           ),
-          const SizedBox(height: 10),
+
+          const SizedBox(height: 16), // 🔸 제목 아래 간격 10 → 16
+
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.start,
             children: workTypes.map((type) {
               final isSelected = selectedWorkTypes.contains(type);
-              return GestureDetector(
+
+              // 각각의 버튼 컨테이너
+              final btn = GestureDetector(
                 onTap: () {
                   setState(() {
-                    if (isSelected) {
-                      selectedWorkTypes.remove(type);
-                    } else {
-                      selectedWorkTypes.add(type);
-                    }
+                    isSelected
+                        ? selectedWorkTypes.remove(type)
+                        : selectedWorkTypes.add(type);
                   });
                 },
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    // 🔸 내부 패딩 확대
+                    horizontal: 12, // 10 → 18
+                    vertical: 8, // 6  → 10
+                  ),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? const Color(0xFF7851A9)
                         : const Color(0xFFC2C2C2),
-                    borderRadius: BorderRadius.circular(5),
+                    borderRadius:
+                        BorderRadius.circular(8), // 5 → 8, 모서리도 살짝 더 둥글게
                   ),
                   child: Text(
                     type,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 15, // 🔸 글자 크기 14 → 15
                       fontWeight: FontWeight.bold,
                       color:
                           isSelected ? Colors.white : const Color(0xFF9D9D9D),
@@ -604,9 +608,15 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
                   ),
                 ),
               );
+
+              // 🔸 버튼 사이에 SizedBox 로 20px 간격
+              return Row(
+                children: [btn, const SizedBox(width: 20)],
+              );
             }).toList(),
           ),
-          SizedBox(height: 20),
+
+          const SizedBox(height: 32), // 🔸 섹션 하단 간격 20 → 32
         ],
       ),
     );
