@@ -35,7 +35,7 @@ class LoginApp extends StatelessWidget {
       routes: {
         '/login': (context) => const LoginScreen(),
 
-        '/user_career_input_all': (context) => CombinedCareerPage(),
+        '/user_career_input_all': (context) => UserCareerAllPage(),
         '/home_data_user': (context) => const MainPage(),
         '/corp_career_input_all': (context) => CombinedCorpCareerPage(),
         '/home_data_corp': (context) => HomeScreenDataCorp(

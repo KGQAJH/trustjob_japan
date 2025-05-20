@@ -120,7 +120,10 @@ class _CombinedCareerPageState extends State<CombinedCareerPageedit> {
               child: Column(
                 children: [
                   const SizedBox(height: 20),
-                  UserCareerInput(key: userCareerInputKey),
+                  UserCareerInput(
+                    key: userCareerInputKey,
+                    userId: '',
+                  ),
                   const SizedBox(height: 20),
                   UserCareerInputJob(key: userCareerJobKey),
                   const SizedBox(height: 20),

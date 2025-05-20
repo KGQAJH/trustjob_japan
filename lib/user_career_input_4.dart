@@ -239,47 +239,54 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
 
   @override
   Widget build(BuildContext context) {
-    // Scaffold / SingleChildScrollView / Expanded 제거
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          "기업 기본 정보",
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
+    return Container(
+      color: const Color(0xFFF3F3F3),
+      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min, // 🔹 shrink-wrap!
+        children: [
+          // (선택) 헤더
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              '유저 기본 정보',
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.black,
+              ),
+            ),
           ),
-        ),
-        // 본문
-        Container(
-          color: const Color(0xFFF3F3F3),
-          padding: const EdgeInsets.symmetric(horizontal: 50),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 30),
-              _buildFileSection(
-                title: "졸업증명서",
-                addFrameText: "+ 파일/이미지 추가하기",
-                fileList: taxFiles,
-              ),
-              _buildFileSection(
-                title: "자격증",
-                addFrameText: "+ 파일/이미지 추가하기",
-                fileList: employmentFiles,
-              ),
-              const SizedBox(height: 20),
-              _buildFileSection(
-                title: "포트폴리오",
-                addFrameText: "+ 파일/이미지 추가하기",
-                fileList: portfolioFiles,
-              ),
-              const SizedBox(height: 100),
-            ],
+
+          const SizedBox(height: 30),
+
+          // 1) 졸업증명서
+          _buildFileSection(
+            title: '졸업증명서',
+            addFrameText: '+ 파일/이미지 추가하기',
+            fileList: taxFiles,
           ),
-        ),
-      ],
+
+          // 2) 자격증
+          _buildFileSection(
+            title: '자격증',
+            addFrameText: '+ 파일/이미지 추가하기',
+            fileList: employmentFiles,
+          ),
+
+          const SizedBox(height: 20),
+
+          // 3) 포트폴리오
+          _buildFileSection(
+            title: '포트폴리오',
+            addFrameText: '+ 파일/이미지 추가하기',
+            fileList: portfolioFiles,
+          ),
+
+          const SizedBox(height: 100), // 하단 여유
+        ],
+      ),
     );
   }
 

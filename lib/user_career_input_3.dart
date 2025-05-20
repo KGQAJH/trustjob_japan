@@ -81,10 +81,10 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
       'userId': userId,
       'job_experience': selectedLocations,
       'mbti': selectedJobs,
-      'appeal_status': selectedStatuses,
-      'self_intro': _introController1.text, // 자기소개 추가
-      'self_intro2': _introController2.text, // 자기소개 추가
-      'self_intro3': _introController3.text, // 자기소개 추가
+      'appeal_status': selectedStatuses, // ✅ 반드시 List<String> 여야 함
+      'self_intro': _introController1.text,
+      'self_intro2': _introController2.text,
+      'self_intro3': _introController3.text, // 특수문자/이모지 포함 가능
       'height': selectedHeight,
       'body': selectedBody,
       'face': selectedFace,
@@ -108,14 +108,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("키워드 정보가 저장되었습니다.")),
         );
-
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(
-            builder: (context) => UserProfile(userId: userId),
-          ),
-          (Route<dynamic> route) => false,
-        );
       } else {
         print("저장 실패: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
@@ -135,9 +127,9 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
       "job_experience": selectedLocations,
       "mbti": selectedJobs,
       "appeal_status": selectedStatuses,
-      "self_intro": _introController1.text,
-      "self_intro2": _introController2.text,
-      "self_intro3": _introController3.text,
+      'self_intro': _introController1.text,
+      'self_intro2': _introController2.text,
+      'self_intro3': _introController3.text, // 특수문자/이모지 포함 가능
       "height": selectedHeight ?? "",
       "body": selectedBody ?? "",
       "face": selectedFace ?? "",
@@ -443,128 +435,105 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
 
   @override
   Widget build(BuildContext context) {
-    // Scaffold / SingleChildScrollView / Expanded 제거
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          "기업 기본 정보",
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
+    // 상위 페이지가 이미 SafeArea·ScrollView 를 제공하므로
+    // 여기서는 “콘텐츠”만 반환합니다.
+    return Container(
+      color: const Color(0xFFF3F3F3),
+      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min, // 💡 shrink-wrap!
+        children: [
+          // ─── (선택) 제목 ───
+          Padding(
+            padding: const EdgeInsets.only(top: 16, bottom: 8),
+            child: Text(
+              '유저 기본 정보',
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.black,
+              ),
+            ),
           ),
-        ),
-        // 본문
-        Container(
-          color: const Color(0xFFF3F3F3),
-          padding: const EdgeInsets.symmetric(vertical: 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 30),
-              _buildSection(
-                title: "업직종 관련 경험",
-                addFrameText: "+ 키워드 추가하기",
-                selectedKeywords: selectedLocations,
-                dbKey: 'jobexp',
-              ),
-              _buildSection(
-                title: "MBTI",
-                addFrameText: "+ 키워드 추가하기",
-                selectedKeywords: selectedJobs,
-                dbKey: 'mbti',
-              ),
-              _buildSection(
-                title: "업직종 관련 어필",
-                addFrameText: "+ 키워드 추가하기",
-                selectedKeywords: selectedStatuses,
-                dbKey: 'status',
-              ),
-              const SizedBox(height: 25),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: TextField(
-                  controller: _introController1,
-                  focusNode: _taskFocusNode,
-                  maxLength: 100,
-                  style: const TextStyle(fontSize: 15, color: Colors.black),
-                  maxLines: 5,
-                  decoration: InputDecoration(
-                    labelText: '자기어필을 위한 소개를 작성해주세요!',
-                    labelStyle:
-                        const TextStyle(fontSize: 15, color: Colors.grey),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    filled: true,
-                    fillColor: Colors.white,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: TextField(
-                  controller: _introController2,
-                  focusNode: _taskFocusNode,
-                  maxLength: 100,
-                  style: const TextStyle(fontSize: 15, color: Colors.black),
-                  maxLines: 5,
-                  decoration: InputDecoration(
-                    labelText: '자기어필을 위한 소개를 작성해주세요!',
-                    labelStyle:
-                        const TextStyle(fontSize: 15, color: Colors.grey),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    filled: true,
-                    fillColor: Colors.white,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: TextField(
-                  controller: _introController3,
-                  focusNode: _taskFocusNode,
-                  maxLength: 100,
-                  style: const TextStyle(fontSize: 15, color: Colors.black),
-                  maxLines: 5,
-                  decoration: InputDecoration(
-                    labelText: '자기어필을 위한 소개를 작성해주세요!',
-                    labelStyle:
-                        const TextStyle(fontSize: 15, color: Colors.grey),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    filled: true,
-                    fillColor: Colors.white,
-                  ),
-                ),
-              ),
-              _buildSelectableChips(
-                title: "키 선택",
-                options: ['~140', '150', '160', '170', '180', '190', '200'],
-                selectedValue: selectedHeight,
-                onSelect: (val) => selectedHeight = val,
-              ),
-              _buildSelectableChips(
-                title: "몸매 선택",
-                options: ['마른', '날씬한', '퉁퉁한', '뚱뚱한', '글래머', '근육질'],
-                selectedValue: selectedBody,
-                onSelect: (val) => selectedBody = val,
-              ),
-              _buildSelectableChips(
-                title: "얼굴형 선택",
-                options: ['달걀형', '긴얼굴형', '둥근형', '각진형', '역삼각형'],
-                selectedValue: selectedFace,
-                onSelect: (val) => selectedFace = val,
-              ),
-              const SizedBox(height: 100),
-            ],
+
+          const SizedBox(height: 30),
+
+          // 1) 업직종 관련 경험
+          _buildSection(
+            title: '업직종 관련 경험',
+            addFrameText: '+ 키워드 추가하기',
+            selectedKeywords: selectedLocations,
+            dbKey: 'jobexp',
           ),
-        ),
-      ],
+
+          // 2) MBTI
+          _buildSection(
+            title: 'MBTI',
+            addFrameText: '+ 키워드 추가하기',
+            selectedKeywords: selectedJobs,
+            dbKey: 'mbti',
+          ),
+
+          // 3) 업직종 관련 어필
+          _buildSection(
+            title: '업직종 관련 어필',
+            addFrameText: '+ 키워드 추가하기',
+            selectedKeywords: selectedStatuses,
+            dbKey: 'status',
+          ),
+
+          const SizedBox(height: 25),
+
+          // ── 자기소개 TextField 3개 ──
+          ...[_introController1, _introController2, _introController3]
+              .map(
+                (ctrl) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: TextField(
+                    controller: ctrl,
+                    focusNode: _taskFocusNode,
+                    maxLines: 5,
+                    maxLength: 100,
+                    style: const TextStyle(fontSize: 15, color: Colors.black),
+                    decoration: InputDecoration(
+                      labelText: '자기어필을 위한 소개를 작성해주세요!',
+                      labelStyle:
+                          const TextStyle(fontSize: 15, color: Colors.grey),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                ),
+              )
+              .toList(),
+
+          // ── 선택 칩 영역 ──
+          _buildSelectableChips(
+            title: '키 선택',
+            options: ['~140', '150', '160', '170', '180', '190', '200'],
+            selectedValue: selectedHeight,
+            onSelect: (v) => setState(() => selectedHeight = v),
+          ),
+          _buildSelectableChips(
+            title: '몸매 선택',
+            options: ['마른', '날씬한', '퉁퉁한', '뚱뚱한', '글래머', '근육질'],
+            selectedValue: selectedBody,
+            onSelect: (v) => setState(() => selectedBody = v),
+          ),
+          _buildSelectableChips(
+            title: '얼굴형 선택',
+            options: ['달걀형', '긴얼굴형', '둥근형', '각진형', '역삼각형'],
+            selectedValue: selectedFace,
+            onSelect: (v) => setState(() => selectedFace = v),
+          ),
+
+          const SizedBox(height: 100), // 하단 여유
+        ],
+      ),
     );
   }
 

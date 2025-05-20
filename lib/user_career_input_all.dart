@@ -7,87 +7,121 @@ import 'popup/popup_complete.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'popup/msgbox_movement.dart';
 import 'match_card_all_list.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class CombinedCareerPage extends StatelessWidget {
-  CombinedCareerPage({Key? key}) : super(key: key);
+class UserCareerAllPage extends StatefulWidget {
+  const UserCareerAllPage({super.key});
 
-  // 각 하위 페이지의 State에 접근하기 위한 GlobalKey 생성 (각 State 클래스는 public이어야 합니다)
-  final GlobalKey<UserCareerInputState> userCareerInputKey =
-      GlobalKey<UserCareerInputState>();
-  final GlobalKey<UserCareerInputJobState> userCareerJobKey =
-      GlobalKey<UserCareerInputJobState>();
-  final GlobalKey<UserCareerInputKeyWordState> userCareerKeyWordKey =
-      GlobalKey<UserCareerInputKeyWordState>();
-  final GlobalKey<UserCareerUploadFileState> userCareerUploadKey =
-      GlobalKey<UserCareerUploadFileState>();
+  @override
+  State<UserCareerAllPage> createState() => _UserCareerAllPageState();
+}
+
+class _UserCareerAllPageState extends State<UserCareerAllPage> {
+  final userCareerInputKey = GlobalKey<UserCareerInputState>();
+  final userCareerJobKey = GlobalKey<UserCareerInputJobState>();
+  final userCareerKeyWordKey = GlobalKey<UserCareerInputKeyWordState>();
+  final userCareerUploadKey = GlobalKey<UserCareerUploadFileState>();
+
+  /* ★ 로그인한 userId를 로컬에서 읽어오기 */
+  late Future<String> _userIdF;
+
+  @override
+  void initState() {
+    super.initState();
+    _userIdF = _loadUserId();
+  }
+
+  Future<String> _loadUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final uid = prefs.getString('userId') ?? '';
+    if (uid.isEmpty) throw Exception('userId 없음');
+    return uid;
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white, // 바탕을 흰색으로 설정
-      body: Column(
-        children: [
-          // (1) 최상단 고정 영역
-          const FixedBar(),
-          // (2) 상단 네비게이션 바
-          TopNavigationBarNomalForm(title: "상세보기"),
+    return FutureBuilder<String>(
+      future: _userIdF,
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final userId = snapshot.data!; // 실제 userId 확보
 
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  const SizedBox(height: 20),
-                  UserCareerInput(key: userCareerInputKey),
-                  const SizedBox(height: 20),
-                  UserCareerInputJob(key: userCareerJobKey),
-                  const SizedBox(height: 20),
-                  UserCareerInputKeyWord(key: userCareerKeyWordKey),
-                  const SizedBox(height: 20),
-                  UserCareerUploadFile(key: userCareerUploadKey),
-                  const SizedBox(height: 50),
-                  // 저장하기 버튼 클릭 시, CompletePopup 팝업을 노출하도록 수정
-                  ElevatedButton(
-                    onPressed: () async {
-                      try {
-                        await userCareerInputKey.currentState
-                            ?.saveDataToServer();
-                        await userCareerJobKey.currentState?.saveJobData();
-                        await userCareerKeyWordKey.currentState
-                            ?.saveKeywordData();
-                        await userCareerUploadKey.currentState
-                            ?.uploadFilesToServer();
+        return Scaffold(
+          backgroundColor: Colors.white,
+          body: SafeArea(
+            // ★ 노치·홈 인디케이터 보호
+            child: Column(
+              children: [
+                const FixedBar(), // (1) 최상단 고정
+                const TopNavigationBarNomalForm(title: "상세보기"),
 
-                        // 저장 완료 후 msgbox를 호출하고, 확인 버튼 클릭 시 MatchCardAllListCorp 페이지로 이동
-                        await msgbox(
-                          context,
-                          "저장 완료", // 제목
-                          "회사 정보가 저장되었습니다.", // 메시지
-                          Icons.check_circle, // 아이콘 (원하는 아이콘 선택)
-                          true, // yesOnly: 확인 버튼만 노출
-                          () {
-                            // onYesPressed 콜백에서 '/loading' 경로로 이동
-                            Navigator.pushNamedAndRemoveUntil(
-                              context,
-                              '/loading', // 앱 엔트리 스크린 경로
-                              (Route<dynamic> route) => false,
-                            );
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 20),
+
+                        /* ★ userId 채워서 전달 */
+                        UserCareerInput(
+                          key: userCareerInputKey,
+                          userId: userId,
+                        ),
+                        const SizedBox(height: 20),
+                        UserCareerInputJob(key: userCareerJobKey),
+                        const SizedBox(height: 20),
+                        UserCareerInputKeyWord(key: userCareerKeyWordKey),
+                        const SizedBox(height: 20),
+                        UserCareerUploadFile(key: userCareerUploadKey),
+                        const SizedBox(height: 50),
+                        ElevatedButton(
+                          onPressed: () async {
+                            try {
+                              await userCareerInputKey.currentState
+                                  ?.saveDataToServer();
+                              await userCareerJobKey.currentState
+                                  ?.saveJobData();
+                              await userCareerKeyWordKey.currentState
+                                  ?.saveKeywordData();
+                              await userCareerUploadKey.currentState
+                                  ?.uploadFilesToServer();
+
+                              await msgbox(
+                                context,
+                                "저장 완료",
+                                "회사 정보가 저장되었습니다.",
+                                Icons.check_circle,
+                                true,
+                                () {
+                                  Navigator.pushNamedAndRemoveUntil(
+                                    context,
+                                    '/loading',
+                                    (_) => false,
+                                  );
+                                },
+                              );
+                            } catch (e) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text("저장 중 오류 발생")),
+                              );
+                            }
                           },
-                        );
-                      } catch (e) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("저장 중 오류 발생")),
-                        );
-                      }
-                    },
-                    child: const Text("저장하기"),
+                          child: const Text("저장하기"),
+                        ),
+                        const SizedBox(height: 50),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 50),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

@@ -1,12 +1,11 @@
 import 'dart:async';
 import 'dart:io'; // Add this at the top of your file
-
 import 'package:flutter/material.dart';
 import 'components/text_combo_box.dart';
 import 'components/career_textedit.dart';
 import 'components/calendar.dart';
 import 'package:intl/intl.dart';
-import 'components/upload_img.dart';
+import 'components/upload_img_user.dart';
 import 'components/add_frame.dart';
 import 'popup/popup_add_career.dart';
 import 'components/input_bottom_navigation.dart';
@@ -14,9 +13,13 @@ import 'user_career_input_2.dart'; // 유저 2페이지
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:typed_data'; // ✅ Uint8List 사용 가능해짐
+import 'components/upload_shortform.dart';
 
 class UserCareerInput extends StatefulWidget {
-  const UserCareerInput({Key? key}) : super(key: key);
+  final String userId; // ✅ 이 줄 추가
+
+  const UserCareerInput({Key? key, required this.userId}) : super(key: key);
 
   @override
   UserCareerInputState createState() => UserCareerInputState();
@@ -27,11 +30,18 @@ class UserCareerInputState extends State<UserCareerInput> {
   String selectedLevel = "중학교";
   String? selectedSubItem;
   String selectedDuration = "기간을 선택하세요";
+  String? shortFormPath;
+  String? shortformVideoUrl; // 서버 업로드 후 S3 URL (응답으로 받음)
+  String? shortformVideoPath; // 실제 파일 경로
+
   List<String> items = ["졸업", "졸업 예정", "자퇴", "검정고시"];
   List<int> widgetGroupKeys = [];
   int currentKey = 0;
   int groupCount = 0;
-  List<String> selectedImages = []; // 선택된 이미지 경로 저장
+  // 이미지 경로 저장
+  List<String> idPhotoPaths = [];
+  List<String> fullPhotoPaths = [];
+  List<String> facePhotoPaths = [];
 
   final int groupLimit = 2;
 
@@ -49,47 +59,43 @@ class UserCareerInputState extends State<UserCareerInput> {
 
   Future<String?> _getUserId() async {
     final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId');
-    if (userId == null) {
-      print("유저 ID가 존재하지 않습니다. 로그인이 필요합니다.");
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("로그인 상태를 확인해주세요.")),
-      );
-    } else {
-      print("현재 저장된 유저 ID: $userId");
-    }
-    return userId;
+    final uid = prefs.getString('userId'); // ← null 이면 그대로 null
+    debugPrint("[DART] _getUserId() → $uid"); // ★ 로그 추가
+    return uid;
   }
 
   // 학력 데이터를 저장하는 메서드
-  Future<void> _saveEducationToDatabase(
-      Map<String, String?> educationData) async {
-    try {
-      final userId = await _getUserId();
-      if (userId == null) return;
+  Future<void> _saveEducationToDatabase(Map<String, String?> edu) async {
+    // (1) prefs 에서 꺼낸 직후
+    final prefs = await SharedPreferences.getInstance();
+    final rawUid = prefs.getString('userId');
+    debugPrint("▶ rawUid from prefs  = $rawUid"); // ← 74 여야 정상
 
-      final requestData = {
-        "userId": userId,
-        ...educationData.map((key, value) => MapEntry(key, value ?? "")),
-      };
-
-      final url = Uri.parse("$serverUrl/saveEducation");
-
-      final response = await http
-          .post(
-            url,
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(requestData),
-          )
-          .timeout(const Duration(seconds: 15));
-
-      if (response.statusCode != 200) {
-        throw Exception("학력 데이터 저장 실패");
-      }
-    } catch (e) {
-      throw e;
+    // (2) 빈 문자열/NULL 차단
+    if (rawUid == null || rawUid.trim().isEmpty) {
+      throw Exception("userId가 없습니다. 로그인 확인");
     }
-    print("[_saveEducationToDatabase] 학력 데이터 저장 완료");
+    final userId = rawUid.trim(); // "74"
+
+    // (3) payload 작성
+    final payload = {
+      "userId": userId,
+      "educationList": [
+        edu.map((k, v) => MapEntry(k, v ?? "")),
+      ],
+    };
+    debugPrint("▶ payload to POST    = ${jsonEncode(payload)}");
+
+    // (4) 전송
+    final resp = await http.post(
+      Uri.parse("$serverUrl/saveEducation"),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(payload),
+    );
+
+    debugPrint("◀ status  = ${resp.statusCode}");
+    debugPrint("◀ body    = ${resp.body}");
+    if (resp.statusCode != 200) throw Exception("학력 저장 실패");
   }
 
   // 경력 데이터를 저장하는 메서드
@@ -100,7 +106,9 @@ class UserCareerInputState extends State<UserCareerInput> {
 
       final requestData = {
         "userId": userId,
-        ...careerData.map((key, value) => MapEntry(key, value ?? "")),
+        "careerList": [
+          careerData.map((k, v) => MapEntry(k, v ?? "")),
+        ],
       };
 
       final url = Uri.parse("$serverUrl/career");
@@ -163,29 +171,152 @@ class UserCareerInputState extends State<UserCareerInput> {
     }
   }
 
+  Future<void> _uploadShortform(File file) async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('$serverUrl/uploadShortform'),
+    );
+    request.fields['userId'] = userId!;
+    request.fields['fileType'] = 'shortform';
+    request.files.add(await http.MultipartFile.fromPath('file', file.path));
+
+    final response = await request.send();
+    if (response.statusCode == 200) {
+      final resp = await http.Response.fromStream(response);
+      final json = jsonDecode(resp.body);
+      setState(() {
+        shortformVideoUrl = json['url']; // 저장
+      });
+    } else {
+      print('업로드 실패: ${response.statusCode}');
+    }
+  }
+
+  Future<bool> checkIfIDPhoto(Uint8List imageBytes) async {
+    final base64Image = base64Encode(imageBytes);
+
+    final response = await http.post(
+      Uri.parse(
+          'https://vision.googleapis.com/v1/images:annotate?key=267667576161-gugcudet50nuff4d1g3vi934nte15kgj.apps.googleusercontent.com'),
+      headers: {"Content-Type": "application/json"},
+      body: jsonEncode({
+        "requests": [
+          {
+            "image": {"content": base64Image},
+            "features": [
+              {"type": "FACE_DETECTION", "maxResults": 1},
+              {"type": "LABEL_DETECTION", "maxResults": 5}
+            ]
+          }
+        ]
+      }),
+    );
+
+    final data = jsonDecode(response.body);
+    final labels = data['responses'][0]['labelAnnotations'];
+    final faces = data['responses'][0]['faceAnnotations'];
+
+    if (faces == null || faces.isEmpty) return false;
+
+    final labelDesc =
+        labels.map((l) => l['description'].toString().toLowerCase()).toList();
+    if (labelDesc.contains('passport photo') ||
+        labelDesc.contains('portrait')) {
+      return true;
+    }
+
+    return false;
+  }
+
   // _saveData() 함수: 학력, 경력, 이미지 데이터를 순차적으로 저장한 후 다음 페이지로 이동
   Future<void> _saveData() async {
-    if (educationData.isNotEmpty) {
-      for (var education in educationData) {
-        await _saveEducationToDatabase(education);
+    final String userId = widget.userId;
+    final careerList = careers
+        .where((c) =>
+            c['company']?.toString().isNotEmpty == true &&
+            c['task']?.toString().isNotEmpty == true &&
+            c['duration']?.toString().isNotEmpty == true)
+        .map((c) => {
+              'company': c['company'],
+              'task': c['task'],
+              'duration': c['duration'],
+            })
+        .toList();
+
+    try {
+      // ✅ 1. 학력 저장
+      if (educationData.isNotEmpty) {
+        final eduResponse = await http.post(
+          Uri.parse('$serverUrl/saveEducation'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'userId': userId,
+            'educationList': educationData,
+          }),
+        );
+
+        if (eduResponse.statusCode != 200) {
+          throw Exception('학력 저장 실패');
+        }
+      }
+
+      // ✅ 2. 경력 저장
+      if (careers.isNotEmpty) {
+        final careerResponse = await http.post(
+          Uri.parse('$serverUrl/career'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'userId': userId,
+            'careerList': careerList, // ✅ 이 부분이 핵심입니다
+          }),
+        );
+
+        if (careerResponse.statusCode != 200) {
+          throw Exception('경력 저장 실패');
+        }
+      }
+
+      // ✅ 3. 이미지 업로드 (증명사진, 전신사진, 얼굴사진)
+      await _uploadImages(idPhotoPaths, userId, 'id');
+      await _uploadImages(fullPhotoPaths, userId, 'full');
+      await _uploadImages(facePhotoPaths, userId, 'face');
+    } catch (e) {
+      debugPrint('저장 실패: $e');
+      showDialog(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: const Text("저장 오류"),
+          content: Text("데이터 저장 중 오류가 발생했습니다.\n${e.toString()}"),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text("확인")),
+          ],
+        ),
+      );
+    }
+  }
+
+  Future<void> _uploadImages(
+      List<String> imagePaths, String userId, String fileType) async {
+    for (String path in imagePaths) {
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('$serverUrl/uploadFiles'),
+      );
+      request.fields['userId'] = userId;
+      request.fields['fileType'] = fileType;
+      request.files.add(await http.MultipartFile.fromPath('file', path));
+
+      final response = await request.send();
+
+      if (response.statusCode != 200) {
+        throw Exception('$fileType 이미지 업로드 실패');
       }
     }
-    if (careers.isNotEmpty) {
-      for (var career in careers) {
-        await _saveCareerToDatabase(career);
-      }
-    }
-    if (selectedImages.isNotEmpty) {
-      for (var imagePath in selectedImages) {
-        await _uploadImageToDatabase(imagePath);
-      }
-    }
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const UserCareerInputJob(),
-      ),
-    );
   }
 
   // 외부에서 호출할 수 있는 public 메서드
@@ -209,7 +340,17 @@ class UserCareerInputState extends State<UserCareerInput> {
   @override
   void initState() {
     super.initState();
-    widgetGroupKeys.add(currentKey++);
+    // 학력 입력란이 하나도 없으면 기본 그룹 1개 자동 추가
+    if (widgetGroupKeys.isEmpty) {
+      widgetGroupKeys.add(currentKey++);
+      educationData.add({
+        'level': null,
+        'state': null,
+        'schoolName': null,
+        'duration': null,
+      });
+      groupCount++; // 그룹 카운트 동기화
+    }
 
     print(
         "Initialized widgetGroupKeys: $widgetGroupKeys, educationData: $educationData");
@@ -553,77 +694,118 @@ class UserCareerInputState extends State<UserCareerInput> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          "기업 기본 정보",
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
-          ),
-        ),
-        Container(
-          color: const Color(0xFFF3F3F3),
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 30),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 0),
-                child: UploadImg(
-                  main: "프로필 이미지 업로드",
-                  sub: "추가",
-                  numbers: 3,
-                  onImagesSelected: (images) {
-                    setState(() {
-                      selectedImages = images;
-                    });
-                  },
-                ),
+    // Material / ScrollView 없이 “내용”만!
+    return Container(
+        color: const Color(0xFFF3F3F3),
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              "유저 기본 정보",
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.black,
               ),
-              const SizedBox(height: 30),
-              ...(widgetGroupKeys.isNotEmpty
-                  ? widgetGroupKeys
-                      .map((key) => _buildWidgetGroup(
-                            hasRemoveButton: true,
-                            key: key,
-                          ))
-                      .toList()
-                  : [
-                      _buildWidgetGroup(
-                        hasRemoveButton: false,
-                        key: widgetGroupKeys.isEmpty
-                            ? currentKey++
-                            : widgetGroupKeys.first,
-                      )
-                    ]),
-              const SizedBox(height: 0),
-              ...careers
-                  .asMap()
-                  .entries
-                  .map((entry) => _buildCareerItem(entry.value, entry.key))
-                  .toList(),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 25),
-                child: AddFrame(
-                  text: "+ 경력 추가하기",
-                  limit: careerLimit,
-                  currentCount: careers.length,
-                  onAddFrame: () {
-                    if (careers.length < careerLimit) {
-                      _showPopupAddCareer();
-                    }
-                  },
-                ),
+            ),
+            Container(
+              color: const Color(0xFFF3F3F3),
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ✅ 3개 사진 등록 위젯 가로 배치
+                  Row(
+                    children: [
+                      Expanded(
+                        child: UploadImg(
+                          main: "증명사진",
+                          sub: "정면 얼굴",
+                          numbers: 1,
+                          imageType: 'id',
+                          onImagesSelected: (paths) {
+                            setState(() {
+                              idPhotoPaths = paths;
+                            });
+                          },
+                        ),
+                      ),
+                      Expanded(
+                        child: UploadImg(
+                          main: "전신사진",
+                          sub: "전체 몸이 보이게",
+                          numbers: 1,
+                          imageType: 'full',
+                          onImagesSelected: (paths) {
+                            setState(() {
+                              fullPhotoPaths = paths;
+                            });
+                          },
+                        ),
+                      ),
+                      Expanded(
+                        child: UploadImg(
+                          main: "얼굴사진",
+                          sub: "셀카 또는 얼굴 중심",
+                          numbers: 1,
+                          imageType: 'face',
+                          onImagesSelected: (paths) {
+                            setState(() {
+                              facePhotoPaths = paths;
+                            });
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 24),
+                  UploadShortForm(
+                    onShortformUploaded: (url) {
+                      shortformVideoUrl = url;
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  ...(widgetGroupKeys.isNotEmpty
+                      ? widgetGroupKeys
+                          .map((key) => _buildWidgetGroup(
+                                hasRemoveButton: true,
+                                key: key,
+                              ))
+                          .toList()
+                      : [
+                          _buildWidgetGroup(
+                            hasRemoveButton: false,
+                            key: widgetGroupKeys.isEmpty
+                                ? currentKey++
+                                : widgetGroupKeys.first,
+                          )
+                        ]),
+                  const SizedBox(height: 0),
+                  ...careers
+                      .asMap()
+                      .entries
+                      .map((entry) => _buildCareerItem(entry.value, entry.key))
+                      .toList(),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 25),
+                    child: AddFrame(
+                      text: "+ 경력 추가하기",
+                      limit: careerLimit,
+                      currentCount: careers.length,
+                      onAddFrame: () {
+                        if (careers.length < careerLimit) {
+                          _showPopupAddCareer();
+                        }
+                      },
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-      ],
-    );
+            ),
+          ],
+        ));
   }
 }
 
