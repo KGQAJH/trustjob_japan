@@ -142,7 +142,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
 
     final data = {
       'roomId': roomId,
-      'sender_type': isUser ? 'user' : 'corp',
+      'sender_type': widget.currentUserType, // 정확하게 현재 로그인한 사용자 타입으로 고정
       'message': msg,
     };
 
