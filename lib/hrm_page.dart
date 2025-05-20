@@ -103,7 +103,6 @@ class _HrmPageState extends State<HrmPage>
           context,
           "접근 오류",
           "userId 또는 corpId가 전달되지 않아 페이지를 표시할 수 없습니다.",
-          Icons.error,
           true,
           () => Navigator.pop(context),
         );
@@ -796,7 +795,7 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
         ? null
         : () async {
             if ((start == null || start.isEmpty) || (end == null || end.isEmpty)) {
-              msgbox(context, "오류", "출근시간이 설정되지 않았습니다.", Icons.error, true, () {});
+              msgbox(context, "오류", "출근시간이 설정되지 않았습니다.", true, () {});
               return;
             }
 
@@ -821,7 +820,6 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
               context,
               "출근 완료",
               "출근이 등록되었습니다.",
-              Icons.check_circle,
               true,
               () {},
             );

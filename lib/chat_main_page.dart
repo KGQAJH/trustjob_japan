@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
-import '/function/back_act_btn.dart';
 import '/components/top_navigation_bar_nomal_form.dart';
 import 'noti_page.dart';
 import 'letterbox_main_page.dart';
 import 'components/bottom_navigation_bar.dart';
 import 'chat_detail_page.dart';
+import 'popup/msgbox.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 
 class ChatMainPage extends StatefulWidget {
   final String? userId;
@@ -22,6 +23,7 @@ class ChatMainPage extends StatefulWidget {
 class _ChatMainPageState extends State<ChatMainPage> {
   List<Map<String, dynamic>> chatRooms = [];
   String _selectedTab = '채팅';
+  bool hasUnreadMessages = false;
 
   @override
   void initState() {
@@ -33,15 +35,20 @@ class _ChatMainPageState extends State<ChatMainPage> {
     String? corpId = widget.corpId;
     String? userId = widget.userId;
 
+    // ✅ 보완: SharedPreferences에서 대체 ID 로드
+    if ((corpId == null || corpId.isEmpty) && (userId == null || userId.isEmpty)) {
+      final prefs = await SharedPreferences.getInstance();
+      corpId = prefs.getString('corpId');
+      userId = prefs.getString('userId');
+    }
+
     Uri? url;
     if (userId != null && userId.isNotEmpty) {
       url = Uri.parse('http://43.203.226.194:3000/chat_rooms/user?userId=$userId');
-    }
-    else if (corpId != null && corpId.isNotEmpty) {
+    } else if (corpId != null && corpId.isNotEmpty) {
       url = Uri.parse('http://43.203.226.194:3000/chat_rooms?corpId=$corpId');
     } else {
       debugPrint('corpId와 userId 모두 없음.');
-      
       return;
     }
 
@@ -52,6 +59,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
         final List<dynamic> data = body is List ? body : body['chatRooms'];
         setState(() {
           chatRooms = data.map((e) => Map<String, dynamic>.from(e)).toList();
+          hasUnreadMessages = chatRooms.any((room) => (room['unread_count'] ?? 0) > 0);
         });
       } else {
         debugPrint('채팅방 목록 불러오기 실패: ${res.body}');
@@ -99,19 +107,47 @@ class _ChatMainPageState extends State<ChatMainPage> {
 
   Widget _buildTabItem(String label, String selectedTab, VoidCallback onTap) {
     final isSelected = selectedTab == label;
+    final showUnreadBadge = (label == '채팅' && hasUnreadMessages);
+
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
         child: Stack(
           children: [
             Center(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: isSelected ? const Color(0xFF7851A9) : const Color(0xFF9D9D9D),
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start, // 👈 상단 정렬
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: isSelected ? const Color(0xFF7851A9) : const Color(0xFF9D9D9D),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (showUnreadBadge)
+                    Transform.translate(
+                      offset: const Offset(0, -3), // 👈 약간 위로 이동
+                      child: Container(
+                        margin: const EdgeInsets.only(left: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Text(
+                          'N',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 9, // 👈 작게
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
             if (isSelected)
@@ -131,6 +167,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
     );
   }
 
+
   Widget _buildTabBar() {
     return SizedBox(
       height: 40,
@@ -142,18 +179,24 @@ class _ChatMainPageState extends State<ChatMainPage> {
               .push(_createSlideRoute(const ChatAlarmRedirectPage()))
               .then((_) {
                 if (mounted) setState(() => _selectedTab = '채팅');
+                fetchChatRooms(); // ✅ 다시 데이터 불러오기
               });
           }),
           _buildTabItem('채팅', _selectedTab, () {
             setState(() => _selectedTab = '채팅');
+            fetchChatRooms(); // ✅ 다시 데이터 불러오기
           }),
           _buildTabItem('쪽지함', _selectedTab, () {
             setState(() => _selectedTab = '쪽지함');
-            Navigator.of(context)
-              .push(_createSlideRoute(const LetterboxMainPage()))
-              .then((_) {
-                if (mounted) setState(() => _selectedTab = '채팅');
-              });
+            msgbox(
+              context,
+              '개발자 밤새 일하는 중.. 😥',
+              '열심히 만들고 있으니 기다려주세요! 🛠',
+              true,
+              () {
+                setState(() => _selectedTab = '채팅'); // 닫고 채팅탭으로 복귀
+              },
+            );
           }),
         ],
       ),
@@ -193,8 +236,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
         final lastMessage = room['last_message'] ?? '채팅방이 개설되었어요! 🎉';
         final rawTimestamp = room['last_time'] ?? room['created_at'];
         final timestamp = formatKoreanDate(rawTimestamp);
-
-
+        final unreadCount = room['unread_count'] ?? 0;
 
         return GestureDetector(
           onTap: () {
@@ -208,6 +250,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
                   builder: (_) => ChatDetailPage(
                     userId: userId.toString(),
                     corpId: corpId.toString(),
+                    currentUserType: widget.userId != null ? 'user' : 'corp', // ✅ 로그인 타입에 따라
                   ),
                 ),
               );
@@ -249,18 +292,41 @@ class _ChatMainPageState extends State<ChatMainPage> {
                               fontFamily: 'NotoSansKR',
                             ),
                           ),
-                          Text(
-                            lastMessage,
-                            style: const TextStyle(
-                              color: Colors.black,
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              fontFamily: 'NotoSansKR',
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  lastMessage,
+                                  style: const TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 13,
+                                    fontFamily: 'NotoSansKR',
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (unreadCount > 0)
+                                Container(
+                                  margin: const EdgeInsets.only(left: 6),
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.red,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    '$unreadCount',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: 0),
                           Text(
-                            formatKoreanDate(room['last_time'] ?? room['created_at']),
+                            timestamp,
                             style: const TextStyle(
                               fontSize: 12,
                               color: Colors.grey,

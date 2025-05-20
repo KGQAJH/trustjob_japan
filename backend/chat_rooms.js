@@ -20,7 +20,19 @@ router.get('/', async (req, res) => {
           SELECT MAX(cm.created_at)
           FROM chat_messages cm
           WHERE cm.room_id = cr.id
-        ) AS updated_at
+        ) AS updated_at,
+        (
+          SELECT message
+          FROM chat_messages cm
+          WHERE cm.room_id = cr.id
+          ORDER BY created_at DESC
+          LIMIT 1
+        ) AS last_message,
+        (
+          SELECT COUNT(*) 
+          FROM chat_messages cm
+          WHERE cm.room_id = cr.id AND cm.sender_type = 'user' AND cm.is_read = 0
+        ) AS unread_count
       FROM chat_rooms cr
       LEFT JOIN users u ON u.id = cr.user_id
       LEFT JOIN company c ON c.id = cr.corp_id
@@ -52,7 +64,19 @@ router.get('/user', async (req, res) => {
           SELECT MAX(cm.created_at)
           FROM chat_messages cm
           WHERE cm.room_id = cr.id
-        ) AS updated_at
+        ) AS updated_at,
+        (
+          SELECT message
+          FROM chat_messages cm
+          WHERE cm.room_id = cr.id
+          ORDER BY created_at DESC
+          LIMIT 1
+        ) AS last_message,
+        (
+          SELECT COUNT(*) 
+          FROM chat_messages cm
+          WHERE cm.room_id = cr.id AND cm.sender_type = 'corp' AND cm.is_read = 0
+        ) AS unread_count
       FROM chat_rooms cr
       LEFT JOIN company c ON c.id = cr.corp_id
       WHERE cr.user_id = ?
@@ -65,5 +89,6 @@ router.get('/user', async (req, res) => {
     res.status(500).json({ success: false, message: '서버 오류' });
   }
 });
+
 
 module.exports = router;

@@ -95,7 +95,11 @@ router.get('/chat_messages', async (req, res) => {
   const roomId = req.query.roomId;
   try {
     const [rows] = await db.query(
-      'SELECT * FROM chat_messages WHERE room_id = ? ORDER BY created_at ASC LIMIT 100',
+      `SELECT id, room_id, sender_type, message, is_read AS \`read\`, created_at
+      FROM chat_messages
+      WHERE room_id = ?
+      ORDER BY created_at ASC
+      LIMIT 100`,
       [roomId]
     );
     res.json(rows);
@@ -122,5 +126,32 @@ router.get('/chat_rooms', async (req, res) => {
     res.status(500).json({ message: '서버 오류' });
   }
 });
+
+// ✅ 메시지 읽음 처리 (상대방이 보낸 메시지 중 안읽은 것만)
+router.patch('/chat_messages/mark_read', async (req, res) => {
+  const { roomId, readerType } = req.body;
+
+  if (!roomId || !readerType) {
+    return res.status(400).json({ success: false, message: 'roomId와 readerType이 필요합니다.' });
+  }
+
+  try {
+    const [result] = await db.query(
+      `UPDATE chat_messages
+       SET is_read = 1
+       WHERE room_id = ? AND sender_type != ? AND is_read = 0`,
+      [roomId, readerType]
+    );
+
+    res.json({
+      success: true,
+      updatedCount: result.affectedRows
+    });
+  } catch (err) {
+    console.error('[메시지 읽음 처리 오류]', err);
+    res.status(500).json({ success: false, message: '서버 오류' });
+  }
+});
+
 
 module.exports = router;

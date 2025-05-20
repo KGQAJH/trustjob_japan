@@ -1,20 +1,23 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
-import '/function/back_act_btn.dart';
 import '/components/top_navigation_bar_nomal_form.dart';
 import 'noti_page.dart' hide FixedBar;
 import 'letterbox_main_page.dart';
 import 'package:http/http.dart' as http;
+import 'popup/msgbox.dart';
 
 class ChatDetailPage extends StatefulWidget {
   final String userId;
   final String corpId;
+  final String currentUserType; // 'user' or 'corp'
+
 
   const ChatDetailPage({
     Key? key,
     required this.userId,
     required this.corpId,
+    required this.currentUserType,
   }) : super(key: key);
 
   @override
@@ -57,10 +60,31 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
         });
 
         await fetchMessages(); // ✅ 과거 메시지 먼저 불러오기
+        await markMessagesAsRead(); // ✅ 읽음 처리
         connectSocket();       // ✅ 그 후 socket 연결
       }
     }
   }
+
+  Future<void> markMessagesAsRead() async {
+    if (roomId == null) return;
+
+    final response = await http.patch(
+      Uri.parse('http://43.203.226.194:3000/chat/chat_messages/mark_read'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({
+        'roomId': roomId,
+        'readerType': widget.currentUserType, // 'user' or 'corp'
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      debugPrint('✅ 메시지 읽음 처리 완료');
+    } else {
+      debugPrint('❌ 메시지 읽음 처리 실패: ${response.body}');
+    }
+  }
+
 
   Future<void> fetchMessages() async {
     if (roomId == null) return;
@@ -195,11 +219,15 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
           }),
           _buildTabItem('쪽지함', _selectedTab, () {
             setState(() => _selectedTab = '쪽지함');
-            Navigator.of(context)
-                .push(_createSlideRoute(const LetterboxMainPage()))
-                .then((_) {
-              if (mounted) setState(() => _selectedTab = '채팅');
-            });
+            msgbox(
+              context,
+              '개발자 밤새 일하는 중.. 😥',
+              '열심히 만들고 있으니 기다려주세요! 🛠',
+              true,
+              () {
+                setState(() => _selectedTab = '채팅'); // 닫고 채팅탭으로 복귀
+              },
+            );
           }),
         ],
       ),
@@ -213,76 +241,94 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
       itemCount: messages.length,
       itemBuilder: (context, index) {
         final message = messages[index];
-        final isMine = message['sender_type'] == (isUser ? 'user' : 'corp');
+        final isMine = message['sender_type'] == widget.currentUserType;
 
-        // ✅ created_at 파싱
-        DateTime time = DateTime.tryParse(message['created_at'] ?? '')?.toLocal() ?? DateTime.now();
+        // ✅ created_at → KST 보정
+        DateTime utcTime = DateTime.tryParse(message['created_at'] ?? '') ?? DateTime.now().toUtc();
+        DateTime kstTime = utcTime.add(const Duration(hours: 9));
+
         final now = DateTime.now();
-        final isToday = now.year == time.year && now.month == time.month && now.day == time.day;
+        final isToday = now.year == kstTime.year && now.month == kstTime.month && now.day == kstTime.day;
 
         String formattedTime;
         if (isToday) {
-          final hour = time.hour > 12 ? '오후 ${time.hour - 12}' : '오전 ${time.hour}';
-          formattedTime = '$hour ${time.minute.toString().padLeft(2, '0')}분';
+          final hour = kstTime.hour > 12 ? '오후 ${kstTime.hour - 12}' : '오전 ${kstTime.hour}';
+          formattedTime = '${hour}:${kstTime.minute.toString().padLeft(2, '0')}';
         } else {
-          final hour = time.hour > 12 ? '오후 ${time.hour - 12}' : '오전 ${time.hour}';
-          formattedTime = '${time.month}월 ${time.day}일 $hour ${time.minute.toString().padLeft(2, '0')}분';
+          final hour = kstTime.hour > 12 ? '오후 ${kstTime.hour - 12}' : '오전 ${kstTime.hour}';
+          formattedTime = '${kstTime.month}월 ${kstTime.day}일 ${hour}:${kstTime.minute.toString().padLeft(2, '0')}';
         }
+
+        final readStatus = message['read'] == 1 ? '읽음' : '안읽음';
 
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            crossAxisAlignment: isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
-                children: [
-                  if (isMine)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: Text(
-                        formattedTime,
-                        style: const TextStyle(
-                          color: Color(0xFF9D9D9D),
-                          fontSize: 10,
-                        ),
+              if (isMine)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      readStatus,
+                      style: const TextStyle(
+                        color: Color(0xFF9D9D9D),
+                        fontSize: 10,
                       ),
                     ),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.7),
-                    decoration: BoxDecoration(
-                      color: isMine ? const Color(0xFF7851A9) : const Color(0xFFF2F2F2),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      message['message'],
-                      style: TextStyle(
-                        color: isMine ? Colors.white : Colors.black87,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                    const SizedBox(height: 2),
+                    Text(
+                      formattedTime,
+                      style: const TextStyle(
+                        color: Color(0xFF9D9D9D),
+                        fontSize: 11,
                       ),
                     ),
+                  ],
+                ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.all(12),
+                constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.7),
+                decoration: BoxDecoration(
+                  color: isMine ? const Color(0xFF7851A9) : const Color(0xFFF2F2F2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  message['message'],
+                  style: TextStyle(
+                    color: isMine ? Colors.white : Colors.black87,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
                   ),
-                  if (!isMine)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4),
-                      child: Text(
-                        formattedTime,
-                        style: const TextStyle(
-                          color: Color(0xFF9D9D9D),
-                          fontSize: 10,
-                        ),
+                ),
+              ),
+              if (!isMine) const SizedBox(width: 6),
+              if (!isMine)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const SizedBox(height: 12), // 상대방은 읽음 없음
+                    Text(
+                      formattedTime,
+                      style: const TextStyle(
+                        color: Color(0xFF9D9D9D),
+                        fontSize: 11,
                       ),
                     ),
-                ],
-              ),
+                  ],
+                ),
             ],
           ),
         );
       },
     );
   }
+
+
+
 
 
 

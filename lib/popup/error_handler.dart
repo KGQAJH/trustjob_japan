@@ -10,7 +10,6 @@ class ErrorHandler {
       context,
       title,
       message,
-      Icons.error, // 에러 아이콘
       true, // 확인 버튼만 표시 (yesOnly)
       () {
         // 확인 버튼 클릭 후 추가 동작이 필요하다면 여기에 작성
