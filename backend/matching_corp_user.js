@@ -351,6 +351,25 @@ function computeMatchScore(user, corp, userCareerCount) {
   return { total: score, detail: detailScores };
 }
 
+async function getFirstCorpShortform(userId) {          // ★ 추가
+  try {
+    const [rows] = await db.query(
+      `SELECT compressed_s3_key, s3_key 
+       FROM uploaded_shortforms
+       WHERE user_id = ? 
+       ORDER BY upload_date ASC
+       LIMIT 1`,
+      [userId]
+    );
+    if (rows.length === 0) return null;
+    const key = rows[0].compressed_s3_key || rows[0].s3_key;
+    return getPresignedUrl(key);                       // presigned 변환
+  } catch (err) {
+    console.error("[ERROR] 숏폼 가져오기 실패:", err);
+    return null;
+  }
+}
+
 async function getFirstCorpImage(corpId) {
   try {
     const [imageRows] = await db.query(
@@ -432,7 +451,7 @@ router.get("/", async (req, res) => {
 
     // 2) user_keywords 조회
     const [keywordRows] = await db.query(
-      "SELECT appeal_status, job_experience, mbti, self_intro FROM user_keywords WHERE user_id = ?",
+      "SELECT appeal_status, job_experience, mbti, self_intro, self_intro2, self_intro3, height, body, face FROM user_keywords WHERE user_id = ?",
       [userId]
     );
     const userKeywords = keywordRows[0] || {};
@@ -453,6 +472,8 @@ router.get("/", async (req, res) => {
     );
     const userCareerCount = careerCountResult.cnt || 0;
 
+
+
     // userData 합치기
     const userData = {
       id: userBase.id,
@@ -463,6 +484,11 @@ router.get("/", async (req, res) => {
       userExp: userKeywords.job_experience || null,
       userAppeal: userKeywords.appeal_status || null,
       userIntro: userKeywords.self_intro || null,
+      userIntro2: userKeywords.self_intro2 || null,
+      userIntro3: userKeywords.self_intro3 || null,
+      height: userKeywords.height || null,
+      body: userKeywords.body || null,
+      face: userKeywords.face || null,
       userJobs: userPref.jobs || null,
       userLocations: userPref.locations || null,
       userWorkTypes: userPref.work_types || null,
@@ -510,12 +536,14 @@ z
       corpRows.map(async (corp) => {
         const matchScore = computeMatchScore(userData, corp, userCareerCount);
         const corpImage = await getFirstCorpImage(corp.corp_id);
+        const corpShortformUrl = await getFirstCorpShortform(corp.user_id);
         
         return {
           corpId: corp.corp_id,
           corpName: corp.corpName,
           corpAdrees: corp.corpAdrees,
           corpImage: corpImage,
+          corpShortformUrl,        // ★ 프런트에 전달
           category: corp.category,
           matchScore,  // { total, detail: {...} }
         };
@@ -587,6 +615,8 @@ router.get("/company", async (req, res) => {
     const results = await Promise.all(
       userBaseRows.map(async (user) => {
 
+        const corpShortformUrl = await getFirstUserShortform(user.id);
+
         // (A) 유저가 corpId에 지원했는지 조회
         const [favoriteRows] = await db.query(
           "SELECT 1 FROM favorites WHERE user_id = ? AND corp_id = ? LIMIT 1",
@@ -615,7 +645,7 @@ router.get("/company", async (req, res) => {
 
         // user_keywords
         const [keywordRows] = await db.query(
-          "SELECT appeal_status, job_experience, mbti, self_intro FROM user_keywords WHERE user_id = ?",
+          "SELECT appeal_status, job_experience, mbti, self_intro, self_intro2, self_intro3, height, body, face FROM user_keywords WHERE user_id = ?",
           [user.id]
         );
         const userKeywords = keywordRows[0] || {};
@@ -657,6 +687,11 @@ router.get("/company", async (req, res) => {
           userExp: userKeywords.job_experience || null,
           userAppeal: userKeywords.appeal_status || null,
           userIntro: userKeywords.self_intro || null,
+          userIntro2: userKeywords.self_intro2 || null,
+          userIntro3: userKeywords.self_intro3 || null,
+          height: userKeywords.height || null,
+          body: userKeywords.body || null,
+          face: userKeywords.face || null,
           userJobs: userPref.jobs || null,
           userLocations: userPref.locations || null,
           userWorkTypes: userPref.work_types || null,
@@ -674,11 +709,26 @@ router.get("/company", async (req, res) => {
         // 매칭 점수 산출
         const matchScore = computeMatchScore(userData, corpData, userCareerCount);
 
+        async function getFirstUserShortform(userId) {
+          const [rows] = await db.query(
+            `SELECT compressed_s3_key, s3_key
+               FROM uploaded_shortforms
+              WHERE user_id = ?
+              ORDER BY upload_date ASC
+              LIMIT 1`,
+            [userId]
+          );
+          if (rows.length === 0) return null;
+          const key = rows[0].compressed_s3_key || rows[0].s3_key;
+          return getPresignedUrl(key);
+        }
+
         return {
           userId: user.id,
           userImage1: userImages[0] || null,
           userImage2: userImages[1] || null,
           userImage3: userImages[2] || null,
+          corpShortformUrl,    
           birthdate: user.birthdate,
           userName: user.name,  
           userImage: userImages[0] || null, // ✅ 여기 수정
@@ -686,6 +736,11 @@ router.get("/company", async (req, res) => {
           corpIntro: corpData.corpIntro || "",
           corpDifferent: corpData.corpDifferent || "",
           userIntro: userKeywords.self_intro,
+          userIntro2: userKeywords.self_intro2,
+          userIntro3: userKeywords.self_intro3,
+          height: userKeywords.height,
+          body: userKeywords.body,
+          face: userKeywords.face,
           hasApplied,  // <--- 추가: 지원 여부
           isLiked, // ✅ 찜 여부 추가
           address: user.address || "지역 정보 없음",  // <-- 여기서 추가

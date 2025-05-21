@@ -9,6 +9,7 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart'; /
 import 'face.dart'; // face.dart 파일 (관상 로직) import
 import 'package:path_provider/path_provider.dart'; // 임시 디렉토리
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
+import 'package:video_player/video_player.dart';
 
 class MatchUserCardFromCorp extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -16,7 +17,7 @@ class MatchUserCardFromCorp extends StatefulWidget {
   final String userId; // ✔ 유저 ID
   final List<Map<String, dynamic>> allUsers; // ✔ 스와이프용
   final int currentIndex;
-
+  final String? corpShortformUrl;
   final String corpId;
   final ValueChanged<bool> onLike;
   final bool isLiked;
@@ -35,6 +36,7 @@ class MatchUserCardFromCorp extends StatefulWidget {
     this.isLiked = false,
     required this.summaryText,
     required this.item,
+    this.corpShortformUrl,
   }) : super(key: key);
 
   @override
@@ -49,6 +51,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
   List<String> badgeAssets = [];
   late Map<String, dynamic> _user; // 반드시 초기화
   late Map<String, dynamic> _score; // 반드시 초기화
+  VideoPlayerController? _videoController;
+  late Future<void> _initializeVideo;
 
   // (A) 관상 점수/코멘트를 담을 변수
   int? faceScore;
@@ -73,6 +77,30 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     _fetchSummaryText();
     _analyzeFace(); // (B) 첫 번째 이미지(userImage1)로 얼굴 분석 시도
     badgeAssets = _determineBadges(_user); // widget.userData → _user
+
+    if (widget.corpShortformUrl?.isNotEmpty ?? false) {
+      _videoController = VideoPlayerController.network(
+        widget.corpShortformUrl!,
+        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+      )..setLooping(true);
+
+      _initializeVideo = _videoController!.initialize().then((_) {
+        if (mounted) setState(() {}); // 화면 갱신
+      });
+
+      // 👉 한 프레임 뒤에 재생(초기화 완료 보장)
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await _initializeVideo;
+        if (mounted) _videoController!.play();
+      });
+    }
+  }
+
+  // ★ 컨트롤러 해제
+  @override
+  void dispose() {
+    _videoController?.dispose();
+    super.dispose();
   }
 
   int? _calcAge(dynamic birth) {
@@ -212,6 +240,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
 
   Future<void> _fetchSummaryText() async {
     final userIntro = widget.userData['userIntro'] ?? "";
+    final userIntro2 = widget.userData['userIntro2'] ?? "";
+    final userIntro3 = widget.userData['userIntro3'] ?? "";
     final userExp = (widget.userData['userExp'] is List)
         ? (widget.userData['userExp'] as List).join(', ')
         : widget.userData['userExp']?.toString() ?? "";
@@ -226,6 +256,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
 - MBTI: $userMbti
 - 어필: $userAppeal
 - 자기소개: $userIntro
+- 자기소개2: $userIntro2
+- 자기소개3: $userIntro3
 
 이 유저에 대해 기업 입장에서 요약 평가해 주세요 (200자 이내)
 """;
@@ -288,6 +320,38 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     } catch (e) {
       print('찜 요청 에러: $e');
     }
+  }
+
+  /// 숏폼 뷰어 위젯
+  Widget _buildShortform() {
+    if (_videoController == null) return const SizedBox();
+
+    return FutureBuilder(
+      future: _initializeVideo,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator()); // 로딩 표시
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              "숏폼",
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            AspectRatio(
+              aspectRatio: _videoController!.value.aspectRatio,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: VideoPlayer(_videoController!),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -357,6 +421,9 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                     _buildTextItem("성별", _user['gender']),
                     _buildTextItem("나이", _user['age']?.toString()),
                     _buildTextItem("거주지", _user['address']),
+                    _buildTextItem("키", _user['height']),
+                    _buildTextItem("몸매", _user['body']),
+                    _buildTextItem("얼굴", _user['face']),
                     const SizedBox(height: 10),
                     _buildImage(_user['userImage2']),
                     const SizedBox(height: 10),
@@ -384,6 +451,39 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                           const SizedBox(height: 10),
                         ],
                       ),
+                    const SizedBox(height: 10),
+                    if (_user['userIntro2'] != null)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text("자기소개2",
+                              style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black)),
+                          _buildTextItem("", _user['userIntro2']),
+                          const SizedBox(height: 10),
+                        ],
+                      ),
+                    const SizedBox(height: 10),
+                    if (_user['userIntro3'] != null)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text("자기소개3",
+                              style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black)),
+                          _buildTextItem("", _user['userIntro3']),
+                          const SizedBox(height: 10),
+                        ],
+                      ),
+                    const SizedBox(height: 10),
+                    // ★ 숏폼 영역 추가
+                    if (_videoController != null &&
+                        _videoController!.value.isInitialized)
+                      _buildShortform(),
                     Text("매칭 점수",
                         style: const TextStyle(
                             fontSize: 18,
