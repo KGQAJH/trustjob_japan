@@ -4,7 +4,7 @@ import 'package:video_player/video_player.dart';
 import 'dart:io';
 
 class UploadShortForm extends StatefulWidget {
-  final void Function(String) onShortformUploaded;
+  final void Function(File) onShortformUploaded;
 
   const UploadShortForm({Key? key, required this.onShortformUploaded})
       : super(key: key);
@@ -35,7 +35,7 @@ class _UploadShortFormState extends State<UploadShortForm> {
         });
 
       // 업로드 후 URL 반환 예시
-      widget.onShortformUploaded(picked.path); // 실사용 시 업로드 함수에 연결
+      widget.onShortformUploaded(_videoFile!); // 실사용 시 업로드 함수에 연결
     }
   }
 

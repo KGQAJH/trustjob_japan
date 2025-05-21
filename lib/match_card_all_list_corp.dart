@@ -320,6 +320,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                 allUsers: _allData,
                 currentIndex: index,
                 item: {},
+                corpShortformUrl: item['corpShortformUrl'], // ★ 이 줄만 추가
+
                 onLike: (bool liked) {
                   _onLikeChanged(item['userId'].toString(), liked);
                 },

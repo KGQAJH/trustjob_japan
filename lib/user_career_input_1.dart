@@ -298,6 +298,10 @@ class UserCareerInputState extends State<UserCareerInput> {
         ),
       );
     }
+    // ✅ 4. 숏폼 업로드 (영상 선택했을 때만)
+    if (shortformVideoPath != null) {
+      await _uploadShortform(File(shortformVideoPath!)); // ★ 추가
+    }
   }
 
   Future<void> _uploadImages(
@@ -762,8 +766,10 @@ class UserCareerInputState extends State<UserCareerInput> {
 
                   const SizedBox(height: 24),
                   UploadShortForm(
-                    onShortformUploaded: (url) {
-                      shortformVideoUrl = url;
+                    onShortformUploaded: (file) async {
+                      // ★ File 을 받음
+                      shortformVideoPath = file.path; // 로컬 경로 보관
+                      await _uploadShortform(file); // ★ 즉시 업로드
                     },
                   ),
                   const SizedBox(height: 24),

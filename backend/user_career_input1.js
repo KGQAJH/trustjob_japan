@@ -9,8 +9,15 @@ const fs       = require("fs");
 const { v4: uuidv4 } = require("uuid");
 const sharp    = require("sharp");
 const AWS      = require("aws-sdk");
+const ffmpeg   = require("fluent-ffmpeg");                          // ★ 추가
+const ffmpegPath = require("@ffmpeg-installer/ffmpeg").path;       // ★ 추가
+ffmpeg.setFfmpegPath(ffmpegPath); 
+const ffprobePath = require("@ffprobe-installer/ffprobe").path;   // ★ 추가
+ffmpeg.setFfprobePath(ffprobePath);      
 const db       = require("./db");
 const router   = express.Router();
+
+
 
 /*───────────────────────────────────────────────────────────────────┐
 │ 1. AWS / 환경 변수 체크                                           │
@@ -217,22 +224,24 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
   
       /* 5) 증명사진이면 users.user_image 갱신 */
       if (fileType === "id") {
-        await conn.execute(
-          "UPDATE users SET user_image = ? WHERE id = ?",
-          [compressedS3.Location, userId],
-        );
-      }
+          await conn.execute(
+            "UPDATE users SET user_image = ? WHERE id = ?",
+            [compressedS3.Location, userId],
+          );
+        }
   
       res.json({
         message: "파일 업로드·DB 저장 완료",
         s3Url: compressedS3.Location,
       });
     } catch (err) {
-      console.error("[uploadFiles] 오류:", err);
-      res.status(500).json({ message: "서버 오류", error: err });
-    } finally {
-      conn.release();
-    }
+        console.error("[uploadFiles] 오류:", err);
+        res.status(500).json({
+          message: "파일 업로드 중 서버 오류",
+          error: err.message,            // 핵심 메시지
+          stack: err.stack?.split('\n'), // 선택: 스택 배열
+        });
+      }
   });
 
   /*───────────────────────────────────────────────────────────────────┐
