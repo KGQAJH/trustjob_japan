@@ -52,12 +52,6 @@ class _LetterboxMainPageState extends State<LetterboxMainPage> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
-          TopNavigationBarNomalForm(
-            title: '잡CHAT',
-            onBack: () => Navigator.pop(context),
-          ),
-          _buildTabBar(selectedTab: '대화'),
           Expanded(child: _buildChatList()),
         ],
       ),
@@ -119,7 +113,7 @@ class _LetterboxMainPageState extends State<LetterboxMainPage> {
 
   Widget _buildChatList() {
     if (chatRooms.isEmpty) {
-      return const Center(child: Text('채팅방이 없습니다.'));
+      return const Center(child: Text('사용하지 않는 페이지입니다.'));
     }
 
     return ListView.builder(

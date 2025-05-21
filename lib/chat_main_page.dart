@@ -13,8 +13,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ChatMainPage extends StatefulWidget {
   final String? userId;
   final String? corpId;
+  final String currentUserType; // 'user' or 'corp'
+  final VoidCallback? onUnreadChanged; // ✅ 추가
 
-  const ChatMainPage({super.key, this.userId, this.corpId});
+
+  const ChatMainPage({
+    super.key,
+    this.userId,
+    this.corpId,
+    required this.currentUserType,
+    this.onUnreadChanged, // ✅ 추가
+  });
 
   @override
   State<ChatMainPage> createState() => _ChatMainPageState();
@@ -35,7 +44,6 @@ class _ChatMainPageState extends State<ChatMainPage> {
     String? corpId = widget.corpId;
     String? userId = widget.userId;
 
-    // ✅ 보완: SharedPreferences에서 대체 ID 로드
     if ((corpId == null || corpId.isEmpty) && (userId == null || userId.isEmpty)) {
       final prefs = await SharedPreferences.getInstance();
       corpId = prefs.getString('corpId');
@@ -56,10 +64,16 @@ class _ChatMainPageState extends State<ChatMainPage> {
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
-        final List<dynamic> data = body is List ? body : body['chatRooms'];
+        final List<Map<String, dynamic>> data =
+            (body is Map && body['chatRooms'] is List)
+                ? List<Map<String, dynamic>>.from(
+                    body['chatRooms'].where((e) => e is Map))
+                : [];
+
         setState(() {
-          chatRooms = data.map((e) => Map<String, dynamic>.from(e)).toList();
-          hasUnreadMessages = chatRooms.any((room) => (room['unread_count'] ?? 0) > 0);
+          chatRooms = data;
+          hasUnreadMessages =
+              chatRooms.any((room) => (room['unread_count'] ?? 0) > 0);
         });
       } else {
         debugPrint('채팅방 목록 불러오기 실패: ${res.body}');
@@ -67,8 +81,10 @@ class _ChatMainPageState extends State<ChatMainPage> {
     } catch (e) {
       debugPrint('오류 발생: $e');
     }
+
     debugPrint(jsonEncode(chatRooms));
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -76,17 +92,10 @@ class _ChatMainPageState extends State<ChatMainPage> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
-          TopNavigationBarNomalForm(
-            title: '잡 챗',
-            onBack: () => Navigator.pop(context),
-          ),
-          _buildTabBar(),
           SizedBox(height: 10),
           Expanded(child: _buildChatList()),
         ],
       ),
-      bottomNavigationBar: const BottomNavigationBarWidget(selectedMenu: '잡챗'),
     );
   }
 
@@ -168,40 +177,6 @@ class _ChatMainPageState extends State<ChatMainPage> {
   }
 
 
-  Widget _buildTabBar() {
-    return SizedBox(
-      height: 40,
-      child: Row(
-        children: [
-          _buildTabItem('알림', _selectedTab, () {
-            setState(() => _selectedTab = '알림');
-            Navigator.of(context)
-              .push(_createSlideRoute(const ChatAlarmRedirectPage()))
-              .then((_) {
-                if (mounted) setState(() => _selectedTab = '채팅');
-                fetchChatRooms(); // ✅ 다시 데이터 불러오기
-              });
-          }),
-          _buildTabItem('채팅', _selectedTab, () {
-            setState(() => _selectedTab = '채팅');
-            fetchChatRooms(); // ✅ 다시 데이터 불러오기
-          }),
-          _buildTabItem('쪽지함', _selectedTab, () {
-            setState(() => _selectedTab = '쪽지함');
-            msgbox(
-              context,
-              '개발자 밤새 일하는 중.. 😥',
-              '열심히 만들고 있으니 기다려주세요! 🛠',
-              true,
-              () {
-                setState(() => _selectedTab = '채팅'); // 닫고 채팅탭으로 복귀
-              },
-            );
-          }),
-        ],
-      ),
-    );
-  }
 
   String formatKoreanDate(String input) {
     try {
@@ -231,7 +206,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
         final room = chatRooms[index];
         final userName = room['user_name'] ?? '';
         final corpName = room['corp_name'] ?? '';
-        final isUser = widget.userId != null;
+        final isUser = widget.currentUserType == 'user'; // 기존: widget.userId != null
         final displayName = isUser ? corpName : userName;
         final lastMessage = room['last_message'] ?? '채팅방이 개설되었어요! 🎉';
         final rawTimestamp = room['last_time'] ?? room['created_at'];
@@ -250,10 +225,14 @@ class _ChatMainPageState extends State<ChatMainPage> {
                   builder: (_) => ChatDetailPage(
                     userId: userId.toString(),
                     corpId: corpId.toString(),
-                    currentUserType: widget.userId != null ? 'user' : 'corp', // ✅ 로그인 타입에 따라
+                    currentUserType: widget.currentUserType, // ✅ 로그인 타입에 따라
                   ),
                 ),
-              );
+              ).then((_) {
+                // ✅ 뒤로 왔을 때 채팅방 다시 조회하여 레드닷 갱신
+                fetchChatRooms(); // 또는 _checkUnreadChats() 호출
+                widget.onUnreadChanged?.call(); // ✅ 콜백 호출로 상위 갱신 유도
+              });
             }
           },
           child: Container(

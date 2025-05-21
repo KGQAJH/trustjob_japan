@@ -32,8 +32,6 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
   final FocusNode _focusNode = FocusNode();
   late IO.Socket socket;
 
-  String _selectedTab = '채팅';
-
   bool get isUser => widget.userId.isNotEmpty;
 
   @override
@@ -113,7 +111,11 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
 
     socket.onConnect((_) {
       debugPrint('🟢 WebSocket 연결됨');
-      socket.emit('joinRoom', {'roomId': roomId});
+      socket.emit('joinRoom', {
+        'roomId': roomId,
+        'userType': widget.currentUserType,
+        'userId': widget.currentUserType == 'user' ? widget.userId : widget.corpId,
+      });
     });
 
     socket.on('receiveMessage', (data) {
@@ -197,39 +199,6 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
               ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildTabBar() {
-    return SizedBox(
-      height: 40,
-      child: Row(
-        children: [
-          _buildTabItem('알림', _selectedTab, () {
-            setState(() => _selectedTab = '알림');
-            Navigator.of(context)
-                .push(_createSlideRoute(const ChatAlarmRedirectPage()))
-                .then((_) {
-              if (mounted) setState(() => _selectedTab = '채팅');
-            });
-          }),
-          _buildTabItem('채팅', _selectedTab, () {
-            setState(() => _selectedTab = '채팅');
-          }),
-          _buildTabItem('쪽지함', _selectedTab, () {
-            setState(() => _selectedTab = '쪽지함');
-            msgbox(
-              context,
-              '개발자 밤새 일하는 중.. 😥',
-              '열심히 만들고 있으니 기다려주세요! 🛠',
-              true,
-              () {
-                setState(() => _selectedTab = '채팅'); // 닫고 채팅탭으로 복귀
-              },
-            );
-          }),
-        ],
       ),
     );
   }
@@ -415,7 +384,6 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
                 title: '잡 챗',
                 onBack: () => Navigator.pop(context),
               ),
-              _buildTabBar(),
               const SizedBox(height: 10),
               Expanded(child: _buildMessageView()),
               Padding(

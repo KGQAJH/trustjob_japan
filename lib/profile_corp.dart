@@ -155,7 +155,10 @@ class _CorpProfileState extends State<CorpProfile>
           : Column(
               children: [
                 const FixedBar(),
-                const TopNavigationBarNomalFormInfo(title: "정보"),
+                TopNavigationBarNomalFormInfo(
+                  title: "정보",
+                  currentUserType : 'corp'
+                  ),
 
                 // ✅ 커스텀 TabBar 사용
                 Container(

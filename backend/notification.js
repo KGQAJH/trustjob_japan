@@ -35,19 +35,27 @@ router.patch('/notifications/:id/read', async (req, res) => {
 });
 
 // ✅ 모든 알림 읽음 처리
-router.patch('/notifications/read_all', async (req, res) => {
-  const { user_id } = req.body;
+router.patch('/read_all', async (req, res) => {
+  const { user_id, corp_id } = req.body;
 
-  if (!user_id) {
-    return res.status(400).json({ success: false, message: 'user_id는 필수입니다.' });
+  const targetType = user_id ? 'user' : 'corp';
+  const targetId = user_id || corp_id;
+  console.log('[read_all 요청]', { user_id, corp_id }); // ✅ 추가
+
+
+  if (!targetId) {
+    return res.status(400).json({ success: false, message: 'user_id 또는 corp_id는 필수입니다.' });
   }
 
   try {
     const [result] = await db.query(`
       UPDATE notifications
       SET is_read = 1
-      WHERE target_type = target_id = ? AND is_read = 0
-    `, [user_id]);
+      WHERE target_type = ? AND target_id = ? AND is_read = 0
+    `, [targetType, targetId]);
+
+    console.log('[read_all] targetType:', targetType, 'targetId:', targetId);
+    console.log('[read_all] affected:', result.affectedRows);
 
     res.json({
       success: true,
@@ -58,6 +66,8 @@ router.patch('/notifications/read_all', async (req, res) => {
     res.status(500).json({ success: false, message: '서버 오류' });
   }
 });
+
+
 
 // ✅ 알림 목록 조회 API (user_id 또는 corp_id 기반)
 router.get('/', async (req, res) => {

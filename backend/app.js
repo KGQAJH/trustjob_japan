@@ -89,13 +89,23 @@ app.use(express.urlencoded({ extended: true }));
 io.on("connection", (socket) => {
   console.log("🟢 WebSocket 연결됨:", socket.id);
 
-  socket.on("joinRoom", ({ roomId }) => {
-    socket.join(roomId);
-    console.log(`📌 ${socket.id} → 방 입장: ${roomId}`);
-  });
+  socket.on("joinRoom", async ({ roomId, userType, userId }) => {
+  socket.join(roomId);
+  socket.data = { roomId, userType, userId };
+
+  await db.query(`
+    INSERT INTO chat_room_status (room_id, user_type, user_id, is_online)
+    VALUES (?, ?, ?, true)
+    ON DUPLICATE KEY UPDATE is_online = true
+  `, [roomId, userType, userId]);
+
+  console.log(`📌 ${socket.id} → 방 입장: ${roomId} (${userType})`);
+});
 
   socket.on("sendMessage", async (data) => {
     const { roomId, sender_type, message } = data;
+    const receiverType = sender_type === 'user' ? 'corp' : 'user';
+
     try {
       const [result] = await db.query(
         'INSERT INTO chat_messages (room_id, sender_type, message) VALUES (?, ?, ?)',
@@ -103,11 +113,25 @@ io.on("connection", (socket) => {
       );
       const messageId = result.insertId;
 
+      // ✅ 상대가 온라인이면 실시간 읽음 처리
+      const [[receiverStatus]] = await db.query(`
+        SELECT is_online FROM chat_room_status
+        WHERE room_id = ? AND user_type = ?
+      `, [roomId, receiverType]);
+
+      if (receiverStatus?.is_online) {
+        await db.query(
+          `UPDATE chat_messages SET is_read = 1 WHERE id = ?`,
+          [messageId]
+        );
+      }
+
       const fullMessage = {
         room_id: roomId,
         sender_type,
         message,
         message_id: messageId,
+        read: receiverStatus?.is_online ? 1 : 0,
       };
 
       io.to(roomId).emit("receiveMessage", fullMessage);
@@ -116,8 +140,18 @@ io.on("connection", (socket) => {
     }
   });
 
-  socket.on("disconnect", () => {
-    console.log("🔴 WebSocket 연결 해제:", socket.id);
+
+  socket.on("disconnect", async () => {
+    const { roomId, userType, userId } = socket.data || {};
+    if (roomId && userType && userId) {
+      await db.query(`
+        UPDATE chat_room_status
+        SET is_online = false
+        WHERE room_id = ? AND user_type = ? AND user_id = ?
+      `, [roomId, userType, userId]);
+
+      console.log(`🔴 ${socket.id} 접속 해제 → room ${roomId} (${userType})`);
+    }
   });
 });
 

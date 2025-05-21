@@ -10,14 +10,16 @@ import 'package:trustjob/profile_user.dart';
 import 'package:trustjob/profile_corp.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:trustjob/noti_page.dart';
 
 class TopNavigationBarNomalFormInfo extends StatefulWidget {
   final String title;
+  final String currentUserType; // 'user' or 'corp'
+
 
   const TopNavigationBarNomalFormInfo({
     Key? key,
     required this.title,
+    required this.currentUserType, // ✅ 생성자에 추가
   }) : super(key: key);
 
   @override
@@ -150,10 +152,11 @@ class _TopNavigationBarNomalFormState
                     onPressed: () {
                       Navigator.pushNamed(
                         context,
-                        '/alarm_redirect',
+                        '/comunication_main',
                         arguments: {
                           'userId': _userId,
                           'corpId': _corpId,
+                          'currentUserType':widget.currentUserType,
                         },
                       );
                     },                  ),

@@ -55,6 +55,9 @@ import 'SubscriptionPage.dart';
 import 'chat_detail_page.dart';
 import 'chat_main_page.dart';
 import 'noti_page.dart';
+import 'communication_tab_page.dart';
+
+
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -155,15 +158,39 @@ class FigmaToCodeApp extends StatelessWidget {
             },
           );
         },
+        '/comunication_main': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+
+          final String? userId = args['userId'] as String?;
+          final String? corpId = args['corpId'] as String?;
+          final String userType = args['currentUserType'] as String? ?? 'user';
+
+          return CommunicationHubPage(
+            userId: userId ?? '',
+            corpId: corpId ?? '',
+            currentUserType: userType,
+          );
+        },
+
+
         '/alarm_redirect': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
               as Map<String, dynamic>;
           return ChatAlarmRedirectPage(
             userId: args['userId'],
             corpId: args['corpId'],
+            currentUserType: args['currentUserType']!, // ✅ 이 줄 추가
           );
         },
-        '/chat_main': (context) => const ChatMainPage(),
+        '/chat_main': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments as Map<String, String>;
+
+          return ChatMainPage(
+            userId: args['userId']!,
+            corpId: args['corpId']!,
+            currentUserType: args['currentUserType']!, // ✅ 이 줄 추가
+          );
+        },
         '/chat_detail': (context) {
           final args = ModalRoute.of(context)!.settings.arguments as Map<String, String>;
 

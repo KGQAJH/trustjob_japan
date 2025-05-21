@@ -14,9 +14,21 @@ import 'chat_detail_page.dart';
 class ChatAlarmRedirectPage extends StatefulWidget {
   final String? userId;
   final String? corpId;
-  
+  final String currentUserType; 
+  final Function(int)? onTabChange;
+  final VoidCallback? onUnreadChanged;
+  final VoidCallback? onUnreadNotiChanged;
 
-  const ChatAlarmRedirectPage({super.key, this.userId, this.corpId});
+  
+  const ChatAlarmRedirectPage({
+    super.key,
+    this.userId,
+    this.corpId,
+    required this.currentUserType,
+    this.onTabChange,
+    this.onUnreadChanged, // ✅ 추가
+    this.onUnreadNotiChanged, // ✅ 추가
+  });
 
   @override
   State<ChatAlarmRedirectPage> createState() => _ChatAlarmRedirectPageState();
@@ -26,8 +38,8 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
   List<Map<String, dynamic>> alarms = [];
   String? _userId;
   String? _corpId;
-  String _selectedTab = '알림'; // 기본 선택값
   bool hasUnreadMessages = false;
+
 
 
 
@@ -56,17 +68,30 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
-        final List<dynamic> chatRooms = body is List ? body : body['chatRooms'];
-        final hasUnread = chatRooms.any((room) => (room['unread_count'] ?? 0) > 0);
+
+        // ✅ chatRooms 배열만 추출 + 타입 체크
+        final chatRooms = (body is Map && body['chatRooms'] is List)
+            ? List<Map<String, dynamic>>.from(
+                body['chatRooms'].where((e) => e is Map))
+            : <Map<String, dynamic>>[];
+
+        // ✅ 안전하게 unread_count 확인
+        final hasUnread = chatRooms.any(
+          (room) => (room['unread_count'] ?? 0) > 0,
+        );
 
         setState(() {
           hasUnreadMessages = hasUnread;
         });
+      } else {
+        debugPrint('[채팅방 응답 실패] ${res.statusCode} - ${res.body}');
       }
     } catch (e) {
       debugPrint('[채팅 읽음 확인 오류] $e');
     }
   }
+
+
 
 
   Future<void> _fetchAlarms() async {
@@ -79,11 +104,12 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       _corpId = corpId;
     });
 
-    final queryParam = userId != null
-        ? 'user_id=$userId'
-        : corpId != null
-            ? 'corp_id=$corpId'
-            : null;
+    final queryParam = (userId != null && userId.isNotEmpty)
+    ? 'user_id=$userId'
+    : (corpId != null && corpId.isNotEmpty)
+        ? 'corp_id=$corpId'
+        : null;
+
 
     if (queryParam == null) return;
 
@@ -111,14 +137,19 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
           // ✅ 알림 전체 읽음 처리 요청 추가
           final readAllUrl = Uri.parse("http://43.203.226.194:3000/notifications/read_all");
 
-          await http.patch(
+          final readAllBody = (userId != null && userId.isNotEmpty)
+          ? {'user_id': int.tryParse(userId) ?? userId}
+          : (corpId != null && corpId.isNotEmpty)
+              ? {'corp_id': int.tryParse(corpId) ?? corpId}
+              : {};
+
+
+          final patchRes = await http.patch(
             readAllUrl,
             headers: {'Content-Type': 'application/json'},
-            body: json.encode({
-              'user_id': userId ?? '',
-              'corp_id': corpId ?? '',
-            }),
+            body: json.encode(readAllBody),
           );
+          print('[readAll trigger] result: ${patchRes.statusCode} ${patchRes.body}');
 
         } else {
           debugPrint('❌ 응답 내에 notifications 필드 없음: $data');
@@ -132,69 +163,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
           SnackBar(content: Text('서버 오류로 알림을 가져올 수 없습니다.')),
         );
       }
-  }
-
-
-  Widget _buildTabItem(String label, String selectedTab, VoidCallback onTap) {
-    final isSelected = selectedTab == label;
-    final showUnreadBadge = (label == '채팅' && hasUnreadMessages);
-
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Stack(
-          children: [
-            Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      color: isSelected ? const Color(0xFF7851A9) : const Color(0xFF9D9D9D),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (showUnreadBadge)
-                    Transform.translate(
-                      offset: const Offset(0, -4),
-                      child: Container(
-                        margin: const EdgeInsets.only(left: 4),
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                        decoration: const BoxDecoration(
-                          color: Colors.red,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Text(
-                          'N',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (isSelected)
-              const Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: Divider(
-                  color: Color(0xFF7851A9),
-                  thickness: 2,
-                  height: 0,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
   }
 
 
@@ -221,13 +189,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
-          TopNavigationBarNomalForm(
-            title: '알림 페이지',
-            onBack: () => Navigator.pop(context),
-          ),
-          _buildTabBar(),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           Flexible(
             child: Align(
               alignment: Alignment.topCenter,
@@ -236,67 +198,9 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
           ),
         ],
       ),
-      bottomNavigationBar: const BottomNavigationBarWidget(selectedMenu: '내 정보'),
     );
   }
 
-  Route _createSlideRoute(Widget page) {
-    return PageRouteBuilder(
-      pageBuilder: (context, animation, secondaryAnimation) => page,
-      transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        const begin = Offset(1.0, 0.0); // 오른쪽에서 들어옴
-        const end = Offset.zero;
-        const curve = Curves.ease;
-
-        final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-        final offsetAnimation = animation.drive(tween);
-
-        return SlideTransition(position: offsetAnimation, child: child);
-      },
-      transitionDuration: const Duration(milliseconds: 300),
-    );
-  }
-
-    Widget _buildTabBar() {
-    return SizedBox(
-      height: 40,
-      child: Row(
-        children: [
-          _buildTabItem('알림', _selectedTab, () {
-            setState(() => _selectedTab = '알림');
-          }),
-          _buildTabItem('채팅', _selectedTab, () {
-            setState(() => _selectedTab = '채팅');
-            Navigator.of(context).push(
-              _createSlideRoute(ChatMainPage(
-                  userId: widget.userId,
-                  corpId: widget.corpId,
-                ),
-              ),
-            ).then((_) {
-              if (mounted) {
-                _checkUnreadChats();        // ✅ 다시 체크
-                _fetchAlarms();             // ✅ 알림도 다시 불러옴
-                setState(() => _selectedTab = '알림');
-              }
-            });
-          }),
-          _buildTabItem('쪽지함', _selectedTab, () {
-            setState(() => _selectedTab = '쪽지함');
-            msgbox(
-              context,
-              '개발자 밤새 일하는 중.. 😥',
-              '열심히 만들고 있으니 기다려주세요! 🛠',
-              true,
-              () {
-                setState(() => _selectedTab = '알림'); // 닫고 채팅탭으로 복귀
-              },
-            );
-          }),
-        ],
-      ),
-    );
-  }
 
   Widget _buildAlarmList() {
     if (alarms.isEmpty) {
@@ -334,10 +238,14 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                     builder: (_) => ChatDetailPage(
                       userId: userId,
                       corpId: corpId,
-                      currentUserType: _userId != null ? 'user' : 'corp',
+                      currentUserType: widget.currentUserType,
                     ),
                   ),
-                );
+                ).then((_) {
+                  _checkUnreadChats();             // 자기 레드닷 갱신
+                  widget.onUnreadChanged?.call(); // ✅ 상위 탭바 레드닷 갱신 요청
+                  widget.onUnreadNotiChanged?.call(); // ✅ 알림 레드닷 갱신 요청
+                });
                 return; // ✅ 아래 matchCard 이동 막기
               }
             }

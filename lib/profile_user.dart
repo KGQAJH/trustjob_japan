@@ -255,7 +255,11 @@ class _UserProfileState extends State<UserProfile>
         backgroundColor: Colors.white,
         body: Column(children: [
           const FixedBar(),
-          const TopNavigationBarNomalFormInfo(title: "내 정보"),
+          TopNavigationBarNomalFormInfo(
+            title: "내 정보",
+            currentUserType : 'user'
+            ),
+            
           Container(
             color: Colors.white,
             child: TabBar(
