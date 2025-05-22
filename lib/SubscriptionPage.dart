@@ -26,6 +26,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   List<ProductDetails> _products = [];
   bool _loading = true;
   late String? _corpId;
+  bool isAPurchased = false;
 
   int userCoin = 0; // 보유 코인 (서버에서 가져옴)
   final userId = "123"; // 예제 user_id
@@ -73,8 +74,24 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   void initState() {
     super.initState();
     debugPrint('[00] initState 호출');
+    _loadPurchaseStatus();
 
     _initPage();
+  }
+
+  Future<void> _loadPurchaseStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null) return;
+
+    try {
+      final result = await checkAPurchased(corpId);
+      setState(() {
+        isAPurchased = result;
+      });
+    } catch (e) {
+      print("❌ A상품 구매 여부 로딩 실패: $e");
+    }
   }
 
   Future<void> _initPage() async {
@@ -151,11 +168,18 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         body: jsonEncode(body),
       );
 
-      final data = jsonDecode(res.body);
+      final data = jsonDecode(res.body); // ← 먼저 json 파싱
+
       if (res.statusCode == 200 && data['success'] == true) {
         setState(() {
           userCoin -= cost;
+
+          // 🔧 A상품 구매 시 즉시 비활성화 처리
+          if (item['name'] == 'A상품') {
+            isAPurchased = true;
+          }
         });
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("${item['name']} 구매 완료")),
         );
@@ -299,6 +323,18 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     }
   }
 
+  Future<bool> checkAPurchased(String corpId) async {
+    final response = await http.get(Uri.parse(
+        'http://43.203.226.194:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=A상품'));
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return data['purchased'] == true;
+    } else {
+      throw Exception("A상품 구매 여부 확인 실패");
+    }
+  }
+
   // ───────────────────────── UI ───────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
@@ -436,7 +472,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         children: items
             .map(
               (item) => ElevatedButton(
-                onPressed: () => onTap(item),
+                onPressed: (item['name'] == 'A상품' && isAPurchased)
+                    ? null // ✅ 비활성화 처리
+                    : () => _buyItem(item),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.teal[50],
                   foregroundColor: Colors.black,
