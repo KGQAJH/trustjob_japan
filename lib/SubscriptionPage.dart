@@ -39,7 +39,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     {'name': '60000코인', 'productId': 'coin_60000'},
   ];
   final purchasableItems = [
-    {'name': 'A상품', 'icon': Icons.star, 'desc': '프리미엄 혜택', 'cost': 300},
+    {
+      'name': 'A상품',
+      'icon': Icons.star,
+      'desc': '프리미엄 혜택',
+      'cost': 300,
+      'product_id': 'coin_2000',
+    },
     {'name': 'B상품', 'icon': Icons.lock_open, 'desc': '잠긴 콘텐츠 열기', 'cost': 200},
     {'name': 'C상품', 'icon': Icons.coffee, 'desc': '커피 쿠폰', 'cost': 400},
     {
@@ -107,18 +113,62 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   }
 
   /// 상품 구매 처리 (코인 차감)
-  void _buyItem(Map<String, dynamic> item) {
+  Future<void> _buyItem(Map<String, dynamic> item) async {
     final cost = item['cost'] as int;
 
-    if (userCoin >= cost) {
-      setState(() {
-        userCoin -= cost;
-      });
-      debugPrint("${item['name']} 상품 구매 완료 → ${cost}코인 차감됨");
-    } else {
-      debugPrint("${item['name']} 상품 구매 실패 → 코인 부족");
+    if (userCoin < cost) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("코인이 부족합니다.")),
+      );
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+
+    if (corpId == null) {
+      debugPrint("❌ corpId 없음");
+      return;
+    }
+
+    // ✅ cost에 따라 product_id 자동 매핑
+    final productId = 'coin_$cost';
+
+    final orderId = DateTime.now().millisecondsSinceEpoch.toString();
+    final body = {
+      'corp_id': corpId,
+      'product_id': item['product_id'], // ✅ 정확한 값
+      'use_quantity': item['cost'],
+      'usage_type': item['name'], // 예: 'A상품'
+      'order_id': orderId,
+      'receipt': 'manual-$orderId',
+    };
+
+    try {
+      final res = await http.post(
+        Uri.parse('http://43.203.226.194:3000/purchase/corp/use'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(body),
+      );
+
+      final data = jsonDecode(res.body);
+      if (res.statusCode == 200 && data['success'] == true) {
+        setState(() {
+          userCoin -= cost;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("${item['name']} 구매 완료")),
+        );
+      } else {
+        debugPrint("❌ 서버 응답 오류: ${res.statusCode} ${res.body}");
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("구매 실패: ${data['message']}")),
+        );
+      }
+    } catch (e) {
+      debugPrint("❌ 서버 요청 실패: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("서버 요청 실패")),
       );
     }
   }

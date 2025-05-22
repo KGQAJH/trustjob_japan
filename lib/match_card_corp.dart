@@ -53,6 +53,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
   late Map<String, dynamic> _score; // 반드시 초기화
   VideoPlayerController? _videoController;
   late Future<void> _initializeVideo;
+  late VideoPlayerController _controller;
+  bool _isVideoReady = false;
 
   // (A) 관상 점수/코멘트를 담을 변수
   int? faceScore;
@@ -78,28 +80,30 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     _analyzeFace(); // (B) 첫 번째 이미지(userImage1)로 얼굴 분석 시도
     badgeAssets = _determineBadges(_user); // widget.userData → _user
 
+    // 🎥 숏폼 초기화
     if (widget.corpShortformUrl?.isNotEmpty ?? false) {
-      _videoController = VideoPlayerController.network(
+      _controller = VideoPlayerController.network(
         widget.corpShortformUrl!,
         videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
-      )..setLooping(true);
-
-      _initializeVideo = _videoController!.initialize().then((_) {
-        if (mounted) setState(() {}); // 화면 갱신
-      });
-
-      // 👉 한 프레임 뒤에 재생(초기화 완료 보장)
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        await _initializeVideo;
-        if (mounted) _videoController!.play();
-      });
+      )
+        ..setLooping(true)
+        ..initialize().then((_) {
+          if (mounted) {
+            setState(() {
+              _isVideoReady = true;
+            });
+            _controller.play();
+          }
+        });
     }
   }
 
   // ★ 컨트롤러 해제
   @override
   void dispose() {
-    _videoController?.dispose();
+    if (_isVideoReady) {
+      _controller.dispose();
+    }
     super.dispose();
   }
 
@@ -356,6 +360,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
 
   @override
   Widget build(BuildContext context) {
+    String genderToString(dynamic value) {
+      if (value == 1) return '남성';
+      if (value == 2) return '여성';
+      return '선택 안함'; // 또는 '-'
+    }
+
     if (_isLoading) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
@@ -418,7 +428,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                             fontWeight: FontWeight.bold,
                             color: Colors.black)),
                     _buildTextItem("이름", _user['userName']),
-                    _buildTextItem("성별", _user['gender']),
+                    _buildTextItem("성별", genderToString(_user['gender'])),
                     _buildTextItem("나이", _user['age']?.toString()),
                     _buildTextItem("거주지", _user['address']),
                     _buildTextItem("키", _user['height']),
@@ -480,10 +490,17 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                         ],
                       ),
                     const SizedBox(height: 10),
-                    // ★ 숏폼 영역 추가
-                    if (_videoController != null &&
-                        _videoController!.value.isInitialized)
-                      _buildShortform(),
+                    // 🎥 숏폼 영상 표시
+                    if (_isVideoReady && _controller.value.isInitialized)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: AspectRatio(
+                          aspectRatio: _controller.value.aspectRatio,
+                          child: VideoPlayer(_controller),
+                        ),
+                      )
+                    else if (widget.corpShortformUrl?.isNotEmpty ?? false)
+                      const Center(child: CircularProgressIndicator()),
                     Text("매칭 점수",
                         style: const TextStyle(
                             fontSize: 18,

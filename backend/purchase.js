@@ -42,71 +42,79 @@ router.post('/user', async (req, res) => {
 
 // 유저 코인 사용
 router.post('/user/use', async (req, res) => {
-  const { user_id, product_id, use_quantity, usage_type } = req.body;
+  const { user_id, product_id, use_quantity, usage_type, order_id, receipt } = req.body;
 
   if (!user_id || !product_id || !use_quantity || !usage_type) {
     return res.status(400).json({ success:false, message:'필수 값 누락' });
   }
 
   try {
-    const [rows] = await pool.query(
-      `SELECT * FROM user_consumable_purchases 
-       WHERE user_id=? AND product_id=? AND remaining > 0
-       ORDER BY purchased_at ASC`,
-      [user_id, product_id]
-    );
+    if (usage_type === '구매') {
+      if (!order_id || !receipt) {
+        return res.status(400).json({ success: false, message: '구매 시 order_id, receipt 필요' });
+      }
 
-    let toUse = parseInt(use_quantity);
-
-    for (const row of rows) {
-      const deduct = Math.min(row.remaining, toUse);
+      // 코인 구매 기록
       await pool.query(
-        `UPDATE user_consumable_purchases
-         SET remaining = remaining - ?
-         WHERE id = ?`,
-        [deduct, row.id]
+        `INSERT INTO user_consumable_purchases 
+          (user_id, product_id, order_id, quantity, remaining, receipt)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE 
+           quantity = quantity + VALUES(quantity),
+           remaining = remaining + VALUES(remaining),
+           receipt = VALUES(receipt)`,
+        [user_id, product_id, order_id, use_quantity, use_quantity, receipt]
       );
-      toUse -= deduct;
-      if (toUse <= 0) break;
+    } else {
+      // 기존 코인에서 차감
+      const [rows] = await pool.query(
+        `SELECT * FROM user_consumable_purchases 
+         WHERE user_id = ? AND product_id = ? AND remaining > 0
+         ORDER BY purchased_at ASC`,
+        [user_id, product_id]
+      );
+
+      let toUse = parseInt(use_quantity);
+
+      for (const row of rows) {
+        const deduct = Math.min(row.remaining, toUse);
+        await pool.query(
+          `UPDATE user_consumable_purchases
+           SET remaining = remaining - ?
+           WHERE id = ?`,
+          [deduct, row.id]
+        );
+        toUse -= deduct;
+        if (toUse <= 0) break;
+      }
+
+      if (toUse > 0) {
+        return res.status(400).json({ success: false, message: '잔여 코인 부족' });
+      }
     }
 
-    if (toUse > 0) {
-      return res.status(400).json({ success:false, message:'잔여 코인 부족' });
-    }
-
-    await pool.query(
-      `INSERT INTO user_coin_use_logs (user_id, product_id, used_quantity, usage_type)
-       VALUES (?, ?, ?, ?)`,
-      [user_id, product_id, use_quantity, usage_type]
-    );
-
-    return res.json({ success:true });
-  } catch (e) {
-    console.error("❌ 개인 코인 사용 실패:", e);
-    return res.status(500).json({ success:false });
-  }
-});
-
-// 유저 총 코인 조회
-router.get('/user/total_balance', async (req, res) => {
-  const { user_id } = req.query;
-
-  if (!user_id) {
-    return res.status(400).json({ success: false, message: '필수 값 누락' });
-  }
-
-  try {
-    const [[row]] = await pool.query(
+    // ✅ 코인 사용 또는 구매 후, 남은 코인 잔액 조회
+    const [[balanceResult]] = await pool.query(
       `SELECT COALESCE(SUM(remaining), 0) AS total_balance
        FROM user_consumable_purchases
        WHERE user_id = ?`,
       [user_id]
     );
 
-    res.json({ success: true, balance: row.total_balance });
-  } catch (err) {
-    console.error('❌ 유저 총 코인 조회 실패', err);
-    res.status(500).json({ success: false });
+    const remaining_balance = balanceResult.total_balance;
+
+    // ✅ 로그 저장
+    await pool.query(
+      `INSERT INTO user_coin_use_logs 
+        (user_id, product_id, used_quantity, usage_type, remaining_balance)
+       VALUES (?, ?, ?, ?, ?)`,
+      [user_id, product_id, use_quantity, usage_type, remaining_balance]
+    );
+
+    return res.json({ success: true });
+  } catch (e) {
+    console.error("❌ 유저 코인 처리 실패:", e);
+    return res.status(500).json({ success:false });
   }
 });
 
@@ -138,48 +146,79 @@ router.post('/corp', async (req, res) => {
 
 // 기업 코인 사용
 router.post('/corp/use', async (req, res) => {
-  const { corp_id, product_id, use_quantity, usage_type } = req.body;
+  const { corp_id, product_id, use_quantity, usage_type, order_id, receipt } = req.body;
 
   if (!corp_id || !product_id || !use_quantity || !usage_type) {
-    return res.status(400).json({ success:false, message:'필수 값 누락' });
+    return res.status(400).json({ success: false, message: '필수 값 누락' });
   }
 
   try {
-    const [rows] = await pool.query(
-      `SELECT * FROM corp_consumable_purchases 
-       WHERE corp_id=? AND product_id=? AND remaining > 0
-       ORDER BY purchased_at ASC`,
-      [corp_id, product_id]
-    );
+    if (usage_type === '구매') {
+      if (!order_id || !receipt) {
+        return res.status(400).json({ success: false, message: '구매 시 order_id, receipt 필요' });
+      }
 
-    let toUse = parseInt(use_quantity);
-
-    for (const row of rows) {
-      const deduct = Math.min(row.remaining, toUse);
+      // 코인 구매 기록
       await pool.query(
-        `UPDATE corp_consumable_purchases
-         SET remaining = remaining - ?
-         WHERE id = ?`,
-        [deduct, row.id]
+        `INSERT INTO corp_consumable_purchases 
+          (corp_id, product_id, order_id, quantity, remaining, receipt)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE 
+           quantity = quantity + VALUES(quantity),
+           remaining = remaining + VALUES(remaining),
+           receipt = VALUES(receipt)`,
+        [corp_id, product_id, order_id, use_quantity, use_quantity, receipt]
       );
-      toUse -= deduct;
-      if (toUse <= 0) break;
+    } else {
+      // 기존 코인에서 차감
+      const [rows] = await pool.query(
+        `SELECT * FROM corp_consumable_purchases 
+         WHERE corp_id = ? AND product_id = ? AND remaining > 0
+         ORDER BY purchased_at ASC`,
+        [corp_id, product_id]
+      );
+
+      let toUse = parseInt(use_quantity);
+
+      for (const row of rows) {
+        const deduct = Math.min(row.remaining, toUse);
+        await pool.query(
+          `UPDATE corp_consumable_purchases
+           SET remaining = remaining - ?
+           WHERE id = ?`,
+          [deduct, row.id]
+        );
+        toUse -= deduct;
+        if (toUse <= 0) break;
+      }
+
+      if (toUse > 0) {
+        return res.status(400).json({ success: false, message: '잔여 코인 부족' });
+      }
     }
 
-    if (toUse > 0) {
-      return res.status(400).json({ success:false, message:'잔여 코인 부족' });
-    }
-
-    await pool.query(
-      `INSERT INTO corp_coin_use_logs (corp_id, product_id, used_quantity, usage_type)
-       VALUES (?, ?, ?, ?)`,
-      [corp_id, product_id, use_quantity, usage_type]
+    // ✅ 코인 사용 또는 구매 후, 남은 코인 잔액 조회
+    const [[balanceResult]] = await pool.query(
+      `SELECT COALESCE(SUM(remaining), 0) AS total_balance
+       FROM corp_consumable_purchases
+       WHERE corp_id = ?`,
+      [corp_id]
     );
 
-    return res.json({ success:true });
+    const remaining_balance = balanceResult.total_balance;
+
+    // ✅ 로그 저장 (사용 또는 구매 공통)
+    await pool.query(
+      `INSERT INTO corp_coin_use_logs 
+        (corp_id, product_id, used_quantity, usage_type, remaining_balance)
+       VALUES (?, ?, ?, ?, ?)`,
+      [corp_id, product_id, use_quantity, usage_type, remaining_balance]
+    );
+
+    return res.json({ success: true });
   } catch (e) {
-    console.error("❌ 기업 코인 사용 실패:", e);
-    return res.status(500).json({ success:false });
+    console.error("❌ 기업 코인 처리 실패:", e);
+    return res.status(500).json({ success: false });
   }
 });
 
@@ -203,6 +242,32 @@ router.get('/corp/total_balance', async (req, res) => {
   } catch (err) {
     console.error('❌ 기업 총 코인 조회 실패', err);
     res.status(500).json({ success: false });
+  }
+});
+
+// 특정 상품 구매 여부 확인
+router.get('/corp/check_purchase', async (req, res) => {
+  const { corp_id, usage_type } = req.query;
+
+  if (!corp_id || !usage_type) {
+    return res.status(400).json({ success: false, message: '필수 값 누락' });
+  }
+
+  try {
+    const [rows] = await pool.query(
+      `SELECT COUNT(*) AS cnt FROM corp_coin_use_logs 
+       WHERE corp_id = ? AND usage_type = ?`,
+      [corp_id, usage_type]
+    );
+
+    if (rows[0].cnt > 0) {
+      return res.json({ success: true, purchased: true });
+    } else {
+      return res.json({ success: true, purchased: false });
+    }
+  } catch (e) {
+    console.error("❌ 구매 이력 확인 실패:", e);
+    return res.status(500).json({ success: false });
   }
 });
 

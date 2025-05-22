@@ -8,16 +8,30 @@ import 'package:trustjob/home_data_corp.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/nearmap_corp.dart';
+import 'package:trustjob/category_user_page.dart';
 
-class BottomNavigationBarWidget extends StatelessWidget {
+class BottomNavigationBarWidget extends StatefulWidget {
   final String selectedMenu;
-  // ↑ 현재 어떤 메뉴(버튼)을 눌러서 진입했는지 구분하기 위한 변수
-  //  ex) '카드 리스트', '내 주변 유저', '기업 정보' 등
 
   const BottomNavigationBarWidget({
     Key? key,
     required this.selectedMenu,
   }) : super(key: key);
+
+  @override
+  _BottomNavigationBarWidgetState createState() =>
+      _BottomNavigationBarWidgetState();
+}
+
+class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
+  late String selectedMenu;
+  int _selectedIndex = 0; // ✅ 현재 선택된 탭 인덱스
+
+  @override
+  void initState() {
+    super.initState();
+    selectedMenu = widget.selectedMenu;
+  }
 
   Future<List<Map<String, dynamic>>> fetchMatchingResults(String corpId) async {
     final url = Uri.parse(
@@ -35,6 +49,37 @@ class BottomNavigationBarWidget extends StatelessWidget {
     } catch (e) {
       print("Exception occurred: $e");
       throw Exception("매칭 데이터 로드 중 예외 발생: $e");
+    }
+  }
+
+  void _onTabTapped(int index, BuildContext context) async {
+    if (index == 2) {
+      final prefs = await SharedPreferences.getInstance();
+      final corpId = prefs.getString('corpId');
+
+      if (corpId == null) return;
+
+      final res = await http.get(
+        Uri.parse(
+            'http:///43.203.226.194:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=A상품'),
+      );
+
+      final result = jsonDecode(res.body);
+
+      if (result['success'] == true && result['purchased'] == true) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => CategoryUserPage()),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("A상품을 구매해야 이용할 수 있습니다.")),
+        );
+      }
+    } else {
+      setState(() {
+        _selectedIndex = index;
+      });
     }
   }
 
@@ -104,6 +149,48 @@ class BottomNavigationBarWidget extends StatelessWidget {
                 }
               },
             ),
+            buildNavItem(
+                label: '검색',
+                iconPath: 'assets/icon_img/btn_match_nomal.svg',
+                color: selectedMenu == '검색'
+                    ? Colors.white
+                    : const Color(0xFF7851A9),
+                iconSize: iconSize,
+                fontSize: fontSize,
+                onTap: () async {
+                  if (selectedMenu == '검색') return;
+
+                  final prefs = await SharedPreferences.getInstance();
+                  final corpId = prefs.getString('corpId');
+
+                  if (corpId != null && corpId.isNotEmpty) {
+                    final res = await http.get(
+                      Uri.parse(
+                          'http://43.203.226.194:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=A상품'),
+                    );
+                    final result = jsonDecode(res.body);
+
+                    if (result['success'] == true &&
+                        result['purchased'] == true) {
+                      await fetchMatchingResults(corpId);
+                      setState(() {
+                        selectedMenu = '검색';
+                      });
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => CategoryUserPage(),
+                        ),
+                      );
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text("A상품을 구매해야 이용할 수 있습니다.")),
+                      );
+                    }
+                  } else {
+                    Navigator.pushReplacementNamed(context, "/login");
+                  }
+                }),
             buildNavItem(
               label: '결제',
               iconPath: 'assets/icon_img/btn_chat_nomal.svg',

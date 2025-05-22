@@ -496,12 +496,12 @@ class _AccountScreenState extends State<AccountScreen> {
                             mainAxisAlignment:
                                 MainAxisAlignment.center, // ✅ 가운데 정렬
                             children: [
-                              _buildToggleButton('남자', 'male', _selectedGender,
+                              _buildToggleButton('남자', '0', _selectedGender,
                                   (val) {
                                 setState(() => _selectedGender = val);
                               }),
-                              _buildToggleButton(
-                                  '여자', 'female', _selectedGender, (val) {
+                              _buildToggleButton('여자', '1', _selectedGender,
+                                  (val) {
                                 setState(() => _selectedGender = val);
                               }),
                             ],
@@ -523,13 +523,11 @@ class _AccountScreenState extends State<AccountScreen> {
                                 MainAxisAlignment.center, // ✅ 가운데 정렬
                             children: [
                               _buildToggleButton(
-                                  '국내', 'domestic', _selectedNationality,
-                                  (val) {
+                                  '국내', '0', _selectedNationality, (val) {
                                 setState(() => _selectedNationality = val);
                               }),
                               _buildToggleButton(
-                                  '외국인', 'foreigner', _selectedNationality,
-                                  (val) {
+                                  '외국인', '1', _selectedNationality, (val) {
                                 setState(() => _selectedNationality = val);
                               }),
                             ],

@@ -135,6 +135,31 @@ class BottomNavigationBarWidget extends StatelessWidget {
               },
             ),
             buildNavItem(
+              label: '결제',
+              iconPath: 'assets/icon_img/btn_chat_nomal.svg',
+              color:
+                  selectedMenu == '결제' ? Colors.white : const Color(0xFF7851A9),
+              iconSize: iconSize,
+              fontSize: fontSize,
+              onTap: () async {
+                if (selectedMenu == '결제') return;
+
+                final prefs = await SharedPreferences.getInstance();
+                final String? userId = prefs.getString('userId');
+                if (userId != null && userId.isNotEmpty) {
+                  try {
+                    await fetchMatchingResults(userId);
+                    Navigator.pushReplacementNamed(
+                        context, '/SubscriptionPage');
+                  } catch (e) {
+                    print("❌ 데이터 불러오기 실패: $e");
+                  }
+                } else {
+                  Navigator.pushReplacementNamed(context, "/login");
+                }
+              },
+            ),
+            buildNavItem(
               label: '잡챗',
               iconPath: 'assets/icon_img/btn_chat.svg',
               color:

@@ -40,6 +40,7 @@ import 'profile_user.dart';
 import 'face.dart';
 import 'match_card_all_list.dart';
 import 'category_corp_page.dart';
+import 'category_user_page.dart';
 import 'account_sns.dart';
 import 'user_career_input_all.dart';
 import 'corp_career_input_all.dart';
@@ -56,8 +57,6 @@ import 'chat_detail_page.dart';
 import 'chat_main_page.dart';
 import 'noti_page.dart';
 import 'communication_tab_page.dart';
-
-
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -103,7 +102,7 @@ class FigmaToCodeApp extends StatelessWidget {
 
       // onGenerateRoute를 통해 '/match_card_user'로 이동 시, 필요한 corpId를 전달합니다.
 
-      initialRoute: '/loading',
+      initialRoute: '/category_user_page',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NaverMapApp(),
@@ -143,6 +142,7 @@ class FigmaToCodeApp extends StatelessWidget {
         '/match_card_all_list_corp': (context) =>
             MatchCardAllListCorp(title: '', corpId: ''),
         '/category_corp_page': (context) => CategoryCorpPage(),
+        '/category_user_page': (context) => CategoryUserPage(),
         '/account_sns': (context) => AccountSnsForm(),
         '/account_sns_apple': (context) => AccountSnsFormApple(),
         '/SubscriptionPage': (context) {
@@ -159,7 +159,8 @@ class FigmaToCodeApp extends StatelessWidget {
           );
         },
         '/comunication_main': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
 
           final String? userId = args['userId'] as String?;
           final String? corpId = args['corpId'] as String?;
@@ -171,8 +172,6 @@ class FigmaToCodeApp extends StatelessWidget {
             currentUserType: userType,
           );
         },
-
-
         '/alarm_redirect': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
               as Map<String, dynamic>;
@@ -183,7 +182,8 @@ class FigmaToCodeApp extends StatelessWidget {
           );
         },
         '/chat_main': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments as Map<String, String>;
+          final args =
+              ModalRoute.of(context)!.settings.arguments as Map<String, String>;
 
           return ChatMainPage(
             userId: args['userId']!,
@@ -192,7 +192,8 @@ class FigmaToCodeApp extends StatelessWidget {
           );
         },
         '/chat_detail': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments as Map<String, String>;
+          final args =
+              ModalRoute.of(context)!.settings.arguments as Map<String, String>;
 
           return ChatDetailPage(
             userId: args['userId']!,

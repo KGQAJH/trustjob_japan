@@ -1,51 +1,116 @@
+/*───────────────────────────────────────────────────────────*\
+ * alluser.js ― 전체 유저 정보 반환
+ * 2025-05-22 수정
+ * 1) parseField() 유틸 추가 → JSON/Buffer/문자열 → 배열 변환
+ * 2) jobs / work_types / locations 필드 변환
+ * 3) address null-safe, birthdate null 체크
+\*───────────────────────────────────────────────────────────*/
+
 const express = require("express");
-const router = express.Router();
-const pool = require("./db");
-const { getPresignedUrl, getPresignedUrl_corp } = require("./getPresignedUrl"); // ✅ 이 줄만 유지
+const router  = express.Router();
+const pool    = require("./db");
+const { getPresignedUrl } = require("./getPresignedUrl");
 
-
+/* JSON·Buffer·String 어떤 타입이든 배열로 변환 */
+function parseField(raw) {
+  if (!raw) return [];                     // null, undefined
+  if (Array.isArray(raw)) return raw;      // 이미 배열
+  try {
+    if (Buffer.isBuffer(raw)) return JSON.parse(raw.toString());
+    if (typeof raw === "string")  return JSON.parse(raw);
+  } catch (_) {
+    /* JSON 파싱 실패 → 단일 문자열을 배열로 래핑 */
+  }
+  return [raw.toString()];
+}
 
 router.get("/", async (req, res) => {
   try {
-    const [rows] = await pool.query(`
+    /* ──────────────────────────── 메인 SELECT */
+    const [users] = await pool.query(`
       SELECT 
-        u.id, 
-        u.name, 
-        u.birthdate, 
-        u.address,
-        k.job_experience,
-        p.jobs
+        u.id, u.name, u.birthdate, u.address,
+        u.gender, u.nationality,
+        k.job_experience, k.mbti, k.appeal_status,
+        k.self_intro, k.self_intro2, k.self_intro3,
+        k.height, k.body, k.face,
+        p.jobs, p.work_types, p.locations,
+        p.period, p.date, p.pay
       FROM users u
-      LEFT JOIN user_keywords k ON u.id = k.user_id
+      LEFT JOIN user_keywords  k ON u.id = k.user_id
       LEFT JOIN job_preferences p ON u.id = p.user_id
     `);
 
-    // 각 기업 정보에 대해 이미지 조회 및 presigned URL 생성
-    const imageQuery = `
-      SELECT s3_key, compressed_s3_key
-      FROM uploaded_images
-      WHERE user_id = ?
-      ORDER BY upload_date DESC
-      LIMIT 3
-    `;
-    for (const row of rows) {
-      const [imageRows] = await pool.query(imageQuery, [row.id]);
-      let userImageUrl = null;
-      if (imageRows.length > 0) {
-        const { compressed_s3_key, s3_key } = imageRows[0];
-        // 압축본 우선
-        if (compressed_s3_key && compressed_s3_key.trim() !== "") {
-          userImageUrl = getPresignedUrl(compressed_s3_key);
-        } else if (s3_key && s3_key.trim() !== "") {
-          userImageUrl = getPresignedUrl(s3_key);
-        }
+    for (const user of users) {
+      const userId = user.id;
+
+      /* 1️⃣ 직렬화 해제 */
+      user.jobs        = parseField(user.jobs);
+      user.work_types  = parseField(user.work_types);
+      user.locations   = parseField(user.locations);
+
+      /* 2️⃣ 학력 */
+      const [education] = await pool.query(
+        `SELECT level, state, school_name, duration
+           FROM user_education WHERE user_id = ?`, [userId]);
+      user.education = education;
+
+      /* 3️⃣ 경력 */
+      const [career] = await pool.query(
+        `SELECT company, task, duration
+           FROM user_career WHERE user_id = ?`, [userId]);
+      user.career    = career;
+      user.hasCareer = career.length ? "있음" : "없음";
+
+      /* 4️⃣ 이미지 (최근 3장) → presigned URL */
+      const [images] = await pool.query(
+        `SELECT s3_key, compressed_s3_key
+           FROM uploaded_images
+          WHERE user_id = ?
+       ORDER BY upload_date DESC LIMIT 3`, [userId]);
+
+      user.images = images.map(img =>
+        getPresignedUrl(img.compressed_s3_key || img.s3_key));
+
+        // ✅ 관상 분석용 이미지 별도 전달 (client에서 userImage1로 사용)
+      user.userImage1 = user.images.length > 0 ? user.images[0] : null;
+
+      /* 4️⃣ 숏폼 */
+      const [shortforms] = await pool.query(`
+        SELECT compressed_s3_key, s3_key
+          FROM uploaded_shortforms
+         WHERE user_id = ?
+         ORDER BY id DESC LIMIT 1
+      `, [userId]);
+      
+      const s3Key = shortforms.length ? shortforms[0].compressed_s3_key || shortforms[0].s3_key : null;
+      user.corpShortformUrl = s3Key ? getPresignedUrl(s3Key) : null;
+
+      /* 5️⃣ 나이대 */
+      if (user.birthdate) {
+        const birthYear   = new Date(user.birthdate).getFullYear();
+        const currentYear = new Date().getFullYear();
+        const age         = currentYear - birthYear;
+
+        user.ageRange =
+          age < 20 ? "10대 이하" :
+          age < 30 ? "20대"     :
+          age < 40 ? "30대"     :
+          age < 50 ? "40대"     : "50대 이상";
+      } else {
+        user.ageRange = "-";
       }
-      row.user_image = userImageUrl;
+
+      /* 6️⃣ 지역코드 */
+      const addr = user.address || "";  // null-safe
+      const m = addr.match(
+        /(서울|경기|인천|부산|대구|대전|광주|울산|세종|강원|충북|충남|전북|전남|경북|경남|제주)/);
+      user.region = m ? m[0] : "기타";
     }
 
-    res.json({ success: true, data: rows });
+    res.json({ success: true, data: users });
   } catch (err) {
-    console.error("[ERROR] 모든 기업 정보 조회 실패:", err);
+    console.error("[ERROR] 유저 정보 조회 실패:", err);
     res.status(500).json({ success: false, message: "서버 오류" });
   }
 });
