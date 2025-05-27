@@ -13,12 +13,15 @@ class CommunicationHubPage extends StatefulWidget {
   final String userId;
   final String corpId;
   final String currentUserType;
+  final bool fromChatExit;
+
 
   const CommunicationHubPage({
     super.key,
     required this.userId,
     required this.corpId,
     required this.currentUserType,
+    this.fromChatExit = false,
   });
 
   @override
@@ -37,7 +40,13 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
     super.initState();
     _checkUnreadChats();
     _checkUnreadNotis(); // ✅ 알림 체크 추가
+
     print('📌 전달된 값: userId=${widget.userId}, corpId=${widget.corpId}, type=${widget.currentUserType}');
+    // ✅ 퇴장 후 진입 시 알림/채팅 재조회
+    if (widget.fromChatExit) {
+      _checkUnreadChats();
+      _checkUnreadNotis();
+    }
   }
 
   Widget _buildTabItem(String label, int index) {

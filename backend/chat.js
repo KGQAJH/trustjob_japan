@@ -40,6 +40,12 @@ router.post('/chat_rooms', async (req, res) => {
     );
     const roomId = result.insertId;
 
+    // ✅ 자동 공지 연결 (type_code = 'greeting')
+    await db.query(
+      'INSERT INTO chat_notice (chat_room_id, type_code, target_type) VALUES (?, ?, ?)',
+      [roomId, 'all_time', 'all']
+    );
+
     // 이름 조회
     const [[corp]] = await db.query('SELECT corp_name FROM company WHERE corp_id = ?', [corpId]);
     const [[user]] = await db.query('SELECT name FROM users WHERE id = ?', [userId]);

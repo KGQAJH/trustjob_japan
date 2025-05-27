@@ -1,10 +1,9 @@
-// user_apply.js
 const express = require('express');
 const pool = require('./db');
 const router = express.Router();
 const { sendNotification } = require('./utils/notify');
 
-// ✅ 지원 여부 확인
+// ✅ 지원 여부 확인 함수
 async function checkIfApplied(user_id, corp_id) {
   const [rows] = await pool.query(
     `SELECT COUNT(*) AS cnt FROM favorites WHERE user_id = ? AND corp_id = ?`,
@@ -26,15 +25,12 @@ router.post('/apply', async (req, res) => {
       return res.status(409).json({ success: false, alreadyApplied: true, message: '이미 지원된 상태입니다.' });
     }
 
-    // favorites 테이블에 지원 기록 추가
     const insertQuery = `INSERT INTO favorites (user_id, corp_id) VALUES (?, ?)`;
     const [result] = await pool.query(insertQuery, [user_id, corp_id]);
 
-    // 유저 이름 조회
     const [[userRow]] = await pool.query(`SELECT name FROM users WHERE id = ?`, [user_id]);
     const userName = userRow?.name || '유저';
 
-    // ✅ 기업에게 지원 알림 전송
     await sendNotification({
       typeCode: 'apply',
       targetType: 'corp',
@@ -45,35 +41,38 @@ router.post('/apply', async (req, res) => {
       linkUrl: `/corp_profile?id=${corp_id}`
     });
 
-    // ✅ 기업이 유저를 찜한 경우 → 양방향 채팅 알림 전송
     const [bookmarked] = await pool.query(
       'SELECT 1 FROM favorites_corp WHERE corp_id = ? AND user_id = ?',
       [corp_id, user_id]
     );
 
     if (bookmarked.length > 0) {
-      // ✅ 기업 이름 조회
       const [[corpRow]] = await pool.query(`SELECT business_name FROM company WHERE id = ?`, [corp_id]);
       const corpName = corpRow?.business_name || '기업';
 
-      // ✅ 채팅방 존재 여부 확인
       const [existingRoom] = await pool.query(
         `SELECT id FROM chat_rooms WHERE corp_id = ? AND user_id = ?`,
         [corp_id, user_id]
       );
 
       if (existingRoom.length === 0) {
-        await pool.query(`
+        const [newRoom] = await pool.query(`
           INSERT INTO chat_rooms (corp_id, user_id, created_at)
           VALUES (?, ?, NOW())
         `, [corp_id, user_id]);
+        const roomId = newRoom.insertId;
 
-        console.log(`[채팅방 생성 완료] 유저:${user_id} → 기업:${corp_id}`);
+        // ✅ 공지 자동 삽입
+        await pool.query(`
+          INSERT INTO chat_notice (chat_room_id, type_code, target_type)
+          VALUES (?, 'all_time', 'all')
+        `, [roomId]);
+
+        console.log(`[채팅방 생성 및 공지 추가 완료] 유저:${user_id} → 기업:${corp_id}`);
       } else {
         console.log(`[채팅방 이미 존재] 유저:${user_id} → 기업:${corp_id}`);
       }
 
-      // ✅ 유저에게 알림
       await sendNotification({
         typeCode: 'chat_start',
         targetType: 'user',
@@ -84,7 +83,6 @@ router.post('/apply', async (req, res) => {
         linkUrl: `/chat_detail?corp_id=${corp_id}&user_id=${user_id}`
       });
 
-      // ✅ 기업에게 알림
       await sendNotification({
         typeCode: 'chat_start',
         targetType: 'corp',
@@ -95,6 +93,7 @@ router.post('/apply', async (req, res) => {
         linkUrl: `/chat_detail?corp_id=${corp_id}&user_id=${user_id}`
       });
     }
+
     res.json({
       success: true,
       message: '지원 완료 + 알림 전송',
@@ -106,7 +105,7 @@ router.post('/apply', async (req, res) => {
   }
 });
 
-// ✅ 지원 취소 API
+// ✅ 지원 취소 API + chat_room_status 퇴장 처리 + 공지 등록
 router.delete('/apply', async (req, res) => {
   try {
     const { user_id, corp_id } = req.body;
@@ -114,8 +113,40 @@ router.delete('/apply', async (req, res) => {
       return res.status(400).json({ success: false, message: 'user_id, corp_id가 필요합니다.' });
     }
 
-    const deleteQuery = `DELETE FROM favorites WHERE user_id = ? AND corp_id = ?`;
-    const [result] = await pool.query(deleteQuery, [user_id, corp_id]);
+    const [result] = await pool.query(
+      `DELETE FROM favorites WHERE user_id = ? AND corp_id = ?`,
+      [user_id, corp_id]
+    );
+
+    // ✅ 채팅방 ID 조회
+    const [[room]] = await pool.query(
+      `SELECT id FROM chat_rooms WHERE user_id = ? AND corp_id = ?`,
+      [user_id, corp_id]
+    );
+
+    if (room) {
+      const roomId = room.id;
+
+      // ✅ chat_room_status 퇴장 처리
+      await pool.query(`
+        UPDATE chat_room_status 
+        SET has_exited = 1, exited_at = NOW()
+        WHERE room_id = ? AND user_id = ?
+      `, [roomId, user_id]);
+
+      // ✅ exit 공지 삽입 (중복 방지)
+      const [exists] = await pool.query(
+        `SELECT 1 FROM chat_notice WHERE chat_room_id = ? AND type_code = 'exit' AND target_type = 'user'`,
+        [roomId]
+      );
+
+      if (!exists.length) {
+        await pool.query(`
+          INSERT INTO chat_notice (chat_room_id, type_code, target_type)
+          VALUES (?, 'exit', 'user')
+        `, [roomId]);
+      }
+    }
 
     if (result.affectedRows > 0) {
       res.json({ success: true, message: '지원 취소 완료' });

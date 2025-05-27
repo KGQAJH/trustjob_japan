@@ -54,13 +54,17 @@ const pingRouter = require('./ping');  // ping.js 파일을 require 합니다.
 const purchaseRouter = require('./purchase');
 const updateuserRouter = require('./update_user');
 const updatecorpRouter = require('./update_corp');
-const chatInviteRoutes = require('./chat_invite');// 안써요
 const chatAcceptRoutes = require('./chat_accept');// 안써요
 const chatRoutes = require('./chat');
 const chatRoomRoutes = require('./chat_rooms');
 const notificationRoutes = require('./notification');
 const inAppSettingRoutes = require('./in_app_setting'); // ✅ 상단에 추가
 const fcmTokenRoutes = require('./fcm_token'); // 상단에 추가
+const chatCleanupRoutes = require('./chat_cleanup');
+const chatNoticRoutes = require('./chat_notic');
+
+require('./chat_cleanup_cron');
+
 
 
 
@@ -308,9 +312,6 @@ console.log("[DEBUG] /update_user 라우트 마운트 완료.");
 app.use('/update_corp', updatecorpRouter);
 console.log("[DEBUG] /update_corp 라우트 마운트 완료.");
 
-app.use('/chat_invite', chatInviteRoutes);
-console.log("[DEBUG] /chat_invite 라우트 마운트 완료.");
-
 app.use('/chat', chatAcceptRoutes);
 console.log("[DEBUG] /chat 라우트 마운트 완료.");
 
@@ -328,6 +329,12 @@ console.log("[DEBUG] /fcm_token 라우트 마운트 완료.");
 
 app.use('/chat', chatRoutes); // ✅ 이 줄이 누락되었을 가능성
 console.log("[DEBUG] /chat 라우트 마운트 완료.");
+
+app.use('/chat_cleanup', chatCleanupRoutes);
+console.log("[DEBUG] /chat_cleanup 라우트 마운트 완료.");
+
+app.use('/chat_notices', chatNoticRoutes);
+console.log("[DEBUG] /chat_notices 라우트 마운트 완료.");
 
 
 

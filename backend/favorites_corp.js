@@ -39,12 +39,20 @@ router.post('/', async (req, res) => {
       );
 
       if (existingRoom.length === 0) {
-        await pool.query(`
+        const [roomResult] = await pool.query(`
           INSERT INTO chat_rooms (corp_id, user_id, created_at)
           VALUES (?, ?, NOW())
         `, [corp_id, user_id]);
 
-        console.log(`[채팅방 생성 완료] 기업:${corp_id}, 유저:${user_id}`);
+        const roomId = roomResult.insertId;
+
+        // ✅ 공지 자동 연결
+        await pool.query(`
+          INSERT INTO chat_notice (chat_room_id, type_code, target_type)
+          VALUES (?, 'all_time', 'all')
+        `, [roomId]);
+
+        console.log(`[채팅방 생성 및 공지 추가 완료] 기업:${corp_id}, 유저:${user_id}`);
       } else {
         console.log(`[채팅방 이미 존재] 기업:${corp_id}, 유저:${user_id}`);
       }
