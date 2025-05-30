@@ -3,8 +3,13 @@ import 'package:intl/intl.dart';
 
 class CareerDurationPicker extends StatefulWidget {
   final ValueChanged<DateTimeRange?>? onDateRangeSelected;
+  final IconData? icon; // ✅ 아이콘 파라미터 추가
 
-  const CareerDurationPicker({Key? key, this.onDateRangeSelected}) : super(key: key);
+  const CareerDurationPicker({
+    Key? key,
+    this.onDateRangeSelected,
+    this.icon, // ✅ 선택적 아이콘
+  }) : super(key: key);
 
   @override
   State<CareerDurationPicker> createState() => _CareerDurationPickerState();
@@ -53,15 +58,22 @@ class _CareerDurationPickerState extends State<CareerDurationPicker> {
     return GestureDetector(
       onTap: () => _selectDateRange(context),
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 40), // 좌우 외부 마진
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8), // 내부 패딩
+        margin: const EdgeInsets.symmetric(horizontal: 10), // 좌우 외부 마진
+        padding:
+            const EdgeInsets.symmetric(horizontal: 10, vertical: 8), // 내부 패딩
         decoration: BoxDecoration(
           color: Colors.white,
-          border: Border.all(color: const Color(0xFFF3F3F3), width: 0),
+          border:
+              Border.all(color: const Color.fromARGB(255, 3, 3, 3), width: 1),
+          borderRadius: BorderRadius.circular(12), // ✅ 둥근 테두리 추가
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center, // 세로 중앙 정렬
           children: [
+            if (widget.icon != null) ...[
+              Icon(widget.icon, color: Colors.grey),
+              const SizedBox(width: 10),
+            ],
             Container(
               width: 80, // 메인 텍스트 고정 너비
               alignment: Alignment.centerLeft,

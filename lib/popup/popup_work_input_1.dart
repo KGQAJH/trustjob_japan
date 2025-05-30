@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+
+class WorkInputUnifiedWrap extends StatefulWidget {
+  final Function({
+    required List<String> workPeriods,
+    required List<String> startDates,
+    required List<String> salaries,
+  }) onChanged;
+
+  const WorkInputUnifiedWrap({Key? key, required this.onChanged})
+      : super(key: key);
+
+  @override
+  State<WorkInputUnifiedWrap> createState() => _WorkInputUnifiedWrapState();
+}
+
+class _WorkInputUnifiedWrapState extends State<WorkInputUnifiedWrap> {
+  List<String> selectedWorkPeriods = [];
+  List<String> selectedStartDates = [];
+  List<String> selectedSalaries = [];
+
+  Widget _buildButtonGroup({
+    required String title,
+    required List<String> options,
+    required List<String> selectedValues,
+    required Function(String) onTap,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: options.map((option) {
+            final isSelected = selectedValues.contains(option);
+            return GestureDetector(
+              onTap: () => onTap(option),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: isSelected ? Colors.deepPurple : Colors.grey[200],
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  option,
+                  style: TextStyle(
+                      color: isSelected ? Colors.white : Colors.black),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  void _onChangedAll() {
+    widget.onChanged(
+      workPeriods: selectedWorkPeriods,
+      startDates: selectedStartDates,
+      salaries: selectedSalaries,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildButtonGroup(
+          title: '재직기간',
+          options: ['1개월', '2개월', '3개월', '4개월', '5개월', '6개월', '1년 이상'],
+          selectedValues: selectedWorkPeriods,
+          onTap: (value) {
+            setState(() {
+              if (selectedWorkPeriods.contains(value)) {
+                selectedWorkPeriods.remove(value);
+              } else {
+                selectedWorkPeriods = [value]; // 단일 선택
+              }
+              _onChangedAll();
+            });
+          },
+        ),
+        _buildButtonGroup(
+          title: '출근날짜',
+          options: ['즉시 가능', '일주일 내 가능', '한달 내 가능', '상관없음'],
+          selectedValues: selectedStartDates,
+          onTap: (value) {
+            setState(() {
+              if (selectedStartDates.contains(value)) {
+                selectedStartDates.remove(value);
+              } else {
+                selectedStartDates = [value]; // 단일 선택
+              }
+              _onChangedAll();
+            });
+          },
+        ),
+        _buildButtonGroup(
+          title: '급여',
+          options: ['협의', '최저시급 이상', '상관없음'],
+          selectedValues: selectedSalaries,
+          onTap: (value) {
+            setState(() {
+              if (selectedSalaries.contains(value)) {
+                selectedSalaries.remove(value);
+              } else {
+                selectedSalaries = [value]; // 단일 선택
+              }
+              _onChangedAll();
+            });
+          },
+        ),
+      ],
+    );
+  }
+}
