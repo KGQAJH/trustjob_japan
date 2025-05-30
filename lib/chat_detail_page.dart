@@ -36,13 +36,15 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _focusNode = FocusNode();
-  late IO.Socket socket;
+  IO.Socket? socket;
   bool isUserExited = false;
   bool isCorpExited = false;
   bool get isUser => widget.userId.isNotEmpty;
   bool _isActionBarVisible = false;
   List<ChatNotice> _notices = [];
   bool hasExited = false; // 상태 변수 추가
+  String userName = '';
+  String corpName = '';
 
 
 
@@ -71,6 +73,9 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
           final exitType = targetRoom['first_exit_type'];
           isUserExited = exitType == 'user';
           isCorpExited = exitType == 'corp';
+
+          userName = targetRoom['user_name'] ?? '유저';
+          corpName = targetRoom['corp_name'] ?? '기업';
         });
 
         await fetchNotices();
@@ -227,18 +232,18 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
       'autoConnect': false,
     });
 
-    socket.connect();
+    socket?.connect();
 
-    socket.onConnect((_) {
+    socket?.onConnect((_) {
       debugPrint('🟢 WebSocket 연결됨');
-      socket.emit('joinRoom', {
+      socket?.emit('joinRoom', {
         'roomId': roomId,
         'userType': widget.currentUserType,
         'userId': widget.currentUserType == 'user' ? widget.userId : widget.corpId,
       });
     });
 
-    socket.on('receiveMessage', (data) {
+    socket?.on('receiveMessage', (data) {
       debugPrint('📥 수신된 메시지: $data');
       setState(() {
         messages.add(data);
@@ -246,7 +251,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
       _scrollToBottom();
     });
 
-    socket.onDisconnect((_) => debugPrint('🔴 WebSocket 연결 해제됨'));
+    socket?.onDisconnect((_) => debugPrint('🔴 WebSocket 연결 해제됨'));
   }
 
   void sendMessage() {
@@ -276,7 +281,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
       'message': msg,
     };
 
-    socket.emit('sendMessage', data);
+    socket?.emit('sendMessage', data);
     setState(() {
     });
 
@@ -471,14 +476,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
           // Input bar
           Container(
             color: const Color(0xFF2F2043),
-            padding: EdgeInsets.fromLTRB(
-              12,
-              12,
-              12,
-              MediaQuery.of(context).padding.bottom > 0
-                  ? MediaQuery.of(context).padding.bottom
-                  : 12,
-            ),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
             child: Row(
               children: [
                 GestureDetector(
@@ -541,33 +539,61 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
   Future<void> _exportChatToTextFile() async {
     if (messages.isEmpty) return;
 
-    final status = await Permission.storage.request();
-    if (!status.isGranted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('파일 저장 권한이 필요합니다')),
-      );
-      return;
-    }
-
     final dir = await getExternalStorageDirectory();
-    final filePath = '${dir?.path}/chat_${roomId}_${DateTime.now().millisecondsSinceEpoch}.txt';
+    final now = DateTime.now();
+    final formattedDate = "${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}";
+    final filePath = '${dir?.path}/chat_$formattedDate.txt';
     final file = File(filePath);
+
+    // ✅ 백업으로 다시 API 조회
+    String finalUserName = userName;
+    String finalCorpName = corpName;
+
+    try {
+      if (finalUserName.isEmpty) {
+        final userRes = await http.get(Uri.parse('http://43.203.226.194:3000/users/${widget.userId}'));
+        if (userRes.statusCode == 200) {
+          final data = json.decode(userRes.body);
+          finalUserName = data['name'] ?? '유저';
+        }
+      }
+      if (finalCorpName.isEmpty) {
+        final corpRes = await http.get(Uri.parse('http://43.203.226.194:3000/company/${widget.corpId}'));
+        if (corpRes.statusCode == 200) {
+          final data = json.decode(corpRes.body);
+          finalCorpName = data['corp_name'] ?? '기업';
+        }
+      }
+    } catch (e) {
+      debugPrint('❌ 이름 조회 중 오류: $e');
+    }
 
     final buffer = StringBuffer();
     for (final msg in messages) {
-      final sender = msg['sender_type'] == 'user' ? '[유저]' : '[기업]';
+      final isUserMsg = msg['sender_type'] == 'user';
+      final sender = isUserMsg ? '[유저명] : $finalUserName' : '[업체명] : $finalCorpName';
       final content = msg['message'];
-      final time = msg['created_at'] ?? '';
-      buffer.writeln('$sender $time\n$content\n');
+      final raw = msg['created_at'] ?? '';
+      final parsedDate = DateTime.tryParse(raw)?.add(const Duration(hours: 9));
+      final createdAt = parsedDate != null
+          ? '${parsedDate.year}.${parsedDate.month.toString().padLeft(2, '0')}.${parsedDate.day.toString().padLeft(2, '0')} ${parsedDate.hour.toString().padLeft(2, '0')}:${parsedDate.minute.toString().padLeft(2, '0')}'
+          : '';
+      buffer.writeln('[$createdAt] $sender\n$content\n');
     }
 
     await file.writeAsString(buffer.toString());
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('채팅 로그 저장 완료: $filePath')),
+    msgbox(
+      context,
+      '대화 내용 내보내기',
+      '대화 내용이 텍스트 파일로 저장되었습니다!\n\n$filePath',
+      true,
+      () {},
     );
   }
+
+
 
 
 
@@ -579,7 +605,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
 
     return Scaffold(
       backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: true,
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           Column(
@@ -618,9 +644,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
 
   @override
   void dispose() {
-    if (mounted && socket.connected) {
-      socket.dispose();
-    }
+    socket?.dispose(); // null 여부 체크 후 해제
     super.dispose();
   }
 }

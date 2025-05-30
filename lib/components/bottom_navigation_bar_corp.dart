@@ -217,16 +217,37 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               },
             ),
             buildNavItem(
-              label: '잡챗',
+              label: '잡톡',
               iconPath: 'assets/icon_img/btn_chat.svg',
-              color:
-                  selectedMenu == '잡챗' ? Colors.white : const Color(0xFF7851A9),
+              color: selectedMenu == '잡톡' ? Colors.white : const Color(0xFF7851A9),
               iconSize: iconSize,
               fontSize: fontSize,
-              onTap: () {
-                // 잡챗 페이지 이동 기능 추가 가능
+              onTap: () async {
+                if (selectedMenu == '잡톡') return;
+
+                final prefs = await SharedPreferences.getInstance();
+                final String? corpId = prefs.getString('corpId');
+                if (corpId != null && corpId.isNotEmpty) {
+                  try {
+                    await fetchMatchingResults(corpId);
+                    Navigator.pushReplacementNamed(
+                      context,
+                      '/communication_main',
+                      arguments: {
+                        'userId': '',                 // ✅ 빈 값 또는 필요 시 prefs.getString('userId')
+                        'corpId': corpId,
+                        'currentUserType': 'corp',   // ✅ 필수
+                      },
+                    );
+                  } catch (e) {
+                    print("❌ 데이터 불러오기 실패: $e");
+                  }
+                } else {
+                  Navigator.pushReplacementNamed(context, "/login");
+                }
               },
             ),
+
             buildNavItem(
               label: '기업 정보',
               iconPath: 'assets/icon_img/btn_info_nomal.svg',

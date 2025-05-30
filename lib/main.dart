@@ -158,13 +158,13 @@ class FigmaToCodeApp extends StatelessWidget {
             },
           );
         },
-        '/comunication_main': (context) {
+        '/communication_main': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
               as Map<String, dynamic>;
 
           final String? userId = args['userId'] as String?;
           final String? corpId = args['corpId'] as String?;
-          final String userType = args['currentUserType'] as String? ?? 'user';
+          final String userType = args['currentUserType'] as String? ?? 'user'; // ✅ 동적 처리
 
           return CommunicationHubPage(
             userId: userId ?? '',
@@ -172,6 +172,8 @@ class FigmaToCodeApp extends StatelessWidget {
             currentUserType: userType,
           );
         },
+
+
         '/alarm_redirect': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
               as Map<String, dynamic>;
