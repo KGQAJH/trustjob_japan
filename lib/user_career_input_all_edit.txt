@@ -147,18 +147,13 @@ class _CombinedCareerPageState extends State<CombinedCareerPageedit> {
                         // ✅ 저장된 데이터 확인
                         final educationList =
                             userCareerInputKey.currentState?.getEducationList();
-                        final careerList =
-                            userCareerInputKey.currentState?.getCareerList();
-                        if (careerList == null || careerList.isEmpty) {
-                          print("❌ 경력 리스트 없음 또는 접근 실패");
-                        }
+
                         final jobPref =
                             userCareerJobKey.currentState?.getJobPreferences();
                         final keywords =
                             userCareerKeyWordKey.currentState?.getKeywordData();
 
                         print("🧾 학력: $educationList");
-                        print("📁 경력: $careerList");
                         print("⚙️ 채용조건: $jobPref");
                         print("🧠 키워드: $keywords");
 
@@ -172,10 +167,6 @@ class _CombinedCareerPageState extends State<CombinedCareerPageedit> {
                                 e['school_name'] != null &&
                                 e['school_name'].toString().isNotEmpty)) {
                           requestBody["educationList"] = educationList;
-                        }
-
-                        if (careerList != null && careerList.isNotEmpty) {
-                          requestBody["careerList"] = careerList;
                         }
 
                         if (jobPref != null && jobPref.isNotEmpty) {

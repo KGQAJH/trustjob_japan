@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+
+class WorkInputtypedWrap extends StatefulWidget {
+  final Function({
+    required List<String> workType,
+  }) onChanged;
+
+  const WorkInputtypedWrap({Key? key, required this.onChanged})
+      : super(key: key);
+
+  @override
+  State<WorkInputtypedWrap> createState() => _WorkInputUnifiedWraptypeState();
+}
+
+class _WorkInputUnifiedWraptypeState extends State<WorkInputtypedWrap> {
+  List<String> selectedWorkType = [];
+
+  Widget _buildButtonGroup({
+    required String title,
+    required List<String> options,
+    required List<String> selectedValues,
+    required Function(String) onTap,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: options.map((option) {
+            final isSelected = selectedValues.contains(option);
+            return GestureDetector(
+              onTap: () => onTap(option),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: isSelected ? Colors.deepPurple : Colors.grey[200],
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  option,
+                  style: TextStyle(
+                      color: isSelected ? Colors.white : Colors.black),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  void _onChangedAll() {
+    widget.onChanged(
+      workType: selectedWorkType,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildButtonGroup(
+          title: '근무형태',
+          options: ['아르바이트', '인턴', '파견직', '계약직', '정규직'],
+          selectedValues: selectedWorkType,
+          onTap: (value) {
+            setState(() {
+              if (selectedWorkType.contains(value)) {
+                selectedWorkType.remove(value);
+              } else {
+                selectedWorkType = [value]; // 단일 선택
+              }
+              _onChangedAll();
+            });
+          },
+        ),
+      ],
+    );
+  }
+}

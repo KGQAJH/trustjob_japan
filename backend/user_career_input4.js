@@ -40,7 +40,13 @@ const s3 = new AWS.S3();
 
 // 허용된 파일 확장자 및 유형 설정
 const allowedExtensions = [".hwp", ".docx", ".xlsx", ".pdf", ".xls", ".ppt", ".pptx", ".txt", ".jpg", ".jpeg", ".png", ".gif"];
-const allowedTypes = new Set(["tax", "employment", "portfolio"]);
+const allowedTypes = new Set([
+      "tax",          // 4대보험
+      "employment",   // 재직증명
+      "portfolio",    // 포트폴리오
+      "education",    // 🎓 졸업(학위)증명ㄴ
+      "certificate",  // 📜 자격증
+    ]);
 const imageExtensions = new Set([".jpg", ".jpeg", ".png", ".gif"]); // 이미지 파일 확장자 추가
 
 // Multer 설정

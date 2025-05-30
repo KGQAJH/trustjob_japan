@@ -9,6 +9,7 @@ class CareerTextEdit extends StatefulWidget {
   final Function(String)? onChanged; // onChanged 매개변수 추가
   final VoidCallback? onTap; // ✅ 추가: 클릭 이벤트 처리
   final bool readOnly; // 추가: 읽기 전용 여부
+  final IconData? icon; // ✅ 아이콘 파라미터 추가
 
   const CareerTextEdit({
     Key? key,
@@ -20,6 +21,7 @@ class CareerTextEdit extends StatefulWidget {
     this.onChanged, // 추가
     this.onTap, // ✅ 추가: 클릭 이벤트
     this.readOnly = false,
+    this.icon, // ✅ 선택적 아이콘
   }) : super(key: key);
 
   @override
@@ -54,16 +56,22 @@ class _CareerTextEditState extends State<CareerTextEdit> {
           // ✅ 추가: 전체 영역 클릭 가능하도록 GestureDetector로 감싸기
           onTap: widget.onTap, // ✅ 클릭 시 외부에서 전달된 onTap 이벤트 실행
           child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 40), // 좌우 여백 추가
+            margin: const EdgeInsets.symmetric(horizontal: 10), // 좌우 여백 추가
             padding: const EdgeInsets.symmetric(horizontal: 10), // 내부 패딩
             height: 42, // CareerDurationPicker와 동일한 높이
             decoration: BoxDecoration(
               color: Colors.white, // 내부 흰색 배경
-              border: Border.all(color: const Color(0xFFF3F3F3), width: 1),
+              border: Border.all(
+                  color: const Color.fromARGB(255, 3, 3, 3), width: 1),
+              borderRadius: BorderRadius.circular(12), // ✅ 둥근 테두리 추가
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center, // 세로 중앙 정렬
               children: [
+                if (widget.icon != null) ...[
+                  Icon(widget.icon, color: Colors.grey),
+                  const SizedBox(width: 10),
+                ],
                 Container(
                   width: 80, // 메인 텍스트의 고정 너비
                   alignment: Alignment.centerLeft, // 텍스트 정렬
@@ -110,6 +118,7 @@ class _CareerTextEditState extends State<CareerTextEdit> {
             ),
           ),
         ),
+        const SizedBox(height: 15), // ✅ 아래 간격 추가
       ],
     );
   }

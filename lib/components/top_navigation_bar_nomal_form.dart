@@ -39,4 +39,3 @@ class TopNavigationBarNomalForm extends StatelessWidget {
     );
   }
 }
-

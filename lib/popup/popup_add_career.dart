@@ -56,7 +56,8 @@ class _PopupAddCareerState extends State<PopupAddCareer>
       if (_displayText?.contains("재직 중") ?? false) {
         _isCurrentlyWorking = true;
         _selectedDateRange = DateTimeRange(
-          start: DateFormat('yyyy. MM. dd').parse(_displayText!.split(' ~ ')[0]),
+          start:
+              DateFormat('yyyy. MM. dd').parse(_displayText!.split(' ~ ')[0]),
           end: DateTime.now(),
         );
       } else {
@@ -369,54 +370,53 @@ class _PopupAddCareerState extends State<PopupAddCareer>
 
   Widget _buildFooter() {
     return Padding(
-      padding: const EdgeInsets.all(20),
-      child: ElevatedButton(
-        onPressed: () {
-          if (_companyController.text.isEmpty ||
-              _displayText == null ||
-              _taskController.text.isEmpty) {
-            showDialog(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('입력 오류'),
-                content: const Text('모든 필드를 입력해주세요.'),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('확인'),
-                  ),
-                ],
-              ),
-            );
-            return;
-          }
+        padding: const EdgeInsets.all(20),
+        child: ElevatedButton(
+          onPressed: () {
+            if (_companyController.text.isEmpty ||
+                _displayText == null ||
+                _taskController.text.isEmpty) {
+              showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('입력 오류'),
+                  content: const Text('모든 필드를 입력해주세요.'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('확인'),
+                    ),
+                  ],
+                ),
+              );
+              return;
+            }
 
-          if (mounted) {
-            Navigator.pop(context, {
-              'company': _companyController.text,
-              'duration': _isCurrentlyWorking
-                  ? "${DateFormat('yyyy. MM. dd').format(_selectedDateRange.start)} ~ 재직 중"
-                  : _displayText!,
-              'task': _taskController.text,
-            });
-          }
-        },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xff7851a9),
-          minimumSize: const Size(double.infinity, 50),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            if (mounted) {
+              Navigator.pop(context, {
+                'company': _companyController.text,
+                'duration': _isCurrentlyWorking
+                    ? "${DateFormat('yyyy. MM. dd').format(_selectedDateRange.start)} ~ 재직 중"
+                    : _displayText!,
+                'task': _taskController.text,
+              });
+            }
+          },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xff7851a9),
+            minimumSize: const Size(double.infinity, 50),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
           ),
-        ),
-        child: const Text(
-          '등록',
-          style: TextStyle(
-            fontSize: 18,
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
+          child: const Text(
+            '등록',
+            style: TextStyle(
+              fontSize: 18,
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
           ),
-        ),
-      )
-    );
+        ));
   }
 }

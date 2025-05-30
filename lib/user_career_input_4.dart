@@ -20,14 +20,10 @@ class UserCareerUploadFile extends StatefulWidget {
 class UserCareerUploadFileState extends State<UserCareerUploadFile> {
   // 각 섹션별 파일 리스트
   List<Map<String, dynamic>> taxFiles = [];
-  List<Map<String, dynamic>> employmentFiles = [];
-  List<Map<String, dynamic>> portfolioFiles = [];
 
   void setData(List<dynamic> userFiles) {
     setState(() {
       taxFiles.clear();
-      employmentFiles.clear();
-      portfolioFiles.clear();
 
       for (var file in userFiles) {
         final type = (file['file_type'] ?? "").toString().trim().toLowerCase();
@@ -42,11 +38,7 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
           'name': fileName,
         };
 
-        if (type == 'tax')
-          taxFiles.add(fileData);
-        else if (type == 'employment')
-          employmentFiles.add(fileData);
-        else if (type == 'portfolio') portfolioFiles.add(fileData);
+        if (type == 'tax') taxFiles.add(fileData);
       }
     });
   }
@@ -160,8 +152,6 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
 
     List<Map<String, dynamic>> allFiles = [
       ...taxFiles.map((file) => {'type': 'tax', ...file}),
-      ...employmentFiles.map((file) => {'type': 'employment', ...file}),
-      ...portfolioFiles.map((file) => {'type': 'portfolio', ...file}),
     ];
 
     try {
@@ -201,37 +191,6 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
     }
   }
 
-// 서버에서 `career_score` 가져오는 메서드
-  Future<String> fetchUserGradeFromDB(String userId) async {
-    try {
-      final response = await http.get(
-        Uri.parse(
-            "http://43.203.226.194:3000/getUserGrade?userId=$userId&type=user"),
-      );
-
-      print("API 응답 상태 코드: ${response.statusCode}");
-      print("API 응답 데이터: ${response.body}");
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        int score = data['career_score'];
-
-        if (score == null) score = 0; // 🚀 `null`을 방지하여 기본값 설정
-
-        if (score == 0) return "Lv.0";
-        if (score == 1) return "Lv.30";
-        if (score == 2) return "Lv.50";
-        if (score == 3) return "Lv.70";
-        return "Lv.90"; // 📌 `career_score 3` + `portfolio_score 1`인 경우 최종 등급 추가
-      } else {
-        return "등급 불러오기 실패";
-      }
-    } catch (e) {
-      print("등급 가져오기 오류: $e");
-      return "오류 발생";
-    }
-  }
-
   // 외부 호출용 메서드 추가
   Future<void> uploadFilesToServer() async {
     await _uploadFilesToServer();
@@ -249,14 +208,6 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
           // (선택) 헤더
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Text(
-              '유저 기본 정보',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
-              ),
-            ),
           ),
 
           const SizedBox(height: 30),
@@ -268,23 +219,7 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
             fileList: taxFiles,
           ),
 
-          // 2) 자격증
-          _buildFileSection(
-            title: '자격증',
-            addFrameText: '+ 파일/이미지 추가하기',
-            fileList: employmentFiles,
-          ),
-
-          const SizedBox(height: 20),
-
-          // 3) 포트폴리오
-          _buildFileSection(
-            title: '포트폴리오',
-            addFrameText: '+ 파일/이미지 추가하기',
-            fileList: portfolioFiles,
-          ),
-
-          const SizedBox(height: 100), // 하단 여유
+          const SizedBox(height: 50), // 하단 여유
         ],
       ),
     );

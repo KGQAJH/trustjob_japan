@@ -17,8 +17,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'home_data_corp.dart';
 import 'match_card_all_list.dart';
 import 'match_card_all_list_corp.dart';
-import 'user_career_input_all.dart';
+import 'user_career_input_1.dart';
 import 'corp_career_input_all.dart';
+import 'user_career_input_0.dart';
 
 void main() {
   runApp(const LoginApp());
@@ -35,9 +36,11 @@ class LoginApp extends StatelessWidget {
       routes: {
         '/login': (context) => const LoginScreen(),
 
-        '/user_career_input_all': (context) => UserCareerAllPage(),
+        '/user_career_input_0': (context) => UserCareerImage(
+              userId: '',
+            ),
         '/home_data_user': (context) => const MainPage(),
-        '/corp_career_input_all': (context) => CombinedCorpCareerPage(),
+        '/corp_career_input_1': (context) => CombinedCorpCareerPage(),
         '/home_data_corp': (context) => HomeScreenDataCorp(
               corpId: '',
             ),
@@ -272,7 +275,12 @@ class _LoginFormState extends State<LoginForm> {
           if (responseData['hasCareer'] == false &&
               responseData['hasEducation'] == false) {
             print("경력 및 학력 정보 없음, 입력 페이지로 이동합니다.");
-            Navigator.pushReplacementNamed(context, '/user_career_input_all');
+            Navigator.of(context, rootNavigator: true).pushReplacement(
+              MaterialPageRoute(
+                builder: (_) =>
+                    UserCareerImage(userId: userId), // ← real userId!
+              ),
+            );
           } else {
             print("학력 또는 경력 정보 있음, 매칭 리스트 페이지로 이동합니다.");
             Navigator.pushReplacement(
@@ -297,7 +305,7 @@ class _LoginFormState extends State<LoginForm> {
 
   Future<void> checkSubscription(String userId) async {
     final url = Uri.parse(
-        'https://your-server.com/api/check_subscription?user_id=$userId');
+        'https://43.203.226.194:3000/api/check_subscription?user_id=$userId');
     final response = await http.get(url);
 
     if (response.statusCode == 200) {

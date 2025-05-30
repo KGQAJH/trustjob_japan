@@ -5,6 +5,7 @@ import 'package:trustjob/home_data_corp.dart';
 import 'package:trustjob/home_data_user.dart';
 import 'package:trustjob/home_no_data_user.dart';
 import 'package:trustjob/server_monitor.dart';
+import 'package:trustjob/user_career_input_add.dart';
 import 'popup/popup_access.dart';
 import 'popup/popup_noti.dart';
 import 'popup/popup_login.dart';
@@ -19,6 +20,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'package:kakao_flutter_sdk_auth/kakao_flutter_sdk_auth.dart'; // Kakao SDK
 import 'package:google_sign_in/google_sign_in.dart'; // Google Sign-In
+import 'user_career_input_0.dart';
 import 'user_career_input_1.dart';
 import 'user_career_input_2.dart';
 import 'user_career_input_3.dart';
@@ -42,7 +44,6 @@ import 'match_card_all_list.dart';
 import 'category_corp_page.dart';
 import 'category_user_page.dart';
 import 'account_sns.dart';
-import 'user_career_input_all.dart';
 import 'corp_career_input_all.dart';
 import 'account_sns_apple.dart';
 import 'match_card_all_list_corp.dart';
@@ -57,6 +58,11 @@ import 'chat_detail_page.dart';
 import 'chat_main_page.dart';
 import 'noti_page.dart';
 import 'communication_tab_page.dart';
+import 'user_career_input_1_2.dart';
+import 'user_career_input_2_2.dart';
+import 'user_career_input_add_2.dart';
+import 'user_career_input_3_2.dart';
+import 'user_career_input_add_2.dart';
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -102,18 +108,27 @@ class FigmaToCodeApp extends StatelessWidget {
 
       // onGenerateRoute를 통해 '/match_card_user'로 이동 시, 필요한 corpId를 전달합니다.
 
-      initialRoute: '/category_user_page',
+      initialRoute: '/loading',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NaverMapApp(),
         '/nearmap_corp': (context) => NaverMapAppCorp(),
-        '/user_career_input_all': (context) => UserCareerAllPage(),
         '/corp_career_input_all': (context) => CombinedCorpCareerPage(),
-        '/career_user_input_1': (context) => const UserCareerInput(
+        '/career_user_input_0': (context) => const UserCareerImage(
+              userId: '',
+            ),
+        '/career_user_input_1': (context) => const UserEducationInput(
+              userId: '',
+            ),
+        '/career_user_input_1_2': (context) => const UserCareerInput(
               userId: '',
             ),
         '/career_user_input_2': (context) => const UserCareerInputJob(),
+        '/career_user_input_2_2': (context) => const UserCareerInputJobType(),
         '/career_user_input_3': (context) => const UserCareerInputKeyWord(),
+        '/career_user_input_add': (context) => const UserCareerbasicState(),
+        '/career_user_input_add_2': (context) => const UserCareerState(),
+        '/career_user_input_3_2': (context) => const UserCareerInputSelfIntro(),
         '/career_user_input_4': (context) => const UserCareerUploadFile(),
         '/career_corp_input_1': (context) => const CorpCareerInput(),
         '/career_corp_input_2': (context) => const CorpCareerInputData(),
@@ -394,7 +409,6 @@ class LoginApp extends StatelessWidget {
         '/': (context) => const LoginScreen(),
         '/home_data_user': (context) =>
             HomeScreenDataUser(userId: 'defaultUserId'),
-        '/user_career_input_all': (context) => UserCareerAllPage(),
       },
       navigatorObservers: [routeObserver], // ✅ 필수 추가
     );

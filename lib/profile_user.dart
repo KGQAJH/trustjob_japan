@@ -6,7 +6,6 @@ import 'components/bottom_navigation_bar.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 추가
 import 'hrm_page.dart';
 import 'account_edit.dart';
-import 'user_career_input_all_edit.dart';
 
 class UserProfile extends StatefulWidget {
   final String userId;
@@ -255,11 +254,7 @@ class _UserProfileState extends State<UserProfile>
         backgroundColor: Colors.white,
         body: Column(children: [
           const FixedBar(),
-          TopNavigationBarNomalFormInfo(
-            title: "내 정보",
-            currentUserType : 'user'
-            ),
-            
+          TopNavigationBarNomalFormInfo(title: "내 정보", currentUserType: 'user'),
           Container(
             color: Colors.white,
             child: TabBar(
@@ -438,21 +433,6 @@ class _UserProfileState extends State<UserProfile>
             context,
             title: "학력",
             editRoute: '/career_user_input_1',
-            onEdit: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CombinedCareerPageedit(
-                    userId: widget.userId, // ✅ userId 넘김
-                    isEditMode: true, // ✅ 수정 모드로 진입
-                  ),
-                ),
-              ).then((needRefresh) {
-                if (needRefresh == true) {
-                  fetchUserData(widget.userId); // 수정 후 돌아오면 새로고침
-                }
-              });
-            },
             children: [
               _buildDetailRow(Icons.school, "최종 학력",
                   _convertToDisplayString(educationInfo['level'])),
@@ -474,21 +454,6 @@ class _UserProfileState extends State<UserProfile>
             context,
             title: "경력",
             editRoute: '/career_user_input_2',
-            onEdit: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CombinedCareerPageedit(
-                    userId: widget.userId, // ✅ userId 넘김
-                    isEditMode: true, // ✅ 수정 모드로 진입
-                  ),
-                ),
-              ).then((needRefresh) {
-                if (needRefresh == true) {
-                  fetchUserData(widget.userId); // 수정 후 돌아오면 새로고침
-                }
-              });
-            },
             children: [
               _buildDetailRow(Icons.work, "회사명",
                   _convertToDisplayString(careerInfo['company'])),
@@ -507,21 +472,6 @@ class _UserProfileState extends State<UserProfile>
             context,
             title: "채용 조건",
             editRoute: '/career_user_input_2',
-            onEdit: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CombinedCareerPageedit(
-                    userId: widget.userId, // ✅ userId 넘김
-                    isEditMode: true, // ✅ 수정 모드로 진입
-                  ),
-                ),
-              ).then((needRefresh) {
-                if (needRefresh == true) {
-                  fetchUserData(widget.userId); // 수정 후 돌아오면 새로고침
-                }
-              });
-            },
             children: [
               _buildDetailRow(Icons.assignment, "채용 형태",
                   _convertToDisplayString(recruitmentInfo['work_types'])),
@@ -559,21 +509,6 @@ class _UserProfileState extends State<UserProfile>
             context,
             title: "키워드",
             editRoute: '/career_user_input_3',
-            onEdit: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CombinedCareerPageedit(
-                    userId: widget.userId, // ✅ userId 넘김
-                    isEditMode: true, // ✅ 수정 모드로 진입
-                  ),
-                ),
-              ).then((needRefresh) {
-                if (needRefresh == true) {
-                  fetchUserData(widget.userId); // 수정 후 돌아오면 새로고침
-                }
-              });
-            },
             children: [
               _buildDetailRow(Icons.code, "기술",
                   _convertToDisplayString(keywordsInfo['job_experience'])),

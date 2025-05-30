@@ -2,66 +2,35 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:trustjob/home_data_corp.dart';
 import 'package:http/http.dart' as http;
+import 'package:trustjob/user_career_input_add.dart';
 import 'popup_matching.dart';
 import 'package:trustjob/home_data_user.dart';
 import 'package:trustjob/match_card_all_list.dart';
+import 'package:trustjob/user_career_input_add_2.dart';
 
 class CompletePopup extends StatelessWidget {
   final String type; // 'user' 또는 'corp'
   final String userId; // 사용자 ID
-  final Future<String> gradeFuture; // 📌 Future<String>으로 변경
 
   const CompletePopup({
     Key? key,
     required this.type,
     required this.userId,
-    required this.gradeFuture,
   }) : super(key: key);
 
   // 메인 메시지 결정
   String _getMainMessage() {
-    return type == 'corp' ? '업체 등록이 완료되었어요!' : '이력서가 저장되었어요!';
+    return type == 'corp' ? '업체 등록이 완료되었어요!' : '이력서가 저장되었어요!\n추가 정보를 기입하시겠어요?';
   }
 
   // 타이틀 결정
   String _getTitle() {
-    return type == 'corp' ? '업체 티켓 등록완료!' : '티켓 등록완료!';
+    return type == 'corp' ? '업체 티켓 등록완료!' : '개인 정보 등록완료!';
   }
 
   // 버튼 텍스트 결정
   String _getPrimaryButtonText() {
-    return type == 'corp' ? '매칭 결과' : '프로필 확인';
-  }
-
-// DB에서 최신 `career_score` 가져오기
-  Future<String> fetchUserGrade() async {
-    try {
-      final response = await http.get(
-        Uri.parse(
-            "http://43.203.226.194:3000/getUserGrade?userId=$userId&type=$type"),
-      );
-
-      print("API 응답 상태 코드: ${response.statusCode}");
-      print("API 응답 데이터: ${response.body}");
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        int score = data['career_score'];
-
-        if (score == null) score = 0; // 🚀 `null`을 방지하여 기본값 설정
-
-        if (score == 0) return "Lv.0";
-        if (score == 1) return "Lv.30";
-        if (score == 2) return "Lv.50";
-        if (score == 3) return "Lv.70";
-        return "Lv.90"; // 📌 `career_score 3` + `portfolio_score 1`인 경우 최종 등급 추가
-      } else {
-        return "등급 불러오기 실패";
-      }
-    } catch (e) {
-      print("등급 가져오기 오류: $e");
-      return "오류 발생";
-    }
+    return type == 'corp' ? '매칭 결과' : '추가 정보 기입';
   }
 
   @override
@@ -69,7 +38,7 @@ class CompletePopup extends StatelessWidget {
     return Center(
       child: Container(
         width: 360,
-        height: 295,
+        height: 250,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(0),
@@ -123,99 +92,47 @@ class CompletePopup extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
 
-                  // 등급 텍스트 + 안내문
-                  FutureBuilder<String>(
-                    future: fetchUserGrade(),
-                    builder: (context, snapshot) {
-                      String grade = '새내기'; // 기본값
-                      if (snapshot.connectionState == ConnectionState.done &&
-                          snapshot.hasData) {
-                        grade = snapshot.data!;
-                      }
-
-                      return Column(
-                        children: [
-                          RichText(
-                            textAlign: TextAlign.center,
-                            text: TextSpan(
-                              children: [
-                                const TextSpan(
-                                  text: '프로필 등급이 ',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.black,
-                                  ),
+                  // 버튼 영역
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _buildButton(
+                          context: context,
+                          text: '홈으로 이동',
+                          color: Colors.white,
+                          textColor: Colors.black,
+                          onPressed: () {
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => MatchCardAllList(
+                                  userId: userId,
+                                  title: '',
                                 ),
-                                TextSpan(
-                                  text: '[$grade]', // DB에서 가져온 등급
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    color: Color(0xff7851a9), // 보라색
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const TextSpan(
-                                  text: ' 으로 측정되었습니다!',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                              ],
+                              ),
+                            );
+                          }),
+                      _buildButton(
+                        context: context,
+                        text: _getPrimaryButtonText(),
+                        color: const Color(0xff7851a9),
+                        textColor: Colors.white,
+                        onPressed: () {
+                          Navigator.pop(context); // 팝업 닫기
+                          Navigator.of(context, rootNavigator: true)
+                              .pushReplacement(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  const UserCareerbasicState(), // 풀스크린
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                        ],
-                      );
-                    },
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-            const Spacer(),
-
-            // 버튼 영역
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildButton(
-                  context: context,
-                  text: '홈으로 이동',
-                  color: Colors.white,
-                  textColor: Colors.black,
-                  onPressed: () {
-                    if (type == 'corp') {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => MatchCardAllList(
-                            userId: userId,
-                            title: '',
-                          ),
-                        ),
-                      );
-                    }
-                  },
-                ),
-                _buildButton(
-                  context: context,
-                  text: _getPrimaryButtonText(),
-                  color: const Color(0xff7851a9),
-                  textColor: Colors.white,
-                  onPressed: () {
-                    Navigator.pop(context);
-                    showDialog(
-                      context: context,
-                      builder: (_) {
-                        // userId는 CompletePopup의 파라미터로 이미 받아온 값
-                        return MatchingResultPopup(userId: userId);
-                      },
-                    );
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
           ],
         ),
       ),

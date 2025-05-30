@@ -1,46 +1,72 @@
+/**********************************************************************
+ * user_career_input2.js ― 근무 위치·업종 + 근무조건(형태·기간·날짜·급여) 저장
+ * 2025-05-30 통합 수정본
+ *********************************************************************/
 const express = require("express");
-const db = require("./db");
-const router = express.Router();
+const db      = require("./db");          // mysql2/promise 풀 또는 커넥션
+const router  = express.Router();
 
-router.post('/saveJobData', async (req, res) => {
-    const { userId, workTypes, locations, jobs, workingConditions } = req.body;
+/*─────────────────────── 유틸 함수 ───────────────────────*/
+const cleanArray = (arr) => {
+  // []   → null
+  // [''] → null
+  // ['a','b'] → '["a","b"]'
+  if (!Array.isArray(arr) || arr.length === 0) return null;
+  const filtered = arr.filter((v) => String(v).trim() !== "");
+  return filtered.length ? JSON.stringify(filtered) : null;
+};
 
-    if (!userId) {
-        return res.status(400).send({ message: "유저 ID가 필요합니다." });
-    }
+const safe = (v) => (v && String(v).trim() !== "" ? v : null);
 
-    try {
-        const period = workingConditions['period'] || null;
-        const date = workingConditions['date'] ? workingConditions['date'].replace(/(\d{2})-(\d{2})-(\d{2})/, '20$1-$2-$3') : null;
-        const pay = parseInt(workingConditions['pay']) || 0;  // 숫자로 변환
+/*─────────────────────── 라우트 ─────────────────────────*/
+router.post("/saveJobData", async (req, res) => {
+  const {
+    userId,
+    workTypes,          // [String] | undefined
+    locations,          // [String] | undefined
+    jobs,               // [String] | undefined
+    workingConditions = {},   // { period?, date?, pay? }
+  } = req.body;
 
-        const query = `
-        INSERT INTO job_preferences (user_id, work_types, locations, jobs, period, date, pay)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-        ON DUPLICATE KEY UPDATE
-        work_types = VALUES(work_types),
-        locations = VALUES(locations),
-        jobs = VALUES(jobs),
-        period = COALESCE(VALUES(period), period),
-        date = COALESCE(VALUES(date), date),
-        pay = COALESCE(VALUES(pay), pay)
-        `;
+  if (!userId) {
+    return res.status(400).json({ message: "userId 누락" });
+  }
 
-        await db.query(query, [
-            userId,
-            JSON.stringify(workTypes),
-            JSON.stringify(locations),
-            JSON.stringify(jobs),
-            period,
-            date,
-            pay,
-        ]);
+  /* 값 정제 --------------------------------------------------------*/
+  const period = safe(workingConditions.period);
+  const date   = safe(workingConditions.date);   // yyyy-mm-dd 형태 권장
+  const pay    = safe(workingConditions.pay);    // 숫자·문자열 모두 허용
 
-        res.status(200).send({ message: "데이터 저장 완료" });
-    } catch (error) {
-        console.error("데이터 저장 오류:", error.sqlMessage || error.message || error);
-        res.status(500).send({ message: "서버 오류 발생", error });
-    }
+  /* INSERT … ON DUPLICATE KEY UPDATE ------------------------------*/
+  const sql = `
+    INSERT INTO job_preferences
+      (user_id, work_types, locations, jobs, period, date, pay)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON DUPLICATE KEY UPDATE
+      work_types = COALESCE(VALUES(work_types), work_types),
+      locations  = COALESCE(VALUES(locations),  locations),
+      jobs       = COALESCE(VALUES(jobs),       jobs),
+      period     = COALESCE(VALUES(period),     period),
+      date       = COALESCE(VALUES(date),       date),
+      pay        = COALESCE(VALUES(pay),        pay)
+  `;
+
+  try {
+    await db.query(sql, [
+      userId,
+      cleanArray(workTypes),
+      cleanArray(locations),
+      cleanArray(jobs),
+      period,
+      date,
+      pay,
+    ]);
+
+    return res.json({ ok: true, message: "데이터 저장 완료" });
+  } catch (err) {
+    console.error("데이터 저장 오류:", err.sqlMessage || err.message || err);
+    return res.status(500).json({ message: "서버 오류 발생", error: err });
+  }
 });
 
 module.exports = router;

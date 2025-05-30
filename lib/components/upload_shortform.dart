@@ -53,7 +53,7 @@ class _UploadShortFormState extends State<UploadShortForm> {
         const Padding(
           padding: EdgeInsets.only(left: 20.0, bottom: 10),
           child: Text("숏폼 영상 등록",
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
         ),
 
         // 🔽 전체 터치 영역 (썸네일 or 영상)
@@ -61,11 +61,11 @@ class _UploadShortFormState extends State<UploadShortForm> {
           onTap: _pickVideo,
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 20),
-            width: double.infinity,
-            height: 400, // 썸네일 사이즈 조절
+            width: 200,
+            height: 200, // 썸네일 사이즈 조절
             decoration: BoxDecoration(
               color: Colors.black12,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(12), // 모서리 둥글게
             ),
             child: _videoFile != null &&
                     _controller != null &&
@@ -81,7 +81,7 @@ class _UploadShortFormState extends State<UploadShortForm> {
                     child: Text(
                       "+ 영상 선택하기\n(최대 200MB)",
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 16, color: Colors.black54),
+                      style: TextStyle(fontSize: 14, color: Colors.black54),
                     ),
                   ),
           ),

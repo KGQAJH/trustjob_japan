@@ -6,6 +6,7 @@ class ComboBox extends StatefulWidget {
   final List<String> items; // 드롭다운 항목
   final ValueChanged<String?>? onItemSelected; // 선택된 값 전달 콜백
   final String? initialValue; // 초기값
+  final IconData? icon; // ✅ 아이콘 파라미터 추가
 
   const ComboBox({
     super.key,
@@ -14,6 +15,7 @@ class ComboBox extends StatefulWidget {
     required this.items,
     this.onItemSelected,
     this.initialValue,
+    this.icon, // ✅ 선택적 아이콘
   });
 
   @override
@@ -146,51 +148,63 @@ class _ComboBoxState extends State<ComboBox> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      key: _dropdownKey,
-      onTap: _toggleDropdown,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 40), // 좌우 외부 마진
-        padding:
-            const EdgeInsets.symmetric(horizontal: 10, vertical: 8), // 내부 패딩
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: const Color(0xFFF3F3F3), width: 1),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center, // 세로 중앙 정렬
-          children: [
-            Container(
-              width: 80, // 메인 텍스트 고정 너비
-              alignment: Alignment.centerLeft,
-              child: Text(
-                widget.mainText,
-                style: const TextStyle(
-                  color: Color(0xFF9E9E9E),
-                  fontSize: 15,
-                  fontFamily: 'NotoSans',
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GestureDetector(
+          key: _dropdownKey,
+          onTap: _toggleDropdown,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 10), // 좌우 외부 마진
+            padding: const EdgeInsets.symmetric(
+                horizontal: 10, vertical: 8), // 내부 패딩
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(
+                  color: const Color.fromARGB(255, 3, 3, 3), width: 1),
+              borderRadius: BorderRadius.circular(12), // ✅ 둥근 테두리 추가
             ),
-            const SizedBox(width: 16), // 메인 텍스트와 서브 텍스트 간격
-            Expanded(
-              child: Text(
-                selectedItem ?? widget.subText, // 초기값이 없으면 서브 텍스트 표시
-                style: TextStyle(
-                  color: selectedItem != null
-                      ? const Color(0xFF000000) // 선택된 경우: 검정색
-                      : const Color(0xFFC2C2C2), // 선택되지 않은 경우: 회색
-                  fontSize: 15,
-                  fontFamily: 'NotoSans',
-                  fontWeight: FontWeight.w400,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (widget.icon != null) ...[
+                  Icon(widget.icon, color: Colors.grey),
+                  const SizedBox(width: 10),
+                ],
+                Container(
+                  width: 80,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    widget.mainText,
+                    style: const TextStyle(
+                      color: Color(0xFF9E9E9E),
+                      fontSize: 15,
+                      fontFamily: 'NotoSans',
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    selectedItem ?? widget.subText,
+                    style: TextStyle(
+                      color: selectedItem != null
+                          ? const Color(0xFF000000)
+                          : const Color(0xFFC2C2C2),
+                      fontSize: 15,
+                      fontFamily: 'NotoSans',
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ),
+                const Icon(Icons.arrow_drop_down, color: Color(0xFFC2C2C2)),
+              ],
             ),
-            const Icon(Icons.arrow_drop_down, color: Color(0xFFC2C2C2)),
-          ],
+          ),
         ),
-      ),
+        const SizedBox(height: 15), // ✅ 아래 간격 추가
+      ],
     );
   }
 }
