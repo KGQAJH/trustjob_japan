@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:trustjob/auto_login_check_user.dart';
 import 'components/top_navigation_bar_nomal_form_info.dart';
 import 'main.dart';
 import 'package:http/http.dart' as http;
@@ -6,7 +7,6 @@ import 'dart:convert';
 import 'hrm_page.dart';
 import 'components/bottom_navigation_bar_corp.dart';
 import 'account_edit_corp.dart';
-import 'corp_career_input_all_edit.dart';
 
 class CorpProfile extends StatefulWidget {
   final String corpId; // 전달받은 userId
@@ -156,9 +156,7 @@ class _CorpProfileState extends State<CorpProfile>
               children: [
                 const FixedBar(),
                 TopNavigationBarNomalFormInfo(
-                  title: "정보",
-                  currentUserType : 'corp'
-                  ),
+                    title: "정보", currentUserType: 'corp'),
 
                 // ✅ 커스텀 TabBar 사용
                 Container(

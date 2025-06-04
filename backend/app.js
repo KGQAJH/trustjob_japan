@@ -20,9 +20,11 @@ const userCareerInput4Routes = require("./user_career_input4");
 const dataRoutes = require("./data");  // data.js 불러오기
 const dataCorpRoutes = require("./data_corp");
 const loginCorpRoutes = require("./login_corp");
+const corpCareerInput0Routes = require("./corp_career_input0"); // 경력 입력 관련 라우트
 const corpCareerInput1Routes = require("./corp_career_input1");
 const corpCareerInput2Routes = require("./corp_career_input2");
 const corpCareerInput3Routes = require("./corp_career_input3");
+const corpCareerInput3_2Routes = require("./corp_career_input3_2");
 const corpCareerInput4Routes = require("./corp_career_input4");
 const userGradeRoutes = require("./userGrade"); // 분리된 userGrade API
 const matchingUserCorpRoutes = require("./matching_user_corp");
@@ -208,6 +210,9 @@ console.log("[DEBUG] /user_career_input4 라우트 마운트 완료.");
 app.use("/user-data", dataRoutes);  // /user-data로 등록
 console.log("[DEBUG] /user-data 라우트 마운트 완료.");
 
+app.use("/corp_career_input0", corpCareerInput0Routes);
+console.log("[DEBUG] /corp_career_input0 라우트 마운트 완료.");
+
 app.use("/corp_career_input1", corpCareerInput1Routes);
 console.log("[DEBUG] /corp_career_input1 라우트 마운트 완료.");
 
@@ -216,6 +221,9 @@ console.log("[DEBUG] /corp_career_input2 라우트 마운트 완료.");
 
 app.use("/corp_career_input3", corpCareerInput3Routes);
 console.log("[DEBUG] /corp_career_input3 라우트 마운트 완료.");
+
+app.use("/corp_career_input3_2", corpCareerInput3_2Routes);
+console.log("[DEBUG] /corp_career_input3_2 라우트 마운트 완료.");
 
 app.use("/corp_career_input4", corpCareerInput4Routes);
 console.log("[DEBUG] /corp_career_input4 라우트 마운트 완료.");

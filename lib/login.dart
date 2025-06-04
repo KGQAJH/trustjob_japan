@@ -18,8 +18,8 @@ import 'home_data_corp.dart';
 import 'match_card_all_list.dart';
 import 'match_card_all_list_corp.dart';
 import 'user_career_input_1.dart';
-import 'corp_career_input_all.dart';
 import 'user_career_input_0.dart';
+import 'corp_career_input_0.dart';
 
 void main() {
   runApp(const LoginApp());
@@ -40,7 +40,9 @@ class LoginApp extends StatelessWidget {
               userId: '',
             ),
         '/home_data_user': (context) => const MainPage(),
-        '/corp_career_input_1': (context) => CombinedCorpCareerPage(),
+        '/corp_career_input_0': (context) => CorpCareerImage(
+              corpId: '',
+            ),
         '/home_data_corp': (context) => HomeScreenDataCorp(
               corpId: '',
             ),
@@ -221,82 +223,96 @@ class _LoginFormState extends State<LoginForm> {
   Future<void> _checkUserDataAndNavigate() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+
+      // ─────────────────────────────────────────────
+      // 1) 기업 회원
+      // ─────────────────────────────────────────────
       if (widget.selectedMemberType == MemberType.corporate) {
         final corpId = prefs.getString('corpId') ?? "-1";
-        print("기업 데이터 조회 요청 - corpId: $corpId");
+        print("[기업] 데이터 조회 요청 - corpId: $corpId");
 
-        final response = await http
-            .get(Uri.parse(
-                'http://43.203.226.194:3000/corp-data?corpId=$corpId'))
-            .timeout(const Duration(seconds: 10), onTimeout: () {
-          throw Exception("서버 응답 지연 - 타임아웃 발생");
-        });
-
-        print("기업 데이터 조회 상태 코드: ${response.statusCode}");
-        print("기업 데이터 조회 응답: ${response.body}");
-
-        if (response.statusCode == 200) {
-          final responseData = jsonDecode(response.body);
-          if (responseData['hasCorpinformation'] == false) {
-            print("기업 정보 없음, 입력 페이지로 이동합니다.");
-            Navigator.pushReplacementNamed(context, '/corp_career_input_all');
-          } else {
-            print("학력 또는 경력 정보 있음, 매칭 리스트 페이지로 이동합니다.");
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) => MatchCardAllListCorp(
-                  title: "내 모든 매칭 리스트",
-                  corpId: corpId,
-                ),
-              ),
+        final uri =
+            Uri.parse('http://43.203.226.194:3000/corp-data?corpId=$corpId');
+        final response = await http.get(uri).timeout(
+              const Duration(seconds: 10),
+              onTimeout: () => throw Exception("서버 응답 지연 - 타임아웃 발생"),
             );
-          }
-        } else {
-          _showErrorDialog("유저 정보 조회 실패");
-        }
-      } else {
-        // 개인회원의 경우...
-        final userId = prefs.getString('userId') ?? "-1";
-        print("유저 데이터 조회 요청 - userId: $userId");
 
-        final response = await http
-            .get(Uri.parse(
-                'http://43.203.226.194:3000/user-data?userId=$userId'))
-            .timeout(const Duration(seconds: 10), onTimeout: () {
-          throw Exception("서버 응답 지연 - 타임아웃 발생");
-        });
-
-        print("유저 데이터 조회 상태 코드: ${response.statusCode}");
-        print("유저 데이터 조회 응답: ${response.body}");
+        print("[기업] 상태 코드: ${response.statusCode}");
+        print("[기업] 응답: ${response.body}");
 
         if (response.statusCode == 200) {
-          final responseData = jsonDecode(response.body);
-          if (responseData['hasCareer'] == false &&
-              responseData['hasEducation'] == false) {
-            print("경력 및 학력 정보 없음, 입력 페이지로 이동합니다.");
+          final data = jsonDecode(response.body);
+          final hasCorpInfo = data['hasCorpinformation'] == true; // ← API 키 확인!
+
+          if (!hasCorpInfo) {
+            print("기업 정보 없음 → 입력 페이지로 이동");
             Navigator.of(context, rootNavigator: true).pushReplacement(
               MaterialPageRoute(
-                builder: (_) =>
-                    UserCareerImage(userId: userId), // ← real userId!
-              ),
+                  builder: (_) => CorpCareerImage(corpId: corpId)),
             );
-          } else {
-            print("학력 또는 경력 정보 있음, 매칭 리스트 페이지로 이동합니다.");
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) => MatchCardAllList(
-                  title: "내 모든 매칭 리스트",
-                  userId: userId,
-                ),
-              ),
-            );
+            return; // ★ 더 실행하지 말고 즉시 종료
           }
-        } else {
-          _showErrorDialog("유저 정보 조회 실패");
+
+          // 기업 정보가 이미 있으면 매칭 리스트로
+          print("기업 정보 있음 → 매칭 리스트로 이동");
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => MatchCardAllListCorp(
+                title: "내 모든 매칭 리스트",
+                corpId: corpId,
+              ),
+            ),
+          );
+          return;
         }
+
+        _showErrorDialog("기업 정보 조회 실패");
+        return;
       }
+
+      // ─────────────────────────────────────────────
+      // 2) 개인 회원
+      // ─────────────────────────────────────────────
+      final userId = prefs.getString('userId') ?? "-1";
+      print("[유저] 데이터 조회 요청 - userId: $userId");
+
+      final uri =
+          Uri.parse('http://43.203.226.194:3000/user-data?userId=$userId');
+      final response = await http.get(uri).timeout(
+            const Duration(seconds: 10),
+            onTimeout: () => throw Exception("서버 응답 지연 - 타임아웃 발생"),
+          );
+
+      print("[유저] 상태 코드: ${response.statusCode}");
+      print("[유저] 응답: ${response.body}");
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final hasCareer = data['hasCareer'] == true;
+        final hasEducation = data['hasEducation'] == true;
+
+        if (!hasCareer && !hasEducation) {
+          print("경력·학력 정보 없음 → 입력 페이지로 이동");
+          Navigator.of(context, rootNavigator: true).pushReplacement(
+            MaterialPageRoute(builder: (_) => UserCareerImage(userId: userId)),
+          );
+          return;
+        }
+
+        print("경력 또는 학력 정보 있음 → 매칭 리스트로 이동");
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => MatchCardAllList(
+              title: "내 모든 매칭 리스트",
+              userId: userId,
+            ),
+          ),
+        );
+        return;
+      }
+
+      _showErrorDialog("유저 정보 조회 실패");
     } catch (e) {
       print('데이터 조회 중 오류 발생: $e');
       _showErrorDialog("서버 응답 지연 또는 네트워크 오류 발생");

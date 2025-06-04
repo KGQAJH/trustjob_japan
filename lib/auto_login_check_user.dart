@@ -20,7 +20,7 @@ class MyApp extends StatelessWidget {
         // 개인 정보 입력(경력/학력 입력) 화면
         '/user_career_input_all': (context) => const CombinedCareerPage(),
         // 기업 정보 입력 화면
-        '/corp_career_input_all': (context) => const CombinedCorpCareerPage(),
+        '/corp_career_input_all': (context) => const CombinedCareerPage(),
       },
     );
   }
@@ -172,7 +172,8 @@ class CombinedCareerPage extends StatelessWidget {
 
 /// 기업 정보 입력 화면 (정보가 없을 경우)
 class CombinedCorpCareerPage extends StatelessWidget {
-  const CombinedCorpCareerPage({super.key});
+  const CombinedCorpCareerPage(
+      {super.key, required String corpId, required bool isEditMode});
 
   @override
   Widget build(BuildContext context) {

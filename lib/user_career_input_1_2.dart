@@ -25,6 +25,8 @@ class UserCareerInput extends StatefulWidget {
 
 // State 클래스 이름을 public으로 변경
 class UserCareerInputState extends State<UserCareerInput> {
+  final _fileKey = GlobalKey<UserCareerUploadFileJobState>();
+
   List<int> widgetGroupKeys = [];
   int currentKey = 0;
   int groupCount = 0;
@@ -35,6 +37,14 @@ class UserCareerInputState extends State<UserCareerInput> {
   final int careerLimit = 3;
   List<Map<String, String>> careers = [];
   bool _isDialogOpen = false;
+  List<Map<String, dynamic>> uploadedFiles = []; // 👈 State 클래스에 선언
+
+  void _handleUpload(Map<String, dynamic> info) {
+    setState(() {
+      uploadedFiles.removeWhere((f) => f['fileType'] == info['fileType']);
+      uploadedFiles.add(info); // education 정보 저장
+    });
+  }
 
   // 서버 URL
   final String serverUrl = "http://43.203.226.194:3000/user_career_input1";
@@ -427,8 +437,11 @@ class UserCareerInputState extends State<UserCareerInput> {
                           },
                         ),
                       ),
-                      const SizedBox(height: 10), // ▼ 새로 추가되는 부분
-                      UserCareerUploadFileJob(), // 졸업증명서 업로드 UI
+                      const SizedBox(height: 10),
+                      UserCareerUploadFileJob(
+                        key: _fileKey,
+                        onUploadSuccess: _handleUpload,
+                      ), // ▼ 새로 추가되는 부분
                       const SizedBox(width: 10),
                     ],
                   ),
@@ -453,6 +466,8 @@ class UserCareerInputState extends State<UserCareerInput> {
                         child: ElevatedButton(
                           onPressed: () async {
                             if (_isSaving) return; // 중복 클릭 방지
+                            await _fileKey.currentState?.uploadFilesToServer();
+
                             await saveDataToServer(); // 1️⃣ 실제 서버 저장
                             if (mounted) {
                               Navigator.of(context)

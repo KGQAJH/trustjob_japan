@@ -11,7 +11,11 @@ import 'popup/popup_complete.dart';
 import 'package:image_picker/image_picker.dart';
 
 class UserCareerUploadFile extends StatefulWidget {
-  const UserCareerUploadFile({Key? key}) : super(key: key);
+  final void Function(Map<String, dynamic>) onUploadSuccess;
+  const UserCareerUploadFile({
+    Key? key,
+    required this.onUploadSuccess,
+  }) : super(key: key);
 
   @override
   UserCareerUploadFileState createState() => UserCareerUploadFileState();

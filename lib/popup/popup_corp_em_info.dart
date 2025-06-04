@@ -1,0 +1,125 @@
+import 'package:flutter/material.dart';
+
+class PopupEmCorpInfo extends StatefulWidget {
+  final Function({
+    required List<String> gender,
+    required List<String> nationality,
+    required List<String> age,
+    required List<String> career,
+  }) onChanged;
+
+  const PopupEmCorpInfo({Key? key, required this.onChanged}) : super(key: key);
+
+  @override
+  State<PopupEmCorpInfo> createState() => _CorpEmInfoWrapState();
+}
+
+class _CorpEmInfoWrapState extends State<PopupEmCorpInfo> {
+  List<String> _selectedGender = [];
+  List<String> _selectedNationality = [];
+  List<String> _selectedAge = [];
+  List<String> _selectedCareer = [];
+
+  Widget _buildButtonGroup({
+    required String title,
+    required List<String> options,
+    required List<String> selectedValues,
+    required Function(String) onTap,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: options.map((option) {
+            final isSelected = selectedValues.contains(option);
+            return GestureDetector(
+              onTap: () => onTap(option),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: isSelected ? Colors.deepPurple : Colors.grey[200],
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  option,
+                  style: TextStyle(
+                      color: isSelected ? Colors.white : Colors.black),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 24),
+      ],
+    );
+  }
+
+  void _onChangedAll() {
+    widget.onChanged(
+        gender: _selectedGender,
+        nationality: _selectedNationality,
+        age: _selectedAge,
+        career: _selectedCareer);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildButtonGroup(
+          title: '지원자 성별',
+          options: ['남성', '여성', '상관없어요'],
+          selectedValues: _selectedGender,
+          onTap: (value) {
+            setState(() {
+              if (_selectedGender.contains(value)) {
+                _selectedGender.remove(value);
+              } else {
+                _selectedGender = [value]; // 단일 선택
+              }
+              _onChangedAll();
+            });
+          },
+        ),
+        _buildButtonGroup(
+          title: '지원자 국적',
+          options: ['한국인', '중국인.', '일본인', '미국인', '이외 국가'],
+          selectedValues: _selectedNationality,
+          onTap: (value) {
+            setState(() {
+              if (_selectedNationality.contains(value)) {
+                _selectedNationality.remove(value);
+              } else {
+                _selectedNationality = [value]; // 단일 선택
+              }
+              _onChangedAll();
+            });
+          },
+        ),
+        _buildButtonGroup(
+          title: '지원자 나이대',
+          options: ['10대', '20대.', '30대', '40대', '50대', '60대', '상관없음'],
+          selectedValues: _selectedAge,
+          onTap: (value) {
+            setState(() {
+              if (_selectedAge.contains(value)) {
+                _selectedAge.remove(value);
+              } else {
+                if (_selectedAge.length < 4) {
+                  _selectedAge.add(value);
+                }
+              }
+              _onChangedAll();
+            });
+          },
+        ),
+      ],
+    );
+  }
+}

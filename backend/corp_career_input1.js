@@ -63,26 +63,31 @@ const upload = multer({
 router.post("/saveCorpInformation", async (req, res) => {
     try {
         // [추가] 'category' 필드를 함께 받음
-        const { corpId, corp_name, corp_location, corp_location_detail, category } = req.body;
+        const { corpId, employee, sales, category } = req.body;
 
         // 필수 데이터 검증 (이때 category는 필수는 아니지만, 없으면 빈 문자열로 처리)
-        if (!corpId || !corp_name || !corp_location || !corp_location_detail) {
+        if (!corpId) {
             return res.status(400).send("필수 데이터가 누락되었습니다.");
         }
 
         // [변경] INSERT 시 'category'도 함께 저장 (없으면 빈 문자열로)
-        const sql = `
-            INSERT INTO corp_information 
-              (corp_id, corp_name, corp_location, corp_location_detail, category)
-            VALUES (?, ?, ?, ?, ?)
-        `;
-        const [result] = await db.execute(sql, [
-            corpId, 
-            corp_name, 
-            corp_location, 
-            corp_location_detail, 
-            category ?? ""    // category가 없으면 빈 문자열 저장
-        ]);
+         const sql = `
+           INSERT INTO corp_information
+             (corp_id, employee, sales, category, jobs)
+           VALUES (?, ?, ?, ?, ?)
+           ON DUPLICATE KEY UPDATE
+             employee = VALUES(employee),
+             sales    = VALUES(sales),
+             category = VALUES(category),
+             jobs     = VALUES(jobs)
+         `;
+         const [result] = await db.execute(sql, [
+           corpId,
+           employee ?? null,
+           sales    ?? null,
+           category ?? "",
+           Array.isArray(jobs) ? jobs.join(",") : null      // "서빙,바리스타"
+         ]);
 
         res.status(200).send({ 
           message: "회사 정보가 저장되었습니다.", 

@@ -44,7 +44,6 @@ import 'match_card_all_list.dart';
 import 'category_corp_page.dart';
 import 'category_user_page.dart';
 import 'account_sns.dart';
-import 'corp_career_input_all.dart';
 import 'account_sns_apple.dart';
 import 'match_card_all_list_corp.dart';
 import 'nearmap.dart';
@@ -63,6 +62,9 @@ import 'user_career_input_2_2.dart';
 import 'user_career_input_add_2.dart';
 import 'user_career_input_3_2.dart';
 import 'user_career_input_add_2.dart';
+import 'user_career_input_4_1.dart';
+import 'corp_career_input_0.dart';
+import 'corp_career_input_3_2.dart';
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -108,12 +110,11 @@ class FigmaToCodeApp extends StatelessWidget {
 
       // onGenerateRoute를 통해 '/match_card_user'로 이동 시, 필요한 corpId를 전달합니다.
 
-      initialRoute: '/loading',
+      initialRoute: '/login',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NaverMapApp(),
         '/nearmap_corp': (context) => NaverMapAppCorp(),
-        '/corp_career_input_all': (context) => CombinedCorpCareerPage(),
         '/career_user_input_0': (context) => const UserCareerImage(
               userId: '',
             ),
@@ -129,10 +130,21 @@ class FigmaToCodeApp extends StatelessWidget {
         '/career_user_input_add': (context) => const UserCareerbasicState(),
         '/career_user_input_add_2': (context) => const UserCareerState(),
         '/career_user_input_3_2': (context) => const UserCareerInputSelfIntro(),
-        '/career_user_input_4': (context) => const UserCareerUploadFile(),
-        '/career_corp_input_1': (context) => const CorpCareerInput(),
+        '/career_user_input_4': (context) => UserCareerUploadFile(
+              onUploadSuccess: (_) {}, // 필요 없으면 빈 콜백이라도 전달
+            ),
+        '/career_user_input_4_1': (context) => UserCareerUploadFileJob(
+              onUploadSuccess: (_) {}, // 필요 없으면 빈 콜백이라도 전달
+            ),
+        '/career_corp_input_0': (context) => const CorpCareerImage(
+              corpId: '',
+            ),
+        '/career_corp_input_1': (context) => const CorpCareerInput(
+              corpId: '',
+            ),
         '/career_corp_input_2': (context) => const CorpCareerInputData(),
         '/career_corp_input_3': (context) => const CorpCareerInputTarget(),
+        '/career_corp_input_3_2': (context) => const CorpCareerInputTarget2(),
         '/career_corp_input_4': (context) => const CorpCareerInputKeyWord(),
         '/home_belogin': (context) => HomeScreen(),
         '/home_no_data_user': (context) => HomeScreenNoDataUser(),
@@ -179,7 +191,8 @@ class FigmaToCodeApp extends StatelessWidget {
 
           final String? userId = args['userId'] as String?;
           final String? corpId = args['corpId'] as String?;
-          final String userType = args['currentUserType'] as String? ?? 'user'; // ✅ 동적 처리
+          final String userType =
+              args['currentUserType'] as String? ?? 'user'; // ✅ 동적 처리
 
           return CommunicationHubPage(
             userId: userId ?? '',
@@ -187,8 +200,6 @@ class FigmaToCodeApp extends StatelessWidget {
             currentUserType: userType,
           );
         },
-
-
         '/alarm_redirect': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
               as Map<String, dynamic>;

@@ -16,6 +16,7 @@ import 'dart:typed_data'; // ✅ Uint8List 사용 가능해짐
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'user_career_input_1_2.dart';
 import 'user_career_input_4.dart';
+import 'dart:math' as math; // ⬅️ 파일 맨 위 import 구역에 삽입
 
 class UserEducationInput extends StatefulWidget {
   final String userId; // ✅ 이 줄 추가
@@ -29,6 +30,8 @@ class UserEducationInput extends StatefulWidget {
 
 // State 클래스 이름을 public으로 변경
 class UserEducationInputState extends State<UserEducationInput> {
+  final _fileKey = GlobalKey<UserCareerUploadFileState>();
+
   String selectedLevel = "중학교";
   String? selectedSubItem;
   String selectedDuration = "기간을 선택하세요";
@@ -36,6 +39,14 @@ class UserEducationInputState extends State<UserEducationInput> {
   List<String> items = ["졸업", "졸업 예정", "자퇴", "검정고시"];
   List<int> widgetGroupKeys = [];
   List<Map<String, dynamic>> taxFiles = [];
+  List<Map<String, dynamic>> uploadedFiles = []; // 👈 State 클래스에 선언
+
+  void _handleUpload(Map<String, dynamic> info) {
+    setState(() {
+      uploadedFiles.removeWhere((f) => f['fileType'] == info['fileType']);
+      uploadedFiles.add(info); // education 정보 저장
+    });
+  }
 
   int currentKey = 0;
   int groupCount = 0;
@@ -56,6 +67,32 @@ class UserEducationInputState extends State<UserEducationInput> {
     final uid = prefs.getString('userId'); // ← null 이면 그대로 null
     debugPrint("[DART] _getUserId() → $uid"); // ★ 로그 추가
     return uid;
+  }
+
+  //=== ⬇️ 이 위치에 붙여 넣기 =========================================
+  Route _createCardRoute() {
+    return PageRouteBuilder(
+      transitionDuration: const Duration(milliseconds: 700),
+      pageBuilder: (_, animation, __) =>
+          const UserCareerInput(userId: ''), // 이동할 페이지
+      transitionsBuilder: (_, animation, __, child) {
+        final rotate = Tween(begin: -1.0, end: 0.0).animate(
+          CurvedAnimation(parent: animation, curve: Curves.easeInOut),
+        );
+        return AnimatedBuilder(
+          animation: rotate,
+          child: child,
+          builder: (_, child) {
+            final angle = rotate.value * math.pi / 2; // math.pi 사용
+            return Transform(
+              transform: Matrix4.rotationY(angle),
+              alignment: Alignment.center,
+              child: child,
+            );
+          },
+        );
+      },
+    );
   }
 
   // 학력 데이터를 저장하는 메서드
@@ -314,7 +351,10 @@ class UserEducationInputState extends State<UserEducationInput> {
         ),
         const SizedBox(width: 20),
         const SizedBox(height: 20), // ▼ 새로 추가되는 부분
-        UserCareerUploadFile(), // 졸업증명서 업로드 UI
+        UserCareerUploadFile(
+          key: _fileKey,
+          onUploadSuccess: _handleUpload,
+        ),
         const SizedBox(width: 20),
       ],
     );
@@ -416,11 +456,17 @@ class UserEducationInputState extends State<UserEducationInput> {
                           Expanded(
                             child: ElevatedButton(
                               onPressed: () async {
-                                if (_isSaving) return; // 중복 클릭 방지
-                                await saveDataToServer(); // 1️⃣ 실제 서버 저장
+                                if (_isSaving) return;
+
+                                await _fileKey.currentState
+                                    ?.uploadFilesToServer();
+
+                                // 2) 학력·경력 정보 저장
+                                await saveDataToServer();
+
                                 if (mounted) {
                                   Navigator.of(context)
-                                      .push(_createCardRoute()); // 2️⃣ 성공 시 이동
+                                      .push(_createCardRoute());
                                 }
                               },
                               style: ElevatedButton.styleFrom(
@@ -448,37 +494,24 @@ class UserEducationInputState extends State<UserEducationInput> {
     );
   }
 
-  /// 카드 회전 애니메이션이 포함된 라우트
-  Route _createCardRoute() {
-    return PageRouteBuilder(
-      transitionDuration: const Duration(milliseconds: 700),
-      pageBuilder: (context, animation, secondaryAnimation) =>
-          const UserCareerInput(
-        userId: '',
-      ), // 이동할 다음 페이지
-      transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final rotate = Tween(begin: -1.0, end: 0.0).animate(
-          CurvedAnimation(parent: animation, curve: Curves.easeInOut),
-        );
-        return AnimatedBuilder(
-          animation: rotate,
-          child: child,
-          builder: (context, child) {
-            final angle = rotate.value * 3.1416 / 2;
-            return Transform(
-              transform: Matrix4.rotationY(angle),
-              alignment: Alignment.center,
-              child: child,
-            );
-          },
-        );
-      },
+  void _onSave() {
+    final educationFile = uploadedFiles.firstWhere(
+      (file) => file['fileType'] == 'education',
+      orElse: () => {},
     );
+
+    if (educationFile.isNotEmpty) {
+      print("✅ 졸업 증명서 저장 정보: ${educationFile['s3Url']}");
+      // 필요한 경우 서버 저장 처리 가능
+    } else {
+      print("⚠️ 졸업 증명서가 업로드되지 않았습니다.");
+    }
   }
 }
 
 class FixedBar extends StatelessWidget {
   const FixedBar({Key? key}) : super(key: key);
+
   @override
   Widget build(BuildContext context) {
     return Container(

@@ -38,7 +38,6 @@ class CombinedCorpCareerPage extends StatelessWidget {
               child: Column(
                 children: [
                   const SizedBox(height: 20),
-                  CorpCareerInput(key: corpCareerInputKey),
                   const SizedBox(height: 20),
                   CorpCareerInputData(key: corpCareerInputDataKey),
                   const SizedBox(height: 20),
