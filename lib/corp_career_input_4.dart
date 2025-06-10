@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:trustjob/corp_career_input_5.dart';
 import 'components/progress.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/add_frame.dart';
-import 'popup/popup_keyword.dart';
+import 'corp_career_input_4_2.dart';
+import 'popup/popup_keyword_1.dart';
 import 'components/input_bottom_navigation.dart';
 import 'corp_career_input_3.dart'; //유저 2페이지
 import 'popup/popup_complete_corp.dart';
@@ -21,19 +23,18 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
   bool _isDialogOpen = false;
 
   // 각 섹션별 선택 상태
-  List<String> selectedLocations = []; // 업직종 관련 경험
-  List<String> selectedJobs = []; // MBTI
-  List<String> selectedStatuses = []; // 업직종 관련 어필
-  final TextEditingController _taskController = TextEditingController();
-  final TextEditingController _companyController = TextEditingController();
-  final FocusNode _taskFocusNode = FocusNode();
-  final FocusNode _companyFocusNode = FocusNode();
+  List<String> jobExperience = []; // 업‧직종 관련 경험
+  List<String> mbtiList = []; // MBTI
+  List<String> appealList = []; // 어필 키워드
+  bool _isSaving = false;
 
-  List<String> get getSelectedLocations => selectedLocations;
-  List<String> get getSelectedJobs => selectedJobs;
-  List<String> get getSelectedStatuses => selectedStatuses;
-
-  TextEditingController get taskController => _taskController;
+  void setData(Map<String, dynamic> keywordData) {
+    setState(() {
+      jobExperience = List<String>.from(keywordData['job_experience'] ?? []);
+      mbtiList = List<String>.from(keywordData['mbti'] ?? []);
+      appealList = List<String>.from(keywordData['appeal_status'] ?? []);
+    });
+  }
 
   @override
   void initState() {
@@ -42,20 +43,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
 
   @override
   void dispose() {
-    _taskController.dispose();
-    _companyController.dispose();
-    _taskFocusNode.dispose();
-    _companyFocusNode.dispose();
     super.dispose();
-  }
-
-  void setData(Map<String, dynamic> data) {
-    setState(() {
-      selectedLocations = List<String>.from(data['job_experience'] ?? []);
-      selectedJobs = List<String>.from(data['mbti'] ?? []);
-      selectedStatuses = List<String>.from(data['appeal_status'] ?? []);
-      _taskController.text = data['self_intro'] ?? '';
-    });
   }
 
   /// 1. 서버로 데이터 전송하는 API 호출 메서드 추가
@@ -70,16 +58,15 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
       return;
     }
 
-    // 서버로 전송할 데이터 구성
-    final keywordData = {
-      'corpId': corpId,
-      'jobExperience': selectedLocations,
-      'mbti': selectedJobs,
-      'appealStatus': selectedStatuses,
-      'selfIntro': _taskController.text, // 자기소개 추가
-    };
+    final Map<String, dynamic> payload = {'corpId': corpId};
 
-    print("전송할 데이터: $keywordData");
+    if (jobExperience.isNotEmpty) payload['job_experience'] = jobExperience;
+    if (mbtiList.isNotEmpty) payload['mbti'] = mbtiList;
+    if (appealList.isNotEmpty) payload['appeal_status'] = appealList;
+
+    /* (선택) 자기소개/키/체형/얼굴 등 다른 필드 추가 */
+
+    debugPrint('📤 전송할 데이터: $payload'); // 반드시 [] 로 찍히는지 확인
 
     try {
       final response = await http.post(
@@ -88,7 +75,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: jsonEncode(keywordData),
+        body: jsonEncode(payload),
       );
 
       if (response.statusCode == 200) {
@@ -110,532 +97,147 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
     }
   }
 
-  void _showPopupForLocations() async {
-    if (_isDialogOpen) return;
-    _isDialogOpen = true;
-
-    final result = await showDialog<List<String>>(
-      context: context,
-      builder: (context) => PopupKeyWordInput(
-        dbKey: 'jobexp',
-        initialSelectedItems: selectedLocations, // 선택된 항목 리스트 전달
-      ),
-    );
-
-    if (mounted && result != null) {
-      setState(() {
-        for (var keyword in result) {
-          if (!selectedLocations.contains(keyword) &&
-              selectedLocations.length < 3) {
-            selectedLocations.add(keyword);
-          }
-        }
-      });
-    }
-
-    _isDialogOpen = false;
+  Map<String, dynamic> getKeywordData() {
+    return {
+      "job_experience": jobExperience,
+      "mbti": mbtiList,
+      "appeal_status": appealList,
+    };
   }
 
-  void _showPopupForJobs() async {
-    if (_isDialogOpen) return;
-    _isDialogOpen = true;
-
-    final result = await showDialog<List<String>>(
-      context: context,
-      builder: (context) => PopupKeyWordInput(
-        dbKey: 'mbti',
-        initialSelectedItems: selectedLocations, // 선택된 항목 리스트 전달
-      ),
-    );
-
-    if (mounted && result != null) {
-      setState(() {
-        for (var keyword in result) {
-          if (!selectedJobs.contains(keyword) && selectedJobs.length < 3) {
-            selectedJobs.add(keyword);
-          }
-        }
-      });
-    }
-
-    _isDialogOpen = false;
-  }
-
-  void _showPopupForStatuses() async {
-    if (_isDialogOpen) return;
-    _isDialogOpen = true;
-
-    final result = await showDialog<List<String>>(
-      context: context,
-      builder: (context) => PopupKeyWordInput(
-        dbKey: 'status',
-        initialSelectedItems: selectedLocations, // 선택된 항목 리스트 전달
-      ),
-    );
-
-    if (mounted && result != null) {
-      setState(() {
-        for (var keyword in result) {
-          if (!selectedStatuses.contains(keyword) &&
-              selectedStatuses.length < 3) {
-            selectedStatuses.add(keyword);
-          }
-        }
-      });
-    }
-
-    _isDialogOpen = false;
-  }
-
-  Future<String> fetchUserGradeFromDB() async {
-    try {
-      // 서버 API 호출을 통해 등급 정보를 가져옵니다.
-      // 여기서는 예제이므로 지연을 추가한 후 '전문가' 등급을 반환합니다.
-      await Future.delayed(Duration(seconds: 2)); // Mock delay
-      return '전문가'; // 서버에서 받은 등급
-    } catch (e) {
-      // 서버 연결 실패 시 기본값
-      return '';
-    }
-  }
-
-  Widget _buildJobCategoryFrame() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: selectedLocations.asMap().entries.map((entry) {
-        final index = entry.key + 1;
-        final location = entry.value;
-
-        return Padding(
-          padding: const EdgeInsets.only(left: 30, bottom: 8.0),
-          child: Container(
-            width: 300,
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 5),
-            decoration: ShapeDecoration(
-              color: Colors.white,
-              shape: RoundedRectangleBorder(
-                side: const BorderSide(width: 0.5, color: Color(0xFFBDBDBD)),
-                borderRadius: BorderRadius.circular(0),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    const SizedBox(width: 10),
-                    Container(
-                      width: 35,
-                      height: 20,
-                      decoration: ShapeDecoration(
-                        color: const Color(0xFF7851A9),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '$index',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      location,
-                      style: const TextStyle(
-                        color: Colors.black,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, color: Colors.red),
-                  onPressed: () {
-                    setState(() {
-                      selectedLocations.removeAt(index - 1);
-                    });
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildMbtiFrame() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: selectedJobs.asMap().entries.map((entry) {
-        final index = entry.key + 1;
-        final job = entry.value;
-
-        return Padding(
-          padding: const EdgeInsets.only(left: 30, bottom: 8.0),
-          child: Container(
-            width: 300,
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 5),
-            decoration: ShapeDecoration(
-              color: Colors.white,
-              shape: RoundedRectangleBorder(
-                side: const BorderSide(width: 0.5, color: Color(0xFFBDBDBD)),
-                borderRadius: BorderRadius.circular(0),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    const SizedBox(width: 10),
-                    Container(
-                      width: 35,
-                      height: 20,
-                      decoration: ShapeDecoration(
-                        color: const Color(0xFF7851A9),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '$index',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      job,
-                      style: const TextStyle(
-                        color: Colors.black,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, color: Colors.red),
-                  onPressed: () {
-                    setState(() {
-                      selectedJobs.removeAt(index - 1);
-                    });
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
-  Widget _buildMyStatusFrame() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: selectedJobs.asMap().entries.map((entry) {
-        final index = entry.key + 1;
-        final job = entry.value;
-
-        return Padding(
-          padding: const EdgeInsets.only(left: 30, bottom: 8.0),
-          child: Container(
-            width: 300,
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 5),
-            decoration: ShapeDecoration(
-              color: Colors.white,
-              shape: RoundedRectangleBorder(
-                side: const BorderSide(width: 0.5, color: Color(0xFFBDBDBD)),
-                borderRadius: BorderRadius.circular(0),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    const SizedBox(width: 10),
-                    Container(
-                      width: 35,
-                      height: 20,
-                      decoration: ShapeDecoration(
-                        color: const Color(0xFF7851A9),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '$index',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      job,
-                      style: const TextStyle(
-                        color: Colors.black,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, color: Colors.red),
-                  onPressed: () {
-                    setState(() {
-                      selectedJobs.removeAt(index - 1);
-                    });
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      }).toList(),
-    );
+  Future<void> saveKeywordData() async {
+    await saveCorpKeywordData();
   }
 
   @override
   Widget build(BuildContext context) {
-    // Scaffold / SingleChildScrollView / Expanded 제거
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          "기업 기본 정보",
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
-          ),
+    // Scaffold, Expanded, SingleChildScrollView 제거
+    // 단순 Column으로 수정
+    return Scaffold(
+      backgroundColor: const Color.fromARGB(255, 255, 253, 253),
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(60.0),
+        child: TopNavigationBarNomalForm(
+          title: '이미지 등록',
         ),
-        // 본문
-        Container(
-          color: const Color(0xFFF3F3F3),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+      ),
+      body: SingleChildScrollView(
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          color: const Color.fromARGB(255, 255, 253, 253),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 30),
-              _buildSection(
-                title: "이런 경험이 있으면 좋겠어요!",
-                addFrameText: "+ 키워드 추가하기",
-                selectedKeywords: selectedLocations,
-                onAddFrame: () => _showPopupUserKeyword(
-                    "jobexp", selectedLocations), // 기존 선택 항목 전달
-                dbKey: 'jobexp',
-              ),
-              _buildSection(
-                title: "우리 업체와 어울리는 MBTI는?!",
-                addFrameText: "+ 키워드 추가하기",
-                selectedKeywords: selectedJobs,
-                onAddFrame: () => _showPopupUserKeyword("mbti", selectedJobs),
-                dbKey: 'mbti',
-              ),
-              _buildSection(
-                title: "이런 인재가 지원했으면 좋겠어요!",
-                addFrameText: "+ 키워드 추가하기",
-                selectedKeywords: selectedStatuses,
-                onAddFrame: () =>
-                    _showPopupUserKeyword("status", selectedStatuses),
-                dbKey: 'status',
-              ),
-              const SizedBox(height: 25),
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20), // 좌우 간격 20 추가
-                child: TextField(
-                  controller: _taskController,
-                  focusNode: _taskFocusNode,
-                  maxLength: 100,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    color: Colors.black,
-                  ),
-                  maxLines: 5,
-                  textInputAction: TextInputAction.done,
-                  decoration: InputDecoration(
-                    contentPadding: const EdgeInsets.symmetric(
-                      vertical: 10,
-                      horizontal: 10,
-                    ),
-                    labelText: '이러한 지원자가 지원 했으면 좋겠어요!',
-                    labelStyle: const TextStyle(
-                      fontSize: 15,
-                      color: Colors.grey,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    filled: true,
-                    fillColor: Colors.white,
-                    alignLabelWithHint: true,
-                  ),
+              const Text(
+                "유저 기본 정보",
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
                 ),
               ),
-              const SizedBox(height: 100),
+              const SizedBox(height: 30),
+
+              // 본문
+              Container(
+                color: const Color.fromARGB(255, 255, 253, 253),
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 20),
+                    WorkInputKeyWordWrap(
+                      onChanged: ({
+                        required List<String> job_experience,
+                        required List<String> mbti,
+                        required List<String> appeal_status,
+                      }) {
+                        setState(() {
+                          jobExperience = job_experience;
+                          mbtiList = mbti;
+                          appealList = appeal_status;
+                        });
+
+                        debugPrint('선택한 경험     : $jobExperience');
+                        debugPrint('선택한 MBTI    : $mbtiList');
+                        debugPrint('선택한 어필 키워드: $appealList');
+                      },
+                    ),
+                    const SizedBox(height: 50),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12.0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: () {
+                                Navigator.pop(context); // 뒤로가기
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.grey,
+                              ),
+                              child: const Text("뒤로"),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: () async {
+                                if (_isSaving) return; // 중복 클릭 방지
+                                await saveCorpKeywordData(); // 1️⃣ 실제 서버 저장
+                                if (mounted) {
+                                  Navigator.of(context)
+                                      .push(_createCardRoute()); // 2️⃣ 성공 시 이동
+                                }
+                              },
+                              style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.blue),
+                              child: _isSaving
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2),
+                                    )
+                                  : const Text("저장"),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
 
-  void _showPopupUserKeyword(String dbKey, List<String> existingItems) async {
-    if (_isDialogOpen) return;
-    _isDialogOpen = true;
-
-    final result = await showDialog<List<String>>(
-      context: context,
-      builder: (context) => PopupKeyWordInput(
-        dbKey: dbKey,
-        initialSelectedItems: existingItems, // 기존 선택된 항목 전달
-      ),
-    );
-
-    if (mounted && result != null) {
-      setState(() {
-        if (dbKey == 'jobexp') {
-          selectedLocations = result; // 업직종 관련 경험
-        } else if (dbKey == 'mbti') {
-          selectedJobs = result; // MBTI
-        } else if (dbKey == 'status') {
-          selectedStatuses = result; // 업직종 관련 어필
-        }
-      });
-    }
-
-    _isDialogOpen = false;
-  }
-
-  Widget _buildSection(
-      {required String title,
-      required String addFrameText,
-      required List<String> selectedKeywords,
-      required String dbKey,
-      required onAddFrame}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20), // 좌우 간격 유지
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 섹션 타이틀
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Colors.black,
-            ),
-          ),
-          const SizedBox(height: 10), // 타이틀과 키워드 목록 사이 간격
-
-          // 키워드 목록
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: selectedKeywords.asMap().entries.map((entry) {
-              final index = entry.key + 1;
-              final keyword = entry.value;
-              return Padding(
-                padding:
-                    const EdgeInsets.symmetric(vertical: 8), // 각 키워드의 상하 간격
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(5),
-                    border:
-                        Border.all(color: const Color(0xFFBDBDBD), width: 0.5),
-                  ),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 35,
-                        height: 20,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF7851A9),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '$index',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          keyword,
-                          style: const TextStyle(
-                            color: Colors.black,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            selectedKeywords.removeAt(index - 1);
-                          });
-                        },
-                        child: Container(
-                          width: 16,
-                          height: 16,
-                          decoration: BoxDecoration(
-                            color: const Color.fromARGB(255, 150, 0, 0),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.remove,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-
-          const SizedBox(height: 15), // 키워드 목록과 버튼 사이 간격
-
-          // 키워드 추가 버튼
-          AddFrame(
-            text: addFrameText,
-            limit: 3,
-            currentCount: selectedKeywords.length,
-            onAddFrame: () => _showPopupUserKeyword(dbKey, selectedKeywords),
-          ),
-        ],
-      ),
+  Route _createCardRoute() {
+    return PageRouteBuilder(
+      transitionDuration: const Duration(milliseconds: 700),
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          const CorpCareerInputKeyWord2(), // 이 페이지가 있어야 함
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        final rotate = Tween(begin: -1.0, end: 0.0).animate(
+          CurvedAnimation(parent: animation, curve: Curves.easeInOut),
+        );
+        return AnimatedBuilder(
+          animation: rotate,
+          child: child,
+          builder: (context, child) {
+            final angle = rotate.value * 3.1416 / 2;
+            return Transform(
+              transform: Matrix4.rotationY(angle),
+              alignment: Alignment.center,
+              child: child,
+            );
+          },
+        );
+      },
     );
   }
 }

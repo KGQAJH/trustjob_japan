@@ -6,6 +6,8 @@ import 'package:trustjob/home_data_user.dart';
 import 'package:trustjob/home_no_data_user.dart';
 import 'package:trustjob/server_monitor.dart';
 import 'package:trustjob/user_career_input_add.dart';
+import 'corp_career_input_4_2.dart';
+import 'corp_career_input_4_3.dart';
 import 'popup/popup_access.dart';
 import 'popup/popup_noti.dart';
 import 'popup/popup_login.dart';
@@ -65,6 +67,7 @@ import 'user_career_input_add_2.dart';
 import 'user_career_input_4_1.dart';
 import 'corp_career_input_0.dart';
 import 'corp_career_input_3_2.dart';
+import 'corp_career_input_5.dart';
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -146,6 +149,10 @@ class FigmaToCodeApp extends StatelessWidget {
         '/career_corp_input_3': (context) => const CorpCareerInputTarget(),
         '/career_corp_input_3_2': (context) => const CorpCareerInputTarget2(),
         '/career_corp_input_4': (context) => const CorpCareerInputKeyWord(),
+        '/career_corp_input_4_2': (context) => const CorpCareerInputKeyWord2(),
+        '/career_corp_input_4_2': (context) => const CorpCareerInputKeyWord3(),
+        '/career_corp_input_5': (context) =>
+            const CorpCareerInputKeyWordIntro(),
         '/home_belogin': (context) => HomeScreen(),
         '/home_no_data_user': (context) => HomeScreenNoDataUser(),
         '/home_data_user': (context) => HomeScreenDataUser(userId: ''),

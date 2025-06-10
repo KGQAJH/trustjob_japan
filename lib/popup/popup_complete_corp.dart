@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:trustjob/home_data_corp.dart';
 import 'package:http/http.dart' as http;
+import 'package:trustjob/user_career_input_add.dart';
 import 'popup_matching_corp.dart';
 import 'package:trustjob/home_data_user.dart';
 import 'package:trustjob/match_card_all_list_corp.dart';
@@ -9,13 +10,11 @@ import 'package:trustjob/match_card_all_list_corp.dart';
 class CompletePopup_corp extends StatelessWidget {
   final String type; // 'user' 또는 'corp'
   final String corpId; // 사용자 ID
-  final Future<String> gradeFuture; // 📌 Future<String>으로 변경
 
   const CompletePopup_corp({
     Key? key,
     required this.type,
     required this.corpId,
-    required this.gradeFuture,
   }) : super(key: key);
 
   // 메인 메시지 결정
@@ -38,7 +37,7 @@ class CompletePopup_corp extends StatelessWidget {
     return Center(
       child: Container(
         width: 360,
-        height: 295,
+        height: 250,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(0),
@@ -92,99 +91,47 @@ class CompletePopup_corp extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
 
-                  // 등급 텍스트 + 안내문
-                  FutureBuilder<String>(
-                    future: fetchUserGrade(),
-                    builder: (context, snapshot) {
-                      String grade = '새내기'; // 기본값
-                      if (snapshot.connectionState == ConnectionState.done &&
-                          snapshot.hasData) {
-                        grade = snapshot.data!;
-                      }
-
-                      return Column(
-                        children: [
-                          RichText(
-                            textAlign: TextAlign.center,
-                            text: TextSpan(
-                              children: [
-                                const TextSpan(
-                                  text: '프로필 등급이 ',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.black,
-                                  ),
+                  // 버튼 영역
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _buildButton(
+                          context: context,
+                          text: '홈으로 이동',
+                          color: Colors.white,
+                          textColor: Colors.black,
+                          onPressed: () {
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => MatchCardAllListCorp(
+                                  corpId: corpId,
+                                  title: '',
                                 ),
-                                TextSpan(
-                                  text: '[$grade]', // DB에서 가져온 등급
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    color: Color(0xff7851a9), // 보라색
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const TextSpan(
-                                  text: ' 으로 측정되었습니다!',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                              ],
+                              ),
+                            );
+                          }),
+                      _buildButton(
+                        context: context,
+                        text: _getPrimaryButtonText(),
+                        color: const Color(0xff7851a9),
+                        textColor: Colors.white,
+                        onPressed: () {
+                          Navigator.pop(context); // 팝업 닫기
+                          Navigator.of(context, rootNavigator: true)
+                              .pushReplacement(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  const UserCareerbasicState(), // 풀스크린
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                        ],
-                      );
-                    },
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-            const Spacer(),
-
-            // 버튼 영역
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildButton(
-                  context: context,
-                  text: '홈으로 이동',
-                  color: Colors.white,
-                  textColor: Colors.black,
-                  onPressed: () {
-                    if (type == 'corp') {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => MatchCardAllListCorp(
-                            corpId: corpId,
-                            title: '',
-                          ),
-                        ),
-                      );
-                    }
-                  },
-                ),
-                _buildButton(
-                  context: context,
-                  text: _getPrimaryButtonText(),
-                  color: const Color(0xff7851a9),
-                  textColor: Colors.white,
-                  onPressed: () {
-                    Navigator.pop(context);
-                    showDialog(
-                      context: context,
-                      builder: (_) {
-                        // userId는 CompletePopup의 파라미터로 이미 받아온 값
-                        return MatchingResultPopup_corp(corpId: corpId);
-                      },
-                    );
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
           ],
         ),
       ),
@@ -222,6 +169,4 @@ class CompletePopup_corp extends StatelessWidget {
       ),
     );
   }
-
-  fetchUserGrade() {}
 }

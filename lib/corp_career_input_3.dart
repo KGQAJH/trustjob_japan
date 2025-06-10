@@ -7,6 +7,7 @@ import 'popup/popup_corp_em_info.dart';
 import 'components/input_bottom_navigation.dart';
 import 'corp_career_input_2.dart'; // 이전 페이지(예시)
 import 'corp_career_input_3_2.dart'; // 다음 페이지(예시)
+import 'corp_career_input_4.dart';
 import 'components/textedit_check.dart'; // 기존의 TextEditCheck 위젯
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -314,7 +315,7 @@ Route _createCardRoute() {
   return PageRouteBuilder(
     transitionDuration: const Duration(milliseconds: 700),
     pageBuilder: (context, animation, secondaryAnimation) =>
-        const CorpCareerInputTarget2(), // 이동할 다음 페이지
+        const CorpCareerInputKeyWord(), // 이동할 다음 페이지
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       final rotate = Tween(begin: -1.0, end: 0.0).animate(
         CurvedAnimation(parent: animation, curve: Curves.easeInOut),
