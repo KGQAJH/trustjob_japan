@@ -24,38 +24,69 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> {
   bool _isDialogOpen = false;
 
   // 각 섹션별 선택 상태
-  List<String> positions = []; // 업‧직종 관련 경험
-  List<String> locations = []; // 업‧직종 관련 경험
-  List<String> workdays = []; // 업‧직종 관련 경험
-  List<String> worktimes = []; // 업‧직종 관련 경험
-  List<String> holidays = []; // 업‧직종 관련 경험
-  List<String> benefits = []; // 업‧직종 관련 경험
+  List<String> workpositions = []; // 업‧직종 관련 경험
+  List<String> worklocations = []; // 업‧직종 관련 경험
+  List<String> work_days = []; // 업‧직종 관련 경험
+  List<String> work_times = []; // 업‧직종 관련 경험
+  List<String> workholidays = []; // 업‧직종 관련 경험
+  List<String> workbenefits = []; // 업‧직종 관련 경험
 
   bool _isSaving = false;
 
   void setData(Map<String, dynamic> keywordData) {
     setState(() {
-      positions = List<String>.from(keywordData['work_positions'] ?? []);
-      locations = List<String>.from(keywordData['work_location'] ?? []);
-      workdays = List<String>.from(keywordData['work_days'] ?? []);
-      worktimes = List<String>.from(keywordData['work_times'] ?? []);
-      holidays = List<String>.from(keywordData['work_holidays'] ?? []);
-      benefits = List<String>.from(keywordData['work_benefits'] ?? []);
+      workpositions = parseList(keywordData['work_positions']);
+      worklocations = parseList(keywordData['work_locationbs']);
+      work_days = parseList(keywordData['work_days']);
+      work_times = parseList(keywordData['work_times']);
+      workholidays = parseList(keywordData['work_holidays']);
+      workbenefits = parseList(keywordData['work_benefits']);
     });
   }
 
-  @override
-  void initState() {
-    super.initState();
-  }
+  List<String> parseList(dynamic raw) {
+    try {
+      // JSON 문자열이면 디코드
+      if (raw is String) {
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is List) {
+            return decoded.map((e) => e.toString().trim()).toList();
+          }
+        } catch (_) {
+          // 쉼표로만 나눈 일반 문자열로 처리
+          return raw.split(',').map((e) => e.trim()).toList();
+        }
+      }
 
-  @override
-  void dispose() {
-    super.dispose();
+      // 이미 List<String>이거나 List<dynamic>이 들어온 경우
+      if (raw is List) {
+        return raw
+            .expand((item) {
+              try {
+                // 이중 인코딩된 항목 처리: '["정규직"]' 같은 것
+                final decoded = jsonDecode(item);
+                if (decoded is List) {
+                  return decoded;
+                } else {
+                  return [decoded.toString()];
+                }
+              } catch (_) {
+                return [item.toString()];
+              }
+            })
+            .map((e) => e.toString().trim())
+            .toList();
+      }
+    } catch (e) {
+      print("parseList 오류: $e");
+    }
+
+    return [];
   }
 
   /// 1. 서버로 데이터 전송하는 API 호출 메서드 추가
-  Future<void> saveCorpKeywordData() async {
+  Future<void> _saveJobData() async {
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
 
@@ -66,14 +97,28 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> {
       return;
     }
 
-    final Map<String, dynamic> jobData = {'corpId': corpId};
-
-    if (positions.isNotEmpty) jobData['work_positions'] = positions;
-    if (locations.isNotEmpty) jobData['work_location'] = locations;
-    if (workdays.isNotEmpty) jobData['work_days'] = workdays;
-    if (worktimes.isNotEmpty) jobData['work_times'] = worktimes;
-    if (holidays.isNotEmpty) jobData['work_holidays'] = holidays;
-    if (benefits.isNotEmpty) jobData['work_benefits'] = benefits;
+    /* 🎯 값이 있는 항목만 Map에 담기 */
+    final Map<String, dynamic> jobData = {
+      'corpId': corpId,
+    };
+    if (workpositions.isNotEmpty) {
+      jobData['work_positions'] = workpositions.toList(); // ✅
+    }
+    if (worklocations.isNotEmpty) {
+      jobData['work_locationbs'] = worklocations.toList(); // ✅
+    }
+    if (work_days.isNotEmpty) {
+      jobData['work_days'] = work_days.toList(); // ✅
+    }
+    if (work_times.isNotEmpty) {
+      jobData['work_times'] = work_times.toList(); // ✅
+    }
+    if (workholidays.isNotEmpty) {
+      jobData['work_holidays'] = workholidays.toList(); // ✅
+    }
+    if (workbenefits.isNotEmpty) {
+      jobData['work_benefits'] = workbenefits.toList(); // ✅
+    }
 
     try {
       final response = await http.post(
@@ -104,19 +149,13 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> {
     }
   }
 
-  Map<String, dynamic> getKeywordData() {
-    return {
-      "work_positions": positions,
-      "work_location": locations,
-      "work_days": workdays,
-      "work_times": worktimes,
-      "work_holidays": holidays,
-      "work_benefits": benefits,
-    };
+  @override
+  void initState() {
+    super.initState();
   }
 
   Future<void> saveJobData() async {
-    await saveCorpKeywordData();
+    await _saveJobData();
   }
 
   @override
@@ -167,23 +206,16 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> {
                         required List<String> benefits,
                       }) {
                         setState(() {
-                          positions = positions;
-                          locations = locations;
-                          workdays = workdays;
-                          worktimes = worktimes;
-                          holidays = holidays;
-                          benefits = benefits;
+                          // ✅ 전체 리스트 그대로 저장
+                          workpositions = positions;
+                          worklocations = locations;
+                          work_days = workdays;
+                          work_times = worktimes;
+                          workholidays = holidays;
+                          workbenefits = benefits;
                         });
-
-                        debugPrint('선택한 경험     : $positions');
-                        debugPrint('선택한 경험     : $locations');
-                        debugPrint('선택한 경험     : $workdays');
-                        debugPrint('선택한 경험     : $worktimes');
-                        debugPrint('선택한 경험     : $holidays');
-                        debugPrint('선택한 경험     : $benefits');
                       },
                     ),
-                    const SizedBox(height: 50),
                     Padding(
                       padding: const EdgeInsets.only(top: 12.0),
                       child: Row(
@@ -204,7 +236,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> {
                             child: ElevatedButton(
                               onPressed: () async {
                                 if (_isSaving) return; // 중복 클릭 방지
-                                await saveCorpKeywordData(); // 1️⃣ 실제 서버 저장
+                                await _saveJobData(); // 1️⃣ 실제 서버 저장
                                 if (mounted) {
                                   Navigator.of(context)
                                       .push(_createCardRoute()); // 2️⃣ 성공 시 이동

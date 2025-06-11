@@ -356,6 +356,7 @@ async function getCorpImages(corpId) {
          LIMIT 3`,
         [corpId]
       );
+      
   
       // 필요한 만큼 Presigned URL을 생성
       const imageUrls = imageRows.map((row) => {
@@ -445,22 +446,19 @@ router.get("/", async (req, res) => {
     // 5) 기업 목록 조회 (모든 기업)
     const [corpRows] = await db.query(`
       SELECT 
-        ct.corp_id AS corp_id,
-        ci.corp_name AS corpName,
-        cm.representative_name AS representativeName,
-        cm.companyphonenumber AS companyPhonenumber,
-        ci.corp_location AS corpAdrees,
+        ct.id AS target_id,        -- 필요 시 사용
+        ci.corp_id AS corp_id,
+        cm.business_name AS corpName,
         ci.category AS category,
-        ct.career_no_pref AS careerNoPref,
-        ct.gender_no_pref AS genderNoPref,
-        ct.nationality_no_pref AS nationalityNoPref,
-        ct.selected_jobs AS corpJobs,
-        ct.selected_locations AS corpLocations,
-        ct.selected_work_types AS corpWorkTypes,
-        ct.work_date AS workDate,
-        ct.work_pay AS workPay,
-        ct.work_period AS workPeriod,
-        ct.worker_age AS workerAge,
+        ct.career            AS careerNoPref,
+        ct.gender            AS genderNoPref,
+        ct.nationality       AS nationalityNoPref,
+        ct.jobs              AS corpJobs,
+        ct.locations         AS corpLocations,
+        ct.work_types        AS corpWorkTypes,
+        ct.date              AS workDate,
+        ct.pay               AS workPay,
+        ct.period            AS workPeriod,
         ck.appeal_status AS corpAppeal,
         ck.job_experience AS corpExp,
         ck.mbti AS corpMbti,
@@ -536,149 +534,6 @@ router.get("/", async (req, res) => {
   }
 });
 
-/** 
- * 신규 라우터: 기업 입장에서 유저 매칭 
- * 기업이 자신의 조건(corpId)을 기준으로 모든 유저의 매칭 점수를 계산하여 내림차순으로 정렬합니다.
- */
-router.get("/company", async (req, res) => {
-  const { corpId } = req.query;
-  if (!corpId) {
-    return res.status(400).json({ message: "corpId가 필요합니다." });
-  }
 
-  try {
-    // 1) 기업 정보 가져오기
-    const [corpRows] = await db.query(`
-      SELECT
-        ct.id AS target_id,        -- 필요 시 사용
-        ci.corp_id AS corp_id,
-        ci.corp_name AS corpName,
-        ci.corp_location AS corpAdrees,
-        ci.category AS category,
-        ct.career_no_pref AS careerNoPref,
-        ct.gender_no_pref AS genderNoPref,
-        ct.nationality_no_pref AS nationalityNoPref,
-        ct.selected_jobs AS corpJobs,
-        ct.selected_locations AS corpLocations,
-        ct.selected_work_types AS corpWorkTypes,
-        ct.work_date AS workDate,
-        ct.work_pay AS workPay,
-        ct.work_period AS workPeriod,
-        ct.worker_age AS workerAge,
-        ck.appeal_status AS corpAppeal,
-        ck.job_experience AS corpExp,
-        ck.mbti AS corpMbti,
-        cr.corp_introduce AS corpIntro,
-        cr.corp_different AS corpDifferent
-      FROM corp_target ct
-      LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
-      LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id 
-      LEFT JOIN corp_intro cr ON cr.corp_id = ct.corp_id
-
-      WHERE ct.id = ?
-      LIMIT 1
-    `, [corpId]);
-
-    if (corpRows.length === 0) {
-      return res.status(404).json({ message: "해당 기업이 존재하지 않습니다." });
-    }
-    const corpData = corpRows[0];
-
-    // 2) 모든 유저 정보 가져오기 (모든 유저 대상으로 매칭)
-    const [userBaseRows] = await db.query("SELECT id, birthdate FROM users");
-
-        // (A) 유저가 corpId에 지원했는지 조회
-        const [favoriteRows] = await db.query(
-          "SELECT 1 FROM favorites WHERE user_id = ? AND corp_id = ? LIMIT 1",
-          [user.id, corpData.corp_id]
-        );
-        const hasApplied = favoriteRows.length > 0; // 있으면 true
-
-    // 3) 각 유저별 매칭 점수 계산
-    const results = await Promise.all(
-      userBaseRows.map(async (user) => {
-        // user_keywords 조회
-        const [keywordRows] = await db.query(
-          "SELECT appeal_status, job_experience, mbti, self_intro FROM user_keywords WHERE user_id = ?",
-          [user.id]
-        );
-        const userKeywords = keywordRows[0] || {};
-
-        // job_preferences 조회
-        const [prefRows] = await db.query(
-          `SELECT jobs, locations, work_types, pay, period, date
-           FROM job_preferences
-           WHERE user_id = ?`,
-          [user.id]
-        );
-        const userPref = prefRows[0] || {};
-
-        // user_career count
-        const [[careerCountResult]] = await db.query(
-          "SELECT COUNT(*) AS cnt FROM user_career WHERE user_id = ?",
-          [user.id]
-        );
-        const userCareerCount = careerCountResult.cnt || 0;
-
-        // 경력 개수에 따른 career 점수 산정
-        // 경력이 없으면 2점, 1개면 3점, 2개면 4점, 3개면 5점
-        let careerScore = 2;
-        if (userCareerCount === 0) {
-          careerScore = 2;
-        } else if (userCareerCount === 1) {
-          careerScore = 3;
-        } else if (userCareerCount === 2) {
-          careerScore = 4;
-        } else if (userCareerCount >= 3) {
-          careerScore = 5;
-        }
-
-// 예: 총 점수(score)에 누적하거나, detailScores 객체에 반영
-score += careerScore;
-detailScores.career = careerScore;
-
-        // userData 합치기
-        const userData = {
-          id: user.id,
-          birthdate: user.birthdate,
-          gender: user.gender,
-          address: user.address,
-          userMbti: userKeywords.mbti || null,
-          userExp: userKeywords.job_experience || null,
-          userAppeal: userKeywords.appeal_status || null,
-          userIntro: userKeywords.self_intro || null,
-          userJobs: userPref.jobs || null,
-          userLocations: userPref.locations || null,
-          userWorkTypes: userPref.work_types || null,
-          userPay: userPref.pay || null,
-          userPeriod: userPref.period || null,
-          userDate: userPref.date || null,
-          lat: null,
-          lng: null,
-        };
-
-        const matchScore = computeMatchScore(userData, corpData, userCareerCount);
-
-        return {
-          userId: user.id,
-          birthdate: user.birthdate,
-          matchScore,
-          applied: hasApplied,
-          corpIntro: corpData.corpIntro || "",
-          corpDifferent: corp.corpDifferent || "", // ✅ UI에는 사용 X, AI 요청 시 사용
-          userIntro: userData.userIntro || ""  // userData는 "userData 합치기"에서 구성된 객체  
-        };
-      })
-    );
-
-    // 4) 점수 내림차순 정렬
-    results.sort((a, b) => b.matchScore.total - a.matchScore.total);
-
-    res.status(200).json(results);
-  } catch (err) {
-    console.error("[ERROR] 기업 입장에서 유저 매칭 실패:", err);
-    res.status(500).json({ message: "서버 오류", error: err });
-  }
-});
 
 module.exports = router;

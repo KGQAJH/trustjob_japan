@@ -72,6 +72,22 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     }
   }
 
+  String formatDynamicList(dynamic value) {
+    if (value == null) return "-";
+    // 1) 이미 List 인 경우
+    if (value is List) return value.join(', ');
+    // 2) 문자열인데 JSON 배열 형태
+    if (value is String && value.trim().startsWith('[')) {
+      try {
+        final decoded = jsonDecode(value);
+        if (decoded is List) return decoded.join(', ');
+      } catch (_) {}
+    }
+    // 3) 일반 콤마 구분 문자열
+    if (value is String) return value;
+    return value.toString();
+  }
+
   Future<void> _fetchCorpInfo() async {
     final corpId = widget.item['corpId']?.toString() ??
         widget.item['corp_id']?.toString() ??
@@ -168,7 +184,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
       );
     }
   }
-
 
   /// (프로필 페이지와 동일) – careerCount / hasGrad / hasCert / hasPort 키 사용
   List<String> _determineBadges(Map<String, dynamic> b) {
@@ -418,18 +433,12 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                       "경력 무관 여부",
                       getCareerLabel(companyData?['careerNoPref']),
                     ),
+                    _buildTextItem("근무 형태",
+                        formatDynamicList(companyData?['corpWorkTypes'])),
+                    _buildTextItem("근무 지역",
+                        formatDynamicList(companyData?['corpLocations'])),
                     _buildTextItem(
-                      "근무 형태",
-                      (companyData?['corpWorkTypes'] as List?)?.join(', '),
-                    ),
-                    _buildTextItem(
-                      "근무 지역",
-                      (companyData?['corpLocations'] as List?)?.join(', '),
-                    ),
-                    _buildTextItem(
-                      "모집 직종",
-                      (companyData?['corpJobs'] as List?)?.join(', '),
-                    ),
+                        "모집 직종", formatDynamicList(companyData?['corpJobs'])),
                     _buildTextItem("급여", companyData?['workPay']?.toString()),
                     _buildImageSection(corpImage3),
                     const SizedBox(height: 10),

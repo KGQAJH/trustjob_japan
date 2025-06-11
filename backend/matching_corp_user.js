@@ -240,12 +240,12 @@ function computeMatchScore(user, corp, userCareerCount) {
     console.log("User Jobs Array:", userJobsArr);
     console.log("Corp Jobs Array:", corpJobsArr);
     console.log("Common job entries:", common, "=> Job Score:", jobScore);
-  } else if (corp.careerNoPref) {
+  } else if (corp.career) {
     // 회사가 직무 무관인 경우 별도 처리 (필요 시)
     const jobScore = 3;
     score += jobScore;
     detailScores.job = jobScore;
-    console.log("No user job provided but corp indicates careerNoPref; Job Score:", jobScore);
+    console.log("No user job provided but corp indicates career; Job Score:", jobScore);
   } 
 
   // (4) 근무 형태
@@ -272,11 +272,11 @@ function computeMatchScore(user, corp, userCareerCount) {
     console.log("Common work types:", intersection, "=> Score:", workTypeScore);
   } else {
     // 만약 유저 정보가 없더라도 기업이 직무 무관일 경우 등은 별도로 처리할 수 있습니다.
-    if (corp.careerNoPref) {
+    if (corp.career) {
       const workTypeScore = 3;
       score += workTypeScore;
       detailScores.workType = workTypeScore;
-      console.log("No user work types provided but corp has careerNoPref; Work Type Score:", workTypeScore);
+      console.log("No user work types provided but corp has career; Work Type Score:", workTypeScore);
     } else {
       // 그 외는 기본 2점 할당
       const workTypeScore = 2;
@@ -427,140 +427,6 @@ async function getFirstCorpImage(userId) {
     return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg"; // 기본 이미지 반환
   }
 }
-
-/** 
- * [유저 → 기업 매칭] 기존 라우터  
- * 유저(userId)의 정보를 기준으로 모든 기업과의 매칭 점수를 계산하여 반환
- */
-router.get("/", async (req, res) => {
-  const { userId } = req.query;
-  if (!userId) {
-    return res.status(400).json({ message: "userId가 필요합니다." });
-  }
-
-  try {
-    // 1) 유저 정보 가져오기
-    const [userRows] = await db.query(
-      "SELECT id, birthdate, name, gender, nationality FROM users WHERE id = ?",
-      [userId]
-    );
-    if (userRows.length === 0) {
-      return res.status(404).json({ message: "해당 유저 없음" });
-    }
-    const userBase = userRows[0];
-
-    // 2) user_keywords 조회
-    const [keywordRows] = await db.query(
-      "SELECT appeal_status, job_experience, mbti, self_intro, self_intro2, self_intro3, height, body, face FROM user_keywords WHERE user_id = ?",
-      [userId]
-    );
-    const userKeywords = keywordRows[0] || {};
-
-    // 3) job_preferences 조회
-    const [prefRows] = await db.query(
-      `SELECT jobs, locations, work_types, pay, period, date
-       FROM job_preferences
-       WHERE user_id = ?`,
-      [userId]
-    );
-    const userPref = prefRows[0] || {};
-
-    // 4) user_career count
-    const [[careerCountResult]] = await db.query(
-      "SELECT COUNT(*) AS cnt FROM user_career WHERE user_id = ?",
-      [userId]
-    );
-    const userCareerCount = careerCountResult.cnt || 0;
-
-
-
-    // userData 합치기
-    const userData = {
-      id: userBase.id,
-      birthdate: userBase.birthdate,
-      gender: userBase.gender,
-      nationality: userBase.nationality,
-      userMbti: userKeywords.mbti || null,
-      userExp: userKeywords.job_experience || null,
-      userAppeal: userKeywords.appeal_status || null,
-      userIntro: userKeywords.self_intro || null,
-      userIntro2: userKeywords.self_intro2 || null,
-      userIntro3: userKeywords.self_intro3 || null,
-      height: userKeywords.height || null,
-      body: userKeywords.body || null,
-      face: userKeywords.face || null,
-      userJobs: userPref.jobs || null,
-      userLocations: userPref.locations || null,
-      userWorkTypes: userPref.work_types || null,
-      userPay: userPref.pay || null,
-      userPeriod: userPref.period || null,
-      userDate: userPref.date || null,
-      lat: null,
-      lng: null,
-    };
-z
-    // 5) 모든 기업 목록 가져오기
-    const [corpRows] = await db.query(`
-      SELECT
-        ct.id AS corp_id,
-        ci.corp_name AS corpName,        -- 추가: corp_information에서 corp_name을 가져옴
-        cm.representative_name AS representativeName,
-        cm.companyphonenumber AS companyPhonenumber,
-        ci.corp_location AS corpAdrees,   -- 진짜 회사 주소
-        ci.category AS category,
-        ct.career_no_pref AS careerNoPref,
-        ct.gender_no_pref AS genderNoPref,
-        ct.nationality_no_pref AS nationalityNoPref,
-        ct.selected_jobs AS corpJobs,
-        ct.selected_locations AS corpLocations,   -- 회사에서 원하는 인재의 사는 곳
-        ct.selected_work_types AS corpWorkTypes,
-        ct.work_date AS workDate,
-        ct.work_pay AS workPay,
-        ct.work_period AS workPeriod,
-        ct.worker_age AS workerAge,
-        ck.appeal_status AS corpAppeal,
-        ck.job_experience AS corpExp,
-        ck.mbti AS corpMbti,
-        cr.corp_introduce AS corpIntro,
-        cr.corp_different AS corpDifferent
-      FROM corp_target ct
-      LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
-      LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id 
-      LEFT JOIN corp_intro cr ON cr.corp_id = ct.corp_id
-      LEFT JOIN company cm ON cm.id = ct.corp_id
-      ORDER BY ct.created_at DESC
-    `);
-
-    // 6) 각 기업과 매칭 점수 계산 + 첫 번째 기업 이미지 조회
-    const results = await Promise.all(
-      corpRows.map(async (corp) => {
-        const matchScore = computeMatchScore(userData, corp, userCareerCount);
-        const corpImage = await getFirstCorpImage(corp.corp_id);
-        const corpShortformUrl = await getFirstCorpShortform(corp.user_id);
-        
-        return {
-          corpId: corp.corp_id,
-          corpName: corp.corpName,
-          corpAdrees: corp.corpAdrees,
-          corpImage: corpImage,
-          corpShortformUrl,        // ★ 프런트에 전달
-          category: corp.category,
-          matchScore,  // { total, detail: {...} }
-        };
-      })
-    );
-
-    // 7) 점수(총점) 내림차순 정렬
-    results.sort((a, b) => b.matchScore.total - a.matchScore.total);
-
-    // 8) 응답
-    res.status(200).json(results);
-  } catch (err) {
-    console.error("[ERROR] 매칭 실패:", err);
-    res.status(500).json({ message: "서버 오류", error: err });
-  }
-});
-
 /** 
  * [기업 → 유저 매칭] 
  * 기업(corpId)의 정보를 기준으로 모든 유저와의 매칭 점수를 계산하여 반환
@@ -577,18 +443,17 @@ router.get("/company", async (req, res) => {
       SELECT
         ct.id AS target_id,        -- 필요 시 사용
         ci.corp_id AS corp_id,
-        ci.corp_name AS corpName,
-        ci.corp_location AS corpAdrees,
+        cm.business_name AS corpName,
         ci.category AS category,
-        ct.career_no_pref AS careerNoPref,
-        ct.gender_no_pref AS genderNoPref,
-        ct.nationality_no_pref AS nationalityNoPref,
-        ct.selected_jobs AS corpJobs,
-        ct.selected_locations AS corpLocations,
-        ct.selected_work_types AS corpWorkTypes,
-        ct.work_date AS workDate,
-        ct.work_pay AS workPay,
-        ct.work_period AS workPeriod,
+        ct.career            AS careerNoPref,
+        ct.gender            AS genderNoPref,
+        ct.nationality       AS nationalityNoPref,
+        ct.jobs              AS corpJobs,
+        ct.locations         AS corpLocations,
+        ct.work_types        AS corpWorkTypes,
+        ct.date              AS workDate,
+        ct.pay               AS workPay,
+        ct.period            AS workPeriod,
         ck.appeal_status AS corpAppeal,
         ck.job_experience AS corpExp,
         ck.mbti AS corpMbti,
@@ -598,6 +463,8 @@ router.get("/company", async (req, res) => {
       LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
       LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id 
       LEFT JOIN corp_intro cr ON cr.corp_id = ct.corp_id
+      LEFT JOIN company         cm ON cm.id       = ct.corp_id   -- ★ 추가
+
 
       WHERE ct.corp_id = ?
       LIMIT 1

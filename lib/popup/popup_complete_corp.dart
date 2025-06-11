@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:trustjob/home_data_corp.dart';
 import 'package:http/http.dart' as http;
 import 'package:trustjob/user_career_input_add.dart';
+import '../corp_career_input_add.dart';
+import '../login.dart';
 import 'popup_matching_corp.dart';
 import 'package:trustjob/home_data_user.dart';
 import 'package:trustjob/match_card_all_list_corp.dart';
@@ -19,7 +21,9 @@ class CompletePopup_corp extends StatelessWidget {
 
   // 메인 메시지 결정
   String _getMainMessage() {
-    return type == 'corp' ? '업체 등록이 완료되었어요!' : '이력서가 저장되었어요!';
+    return type == 'corp'
+        ? '업체 등록이 완료되었어요!'
+        : '회사 정보가 저장되었어요!\n추가 정보를 기입하시겠어요?';
   }
 
   // 타이틀 결정
@@ -97,17 +101,14 @@ class CompletePopup_corp extends StatelessWidget {
                     children: [
                       _buildButton(
                           context: context,
-                          text: '홈으로 이동',
+                          text: '로그인 하러 가기',
                           color: Colors.white,
                           textColor: Colors.black,
                           onPressed: () {
                             Navigator.pushReplacement(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => MatchCardAllListCorp(
-                                  corpId: corpId,
-                                  title: '',
-                                ),
+                                builder: (context) => LoginApp(),
                               ),
                             );
                           }),
@@ -122,7 +123,7 @@ class CompletePopup_corp extends StatelessWidget {
                               .pushReplacement(
                             MaterialPageRoute(
                               builder: (_) =>
-                                  const UserCareerbasicState(), // 풀스크린
+                                  const corpCareerbasicState(), // 풀스크린
                             ),
                           );
                         },

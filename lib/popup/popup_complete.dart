@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:trustjob/home_data_corp.dart';
 import 'package:http/http.dart' as http;
 import 'package:trustjob/user_career_input_add.dart';
+import '../login.dart';
 import 'popup_matching.dart';
 import 'package:trustjob/home_data_user.dart';
 import 'package:trustjob/match_card_all_list.dart';
@@ -98,17 +99,14 @@ class CompletePopup extends StatelessWidget {
                     children: [
                       _buildButton(
                           context: context,
-                          text: '홈으로 이동',
+                          text: '로그인 하러 가기',
                           color: Colors.white,
                           textColor: Colors.black,
                           onPressed: () {
                             Navigator.pushReplacement(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => MatchCardAllList(
-                                  userId: userId,
-                                  title: '',
-                                ),
+                                builder: (context) => LoginApp(),
                               ),
                             );
                           }),

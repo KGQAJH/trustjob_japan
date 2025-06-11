@@ -13,6 +13,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'popup/popup_work_input_1.dart'; // PopupWorkInput 파일을 import합니다.
+import 'popup//popup_select_job_1.dart';
 
 class CorpCareerInputKeyWord2 extends StatefulWidget {
   const CorpCareerInputKeyWord2({Key? key}) : super(key: key);
@@ -23,6 +24,7 @@ class CorpCareerInputKeyWord2 extends StatefulWidget {
 
 class CorpCareerInputKeyWord2State extends State<CorpCareerInputKeyWord2> {
   bool _isDialogOpen = false;
+  List<String> selectedJobs = []; // 선택된 업직종 목록
   Set<String> selectedWorkTypes = {}; // 선택된 근무 형태 저장
   String _selectedWorkPeriod = "";
   String _selectedWorkDate = "";
@@ -31,8 +33,9 @@ class CorpCareerInputKeyWord2State extends State<CorpCareerInputKeyWord2> {
 
   void setData(Map<String, dynamic> jobPref) {
     setState(() {
-      selectedWorkTypes = Set<String>.from(parseList(jobPref['work_types']));
+      selectedJobs = parseList(jobPref['jobs']);
 
+      selectedWorkTypes = Set<String>.from(parseList(jobPref['work_types']));
       _selectedWorkPeriod = jobPref['period'] ?? "";
       String rawDate = jobPref['date']?.toString() ?? "";
       _selectedWorkDate =
@@ -104,6 +107,10 @@ class CorpCareerInputKeyWord2State extends State<CorpCareerInputKeyWord2> {
     final Map<String, dynamic> jobData = {
       'corpId': corpId,
     };
+
+    if (selectedJobs.isNotEmpty) {
+      jobData['jobs'] = selectedJobs.toList(); // ✅
+    }
 
     if (selectedWorkTypes.isNotEmpty) {
       jobData['workTypes'] = selectedWorkTypes.toList(); // ✅
@@ -201,6 +208,14 @@ class CorpCareerInputKeyWord2State extends State<CorpCareerInputKeyWord2> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 20),
+                    JobSelectWrap(
+                      selectedJobs: selectedJobs,
+                      onChanged: (newList) {
+                        setState(() {
+                          selectedJobs = newList;
+                        });
+                      },
+                    ),
                     WorkInputtypedWrap(
                       onChanged: ({required List<String> workType}) {
                         setState(() {
