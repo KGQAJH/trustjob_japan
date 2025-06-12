@@ -7,6 +7,7 @@ import 'package:trustjob/match_card_user.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
 import 'package:trustjob/components/bottom_navigation_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'string_list_parser.dart';
 
 const Duration kCacheDuration = Duration(minutes: 1);
 
@@ -374,6 +375,10 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     final String? corpImage = item['corpImage1'];
     final dynamic corpJobs = item['corpJobs'];
 
+    //string_list_parser.dart에서 가지고 올 시 아래 코드 사용//
+    final jobs = parseStringList(item['corpJobs']);
+    //string_list_parser.dart에서 가지고 올 시 위 코드 사용//
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -460,7 +465,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                           fontWeight: FontWeight.bold,
                           color: Colors.black, // ✅ 검정색으로 지정
                         )),
-                    Expanded(child: _buildUserExpButtons(corpJobs)),
+                    Expanded(child: _buildUserExpButtons(jobs)),
                   ],
                 ),
               ],

@@ -1,0 +1,125 @@
+import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart'; // ← 추가
+import 'package:http/http.dart' as http;
+import 'package:trustjob/match_card_user.dart'; // (2) 경로 맞춰서
+
+class PopupInfoMiniCorp extends StatelessWidget {
+  final Map<String, dynamic> corp; // ← nearmap 에서 Map 그대로 전달
+
+  const PopupInfoMiniCorp({super.key, required this.corp});
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+
+    return Dialog(
+      backgroundColor: Colors.white, // ← 배경색을 흰색으로 지정
+
+      // 화면 여백(=팝업이 차지하지 않는 영역)
+      insetPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          // 팝업 최대 크기 (= 기존보다 넉넉하게)
+          maxWidth: size.width * 0.90,
+          maxHeight: size.height * 0.80,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // ─── 헤더 ────────────────────────────────
+              Text(
+                corp['corpName'] ?? '(회사명 없음)',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              // ─── 기업 이미지(최대 3장) ───────────────
+              _imageStrip(corp['corp_images']),
+              const SizedBox(height: 24),
+              // ─── 기본 정보 ───────────────────────────
+              _infoRow('주소', corp['corpAdrees']),
+              _infoRow('카테고리', corp['category']),
+              _infoRow('직무', corp['corpJobs']),
+              const SizedBox(height: 16),
+
+              // 기타 필요한 추가 정보···
+              // Text(corp['corpIntro'] ?? ''),
+              // ...
+              Align(
+                alignment: Alignment.center,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: const Text('상세보기'),
+                  onPressed: () async {
+                    // 1. 팝업 닫기
+                    Navigator.pop(context);
+
+                    // 2. 로그인-세션에서 userId 꺼내기 (없으면 빈 문자열)
+                    final prefs = await SharedPreferences.getInstance();
+                    final userId = prefs.getString('userId') ?? '';
+
+                    // 3. 해당 기업 상세(카드) 화면으로 이동
+                    if (!context.mounted) return; // safety check
+
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => MatchUserCardUnified(
+                          item: corp, // ← Map 그대로 전달
+                          userId: userId, // ← 로그인 안 되어 있으면 ''
+                          allCorps: [corp], // ← 단일 기업이라도 리스트 형태
+                          currentIndex: 0,
+                          corpId: corp['corp_id'],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 8), // 버튼과 닫기 사이 간격
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _infoRow(String label, String? value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Text('$label : ${value ?? '-'}',
+            style: const TextStyle(fontSize: 14)),
+      );
+
+  Widget _imageStrip(List<dynamic>? urls) {
+    if (urls == null || urls.isEmpty) {
+      return const Text(
+        '등록된 이미지 없음',
+        style: TextStyle(fontSize: 12, color: Colors.grey),
+      );
+    }
+    final url = urls.first; // ← 첫 번째 이미지만 사용
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image.network(
+        url,
+        width: double.infinity, // 다이얼로그 가로폭을 그대로 사용
+        height: 220, // 원하는 높이 (예: 220)
+        fit: BoxFit.cover,
+      ),
+    );
+  }
+}

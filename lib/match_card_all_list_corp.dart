@@ -7,6 +7,7 @@ import 'package:trustjob/match_card_corp.dart'; // 상세 페이지
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
 import 'package:trustjob/components/bottom_navigation_bar_corp.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // 상단 import
+import 'string_list_parser.dart';
 
 const Duration kCacheDuration = Duration(minutes: 10);
 
@@ -373,16 +374,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     final bool isLiked = item['isLiked'] ?? false;
     final bool hasApplied = item['hasApplied'] ?? false;
     final String? userImage = item['userImage'];
-    final dynamic userExp = item['userExp'];
-    // userExp 표시용 문자열
-    String userExpString = "";
-    if (userExp is List) {
-      userExpString = userExp.join(", ");
-    } else if (userExp is String) {
-      userExpString = userExp;
-    } else {
-      userExpString = "없음";
-    }
+    final userExp = parseStringList(item['userExp']);
 
     return Container(
       decoration: BoxDecoration(

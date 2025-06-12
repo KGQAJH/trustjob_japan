@@ -44,6 +44,8 @@ class _CorpProfileState extends State<CorpProfile>
         final jsonResult = jsonDecode(response.body);
         if (jsonResult['success'] == true) {
           final data = jsonResult['data'];
+          debugPrint("▶ raw response = $data"); // ✔ 추가
+          debugPrint("▶ corp_image = ${data['users']?['corp_image']}");
 
           setState(() {
             basicInfo = data['users'] ?? {};
@@ -336,28 +338,16 @@ class _CorpProfileState extends State<CorpProfile>
           _buildInfoSection(
             context,
             title: "업체 소개",
-            editRoute: '',
-            onEdit: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CombinedCorpCareerPage(
-                    corpId: widget.corpId,
-                    isEditMode: true,
-                  ),
-                ),
-              ).then((needRefresh) {
-                if (needRefresh == true) {
-                  fetchCorpData(widget.corpId);
-                }
-              });
-            },
+            editRoute: 'career_corp_input_5',
             children: [
               _buildDetailRow(Icons.school, "소개",
-                  _convertToDisplayString(intro['corp_introduce'])),
+                  _convertToDisplayString(intro['self_intro'])),
               _buildDivider(),
-              _buildDetailRow(Icons.event, "차별점",
-                  _convertToDisplayString(intro['corp_different'])),
+              _buildDetailRow(Icons.event, "소개2",
+                  _convertToDisplayString(intro['self_intro2'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.event, "소개3",
+                  _convertToDisplayString(intro['self_intro3'])),
             ],
           ),
           const SizedBox(height: 30),
@@ -383,31 +373,25 @@ class _CorpProfileState extends State<CorpProfile>
               });
             },
             children: [
-              _buildDetailRow(
-                  Icons.assignment,
-                  "채용 형태",
-                  _convertToDisplayString(
-                      recruitmentInfo['selected_work_types'])),
+              _buildDetailRow(Icons.assignment, "채용 형태",
+                  _convertToDisplayString(recruitmentInfo['work_types'])),
               _buildDivider(),
-              _buildDetailRow(
-                  Icons.location_on,
-                  "근무지",
-                  _convertToDisplayString(
-                      recruitmentInfo['selected_locations'])),
+              _buildDetailRow(Icons.location_on, "근무지",
+                  _convertToDisplayString(recruitmentInfo['work_location'])),
               _buildDivider(),
               _buildDetailRow(Icons.work_outline, "직종",
-                  _convertToDisplayString(recruitmentInfo['selected_jobs'])),
+                  _convertToDisplayString(recruitmentInfo['jobs'])),
               _buildDivider(),
               _buildDetailRow(Icons.timelapse, "최소 기간",
-                  _convertToDisplayString(recruitmentInfo['work_period'])),
+                  _convertToDisplayString(recruitmentInfo['period'])),
               _buildDivider(),
               _buildDetailRow(Icons.date_range, "출근 날짜",
-                  _convertToDisplayString(recruitmentInfo['work_date'])),
+                  _convertToDisplayString(recruitmentInfo['date'])),
               _buildDivider(),
               _buildDetailRow(
                   Icons.monetization_on,
                   "희망 연봉",
-                  (recruitmentInfo['work_pay'] != null)
+                  (recruitmentInfo['pay'] != null)
                       ? "${recruitmentInfo['work_pay']}만원"
                       : ""),
             ],
@@ -444,8 +428,6 @@ class _CorpProfileState extends State<CorpProfile>
               _buildDetailRow(Icons.star, "강점",
                   _convertToDisplayString(keywordsInfo['appeal_status'])),
               _buildDivider(),
-              _buildDetailRow(Icons.person_outline, "소개",
-                  _convertToDisplayString(keywordsInfo['self_intro'])),
             ],
           ),
           const SizedBox(height: 50),

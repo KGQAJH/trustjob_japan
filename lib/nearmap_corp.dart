@@ -1,393 +1,345 @@
-import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
+import 'dart:math';
+import 'components/bottom_navigation_bar.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_naver_map/flutter_naver_map.dart';
-import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
-import 'components/bottom_navigation_bar_corp.dart';
-import 'profile_user.dart';
-import 'match_card_corp.dart';
-import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
+import 'package:shared_preferences/shared_preferences.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await NaverMapSdk.instance.initialize(clientId: 'uuywra4cwo');
-  runApp(const MaterialApp(home: NaverMapAppCorp()));
-}
+import 'popup/popup_info_mini_corp.dart';
+import 'popup/popup_info_mini_user.dart';
 
-class NaverMapAppCorp extends StatefulWidget {
-  const NaverMapAppCorp({super.key});
+class NearbyUserScreen extends StatefulWidget {
+  const NearbyUserScreen({super.key});
 
   @override
-  State<NaverMapAppCorp> createState() => _NaverMapAppState();
+  State<NearbyUserScreen> createState() => _NearbyUsersScreenState();
 }
 
-class _NaverMapAppState extends State<NaverMapAppCorp> {
-  NaverMapController? _mapController;
-  NLatLng? _currentPosition;
-  final NLatLng _defaultPosition = const NLatLng(37.506932, 127.055786);
-  final NLatLng _fallbackPosition = const NLatLng(37.507750, 127.058570);
+class _NearbyUsersScreenState extends State<NearbyUserScreen> {
+  static const double _searchRadiusKm = 10.0;
+  static const int _markerCount = 5;
+  static const double _circleRadiusPx = 120;
+  String? _currentAddress;
 
-  final List<Map<String, dynamic>> _nearbyusers = [];
-  final List<NMarker> _nearbyMarkers = [];
-  String _searchText = '';
-  bool _mapReady = false;
-  String? _corpId;
+  final Random _rng = Random();
+  bool _loading = true;
+  LatLng? _corpLatLng;
+  List<Map<String, dynamic>> _pickedUsers = [];
 
   @override
   void initState() {
     super.initState();
-    _initializeMap();
-    _loadCorpId();
+    _init();
   }
 
-  Future<void> _initializeMap() async {
-    await _getCurrentLocation();
-    if (_mapReady) await _loadNearbyusers();
-  }
+  Future<void> _init() async {
+    setState(() => _loading = true);
 
-  Future<void> _loadCorpId() async {
-    final prefs = await SharedPreferences.getInstance();
-    _corpId = prefs.getString('corpId') ?? ''; // 없으면 빈 문자열
-  }
+    _corpLatLng = await _getCurrentPosition(); // ← 디바이스 위치 사용
 
-  Future<void> _getCurrentLocation() async {
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      permission = await Geolocator.requestPermission();
-      if (permission != LocationPermission.whileInUse &&
-          permission != LocationPermission.always) {
-        return;
-      }
+    if (_corpLatLng != null) {
+      _currentAddress = await _getAddressFromLatLng(_corpLatLng!); // 주소 추가
+
+      _pickedUsers = await _fetchNearbyUsers();
     }
+
+    setState(() => _loading = false);
+  }
+
+  Future<LatLng?> _getCurrentPosition() async {
     try {
-      Position position = await Geolocator.getCurrentPosition(
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        debugPrint('❌ 위치 서비스 비활성화됨');
+        return null;
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          debugPrint('❌ 위치 권한 거부됨');
+          return null;
+        }
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        debugPrint('❌ 위치 권한 영구 거부됨');
+        return null;
+      }
+
+      final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
       );
-      setState(() {
-        _currentPosition = NLatLng(position.latitude, position.longitude);
-      });
-      if (_mapController != null) {
-        _updateMarkers();
-      }
+
+      return LatLng(position.latitude, position.longitude);
     } catch (e) {
-      debugPrint("현재 위치 가져오기 실패: $e");
+      debugPrint('❌ 현재 위치 가져오기 실패: $e');
+      return null;
     }
   }
 
-  /// 현재 위치를 다시 얻어와서 카메라를 이동시킵니다.
-  Future<void> _goToCurrentLocation() async {
-    await _getCurrentLocation();
-    if (_currentPosition != null && _mapController != null) {
-      _mapController!.updateCamera(
-        NCameraUpdate.scrollAndZoomTo(
-          target: _currentPosition!,
-          zoom: 13, // 필요에 따라 조정
-        ),
-      );
+// ───────── 현재 위치 얻기 헬퍼 ─────────
+  Future<LatLng?> _getCurrentLatLng() async {
+    // ① 서비스 켜져 있는지 확인
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      // 위치 서비스 꺼져 있음 → 설정 화면으로 유도
+      await Geolocator.openLocationSettings();
+      return null;
+    }
+
+    // ② 권한 체크 및 요청
+    LocationPermission perm = await Geolocator.checkPermission();
+    if (perm == LocationPermission.denied) {
+      perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied) return null;
+    }
+    if (perm == LocationPermission.deniedForever) return null;
+
+    // ③ 좌표 획득
+    final p = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high);
+    return LatLng(p.latitude, p.longitude);
+  }
+
+  // ───────── 기존 메서드 수정 ─────────
+  Future<void> _loadUserAndCorps() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    debugPrint('🔑 corpId = $corpId');
+
+    // (corpId 가 다른 곳에 필요하면 그대로 사용)
+
+    // ★ 주소 대신, 실시간 GPS 좌표 사용 ★
+    final latlng = await _getCurrentLatLng();
+    debugPrint('📍 현재 좌표 = $latlng');
+
+    if (latlng != null && mounted) {
+      setState(() => _corpLatLng = latlng);
+      await _fetchNearbyUsers(); // ← 기존 로직 그대로
     }
   }
 
-  Future<void> _loadNearbyusers() async {
-    final url = Uri.parse('http://43.203.226.194:3000/alluser');
-    final response = await http.get(url);
-
-    if (response.statusCode == 200) {
-      final jsonData = json.decode(response.body);
-      final List users = jsonData['data'];
-      _nearbyusers.clear();
-      _nearbyMarkers.clear();
-
-      for (var user in users) {
-        final address = user['address'] ?? '';
-        final name = user['name'];
-        final birthdateStr = user['birthdate'];
-        final userId = user['id'];
-        final userjob = user['jobs'];
-        final image = user['user_image'];
-
-        // (A) 나이 불러오기
-        final int? userAge = user['age'] as int?;
-        final String ageText = (userAge != null) ? "$userAge 세" : "나이 정보 없음";
-
-        // (A) birthdate -> age 변환
-        int? computedAge;
-        if (birthdateStr is String && birthdateStr.isNotEmpty) {
-          final parsedDate = DateTime.tryParse(birthdateStr);
-          if (parsedDate != null) {
-            final now = DateTime.now();
-            int ageVal = now.year - parsedDate.year;
-            // 아직 생일이 안 지났다면 -1
-            final nowMonthDay = now.month * 100 + now.day;
-            final birthMonthDay = parsedDate.month * 100 + parsedDate.day;
-            if (nowMonthDay < birthMonthDay) {
-              ageVal--;
-            }
-            computedAge = ageVal;
-          }
-        }
-
-        if (address.length < 6 || RegExp(r'^[0-9]+\$').hasMatch(address)) {
-          debugPrint('⚠️ 무시된 잘못된 주소: $address');
-          continue;
-        }
-
-        try {
-          final locations = await locationFromAddress(address);
-          final loc = locations.isNotEmpty
-              ? NLatLng(locations.first.latitude, locations.first.longitude)
-              : _fallbackPosition;
-
-          final distance = Geolocator.distanceBetween(
-            _currentPosition!.latitude,
-            _currentPosition!.longitude,
-            loc.latitude,
-            loc.longitude,
-          );
-
-          if (distance <= 3000) {
-            _nearbyMarkers.add(NMarker(
-              id: 'user_$userId',
-              position: loc,
-              caption: NOverlayCaption(text: name),
-            ));
-
-            final image = user['user_image']; // ✅ 수정된 부분
-
-            setState(() {
-              _nearbyusers.add({
-                'id': userId,
-                'name': name,
-                'age': computedAge,
-                'job': userjob,
-                'location': address,
-                'latLng': loc,
-                'user_image': image, // ✅ 여기 반드시 'corp_images'로 저장되어야 함
-                'distance': distance,
-              });
-            });
-          }
-        } catch (e) {
-          debugPrint('주소 변환 실패: $address, 에러: $e');
-        }
-      }
-
-      _nearbyusers.sort((a, b) => a['distance'].compareTo(b['distance']));
-      _updateMarkers();
-    } else {
-      debugPrint('기업 전체 정보 요청 실패: ${response.statusCode}');
-    }
-    print("🔍 마커 수: ${_nearbyMarkers.length}");
-    print("🔍 리스트에 보여줄 기업 수: ${_nearbyusers.length}");
-  }
-
-  void _updateMarkers() {
-    if (_mapController == null || _currentPosition == null) return;
-
-    final currentMarker = NMarker(
-      id: 'current',
-      position: _currentPosition!,
-    );
-
-    _mapController!
-      ..clearOverlays()
-      ..addOverlayAll({currentMarker, ..._nearbyMarkers})
-      ..updateCamera(
-        NCameraUpdate.scrollAndZoomTo(
-          target: _currentPosition!,
-          zoom: 13,
-        ),
-      );
-  }
-
-//직무 대문자 파싱 코드
-  String _parseJob(dynamic rawJob) {
+  Future<LatLng?> _addressToLatLng(String address) async {
     try {
-      if (rawJob is List) {
-        return rawJob.join(', ');
-      } else if (rawJob is String && rawJob.startsWith('[')) {
-        final decoded = jsonDecode(rawJob);
-        if (decoded is List) {
-          return decoded.join(', ');
-        }
-      } else if (rawJob is String) {
-        return rawJob;
-      }
+      final res = await http.get(
+        Uri.parse(
+            'https://naveropenapi.apigw.ntruss.com/map-geocode/v2/geocode?query=${Uri.encodeComponent(address)}'),
+        headers: {
+          'X-NCP-APIGW-API-KEY-ID': 'uuywra4cwo',
+          'X-NCP-APIGW-API-KEY': 'Y8NzvHYvrKfzUnZse3Moj5pVlkxeyvHrH0j49ayz',
+        },
+      );
+      debugPrint('📦 지오코딩 요청: $address');
+
+      debugPrint('📦 geocode raw = ${res.body}');
+
+      final json = jsonDecode(res.body);
+      final items = json['addresses'];
+      if (items == null || items.isEmpty) return null;
+
+      final lat = double.tryParse(items[0]['y'] ?? '');
+      final lng = double.tryParse(items[0]['x'] ?? '');
+      if (lat == null || lng == null) return null;
+
+      return LatLng(lat, lng);
     } catch (e) {
-      print('❌ 직무 파싱 오류: $e');
+      debugPrint('❗ 지오코딩 예외: $e');
+      return null;
     }
-    return '';
   }
 
-  void _onMapCreated(NaverMapController controller) {
-    _mapController = controller;
-    _mapReady = true;
-    if (_currentPosition != null) {
-      _updateMarkers();
+  Future<String?> _getAddressFromLatLng(LatLng latLng) async {
+    try {
+      final url = Uri.parse(
+        'https://naveropenapi.apigw.ntruss.com/map-reversegeocode/v2/gc?coords=${latLng.longitude},${latLng.latitude}&orders=addr&output=json',
+      );
+
+      final response = await http.get(url, headers: {
+        'X-NCP-APIGW-API-KEY-ID': 'uuywra4cwo',
+        'X-NCP-APIGW-API-KEY': 'Y8NzvHYvrKfzUnZse3Moj5pVlkxeyvHrH0j49ayz',
+      });
+
+      final json = jsonDecode(response.body);
+      final results = json['results'];
+      if (results != null && results.isNotEmpty) {
+        return results[0]['region']['area1']['name'] +
+            ' ' +
+            results[0]['region']['area2']['name'];
+      }
+
+      return null;
+    } catch (e) {
+      debugPrint('❌ reverse geocoding 오류: $e');
+      return null;
     }
-    _loadNearbyusers(); // ✅ 이게 호출되어야 마커도 그리고 리스트도 나옴
   }
 
-  Widget _buildDraggableBottomSheet() {
-    final filteredusers = _nearbyusers
-        .where((user) =>
-            user['name'].toLowerCase().contains(_searchText.toLowerCase()))
-        .toList();
-    print("✔ 전체 기업 수: ${_nearbyusers.length}");
+  Future<List<Map<String, dynamic>>> _fetchNearbyUsers() async {
+    final res = await http.get(Uri.parse('http://43.203.226.194:3000/alluser'));
+    if (res.statusCode != 200) return [];
 
-    return DraggableScrollableSheet(
-      initialChildSize: 0.2,
-      minChildSize: 0.1,
-      maxChildSize: 0.6,
-      builder: (context, scrollController) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-          boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
-        ),
-        child: ListView.builder(
-          padding: const EdgeInsets.symmetric(vertical: 6), // ✅ 내부 여백 제거
+    final List data = json.decode(res.body)['data'] ?? [];
+    final result = <Map<String, dynamic>>[];
+    final addedUserIds = <int>{};
 
-          controller: scrollController,
-          itemCount: filteredusers.length,
-          itemBuilder: (context, index) {
-            final user = filteredusers[index];
-            final distanceStr = (user['distance'] / 1000).toStringAsFixed(2);
+    for (final user in data) {
+      final addr = user['address'];
+      final userId = user['id'] ?? -1;
+      debugPrint('📦 userId = $userId, addr = $addr');
+      if (userId == null) {
+        debugPrint('❗ userId 없음: ${user['name']}');
+        continue;
+      }
 
-            return GestureDetector(
-              onTap: () {
-                if (_corpId == null || _corpId!.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('corpId 를 찾을 수 없습니다')),
-                  );
-                  return;
-                }
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => MatchUserCardFromCorp(
-                      userId: user['id'].toString(),
-                      corpId: _corpId!,
-                      allUsers: filteredusers,
-                      currentIndex: index,
-                      userData: user,
-                      matchScore: {},
-                      onLike: (bool liked) {
-                        setState(() {
-                          user['isLiked'] = liked; // 리스트 카드 즉시 갱신
-                        });
-                      },
-                      summaryText: '',
-                      item: {},
-                    ),
-                  ),
-                );
-              },
-              child: Card(
-                color: Colors.white,
-                shape: RoundedRectangleBorder(
-                  side: const BorderSide(color: Colors.black),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                margin: const EdgeInsets.symmetric(vertical: 9),
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 1,
-                        child: user['user_image'] != null &&
-                                user['user_image'] is String
-                            ? Image.network(
-                                user['user_image'],
-                                fit: BoxFit.cover,
-                                height: 80,
-                              )
-                            : const Icon(Icons.business,
-                                size: 50, color: Colors.grey),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '이름: ${user['name'] ?? ''}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
-                                color: Colors.black,
-                              ),
-                            ),
-                            Text(
-                              '직무: ${_parseJob(user['job'])}',
-                              style: const TextStyle(color: Colors.black),
-                            ),
-                            Text(
-                              '주소: ${user['location']}\n나와의 거리: ${distanceStr}km',
-                              style: const TextStyle(color: Colors.black),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+      if (addr == null || userId == null || addedUserIds.contains(userId))
+        continue;
+
+      final userLatLng = await _addressToLatLng(addr);
+      if (userLatLng == null) continue;
+
+      final dist = Geolocator.distanceBetween(
+        _corpLatLng!.latitude,
+        _corpLatLng!.longitude,
+        userLatLng.latitude,
+        userLatLng.longitude,
+      );
+
+      // 🔍 10km 이내
+      if (dist <= 10 * 1000) {
+        addedUserIds.add(userId);
+        result.add({...user, 'latLng': userLatLng, 'userId': userId});
+      }
+    }
+
+    debugPrint('✅ 반경 10km 유저 수: ${result.length}');
+
+    // 🎯 중복 없이 랜덤하게 최대 5개 선택
+    result.shuffle();
+    final picked = result.take(5).toList();
+
+    return picked;
+  }
+
+  List<Widget> _buildMarkers(Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final angleStep = 2 * pi / _pickedUsers.length;
+
+    return List.generate(_pickedUsers.length, (i) {
+      final angle = -pi / 2 + i * angleStep;
+      final offset = Offset(
+        center.dx + _circleRadiusPx * cos(angle),
+        center.dy + _circleRadiusPx * sin(angle),
+      );
+
+      final user = _pickedUsers[i];
+      final userId = user['id'];
+
+      return Positioned(
+        left: offset.dx - 24,
+        top: offset.dy - 24,
+        child: GestureDetector(
+          onTap: () {
+            final corp = _pickedUsers[i];
+            showDialog(
+              context: context,
+              builder: (_) => PopupInfoMiniUser(user: user),
             );
           },
+          child: Column(
+            children: [
+              CircleAvatar(
+                radius: 30,
+                backgroundImage: NetworkImage(
+                  user['images']?.isNotEmpty == true
+                      ? user['images'][0]
+                      : 'https://via.placeholder.com/60',
+                ),
+              ),
+              const SizedBox(height: 4),
+              SizedBox(
+                width: 80,
+                child: Text(
+                  user['name'] ?? '(이름없음)',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Colors.black,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final targetPosition = _currentPosition ?? _defaultPosition;
-
     return Scaffold(
       bottomNavigationBar: BottomNavigationBarWidget(
         selectedMenu: '내 주변 유저',
       ),
-      body: Stack(
-        children: [
-          NaverMap(
-            options: NaverMapViewOptions(
-              indoorEnable: true,
-              locationButtonEnable: true,
-              initialCameraPosition: NCameraPosition(
-                target: targetPosition,
-                zoom: 13,
+      backgroundColor: const Color(0xFFF4F6FA),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          if (_loading) {
+            return const Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(
+                    color: Colors.black,
+                    strokeWidth: 4,
+                  ),
+                  SizedBox(height: 16),
+                  Text(
+                    '주변 유저를 불러오는 중...',
+                    style: TextStyle(fontSize: 14, color: Colors.grey),
+                  ),
+                ],
               ),
-            ),
-            onMapReady: _onMapCreated,
-          ),
-          // 2) 내 위치 버튼 (우측 상단)
-          Positioned(
-            bottom: 180,
-            right: 5,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white70,
-                shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 4)],
-              ),
-              child: IconButton(
-                icon: Icon(Icons.my_location, color: Colors.black87),
-                onPressed: _goToCurrentLocation,
-              ),
-            ),
-          ),
+            );
+          }
+          if (_corpLatLng == null) {
+            return const Center(child: Text('위치 정보를 가져올 수 없습니다.'));
+          }
+          debugPrint('📡 build(): _userLatLng = $_corpLatLng');
 
-          // 3) 드래그 시트
-          _buildDraggableBottomSheet(),
-        ],
+          return Stack(
+            children: [
+              Positioned(
+                top: 200,
+                left: 16,
+                right: 16,
+                child: Text(
+                  _currentAddress ?? '현재 위치를 불러오는 중...',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                ),
+              ),
+              Center(
+                  child: Icon(Icons.my_location, size: 60, color: Colors.blue)),
+              ..._buildMarkers(
+                  Size(constraints.maxWidth, constraints.maxHeight)),
+            ],
+          );
+        },
       ),
     );
   }
+}
+
+class LatLng {
+  final double latitude;
+  final double longitude;
+  LatLng(this.latitude, this.longitude);
 }

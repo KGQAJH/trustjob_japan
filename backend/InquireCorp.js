@@ -32,8 +32,8 @@ console.log("[SQL RESULT] company =>", companyRows);
 const companyInfo = companyRows.length > 0 ? companyRows[0] : {};
 
     // 1) 기업 기본 정보
-    console.log(`[SQL] SELECT corp_name, corp_location FROM corp_information WHERE corp_id = ${corpId}`);
-    const corpQuery = "SELECT corp_name, corp_location FROM corp_information WHERE corp_id = ?";
+    console.log(`[SQL] SELECT sales, employee, category FROM corp_information WHERE corp_id = ${corpId}`);
+    const corpQuery = "SELECT sales, employee, category FROM corp_information WHERE corp_id = ?";
     const [corpRows] = await pool.query(corpQuery, [corpId]);
     console.log("[SQL RESULT] corp_information =>", corpRows);
 
@@ -54,10 +54,10 @@ const companyInfo = companyRows.length > 0 ? companyRows[0] : {};
     const intro = introRows.length > 0 ? introRows[0] : null;
 
     // 3) 채용 조건
-    console.log(`[SQL] SELECT selected_work_types, ... FROM corp_target WHERE corp_id = ${corpId}`);
+    console.log(`[SQL] SELECT gender, ... FROM corp_target WHERE corp_id = ${corpId}`);
     const recruitmentQuery = `
-      SELECT selected_work_types, selected_locations, selected_jobs, work_period, work_date, work_pay, worker_age,
-         gender_no_pref, career_no_pref, nationality_no_pref
+      SELECT gender, career, work_types, work_types, locations, jobs, period, age, date, pay, work_positions,
+         work_location, work_days, work_times, work_holidays, work_benefits
       FROM corp_target
       WHERE corp_id = ?
     `;
@@ -68,7 +68,7 @@ const companyInfo = companyRows.length > 0 ? companyRows[0] : {};
     // 4) 키워드
     console.log(`[SQL] SELECT job_experience, mbti, ... FROM corp_keywords WHERE corp_id = ${corpId}`);
     const keywordsQuery = `
-      SELECT job_experience, mbti, appeal_status, self_intro
+      SELECT job_experience, mbti, appeal_status, self_intro, self_intro2, self_intro3, height, body, face, smoke, drunk, religion, specialty
       FROM corp_keywords
       WHERE corp_id = ?`;
     const [keywordRows] = await pool.query(keywordsQuery, [corpId]);

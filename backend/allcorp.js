@@ -1,62 +1,51 @@
 const express = require("express");
-const router = express.Router();
-const pool = require("./db");
+const router  = express.Router();
+const pool    = require("./db");
 const { getPresignedUrl_corp } = require("./getPresignedUrl_corp");
 
 router.get("/", async (req, res) => {
   try {
     const [rows] = await pool.query(`
       SELECT
-        ct.corp_id AS corp_id,
-        ci.corp_name AS corpName,
-        ci.corp_location AS corpAdrees,
-        ci.category AS category,
-        ct.career_no_pref AS careerNoPref,
-        ct.gender_no_pref AS genderNoPref,
-        ct.nationality_no_pref AS nationalityNoPref,
-        ct.selected_jobs AS corpJobs,
-        ct.selected_locations AS corpLocations,
-        ct.selected_work_types AS corpWorkTypes,
-        ct.work_date AS workDate,
-        ct.work_pay AS workPay,
-        ct.work_period AS workPeriod,
-        ct.worker_age AS workerAge,
-        ck.appeal_status AS corpAppeal,
-        ck.job_experience AS corpExp,
-        ck.mbti AS corpMbti,
-        cr.corp_introduce AS corpIntro,
-        cr.corp_different AS corpDifferent,
-    
-        -- 🔹 쉼표가 필요
+        ct.corp_id                        AS corpId,
+        cm.business_name                  AS corpName,
+        cm.address                        AS corpAdrees,
+        ci.category                       AS category,
+        ct.career                         AS careerNoPref,
+        ct.gender                         AS genderNoPref,
+        ct.nationality                    AS nationalityNoPref,
+        ct.jobs                           AS corpJobs,
+        ct.locations                      AS corpLocations,
+        ct.work_types                     AS corpWorkTypes,
+        ct.date                           AS workDate,
+        ct.pay                            AS workPay,
+        ct.period                         AS workPeriod,
+        ck.appeal_status                  AS corpAppeal,
+        ck.job_experience                 AS corpExp,
+        ck.mbti                           AS corpMbti,
+        cr.corp_introduce                 AS corpIntro,
+        cr.corp_different                 AS corpDifferent,
         CASE WHEN f.id IS NOT NULL THEN 1 ELSE 0 END AS applied
-    
-      FROM corp_target ct
+      FROM corp_target        ct
       LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
       LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id
-      LEFT JOIN corp_intro cr ON cr.corp_id = ct.corp_id
-
-        -- 🔹 JOIN이 모두 끝난 뒤 favorites JOIN
-      LEFT JOIN favorites f
-        ON f.corp_id = ct.id
-    
-       -- 🔹 그리고 마지막에 한 번만 ORDER BY
-      ORDER BY ct.created_at DESC
+      LEFT JOIN corp_intro    cr ON cr.corp_id = ct.corp_id
+      LEFT JOIN company       cm ON cm.id       = ct.corp_id
+      LEFT JOIN favorites     f  ON f.corp_id   = ct.corp_id   -- ✅ 수정
+      ORDER BY ct.id DESC                                         -- 또는 ct.updated_at
     `);
 
-    // 각 기업 정보에 대해 이미지 조회 및 presigned URL 생성
-    const imageQuery = `
-      SELECT s3_key, compressed_s3_key
+    // presigned URL 생성
+    const imgSQL = `
+      SELECT compressed_s3_key
       FROM uploaded_images_corp
       WHERE corp_id = ?
       ORDER BY upload_date DESC
       LIMIT 3
     `;
     for (const row of rows) {
-      const [imageRows] = await pool.query(imageQuery, [row.corp_id]);
-      const imageUrls = imageRows.map(img =>
-        getPresignedUrl_corp(img.compressed_s3_key)
-      );
-      row.corp_images = imageUrls;
+      const [imgRows] = await pool.query(imgSQL, [row.corpId]);
+      row.corp_images = imgRows.map(img => getPresignedUrl_corp(img.compressed_s3_key));
     }
 
     res.json({ success: true, data: rows });
