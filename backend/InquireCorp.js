@@ -4,7 +4,7 @@ const pool = require("./db");
 const router = express.Router();
 
 // (A) Presigned 관련 모듈 import
-const { getPresignedUrl_corp } = require("./getPresignedUrl_corp"); 
+const { getPresignedUrl_corp } = require("./getPresignedUrl_corp");
   // ↑ 위에서 작성한 유틸 (또는 같은 파일에 직접 선언해도 됩니다)
 
 router.get("/:id", async (req, res) => {
@@ -96,7 +96,7 @@ const companyInfo = companyRows.length > 0 ? companyRows[0] : {};
       if (compressed_s3_key && compressed_s3_key.trim() !== "") {
         corpImageUrl = getPresignedUrl_corp(compressed_s3_key);
       } else if (s3_key && s3_key.trim() !== "") {
-        corpImageUrl = getPresignedUrl_corp(s3_key);
+        corpImageUrl = getPresignedUrl_corp(key);
       }
     }
 

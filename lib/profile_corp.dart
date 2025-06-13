@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:trustjob/auto_login_check_user.dart';
 import 'components/top_navigation_bar_nomal_form_info.dart';
-import 'main.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'hrm_page.dart';
@@ -25,6 +24,7 @@ class _CorpProfileState extends State<CorpProfile>
   bool alreadyPushed = false; // ✅ 추가: 최초 진입 시 중복 방지
 
   Map<String, dynamic> basicInfo = {};
+  Map<String, dynamic> companyInfo = {};
   Map<String, dynamic> intro = {};
   Map<String, dynamic> recruitmentInfo = {};
   Map<String, dynamic> keywordsInfo = {};
@@ -256,6 +256,8 @@ class _CorpProfileState extends State<CorpProfile>
                   corpImageUrl,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) {
+                    debugPrint('❌ 이미지 로딩 오류: $error');
+
                     return Icon(
                       Icons.business,
                       size: screenWidth * 0.4,
@@ -314,7 +316,32 @@ class _CorpProfileState extends State<CorpProfile>
           _buildInfoSection(
             context,
             title: "기본 정보",
-            editRoute: '/account_edit_corp',
+            editRoute: '/account_corp',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => AccountCorpScreen(
+                    corpId: widget.corpId, // ✅ 유저 ID를 넘김
+                    corpData: {
+                      'username': basicInfo['username'],
+                      'password': basicInfo['password'],
+                      'business_name': basicInfo['business_name'],
+                      'business_number': basicInfo['business_number'],
+                      'companyphonenumber': basicInfo['companyphonenumber'],
+                      'address': basicInfo['address'],
+                      'detailed_address': basicInfo['detailed_address'] ?? '',
+                      'representative_name': basicInfo['representative_name'],
+                    }, // ✅ 유저 데이터 넘김
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  // 수정 후 돌아왔을 때 새로고침
+                  fetchCorpData(widget.corpId); // ✅ userId 넘겨줘야 함
+                }
+              });
+            },
             children: [
               _buildDetailRow(Icons.business, "업체명",
                   _convertToDisplayString(basicInfo['business_name'])),
@@ -338,7 +365,7 @@ class _CorpProfileState extends State<CorpProfile>
           _buildInfoSection(
             context,
             title: "업체 소개",
-            editRoute: 'career_corp_input_5',
+            editRoute: '/career_corp_input_5',
             children: [
               _buildDetailRow(Icons.school, "소개",
                   _convertToDisplayString(intro['self_intro'])),
@@ -356,7 +383,7 @@ class _CorpProfileState extends State<CorpProfile>
           _buildInfoSection(
             context,
             title: "채용 조건",
-            editRoute: 'career_corp_input_3',
+            editRoute: '/career_corp_input_3',
             children: [
               _buildDetailRow(Icons.assignment, "채용 형태",
                   _convertToDisplayString(recruitmentInfo['work_types'])),
@@ -387,7 +414,7 @@ class _CorpProfileState extends State<CorpProfile>
           _buildInfoSection(
             context,
             title: "키워드",
-            editRoute: 'career_corp_input_4',
+            editRoute: '/career_corp_input_4',
             children: [
               _buildDetailRow(Icons.code, "기술",
                   _convertToDisplayString(keywordsInfo['job_experience'])),
@@ -438,34 +465,8 @@ class _CorpProfileState extends State<CorpProfile>
                       color: Colors.white,
                     )),
                 GestureDetector(
-                  onTap: onEdit ??
-                      () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => AccountEditCorpPage(
-                              corpId: widget.corpId,
-                              corpData: {
-                                'username': basicInfo['username'],
-                                'password': basicInfo['password'],
-                                'business_name': basicInfo['business_name'],
-                                'business_number': basicInfo['business_number'],
-                                'companyphonenumber':
-                                    basicInfo['companyphonenumber'],
-                                'address': basicInfo['address'],
-                                'detailed_address':
-                                    basicInfo['detailed_address'] ?? '',
-                                'representative_name':
-                                    basicInfo['representative_name'],
-                              },
-                            ),
-                          ),
-                        ).then((needRefresh) {
-                          if (needRefresh == true) {
-                            fetchCorpData(widget.corpId);
-                          }
-                        });
-                      },
+                  onTap:
+                      onEdit ?? () => Navigator.pushNamed(context, editRoute),
                   child: Container(
                     padding: const EdgeInsets.all(6),
                     decoration: const BoxDecoration(
@@ -475,7 +476,7 @@ class _CorpProfileState extends State<CorpProfile>
                     child: const Icon(Icons.edit,
                         color: Color(0xFF9B59B6), size: 18),
                   ),
-                )
+                ),
               ],
             ),
           ),
