@@ -356,22 +356,7 @@ class _CorpProfileState extends State<CorpProfile>
           _buildInfoSection(
             context,
             title: "채용 조건",
-            editRoute: '',
-            onEdit: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CombinedCorpCareerPage(
-                    corpId: widget.corpId,
-                    isEditMode: true,
-                  ),
-                ),
-              ).then((needRefresh) {
-                if (needRefresh == true) {
-                  fetchCorpData(widget.corpId);
-                }
-              });
-            },
+            editRoute: 'career_corp_input_3',
             children: [
               _buildDetailRow(Icons.assignment, "채용 형태",
                   _convertToDisplayString(recruitmentInfo['work_types'])),
@@ -402,22 +387,7 @@ class _CorpProfileState extends State<CorpProfile>
           _buildInfoSection(
             context,
             title: "키워드",
-            editRoute: '',
-            onEdit: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CombinedCorpCareerPage(
-                    corpId: widget.corpId,
-                    isEditMode: true,
-                  ),
-                ),
-              ).then((needRefresh) {
-                if (needRefresh == true) {
-                  fetchCorpData(widget.corpId);
-                }
-              });
-            },
+            editRoute: 'career_corp_input_4',
             children: [
               _buildDetailRow(Icons.code, "기술",
                   _convertToDisplayString(keywordsInfo['job_experience'])),

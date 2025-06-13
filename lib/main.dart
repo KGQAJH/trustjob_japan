@@ -68,7 +68,7 @@ import 'user_career_input_4_1.dart';
 import 'corp_career_input_0.dart';
 import 'corp_career_input_3_2.dart';
 import 'corp_career_input_5.dart';
-import 'popup/popup_info_mini_corp.dart';
+import 'popup/popup_sort.dart';
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -119,6 +119,7 @@ class FigmaToCodeApp extends StatelessWidget {
         '/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NearbyCorpsScreen(),
         '/nearmap_corp': (context) => NearbyUserScreen(),
+        '/popup_sort': (context) => PopupSort(),
         '/career_user_input_0': (context) => const UserCareerImage(
               userId: '',
             ),

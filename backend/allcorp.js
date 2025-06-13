@@ -20,6 +20,7 @@ router.get("/", async (req, res) => {
         ct.date                           AS workDate,
         ct.pay                            AS workPay,
         ct.period                         AS workPeriod,
+        ct.age                            AS workAge,
         ck.appeal_status                  AS corpAppeal,
         ck.job_experience                 AS corpExp,
         ck.mbti                           AS corpMbti,

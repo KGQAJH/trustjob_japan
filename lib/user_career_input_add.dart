@@ -146,7 +146,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 20),
-                    WorkInputStateWrap(
+                    WorkInputStateWrap2(
                       onChanged: ({
                         required List<String> smoke,
                         required List<String> drunk,

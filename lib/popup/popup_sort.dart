@@ -1,0 +1,449 @@
+// 📦 팝업 전체 섹션이 하나의 ScrollView로 연결되어 보이도록 구성
+
+import 'package:flutter/material.dart';
+import 'package:trustjob/popup/popup_keyword_1.dart';
+import 'package:trustjob/popup/popup_select_city_1.dart';
+import 'package:trustjob/popup/popup_work_type_1.dart';
+import 'package:trustjob/popup/popup_work_input_1.dart';
+import 'package:trustjob/popup/popup_work_input_3.dart';
+import 'package:trustjob/popup/popup_select_job_1.dart';
+import 'package:trustjob/popup/popup_state.dart';
+import 'package:trustjob/popup/popup_state_basic.dart';
+
+import 'popup_corp_em_info.dart';
+
+class PopupSort extends StatefulWidget {
+  // ① 필드 추가 (null 허용하면 사용 여부 선택 가능)
+  final void Function(Map<String, dynamic>)? onApply;
+  final String? initialSection; // ★ 추가: 'city' 등
+
+  const PopupSort({
+    Key? key,
+    this.onApply, // ② 선택적 콜백
+    this.initialSection,
+  }) : super(key: key);
+
+  @override
+  State<PopupSort> createState() => _PopupSortState();
+}
+
+class _PopupSortState extends State<PopupSort> {
+  // ✅ 상태 변수들 정의
+  List<String> selectedCities = [];
+  List<String> selectedWorkTypes = [];
+  String workContent = '';
+  List<String> appealStatus = [];
+  List<String> jobExperience = [];
+  List<String> mbti = [];
+  List<String> selectedWorkPeriods = [];
+  List<String> selectedStartDates = [];
+  List<String> selectedSalaries = [];
+  List<String> selectedPositions = [];
+  List<String> selectedLocations = [];
+  List<String> selectedWorkDays = [];
+  List<String> selectedWorkTimes = [];
+  List<String> selectedHolidays = [];
+  List<String> selectedBenefits = [];
+  List<String> _jobList = [];
+  List<String> selectedBody = [];
+  List<String> selectedFace = [];
+  double selectedHeight = 170; // ← 이 줄 추가
+  List<String> selectedSmoke = [];
+  List<String> selectedDrunk = [];
+  List<String> selectedReligion = [];
+  List<String> selectedSpecialty = [];
+  List<String> _selectedGender = [];
+  List<String> _selectedNationality = [];
+  List<String> _selectedAge = [];
+  List<String> _selectedCareer = [];
+  final _scroll = ScrollController();
+  final _cityKey = GlobalKey(); // 지역 섹션을 위한 키
+  final _jobsKey = GlobalKey(); // 지역 섹션을 위한 키
+  final _workinput1Key = GlobalKey(); // 월급/연봉
+  final _workinput2Key = GlobalKey(); // 직책, 일하는 날, 복지
+  final _worktypeKey = GlobalKey(); // 근무형태(알바, 정규직 등)
+  final _workstateKey = GlobalKey(); // 얼굴몸매
+  final _workstate2Key = GlobalKey(); // 흡엽종교
+  final _workcorpeminfoKey = GlobalKey(); // 성별국적나이경력
+
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (widget.initialSection == 'city') {
+        _scrollToKey(_cityKey);
+      } else if (widget.initialSection == 'jobs') {
+        // + 근무형태
+        _scrollToKey(_jobsKey);
+      } else if (widget.initialSection == 'workinput1') {
+        // + 근무형태
+        _scrollToKey(_workinput1Key);
+      } else if (widget.initialSection == 'workinput2') {
+        // + 근무형태
+        _scrollToKey(_workinput2Key);
+      } else if (widget.initialSection == 'workType') {
+        // + 근무형태
+        _scrollToKey(_worktypeKey);
+      } else if (widget.initialSection == 'workstate1') {
+        // + 근무형태
+        _scrollToKey(_workstateKey);
+      } else if (widget.initialSection == 'workstate2') {
+        // + 근무형태
+        _scrollToKey(_workstate2Key);
+      } else if (widget.initialSection == 'workcorpeminfo') {
+        // + 근무형태
+        _scrollToKey(_workcorpeminfoKey);
+      }
+    });
+  }
+
+  void _scrollToKey(GlobalKey key) {
+    final ctx = key.currentContext;
+    if (ctx == null) return;
+
+    Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 400), // 애니메이션 길이
+      curve: Curves.easeInOut, // 부드러운 곡선
+      alignment: 0.5, // 0.0=top, 0.5=center
+    );
+  }
+
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.center,
+      child: FractionallySizedBox(
+        heightFactor: 0.9, // 화면 높이 50 %
+        widthFactor: 0.9, // 화면 폭 90 %
+        child: Material(
+          type: MaterialType.transparency,
+          color: const Color.fromARGB(255, 233, 233, 233), // 👈 배경색 흰색으로
+          child: Column(
+            mainAxisSize: MainAxisSize.min, // 내용 높이에 맞춰 Column 압축
+            children: [
+              // ────────── ① 콘텐츠 영역 ──────────
+              Expanded(
+                // ①-1. 남는 공간만 차지
+                child: AlertDialog(
+                  backgroundColor: Colors.white, // ← 다이얼로그 본체 배경
+                  surfaceTintColor:
+                      Colors.white, // ← Material 3 (surfaceTint) 함께 무력화
+                  elevation: 4, // (옵션) 그림자 유지
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  insetPadding: EdgeInsets.zero,
+                  title: const Text('필터 설정'),
+                  contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+
+                  // 이미 SingleChildScrollView 로 감싼 메서드
+                  content: _buildFilterContent(),
+                ),
+              ),
+
+              // ──────────────────────────────── Divider ────────────────────────────────
+              const Divider(height: 1, thickness: 1),
+
+              // ─────────────────────────── 하단 버튼 영역 ───────────────────────────
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('닫기'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.deepOrange,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: _applyFilters,
+                        child: const Text('적용하기'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  //────────────────────────────  필터 내용  ────────────────────────────
+  Widget _buildFilterContent() {
+    return SingleChildScrollView(
+      controller: _scroll, // ★ 스크롤컨트롤러 지정
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // ───── 키워드
+          const Text('키워드', style: TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          WorkInputKeyWordWrap(
+            onChanged: ({
+              required List<String> appeal_status,
+              required List<String> job_experience,
+              required List<String> mbti,
+            }) {
+              setState(() {
+                appealStatus = appeal_status;
+                jobExperience = job_experience;
+                this.mbti = mbti;
+              });
+            },
+          ),
+          const SizedBox(height: 24),
+
+          // ───── 지역
+          Container(
+            // ★ key 부착
+            key: _cityKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('지역', style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                CitySelectWrap(
+                  selectedCities: selectedCities,
+                  onChanged: (updatedList) =>
+                      setState(() => selectedCities = updatedList),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // ───── 구직 직종
+          Container(
+            // ★ key 부착
+            key: _jobsKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('구직하는 직종',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                JobSelectWrap(
+                  selectedJobs: _jobList,
+                  onChanged: (updatedList) =>
+                      setState(() => _jobList = updatedList),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // ───── 업무 내용 1
+          Container(
+            // ★ key 부착
+            key: _workinput1Key,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('업무 내용',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                WorkInputUnifiedWrap(
+                  onChanged: ({
+                    required List<String> workPeriods,
+                    required List<String> startDates,
+                    required List<String> salaries,
+                  }) {
+                    setState(() {
+                      selectedWorkPeriods = workPeriods;
+                      selectedStartDates = startDates;
+                      selectedSalaries = salaries;
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // ───── 업무 내용 2
+          Container(
+            // ★ key 부착
+            key: _workinput2Key,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('업무 내용2',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                WorkInputUnifiedWrap3(
+                  onChanged: ({
+                    required List<String> positions,
+                    required List<String> locations,
+                    required List<String> workdays,
+                    required List<String> worktimes,
+                    required List<String> holidays,
+                    required List<String> benefits,
+                  }) {
+                    setState(() {
+                      selectedPositions = positions;
+                      selectedLocations = locations;
+                      selectedWorkDays = workdays;
+                      selectedWorkTimes = worktimes;
+                      selectedHolidays = holidays;
+                      selectedBenefits = benefits;
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // ───── 근무 형태
+          Container(
+            // ★ key 부착
+            key: _worktypeKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('근무형태',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                WorkInputtypedWrap(
+                  onChanged: ({required List<String> workType}) =>
+                      setState(() => selectedWorkTypes = workType),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // ───── 키·얼굴·몸매
+          Container(
+            // ★ key 부착
+            key: _workstateKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('키.얼굴.몸매',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                WorkInputStateWrap(
+                  onChanged: ({
+                    required double height,
+                    required List<String> body,
+                    required List<String> face,
+                  }) {
+                    setState(() {
+                      selectedHeight = height;
+                      selectedBody = body;
+                      selectedFace = face;
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // ───── 흡연·음주·종교·특기
+          Container(
+            // ★ key 부착
+            key: _workstate2Key,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('흡연.음주.종교.특기',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                WorkInputStateWrap2(
+                  onChanged: ({
+                    required List<String> smoke,
+                    required List<String> drunk,
+                    required List<String> religion,
+                    required List<String> specialty,
+                  }) {
+                    setState(() {
+                      selectedSmoke = smoke;
+                      selectedDrunk = drunk;
+                      selectedReligion = religion;
+                      selectedSpecialty = specialty;
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+          Container(
+            // ★ key 부착
+            key: _workcorpeminfoKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('성별.국적.나이',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                PopupEmCorpInfo(
+                  onChanged: ({
+                    required List<String> gender,
+                    required List<String> nationality,
+                    required List<String> age,
+                    required List<String> career,
+                  }) {
+                    setState(() {
+                      _selectedGender = gender;
+                      _selectedNationality = nationality;
+                      _selectedAge = age;
+                      _selectedCareer = career;
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  //────────────────────────────  적용하기  ────────────────────────────
+  void _applyFilters() {
+    debugPrint('도시: $selectedCities');
+    debugPrint('근무형태: $selectedWorkTypes');
+    debugPrint('업무내용: $workContent');
+    debugPrint('강점: $appealStatus, 경험: $jobExperience, MBTI: $mbti');
+
+    widget.onApply?.call({
+      'cities': selectedCities,
+      'work_types': selectedWorkTypes,
+      'work_content': workContent,
+      'appeal_status': appealStatus,
+      'job_experience': jobExperience,
+      'mbti': mbti,
+      'work_periods': selectedWorkPeriods,
+      'start_dates': selectedStartDates,
+      'salaries': selectedSalaries,
+      'positions': selectedPositions,
+      'locations': selectedLocations,
+      'workdays': selectedWorkDays,
+      'worktimes': selectedWorkTimes,
+      'holidays': selectedHolidays,
+      'benefits': selectedBenefits,
+      'height': selectedHeight,
+      'body': selectedBody,
+      'face': selectedFace,
+      'smoke': selectedSmoke,
+      'drunk': selectedDrunk,
+      'religion': selectedReligion,
+      'specialty': selectedSpecialty,
+    });
+
+    Navigator.pop(context);
+  }
+}

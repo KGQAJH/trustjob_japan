@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-class WorkInputStateWrap extends StatefulWidget {
+class WorkInputStateWrap2 extends StatefulWidget {
   final Function({
     required List<String> smoke,
     required List<String> drunk,
@@ -8,14 +8,14 @@ class WorkInputStateWrap extends StatefulWidget {
     required List<String> specialty,
   }) onChanged;
 
-  const WorkInputStateWrap({Key? key, required this.onChanged})
+  const WorkInputStateWrap2({Key? key, required this.onChanged})
       : super(key: key);
 
   @override
-  State<WorkInputStateWrap> createState() => _WorkInputStateWrapState();
+  State<WorkInputStateWrap2> createState() => _WorkInputStateWrap2State();
 }
 
-class _WorkInputStateWrapState extends State<WorkInputStateWrap> {
+class _WorkInputStateWrap2State extends State<WorkInputStateWrap2> {
   List<String> selectedSmoke = [];
   List<String> selectedDrunk = [];
   List<String> selectedReligion = [];

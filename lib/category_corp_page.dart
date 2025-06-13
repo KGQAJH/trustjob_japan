@@ -11,6 +11,7 @@ import 'info_page_corp.dart';
 import 'popup/popup_select_job_search.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
 import 'match_card_user.dart';
+import 'popup/popup_sort.dart';
 
 class CategoryCorpPage extends StatefulWidget {
   @override
@@ -22,12 +23,37 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   TextEditingController _searchController = TextEditingController();
   List<Map<String, dynamic>> _companyList = [];
   // _selectedFilters: 드롭다운 및 간단한 칩에서 선택한 필터 조건을 저장 (예: {"지역": "서울", "업종": "요식업"})
-  Map<String, String> _selectedFilters = {};
-
+  Map<String, dynamic> _selectedFilters = {};
   String _jobCategory = ''; // 대분류
   String _jobSubCategory = ''; // 중분류
   String _jobItem = ''; // 소분류(leaf)
   String? _userId;
+
+  // + 라벨 → PopupSort 섹션 키 매핑
+  String? _labelToSection(String label) {
+    switch (label) {
+      case '업종':
+        return 'job';
+      case '지역':
+        return 'city';
+      case '나이':
+        return 'workcorpeminfo';
+      case '성별':
+        return 'workcorpeminfo';
+      case '경력':
+        return 'workcorpeminfo';
+      case '국적':
+        return 'workcorpeminfo';
+      case '근무형태':
+        return 'workType';
+      case '최소근무':
+        return 'workinput1';
+      case '출근날짜':
+        return 'workinput1';
+      default:
+        return null;
+    }
+  }
 
   @override
   void initState() {
@@ -100,169 +126,70 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         child: Wrap(
           spacing: 8,
           children: [
-            _buildSimpleChip('초기화'),
-            _buildSimpleChip('내 주변'),
-            GestureDetector(
-              onTap: () async {
-                final result = await showDialog<Map<String, String>>(
-                  context: context,
-                  builder: (_) => PopupSelectJobSearch(),
-                );
-                if (result != null) {
-                  setState(() {
-                    _jobCategory = result['category']!;
-                    _jobSubCategory = result['sub']!;
-                    _jobItem = result['item']!;
-                  });
-                }
-              },
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 80, maxWidth: 120),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.purple,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  _jobItem.isNotEmpty
-                      ? '업종: $_jobItem'
-                      : _jobSubCategory.isNotEmpty
-                          ? '업종: $_jobSubCategory'
-                          : _jobCategory.isNotEmpty
-                              ? '업종: $_jobCategory'
-                              : '업종',
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white),
-                ),
-              ),
-            ),
-            _buildDropdownChip('지역', [
-              '서울',
-              '경기',
-              '인천',
-              '강원',
-              '대전',
-              '세종',
-              '충남',
-              '충북',
-              '부산',
-              '울산',
-              '경남',
-              '경북',
-              '대구',
-              '광주',
-              '전남',
-              '전북',
-              '제주도'
-            ]),
-            _buildDropdownChip(
-                '나이', ['10대', '20대', '30대', '40대', '50대', '60대']),
-            _buildDropdownChip('성별', ['남자', '여자', '상관없음']),
-            _buildDropdownChip('경력', ['신입', '경력', '상관없음']),
-            _buildDropdownChip('국적', ['내국인', '외국인', '상관없음']),
-            _buildDropdownChip('근무형태', ['정규직', '계약직', '파견직', '알바', '인턴']),
-            _buildDropdownChip(
-                '최소근무', ['1개월', '2개월', '3개월', '4개월', '5개월', '6개월 이상']),
-            _buildDropdownChip('출근날짜', ['오늘', '내일', '이번 주', '다음 주']),
+            _buildDropdownChip('초기화'),
+            _buildDropdownChip('업종'),
+            _buildDropdownChip('지역'), // + 파라미터 1개로 단순화
+            _buildDropdownChip('나이'),
+            _buildDropdownChip('성별'),
+            _buildDropdownChip('경력'),
+            _buildDropdownChip('국적'),
+            _buildDropdownChip('근무형태'),
+            _buildDropdownChip('최소근무'),
+            _buildDropdownChip('출근날짜'),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSimpleChip(String label) {
-    final isSelected = _selectedFilters[label] == label;
+  Widget _buildDropdownChip(String label) {
+    // 👉 필터가 하나라도 적용돼 있으면 칩 색상을 강조
+    final bool isActive = _selectedFilters[label] != null;
 
     return Padding(
       padding: const EdgeInsets.only(right: 8.0),
-      child: GestureDetector(
-        onTap: () {
-          if (label == '내 주변') {
-            Navigator.pushNamed(context, '/nearmap');
-          } else if (label == '초기화') {
-            // 🔄 초기화: 필터 비우기
+      child: ActionChip(
+        shape: const StadiumBorder(),
+        backgroundColor: isActive ? Colors.deepPurple : Colors.grey.shade200,
+        label: Text(
+          label,
+          style: TextStyle(
+            color: isActive ? Colors.white : Colors.black,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        onPressed: () async {
+          if (label == '초기화') {
             setState(() {
-              _selectedFilters.clear();
-              _selectedFilters.remove('검색어');
-              // 3) 계층형 업종 변수 초기화
-              _jobCategory = '';
+              _selectedFilters.clear(); // 1) 모든 필터 제거
+              _jobCategory = ''; // 2) 업종 계층 변수 초기화
               _jobSubCategory = '';
               _jobItem = '';
             });
-          } else {
+            _fetchCompanies(); // 3) 리스트를 초기 조건으로 재조회
+            return; // 초기화는 여기서 종료
+          }
+          // PopupSort 다이얼로그 호출 & 결과 받기
+          final Map<String, dynamic>? result =
+              await showDialog<Map<String, dynamic>>(
+            context: context,
+            barrierColor: Colors.black54, // 살짝 어둡게
+            builder: (_) => PopupSort(
+              initialSection: _labelToSection(label),
+              onApply: (filters) {
+                Navigator.pop(context, filters); // 결과 리턴
+              },
+            ),
+          );
+
+          // ✅ 사용자가 '적용하기'를 눌렀다면 Map 이 넘어옴
+          if (result != null) {
             setState(() {
-              if (isSelected) {
-                _selectedFilters.remove(label);
-              } else {
-                if (isSelected)
-                  _selectedFilters.remove(label);
-                else
-                  _selectedFilters[label] = label;
-              }
+              _selectedFilters = result; // ← 타입이 맞으므로 그대로 대입
             });
+            _fetchCompanies(); // 필터 적용 후 리스트 다시 불러오기
           }
         },
-        child: Container(
-          constraints: const BoxConstraints(minWidth: 40),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: Colors.purple,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: label == '초기화'
-              ? const Icon(Icons.refresh,
-                  color: Colors.white, size: 20) // ⬅ 아이콘만 표시
-              : Text(
-                  label,
-                  style: const TextStyle(color: Colors.white),
-                ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDropdownChip(String label, List<String> options) {
-    final isSelected = _selectedFilters.containsKey(label);
-    final selectedText =
-        isSelected ? "$label: ${_selectedFilters[label]}" : label;
-
-    return Padding(
-      padding: const EdgeInsets.only(right: 8.0),
-      child: PopupMenuButton<String>(
-        onSelected: (String selectedValue) {
-          setState(() {
-            _selectedFilters[label] = selectedValue;
-          });
-        },
-        itemBuilder: (BuildContext context) {
-          return options.map((option) {
-            return PopupMenuItem<String>(
-              value: option,
-              child: Text(
-                "$label: $option",
-                style: const TextStyle(color: Colors.white),
-              ),
-            );
-          }).toList();
-        },
-        color: Colors.purple,
-        offset: const Offset(0, 40),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        child: Container(
-          // ✅ 버튼 폭을 SimpleChip과 맞춤
-          constraints: const BoxConstraints(minWidth: 80, maxWidth: 120),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: Colors.purple,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            selectedText,
-            overflow: TextOverflow.ellipsis, // ✅ 길어질 경우 말줄임표
-            style: const TextStyle(color: Colors.white),
-          ),
-        ),
       ),
     );
   }
@@ -462,30 +389,24 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   }
 
   Widget _buildCompanyCard(Map<String, dynamic> company) {
-    final int genderValue = company["genderNoPref"] ?? 2;
-    String genderText = switch (genderValue) {
-      0 => "남자",
-      1 => "여자",
-      _ => "상관없음",
-    };
+    final dynamic worktypeRaw = company["corpWorkTypes"];
+    List<String> worktypeList = [];
 
-    final int careerValue = company["careerNoPref"] ?? 2;
-    String careerText = switch (careerValue) {
-      0 => "신입",
-      1 => "경력",
-      _ => "상관없음",
-    };
-
-    final int nationalValue = company["nationalityNoPref"] ?? 2;
-    String nationalText = switch (nationalValue) {
-      0 => "국내",
-      1 => "국외",
-      _ => "상관없음",
-    };
-
-    final List<dynamic> worktypeList = company["corpWorkTypes"] ?? [];
-    final String worktypeText =
-        worktypeList.map((e) => e.toString()).join(", ");
+    if (worktypeRaw is List) {
+      worktypeList = worktypeRaw.map((e) => e.toString()).toList();
+    } else if (worktypeRaw is String) {
+      try {
+        final decoded = jsonDecode(worktypeRaw);
+        if (decoded is List) {
+          worktypeList = decoded.map((e) => e.toString()).toList();
+        } else {
+          worktypeList = [worktypeRaw];
+        }
+      } catch (_) {
+        worktypeList = [worktypeRaw];
+      }
+    }
+    final String worktypeText = worktypeList.join(", ");
 
     String rawWorkPeriod = company["workPeriod"] ?? '';
     List<String> workperiodList = [];
@@ -505,7 +426,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
 
     int index = _companyList.indexOf(company); // ✅ currentIndex 지정용
     final newItem = Map<String, dynamic>.from(company);
-    newItem['corpId'] = company['corp_id']; // ✅ 키 이름 맞춰줌
+    newItem['corpId'] = company['corpId']; // ✅ 키 이름 맞춰줌
 
     return GestureDetector(
       onTap: () {
@@ -626,29 +547,14 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                       Text(company["corpAdrees"] ?? "지역 없음",
                           style: TextStyle(color: Colors.black)),
                       SizedBox(width: 10),
-                      Icon(Icons.category, color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Text(company["category"] ?? "카테고리 없음",
-                          style: TextStyle(color: Colors.black)),
                     ],
                   ),
                   SizedBox(height: 8),
                   Row(
                     children: [
-                      Icon(Icons.person, color: Colors.blue, size: 16),
+                      Icon(Icons.category, color: Colors.blue, size: 16),
                       SizedBox(width: 4),
-                      Text("성별: $genderText",
-                          style: TextStyle(color: Colors.black)),
-                      SizedBox(width: 10),
-                      Icon(Icons.work, color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Text("경력: $careerText",
-                          style: TextStyle(color: Colors.black)),
-                      SizedBox(width: 10),
-                      Icon(Icons.local_airport_outlined,
-                          color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Text("국적: $nationalText",
+                      Text(company["category"] ?? "카테고리 없음",
                           style: TextStyle(color: Colors.black)),
                     ],
                   ),
