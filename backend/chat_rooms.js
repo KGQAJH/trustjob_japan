@@ -63,6 +63,7 @@ router.get('/user', async (req, res) => {
     const [rows] = await db.query(`
       SELECT 
         cr.*, 
+          u.name AS user_name,
         c.business_name AS corp_name,
         (
           SELECT MAX(cm.created_at)
@@ -82,6 +83,7 @@ router.get('/user', async (req, res) => {
           WHERE cm.room_id = cr.id AND cm.sender_type = 'corp' AND cm.is_read = 0
         ) AS unread_count
       FROM chat_rooms cr
+      LEFT JOIN users u ON u.id = cr.user_id
       LEFT JOIN company c ON c.id = cr.corp_id
       WHERE cr.user_id = ?
         AND NOT EXISTS (
