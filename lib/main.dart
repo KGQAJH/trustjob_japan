@@ -69,6 +69,7 @@ import 'corp_career_input_0.dart';
 import 'corp_career_input_3_2.dart';
 import 'corp_career_input_5.dart';
 import 'popup/popup_sort.dart';
+import 'my_info_page.dart';
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -238,6 +239,16 @@ class FigmaToCodeApp extends StatelessWidget {
             currentUserType: args['currentUserType']!, // ✅ 이 줄 추가
           );
         },
+        '/my_info_page': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+          return MyInfoPage(
+            corpId: args['corpId'] ?? '',
+            corpName: args['corpName'] ?? '',
+            profileImageUrl: args['profileImageUrl'] ?? '',
+            coin: args['coin'] ?? 0,
+            currentUserType: args['currentUserType'] ?? 'user',
+          );
+        }
       },
     );
   }

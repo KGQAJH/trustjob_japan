@@ -9,6 +9,8 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/nearmap_corp.dart';
 import 'package:trustjob/category_user_page.dart';
+import 'package:trustjob/my_info_page.dart';
+
 
 class BottomNavigationBarWidget extends StatefulWidget {
   final String selectedMenu;
@@ -264,11 +266,16 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                 final String? corpId = prefs.getString('corpId');
 
                 if (corpId != null && corpId.isNotEmpty) {
-                  // ✅ userId를 UserProfile 페이지로 전달
                   Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => CorpProfile(corpId: corpId),
+                      builder: (context) => MyInfoPage(
+                        corpId: corpId,
+                        corpName: '', // 필요한 경우 서버에서 불러와 적용
+                        profileImageUrl: '', // 프로필 이미지 URL
+                        coin: 0, // 코인 보유 수량
+                        currentUserType: 'corp',
+                      ),
                     ),
                   );
                 } else {

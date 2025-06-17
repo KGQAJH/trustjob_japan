@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/nearmap.dart';
 import 'package:trustjob/category_corp_page.dart';
+import 'package:trustjob/my_info_page.dart';
 
 class BottomNavigationBarWidget extends StatelessWidget {
   final String selectedMenu;
@@ -208,7 +209,13 @@ class BottomNavigationBarWidget extends StatelessWidget {
                   Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => UserProfile(userId: userId),
+                      builder: (context) => MyInfoPage(
+                        corpId: userId,
+                        corpName: '', // 유저 이름 or 닉네임
+                        profileImageUrl: '', // 프로필 이미지 URL
+                        coin: 0, // 코인 보유 수량
+                        currentUserType: 'user',
+                      ),
                     ),
                   );
                 } else {
