@@ -38,6 +38,7 @@ class PopupInfoMiniUser extends StatelessWidget {
                 user['name'] ?? '(회사명 없음)',
                 style: const TextStyle(
                   fontSize: 20,
+                  color: Colors.black,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -47,8 +48,32 @@ class PopupInfoMiniUser extends StatelessWidget {
               const SizedBox(height: 24),
               // ─── 기본 정보 ───────────────────────────
               _infoRow('주소', user['address']),
+              Text(
+                user['name'] ?? '(회사명 없음)',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               _infoRow('경력', (user['job_experience'] as List?)?.join(', ')),
+              Text(
+                user['name'] ?? '(회사명 없음)',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               _infoRow('어필 포인트', user['appeal_status']),
+              Text(
+                user['name'] ?? '(회사명 없음)',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               const SizedBox(height: 16),
 
               // 기타 필요한 추가 정보···

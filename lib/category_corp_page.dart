@@ -1,3 +1,5 @@
+//유저 로그인 > 회사 노출
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -73,6 +75,9 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     try {
       final response =
           await http.get(Uri.parse('http://43.203.226.194:3000/allcorp'));
+
+      if (!mounted) return; // ⬅️ 추가! 페이지가 살아있을 때만 진행
+
       if (response.statusCode == 200) {
         final jsonResponse = json.decode(response.body);
         final List<dynamic> data = jsonResponse['data'];
@@ -83,7 +88,8 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         throw Exception('서버 응답 실패: ${response.statusCode}');
       }
     } catch (e) {
-      print('회사 데이터 로딩 실패: $e');
+      if (!mounted) return; // ⬅️ 에러 처리도 동일
+      debugPrint('회사 데이터 로딩 실패: $e');
     }
   }
 
@@ -143,253 +149,197 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   }
 
   Widget _buildDropdownChip(String label) {
-    // 👉 필터가 하나라도 적용돼 있으면 칩 색상을 강조
-    final bool isActive = _selectedFilters[label] != null;
-
-    return Padding(
-      padding: const EdgeInsets.only(right: 8.0),
-      child: ActionChip(
-        shape: const StadiumBorder(),
-        backgroundColor: isActive ? Colors.deepPurple : Colors.grey.shade200,
-        label: Text(
-          label,
-          style: TextStyle(
-            color: isActive ? Colors.white : Colors.black,
-            fontWeight: FontWeight.bold,
+    return ActionChip(
+      label: Text(label),
+      onPressed: () async {
+        // 1) 팝업을 열고, 결과(Map<String,dynamic>)를 바로 받음
+        final result = await showDialog<Map<String, dynamic>>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => PopupSort(
+            initialSection: _labelToSection(label), // ← 첫 탭 지정
           ),
-        ),
-        onPressed: () async {
-          if (label == '초기화') {
-            setState(() {
-              _selectedFilters.clear(); // 1) 모든 필터 제거
-              _jobCategory = ''; // 2) 업종 계층 변수 초기화
-              _jobSubCategory = '';
-              _jobItem = '';
-            });
-            _fetchCompanies(); // 3) 리스트를 초기 조건으로 재조회
-            return; // 초기화는 여기서 종료
-          }
-          // PopupSort 다이얼로그 호출 & 결과 받기
-          final Map<String, dynamic>? result =
-              await showDialog<Map<String, dynamic>>(
-            context: context,
-            barrierColor: Colors.black54, // 살짝 어둡게
-            builder: (_) => PopupSort(
-              initialSection: _labelToSection(label),
-              onApply: (filters) {
-                Navigator.pop(context, filters); // 결과 리턴
-              },
-            ),
-          );
+        );
 
-          // ✅ 사용자가 '적용하기'를 눌렀다면 Map 이 넘어옴
-          if (result != null) {
-            setState(() {
-              _selectedFilters = result; // ← 타입이 맞으므로 그대로 대입
-            });
-            _fetchCompanies(); // 필터 적용 후 리스트 다시 불러오기
-          }
-        },
-      ),
+        // 2) 사용자가 '닫기'만 눌렀거나, 이미 페이지가 dispose 된 경우
+        if (result == null || !mounted) return;
+
+        // 3) 영문 키 → 한글 라벨 매핑 후 필터 저장
+        setState(() {
+          result.forEach((key, value) {
+            switch (key) {
+              case 'workType':
+                _selectedFilters['근무형태'] = value;
+                break;
+              case 'city':
+                _selectedFilters['지역'] = value;
+                break;
+              case 'job':
+                _selectedFilters['업종'] = value;
+                break;
+              case 'gender':
+                _selectedFilters['성별'] = value;
+                break;
+              case 'career':
+                _selectedFilters['경력'] = value;
+                break;
+              case 'nationality':
+                _selectedFilters['국적'] = value;
+                break;
+              case 'minwork':
+                _selectedFilters['최소근무'] = value;
+                break;
+              case 'age':
+                _selectedFilters['나이'] = value;
+                break;
+            }
+          });
+        });
+
+        // 4) 필터 적용 후 리스트를 다시 불러옴
+        _fetchCompanies();
+      },
     );
   }
 
   /// 회사 목록 출력: 선택된 필터 조건에 따라 _companyList를 필터링합니다.
   Widget _buildCompanyList() {
-    // 필터링: 예시로 "지역", "업종", "성별" 조건을 적용합니다.
-    List<Map<String, dynamic>> filteredCompanies =
-        _companyList.where((company) {
+    final List<Map<String, dynamic>> filtered = _companyList.where((corp) {
       bool matches = true;
-      _selectedFilters.forEach((filterKey, filterValue) {
-        switch (filterKey) {
-          case '검색어':
-            final corpName = company["corpName"] ?? "";
-            if (!corpName.toLowerCase().contains(filterValue.toLowerCase())) {
+
+      // 1) 단일·다중 값 모두 처리할 수 있게 변환
+      _selectedFilters.forEach((key, rawVal) {
+        // → List<String> 으로 통일
+        final List<String> values = rawVal is List
+            ? List<String>.from(rawVal.map((e) => e.toString()))
+            : [rawVal.toString()];
+
+        switch (key) {
+          /* ----------  검색어  ---------- */
+          case 'keyword': // (예) {'keyword':'홍길동'}
+            final name = (corp['name'] ?? '').toString().toLowerCase();
+            if (!values.any((v) => name.contains(v.toLowerCase())))
               matches = false;
-            }
             break;
-          case '지역':
-            final addr = (company["corpAdrees"] ?? '').toString();
-            // 필터값이 주소에 포함되어 있지 않으면 제외
-            if (!addr.contains(filterValue)) matches = false;
+
+          /* ----------  지역  ---------- */
+          case 'city':
+          case '지역': // 과거 한글 키도 허용
+            final region = (corp['region'] ?? '').toString();
+            if (!values.any(region.contains)) matches = false;
             break;
+
+          /* ----------  업종  ---------- */
+          case 'job':
           case '업종':
-            final List<dynamic> corpJobs = (company['corpJobs'] is String)
-                ? jsonDecode(company['corpJobs'])
-                : company['corpJobs'] ?? [];
+            final List<String> corpJobs = (corp['jobs'] is String)
+                ? List<String>.from(jsonDecode(corp['jobs']))
+                : List<String>.from(corp['jobs'] ?? []);
 
-            if (_jobItem.isNotEmpty) {
-              if (!corpJobs.contains(_jobItem)) matches = false;
-            } else if (_jobSubCategory.isNotEmpty) {
-              // PopupSelectJob.categorizedItems 로 변경
-              final items = PopupSelectJobSearch
-                  .categorizedItems[_jobCategory]![_jobSubCategory]!;
-              if (!corpJobs.any((job) => items.contains(job))) matches = false;
-            } else if (_jobCategory.isNotEmpty) {
-              final subMap =
-                  PopupSelectJobSearch.categorizedItems[_jobCategory]!;
-              final allItems = subMap.values.expand((l) => l).toList();
-              if (!corpJobs.any((job) => allItems.contains(job)))
-                matches = false;
+            if (values.isNotEmpty && !values.any(corpJobs.contains)) {
+              matches = false;
             }
             break;
+
+          /* ----------  성별  ---------- */
+          case 'gender':
           case '성별':
-            // DB의 gender_no_pref: 0 = 남자, 1 = 여자, 2 = 상관없음
-            // 만약 gender_no_pref가 null이면 상관없음(2)으로 처리
-            int genderValue = company["genderNoPref"] ?? 2;
-            if (filterValue == '남자' && genderValue != 0)
+            final int genderVal = corp['gender'] ?? 2; // 0:남 1:여 2:무관
+            if ((values.contains('남자') && genderVal != 0) ||
+                (values.contains('여자') && genderVal != 1) ||
+                (values.contains('무관') && genderVal != 2)) {
               matches = false;
-            else if (filterValue == '여자' && genderValue != 1)
-              matches = false;
-            else if (filterValue == '상관없음' && genderValue != 2) matches = false;
+            }
             break;
+
+          /* ----------  경력  ---------- */
+          case 'career':
           case '경력':
-            // DB의 gender_no_pref: 0 = 신입, 1 = 경력, 2 = 상관없음
-            // 만약 gender_no_pref가 null이면 상관없음(2)으로 처리
-            int careerValue = company["careerNoPref"] ?? 2;
-            if (filterValue == '신입' && careerValue != 0)
+            final int careerVal = corp['careerNoPref'] ?? 2; // 0:신입 1:경력 2:무관
+            if ((values.contains('신입') && careerVal != 0) ||
+                (values.contains('경력') && careerVal != 1) ||
+                (values.contains('무관') && careerVal != 2)) {
               matches = false;
-            else if (filterValue == '경력' && careerValue != 1)
-              matches = false;
-            else if (filterValue == '상관없음' && careerValue != 2) matches = false;
+            }
             break;
+
+          /* ----------  국적  ---------- */
+          case 'nationality':
           case '국적':
-            // DB의 gender_no_pref: 0 = 신입, 1 = 경력, 2 = 상관없음
-            // 만약 gender_no_pref가 null이면 상관없음(2)으로 처리
-            int nationalValue = company["nationalityNoPref"] ?? 2;
-            if (filterValue == '국내' && nationalValue != 0)
+            final int natVal = corp['nationality'] ?? 2; // 0:국내 1:국외 2:무관
+            if ((values.contains('국내') && natVal != 0) ||
+                (values.contains('국외') && natVal != 1) ||
+                (values.contains('무관') && natVal != 2)) {
               matches = false;
-            else if (filterValue == '국외' && nationalValue != 1)
-              matches = false;
-            else if (filterValue == '상관없음' && nationalValue != 2)
-              matches = false;
+            }
             break;
+
+          /* ----------  근무형태  ---------- */
+          case 'workType':
           case '근무형태':
-            // DB에서 corpWorkTypes가 배열로 저장되어 있다고 가정 (예: ["정규직", "알바"])
-            final List<dynamic> worktypeList = company["corpWorkTypes"] ?? [];
-            final List<String> worktypeStrList =
-                worktypeList.map((e) => e.toString()).toList();
-            // 해당 필터 옵션이 리스트에 포함되어 있지 않으면 제외
-            if (filterValue == '알바' && !worktypeList.contains('알바'))
-              matches = false;
-            else if (filterValue == '정규직' && !worktypeStrList.contains('정규직'))
-              matches = false;
-            else if (filterValue == '계약직' && !worktypeStrList.contains('계약직'))
-              matches = false;
-            else if (filterValue == '파견직' && !worktypeStrList.contains('파견직'))
-              matches = false;
-            else if (filterValue == '인턴' && !worktypeStrList.contains('인턴'))
-              matches = false;
+            List<String> workTypes = [];
+
+            /// ↓↓↓ **이 줄만 교체** ↓↓↓
+            final dynamic raw = corp['work_types'] ??
+                corp['corpWorkTypes'] ??
+                corp['workTypes'];
+
+            if (raw is List) {
+              workTypes = raw.map((e) => e.toString()).toList();
+            } else if (raw is String) {
+              try {
+                final decoded = jsonDecode(raw); // JSON 배열인가?
+                if (decoded is List) {
+                  workTypes = decoded.map((e) => e.toString()).toList();
+                } else {
+                  workTypes = raw.split(',').map((e) => e.trim()).toList();
+                }
+              } catch (_) {
+                workTypes = raw.split(',').map((e) => e.trim()).toList();
+              }
+            }
+
+            if (!values.any(workTypes.contains)) matches = false;
             break;
+
+          /* ----------  최소근무 기간  ---------- */
+          case 'minwork':
           case '최소근무':
-            String rawWorkPeriod = company["workPeriod"] ?? '';
-            List<String> workperiodList = [];
-
-            if (rawWorkPeriod.isNotEmpty) {
-              try {
-                // 만약 JSON 형태라면 이 부분이 성공
-                final List<dynamic> decoded = jsonDecode(rawWorkPeriod);
-                workperiodList = decoded.map((e) => e.toString()).toList();
-              } catch (e) {
-                // JSON이 아닌 일반 문자열이면 그대로 리스트에 담는다
-                workperiodList = [rawWorkPeriod];
-              }
-            }
-
-            final String workperiodText = workperiodList.join(", ");
-            // 해당 필터 옵션이 리스트에 포함되어 있지 않으면 제외
-            if (filterValue == '1개월' && !rawWorkPeriod.contains('1개월'))
-              matches = false;
-            else if (filterValue == '2개월' && !rawWorkPeriod.contains('2개월'))
-              matches = false;
-            else if (filterValue == '3개월' && !rawWorkPeriod.contains('3개월'))
-              matches = false;
-            else if (filterValue == '4개월' && !rawWorkPeriod.contains('4개월'))
-              matches = false;
-            else if (filterValue == '5개월' && !rawWorkPeriod.contains('5개월'))
-              matches = false;
-            else if (filterValue == '6개월 이상' &&
-                !rawWorkPeriod.contains('6개월 이상')) matches = false;
+            final String periodStr = (corp['period'] ?? '').toString();
+            if (!values.any(periodStr.contains)) matches = false;
             break;
 
+          /* ----------  나이  ---------- */
+          case 'age':
           case '나이':
-            String rawWorkerAge = company["workerAge"] ?? '';
-            List<String> workerageList = [];
-
-            if (rawWorkerAge.isNotEmpty) {
-              try {
-                // 만약 JSON 형태라면 이 부분이 성공
-                final List<dynamic> decoded = jsonDecode(rawWorkerAge);
-                workerageList = decoded.map((e) => e.toString()).toList();
-              } catch (e) {
-                // JSON이 아닌 일반 문자열이면 그대로 리스트에 담는다
-                workerageList = [rawWorkerAge];
-              }
-            }
-
-            final String workerageText = workerageList.join(", ");
-            // 해당 필터 옵션이 리스트에 포함되어 있지 않으면 제외
-            if (filterValue == '10대' && !rawWorkerAge.contains('10대'))
-              matches = false;
-            else if (filterValue == '20대' && !rawWorkerAge.contains('20대'))
-              matches = false;
-            else if (filterValue == '30대' && !rawWorkerAge.contains('30대'))
-              matches = false;
-            else if (filterValue == '40대' && !rawWorkerAge.contains('40대'))
-              matches = false;
-            else if (filterValue == '50대' && !rawWorkerAge.contains('50대'))
-              matches = false;
-            else if (filterValue == '60대' && !rawWorkerAge.contains('60대'))
-              matches = false;
+            final String ageStr = (corp['ageRange'] ?? '').toString();
+            if (!values.any(ageStr.contains)) matches = false;
             break;
 
-          // 필요에 따라 다른 필터 조건을 추가할 수 있음.
+          /* ----------  기타 키 무시 ---------- */
           default:
             break;
         }
+
+        if (!matches) return; // 더 이상 비교할 필요 없으면 탈출
       });
+
+      /* ----------  2) 계층형 업종 강제 적용 ---------- */
       if (!matches) return false;
 
-      // 2) 계층형 '업종' 필터 강제 적용
-      if (_jobCategory.isNotEmpty) {
-        final List<dynamic> corpJobs = (company['corpJobs'] is String)
-            ? jsonDecode(company['corpJobs'])
-            : company['corpJobs'] ?? [];
-
-        // 2-1) 소분류(item) 선택
-        if (_jobItem.isNotEmpty) {
-          if (!corpJobs.contains(_jobItem)) return false;
-
-          // 2-2) 중분류(sub) 선택
-        } else if (_jobSubCategory.isNotEmpty) {
-          final items = PopupSelectJobSearch
-              .categorizedItems[_jobCategory]![_jobSubCategory]!;
-          if (!corpJobs.any((job) => items.contains(job))) return false;
-
-          // 2-3) 대분류(category)만 선택
-        } else {
-          final allItems = PopupSelectJobSearch
-              .categorizedItems[_jobCategory]!.values
-              .expand((l) => l)
-              .toList();
-          if (!corpJobs.any((job) => allItems.contains(job))) return false;
-        }
-      }
-
-      return true;
+      return matches;
     }).toList();
 
-    // 3) 위에서 만든 filteredCompanies 를 사용
+    // 실제 UI는 아래 리스트를 사용
     return ListView.builder(
-      padding: EdgeInsets.zero,
-      itemCount: filteredCompanies.length,
-      itemBuilder: (context, index) =>
-          _buildCompanyCard(filteredCompanies[index]),
+      itemCount: filtered.length,
+      itemBuilder: (_, i) => _buildCompanyCard(filtered[i]),
     );
   }
 
   Widget _buildCompanyCard(Map<String, dynamic> company) {
-    final dynamic worktypeRaw = company["corpWorkTypes"];
+    final dynamic worktypeRaw =
+        company["corpWorkTypes"] ?? company["work_types"]; // ← 한-줄만 교체
     List<String> worktypeList = [];
 
     if (worktypeRaw is List) {
@@ -601,5 +551,35 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         ),
       ),
     );
+  }
+
+  /// jobs 필드를 보기 좋은 문자열로 변환
+  String formatJobs(dynamic rawJobs) {
+    if (rawJobs == null) return '카테고리 없음';
+
+    // ① 이미 List<String>
+    if (rawJobs is List && rawJobs.isNotEmpty) {
+      return rawJobs.join(', ');
+    }
+
+    // ② 빈 리스트
+    if (rawJobs is List && rawJobs.isEmpty) {
+      return '카테고리 없음';
+    }
+
+    // ③ JSON 문자열일 가능성
+    if (rawJobs is String && rawJobs.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawJobs);
+        if (decoded is List && decoded.isNotEmpty) {
+          return decoded.join(', ');
+        }
+      } catch (_) {
+        // 단순 문자열
+        return rawJobs;
+      }
+    }
+
+    return '카테고리 없음';
   }
 }
