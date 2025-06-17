@@ -66,6 +66,20 @@ class _PopupSortState extends State<PopupSort> {
   final _workstate2Key = GlobalKey(); // 흡엽종교
   final _workcorpeminfoKey = GlobalKey(); // 성별국적나이경력
 
+  // 한글-키 + 단일 값으로 변환
+  Map<String, dynamic> _buildFilterMap() {
+    return {
+      if (selectedCities.isNotEmpty) '지역': selectedCities,
+      if (_jobList.isNotEmpty) '업종': _jobList,
+      if (_selectedGender.isNotEmpty) '성별': _selectedGender,
+      if (_selectedCareer.isNotEmpty) '경력': _selectedCareer,
+      if (_selectedNationality.isNotEmpty) '국적': _selectedNationality,
+      if (selectedWorkTypes.isNotEmpty) '근무형태': selectedWorkTypes,
+      if (selectedWorkPeriods.isNotEmpty) '최소근무': selectedWorkPeriods,
+      if (selectedStartDates.isNotEmpty) '출근날짜': selectedStartDates,
+    };
+  }
+
   @override
   void initState() {
     super.initState();
@@ -152,22 +166,19 @@ class _PopupSortState extends State<PopupSort> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('닫기'),
+                      child: ElevatedButton(
+                        onPressed: () {
+                          final filters = {
+                            if (selectedWorkTypes.isNotEmpty)
+                              'workType': selectedWorkTypes, // "인턴" 하나만
+                            // ↓ 필요하다면 다른 조건도 같은 패턴으로
+                          };
+                          Navigator.pop(context, filters); // ✔ 팝업 닫으면서 결과 반환
+                        },
+                        child: const Text('저장하기'),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Expanded(
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.deepOrange,
-                          foregroundColor: Colors.white,
-                        ),
-                        onPressed: _applyFilters,
-                        child: const Text('적용하기'),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -414,36 +425,24 @@ class _PopupSortState extends State<PopupSort> {
 
   //────────────────────────────  적용하기  ────────────────────────────
   void _applyFilters() {
-    debugPrint('도시: $selectedCities');
-    debugPrint('근무형태: $selectedWorkTypes');
-    debugPrint('업무내용: $workContent');
-    debugPrint('강점: $appealStatus, 경험: $jobExperience, MBTI: $mbti');
+    // ① 화면이 요구하는 키‧값 형태로 변환
+    final filters = {
+      if (selectedCities.isNotEmpty) 'city': selectedCities,
+      if (selectedWorkTypes.isNotEmpty) 'workType': selectedWorkTypes,
+      if (_jobList.isNotEmpty) 'job': _jobList,
+      if (_selectedGender.isNotEmpty) 'gender': _selectedGender,
+      if (_selectedNationality.isNotEmpty) 'nationality': _selectedNationality,
+      if (_selectedCareer.isNotEmpty) 'career': _selectedCareer,
+      if (_selectedAge.isNotEmpty) 'age': _selectedAge,
+      if (selectedWorkPeriods.isNotEmpty) 'minwork': selectedWorkPeriods,
+      if (selectedStartDates.isNotEmpty) 'startDate': selectedStartDates,
+      // ‥필요 시 추가
+    };
 
-    widget.onApply?.call({
-      'cities': selectedCities,
-      'work_types': selectedWorkTypes,
-      'work_content': workContent,
-      'appeal_status': appealStatus,
-      'job_experience': jobExperience,
-      'mbti': mbti,
-      'work_periods': selectedWorkPeriods,
-      'start_dates': selectedStartDates,
-      'salaries': selectedSalaries,
-      'positions': selectedPositions,
-      'locations': selectedLocations,
-      'workdays': selectedWorkDays,
-      'worktimes': selectedWorkTimes,
-      'holidays': selectedHolidays,
-      'benefits': selectedBenefits,
-      'height': selectedHeight,
-      'body': selectedBody,
-      'face': selectedFace,
-      'smoke': selectedSmoke,
-      'drunk': selectedDrunk,
-      'religion': selectedReligion,
-      'specialty': selectedSpecialty,
-    });
+    // ② 결과 전달
+    widget.onApply?.call(filters); // 팝업 밖에서 받음
 
+    // ③ 팝업은 여기서 단 한 번만 닫는다
     Navigator.pop(context);
   }
 }

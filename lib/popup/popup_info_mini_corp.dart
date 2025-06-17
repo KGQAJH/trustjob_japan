@@ -36,6 +36,7 @@ class PopupInfoMiniCorp extends StatelessWidget {
                 corp['corpName'] ?? '(회사명 없음)',
                 style: const TextStyle(
                   fontSize: 20,
+                  color: Colors.black,
                   fontWeight: FontWeight.bold,
                 ),
               ),
