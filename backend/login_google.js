@@ -1,31 +1,25 @@
 const express = require("express");
 const router = express.Router();
-const mysql = require("mysql2/promise");
+const pool = require("./db");
 
-// MySQL 연결 풀 생성 (실제 DB 정보로 수정)
-const pool = mysql.createPool({
-  host: "trustjob-database.cluster-cv6y2yi2eg5b.ap-northeast-2.rds.amazonaws.com",
-  user: "strike123",
-  password: "Ssibal0708!",
-  database: "trustjob_db",
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
-});
 
 /**
  * [POST] /register_google_user
  * 구글 로그인 완료 후 회원가입 → 구글 이메일을 DB username으로 저장
  */
 router.post("/register_google_user", async (req, res) => {
+  
   // 클라이언트(Flutter)에서 전달받은 데이터
   const {
-    email,          // 구글 이메일 주소 (필수)
-    name,           
-    birthdate,      
+    email,
+    name,
+    birthdate,
+    phone,
+    gender,
+    nationality,
     address,
     detailedAddress,
-    googleUid       // 구글 uid(sub) 등 필요 시
+    googleUid
   } = req.body;
 
   console.log("구글 회원가입 요청 데이터:", req.body);
@@ -44,20 +38,29 @@ router.post("/register_google_user", async (req, res) => {
 
     // username을 구글 이메일로 사용
     const insertQuery = `
-      INSERT INTO users 
-      (username, password, name, birthdate, address, detailed_address, google_uid, google_email) 
-      VALUES 
-      (?, '', ?, ?, ?, ?, ?, ?)
+      INSERT INTO users
+      (username, password, name, gender, nationality, birthdate,
+      phone, address, detailed_address, google_uid, google_email)
+      VALUES
+      (?,        '',      ?,    ?,       ?,           ?,        
+      ?,    ?,      ?,               ?,         ?)
     `;
     // password는 공백('')으로 저장 (구글 전용 계정이므로 비밀번호 미사용)
     const [result] = await pool.query(insertQuery, [
-      email,         // username = 구글 이메일
-      name,
-      birthdate,
-      address,
-      detailedAddress,
-      googleUid || null,  // 구글 uid (없으면 null)
-      email               // google_email
+      email,                         // username
+      name  || '',                   // name
+      gender !== undefined && gender !== null && gender !== ''
+      ? parseInt(gender, 10)
+      : null,
+      nationality !== undefined && nationality !== null && nationality !== ''
+      ? parseInt(nationality, 10)
+      : null,
+      birthdate || null,             // birthdate (YYYYMMDD 문자열도 DATE 컬럼에 자동 변환됨)
+      phone || '',                   // phone
+      address || '',                 // address
+      detailedAddress || '',         // detailed_address
+      googleUid || null,             // google_uid
+      email                          // google_email  ← 누락됐던 값 보강
     ]);
 
     // DB insert 성공
@@ -147,6 +150,8 @@ router.post("/check_google_account", async (req, res) => {
           userId: userId,
           username: user.username,
           name: user.name,
+          gender: user.gender,
+          nationality: user.nationality,
           hasEducation: hasEducation,
           hasCareer: hasCareer,
         },

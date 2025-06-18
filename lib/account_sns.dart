@@ -35,11 +35,15 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
   bool _termsAgreed = false;
   bool _privacyAgreed = false;
 
+  String? _selectedGender;
+  String? _selectedNationality;
+
   // 컨트롤러 관리 (이메일, 이름, 생년월일, 주소, 상세주소 등)
   final Map<String, TextEditingController> _controllers = {
     '이메일': TextEditingController(), // ★ 이메일 필드 추가
     '이름': TextEditingController(),
     '생년월일': TextEditingController(),
+    '휴대전화': TextEditingController(),
     '주소': TextEditingController(),
     '상세주소': TextEditingController(),
   };
@@ -49,6 +53,7 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
     '이메일': '구글 이메일',
     '이름': '이름 입력',
     '생년월일': 'YYYYMMDD (- 제외)',
+    '휴대전화': '- 제외하고 번호만 입력',
     '주소': '클릭해서 주소 찾기',
     '상세주소': '상세주소 입력',
   };
@@ -57,6 +62,7 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
   void initState() {
     super.initState();
     _loadGoogleEmailIfExists();
+    _loadGoogleNameIfExists();
   }
 
   /// 라우트 arguments에서 구글 이메일이 넘어온 경우, 해당 값을 이메일 필드에 세팅
@@ -68,6 +74,21 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
         if (googleEmail != null && googleEmail.isNotEmpty) {
           setState(() {
             _controllers['이메일']?.text = googleEmail;
+          });
+        }
+      }
+    });
+  }
+
+  /// 라우트 arguments에서 구글 이메일이 넘어온 경우, 해당 값을 이메일 필드에 세팅
+  void _loadGoogleNameIfExists() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is Map) {
+        final googleDisplayName = args['googleDisplayName'] as String?;
+        if (googleDisplayName != null && googleDisplayName.isNotEmpty) {
+          setState(() {
+            _controllers['이름']?.text = googleDisplayName;
           });
         }
       }
@@ -103,7 +124,7 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
   // 가입하기 버튼 클릭 시 필수필드 검증
   void _validateAndProceed() {
     // ★ 이메일도 포함
-    final requiredFields = ['이메일', '이름', '생년월일', '주소', '상세주소'];
+    final requiredFields = ['이메일', '이름', '생년월일', '주소'];
 
     // 누락된 필드 체크
     final missingFields = requiredFields
@@ -122,8 +143,11 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
       'email': _controllers['이메일']?.text.trim() ?? '',
       'name': _controllers['이름']?.text.trim() ?? '',
       'birthdate': _controllers['생년월일']?.text.trim() ?? '',
+      'phone': _controllers['휴대전화']?.text.trim() ?? '',
       'address': _controllers['주소']?.text.trim() ?? '',
       'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
+      'gender': _selectedGender, // ★ 추가
+      'nationality': _selectedNationality, // ★ 추가
       // 필요 시 googleUid, googleAccessToken 등도 포함 가능
     };
 
@@ -181,6 +205,40 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
     debugPrint("유저 ID 저장 완료: $userId");
   }
 
+  Widget _buildToggleButton(
+    String label,
+    String value,
+    String? selectedValue,
+    ValueChanged<String> onTap,
+  ) {
+    final bool isSelected = selectedValue == value;
+
+    return Container(
+      width: 80,
+      height: 36,
+      margin: const EdgeInsets.only(right: 10),
+      child: GestureDetector(
+        onTap: () => onTap(value),
+        child: Container(
+          decoration: BoxDecoration(
+            color: isSelected ? Colors.purple : Colors.white,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: Colors.grey),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              color: isSelected ? Colors.white : Colors.black,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -206,17 +264,58 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
                     _buildTextEdit('생년월일'),
 
                     // (3) 성별 / 국적 등 필요한 항목 있으면 추가
-                    const TextEditCheck(
-                      mainText: "성별",
-                      domesticText: "남자",
-                      overseasText: "여자",
+                    /// 성별 선택 버튼
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const Text('성별',
+                            style:
+                                TextStyle(fontSize: 16, color: Colors.black)),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment:
+                              MainAxisAlignment.center, // ✅ 가운데 정렬
+                          children: [
+                            _buildToggleButton('남자', '0', _selectedGender,
+                                (val) {
+                              setState(() => _selectedGender = val);
+                            }),
+                            _buildToggleButton('여자', '1', _selectedGender,
+                                (val) {
+                              setState(() => _selectedGender = val);
+                            }),
+                          ],
+                        ),
+                      ],
                     ),
-                    const TextEditCheck(
-                      mainText: "국적",
-                      domesticText: "국내",
-                      overseasText: "외국인",
-                    ),
+                    const SizedBox(height: 20),
 
+                    /// 국적 선택 버튼
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const Text('국적',
+                            style:
+                                TextStyle(fontSize: 16, color: Colors.black)),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment:
+                              MainAxisAlignment.center, // ✅ 가운데 정렬
+                          children: [
+                            _buildToggleButton('국내', '0', _selectedNationality,
+                                (val) {
+                              setState(() => _selectedNationality = val);
+                            }),
+                            _buildToggleButton('외국인', '1', _selectedNationality,
+                                (val) {
+                              setState(() => _selectedNationality = val);
+                            }),
+                          ],
+                        ),
+                      ],
+                    ),
+                    // (4) 휴대전화
+                    _buildTextEdit('휴대전화'),
                     // (4) 주소
                     _buildAddressEditBtn('주소', '찾기'),
 
