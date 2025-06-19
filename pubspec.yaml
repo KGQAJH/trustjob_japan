@@ -89,7 +89,14 @@ flutter:
     - assets/icon_img/items/category_4/item_icon_1.svg
     - assets/icon_img/items/category_4/item_icon_2.svg
     - assets/icon_img/items/category_4/item_icon_3.svg
-    - assets/icon_img/items/placeholder.svg 
+    - assets/icon_img/items/placeholder.svg
+    - assets/icon_img/info/info_like.svg
+    - assets/icon_img/info/info_speaker.svg
+    - assets/icon_img/info/info_pen.svg
+    - assets/icon_img/info/info_coin.svg
+    - assets/icon_img/info/info_market.svg
+    - assets/icon_img/info/info_view.svg
+    - assets/icon_img/info/info_option.svg
     - assets/badges/newbi.svg
     - assets/badges/career1.svg
     - assets/badges/career2.svg

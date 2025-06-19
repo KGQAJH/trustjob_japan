@@ -114,6 +114,7 @@ class _UserProfileState extends State<UserProfile>
       final response = await http.get(url);
       if (response.statusCode == 200) {
         final jsonResult = jsonDecode(response.body);
+        print("✅ fetchCorpData 응답 전체: ${jsonEncode(jsonResult)}");
         if (jsonResult['success'] == true) {
           final data = jsonResult['data'];
 

@@ -37,11 +37,18 @@ class _CorpProfileState extends State<CorpProfile>
   }
 
   Future<void> fetchCorpData(String corpId) async {
+    setState(() {
+      isLoading = true;
+    });
     final url = Uri.parse('http://43.203.226.194:3000/InquireCorp/$corpId');
     try {
       final response = await http.get(url);
+      debugPrint("🔥 Raw response.body = ${response.body}");
+
       if (response.statusCode == 200) {
         final jsonResult = jsonDecode(response.body);
+        print("✅ fetchCorpData 응답 전체: ${jsonEncode(jsonResult)}");
+
         if (jsonResult['success'] == true) {
           final data = jsonResult['data'];
           debugPrint("▶ raw response = $data"); // ✔ 추가
@@ -206,6 +213,7 @@ class _CorpProfileState extends State<CorpProfile>
   void initState() {
     super.initState();
     fetchCorpData(widget.corpId);
+    debugPrint("✅ [CorpProfile] 전달받은 corpId: ${widget.corpId}");
     _tabController = TabController(length: 2, vsync: this);
 
     _tabController.addListener(() async {

@@ -263,13 +263,18 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
 
                 // ✅ SharedPreferences에서 userId 불러오기
                 final prefs = await SharedPreferences.getInstance();
+                final String? userId = prefs.getString('userId');
                 final String? corpId = prefs.getString('corpId');
+                final String corpName = prefs.getString('corpName') ?? '알 수 없음';
+                final String profileImageUrl = prefs.getString('profileImageUrl') ?? '';
+                final int coin = prefs.getInt('coin') ?? 0;
 
                 if (corpId != null && corpId.isNotEmpty) {
                   Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
                       builder: (context) => MyInfoPage(
+                        userId: userId ?? '', // ✅ ← 이걸 빼먹으면 missing_required_argument
                         corpId: corpId,
                         corpName: '', // 필요한 경우 서버에서 불러와 적용
                         profileImageUrl: '', // 프로필 이미지 URL
@@ -290,7 +295,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
     );
   }
 
-  Widget buildNavItem({
+Widget buildNavItem({
     required String label,
     required String iconPath,
     required Color color,
@@ -299,7 +304,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
     required VoidCallback onTap,
   }) {
     return GestureDetector(
-      onTap: onTap, // 클릭 시 동작 추가
+      onTap: onTap,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -309,7 +314,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             height: iconSize,
             color: color,
           ),
-          SizedBox(height: 4), // 아이콘과 텍스트 사이의 간격
+          SizedBox(height: 4),
           Text(
             label,
             style: TextStyle(

@@ -202,26 +202,32 @@ class BottomNavigationBarWidget extends StatelessWidget {
               fontSize: fontSize,
               onTap: () async {
                 if (selectedMenu == '내 정보') return;
+
                 final prefs = await SharedPreferences.getInstance();
                 final String? userId = prefs.getString('userId');
+                final String? corpId = prefs.getString('corpId');
+                final String corpName = prefs.getString('corpName') ?? '알 수 없음';
+                final String profileImageUrl = prefs.getString('profileImageUrl') ?? '';
+                final int coin = prefs.getInt('coin') ?? 0;
 
                 if (userId != null && userId.isNotEmpty) {
                   Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
                       builder: (context) => MyInfoPage(
-                        corpId: userId,
-                        corpName: '', // 유저 이름 or 닉네임
-                        profileImageUrl: '', // 프로필 이미지 URL
-                        coin: 0, // 코인 보유 수량
-                        currentUserType: 'user',
+                        userId: userId, // ✅ ← 이걸 빼먹으면 missing_required_argument
+                        corpId: corpId ?? '',
+                        corpName: corpName,
+                        profileImageUrl: profileImageUrl,
+                        coin: coin,
+                        currentUserType: corpId != null ? 'corp' : 'user',
                       ),
                     ),
                   );
                 } else {
                   Navigator.pushReplacementNamed(context, "/login");
                 }
-              },
+              }
             ),
           ],
         ),
@@ -229,7 +235,7 @@ class BottomNavigationBarWidget extends StatelessWidget {
     );
   }
 
-  Widget buildNavItem({
+Widget buildNavItem({
     required String label,
     required String iconPath,
     required Color color,
@@ -263,3 +269,4 @@ class BottomNavigationBarWidget extends StatelessWidget {
     );
   }
 }
+
