@@ -314,6 +314,8 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 30),
+
                     // (4) 휴대전화
                     _buildTextEdit('휴대전화'),
                     // (4) 주소

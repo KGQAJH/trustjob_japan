@@ -17,7 +17,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'home_data_corp.dart';
 import 'match_card_all_list.dart';
 import 'match_card_all_list_corp.dart';
-import 'user_career_input_1.dart';
 import 'user_career_input_0.dart';
 import 'corp_career_input_0.dart';
 

@@ -8,6 +8,7 @@ import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
 import 'package:trustjob/components/bottom_navigation_bar_corp.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // 상단 import
 import 'string_list_parser.dart';
+import 'components/big_ads.dart'; // AdSlider import
 
 const Duration kCacheDuration = Duration(minutes: 10);
 
@@ -230,9 +231,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
             child: TabBarView(
               controller: _tabController,
               children: [
-                _buildGridView(displayRecommended, blind: true), // 추천 ‼
-                _buildGridView(appliedList, blind: false), // 지원
-                _buildGridView(likedList, blind: false), // 찜
+                _buildGridView(displayRecommended, blind: true), // 추천
+                _gridOrEmpty(appliedList, blind: false), // 지원
+                _gridOrEmpty2(likedList, blind: false), // 찜
               ],
             ),
           ),
@@ -241,50 +242,85 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     );
   }
 
-  /// (B) 그리드 뷰 (기존과 동일)
+  /// 카드 리스트가 비어 있을 때 "없음" 표시 - 지원한 지원자 탭
+  Widget _gridOrEmpty(List<Map<String, dynamic>> list, {required bool blind}) {
+    if (list.isEmpty) {
+      return const Center(
+        child: Text(
+          '아직 지원자가 없어요!',
+          style: TextStyle(fontSize: 16, color: Colors.grey),
+        ),
+      );
+    }
+    return _buildGridView(list, blind: blind);
+  }
+
+  /// 카드 리스트가 비어 있을 때 "없음" 표시 - 찜한 지원자 탭
+  Widget _gridOrEmpty2(List<Map<String, dynamic>> list, {required bool blind}) {
+    if (list.isEmpty) {
+      return const Center(
+        child: Text(
+          '지원자 찾기를 통하여 지원자를 찾아보세요!',
+          style: TextStyle(fontSize: 16, color: Colors.grey),
+        ),
+      );
+    }
+    return _buildGridView(list, blind: blind);
+  }
+
+  /// (B) 그리드 뷰 + 광고
   Widget _buildGridView(List<Map<String, dynamic>> dataList,
       {required bool blind}) {
-    return Container(
-      color: const Color(0xFFF5F5F5),
-      child: GridView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        // 2열 그리드
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2, // 2열
-          crossAxisSpacing: 10, // 카드 사이 좌우 간격
-          mainAxisSpacing: 10, // 카드 사이 상하 간격
-          childAspectRatio: 0.5,
+    return CustomScrollView(
+      slivers: [
+        /* ────────────────── 카드 2열 그리드 ────────────────── */
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          sliver: SliverGrid(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) {
+                final item = dataList[index];
+                final id = item['userId']?.toString() ?? index.toString();
+
+                final isBlind =
+                    blind && index >= 5 && !_unblindedIds.contains(id);
+
+                /* birthdate → age 계산 */
+                final birthdate = item['birthdate'] as String?;
+                if (birthdate != null && birthdate.isNotEmpty) {
+                  final parsed = DateTime.tryParse(birthdate);
+                  if (parsed != null) {
+                    int age = DateTime.now().year - parsed.year;
+                    if (DateTime.now().month < parsed.month ||
+                        (DateTime.now().month == parsed.month &&
+                            DateTime.now().day < parsed.day)) {
+                      age--;
+                    }
+                    item['age'] = age.toString();
+                  }
+                }
+
+                return _buildCard(context, item, index, id, isBlind);
+              },
+              childCount: dataList.length,
+            ),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 0.5,
+            ),
+          ),
         ),
-        itemCount: dataList.length,
-        itemBuilder: (context, index) {
-          final item = dataList[index];
-          final id = item['userId']?.toString() ?? index.toString();
-          final isBlind = blind && // 🔹 blind 모드일 때만
-              index >= 5 && // 6번째 카드부터
-              !_unblindedIds.contains(id);
 
-          // [추가] birthdate → age 계산
-          final birthdate = item['birthdate'];
-          if (birthdate != null &&
-              birthdate is String &&
-              birthdate.isNotEmpty) {
-            final parsed = DateTime.tryParse(birthdate);
-            if (parsed != null) {
-              int age = DateTime.now().year - parsed.year;
-              // 생일 미도래 시 -1
-              if (DateTime.now().month < parsed.month ||
-                  (DateTime.now().month == parsed.month &&
-                      DateTime.now().day < parsed.day)) {
-                age--;
-              }
-              item['age'] = age.toString();
-            }
-          }
-
-          // 첫 번째 아이템만 BEST 표기
-          return _buildCard(context, item, index, id, isBlind);
-        },
-      ),
+        /* ─────────────────── 광고 배너 (AdSlider) ─────────────────── */
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+            child: AdSlider(), // big_ads.dart 의 위젯
+          ),
+        ),
+      ],
     );
   }
 

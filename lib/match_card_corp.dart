@@ -431,9 +431,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                     _buildTextItem("성별", genderToString(_user['gender'])),
                     _buildTextItem("나이", _user['age']?.toString()),
                     _buildTextItem("거주지", _user['address']),
-                    _buildTextItem("키", _user['height']),
-                    _buildTextItem("몸매", _user['body']),
-                    _buildTextItem("얼굴", _user['face']),
+
                     const SizedBox(height: 10),
                     _buildImage(_user['userImage2']),
                     const SizedBox(height: 10),
@@ -448,47 +446,41 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                     const SizedBox(height: 10),
                     _buildImage(_user['userImage3']),
                     const SizedBox(height: 10),
-                    if (_user['userIntro'] != null)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text("자기소개",
-                              style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black)),
-                          _buildTextItem("", _user['userIntro']),
-                          const SizedBox(height: 10),
-                        ],
-                      ),
+
+                    Text("유저 소개",
+                        style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black)),
                     const SizedBox(height: 10),
-                    if (_user['userIntro2'] != null)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text("자기소개2",
-                              style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black)),
-                          _buildTextItem("", _user['userIntro2']),
-                          const SizedBox(height: 10),
-                        ],
-                      ),
+                    _buildTextItem("특기", _user['specialty']),
+                    _buildTextItem("자기소개1", _user['userIntro']),
+                    _buildTextItem("자기소개2", _user['userIntro2']),
+                    _buildTextItem("자기소개3", _user['userIntro3']),
                     const SizedBox(height: 10),
-                    if (_user['userIntro3'] != null)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text("자기소개3",
-                              style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black)),
-                          _buildTextItem("", _user['userIntro3']),
-                          const SizedBox(height: 10),
-                        ],
-                      ),
+                    Text("유저 추가 정보",
+                        style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black)),
+                    _buildImage(_user['userImage4']),
+                    _buildTextItem("졸업 학교명", _user['userSchool']),
+                    _buildTextItem("최종학력", _user['userSchoolLevel']),
+                    _buildTextItem("최종학력", _user['userSchoolState']),
+
+                    const SizedBox(height: 10),
+                    Text("유저 추가 정보2",
+                        style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black)),
+                    _buildImage(_user['userImage5']),
+                    _buildTextItem("키", _user['height']),
+                    _buildTextItem("몸매", _user['body']),
+                    _buildTextItem("얼굴", _user['face']),
+                    _buildTextItem("흡연여부", _user['smoke']),
+                    _buildTextItem("음주여부", _user['drunk']),
+                    _buildTextItem("종교", _user['religion']),
                     const SizedBox(height: 10),
                     // 🎥 숏폼 영상 표시
                     if (_isVideoReady && _controller.value.isInitialized)
