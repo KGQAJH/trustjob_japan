@@ -33,26 +33,14 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   String corpImage1 = "";
   String corpImage2 = "";
   String corpImage3 = "";
+  String corpImage4 = "";
+  String corpImage5 = "";
   String summaryText = "AI 요약 로딩 중...";
   bool isApplied = false;
   List<String> badgeAssets = [];
   Map<String, dynamic> _corp = {}; // ✅ 여기에 추가
   Map<String, dynamic> _score = {};
   bool _isLoading = true;
-
-  // careerNoPref 값을 신입/경력/상관없음으로 변환하는 함수 추가
-  String getCareerLabel(dynamic careerNoPref) {
-    switch (careerNoPref) {
-      case 0:
-        return "신입";
-      case 1:
-        return "경력";
-      case 2:
-        return "상관없음";
-      default:
-        return "-";
-    }
-  }
 
   @override
   void initState() {
@@ -142,6 +130,8 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
             corpImage1 = foundItem['corpImage1'] ?? "";
             corpImage2 = foundItem['corpImage2'] ?? "";
             corpImage3 = foundItem['corpImage3'] ?? "";
+            corpImage3 = foundItem['corpImage4'] ?? "";
+            corpImage3 = foundItem['corpImage5'] ?? "";
 
             // 만약 서버에서 하나만 내려준다거나, 이름이 corpImage라면?
             // corpImage1 = foundItem['corpImage'];
@@ -428,14 +418,19 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         color: Colors.black,
                       ),
                     ),
-                    _buildTextItem("희망 나이대", companyData?['workerAge']),
+                    _buildTextItem(
+                        "희망 나이대", formatDynamicList(companyData?['workerAge'])),
+                    _buildTextItem("희망 성별",
+                        formatDynamicList(companyData?['genderNoPref'])),
+                    _buildTextItem("희망 국적",
+                        formatDynamicList(companyData?['nationalityNoPref'])),
                     _buildTextItem(
                       "경력 무관 여부",
-                      getCareerLabel(companyData?['careerNoPref']),
+                      companyData?['careerNoPref'],
                     ),
                     _buildTextItem("근무 형태",
                         formatDynamicList(companyData?['corpWorkTypes'])),
-                    _buildTextItem("근무 지역",
+                    _buildTextItem("근무 위치",
                         formatDynamicList(companyData?['corpLocations'])),
                     _buildTextItem(
                         "모집 직종", formatDynamicList(companyData?['corpJobs'])),
@@ -450,8 +445,39 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         color: Colors.black,
                       ),
                     ),
+                    _buildTextItem("기업 인원", companyData?['employee']),
+                    _buildTextItem("기업의 작년 매출", companyData?['sales']),
+                    _buildTextItem("본사 위치",
+                        formatDynamicList(companyData?['corpLocations'])),
+                    _buildTextItem(
+                        "근무 요일", formatDynamicList(companyData?['workday'])),
+                    _buildTextItem(
+                        "근무 시간", formatDynamicList(companyData?['worktime'])),
+                    _buildTextItem("근무 휴무일",
+                        formatDynamicList(companyData?['workholiday'])),
+                    _buildTextItem("기업 복지",
+                        formatDynamicList(companyData?['workbenefits'])),
                     _buildTextItem("기업 소개", companyData?['corpIntro']),
                     _buildTextItem("기업 차별점", companyData?['corpDifferent']),
+                    const SizedBox(height: 10),
+                    _buildImageSection(corpImage4),
+                    Text(
+                      "지원자 추가 인적사항은!?",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildTextItem("지원자 키", companyData?['corpHeight']),
+                    _buildTextItem("지원자 몸매", companyData?['corpBody']),
+                    _buildTextItem("지원자 얼굴", companyData?['corpFace']),
+                    _buildTextItem("흡연여부", companyData?['corpSmoke']),
+                    _buildTextItem("음주여부", companyData?['corpDrunk']),
+                    _buildTextItem("지원자 종교", companyData?['corpReligion']),
+                    const SizedBox(height: 10),
+                    _buildImageSection(corpImage5),
                     const SizedBox(height: 20),
                     Text(
                       "매칭 점수",

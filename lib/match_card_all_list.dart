@@ -8,6 +8,7 @@ import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
 import 'package:trustjob/components/bottom_navigation_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'string_list_parser.dart';
+import 'components/big_ads.dart'; // AdSlider import
 
 const Duration kCacheDuration = Duration(minutes: 1);
 
@@ -258,7 +259,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                 _buildGridView(displayRecommended,
                     blind:
                         true), // 추천(블라인드 모드)                // 두 번째 탭: 지원한 기업
-                _buildGridView(appliedList, blind: false), // 지원
+                _gridOrEmpty(appliedList, blind: false), // 지원
               ],
             ),
           ),
@@ -267,34 +268,62 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     );
   }
 
+  /// 카드 리스트가 비어 있을 때 "없음" 표시
+  Widget _gridOrEmpty(List<Map<String, dynamic>> list, {required bool blind}) {
+    if (list.isEmpty) {
+      return const Center(
+        child: Text(
+          '아직 지원한 기업이 없어요 기업을 찾아보세요!',
+          style: TextStyle(fontSize: 16, color: Colors.grey),
+        ),
+      );
+    }
+    return _buildGridView(list, blind: blind);
+  }
+
   /// dataList를 그리드로 보여주는 부분 (원본과 동일)
   Widget _buildGridView(List<Map<String, dynamic>> dataList,
       {required bool blind}) {
-    return Container(
-      color: const Color(0xFFF5F5F5),
-      child: GridView.builder(
+    return CustomScrollView(
+      slivers: [
+        /// ── 카드 그리드 ──
+        SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2, // 2열
-            crossAxisSpacing: 10, // 좌우 여백
-            mainAxisSpacing: 10, // 상하 여백
-            childAspectRatio: 0.5, // 카드 비율 (원본 코드 그대로)
-          ),
-          itemCount: dataList.length,
-          itemBuilder: (context, index) {
-            final item = dataList[index];
-            final id = item['corpId']?.toString() ?? index.toString();
-            final isInBlindRange = index >= 5;
-            final isBlind = blind &&
-                isInBlindRange &&
-                !_unblindedIds.contains(id); // 첫 번째(인덱스 0)만 'BEST' 표시
-            print(
-                "[DEBUG] 카드 id: $id, index: $index, 블라인드 범위 여부: $isInBlindRange, 블라인드 여부: $isBlind");
+          sliver: SliverGrid(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) {
+                final item = dataList[index];
+                final id = item['corpId']?.toString() ?? index.toString();
+                final isBlind = blind && !_unblindedIds.contains(id);
 
-            return _buildCard(context, item, index,
-                isBest: false, id: id, isBlind: isBlind);
-          } // 🔹 인자 전달
+                return _buildCard(
+                  context,
+                  item,
+                  index,
+                  isBest: false,
+                  id: id,
+                  isBlind: isBlind,
+                );
+              },
+              childCount: dataList.length,
+            ),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 0.5,
+            ),
           ),
+        ),
+
+        /// ── 광고 영역(원본 사이즈 유지) ──
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+            child: AdSlider(), // ← 광고 위젯
+          ),
+        ),
+      ],
     );
   }
 

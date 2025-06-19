@@ -512,7 +512,7 @@ router.get("/company", async (req, res) => {
 
         // user_keywords
         const [keywordRows] = await db.query(
-          "SELECT appeal_status, job_experience, mbti, self_intro, self_intro2, self_intro3, height, body, face FROM user_keywords WHERE user_id = ?",
+          "SELECT appeal_status, job_experience, mbti, self_intro, self_intro2, self_intro3, height, body, face, smoke, drunk, religion, specialty FROM user_keywords WHERE user_id = ?",
           [user.id]
         );
         const userKeywords = keywordRows[0] || {};
@@ -525,6 +525,15 @@ router.get("/company", async (req, res) => {
           [user.id]
         );
         const userPref = prefRows[0] || {};
+
+        // job_preferences
+         const [eduRows] = await db.query(
+           `SELECT school_name, level, state
+            FROM user_education
+            WHERE user_id = ?`,
+            [user.id]
+           );
+        const userEdu = eduRows[0] || {};
 
         // user_career count
         const [[careerCountResult]] = await db.query(
@@ -559,12 +568,20 @@ router.get("/company", async (req, res) => {
           height: userKeywords.height || null,
           body: userKeywords.body || null,
           face: userKeywords.face || null,
+          smoke: userKeywords.smoke || null,
+          drunk: userKeywords.drunk || null,
+          religion: userKeywords.religion || null,
+          specialty: userKeywords.specialty || null,
+
           userJobs: userPref.jobs || null,
           userLocations: userPref.locations || null,
           userWorkTypes: userPref.work_types || null,
           userPay: userPref.pay || null,
           userPeriod: userPref.period || null,
           userDate: userPref.date || null,
+          userSchool: userEdu.school_name || null,
+          userSchoolLevel: userEdu.level || null,
+          userSchoolState: userEdu.state || null,
           lat: null,
           lng: null,
           userCareerCount,    // 숫자
@@ -595,6 +612,8 @@ router.get("/company", async (req, res) => {
           userImage1: userImages[0] || null,
           userImage2: userImages[1] || null,
           userImage3: userImages[2] || null,
+          userImage4: userImages[3] || null,
+          userImage5: userImages[4] || null,
           corpShortformUrl,    
           birthdate: user.birthdate,
           userName: user.name,  
@@ -608,6 +627,13 @@ router.get("/company", async (req, res) => {
           height: userKeywords.height,
           body: userKeywords.body,
           face: userKeywords.face,
+          smoke: userKeywords.smoke,
+          drunk: userKeywords.drunk,
+          religion: userKeywords.religion,
+          specialty: userKeywords.specialty,
+          userSchool: userEdu.school_name,
+          userSchoolLevel: userEdu.level,
+          userSchoolState: userEdu.state,
           hasApplied,  // <--- 추가: 지원 여부
           isLiked, // ✅ 찜 여부 추가
           address: user.address || "지역 정보 없음",  // <-- 여기서 추가
