@@ -71,6 +71,8 @@ import 'corp_career_input_5.dart';
 import 'popup/popup_sort.dart';
 import 'my_info_page.dart';
 import 'hrm_page.dart';
+import 'option_page.dart';
+import 'in_app_notic_and_event.dart';
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -236,6 +238,22 @@ class FigmaToCodeApp extends StatelessWidget {
             corpName: args['corpName'] ?? '',
             profileImageUrl: args['profileImageUrl'] ?? '',
             coin: args['coin'] ?? 0,
+            currentUserType: args['currentUserType']!,
+          );
+        },
+        '/option_page': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
+          return OptionPage(
+            userId: args['userId'] ?? '',
+            corpId: args['corpId'] ?? '',
+            currentUserType: args['currentUserType']!,
+          );
+        },
+          '/notic_and_event': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
+          return InAppNoticAndEvent(
             currentUserType: args['currentUserType']!,
           );
         },

@@ -133,9 +133,9 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             },
           ),
           buildNavItem(
-            label: '정보',
+            label: 'MY',
             iconPath: 'assets/icon_img/btn_info_nomal.svg',
-            color: selectedMenu == '정보' ? Colors.white : const Color(0xFF7851A9),
+            color: selectedMenu == 'MY' ? Colors.white : const Color(0xFF7851A9),
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {

@@ -4,6 +4,8 @@ import 'components/bottom_nv.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'hrm_page.dart';
+import 'option_page.dart';
+import 'in_app_notic_and_event.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
@@ -39,6 +41,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
   String companyName = '';
   bool isLoading = true;
   String userImageUrl = ''; // ← 프로필 이미지 URL 저장용
+  
 
 
 
@@ -240,6 +243,24 @@ class _MyInfoPageState extends State<MyInfoPage> {
                         'assets/icon_img/info/info_speaker.svg',
                         '공지사항/이벤트',
                         '잡팅의 중요한 소식을 확인할 수 있어요!',
+                        onTap: () async { 
+                          final prefs = await SharedPreferences.getInstance();
+
+                          Navigator.of(context).push(
+                            PageRouteBuilder(
+                              pageBuilder: (_, __, ___) => InAppNoticAndEvent(
+                                key: const ValueKey("notic_and_event"),
+                                currentUserType: widget.currentUserType, // ✅ 누락된 인자 추가
+                              ),
+                              settings: RouteSettings(
+                                name: '/notic_and_event',
+                                arguments: {
+                                  'currentUserType': widget.currentUserType, // ✅ arguments에도 포함
+                                },
+                              ),
+                            ),
+                          );
+                        }
                       ),
                       buildDivider(),
 
@@ -249,6 +270,30 @@ class _MyInfoPageState extends State<MyInfoPage> {
                         'assets/icon_img/info/info_option.svg',
                         '설정',
                         '모든 설정들을 바꿀 수 있어요!',
+                        onTap: () async { 
+                          final prefs = await SharedPreferences.getInstance();
+                          final String? userId = prefs.getString('userId');
+                          final String? corpId = prefs.getString('corpId');
+
+                          Navigator.of(context).push(
+                            PageRouteBuilder(
+                              pageBuilder: (_, __, ___) => OptionPage(
+                                key: const ValueKey("option_page"),
+                                userId: userId ?? '',
+                                corpId: corpId ?? '',
+                                currentUserType: widget.currentUserType, // ✅ 누락된 인자 추가
+                              ),
+                              settings: RouteSettings(
+                                name: '/option_page',
+                                arguments: {
+                                  'userId': userId,
+                                  'corpId': corpId,
+                                  'currentUserType': widget.currentUserType, // ✅ arguments에도 포함
+                                },
+                              ),
+                            ),
+                          );
+                        }
                       ),
                   const SizedBox(height: 30),
                 ],
@@ -258,7 +303,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
         ],
       ),
       bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: '정보',
+        selectedMenu: 'MY',
         currentUserType: widget.currentUserType,
       ),    
     );
