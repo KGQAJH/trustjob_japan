@@ -34,21 +34,27 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
   bool _is15YearsOld = false;
   bool _termsAgreed = false;
   bool _privacyAgreed = false;
-  String? _appleUid;
+
+  String? _selectedGender;
+  String? _selectedNationality;
+  String? _appleUid; // ★ ① 추가 ---------------------
 
   // 컨트롤러 관리 (이메일, 이름, 생년월일, 주소, 상세주소 등)
   final Map<String, TextEditingController> _controllers = {
-    '이메일': TextEditingController(),
+    '이메일': TextEditingController(), // ★ 이메일 필드 추가
     '이름': TextEditingController(),
     '생년월일': TextEditingController(),
+    '휴대전화': TextEditingController(),
     '주소': TextEditingController(),
     '상세주소': TextEditingController(),
   };
+
   // 필드별 서브 텍스트
   final Map<String, String> _placeholders = {
-    '이메일': '애플 이메일',
+    '이메일': '애플 계정명',
     '이름': '이름 입력',
     '생년월일': 'YYYYMMDD (- 제외)',
+    '휴대전화': '- 제외하고 번호만 입력',
     '주소': '클릭해서 주소 찾기',
     '상세주소': '상세주소 입력',
   };
@@ -56,31 +62,36 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
   @override
   void initState() {
     super.initState();
-    _loadAppleArgumentsIfExists();
+    _loadAppleArgs(); // ★ ② 호출 함수 교체
+
+    _loadAppleNameIfExists();
   }
 
-  /// 라우트 arguments에서 appleEmail, appleDisplayName, appleUid 등을 꺼내 세팅
-  void _loadAppleArgumentsIfExists() {
+  void _loadAppleArgs() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final args = ModalRoute.of(context)?.settings.arguments;
-      debugPrint('가입 폼 들어온 arguments: $args');
-
       if (args is Map) {
-        final appleEmail = args['appleEmail'] as String?;
-        final appleDisplayName = args['appleDisplayName'] as String?;
-        final appleUid = args['appleUid'] as String?;
+        // ③ uid 저장
+        _appleUid = args['appleUid'] as String?;
+        // ④ 이메일 자동 세팅
+        final email = args['appleEmail'] as String?;
+        if (email != null && email.isNotEmpty) {
+          _controllers['이메일']?.text = email;
+        }
+      }
+    });
+  }
 
-        // 이메일, 이름 필드에 설정
-        if (appleEmail != null && appleEmail.isNotEmpty) {
-          _controllers['이메일']?.text = appleEmail;
-        }
+  /// 라우트 arguments에서 구글 이메일이 넘어온 경우, 해당 값을 이메일 필드에 세팅
+  void _loadAppleNameIfExists() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is Map) {
+        final appleDisplayName = args['appleDisplayName'] as String?;
         if (appleDisplayName != null && appleDisplayName.isNotEmpty) {
-          _controllers['이름']?.text = appleDisplayName;
-        }
-        // userIdentifier(appleUid) 저장
-        if (appleUid != null && appleUid.isNotEmpty) {
-          _appleUid = appleUid;
-          debugPrint('받은 appleUid: $_appleUid');
+          setState(() {
+            _controllers['이름']?.text = appleDisplayName;
+          });
         }
       }
     });
@@ -95,9 +106,27 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
     super.dispose();
   }
 
+  // 약관 관련 체크박스 제어
+  void _updateAllCheckboxes(bool? value) {
+    setState(() {
+      final isChecked = value ?? false;
+      _allAgreed = isChecked;
+      _is15YearsOld = isChecked;
+      _termsAgreed = isChecked;
+      _privacyAgreed = isChecked;
+    });
+  }
+
+  void _updateIndividualCheckboxes() {
+    setState(() {
+      _allAgreed = _is15YearsOld && _termsAgreed && _privacyAgreed;
+    });
+  }
+
   // 가입하기 버튼 클릭 시 필수필드 검증
   void _validateAndProceed() {
-    final requiredFields = ['이름', '생년월일', '주소', '상세주소'];
+    // ★ 이메일도 포함
+    final requiredFields = ['이메일', '이름', '생년월일', '주소'];
 
     // 누락된 필드 체크
     final missingFields = requiredFields
@@ -108,6 +137,7 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('모든 정보를 입력해주세요.')),
       );
+
       return;
     }
 
@@ -116,15 +146,19 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
       'email': _controllers['이메일']?.text.trim() ?? '',
       'name': _controllers['이름']?.text.trim() ?? '',
       'birthdate': _controllers['생년월일']?.text.trim() ?? '',
+      'phone': _controllers['휴대전화']?.text.trim() ?? '',
       'address': _controllers['주소']?.text.trim() ?? '',
       'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
-      'appleUid': _appleUid ?? '', // 여기서 ''가 아닌 실제 값이 들어가야 함
+      'gender': _selectedGender, // ★ 추가
+      'nationality': _selectedNationality, // ★ 추가
+      "appleUid": _appleUid, // ★ ⑤ 반드시 포함
+
+      // 필요 시 googleUid, googleAccessToken 등도 포함 가능
     };
 
     _sendRegisterRequest(data);
 
-    // 가입 완료 후 페이지 이동 (예시: SignUpScreen)
-    // 실제로는 학력/경력 입력 페이지나 메인 페이지 등
+    // 가입 완료 후 페이지 이동 (임의 예시: signup.dart)
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -135,8 +169,8 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
 
   // 서버에 가입 데이터 전송
   Future<void> _sendRegisterRequest(Map<String, dynamic> data) async {
-    debugPrint('최종 가입 요청 data: $data');
-
+    // 실제 가입 로직은 register API로
+    // 여기서는 예시로 /register_google_user 라고 가정
     final apiUrl = 'http://43.203.226.194:3000/login_apple/register_apple_user';
 
     try {
@@ -151,7 +185,6 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(responseBody['message'] ?? '가입 성공')),
         );
-
         // userId 저장
         final userId = responseBody['id'];
         if (userId != null) {
@@ -176,23 +209,38 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
     debugPrint("유저 ID 저장 완료: $userId");
   }
 
-  // -----------------------------
-  // 약관 동의 관련 함수들
-  // -----------------------------
-  void _updateAllCheckboxes(bool? value) {
-    setState(() {
-      final isChecked = value ?? false;
-      _allAgreed = isChecked;
-      _is15YearsOld = isChecked;
-      _termsAgreed = isChecked;
-      _privacyAgreed = isChecked;
-    });
-  }
+  Widget _buildToggleButton(
+    String label,
+    String value,
+    String? selectedValue,
+    ValueChanged<String> onTap,
+  ) {
+    final bool isSelected = selectedValue == value;
 
-  void _updateIndividualCheckboxes() {
-    setState(() {
-      _allAgreed = _is15YearsOld && _termsAgreed && _privacyAgreed;
-    });
+    return Container(
+      width: 80,
+      height: 36,
+      margin: const EdgeInsets.only(right: 10),
+      child: GestureDetector(
+        onTap: () => onTap(value),
+        child: Container(
+          decoration: BoxDecoration(
+            color: isSelected ? Colors.purple : Colors.white,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: Colors.grey),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              color: isSelected ? Colors.white : Colors.black,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -202,7 +250,6 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
       body: Column(
         children: [
           const FixedBar(),
-          // 상단 타이틀 "애플 회원가입"
           const TopNavigationBarNomalForm(title: "애플 회원가입"),
           Expanded(
             child: SingleChildScrollView(
@@ -211,35 +258,76 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
                 child: Column(
                   children: [
                     const SizedBox(height: 30),
-                    // (1) 이메일
+                    // (0) 이메일
                     _buildTextEdit('이메일'),
 
-                    // (2) 이름
+                    // (1) 이름
                     _buildTextEdit('이름'),
 
-                    // (3) 생년월일
+                    // (2) 생년월일
                     _buildTextEdit('생년월일'),
 
-                    // (4) 성별/국적 (예시)
-                    const TextEditCheck(
-                      mainText: "성별",
-                      domesticText: "남자",
-                      overseasText: "여자",
+                    // (3) 성별 / 국적 등 필요한 항목 있으면 추가
+                    /// 성별 선택 버튼
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const Text('성별',
+                            style:
+                                TextStyle(fontSize: 16, color: Colors.black)),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment:
+                              MainAxisAlignment.center, // ✅ 가운데 정렬
+                          children: [
+                            _buildToggleButton('남자', '0', _selectedGender,
+                                (val) {
+                              setState(() => _selectedGender = val);
+                            }),
+                            _buildToggleButton('여자', '1', _selectedGender,
+                                (val) {
+                              setState(() => _selectedGender = val);
+                            }),
+                          ],
+                        ),
+                      ],
                     ),
-                    const TextEditCheck(
-                      mainText: "국적",
-                      domesticText: "국내",
-                      overseasText: "외국인",
-                    ),
+                    const SizedBox(height: 20),
 
-                    // (5) 주소
+                    /// 국적 선택 버튼
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const Text('국적',
+                            style:
+                                TextStyle(fontSize: 16, color: Colors.black)),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment:
+                              MainAxisAlignment.center, // ✅ 가운데 정렬
+                          children: [
+                            _buildToggleButton('국내', '0', _selectedNationality,
+                                (val) {
+                              setState(() => _selectedNationality = val);
+                            }),
+                            _buildToggleButton('외국인', '1', _selectedNationality,
+                                (val) {
+                              setState(() => _selectedNationality = val);
+                            }),
+                          ],
+                        ),
+                      ],
+                    ),
+                    // (4) 휴대전화
+                    _buildTextEdit('휴대전화'),
+                    // (4) 주소
                     _buildAddressEditBtn('주소', '찾기'),
 
-                    // (6) 상세주소
+                    // (5) 상세주소
                     _buildTextEdit('상세주소'),
                     const SizedBox(height: 30),
 
-                    // 약관 동의
+                    // (필요하면) 약관 동의
                     GuideCheck(
                       isRequired: false,
                       label:
@@ -292,6 +380,7 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
                       isChecked: _privacyAgreed,
                     ),
 
+                    // 선택 항목은 필요 시 추가
                     const SizedBox(height: 20),
 
                     Container(

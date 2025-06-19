@@ -92,7 +92,7 @@ class AppleLoginService {
 
           if (!hasEducation || !hasCareer) {
             // 학력/경력 미기재 → 입력 페이지
-            Navigator.pushReplacementNamed(context, '/user_career_input_all');
+            Navigator.pushReplacementNamed(context, '/career_user_input_0');
           } else {
             // 다 기재됨 → 홈
             Navigator.pushReplacementNamed(context, '/match_card_all_list');

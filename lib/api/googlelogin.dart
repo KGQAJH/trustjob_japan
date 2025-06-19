@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/account_sns.dart';
-import 'package:trustjob/user_career_input_1.dart';
+import 'package:trustjob/user_career_input_0.dart';
 
 class GoogleLoginService {
   final GoogleSignIn _googleSignIn = GoogleSignIn(
@@ -84,7 +84,7 @@ class GoogleLoginService {
 
           // 4) 학력/경력 미기재 → UserCareerInput 페이지, 있으면 메인페이지
           if (!hasEducation || !hasCareer) {
-            Navigator.pushReplacementNamed(context, '/user_career_input_all');
+            Navigator.pushReplacementNamed(context, '/career_user_input_0');
           } else {
             Navigator.pushReplacementNamed(context, '/match_card_all_list');
           }

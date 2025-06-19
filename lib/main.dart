@@ -228,7 +228,8 @@ class FigmaToCodeApp extends StatelessWidget {
           );
         },
         '/my_info_page': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
           return MyInfoPage(
             userId: args['userId'] ?? '',
             corpId: args['corpId'] ?? '',
