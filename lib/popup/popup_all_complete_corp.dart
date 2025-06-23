@@ -1,12 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:trustjob/home_data_corp.dart';
 import 'package:http/http.dart' as http;
 import 'package:trustjob/user_career_input_add.dart';
 import '../login.dart';
 import '../match_card_all_list_corp.dart';
 import 'popup_matching.dart';
-import 'package:trustjob/home_data_user.dart';
 import 'package:trustjob/match_card_all_list.dart';
 import 'package:trustjob/user_career_input_add_2.dart';
 

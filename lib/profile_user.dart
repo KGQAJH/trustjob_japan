@@ -2,15 +2,21 @@ import 'package:flutter/material.dart';
 import 'components/top_navigation_bar_nomal_form_info.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'components/bottom_navigation_bar.dart';
+import 'components/bottom_nv.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 추가
 import 'hrm_page.dart';
 import 'account_edit.dart';
 
 class UserProfile extends StatefulWidget {
   final String userId;
+  final String currentUserType; // ✅ 추가
 
-  const UserProfile({Key? key, required this.userId}) : super(key: key);
+
+  const UserProfile({
+    Key? key,
+    required this.userId,
+    required this.currentUserType, // ✅ 추가
+  }) : super(key: key);
 
   @override
   _UserProfileState createState() => _UserProfileState();
@@ -21,6 +27,7 @@ class _UserProfileState extends State<UserProfile>
   bool isLoading = false; // 데이터 로딩 없음
   bool isPhotoUpdated = false;
   late TabController _tabController;
+  late String currentUserType;
   bool isNavigatingToHrm = false;
   Map<String, dynamic> basicInfo = {};
   Map<String, dynamic> educationInfo = {};
@@ -250,8 +257,9 @@ class _UserProfileState extends State<UserProfile>
   Widget build(BuildContext context) {
     return Scaffold(
         bottomNavigationBar: BottomNavigationBarWidget(
-          selectedMenu: '내 정보',
-        ),
+        selectedMenu: 'MY',
+        currentUserType: 'user',
+      ), 
         backgroundColor: Colors.white,
         body: Column(children: [
           const FixedBar(),

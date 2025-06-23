@@ -164,7 +164,7 @@ class _HrmPageState extends State<HrmPage>
           } else if (_backRoute == 'user') {
             Navigator.pushAndRemoveUntil(
               context,
-              MaterialPageRoute(builder: (_) => UserProfile(userId: userId!)),
+              MaterialPageRoute(builder: (_) => UserProfile(userId: userId!, currentUserType: 'user')),
               (route) => false,
             );
           }
@@ -674,12 +674,12 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
         if (_backRoute == 'corp') {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (_) => CorpProfile(corpId: corpId)),
+            MaterialPageRoute(builder: (_) => CorpProfile(corpId: corpId, )),
           );
         } else {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (_) => UserProfile(userId: userId!)),
+            MaterialPageRoute(builder: (_) => UserProfile(userId: userId!, currentUserType: 'user')),
           );
         }
         return false; // 👉 기본 pop 방지
@@ -695,12 +695,12 @@ Future<void> _fetchCalendarEventsByMonth(DateTime targetMonth) async {
                 if (_backRoute == 'corp') {
                   Navigator.pushReplacement(
                     context,
-                    MaterialPageRoute(builder: (_) => CorpProfile(corpId: corpId)),
+                    MaterialPageRoute(builder: (_) => CorpProfile(corpId: corpId, )),
                   );
                 } else {
                   Navigator.pushReplacement(
                     context,
-                    MaterialPageRoute(builder: (_) => UserProfile(userId: userId!)),
+                    MaterialPageRoute(builder: (_) => UserProfile(userId: userId!, currentUserType: 'user')),
                   );
                 }
               },

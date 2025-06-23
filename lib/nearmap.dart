@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
-import 'components/bottom_navigation_bar.dart';
+import 'components/bottom_nv.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
@@ -9,7 +9,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'popup/popup_info_mini_corp.dart';
 
 class NearbyCorpsScreen extends StatefulWidget {
-  const NearbyCorpsScreen({super.key});
+  final String currentUserType; // ✅ 추가
+
+    const NearbyCorpsScreen({
+    super.key,
+    required this.currentUserType, // ✅ 필수 전달
+  });
 
   @override
   State<NearbyCorpsScreen> createState() => _NearbyCorpsScreenState();
@@ -281,7 +286,8 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: '내 주변 회사',
+        selectedMenu: '니어',
+        currentUserType: widget.currentUserType, // ✅ 전달
       ),
       backgroundColor: const Color(0xFFF4F6FA),
       body: LayoutBuilder(

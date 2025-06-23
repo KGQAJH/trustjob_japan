@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:trustjob/api/googlelogin.dart';
 import 'package:trustjob/api/applelogin.dart';
-
-import 'package:trustjob/home_data_user.dart';
 import 'package:trustjob/signup.dart';
 import 'components/big_ads.dart'; // AdSlider import
 import 'function/account_act_btn.dart'; // 회원가입 버튼 import
@@ -14,7 +12,6 @@ import 'api/kakaologin.dart';
 import 'dart:convert'; // JSON 처리를 위한 import
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'home_data_corp.dart';
 import 'match_card_all_list.dart';
 import 'match_card_all_list_corp.dart';
 import 'user_career_input_0.dart';
@@ -40,9 +37,6 @@ class LoginApp extends StatelessWidget {
             ),
         '/home_data_user': (context) => const MainPage(),
         '/corp_career_input_0': (context) => CorpCareerImage(
-              corpId: '',
-            ),
-        '/home_data_corp': (context) => HomeScreenDataCorp(
               corpId: '',
             ),
         // 필요한 다른 라우트 추가
@@ -305,6 +299,7 @@ class _LoginFormState extends State<LoginForm> {
             builder: (_) => MatchCardAllList(
               title: "내 모든 매칭 리스트",
               userId: userId,
+              currentUserType: 'user',
             ),
           ),
         );

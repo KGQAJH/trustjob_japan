@@ -8,7 +8,7 @@ import 'components/top_navigation_bar_nomal_form_search.dart';
 import 'components/ads_company.dart';
 import 'profile_corp.dart';
 import 'nearmap.dart';
-import 'components/bottom_navigation_bar.dart';
+import 'components/bottom_nv.dart';
 import 'info_page_corp.dart';
 import 'popup/popup_select_job_search.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
@@ -98,6 +98,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     return Scaffold(
       bottomNavigationBar: BottomNavigationBarWidget(
         selectedMenu: '검색',
+        currentUserType: 'user',
       ),
       backgroundColor: Colors.white,
       body: Column(

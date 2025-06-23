@@ -4,7 +4,6 @@ import 'package:trustjob/profile_corp.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // 🔹 userId 저장된 데이터 불러오기
 import 'package:trustjob/match_card_all_list_corp.dart';
 import 'package:trustjob/match_card_list_apply_corp.dart';
-import 'package:trustjob/home_data_corp.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/nearmap_corp.dart';

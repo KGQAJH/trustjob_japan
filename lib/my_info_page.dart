@@ -533,6 +533,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         padding: const EdgeInsets.all(12),
+        color: Colors.transparent, // 👉 터치 인식 보장
         child: Row(
           children: [
             Container(

@@ -4,19 +4,18 @@ import 'package:trustjob/profile_user.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/match_card_all_list.dart';
 import 'package:trustjob/match_card_list_apply.dart';
-import 'package:trustjob/home_data_user.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/nearmap.dart';
 import 'package:trustjob/category_corp_page.dart';
 import 'package:trustjob/my_info_page.dart';
 
-class BottomNavigationBarWidget extends StatelessWidget {
+class BottomNavigationBarWidget1 extends StatelessWidget {
   final String selectedMenu;
   // ↑ 현재 어떤 메뉴(버튼)을 눌러서 진입했는지 구분하기 위한 변수
   //  ex) '카드 리스트', '내 주변 유저', '기업 정보' 등
 
-  const BottomNavigationBarWidget({
+  const BottomNavigationBarWidget1({
     Key? key,
     required this.selectedMenu,
   }) : super(key: key);

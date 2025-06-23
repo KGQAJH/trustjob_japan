@@ -1,12 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:trustjob/home_data_corp.dart';
 import 'package:http/http.dart' as http;
 import 'package:trustjob/user_career_input_add.dart';
 import '../corp_career_input_add.dart';
 import '../login.dart';
 import 'popup_matching_corp.dart';
-import 'package:trustjob/home_data_user.dart';
 import 'package:trustjob/match_card_all_list_corp.dart';
 
 class CompletePopup_corp extends StatelessWidget {

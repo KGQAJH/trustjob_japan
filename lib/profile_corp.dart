@@ -4,7 +4,7 @@ import 'components/top_navigation_bar_nomal_form_info.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'hrm_page.dart';
-import 'components/bottom_navigation_bar_corp.dart';
+import 'components/bottom_nv.dart';
 import 'account_edit_corp.dart';
 
 class CorpProfile extends StatefulWidget {
@@ -156,7 +156,8 @@ class _CorpProfileState extends State<CorpProfile>
   Widget build(BuildContext context) {
     return Scaffold(
       bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: '업체 정보',
+        selectedMenu: 'MY',
+        currentUserType: 'corp',
       ),
       backgroundColor: Colors.white,
       body: isLoading

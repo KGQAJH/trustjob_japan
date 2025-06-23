@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'hrm_page.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'popup/option_tcu.dart';
+import 'popup/option_open_source.dart';
 
 
 
@@ -70,16 +72,66 @@ class _OptionPageState extends State<OptionPage> {
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  const SizedBox(height: 30),
-                      buildDivider(),
-
-                      /// 🔸 설정 버튼 (비활성)
-                      _buildMenuItem(
-                        context,
-                        'assets/icon_img/info/info_option.svg',
-                        '설정',
-                        '모든 설정들을 바꿀 수 있어요!',
-                      ),
+                  const SizedBox(height: 10),
+                  _buildMenuItem(
+                    context,
+                    '알림',
+                    '잡팅의 모든 알림 수신을 허용/거부할 수 있어요!',
+                    titleColor: Colors.black, // 원하는 색상 지정
+                    onTap: () {},
+                  ),
+                  buildDivider(),
+                  _buildMenuItem(
+                    context,
+                    '문의하기',
+                    '잡팅의 도움이 필요하면 언제든지!',
+                    titleColor: Colors.black, // 원하는 색상 지정
+                    onTap: () {},
+                  ),
+                  buildDivider(),
+                  _buildMenuItem(
+                    context,
+                    '서비스 이용약관',
+                    '꼭! 상세히 확인해보세요!',
+                    titleColor: Colors.black,
+                    onTap: () {
+                      showTermsModal(context); // ← 팝업 띄우기 함수 호출
+                    },
+                  ),
+                  buildDivider(),
+                  _buildMenuItem(
+                    context,
+                    '오픈소스',
+                    '잡팅 내 모든 오픈소스에 대한 저작권 안내',
+                    titleColor: Colors.black, // 원하는 색상 지정
+                    onTap: () {
+                      showSourceModal(context);
+                    },
+                  ),
+                  buildDivider(),
+                  _buildMenuItem(
+                    context,
+                    '비밀번호 변경',
+                    '언제든지 다시 볼 그날까지 기다릴게요!',
+                    titleColor: Colors.black, // 원하는 색상 지정
+                    onTap: () {},
+                  ),
+                  buildDivider(),
+                  _buildMenuItem(
+                    context,
+                    '회원탈퇴',
+                    '언제든지 다시 볼 그날까지 기다릴게요!',
+                    titleColor: Colors.black, // 원하는 색상 지정
+                    onTap: () {},
+                  ),
+                  buildDivider(),
+                  _buildMenuItem(
+                    context,
+                    '로그아웃',
+                    '활성화된 계정을 로그아웃할 수 있어요!',
+                    titleColor: Colors.red, // 원하는 색상 지정
+                    onTap: () {},
+                  ),
                   const SizedBox(height: 30),
                 ],
               ),
@@ -108,43 +160,29 @@ class _OptionPageState extends State<OptionPage> {
 
   Widget _buildMenuItem(
     BuildContext context,
-    String svgAssetPath,
     String title,
     String subtitle, {
+    Color titleColor = Colors.black, // ✅ title 색상 지정 가능
     VoidCallback? onTap,
   }) {
     return GestureDetector(
-      onTap: onTap, // 눌렀을 때만 실행
+      onTap: onTap,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         padding: const EdgeInsets.all(12),
+        color: Colors.transparent, // 👉 터치 인식 보장
         child: Row(
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              padding: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(
-                color: Color.fromARGB(255, 245, 245, 245),
-                borderRadius: BorderRadius.all(Radius.circular(12)),
-              ),
-              child: SvgPicture.asset(
-                svgAssetPath,
-                width: 24,
-                height: 24,
-              ),
-            ),
-            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: Colors.black,
+                      color: titleColor, // ✅ 적용
                     ),
                   ),
                   const SizedBox(height: 4),

@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:trustjob/home_data_corp.dart';
-import 'package:trustjob/home_data_user.dart';
-import 'package:trustjob/home_no_data_user.dart';
 import 'package:trustjob/server_monitor.dart';
 import 'package:trustjob/user_career_input_add.dart';
 import 'corp_career_input_4_2.dart';
@@ -11,11 +8,6 @@ import 'corp_career_input_4_3.dart';
 import 'popup/popup_access.dart';
 import 'popup/popup_noti.dart';
 import 'popup/popup_login.dart';
-import 'home_belogin.dart'; // HomeScreen
-import 'home_data_user.dart'; // HomeScreen
-import 'home_data_corp.dart'; // HomeScreen
-import 'home_no_data_user.dart'; // HomeScreen
-import 'home_no_data_corp.dart'; // HomeScreen
 import 'signup.dart'; // SignUpScreen
 import 'account.dart'; // AccountForm
 import 'package:firebase_core/firebase_core.dart';
@@ -117,7 +109,7 @@ class FigmaToCodeApp extends StatelessWidget {
       initialRoute: '/loading',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
-        '/nearmap': (context) => NearbyCorpsScreen(),
+        '/nearmap': (context) => NearbyCorpsScreen(currentUserType: ''),
         '/nearmap_corp': (context) => NearbyUserScreen(),
         '/popup_sort': (context) => PopupSort(),
 
@@ -146,10 +138,10 @@ class FigmaToCodeApp extends StatelessWidget {
         '/career_corp_input_5': (context) => const CorpCareerInputKeyWordIntro(),
 
         // ✅ 홈/계정 관련
-        '/home_belogin': (context) => HomeScreen(),
-        '/home_no_data_user': (context) => HomeScreenNoDataUser(),
-        '/home_data_user': (context) => HomeScreenDataUser(userId: ''),
-        '/home_data_corp': (context) => HomeScreenDataCorp(corpId: ''),
+        //'/home_belogin': (context) => HomeScreen(),
+        //'/home_no_data_user': (context) => HomeScreenNoDataUser(),
+        //'/home_data_user': (context) => HomeScreenDataUser(userId: ''),
+        //'/home_data_corp': (context) => HomeScreenDataCorp(corpId: ''),
         '/signup': (context) => const SignUpScreen(),
         '/account': (context) => const AccountForm(),
         '/account_corp': (context) => const AccountCorpForm(),
@@ -160,7 +152,10 @@ class FigmaToCodeApp extends StatelessWidget {
         '/info_page_corp': (context) => InfoPageCorp(corpId: '', userId: ''),
         '/profile_user': (context) {
           final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
-          return UserProfile(userId: args['userId'] ?? '');
+          return UserProfile(
+            userId: args['userId'] ?? '',
+            currentUserType: args['currentUserType'] ?? 'user',
+          );
         },
         '/profile_corp': (context) {
           final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
@@ -176,7 +171,7 @@ class FigmaToCodeApp extends StatelessWidget {
         },
 
         // ✅ 매칭
-        '/match_card_all_list': (context) => MatchCardAllList(title: '', userId: ''),
+        '/match_card_all_list': (context) => MatchCardAllList(title: '', userId: '', currentUserType: ''),
         '/match_card_all_list_corp': (context) => MatchCardAllListCorp(title: '', corpId: ''),
         '/category_corp_page': (context) => CategoryCorpPage(),
         '/category_user_page': (context) => CategoryUserPage(),
@@ -395,6 +390,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           builder: (context) => MatchCardAllList(
             title: "내 모든 매칭 리스트",
             userId: userId,
+            currentUserType: 'user'
           ),
         ),
       );

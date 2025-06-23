@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
-import 'components/bottom_navigation_bar_corp.dart';
+import 'components/bottom_nv.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
@@ -281,7 +281,8 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: '내 주변 유저',
+        selectedMenu: '니어',
+        currentUserType: 'corp',
       ),
       backgroundColor: const Color(0xFFF4F6FA),
       body: LayoutBuilder(

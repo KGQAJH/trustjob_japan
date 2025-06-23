@@ -8,7 +8,6 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
-import 'package:trustjob/components/bottom_navigation_bar_corp.dart'; // ✅ 하단 바 추가
 
 // ───────────────────────────────────────────────────────────────────────────────
 class SubscriptionPage extends StatefulWidget {
@@ -340,7 +339,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      bottomNavigationBar: const BottomNavigationBarWidget(selectedMenu: '결제'),
       body: Column(
         children: [
           // 🔥 네비게이션바를 AppBar → Custom Bar로 교체

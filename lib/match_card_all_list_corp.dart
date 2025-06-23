@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/match_card_corp.dart'; // 상세 페이지
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
-import 'package:trustjob/components/bottom_navigation_bar_corp.dart';
+import 'package:trustjob/components/bottom_nv.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // 상단 import
 import 'string_list_parser.dart';
 import 'components/big_ads.dart'; // AdSlider import
@@ -201,7 +201,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     return Scaffold(
       backgroundColor: Colors.white,
       bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: '카드 리스트',
+        selectedMenu: '데일리',
+        currentUserType: 'corp',
       ),
       body: Column(
         children: [

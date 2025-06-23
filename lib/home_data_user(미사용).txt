@@ -3,7 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'components/top_navigation_bar.dart';
-import 'components/bottom_navigation_bar.dart';
+import 'components/11bottom_navigation_bar.dart';
 import 'components/big_ads.dart';
 import 'components/premium_ads.dart';
 import 'components/tab_menu_test.dart';

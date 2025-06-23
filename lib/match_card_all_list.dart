@@ -1,11 +1,10 @@
 import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/match_card_user.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
-import 'package:trustjob/components/bottom_navigation_bar.dart';
+import 'package:trustjob/components/bottom_nv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'string_list_parser.dart';
 import 'components/big_ads.dart'; // AdSlider import
@@ -17,11 +16,15 @@ class MatchCardAllList extends StatefulWidget {
   // 기존: final List<Map<String, dynamic>> data; 제거
   final String title;
   final String userId;
+  final String currentUserType; // ✅ 추가
+
 
   const MatchCardAllList({
     Key? key,
     required this.title,
     required this.userId,
+    required this.currentUserType, // ✅ 추가
+
   }) : super(key: key);
 
   @override
@@ -227,7 +230,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     return Scaffold(
       backgroundColor: Colors.white,
       bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: '매칭 리스트',
+        selectedMenu: '데일리',
+        currentUserType: widget.currentUserType,
       ),
       body: Column(
         children: [

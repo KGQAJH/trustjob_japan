@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'noti_page.dart';
 import 'chat_main_page.dart';
-import 'components/bottom_navigation_bar.dart' as user_nav;
-import 'components/bottom_navigation_bar_corp.dart' as corp_nav;
+import 'components/bottom_nv.dart' as user_nav;
+import 'components/bottom_nv.dart' as corp_nav;
 import 'letterbox_main_page.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'popup/msgbox.dart';
@@ -262,10 +262,12 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
       ),
   bottomNavigationBar: widget.currentUserType == 'corp'
     ? corp_nav.BottomNavigationBarWidget(
-        selectedMenu: '잡챗',
+        selectedMenu: '잡톡',
+        currentUserType: 'corp',
       )
     : user_nav.BottomNavigationBarWidget(
-        selectedMenu: '잡챗',
+        selectedMenu: '잡톡',
+        currentUserType: 'user',
       ),
     );
   }

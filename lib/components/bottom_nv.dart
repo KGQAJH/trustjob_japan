@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trustjob/match_card_all_list.dart';
 import 'package:trustjob/match_card_all_list_corp.dart';
 import 'package:trustjob/category_user_page.dart';
 import 'package:trustjob/my_info_page.dart';
+import 'package:trustjob/nearmap.dart';
+import 'package:trustjob/nearmap_corp.dart';
+import 'package:trustjob/category_user_page.dart';
+import 'package:trustjob/category_corp_page.dart';
 import 'package:http/http.dart' as http;
+import 'package:trustjob/popup/msgbox.dart';
 import 'dart:convert';
 
 class BottomNavigationBarWidget extends StatefulWidget {
@@ -16,6 +22,7 @@ class BottomNavigationBarWidget extends StatefulWidget {
     required this.selectedMenu,
     required this.currentUserType,
   }) : super(key: key);
+
 
   @override
   _BottomNavigationBarWidgetState createState() => _BottomNavigationBarWidgetState();
@@ -37,6 +44,31 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
     return currentUserType == 'user' ? prefs.getString('userId') : prefs.getString('corpId');
   }
 
+  
+  Future<List<Map<String, dynamic>>> fetchMatchingResults(String id, String userType) async {
+    late Uri url;
+
+    if (userType == 'corp') {
+      url = Uri.parse("http://43.203.226.194:3000/matching_corp_user/company?corpId=$id");
+    } else {
+      url = Uri.parse("http://43.203.226.194:3000/matching_user_corp?userId=$id");
+    }
+
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        print("✅ 매칭 데이터 불러오기 성공");
+        return List<Map<String, dynamic>>.from(json.decode(response.body));
+      } else {
+        print("❌ 매칭 데이터 불러오기 실패: ${response.statusCode}");
+        throw Exception("매칭 데이터 로드 실패: ${response.statusCode}");
+      }
+    } catch (e) {
+      print("Exception occurred: $e");
+      throw Exception("매칭 데이터 로드 중 예외 발생: $e");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     double iconSize = 25;
@@ -49,29 +81,130 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           buildNavItem(
-            label: '카드 리스트',
-            iconPath: 'assets/icon_img/btn_home_cheked.svg',
-            color: selectedMenu == '카드 리스트' ? Colors.white : const Color(0xFF7851A9),
+            label: '데일리',
+            iconPath: 'assets/icon_img/navigation/nv_card.svg',
+            color: selectedMenu == '데일리' ? Colors.white : const Color(0xFF7851A9),
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {
-              if (selectedMenu == '카드 리스트') return;
+              if (selectedMenu == '데일리') return;
               final id = await _getId();
               if (id != null && id.isNotEmpty) {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => MatchCardAllListCorp(title: "AI 매칭 리스트", corpId: id),
-                  ),
-                );
+                if (currentUserType == 'corp') {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => MatchCardAllListCorp(title: "데일리", corpId: id),
+                    ),
+                  );
+                } else {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => MatchCardAllList(title: "데일리", userId: id, currentUserType: 'user'),
+                    ),
+                  );
+                }
               } else {
                 Navigator.pushReplacementNamed(context, "/login");
               }
             },
           ),
+            buildNavItem(
+              label: '니어',
+              iconPath: 'assets/icon_img/navigation/nv_map.svg',
+              color: selectedMenu == '니어' ? Colors.white : const Color(0xFF7851A9),
+              iconSize: iconSize,
+              fontSize: fontSize,
+              onTap: () async {
+                if (selectedMenu == '니어') return;
+
+                final prefs = await SharedPreferences.getInstance();
+                final String? id = currentUserType == 'corp'
+                    ? prefs.getString('corpId')
+                    : prefs.getString('userId');
+
+                if (id != null && id.isNotEmpty) {
+                  try {
+                    await fetchMatchingResults(id, currentUserType);
+                    Navigator.pushReplacementNamed(
+                      context,
+                      currentUserType == 'corp' ? '/nearmap_corp' : '/nearmap',
+                    );
+                  } catch (e) {
+                    print("❌ 데이터 불러오기 실패: $e");
+                  }
+                } else {
+                  Navigator.pushReplacementNamed(context, "/login");
+                }
+              }
+            ),
+            buildNavItem(
+              label: '검색',
+              iconPath: 'assets/icon_img/navigation/nv_search.svg',
+              color: selectedMenu == '검색' ? Colors.white : const Color(0xFF7851A9),
+              iconSize: iconSize,
+              fontSize: fontSize,
+              onTap: () async {
+                if (selectedMenu == '검색') return;
+
+                final prefs = await SharedPreferences.getInstance();
+                final String? id = currentUserType == 'corp'
+                    ? prefs.getString('corpId')
+                    : prefs.getString('userId');
+
+                if (id != null && id.isNotEmpty) {
+                  if (currentUserType == 'corp') {
+                    // ✅ 기업: A상품 구매 여부 확인
+                    final res = await http.get(Uri.parse(
+                      'http://43.203.226.194:3000/purchase/corp/check_purchase?corp_id=$id&usage_type=A상품',
+                    ));
+                    final result = jsonDecode(res.body);
+
+                    if (result['success'] == true && result['purchased'] == true) {
+                      await fetchMatchingResults(id, 'corp');
+                      setState(() => selectedMenu = '검색');
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(builder: (context) => CategoryUserPage()),
+                      );
+                    } else {
+                      msgbox(
+                        context,
+                        'A상품 미보유',
+                        '상품을 구매하러 가시겠습니까?',
+                        false, // yesOnly = false → [예] [아니오] 버튼 둘 다 보임
+                        () {
+                          // 👉 확인(예) 버튼 눌렀을 때 이동할 로직
+                          Navigator.pushNamed(context, '/SubscriptionPage'); // 예시: 결제 페이지 이동
+                        },
+                        onNoPressed: () {
+                          // 👉 아니오 버튼 눌렀을 때 추가 행동이 있다면 여기에 작성 (없으면 생략 가능)
+                          print("사용자가 구매를 취소했습니다");
+                        },
+                      );
+                    }
+                  } else {
+                    // ✅ 유저: 바로 기업 목록
+                    try {
+                      await fetchMatchingResults(id, 'user');
+                      setState(() => selectedMenu = '검색');
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(builder: (context) => CategoryCorpPage()),
+                      );
+                    } catch (e) {
+                      print("❌ 데이터 불러오기 실패: $e");
+                    }
+                  }
+                } else {
+                  Navigator.pushReplacementNamed(context, "/login");
+                }
+              },
+            ),
           buildNavItem(
             label: '잡톡',
-            iconPath: 'assets/icon_img/btn_chat.svg',
+            iconPath: 'assets/icon_img/navigation/nv_noti_and_chat.svg',
             color: selectedMenu == '잡톡' ? Colors.white : const Color(0xFF7851A9),
             iconSize: iconSize,
             fontSize: fontSize,
@@ -98,43 +231,8 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             },
           ),
           buildNavItem(
-            label: '검색',
-            iconPath: 'assets/icon_img/btn_match_nomal.svg',
-            color: selectedMenu == '검색' ? Colors.white : const Color(0xFF7851A9),
-            iconSize: iconSize,
-            fontSize: fontSize,
-            onTap: () async {
-              if (selectedMenu == '검색') return;
-              final id = await _getId();
-              if (id != null && id.isNotEmpty) {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (context) => CategoryUserPage()),
-                );
-              } else {
-                Navigator.pushReplacementNamed(context, "/login");
-              }
-            },
-          ),
-          buildNavItem(
-            label: '결제',
-            iconPath: 'assets/icon_img/btn_chat_nomal.svg',
-            color: selectedMenu == '결제' ? Colors.white : const Color(0xFF7851A9),
-            iconSize: iconSize,
-            fontSize: fontSize,
-            onTap: () async {
-              if (selectedMenu == '결제') return;
-              final id = await _getId();
-              if (id != null && id.isNotEmpty) {
-                Navigator.pushReplacementNamed(context, '/SubscriptionPage');
-              } else {
-                Navigator.pushReplacementNamed(context, "/login");
-              }
-            },
-          ),
-          buildNavItem(
             label: 'MY',
-            iconPath: 'assets/icon_img/btn_info_nomal.svg',
+            iconPath: 'assets/icon_img/navigation/nv_my.svg',
             color: selectedMenu == 'MY' ? Colors.white : const Color(0xFF7851A9),
             iconSize: iconSize,
             fontSize: fontSize,
@@ -197,11 +295,13 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SvgPicture.asset(
-            iconPath,
+          SizedBox(
             width: iconSize,
             height: iconSize,
-            color: color,
+            child: SvgPicture.asset(
+              iconPath,
+              colorFilter: ColorFilter.mode(color, BlendMode.srcIn), // ✅ 안전한 방식
+            ),
           ),
           const SizedBox(height: 4),
           Text(

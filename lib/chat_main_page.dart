@@ -4,7 +4,7 @@ import 'dart:convert';
 import '/components/top_navigation_bar_nomal_form.dart';
 import 'noti_page.dart';
 import 'letterbox_main_page.dart';
-import 'components/bottom_navigation_bar.dart';
+import 'components/bottom_nv.dart';
 import 'chat_detail_page.dart';
 import 'popup/msgbox.dart';
 import 'package:shared_preferences/shared_preferences.dart';

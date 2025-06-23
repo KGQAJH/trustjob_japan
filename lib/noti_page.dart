@@ -7,7 +7,7 @@ import 'match_card_corp.dart';
 import 'match_card_user.dart';
 import 'chat_main_page.dart';
 import 'letterbox_main_page.dart';
-import 'components/bottom_navigation_bar.dart';
+import 'components/bottom_nv.dart';
 import 'popup/msgbox.dart';
 import 'chat_detail_page.dart';
 
