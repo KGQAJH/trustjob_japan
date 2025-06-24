@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ← SVG 로더
 import 'popup/popup_info_mini_corp.dart';
+import 'function/searching_radar_loader.dart';
 
 class NearbyCorpsScreen extends StatefulWidget {
   final String currentUserType; // ✅ 추가
@@ -302,11 +303,10 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  CircularProgressIndicator(
+                  SearchingRadarLoader(
                     color: Colors.black,
-                    strokeWidth: 4,
                   ),
-                  SizedBox(height: 16),
+                  SizedBox(height: 50),
                   Text(
                     '주변 회사를 불러오는 중...',
                     style: TextStyle(fontSize: 14, color: Colors.grey),
