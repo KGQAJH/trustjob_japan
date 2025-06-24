@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/match_card_user.dart';
-import 'package:trustjob/components/top_navigation_bar_nomal_form_info.dart';
+import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
 import 'package:trustjob/components/bottom_nv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'string_list_parser.dart';
 import 'components/big_ads.dart'; // AdSlider import
+import 'components/community_posts.dart'; // ⭐ 새로 추가
+import 'components/ads_card.dart'; // ⭐ 새로 추가
+import 'components/search_nearby_button.dart';
 
 const Duration kCacheDuration = Duration(minutes: 1);
 
@@ -18,13 +21,11 @@ class MatchCardAllList extends StatefulWidget {
   final String userId;
   final String currentUserType; // ✅ 추가
 
-
   const MatchCardAllList({
     Key? key,
     required this.title,
     required this.userId,
     required this.currentUserType, // ✅ 추가
-
   }) : super(key: key);
 
   @override
@@ -238,9 +239,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           // 상단 고정 바
           const FixedBar(),
           // 상단 제목
-          TopNavigationBarNomalFormInfo(
-            title: widget.title,
-            currentUserType: 'user'),
+          TopNavigationBarNomalForm(title: widget.title),
           // 탭바
           Container(
             color: Colors.white, // 탭바 뒤 배경
@@ -327,6 +326,30 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
             child: AdSlider(), // ← 광고 위젯
+          ),
+        ),
+
+        /// ── 커뮤니티 게시판 (광고 바로 아래) ──
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: CommunityPosts(), // ← 새 위젯
+          ),
+        ),
+
+        /// ── 카드 광고 (게시판 하단) ──
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: CardAds(), // ← 새 위젯
+          ),
+        ),
+
+        /// ── 니어 바로 가기 (카드 광고 하단) ──
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: SearchNearbyButton(), // ← 새 위젯
           ),
         ),
       ],

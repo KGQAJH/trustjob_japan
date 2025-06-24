@@ -69,8 +69,13 @@ flutter:
     - assets/icon_img/btn_home_cheked.svg
     - assets/icon_img/community_like.svg
     - assets/icon_img/more.svg
+    - assets/icon_img/map_button.svg
     - assets/ads/big/ads_1.svg
     - assets/ads/big/ads_2.svg
+    - assets/ads/card/ad_1.svg
+    - assets/ads/card/ad_2.svg
+    - assets/ads/card/ad_3.svg
+    - assets/ads/card/ad_4.svg
     - assets/icon_img/items/category_1/item_icon_1.svg
     - assets/icon_img/items/category_1/item_icon_2.svg
     - assets/icon_img/items/category_1/item_icon_3.svg

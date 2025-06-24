@@ -4,11 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/match_card_corp.dart'; // 상세 페이지
-import 'package:trustjob/components/top_navigation_bar_nomal_form_info.dart';
+import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
 import 'package:trustjob/components/bottom_nv.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // 상단 import
 import 'string_list_parser.dart';
 import 'components/big_ads.dart'; // AdSlider import
+import 'components/community_posts_corp.dart'; // ⭐ 새로 추가
 
 const Duration kCacheDuration = Duration(minutes: 10);
 
@@ -209,9 +210,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           // 상단 고정 바
           const FixedBar(),
           // 상단 제목
-          TopNavigationBarNomalFormInfo(
-            title: widget.title,
-            currentUserType: 'corp'),
+          TopNavigationBarNomalForm(title: widget.title),
 
           // 탭바 (3개)
           Container(
@@ -321,6 +320,14 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
             child: AdSlider(), // big_ads.dart 의 위젯
+          ),
+        ),
+
+        /// ── 커뮤니티 게시판 (광고 바로 아래) ──
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: CommunityPostsCorp(), // ← 새 위젯
           ),
         ),
       ],

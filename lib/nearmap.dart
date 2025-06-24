@@ -5,13 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:flutter_svg/flutter_svg.dart'; // ← SVG 로더
 import 'popup/popup_info_mini_corp.dart';
 
 class NearbyCorpsScreen extends StatefulWidget {
   final String currentUserType; // ✅ 추가
 
-    const NearbyCorpsScreen({
+  const NearbyCorpsScreen({
     super.key,
     required this.currentUserType, // ✅ 필수 전달
   });
@@ -228,13 +228,18 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
 
   List<Widget> _buildMarkers(Size size) {
     final center = Offset(size.width / 2, size.height / 2);
+    final rand = Random(); // ← 난수 생성기
     final angleStep = 2 * pi / _pickedCorps.length;
 
     return List.generate(_pickedCorps.length, (i) {
       final angle = -pi / 2 + i * angleStep;
+      // ▸ _circleRadiusPx(기본 반경) 에서 ±40px 범위로 무작위 분산
+      final radiusJitter =
+          (_circleRadiusPx - 10) + rand.nextDouble() * 80; /* [r-40 , r+40] */
+
       final offset = Offset(
-        center.dx + _circleRadiusPx * cos(angle),
-        center.dy + _circleRadiusPx * sin(angle),
+        center.dx + radiusJitter * cos(angle),
+        center.dy + radiusJitter * sin(angle),
       );
 
       final corp = _pickedCorps[i];
@@ -318,7 +323,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
           return Stack(
             children: [
               Positioned(
-                top: 200,
+                top: 100,
                 left: 16,
                 right: 16,
                 child: Text(
@@ -332,7 +337,12 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                 ),
               ),
               Center(
-                  child: Icon(Icons.my_location, size: 60, color: Colors.blue)),
+                child: SvgPicture.asset(
+                  'assets/icon_img/map_button.svg', // ⬅︎ 새 SVG 경로
+                  width: 100,
+                  height: 100,
+                ),
+              ),
               ..._buildMarkers(
                   Size(constraints.maxWidth, constraints.maxHeight)),
             ],
