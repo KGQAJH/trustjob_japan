@@ -180,25 +180,22 @@ class FigmaToCodeApp extends StatelessWidget {
         '/account_sns': (context) => AccountSnsForm(),
         '/account_sns_apple': (context) => AccountSnsFormApple(),
         '/SubscriptionPage': (context) {
-          return FutureBuilder<SharedPreferences>(
-            future: SharedPreferences.getInstance(),
-            builder: (ctx, snap) {
-              if (!snap.hasData) {
-                return const Scaffold(body: Center(child: CircularProgressIndicator()));
-              }
-              final uid = snap.data!.getString('userId') ?? '';
-              return SubscriptionPage(userId: uid);
-            },
+          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+          return SubscriptionPage(
+            userId: args['userId'] ?? '',
+            corpId: args['corpId'] ?? '',
+            currentUserType: args['currentUserType'] ?? '',
           );
         },
 
         // ✅ 채팅/커뮤니케이션
         '/communication_main': (context) {
           final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
-          final String? userId = args['userId'];
-          final String? corpId = args['corpId'];
-          final String userType = args['currentUserType'] ?? 'user';
-          return CommunicationHubPage(userId: userId ?? '', corpId: corpId ?? '', currentUserType: userType);
+          return CommunicationHubPage(
+            userId: args['userId'] ?? '',
+            corpId: args['corpId'] ?? '',
+            currentUserType: args['currentUserType'] ?? 'user',
+          );
         },
         '/alarm_redirect': (context) {
           final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;

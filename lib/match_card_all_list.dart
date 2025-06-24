@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/match_card_user.dart';
-import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
+import 'package:trustjob/components/top_navigation_bar_nomal_form_info.dart';
 import 'package:trustjob/components/bottom_nv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'string_list_parser.dart';
@@ -238,7 +238,9 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           // 상단 고정 바
           const FixedBar(),
           // 상단 제목
-          TopNavigationBarNomalForm(title: widget.title),
+          TopNavigationBarNomalFormInfo(
+            title: widget.title,
+            currentUserType: 'user'),
           // 탭바
           Container(
             color: Colors.white, // 탭바 뒤 배경

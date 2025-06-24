@@ -12,7 +12,15 @@ import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
 // ───────────────────────────────────────────────────────────────────────────────
 class SubscriptionPage extends StatefulWidget {
   final String userId;
-  const SubscriptionPage({Key? key, required this.userId}) : super(key: key);
+  final String corpId;
+  final String currentUserType;
+
+  const SubscriptionPage({
+    super.key,
+    required this.userId,
+    required this.corpId,
+    required this.currentUserType,
+  });
 
   @override
   State<SubscriptionPage> createState() => _SubscriptionPageState();

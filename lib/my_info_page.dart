@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
+import 'components/top_navigation_bar_nomal_form_info.dart';
 import 'components/bottom_nv.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -120,9 +120,9 @@ class _MyInfoPageState extends State<MyInfoPage> {
       body: Column(
         children: [
           const FixedBar(),
-          TopNavigationBarNomalForm(
-            title: '정보',
-            onBack: () => Navigator.pop(context),
+          TopNavigationBarNomalFormInfo(
+            title: 'MY',
+            currentUserType: widget.currentUserType,
           ),
           const Divider(height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
           Expanded(

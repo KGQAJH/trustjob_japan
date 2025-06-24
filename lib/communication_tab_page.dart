@@ -135,10 +135,10 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
 
   Future<void> _checkUnreadNotis() async {
     final queryParam = (widget.userId.isNotEmpty)
-        ? 'user_id=${widget.userId}'
-        : (widget.corpId.isNotEmpty)
-            ? 'corp_id=${widget.corpId}'
-            : null;
+    ? 'user_id=${widget.userId}'
+    : (widget.corpId.isNotEmpty)
+        ? 'corp_id=${widget.corpId}'
+        : null;
 
     if (queryParam == null) return;
 

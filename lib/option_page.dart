@@ -112,7 +112,7 @@ class _OptionPageState extends State<OptionPage> {
                   _buildMenuItem(
                     context,
                     '비밀번호 변경',
-                    '언제든지 다시 볼 그날까지 기다릴게요!',
+                    '6개월 주기로 변경하는걸 추천드려요!',
                     titleColor: Colors.black, // 원하는 색상 지정
                     onTap: () {},
                   ),
@@ -129,8 +129,13 @@ class _OptionPageState extends State<OptionPage> {
                     context,
                     '로그아웃',
                     '활성화된 계정을 로그아웃할 수 있어요!',
-                    titleColor: Colors.red, // 원하는 색상 지정
-                    onTap: () {},
+                    titleColor: Colors.red,
+                    onTap: () async {
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.remove('userId');
+                      await prefs.remove('corpId');
+                      Navigator.pushReplacementNamed(context, "/login");
+                    },
                   ),
                   const SizedBox(height: 30),
                 ],

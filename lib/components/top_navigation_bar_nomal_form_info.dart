@@ -27,50 +27,32 @@ class TopNavigationBarNomalFormInfo extends StatefulWidget {
       _TopNavigationBarNomalFormState();
 }
 
-class _TopNavigationBarNomalFormState
-    extends State<TopNavigationBarNomalFormInfo> {
-  String _loginText = "로그인";
-  String? _userId;
-  String? _corpId;
-  bool _hasNewAlarm = false;
+  class _TopNavigationBarNomalFormState
+      extends State<TopNavigationBarNomalFormInfo> {
+    String? _userId;
+    String? _corpId;
+    bool _hasNewAlarm = false;
 
   @override
   void initState() {
     super.initState();
-    _checkLoginStatus();
+    _loadUserInfo();
   }
 
-  Future<void> _checkLoginStatus() async {
+  Future<void> _loadUserInfo() async {
     final prefs = await SharedPreferences.getInstance();
-    _userId = prefs.getString('userId');
-    _corpId = prefs.getString('corpId');
-
     setState(() {
-      _loginText = ((_userId != null && _userId!.isNotEmpty) ||
-              (_corpId != null && _corpId!.isNotEmpty))
-          ? "로그아웃"
-          : "로그인";
+      _userId = prefs.getString('userId') ?? '';
+      _corpId = prefs.getString('corpId') ?? '';
     });
 
-    if (_corpId != null && _corpId!.isNotEmpty) {
+    if (widget.currentUserType == 'corp' && _corpId!.isNotEmpty) {
       _checkCorpAlarm(_corpId!);
-    } else if (_userId != null && _userId!.isNotEmpty) {
+    } else if (widget.currentUserType == 'user' && _userId!.isNotEmpty) {
       _checkUserAlarm(_userId!);
     }
   }
 
-  Future<void> _logout() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('userId');
-    await prefs.remove('corpId');
-    setState(() {
-      _loginText = "로그인";
-      _userId = null;
-      _corpId = null;
-      _hasNewAlarm = false;
-    });
-    Navigator.pushReplacementNamed(context, "/login");
-  }
 
   Future<void> _checkCorpAlarm(String corpId) async {
     final url =
@@ -152,22 +134,28 @@ class _TopNavigationBarNomalFormState
                     onPressed: () {
                       Navigator.pushNamed(
                         context,
-                        '/comunication_main',
+                        '/communication_main',
+                        arguments: {
+                          'userId': _userId ?? '',
+                          'corpId': _corpId ?? '',
+                          'currentUserType': widget.currentUserType,
+                        },
+                      );
+                    },                  
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.store, color: Color(0xFF7851A9)), // 🛍 상점 아이콘
+                    onPressed: () {
+                      Navigator.pushNamed(
+                        context,
+                        '/SubscriptionPage',
                         arguments: {
                           'userId': _userId,
                           'corpId': _corpId,
-                          'currentUserType':widget.currentUserType,
+                          'currentUserType': widget.currentUserType,
                         },
                       );
-                    },                  ),
-                  TextButton(
-                    onPressed: _loginText == "로그아웃"
-                        ? _logout
-                        : () {
-                            Navigator.pushReplacementNamed(context, "/login");
-                          },
-                    child: Text(_loginText,
-                        style: const TextStyle(color: Color(0xFF7851A9))),
+                    },
                   ),
                 ],
               )
