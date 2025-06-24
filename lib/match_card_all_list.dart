@@ -11,6 +11,7 @@ import 'components/big_ads.dart'; // AdSlider import
 import 'components/community_posts.dart'; // ⭐ 새로 추가
 import 'components/ads_card.dart'; // ⭐ 새로 추가
 import 'components/search_nearby_button.dart';
+import 'dart:async'; // ← Timer 사용
 
 const Duration kCacheDuration = Duration(minutes: 1);
 
@@ -40,6 +41,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
   // 블라인드 해제된 카드 ID 저장
   Set<String> _unblindedIds = {};
+
   late SharedPreferences _prefs; // 🔹 추가
 
   late TabController _tabController;
@@ -415,13 +417,46 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   }
 
   Widget _buildBlindCard() {
+    const gold = Color(0xFFFFD700); // 황금색
+
     return Container(
       decoration: BoxDecoration(
-        color: Colors.grey[400],
-        borderRadius: BorderRadius.circular(10),
+        color: Colors.black, // 검은색 배경
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: gold, width: 3), // 금색 테두리
       ),
-      child: const Center(
-        child: Icon(Icons.lock, size: 48, color: Colors.white),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            /* 귀여운 물음표 (텍스트로 표현) */
+            Text(
+              '?',
+              style: TextStyle(
+                fontSize: 56,
+                fontWeight: FontWeight.w900,
+                color: gold,
+                shadows: const [
+                  Shadow(
+                      offset: Offset(0, 2),
+                      blurRadius: 4,
+                      color: Colors.black54)
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            /* 안내 문구 */
+            const Text(
+              '터치하여 나의 기업을 찾아보세요!',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: gold,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

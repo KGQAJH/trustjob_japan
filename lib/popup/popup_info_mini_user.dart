@@ -139,7 +139,12 @@ class PopupInfoMiniUser extends StatelessWidget {
     }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Text('$label : $value', style: const TextStyle(fontSize: 14)),
+      child: Text('$label : $value',
+          style: const TextStyle(
+            fontSize: 14,
+            color: Colors.black,
+            fontWeight: FontWeight.bold,
+          )),
     );
   }
 
