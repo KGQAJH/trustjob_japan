@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'popup/popup_info_mini_corp.dart';
 import 'popup/popup_info_mini_user.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ← SVG 로더
+import 'function/searching_radar_loader.dart';
 
 class NearbyUserScreen extends StatefulWidget {
   const NearbyUserScreen({super.key});
@@ -298,11 +299,10 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  CircularProgressIndicator(
+                  SearchingRadarLoader(
                     color: Colors.black,
-                    strokeWidth: 4,
                   ),
-                  SizedBox(height: 16),
+                  SizedBox(height: 50),
                   Text(
                     '주변 유저를 불러오는 중...',
                     style: TextStyle(fontSize: 14, color: Colors.grey),
