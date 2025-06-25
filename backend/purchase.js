@@ -67,12 +67,12 @@ router.post('/user/use', async (req, res) => {
       );
     } else {
       // 기존 코인에서 차감
-      const [rows] = await pool.query(
-        `SELECT * FROM user_consumable_purchases 
-         WHERE user_id = ? AND product_id = ? AND remaining > 0
-         ORDER BY purchased_at ASC`,
-        [user_id, product_id]
-      );
+        const [rows] = await pool.query(
+            `SELECT * FROM user_consumable_purchases
+             WHERE user_id = ? AND product_id LIKE 'coin_%' AND remaining > 0
+             ORDER BY purchased_at ASC`,   // 🔵 모든 coin_xxx 행에서 오래된 순으로 차감
+            [user_id]                      // 🔵 파라미터는 user_id만
+          );
 
       let toUse = parseInt(use_quantity);
 
@@ -171,12 +171,12 @@ router.post('/corp/use', async (req, res) => {
       );
     } else {
       // 기존 코인에서 차감
-      const [rows] = await pool.query(
-        `SELECT * FROM corp_consumable_purchases 
-         WHERE corp_id = ? AND product_id = ? AND remaining > 0
-         ORDER BY purchased_at ASC`,
-        [corp_id, product_id]
-      );
+        const [rows] = await pool.query(
+           `SELECT * FROM corp_consumable_purchases
+            WHERE corp_id = ? AND product_id LIKE 'coin_%' AND remaining > 0
+             ORDER BY purchased_at ASC`,
+            [corp_id]                      // 🔵 파라미터는 corp_id만
+          );
 
       let toUse = parseInt(use_quantity);
 

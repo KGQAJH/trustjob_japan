@@ -13,6 +13,7 @@ import 'components/ads_card.dart'; // ⭐ 새로 추가
 import 'components/search_nearby_button.dart';
 import 'dart:async'; // ← Timer 사용
 
+// 갱신시간 변경//
 const Duration kCacheDuration = Duration(minutes: 1);
 
 /// ✔ "내 모든 매칭 리스트" 페이지
@@ -115,22 +116,32 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
     // 2) 캐시 만료 시에만 새로 갱신
     _cacheTime = DateTime.now();
-    // 필요시 블라인드 기록도 초기화
-    // _unblindedIds.clear();
-    // _prefs.remove('unblind_${widget.xxx}');
 
+    // 2-1) 10개 랜덤 추출
     final shuffled = List<Map<String, dynamic>>.from(recommendedList)
       ..shuffle();
+    final list10 = shuffled.take(10).toList();
 
-// 중복 제거 및 랜덤 10개 추출
-    final deduplicated = <String, Map<String, dynamic>>{};
-    for (var item in shuffled) {
-      final id = item['corpId']?.toString();
-      if (id != null && !deduplicated.containsKey(id)) {
-        deduplicated[id] = item;
+    // 2-2) ▸ 언블라인드·블라인드 분리
+    final opened = <Map<String, dynamic>>[];
+    final closed = <Map<String, dynamic>>[];
+
+    for (final item in list10) {
+      final id = item['corpId']?.toString() ?? '';
+      if (_unblindedIds.contains(id)) {
+        opened.add(item);
+      } else {
+        closed.add(item);
       }
     }
-    _cachedRecommendedList = deduplicated.values.take(10).toList();
+
+    // 2-3) 앞 5장 오픈 카드 보장
+    while (opened.length < 5 && closed.isNotEmpty) {
+      opened.add(closed.removeAt(0));
+    }
+
+    // 2-4) 최종 리스트 = opened(최소 5장) + 나머지 closed
+    _cachedRecommendedList = [...opened, ...closed];
 
     // 3) 갱신된 캐시와 타임스탬프를 SharedPreferences에 저장
     _prefs.setInt(
@@ -301,7 +312,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
               (context, index) {
                 final item = dataList[index];
                 final id = item['corpId']?.toString() ?? index.toString();
-                final isBlind = blind && !_unblindedIds.contains(id);
+                final isBlind =
+                    blind && index >= 5 && !_unblindedIds.contains(id);
 
                 return _buildCard(
                   context,

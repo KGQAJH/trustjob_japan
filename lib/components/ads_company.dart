@@ -1,224 +1,151 @@
+// lib/components/ads_company.dart
 import 'package:flutter/material.dart';
-import 'dart:io';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
-class AdComponent extends StatelessWidget {
-  final List<Map<String, dynamic>> ads = [
-    {
-      "image": "assets/images/chicken1.jpg",
-      "title": "교촌치킨 소하1호점",
-      "rating": 4.8,
-      "deliveryTime": "",
-      "deliveryFee": "무료배달",
-      "labels": ["매장과 같은 가격"],
-    },
-    {
-      "image": "",
-      "title": "오븐마루치킨 광명점",
-      "rating": 4.5,
-      "deliveryTime": "",
-      "deliveryFee": "무료배달",
-      "labels": ["신규 채용", "가까운 거리"],
-    },
-  ];
+class AdComponent extends StatefulWidget {
+  final String corpId; // 미래 확장용
+  const AdComponent({Key? key, required this.corpId}) : super(key: key);
+
+  @override
+  State<AdComponent> createState() => _AdComponentState();
+}
+
+class _AdComponentState extends State<AdComponent> {
+  List<Map<String, dynamic>> ads = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchAds(); // 첫 로딩
+  }
+
+  Future<void> _fetchAds() async {
+    try {
+      // ad_type=A (A광고) 만 요청, 404 → 광고 없음으로 처리
+      final url =
+          Uri.parse('http://43.203.226.194:3000/api/ads/active?ad_type=A');
+      final res = await http.get(url, headers: {'Accept': 'application/json'});
+
+      if (res.statusCode == 404) {
+        debugPrint('ℹ️ 활성 A광고 없음');
+        ads = [];
+        return;
+      }
+      if (res.statusCode != 200) {
+        debugPrint('❌ ads/active HTTP ${res.statusCode}');
+        return;
+      }
+
+      final jsonRes = jsonDecode(res.body);
+      if (jsonRes is! Map || jsonRes['success'] != true) {
+        debugPrint('❌ ads/active JSON 구조 이상');
+        return;
+      }
+
+      ads = List<Map<String, dynamic>>.from(jsonRes['data'] ?? []);
+      debugPrint('▶ ads length = ${ads.length}');
+    } catch (e) {
+      debugPrint('❌ 광고 로드 실패: $e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// 단일 광고 카드
+  Widget _buildAdCard(Map<String, dynamic> ad) {
+    String? imgUrl =
+        ad['corp_images'].isNotEmpty ? ad['corp_images'][0] as String : null;
+
+    // placeholder URL 제거
+    if (imgUrl == null || imgUrl.contains('via.placeholder')) imgUrl = null;
+
+    return Card(
+      clipBehavior: Clip.hardEdge,
+      child: SizedBox(
+        width: 220,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: imgUrl != null
+                  ? Image.network(
+                      imgUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) =>
+                          Image.asset('assets/images/no_image.png'),
+                    )
+                  : Image.asset('assets/images/no_image.png',
+                      fit: BoxFit.cover),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(ad['corpName'] ?? '',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  if (ad['category'] != null)
+                    Text('회사 정보: ${ad['category']}',
+                        style: const TextStyle(fontSize: 12)),
+                  if (ad['corpJobs'] != null)
+                    Text('구인 직무: ${ad['corpJobs']}',
+                        style: const TextStyle(fontSize: 12)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // 광고 제목 + 광고 표시
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            children: [
-              Text(
-                'VIP 채용 공간',
-                style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black),
-              ),
-              SizedBox(width: 6),
-              Text(
-                '광고',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-              ),
-              Icon(Icons.info_outline, size: 14, color: Colors.grey.shade600),
-            ],
-          ),
-        ),
+    if (_loading || ads.isEmpty) return const SizedBox.shrink();
 
-        // 광고 리스트 (가로 스크롤) - 높이 절반으로 줄이기
-        Container(
-          // 기존 250 → 125로 변경
-          height: 125,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: ads.length,
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            itemBuilder: (context, index) {
-              final ad = ads[index];
-              return _buildAdCard(ad);
-            },
-          ),
-        ),
+    return SizedBox(
+      height: 170,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: ads.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (_, i) {
+          final ad = ads[i];
+          final imgUrl = (ad['corp_images'] as List?)?.isNotEmpty == true
+              ? ad['corp_images'][0] as String
+              : null;
 
-        // 하단 회색 선 (5px)
-        Container(
-          height: 15,
-          color: Colors.grey.shade300,
-          margin: EdgeInsets.only(top: 15),
-        ),
-      ],
-    );
-  }
-
-  // 광고 카드 UI
-  Widget _buildAdCard(Map<String, dynamic> ad) {
-    return Container(
-      width: 250,
-      margin: EdgeInsets.only(right: 14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.shade200,
-            blurRadius: 5,
-            spreadRadius: 2,
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 이미지 섹션 - 높이 절반으로 줄이기 (140 → 70)
-          _loadImage(ad["image"], height: 70),
-
-          // 중간 패딩/태그 섹션 (필요시 세부 조정)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child:
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: []),
-          ),
-
-          // 상호명/평점
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
+          return Card(
+            child: Column(
               children: [
                 Expanded(
-                  child: Text(
-                    ad["title"],
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  child: imgUrl != null
+                      ? Image.network(imgUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) =>
+                              Image.asset('assets/images/no_image.png'))
+                      : Image.asset('assets/images/no_image.png'),
                 ),
-                SizedBox(width: 4),
-                Icon(Icons.star, size: 16, color: Colors.amber),
-                Text(
-                  ad["rating"].toString(),
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black),
+                Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(ad['corpName'] ?? ''),
+                      if (ad['category'] != null)
+                        Text('카테고리: ${ad['category']}'),
+                      if (ad['corpJobs'] != null)
+                        Text('구인 직무: ${ad['corpJobs']}'),
+                    ],
+                  ),
                 ),
               ],
             ),
-          ),
-
-          // 추가 라벨
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Wrap(
-              spacing: 4,
-              children: ad["labels"].map<Widget>((label) {
-                return Container(
-                  padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: _getLabelColor(label),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    label,
-                    style: TextStyle(fontSize: 5, color: Colors.white),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-        ],
+          );
+        },
       ),
     );
-  }
-
-  // 이미지가 없으면 기본 아이콘 표시
-  Widget _loadImage(String? imagePath, {double height = 70}) {
-    if (imagePath == null || imagePath.isEmpty) {
-      return Container(
-        height: height,
-        width: double.infinity,
-        color: Colors.grey.shade300,
-        child: Icon(
-          Icons.image_not_supported,
-          size: 48,
-          color: Colors.grey.shade600,
-        ),
-      );
-    }
-
-    try {
-      return ClipRRect(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-        child: Image.asset(
-          imagePath,
-          height: height,
-          width: double.infinity,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) {
-            return Container(
-              height: height,
-              width: double.infinity,
-              color: Colors.grey.shade300,
-              child: Icon(
-                Icons.image_not_supported,
-                size: 48,
-                color: Colors.grey.shade600,
-              ),
-            );
-          },
-        ),
-      );
-    } catch (e) {
-      return Container(
-        height: height,
-        width: double.infinity,
-        color: Colors.grey.shade300,
-        child: Icon(
-          Icons.image_not_supported,
-          size: 48,
-          color: Colors.grey.shade600,
-        ),
-      );
-    }
-  }
-
-  // 라벨 색상 설정
-  Color _getLabelColor(String label) {
-    switch (label) {
-      case "신규":
-        return Colors.pink;
-      case "쿠폰":
-        return Colors.deepPurple;
-      case "매장과 같은 가격":
-        return Colors.blue;
-      default:
-        return Colors.grey;
-    }
   }
 }

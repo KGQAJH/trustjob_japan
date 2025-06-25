@@ -111,7 +111,9 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           ),
           _buildSortChips(),
           SizedBox(height: 10),
-          AdComponent(),
+          AdComponent(
+            corpId: '',
+          ),
           SizedBox(height: 10),
           Expanded(child: _buildCompanyList()),
         ],
