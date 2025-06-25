@@ -65,6 +65,7 @@ const inAppSettingRoutes = require('./in_app_setting'); // ✅ 상단에 추가
 const fcmTokenRoutes = require('./fcm_token'); // 상단에 추가
 const chatCleanupRoutes = require('./chat_cleanup');
 const chatNoticRoutes = require('./chat_notic');
+const ads = require('./ads');
 
 require('./chat_cleanup_cron');
 
@@ -347,6 +348,9 @@ console.log("[DEBUG] /chat_cleanup 라우트 마운트 완료.");
 
 app.use('/chat_notices', chatNoticRoutes);
 console.log("[DEBUG] /chat_notices 라우트 마운트 완료.");
+
+app.use('/ads', ads);
+console.log("[DEBUG] /ads 라우트 마운트 완료.");
 
 
 

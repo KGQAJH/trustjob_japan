@@ -48,22 +48,19 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   ];
   final purchasableItems = [
     {
-      'name': 'A상품',
-      'icon': Icons.star,
-      'desc': '프리미엄 혜택',
+      'name': '검색 열기',
+      'icon': Icons.lock_open,
+      'desc': '잠긴 콘텐츠 열기',
       'cost': 300,
-      'product_id': 'coin_2000',
+      'product_id': 'search_unlock',
     },
-    {'name': 'B상품', 'icon': Icons.lock_open, 'desc': '잠긴 콘텐츠 열기', 'cost': 200},
-    {'name': 'C상품', 'icon': Icons.coffee, 'desc': '커피 쿠폰', 'cost': 400},
     {
-      'name': 'D상품',
-      'icon': Icons.videogame_asset,
-      'desc': '게임 아이템',
-      'cost': 500
+      'name': 'A광고',
+      'icon': Icons.star,
+      'desc': '기업 광고 등록하기',
+      'cost': 200,
+      'product_id': 'corp_ad_A',
     },
-    {'name': 'E상품', 'icon': Icons.local_offer, 'desc': '할인 쿠폰', 'cost': 600},
-    {'name': 'F상품', 'icon': Icons.card_giftcard, 'desc': '선물하기', 'cost': 1000},
   ];
 
   final Map<String, int> productCoinMap = {
@@ -139,31 +136,22 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   /// 상품 구매 처리 (코인 차감)
   Future<void> _buyItem(Map<String, dynamic> item) async {
     final cost = item['cost'] as int;
-
     if (userCoin < cost) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("코인이 부족합니다.")),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('코인이 부족합니다.')));
       return;
     }
 
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
-
-    if (corpId == null) {
-      debugPrint("❌ corpId 없음");
-      return;
-    }
-
-    // ✅ cost에 따라 product_id 자동 매핑
-    final productId = 'coin_$cost';
+    if (corpId == null) return;
 
     final orderId = DateTime.now().millisecondsSinceEpoch.toString();
     final body = {
       'corp_id': corpId,
-      'product_id': item['product_id'], // ✅ 정확한 값
-      'use_quantity': item['cost'],
-      'usage_type': item['name'], // 예: 'A상품'
+      'product_id': item['product_id'],
+      'use_quantity': cost,
+      'usage_type': item['name'],
       'order_id': orderId,
       'receipt': 'manual-$orderId',
     };
@@ -174,33 +162,35 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
-
-      final data = jsonDecode(res.body); // ← 먼저 json 파싱
-
+      final data = jsonDecode(res.body);
       if (res.statusCode == 200 && data['success'] == true) {
+        // 1️⃣ 동기 UI 상태 변경만 처리
         setState(() {
           userCoin -= cost;
-
-          // 🔧 A상품 구매 시 즉시 비활성화 처리
-          if (item['name'] == 'A상품') {
+          if (item['product_id'] == 'corp_ad_A') {
             isAPurchased = true;
           }
         });
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("${item['name']} 구매 완료")),
-        );
+        // 2️⃣ 서버 기준 최신 잔액 동기화
+        await _fetchUserCoin();
+
+        // 3️⃣ A광고 구매 후처리
+        if (item['product_id'] == 'corp_ad_A') {
+          await _handleAdPurchase(corpId);
+        }
+
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('${item['name']} 구매 완료')));
       } else {
-        debugPrint("❌ 서버 응답 오류: ${res.statusCode} ${res.body}");
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("구매 실패: ${data['message']}")),
+          SnackBar(content: Text('구매 실패: ${data['message']}')),
         );
       }
     } catch (e) {
-      debugPrint("❌ 서버 요청 실패: $e");
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("서버 요청 실패")),
-      );
+      debugPrint('서버 요청 실패: $e');
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('서버 요청 실패')));
     }
   }
 
@@ -264,24 +254,21 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   }
 
   // ───────────────────────── 구매 콜백 ─────────────────────────────────────────
-  Future<void> _onPurchaseUpdated(List<PurchaseDetails> list) async {
-    debugPrint('[08] 구매 콜백 리스트 수신: ${list.length}');
-    for (final p in list) {
-      debugPrint('  └─ status=${p.status} id=${p.productID}');
+  Future<void> _onPurchaseUpdated(List<PurchaseDetails> details) async {
+    for (final p in details) {
       if (p.status != PurchaseStatus.purchased) continue;
 
-      await _sendPurchase(widget.userId, p);
-      await _fetchUserCoin(); // ← 구매 후 코인 다시 불러와서 UI 갱신
+      // 서버 기록
+      await _sendPurchaseToServer(widget.userId, p);
 
-      if (p.pendingCompletePurchase) {
-        debugPrint('[09] completePurchase 호출');
-        await _iap.completePurchase(p);
-      }
+      // 최신 코인 잔액 반영
+      await _fetchUserCoin();
 
+      // 플랫폼별 소비 처리
+      if (p.pendingCompletePurchase) await _iap.completePurchase(p);
       if (Platform.isAndroid && p is GooglePlayPurchaseDetails) {
         final androidAdd =
             _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
-        debugPrint('[10] consumePurchase 호출(Android)');
         await androidAdd.consumePurchase(p);
       }
 
@@ -290,6 +277,56 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           SnackBar(content: Text('${p.productID} 구매 완료')),
         );
       }
+    }
+  }
+
+  // ───────────────────────────────────────────── A광고 후처리 ───────────────
+  Future<void> _handleAdPurchase(String corpId) async {
+    try {
+      // ① 서버에 A광고 활성화 요청
+      await http.post(
+        Uri.parse('http://43.203.226.194:3000/ads/activate'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'corp_id': corpId, 'ad_type': 'A'}),
+      );
+
+      // ② 로컬 플래그 저장 (선택)
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('ad_purchased_$corpId', true);
+    } catch (e) {
+      debugPrint('A광고 후처리 실패: $e');
+    }
+  }
+
+// ───────────────────────────────────────────── IAP 구매 서버 기록 ──────────
+  Future<void> _sendPurchaseToServer(String uid, PurchaseDetails p) async {
+    final orderId =
+        p.purchaseID ?? p.transactionDate ?? DateTime.now().toIso8601String();
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    final isCorp = corpId != null && corpId.isNotEmpty;
+
+    // 상품별 지급 코인 수량 (productCoinMap은 클래스 상단에 이미 존재)
+    final coinAmount = productCoinMap[p.productID] ?? 1;
+
+    final body = {
+      if (isCorp) 'corp_id': corpId else 'user_id': uid,
+      'product_id': p.productID,
+      'order_id': orderId,
+      'receipt': p.verificationData.serverVerificationData,
+      'quantity': coinAmount,
+    };
+
+    final url = isCorp
+        ? 'http://43.203.226.194:3000/purchase/corp'
+        : 'http://43.203.226.194:3000/purchase/user';
+
+    try {
+      await http.post(Uri.parse(url),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(body));
+    } catch (e) {
+      debugPrint('서버 전송 실패: $e');
     }
   }
 

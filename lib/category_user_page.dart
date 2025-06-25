@@ -113,7 +113,9 @@ class _CategoryUserPageState extends State<CategoryUserPage>
           ),
           _buildSortChips(),
           SizedBox(height: 10),
-          AdComponent(),
+          AdComponent(
+            corpId: '',
+          ),
           SizedBox(height: 10),
           Expanded(child: _buildUserList()),
         ],
