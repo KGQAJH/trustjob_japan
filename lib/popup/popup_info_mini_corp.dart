@@ -42,7 +42,9 @@ class PopupInfoMiniCorp extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               // ─── 기업 이미지(최대 3장) ───────────────
-              _imageStrip(corp['corp_images']),
+              _imageStrip(
+                corp['corp_images'],
+              ),
               const SizedBox(height: 24),
               // ─── 기본 정보 ───────────────────────────
               _infoRow('주소', corp['corpAdrees']),
@@ -98,11 +100,38 @@ class PopupInfoMiniCorp extends StatelessWidget {
     );
   }
 
-  Widget _infoRow(String label, String? value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Text('$label : ${value ?? '-'}',
-            style: const TextStyle(fontSize: 14)),
-      );
+  Widget _infoRow(String label, dynamic raw) {
+    String value;
+    if (raw == null) {
+      value = '-';
+    } else if (raw is List) {
+      value = raw.join(', ');
+    } else {
+      value = raw.toString();
+
+      // ① 양쪽 대괄호 제거  →  "[디자이너, 기획]" → "디자이너, 기획"
+      if (value.startsWith('[') && value.endsWith(']')) {
+        value = value.substring(1, value.length - 1);
+      }
+
+      // ② 양쪽 큰따옴표 제거 →  "\"서버/시스템 관리\"" → "서버/시스템 관리"
+      if (value.startsWith('"') && value.endsWith('"')) {
+        value = value.substring(1, value.length - 1);
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Text(
+        '$label : $value',
+        style: const TextStyle(
+          fontSize: 14,
+          color: Colors.black,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
 
   Widget _imageStrip(List<dynamic>? urls) {
     if (urls == null || urls.isEmpty) {
