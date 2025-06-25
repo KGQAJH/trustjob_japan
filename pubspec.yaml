@@ -102,6 +102,10 @@ flutter:
     - assets/icon_img/navigation/nv_noti_and_chat.svg
     - assets/icon_img/navigation/nv_card.svg
     - assets/icon_img/navigation/nv_my.svg
+    - assets/login_icon/google.svg
+    - assets/login_icon/apple.svg
+    - assets/login_icon/kakao.svg
+    - assets/login_icon/naver.svg
     - assets/badges/newbi.svg
     - assets/badges/career1.svg
     - assets/badges/career2.svg
