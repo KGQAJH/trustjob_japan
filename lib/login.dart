@@ -202,7 +202,9 @@ class _LoginFormState extends State<LoginForm> {
       } else {
         _showErrorDialog('서버 오류: ${response.statusCode}');
       }
-    } catch (e) {
+} catch (e, stackTrace) {
+      print('❌ 예외 발생: $e');
+      print('📌 Stack trace:\n$stackTrace');
       _showErrorDialog('로그인 요청 중 오류 발생');
     }
   }
@@ -309,8 +311,7 @@ class _LoginFormState extends State<LoginForm> {
   }
 
   Future<void> checkSubscription(String userId) async {
-    final url = Uri.parse(
-        'https://43.203.226.194:3000/api/check_subscription?user_id=$userId');
+    final url = Uri.parse('$baseUrl/api/check_subscription?user_id=$userId');
     final response = await http.get(url);
 
     if (response.statusCode == 200) {
@@ -487,7 +488,7 @@ Widget build(BuildContext context) {
                 // ✅ Google 로그인 버튼
                 snsLoginButton(
                   asset: 'assets/login_icon/google.svg',
-                  text: 'Google 로그인',
+                  text: 'Google로 시작하기',
                   backgroundColor: Color(0xFFF2F2F2),
                   textColor: Color(0xFF1F1F1F),
                   iconSize: 36, // ← 원하는 크기로 설정
@@ -498,7 +499,7 @@ Widget build(BuildContext context) {
 
                 snsLoginButton(
                   asset: 'assets/login_icon/apple.svg',
-                  text: 'Apple 로그인',
+                  text: 'Apple로 시작하기',
                   backgroundColor: Colors.black,
                   textColor: Colors.white,
                   iconSize: 44, // ← 원하는 크기로 설정
@@ -508,7 +509,7 @@ Widget build(BuildContext context) {
 
                 snsLoginButton(
                   asset: 'assets/login_icon/kakao.svg',
-                  text: '카카오 로그인',
+                  text: '카카오로 시작하기',
                   backgroundColor: Color(0xFFFEE500),
                   textColor: Colors.black,
                   iconSize: 18, // ← 원하는 크기로 설정
@@ -518,7 +519,7 @@ Widget build(BuildContext context) {
 
                 snsLoginButton(
                   asset: 'assets/login_icon/naver.svg',
-                  text: '네이버 로그인',
+                  text: '네이버로 시작하기',
                   backgroundColor: Color(0xFF03C75A),
                   textColor: Colors.white,
                   iconSize: 18, // ← 원하는 크기로 설정
