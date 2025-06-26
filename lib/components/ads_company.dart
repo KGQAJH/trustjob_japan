@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:trustjob/components/vip_ribbon.dart';
 
 class AdComponent extends StatefulWidget {
   final String corpId; // 미래 확장용
@@ -15,136 +16,229 @@ class _AdComponentState extends State<AdComponent> {
   List<Map<String, dynamic>> ads = [];
   bool _loading = true;
 
+  // ── 리스트·JSON → 쉼표 구분 문자열 ─────────────────────────────
+  String _formatList(dynamic raw) {
+    if (raw is List) return raw.join(', ');
+    if (raw is String) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) return decoded.join(', ');
+      } catch (_) {}
+      return raw;
+    }
+    return '';
+  }
+
   @override
   void initState() {
     super.initState();
     _fetchAds(); // 첫 로딩
   }
 
-  Future<void> _fetchAds() async {
+  Future<List<Map<String, dynamic>>> _fetchByType(String type) async {
     try {
-      // ad_type=A (A광고) 만 요청, 404 → 광고 없음으로 처리
       final url =
-          Uri.parse('http://43.203.226.194:3000/api/ads/active?ad_type=A');
+          Uri.parse('http://43.203.226.194:3000/ads/active?ad_type=$type');
       final res = await http.get(url, headers: {'Accept': 'application/json'});
 
-      if (res.statusCode == 404) {
-        debugPrint('ℹ️ 활성 A광고 없음');
-        ads = [];
-        return;
-      }
+      if (res.statusCode == 404) return []; // 광고 없음
       if (res.statusCode != 200) {
-        debugPrint('❌ ads/active HTTP ${res.statusCode}');
-        return;
+        debugPrint('❌ ads/active[$type] HTTP ${res.statusCode}');
+        return [];
       }
-
       final jsonRes = jsonDecode(res.body);
-      if (jsonRes is! Map || jsonRes['success'] != true) {
-        debugPrint('❌ ads/active JSON 구조 이상');
-        return;
+      if (jsonRes is! Map || jsonRes['success'] != true) return [];
+
+      // ad_type 필드 주입 → 이후 정렬에 사용
+      return List<Map<String, dynamic>>.from(jsonRes['data'] ?? [])
+          .map((e) => {...e, 'adType': type})
+          .toList();
+    } catch (e) {
+      debugPrint('❌ 광고[$type] 로드 실패: $e');
+      return [];
+    }
+  }
+
+  Future<void> _fetchAds() async {
+    try {
+      // ① 각각 불러오기
+      final aAds = await _fetchByType('A');
+      final bAds = await _fetchByType('B');
+      final cAds = await _fetchByType('C');
+
+      // ② 각 리스트 안에서 activated_at 내림차순 정렬
+      int _dateDesc(a, b) {
+        final tsA = DateTime.tryParse(
+                (a['activated_at'] ?? a['activatedAt'] ?? '') as String) ??
+            DateTime.fromMillisecondsSinceEpoch(0);
+        final tsB = DateTime.tryParse(
+                (b['activated_at'] ?? b['activatedAt'] ?? '') as String) ??
+            DateTime.fromMillisecondsSinceEpoch(0);
+        final tsC = DateTime.tryParse(
+                (b['activated_at'] ?? b['activatedAt'] ?? '') as String) ??
+            DateTime.fromMillisecondsSinceEpoch(0);
+        return tsB.compareTo(tsA);
       }
 
-      ads = List<Map<String, dynamic>>.from(jsonRes['data'] ?? []);
+      aAds.sort(_dateDesc);
+      bAds.sort(_dateDesc);
+      cAds.sort(_dateDesc);
+
+      // ③ 합치기: A 먼저, 그다음 B, 그다음 C
+      final seen = <String>{};
+      final ordered = <Map<String, dynamic>>[];
+
+      for (final ad in [...aAds, ...bAds, ...cAds]) {
+        final key = '${ad['corpId']}'; // 문자열 키 통일
+        if (seen.add(key)) ordered.add(ad);
+      }
+      if (!mounted) return;
+
+      setState(() => ads = ordered);
       debugPrint('▶ ads length = ${ads.length}');
-    } catch (e) {
-      debugPrint('❌ 광고 로드 실패: $e');
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+      } else {
+        _loading = false;
+      }
     }
   }
 
   /// 단일 광고 카드
   Widget _buildAdCard(Map<String, dynamic> ad) {
-    String? imgUrl =
-        ad['corp_images'].isNotEmpty ? ad['corp_images'][0] as String : null;
+    final images = (ad['corp_images'] as List?)?.cast<String>() ?? [];
+    final company = ad;
 
-    // placeholder URL 제거
-    if (imgUrl == null || imgUrl.contains('via.placeholder')) imgUrl = null;
+    final workTypeText = _formatList(company['corpWorkTypes']);
+    final workPeriodText = _formatList(company['workPeriod']);
 
-    return Card(
-      clipBehavior: Clip.hardEdge,
-      child: SizedBox(
-        width: 220,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: imgUrl != null
-                  ? Image.network(
-                      imgUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) =>
-                          Image.asset('assets/images/no_image.png'),
-                    )
-                  : Image.asset('assets/images/no_image.png',
-                      fit: BoxFit.cover),
+    // ① 가로 전체 폭(카테고리 카드 크기)로 변경
+    final cardWidth = MediaQuery.of(context).size.width - 20; // 좌우 12px 여백
+    // ─── Stack 으로 카드 + 리본 겹치기 ──────────────────
+    return SizedBox(
+      width: cardWidth,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // ▶ 1. 실제 카드 ◀
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.grey.shade300),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.grey.shade200,
+                  blurRadius: 4,
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.all(6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(ad['corpName'] ?? '',
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  if (ad['category'] != null)
-                    Text('회사 정보: ${ad['category']}',
-                        style: const TextStyle(fontSize: 12)),
-                  if (ad['corpJobs'] != null)
-                    Text('구인 직무: ${ad['corpJobs']}',
-                        style: const TextStyle(fontSize: 12)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 🔽 1/2 사이즈 이미지 블록 (100 × 48 × 48)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ② 왼쪽 큰 이미지 (높이 200)
+                    Expanded(
+                      flex: 1,
+                      child: Container(
+                        height: 100,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.grey),
+                          image: DecorationImage(
+                            image: NetworkImage(
+                              images.isNotEmpty ? images[0] : '',
+                            ),
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 8),
+
+                // 🔽 텍스트 영역
+                Text(
+                  company['corpName'] ?? '회사명 없음',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Colors.black,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(Icons.location_on, color: Colors.blue, size: 14),
+                    const SizedBox(width: 2),
+                    Expanded(
+                      child: Text(company['corpAdrees'] ?? '지역 없음',
+                          style: const TextStyle(
+                              fontSize: 12, color: Colors.black),
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(Icons.category, color: Colors.blue, size: 14),
+                    const SizedBox(width: 2),
+                    Expanded(
+                      child: Text(company['category'] ?? '카테고리 없음',
+                          style: const TextStyle(
+                              fontSize: 12, color: Colors.black),
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                ),
+                if ((company['badge'] ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade100,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      company['badge'],
+                      style: const TextStyle(color: Colors.red, fontSize: 10),
+                    ),
+                  ),
                 ],
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+          // ── VIP 리본 ──────────────────────────────
+          const VipRibbon(), // 필요하면 VipRibbon(label:'HOT') 등으로 재사용
+        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    // 광고가 없거나 로딩 중이면 아무것도 렌더링하지 않음
     if (_loading || ads.isEmpty) return const SizedBox.shrink();
 
+    // 새 카드 레이아웃 사용 (1/2 크기)
     return SizedBox(
-      height: 170,
+      height: 210, // 카드 높이 = 이미지 100 + 텍스트 + 마진
       child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         scrollDirection: Axis.horizontal,
         itemCount: ads.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final ad = ads[i];
-          final imgUrl = (ad['corp_images'] as List?)?.isNotEmpty == true
-              ? ad['corp_images'][0] as String
-              : null;
-
-          return Card(
-            child: Column(
-              children: [
-                Expanded(
-                  child: imgUrl != null
-                      ? Image.network(imgUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) =>
-                              Image.asset('assets/images/no_image.png'))
-                      : Image.asset('assets/images/no_image.png'),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(ad['corpName'] ?? ''),
-                      if (ad['category'] != null)
-                        Text('카테고리: ${ad['category']}'),
-                      if (ad['corpJobs'] != null)
-                        Text('구인 직무: ${ad['corpJobs']}'),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+        itemBuilder: (_, i) => _buildAdCard(ads[i]),
       ),
     );
   }

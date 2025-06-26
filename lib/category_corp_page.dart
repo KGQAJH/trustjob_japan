@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'components/top_navigation_bar_nomal_form_search.dart';
-import 'components/ads_company.dart';
+import 'components/search_card.dart';
 import 'profile_corp.dart';
 import 'nearmap.dart';
 import 'components/bottom_nv.dart';
@@ -111,9 +111,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           ),
           _buildSortChips(),
           SizedBox(height: 10),
-          AdComponent(
-            corpId: '',
-          ),
+          BigAdsCarousel(),
           SizedBox(height: 10),
           Expanded(child: _buildCompanyList()),
         ],

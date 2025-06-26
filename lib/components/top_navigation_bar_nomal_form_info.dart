@@ -15,7 +15,6 @@ class TopNavigationBarNomalFormInfo extends StatefulWidget {
   final String title;
   final String currentUserType; // 'user' or 'corp'
 
-
   const TopNavigationBarNomalFormInfo({
     Key? key,
     required this.title,
@@ -27,11 +26,11 @@ class TopNavigationBarNomalFormInfo extends StatefulWidget {
       _TopNavigationBarNomalFormState();
 }
 
-  class _TopNavigationBarNomalFormState
-      extends State<TopNavigationBarNomalFormInfo> {
-    String? _userId;
-    String? _corpId;
-    bool _hasNewAlarm = false;
+class _TopNavigationBarNomalFormState
+    extends State<TopNavigationBarNomalFormInfo> {
+  String? _userId;
+  String? _corpId;
+  bool _hasNewAlarm = false;
 
   @override
   void initState() {
@@ -52,7 +51,6 @@ class TopNavigationBarNomalFormInfo extends StatefulWidget {
       _checkUserAlarm(_userId!);
     }
   }
-
 
   Future<void> _checkCorpAlarm(String corpId) async {
     final url =
@@ -119,7 +117,8 @@ class TopNavigationBarNomalFormInfo extends StatefulWidget {
                   IconButton(
                     icon: Stack(
                       children: [
-                        const Icon(Icons.notifications, color: Color(0xFF7851A9)),
+                        const Icon(Icons.notifications,
+                            color: Color(0xFF7851A9)),
                         if (_hasNewAlarm)
                           const Positioned(
                             right: 1,
@@ -141,14 +140,19 @@ class TopNavigationBarNomalFormInfo extends StatefulWidget {
                           'currentUserType': widget.currentUserType,
                         },
                       );
-                    },                  
+                    },
                   ),
                   IconButton(
-                    icon: const Icon(Icons.store, color: Color(0xFF7851A9)), // 🛍 상점 아이콘
+                    icon: const Icon(Icons.store,
+                        color: Color(0xFF7851A9)), // 🛍 상점 아이콘
                     onPressed: () {
+                      // 기업 vs 유저 두 경로로 라우팅 분기
+                      final isCorp =
+                          widget.currentUserType == 'corp'; // ← 조건 문자열 확인
+
                       Navigator.pushNamed(
                         context,
-                        '/SubscriptionPage',
+                        isCorp ? '/SubscriptionPage' : '/SubscriptionPageUser',
                         arguments: {
                           'userId': _userId,
                           'corpId': _corpId,
