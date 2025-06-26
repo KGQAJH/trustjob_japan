@@ -12,6 +12,7 @@ import 'components/community_posts.dart'; // ⭐ 새로 추가
 import 'components/ads_card.dart'; // ⭐ 새로 추가
 import 'components/search_nearby_button.dart';
 import 'dart:async'; // ← Timer 사용
+import 'components/ads_company.dart';
 
 // 갱신시간 변경//
 const Duration kCacheDuration = Duration(minutes: 1);
@@ -340,6 +341,16 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
             child: AdSlider(), // ← 광고 위젯
+          ),
+        ),
+
+        /// 회사 광고 ──
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: AdComponent(
+              corpId: '',
+            ), // ← 새 위젯
           ),
         ),
 

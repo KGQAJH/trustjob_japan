@@ -6,7 +6,7 @@ import 'dart:convert';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:trustjob/components/ads_company.dart';
 import 'components/top_navigation_bar_nomal_form_search.dart';
-import 'components/ads_company.dart';
+import 'components/search_card.dart';
 import 'profile_corp.dart';
 import 'nearmap.dart';
 import 'components/bottom_nv.dart';
@@ -113,9 +113,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
           ),
           _buildSortChips(),
           SizedBox(height: 10),
-          AdComponent(
-            corpId: '',
-          ),
+          BigAdsCarousel(),
           SizedBox(height: 10),
           Expanded(child: _buildUserList()),
         ],

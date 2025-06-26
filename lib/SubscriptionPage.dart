@@ -34,6 +34,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   bool _loading = true;
   late String? _corpId;
   bool isAPurchased = false;
+  bool isBPurchased = false;
+  bool isCPurchased = false;
+
+  // 🔒 이미 다른 기업이 사용 중인지
+  bool isALocked = false;
+  bool isBLocked = false;
+  bool isCLocked = false;
 
   int userCoin = 0; // 보유 코인 (서버에서 가져옴)
   final userId = "123"; // 예제 user_id
@@ -61,6 +68,20 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       'cost': 200,
       'product_id': 'corp_ad_A',
     },
+    {
+      'name': 'B광고',
+      'icon': Icons.star,
+      'desc': '기업 광고 등록하기2',
+      'cost': 150,
+      'product_id': 'corp_ad_B',
+    },
+    {
+      'name': 'C광고',
+      'icon': Icons.star,
+      'desc': '기업 광고 등록하기3',
+      'cost': 100,
+      'product_id': 'corp_ad_C',
+    },
   ];
 
   final Map<String, int> productCoinMap = {
@@ -79,8 +100,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     super.initState();
     debugPrint('[00] initState 호출');
     _loadPurchaseStatus();
-
     _initPage();
+    _checkGlobalLocks(); // ← 다른 기업 사용 여부
   }
 
   Future<void> _loadPurchaseStatus() async {
@@ -89,12 +110,16 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     if (corpId == null) return;
 
     try {
-      final result = await checkAPurchased(corpId);
+      final resultA = await checkAPurchased(corpId);
+      final resultB = await checkBPurchased(corpId); // ★ 추가
+      final resultC = await checkCPurchased(corpId); // ★ 추가
       setState(() {
-        isAPurchased = result;
+        isAPurchased = resultA;
+        isBPurchased = resultB; // ★ 추가
+        isCPurchased = resultC; // ★ 추가
       });
     } catch (e) {
-      print("❌ A상품 구매 여부 로딩 실패: $e");
+      print("❌ 광고 구매 여부 로딩 실패: $e");
     }
   }
 
@@ -133,6 +158,31 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     }
   }
 
+  // ───────── 다른 기업이 활성화한 광고 존재 여부 ─────────
+  Future<void> _checkGlobalLocks() async {
+    Future<bool> _exists(String type) async {
+      final url =
+          Uri.parse('http://43.203.226.194:3000/ads/active?ad_type=$type');
+      final res = await http.get(url);
+      if (res.statusCode != 200) return false;
+      final data = jsonDecode(res.body);
+      final list = (data['data'] ?? []) as List;
+      return list.isNotEmpty;
+    }
+
+    final results = await Future.wait([
+      _exists('A'),
+      _exists('B'),
+      _exists('C'),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      isALocked = results[0];
+      isBLocked = results[1];
+      isCLocked = results[2];
+    });
+  }
+
   /// 상품 구매 처리 (코인 차감)
   Future<void> _buyItem(Map<String, dynamic> item) async {
     final cost = item['cost'] as int;
@@ -151,7 +201,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       'corp_id': corpId,
       'product_id': item['product_id'],
       'use_quantity': cost,
-      'usage_type': item['name'],
+      'usage_type': item['product_id'] == 'corp_ad_A'
+          ? 'A광고'
+          : item['product_id'] == 'corp_ad_B'
+              ? 'B광고'
+              : 'C광고',
       'order_id': orderId,
       'receipt': 'manual-$orderId',
     };
@@ -164,12 +218,25 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       );
       final data = jsonDecode(res.body);
       if (res.statusCode == 200 && data['success'] == true) {
-        // 1️⃣ 동기 UI 상태 변경만 처리
+        // 광고 활성화 요청 (A/B 둘 다)
+        await http.post(
+          Uri.parse('http://43.203.226.194:3000/ads/activate'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'corp_id': corpId,
+            'ad_type': item['product_id'] == 'corp_ad_A'
+                ? 'A'
+                : item['product_id'] == 'corp_ad_B'
+                    ? 'B'
+                    : 'C',
+          }),
+        );
+
         setState(() {
           userCoin -= cost;
-          if (item['product_id'] == 'corp_ad_A') {
-            isAPurchased = true;
-          }
+          if (item['product_id'] == 'corp_ad_A') isAPurchased = true;
+          if (item['product_id'] == 'corp_ad_B') isBPurchased = true; // ★
+          if (item['product_id'] == 'corp_ad_C') isCPurchased = true; // ★
         });
 
         // 2️⃣ 서버 기준 최신 잔액 동기화
@@ -369,7 +436,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
   Future<bool> checkAPurchased(String corpId) async {
     final response = await http.get(Uri.parse(
-        'http://43.203.226.194:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=A상품'));
+        'http://43.203.226.194:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=A광고'));
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
@@ -377,6 +444,26 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     } else {
       throw Exception("A상품 구매 여부 확인 실패");
     }
+  }
+
+  Future<bool> checkBPurchased(String corpId) async {
+    final res = await http.get(Uri.parse(
+        'http://43.203.226.194:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=B광고'));
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
+      return data['purchased'] == true;
+    }
+    return false;
+  }
+
+  Future<bool> checkCPurchased(String corpId) async {
+    final res = await http.get(Uri.parse(
+        'http://43.203.226.194:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=C광고'));
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
+      return data['purchased'] == true;
+    }
+    return false;
   }
 
   // ───────────────────────── UI ───────────────────────────────────────────────
@@ -515,9 +602,20 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         children: items
             .map(
               (item) => ElevatedButton(
-                onPressed: (item['name'] == 'A상품' && isAPurchased)
-                    ? null // ✅ 비활성화 처리
-                    : () => _buyItem(item),
+                onPressed: (
+                        // A광고 (이미 구매 or 다른 기업이 사용 중)
+                        (item['product_id'] == 'corp_ad_A' &&
+                                (isAPurchased || isALocked)) ||
+
+                            // B광고
+                            (item['product_id'] == 'corp_ad_B' &&
+                                (isBPurchased || isBLocked)) ||
+
+                            // C광고
+                            (item['product_id'] == 'corp_ad_C' &&
+                                (isCPurchased || isCLocked)))
+                    ? null // 🔒 비활성화
+                    : () => _buyItem(item), // ✅ 구매 가능
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.teal[50],
                   foregroundColor: Colors.black,

@@ -1,0 +1,150 @@
+const express = require("express");
+const router = express.Router();
+const pool = require("./db");
+const { getPresignedUrl_corp } = require("./getPresignedUrl_corp"); // presigned-URL 함수
+
+// ad_type = 'A' | 'B' (필수)  ← B도 허용
+router.post('/activate', async (req, res) => {
+  const { corp_id, ad_type } = req.body;
+
+  const conn = await pool.getConnection();
+  await conn.beginTransaction();
+
+  try {
+    /* ① ad_type UNIQUE라면 중복 발생 시 즉시 1062 에러 */
+    await conn.query(`
+      INSERT INTO user_active_ads (user_id, ad_type, activated_at, expires_at)
+      VALUES (?, ?, NOW(3), DATE_ADD(NOW(), INTERVAL 30 DAY))
+    `, [corp_id, ad_type]);
+
+    /* ② 같은 기업이 이미 갖고 있던 광고면? → 성공으로 간주 */
+    /*    다른 기업이 선점 → 여기까지 오지 못하고 1062 Duplicate Error */
+
+    await conn.commit();                // ❷ 커밋
+    return res.json({ success: true });
+   } catch (err) {
+
+    await conn.rollback();              // ❸ 실패 시 롤백
+
+    /* ad_type 중복(다른 기업 선점) → 409 Conflict */
+    if (err.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({
+        success: false,
+        message: 'ad_type_taken',
+      });
+    }
+    console.error('[activate] DB error:', err);
+    return res.status(500).json({ success: false });
+   } finally {
+    conn.release();
+   }
+});
+
+// GET /ads/active    (유저-앱에서 호출)
+router.get("/active", async (req, res) => {
+    const { ad_type } = req.query;           // ?ad_type=A | B
+    try {
+      const where =
+        '(ca.expires_at IS NULL OR ca.expires_at > NOW())' +
+        (ad_type ? ' AND ca.ad_type = ?' : '');
+      const params = ad_type ? [ad_type] : [];
+      
+            /* ─────────────────────────── 1) 메인 SELECT (alluser.js 와 유사) */
+            const [rows] = await pool.query(`
+              SELECT
+                ua.user_id                       AS userId,
+                u.name                           AS userName,
+                u.address,
+                u.birthdate,
+                u.gender,
+                u.nationality,
+      
+                k.appeal_status,
+                k.job_experience,
+                k.mbti,
+      
+                p.jobs,
+                p.work_types,
+                p.locations,
+                p.period,
+                p.date,
+                p.pay
+              FROM  user_active_ads  ua
+              JOIN  users            u ON u.id = ua.user_id
+              LEFT JOIN user_keywords  k ON k.user_id = u.id
+              LEFT JOIN job_preferences p ON p.user_id = u.id
+              WHERE ${where}
+              ORDER BY CASE ua.ad_type
+                 WHEN 'A' THEN 0
+                 WHEN 'B' THEN 1
+                 WHEN 'C' THEN 2
+                 ELSE 3
+               END,
+               ua.activated_at DESC
+            `, params);
+      
+            /* ─────────────────────────── 2) 후처리 (alluser.js 복사) */
+            function parse(raw) {
+              if (!raw) return [];
+              if (Array.isArray(raw)) return raw;
+              try {
+                if (Buffer.isBuffer(raw)) return JSON.parse(raw.toString());
+                if (typeof raw === "string")  return JSON.parse(raw);
+              } catch (_) {}
+              return [raw.toString()];
+            }
+      
+            for (const user of rows) {
+              const id = user.userId;
+      
+              user.jobs       = parse(user.jobs);
+              user.work_types = parse(user.work_types);
+              user.locations  = parse(user.locations);
+      
+              /* 학력 · 경력 */
+              const [edu] = await pool.query(
+                `SELECT level, state, school_name, duration
+                   FROM user_education WHERE user_id = ?`, [id]);
+              user.education = edu;
+      
+              const [career] = await pool.query(
+                `SELECT company, task, duration
+                   FROM user_career WHERE user_id = ?`, [id]);
+              user.career    = career;
+              user.hasCareer = career.length ? "있음" : "없음";
+      
+              /* 이미지 3장 presigned */
+              const [imgs] = await pool.query(
+                `SELECT s3_key, compressed_s3_key
+                   FROM uploaded_images
+                  WHERE user_id = ?
+               ORDER BY upload_date DESC LIMIT 3`, [id]);
+              user.images = imgs.map(img =>
+                getPresignedUrl_corp(img.compressed_s3_key || img.s3_key));
+              user.userImage1 = user.images[0] ?? null;
+      
+              /* 나이대 계산 */
+              if (user.birthdate) {
+                const year = new Date(user.birthdate).getFullYear();
+                const age  = new Date().getFullYear() - year;
+                user.ageRange =
+                  age < 20 ? "10대 이하" :
+                  age < 30 ? "20대"     :
+                  age < 40 ? "30대"     :
+                  age < 50 ? "40대"     : "50대 이상";
+              } else user.ageRange = "-";
+      
+              /* 지역코드 */
+              const addr = user.address || "";
+              const m = addr.match(/(서울|경기|인천|부산|대구|대전|광주|울산|세종|강원|충북|충남|전북|전남|경북|경남|제주)/);
+              user.region = m ? m[0] : "기타";
+            }
+  
+      res.json({ success: true, data: rows });
+    } catch (err) {
+      console.error("[ERROR] 활성 광고 조회 실패:", err);
+      res.status(500).json({ success: false, message: "서버 오류" });
+    }
+  });
+
+module.exports = router;

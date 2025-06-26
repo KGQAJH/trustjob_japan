@@ -118,6 +118,55 @@ router.post('/user/use', async (req, res) => {
   }
 });
 
+// 기업 총 코인 조회
+router.get('/user/total_balance', async (req, res) => {
+  const { user_id } = req.query;
+
+  if (!user_id) {
+    return res.status(400).json({ success: false, message: '필수 값 누락' });
+  }
+
+  try {
+    const [[row]] = await pool.query(
+      `SELECT COALESCE(SUM(remaining), 0) AS total_balance
+       FROM user_consumable_purchases
+       WHERE user_id = CAST(? AS UNSIGNED)`,
+      [user_id]
+    );
+
+    res.json({ success: true, balance: row.total_balance });
+  } catch (err) {
+    console.error('❌ 기업 총 코인 조회 실패', err);
+    res.status(500).json({ success: false });
+  }
+});
+
+// 특정 상품 구매 여부 확인
+router.get('/user/check_purchase', async (req, res) => {
+  const { user_id, usage_type } = req.query;
+
+  if (!user_id || !usage_type) {
+    return res.status(400).json({ success: false, message: '필수 값 누락' });
+  }
+
+  try {
+    const [rows] = await pool.query(
+      `SELECT COUNT(*) AS cnt FROM user_coin_use_logs 
+       WHERE user_id = ? AND usage_type = ?`,
+      [user_id, usage_type]
+    );
+
+    if (rows[0].cnt > 0) {
+      return res.json({ success: true, purchased: true });
+    } else {
+      return res.json({ success: true, purchased: false });
+    }
+  } catch (e) {
+    console.error("❌ 구매 이력 확인 실패:", e);
+    return res.status(500).json({ success: false });
+  }
+});
+
 // -----------------------------
 // 기업 코인 구매
 router.post('/corp', async (req, res) => {

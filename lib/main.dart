@@ -48,6 +48,7 @@ import 'package:intl/date_symbol_data_local.dart'; // ✅ 추가
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'SubscriptionPage.dart';
+import 'SubscriptionPageUser.dart';
 import 'chat_detail_page.dart';
 import 'chat_main_page.dart';
 import 'noti_page.dart';
@@ -118,16 +119,20 @@ class FigmaToCodeApp extends StatelessWidget {
 
         // ✅ 유저 커리어 입력 관련
         '/career_user_input_0': (context) => const UserCareerImage(userId: ''),
-        '/career_user_input_1': (context) => const UserEducationInput(userId: ''),
-        '/career_user_input_1_2': (context) => const UserCareerInput(userId: ''),
+        '/career_user_input_1': (context) =>
+            const UserEducationInput(userId: ''),
+        '/career_user_input_1_2': (context) =>
+            const UserCareerInput(userId: ''),
         '/career_user_input_2': (context) => const UserCareerInputJob(),
         '/career_user_input_2_2': (context) => const UserCareerInputJobType(),
         '/career_user_input_3': (context) => const UserCareerInputKeyWord(),
         '/career_user_input_add': (context) => const UserCareerbasicState(),
         '/career_user_input_add_2': (context) => const UserCareerState(),
         '/career_user_input_3_2': (context) => const UserCareerInputSelfIntro(),
-        '/career_user_input_4': (context) => UserCareerUploadFile(onUploadSuccess: (_) {}),
-        '/career_user_input_4_1': (context) => UserCareerUploadFileJob(onUploadSuccess: (_) {}),
+        '/career_user_input_4': (context) =>
+            UserCareerUploadFile(onUploadSuccess: (_) {}),
+        '/career_user_input_4_1': (context) =>
+            UserCareerUploadFileJob(onUploadSuccess: (_) {}),
 
         // ✅ 기업 커리어 입력 관련
         '/career_corp_input_0': (context) => const CorpCareerImage(corpId: ''),
@@ -137,8 +142,10 @@ class FigmaToCodeApp extends StatelessWidget {
         '/career_corp_input_3_2': (context) => const CorpCareerInputTarget2(),
         '/career_corp_input_4': (context) => const CorpCareerInputKeyWord(),
         '/career_corp_input_4_2': (context) => const CorpCareerInputKeyWord2(),
-        '/career_corp_input_4_3': (context) => const CorpCareerInputKeyWord3(), // ⚠️ 키 중복 방지
-        '/career_corp_input_5': (context) => const CorpCareerInputKeyWordIntro(),
+        '/career_corp_input_4_3': (context) =>
+            const CorpCareerInputKeyWord3(), // ⚠️ 키 중복 방지
+        '/career_corp_input_5': (context) =>
+            const CorpCareerInputKeyWordIntro(),
 
         // ✅ 홈/계정 관련
         //'/home_belogin': (context) => HomeScreen(),
@@ -154,28 +161,33 @@ class FigmaToCodeApp extends StatelessWidget {
         '/info_page_user': (context) => InfoPageUser(userId: '', corpId: ''),
         '/info_page_corp': (context) => InfoPageCorp(corpId: '', userId: ''),
         '/profile_user': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
           return UserProfile(
             userId: args['userId'] ?? '',
             currentUserType: args['currentUserType'] ?? 'user',
           );
         },
         '/profile_corp': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
           return CorpProfile(corpId: args['corpId'] ?? '');
         },
 
         // 내 업체
         '/hrm_page': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
           return HrmPage(
             key: const ValueKey("hrm_page"),
           );
         },
 
         // ✅ 매칭
-        '/match_card_all_list': (context) => MatchCardAllList(title: '', userId: '', currentUserType: ''),
-        '/match_card_all_list_corp': (context) => MatchCardAllListCorp(title: '', corpId: ''),
+        '/match_card_all_list': (context) =>
+            MatchCardAllList(title: '', userId: '', currentUserType: ''),
+        '/match_card_all_list_corp': (context) =>
+            MatchCardAllListCorp(title: '', corpId: ''),
         '/category_corp_page': (context) => CategoryCorpPage(),
         '/category_user_page': (context) => CategoryUserPage(),
 
@@ -183,8 +195,18 @@ class FigmaToCodeApp extends StatelessWidget {
         '/account_sns': (context) => AccountSnsForm(),
         '/account_sns_apple': (context) => AccountSnsFormApple(),
         '/SubscriptionPage': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
           return SubscriptionPage(
+            userId: args['userId'] ?? '',
+            corpId: args['corpId'] ?? '',
+            currentUserType: args['currentUserType'] ?? '',
+          );
+        },
+        '/SubscriptionPageUser': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
+          return SubscriptionPageUser(
             userId: args['userId'] ?? '',
             corpId: args['corpId'] ?? '',
             currentUserType: args['currentUserType'] ?? '',
@@ -193,7 +215,8 @@ class FigmaToCodeApp extends StatelessWidget {
 
         // ✅ 채팅/커뮤니케이션
         '/communication_main': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
           return CommunicationHubPage(
             userId: args['userId'] ?? '',
             corpId: args['corpId'] ?? '',
@@ -201,7 +224,8 @@ class FigmaToCodeApp extends StatelessWidget {
           );
         },
         '/alarm_redirect': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
           return ChatAlarmRedirectPage(
             userId: args['userId'],
             corpId: args['corpId'],
@@ -209,7 +233,8 @@ class FigmaToCodeApp extends StatelessWidget {
           );
         },
         '/chat_main': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments as Map<String, String>;
+          final args =
+              ModalRoute.of(context)!.settings.arguments as Map<String, String>;
           return ChatMainPage(
             userId: args['userId']!,
             corpId: args['corpId']!,
@@ -217,7 +242,8 @@ class FigmaToCodeApp extends StatelessWidget {
           );
         },
         '/chat_detail': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments as Map<String, String>;
+          final args =
+              ModalRoute.of(context)!.settings.arguments as Map<String, String>;
           return ChatDetailPage(
             userId: args['userId']!,
             corpId: args['corpId']!,
@@ -245,7 +271,7 @@ class FigmaToCodeApp extends StatelessWidget {
             currentUserType: args['currentUserType']!,
           );
         },
-          '/notic_and_event': (context) {
+        '/notic_and_event': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
               as Map<String, dynamic>;
           return InAppNoticAndEvent(
@@ -388,10 +414,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (context) => MatchCardAllList(
-            title: "내 모든 매칭 리스트",
-            userId: userId,
-            currentUserType: 'user'
-          ),
+              title: "내 모든 매칭 리스트", userId: userId, currentUserType: 'user'),
         ),
       );
     } else if (corpId != null && corpId != "-1") {

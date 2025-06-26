@@ -3,29 +3,53 @@ const router = express.Router();
 const pool = require("./db");
 const { getPresignedUrl_corp } = require("./getPresignedUrl_corp"); // presigned-URL 함수
 
-// POST /ads/activate   (결제 직후 호출)
+// ad_type = 'A' | 'B' (필수)  ← B도 허용
 router.post('/activate', async (req, res) => {
-  const { corp_id, ad_type } = req.body;      // ad_type = 'A'
+  const { corp_id, ad_type } = req.body;
+
+  const conn = await pool.getConnection();
+  await conn.beginTransaction();
+
   try {
-    await pool.query(
-      `INSERT INTO corp_active_ads (corp_id, ad_type, expires_at)
-       VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 30 DAY))
-       ON DUPLICATE KEY UPDATE
-         activated_at = NOW(),
-         expires_at   = DATE_ADD(NOW(), INTERVAL 30 DAY)`,
-      [corp_id, ad_type]
-    );
+    /* ① ad_type UNIQUE라면 중복 발생 시 즉시 1062 에러 */
+    await conn.query(`
+      INSERT INTO corp_active_ads (corp_id, ad_type, activated_at, expires_at)
+      VALUES (?, ?, NOW(3), DATE_ADD(NOW(), INTERVAL 30 DAY))
+    `, [corp_id, ad_type]);
+
+    /* ② 같은 기업이 이미 갖고 있던 광고면? → 성공으로 간주 */
+    /*    다른 기업이 선점 → 여기까지 오지 못하고 1062 Duplicate Error */
+
+    await conn.commit();                // ❷ 커밋
     return res.json({ success: true });
-  } catch (e) {
-    console.error(e);
+   } catch (err) {
+
+    await conn.rollback();              // ❸ 실패 시 롤백
+
+    /* ad_type 중복(다른 기업 선점) → 409 Conflict */
+    if (err.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({
+        success: false,
+        message: 'ad_type_taken',
+      });
+    }
+    console.error('[activate] DB error:', err);
     return res.status(500).json({ success: false });
-  }
+   } finally {
+    conn.release();
+   }
 });
 
 // GET /ads/active    (유저-앱에서 호출)
-router.get("/active", async (_, res) => {
+router.get("/active", async (req, res) => {
+    const { ad_type } = req.query;           // ?ad_type=A | B
     try {
-      const [rows] = await pool.query(`
+      const where =
+        '(ca.expires_at IS NULL OR ca.expires_at > NOW())' +
+        (ad_type ? ' AND ca.ad_type = ?' : '');
+      const params = ad_type ? [ad_type] : [];
+      
+            const [rows] = await pool.query(`
         SELECT
           ct.corp_id                        AS corpId,
           cm.business_name                  AS corpName,
@@ -52,9 +76,15 @@ router.get("/active", async (_, res) => {
         LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id
         LEFT JOIN corp_intro    cr ON cr.corp_id = ct.corp_id
         LEFT JOIN company       cm ON cm.id       = ct.corp_id
-        WHERE ca.expires_at IS NULL OR ca.expires_at > NOW()
-        ORDER BY ca.activated_at DESC
-      `);
+        WHERE ${where}
+        ORDER BY CASE ca.ad_type
+           WHEN 'A' THEN 0
+           WHEN 'B' THEN 1
+           WHEN 'C' THEN 2
+           ELSE 3
+         END,
+         ca.activated_at DESC            -- 같은 타입 내 최근순
+      `, params);
   
       // presigned-URL 3장 생성 (allcorp.js 와 동일 로직)
       const imgSQL = `
