@@ -107,6 +107,8 @@ flutter:
     - assets/icon_img/navigation/nv_noti_and_chat.svg
     - assets/icon_img/navigation/nv_card.svg
     - assets/icon_img/navigation/nv_my.svg
+    - assets/icon_img/account/user_type.svg
+    - assets/icon_img/account/corp_type.svg
     - assets/login_icon/google.svg
     - assets/login_icon/apple.svg
     - assets/login_icon/kakao.svg

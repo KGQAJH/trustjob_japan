@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trustjob/account_type.dart';
 import 'package:trustjob/server_monitor.dart';
 import 'package:trustjob/user_career_input_add.dart';
 import 'corp_career_input_4_2.dart';
@@ -65,6 +66,7 @@ import 'my_info_page.dart';
 import 'hrm_page.dart';
 import 'option_page.dart';
 import 'in_app_notic_and_event.dart';
+import 'account_type.dart';
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -112,6 +114,7 @@ class FigmaToCodeApp extends StatelessWidget {
         '/nearmap': (context) => NearbyCorpsScreen(currentUserType: ''),
         '/nearmap_corp': (context) => NearbyUserScreen(),
         '/popup_sort': (context) => PopupSort(),
+        '/account_type': (context) => AccountType(),
 
         // ✅ 유저 커리어 입력 관련
         '/career_user_input_0': (context) => const UserCareerImage(userId: ''),

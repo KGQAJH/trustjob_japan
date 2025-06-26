@@ -16,7 +16,7 @@ import 'user_career_input_0.dart';
 import 'corp_career_input_0.dart';
 import 'components/sns_login_btn.dart';
 import 'popup/msgbox.dart';
-
+import 'account_type.dart';
 
 
 void main() {

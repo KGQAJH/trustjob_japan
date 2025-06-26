@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:trustjob/account_type.dart';
 import '../account.dart'; // 회원가입 페이지 import
 
 class AccountActBtn extends StatelessWidget {
@@ -11,7 +12,7 @@ class AccountActBtn extends StatelessWidget {
         // 회원 가입 페이지로 이동
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => AccountForm()),
+          MaterialPageRoute(builder: (context) => AccountType()),
         );
       },
       child: Text(
