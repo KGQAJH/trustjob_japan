@@ -43,6 +43,7 @@ router.post('/user', async (req, res) => {
 // 유저 코인 사용
 router.post('/user/use', async (req, res) => {
   const { user_id, product_id, use_quantity, usage_type, order_id, receipt } = req.body;
+  const coinAmount = productCoinMap[product_id] || 0;  // ★ 추가
 
   if (!user_id || !product_id || !use_quantity || !usage_type) {
     return res.status(400).json({ success:false, message:'필수 값 누락' });
@@ -108,7 +109,7 @@ router.post('/user/use', async (req, res) => {
       `INSERT INTO user_coin_use_logs 
         (user_id, product_id, used_quantity, usage_type, remaining_balance)
        VALUES (?, ?, ?, ?, ?)`,
-      [user_id, product_id, use_quantity, usage_type, remaining_balance]
+       [user_id, product_id, use_quantity, usage_type, remaining_balance]
     );
 
     return res.json({ success: true });

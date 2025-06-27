@@ -11,10 +11,10 @@ class SearchCard {
 
 /// ▶ 예시용 목업 데이터 4개
 const List<SearchCard> _mockAds = [
-  SearchCard(imageUrl: 'assets/ads/card/ad_1.svg', title: '광고 1'),
-  SearchCard(imageUrl: 'assets/ads/card/ad_2.svg', title: '광고 2'),
-  SearchCard(imageUrl: 'assets/ads/card/ad_3.svg', title: '광고 3'),
-  SearchCard(imageUrl: 'assets/ads/card/ad_4.svg', title: '광고 4'),
+  SearchCard(imageUrl: 'assets/ads/card/ad_1.svg', title: 'VIP 모임'),
+  SearchCard(imageUrl: 'assets/ads/card/ad_2.svg', title: '우리동네'),
+  SearchCard(imageUrl: 'assets/ads/card/ad_3.svg', title: '서치 3'),
+  SearchCard(imageUrl: 'assets/ads/card/ad_4.svg', title: '서치 4'),
 ];
 
 /// 📱 한 줄(가로)로 ¼ 크기 카드들을 스와이프해서 볼 수 있는 위젯

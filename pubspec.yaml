@@ -120,6 +120,7 @@ flutter:
     - assets/badges/portfolio.svg
     - assets/badges/tax.svg
     - assets/badges/employment.svg
+    - assets/no_image.png
     # 추가적인 SVG 파일 유지
 
 fonts:

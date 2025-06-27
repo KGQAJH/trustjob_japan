@@ -23,6 +23,7 @@ class MatchUserCardFromCorp extends StatefulWidget {
   final bool isLiked;
   final String summaryText;
   final Map<String, dynamic> item;
+  final String adType; // 'A'~'F'
 
   const MatchUserCardFromCorp({
     Key? key,
@@ -37,6 +38,7 @@ class MatchUserCardFromCorp extends StatefulWidget {
     required this.summaryText,
     required this.item,
     this.corpShortformUrl,
+    required this.adType,
   }) : super(key: key);
 
   @override
@@ -64,6 +66,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
   @override
   void initState() {
     super.initState();
+    debugPrint('[MATCH-PAGE] adType=${widget.adType} '
+        'userId=${widget.userId} corpId=${widget.corpId}');
     summaryText = widget.summaryText;
     isLiked = widget.userData['isLiked'] ?? widget.isLiked;
     _user = widget.userData ?? {};

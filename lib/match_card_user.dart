@@ -12,6 +12,7 @@ class MatchUserCardUnified extends StatefulWidget {
   final int currentIndex;
   final dynamic corpId; // 기존 유지
   final void Function(String corpId, bool applied)? onApplyChanged; // ✅ 추가
+  final String adType; // 'A'~'F'
 
   const MatchUserCardUnified({
     Key? key,
@@ -21,6 +22,7 @@ class MatchUserCardUnified extends StatefulWidget {
     required this.currentIndex,
     this.corpId, // ✅ 선택적 파라미터로 변경
     this.onApplyChanged, // ✅ 생성자에도 포함
+    required this.adType,
   }) : super(key: key);
 
   @override
@@ -45,6 +47,8 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   @override
   void initState() {
     super.initState();
+    debugPrint('[MATCH-PAGE] adType=${widget.adType} '
+        'userId=${widget.userId} corpId=${widget.corpId}');
 
     if (widget.item.containsKey('corpName')) {
       // 이미 데이터를 받은 상태면 모든 세팅 후 함수 호출
@@ -305,6 +309,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
             userId: widget.userId,
             allCorps: widget.allCorps,
             currentIndex: nextIndex,
+            adType: '',
           ),
         ),
       );
@@ -322,6 +327,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
             userId: widget.userId,
             allCorps: widget.allCorps,
             currentIndex: prevIndex,
+            adType: '',
           ),
         ),
       );

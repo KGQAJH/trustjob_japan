@@ -402,7 +402,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
               summaryText: summaryText,
               item: item,
               onLike: _onLike,
-              corpShortformUrl: corpShortformUrl,
+              corpShortformUrl: corpShortformUrl, adType: '',
             ),
           ),
         );

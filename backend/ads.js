@@ -7,6 +7,17 @@ const { getPresignedUrl_corp } = require("./getPresignedUrl_corp"); // presigned
 router.post('/activate', async (req, res) => {
   const { corp_id, ad_type } = req.body;
 
+    /* corp_id 누락 → 400 바로 반환 */
+  if (!corp_id) {
+    return res.status(400).json({
+      success: false,
+      message: 'corp_id_required'
+    });
+  }
+  if (!['A','B','C','D','E','F'].includes(ad_type)) {
+    return res.status(400).json({ success:false, message:'invalid_ad_type' });
+  }
+
   const conn = await pool.getConnection();
   await conn.beginTransaction();
 
