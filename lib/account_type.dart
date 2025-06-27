@@ -32,7 +32,7 @@ class _AccountTypeState extends State<AccountType> {
                     svgPath: 'assets/icon_img/account/user_type.svg',
                     title: '일반 회원',
                     description: '채용 공고를 열람하고,\n마음에 드는 기업에 지원할 수 있어요.',
-                    routeName: '/register_user',
+                    routeName: '/account_user_new',
                   ),
                   const SizedBox(height: 120),
                   buildAccountTypeCard(
@@ -69,8 +69,8 @@ class _AccountTypeState extends State<AccountType> {
           children: [
             SvgPicture.asset(
               svgPath,
-              width: 80,
-              height: 80,
+              width: 120,
+              height: 120,
             ),
             const SizedBox(height: 12),
             Text(
