@@ -350,6 +350,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: AdComponent(
               corpId: '',
+              userId: '',
             ), // ← 새 위젯
           ),
         ),
@@ -410,6 +411,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
               allCorps: _allData,
               currentIndex: index,
               onApplyChanged: _onApplyChanged,
+              adType: '',
             ),
           ),
         );

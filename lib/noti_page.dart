@@ -14,12 +14,11 @@ import 'chat_detail_page.dart';
 class ChatAlarmRedirectPage extends StatefulWidget {
   final String? userId;
   final String? corpId;
-  final String currentUserType; 
+  final String currentUserType;
   final Function(int)? onTabChange;
   final VoidCallback? onUnreadChanged;
   final VoidCallback? onUnreadNotiChanged;
 
-  
   const ChatAlarmRedirectPage({
     super.key,
     this.userId,
@@ -40,9 +39,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
   String? _corpId;
   bool hasUnreadMessages = false;
 
-
-
-
   @override
   void initState() {
     super.initState();
@@ -57,7 +53,8 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
     Uri? url;
     if (userId != null && userId.isNotEmpty) {
-      url = Uri.parse('http://43.203.226.194:3000/chat_rooms/user?userId=$userId');
+      url = Uri.parse(
+          'http://43.203.226.194:3000/chat_rooms/user?userId=$userId');
     } else if (corpId != null && corpId.isNotEmpty) {
       url = Uri.parse('http://43.203.226.194:3000/chat_rooms?corpId=$corpId');
     }
@@ -91,9 +88,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
     }
   }
 
-
-
-
   Future<void> _fetchAlarms() async {
     final prefs = await SharedPreferences.getInstance();
     final userId = widget.userId ?? prefs.getString('userId');
@@ -105,67 +99,67 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
     });
 
     final queryParam = (userId != null && userId.isNotEmpty)
-    ? 'user_id=$userId'
-    : (corpId != null && corpId.isNotEmpty)
-        ? 'corp_id=$corpId'
-        : null;
-
+        ? 'user_id=$userId'
+        : (corpId != null && corpId.isNotEmpty)
+            ? 'corp_id=$corpId'
+            : null;
 
     if (queryParam == null) return;
 
-    final url = Uri.parse("http://43.203.226.194:3000/notifications?$queryParam");
+    final url =
+        Uri.parse("http://43.203.226.194:3000/notifications?$queryParam");
 
     final res = await http.get(url);
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body);
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
 
-        if (data['success'] == true && data['notifications'] is List) {
-          final List<dynamic> list = data['notifications'];
+      if (data['success'] == true && data['notifications'] is List) {
+        final List<dynamic> list = data['notifications'];
 
-          setState(() {
-            alarms = list.map((e) => {
-              'id': e['id'],
-              'message': e['message'] ?? '',
-              'created_at': e['created_at'] ?? '',
-              'senderType': e['sender_type'],
-              'senderId': e['sender_id'],
-              'linkUrl': e['link_url'],
-              'is_read': e['is_read'], // ✔️ UI에서 회색 처리도 가능하게 함
-            }).toList();
-          });
+        setState(() {
+          alarms = list
+              .map((e) => {
+                    'id': e['id'],
+                    'message': e['message'] ?? '',
+                    'created_at': e['created_at'] ?? '',
+                    'senderType': e['sender_type'],
+                    'senderId': e['sender_id'],
+                    'linkUrl': e['link_url'],
+                    'is_read': e['is_read'], // ✔️ UI에서 회색 처리도 가능하게 함
+                  })
+              .toList();
+        });
 
-          // ✅ 알림 전체 읽음 처리 요청 추가
-          final readAllUrl = Uri.parse("http://43.203.226.194:3000/notifications/read_all");
+        // ✅ 알림 전체 읽음 처리 요청 추가
+        final readAllUrl =
+            Uri.parse("http://43.203.226.194:3000/notifications/read_all");
 
-          final readAllBody = (userId != null && userId.isNotEmpty)
-          ? {'user_id': int.tryParse(userId) ?? userId}
-          : (corpId != null && corpId.isNotEmpty)
-              ? {'corp_id': int.tryParse(corpId) ?? corpId}
-              : {};
+        final readAllBody = (userId != null && userId.isNotEmpty)
+            ? {'user_id': int.tryParse(userId) ?? userId}
+            : (corpId != null && corpId.isNotEmpty)
+                ? {'corp_id': int.tryParse(corpId) ?? corpId}
+                : {};
 
-
-          final patchRes = await http.patch(
-            readAllUrl,
-            headers: {'Content-Type': 'application/json'},
-            body: json.encode(readAllBody),
-          );
-          print('[readAll trigger] result: ${patchRes.statusCode} ${patchRes.body}');
-
-        } else {
-          debugPrint('❌ 응답 내에 notifications 필드 없음: $data');
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('알림을 불러오지 못했습니다.')),
-          );
-        }
+        final patchRes = await http.patch(
+          readAllUrl,
+          headers: {'Content-Type': 'application/json'},
+          body: json.encode(readAllBody),
+        );
+        print(
+            '[readAll trigger] result: ${patchRes.statusCode} ${patchRes.body}');
       } else {
-        debugPrint('❌ 알림 API 실패: ${res.statusCode} - ${res.body}');
+        debugPrint('❌ 응답 내에 notifications 필드 없음: $data');
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('서버 오류로 알림을 가져올 수 없습니다.')),
+          SnackBar(content: Text('알림을 불러오지 못했습니다.')),
         );
       }
+    } else {
+      debugPrint('❌ 알림 API 실패: ${res.statusCode} - ${res.body}');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('서버 오류로 알림을 가져올 수 없습니다.')),
+      );
+    }
   }
-
-
 
   String formatKoreanDate(String input) {
     try {
@@ -201,7 +195,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
     );
   }
 
-
   Widget _buildAlarmList() {
     if (alarms.isEmpty) {
       return const Center(child: Text('알림이 없습니다.'));
@@ -223,10 +216,12 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
             // ✅ 알림 읽음 처리
             await http.patch(
-              Uri.parse("http://43.203.226.194:3000/notifications/$alarmId/read"),
+              Uri.parse(
+                  "http://43.203.226.194:3000/notifications/$alarmId/read"),
             );
 
-            if (linkUrl != null && linkUrl.toString().contains('/chat_detail')) {
+            if (linkUrl != null &&
+                linkUrl.toString().contains('/chat_detail')) {
               final uri = Uri.parse(linkUrl);
               final userId = uri.queryParameters['user_id'];
               final corpId = uri.queryParameters['corp_id'];
@@ -242,14 +237,13 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                     ),
                   ),
                 ).then((_) {
-                  _checkUnreadChats();             // 자기 레드닷 갱신
+                  _checkUnreadChats(); // 자기 레드닷 갱신
                   widget.onUnreadChanged?.call(); // ✅ 상위 탭바 레드닷 갱신 요청
                   widget.onUnreadNotiChanged?.call(); // ✅ 알림 레드닷 갱신 요청
                 });
                 return; // ✅ 아래 matchCard 이동 막기
               }
             }
-
 
             if (linkUrl != null && linkUrl.toString().isNotEmpty) {
               // 예: /chat_detail?corp_id=123&user_id=456 → 이 경로는 무시
@@ -264,13 +258,13 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                   builder: (_) => MatchUserCardFromCorp(
                     userId: senderId,
                     corpId: _corpId!,
-                    userData: {},        // 필요시 서버로 불러올 수 있음
+                    userData: {}, // 필요시 서버로 불러올 수 있음
                     matchScore: {},
                     allUsers: [],
                     currentIndex: 0,
                     onLike: (_) {},
                     summaryText: '',
-                    item: {},
+                    item: {}, adType: '',
                   ),
                 ),
               );
@@ -283,13 +277,13 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                     userId: _userId!,
                     allCorps: [],
                     currentIndex: 0,
+                    adType: '',
                   ),
                 ),
               );
             } else {
               debugPrint('⛔️ 이동 불가: $alarm');
             }
-
           },
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -321,7 +315,9 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                           Text(
                             alarm['message'] ?? '',
                             style: TextStyle(
-                              color: alarm['is_read'] == 1 ? Colors.grey : Colors.black,
+                              color: alarm['is_read'] == 1
+                                  ? Colors.grey
+                                  : Colors.black,
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                               fontFamily: 'NotoSansKR',

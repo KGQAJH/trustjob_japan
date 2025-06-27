@@ -389,6 +389,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               userId: _userId ?? '',
               allCorps: _companyList,
               currentIndex: index,
+              adType: '',
             ),
           ),
         );

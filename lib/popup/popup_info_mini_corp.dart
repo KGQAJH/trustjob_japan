@@ -84,7 +84,7 @@ class PopupInfoMiniCorp extends StatelessWidget {
                           userId: userId, // ← 로그인 안 되어 있으면 ''
                           allCorps: [corp], // ← 단일 기업이라도 리스트 형태
                           currentIndex: 0,
-                          corpId: corp['corp_id'],
+                          corpId: corp['corp_id'], adType: '',
                         ),
                       ),
                     );

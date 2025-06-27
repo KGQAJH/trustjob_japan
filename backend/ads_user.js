@@ -1,11 +1,19 @@
 const express = require("express");
 const router = express.Router();
 const pool = require("./db");
-const { getPresignedUrl_corp } = require("./getPresignedUrl_corp"); // presigned-URL 함수
+const { getPresignedUrl } = require("./getPresignedUrl"); // presigned-URL 함수
 
-// ad_type = 'A' | 'B' (필수)  ← B도 허용
+// // ad_type = 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
 router.post('/activate', async (req, res) => {
-  const { corp_id, ad_type } = req.body;
+  const { user_id, ad_type } = req.body;
+
+    /* ── ① 입력 값 검증 ───────────────────────── */
+    if (!user_id) {
+      return res.status(400).json({ success:false, message:'user_id_required' });
+    }
+    if (!['A','B','C','D','E','F'].includes(ad_type)) {
+      return res.status(400).json({ success:false, message:'invalid_ad_type' });
+    }
 
   const conn = await pool.getConnection();
   await conn.beginTransaction();
@@ -15,11 +23,9 @@ router.post('/activate', async (req, res) => {
     await conn.query(`
       INSERT INTO user_active_ads (user_id, ad_type, activated_at, expires_at)
       VALUES (?, ?, NOW(3), DATE_ADD(NOW(), INTERVAL 30 DAY))
-    `, [corp_id, ad_type]);
+    `, [user_id, ad_type]);
 
-    /* ② 같은 기업이 이미 갖고 있던 광고면? → 성공으로 간주 */
     /*    다른 기업이 선점 → 여기까지 오지 못하고 1062 Duplicate Error */
-
     await conn.commit();                // ❷ 커밋
     return res.json({ success: true });
    } catch (err) {
@@ -45,8 +51,8 @@ router.get("/active", async (req, res) => {
     const { ad_type } = req.query;           // ?ad_type=A | B
     try {
       const where =
-        '(ca.expires_at IS NULL OR ca.expires_at > NOW())' +
-        (ad_type ? ' AND ca.ad_type = ?' : '');
+        '(ua.expires_at IS NULL OR ua.expires_at > NOW())' +   // ★ ca → ua
+        (ad_type ? ' AND ua.ad_type = ?' : '');
       const params = ad_type ? [ad_type] : [];
       
             /* ─────────────────────────── 1) 메인 SELECT (alluser.js 와 유사) */
@@ -75,10 +81,13 @@ router.get("/active", async (req, res) => {
               LEFT JOIN job_preferences p ON p.user_id = u.id
               WHERE ${where}
               ORDER BY CASE ua.ad_type
-                 WHEN 'A' THEN 0
-                 WHEN 'B' THEN 1
-                 WHEN 'C' THEN 2
-                 ELSE 3
+                WHEN 'A' THEN 0
+                WHEN 'B' THEN 1
+                WHEN 'C' THEN 2
+                WHEN 'D' THEN 3
+                WHEN 'E' THEN 4
+                WHEN 'F' THEN 5
+                ELSE 6
                END,
                ua.activated_at DESC
             `, params);
@@ -120,7 +129,7 @@ router.get("/active", async (req, res) => {
                   WHERE user_id = ?
                ORDER BY upload_date DESC LIMIT 3`, [id]);
               user.images = imgs.map(img =>
-                getPresignedUrl_corp(img.compressed_s3_key || img.s3_key));
+                getPresignedUrl(img.compressed_s3_key || img.s3_key));
               user.userImage1 = user.images[0] ?? null;
       
               /* 나이대 계산 */

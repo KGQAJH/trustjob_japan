@@ -12,6 +12,7 @@ import 'components/community_posts_corp.dart'; // ⭐ 새로 추가
 import 'components/ads_card.dart'; // ⭐ 새로 추가
 import 'components/search_nearby_button_corp.dart';
 import 'popup/popup_coin_confirm.dart';
+import 'components/ads_user.dart';
 
 // 갱신시간 변경//
 const Duration kCacheDuration = Duration(minutes: 1);
@@ -411,6 +412,17 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           ),
         ),
 
+        /// 회사 광고 ──
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: AdComponentUser(
+              userId: '',
+              corpId: '',
+            ), // ← 새 위젯
+          ),
+        ),
+
         /// ── 커뮤니티 게시판 (광고 바로 아래) ──
         SliverToBoxAdapter(
           child: Padding(
@@ -486,6 +498,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                 onLike: (bool liked) {
                   _onLikeChanged(item['userId'].toString(), liked);
                 },
+                adType: '',
               ),
             ),
           );

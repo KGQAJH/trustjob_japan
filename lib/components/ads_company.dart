@@ -3,10 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/components/vip_ribbon.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trustjob/match_card_user.dart';
 
 class AdComponent extends StatefulWidget {
   final String corpId; // 미래 확장용
-  const AdComponent({Key? key, required this.corpId}) : super(key: key);
+  final String userId; // 필요하면 확장
+
+  const AdComponent({Key? key, required this.corpId, required this.userId})
+      : super(key: key);
 
   @override
   State<AdComponent> createState() => _AdComponentState();
@@ -15,6 +20,7 @@ class AdComponent extends StatefulWidget {
 class _AdComponentState extends State<AdComponent> {
   List<Map<String, dynamic>> ads = [];
   bool _loading = true;
+  String? _userId; // 로그인한 유저(id)
 
   // ── 리스트·JSON → 쉼표 구분 문자열 ─────────────────────────────
   String _formatList(dynamic raw) {
@@ -33,6 +39,12 @@ class _AdComponentState extends State<AdComponent> {
   void initState() {
     super.initState();
     _fetchAds(); // 첫 로딩
+    _loadUserId(); // ★ 추가
+  }
+
+  Future<void> _loadUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() => _userId = prefs.getString('userId'));
   }
 
   Future<List<Map<String, dynamic>>> _fetchByType(String type) async {
@@ -106,9 +118,12 @@ class _AdComponentState extends State<AdComponent> {
   }
 
   /// 단일 광고 카드
-  Widget _buildAdCard(Map<String, dynamic> ad) {
+  Widget _buildAdCard(Map<String, dynamic> ad, int index) {
     final images = (ad['corp_images'] as List?)?.cast<String>() ?? [];
     final company = ad;
+    final corpId = '${company['corpId'] ?? company['corp_id'] ?? ''}'; // ★ ② 대비
+
+    final adType = ad['adType'] ?? ''; // 'A'~'F'
 
     final workTypeText = _formatList(company['corpWorkTypes']);
     final workPeriodText = _formatList(company['workPeriod']);
@@ -116,111 +131,139 @@ class _AdComponentState extends State<AdComponent> {
     // ① 가로 전체 폭(카테고리 카드 크기)로 변경
     final cardWidth = MediaQuery.of(context).size.width - 20; // 좌우 12px 여백
     // ─── Stack 으로 카드 + 리본 겹치기 ──────────────────
-    return SizedBox(
-      width: cardWidth,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // ▶ 1. 실제 카드 ◀
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.grey.shade300),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.shade200,
-                  blurRadius: 4,
-                ),
-              ],
+    return InkWell(
+      // ★ 터치 감지
+      onTap: () async {
+        final prefs = await SharedPreferences.getInstance();
+        final viewerId = prefs.getString('userId') ?? '';
+        /* ② 페이지 이동 */
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => MatchUserCardUnified(
+              corpId: corpId,
+              userId: viewerId,
+              item: company,
+              allCorps: ads,
+              currentIndex: index,
+              adType: adType,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 🔽 1/2 사이즈 이미지 블록 (100 × 48 × 48)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // ② 왼쪽 큰 이미지 (높이 200)
-                    Expanded(
-                      flex: 1,
-                      child: Container(
-                        height: 100,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey),
-                          image: DecorationImage(
-                            image: NetworkImage(
-                              images.isNotEmpty ? images[0] : '',
+          ),
+        ).then((applied) {
+          /* applied == true → 즉시 목록 갱신 */
+          if (applied == true) {
+            debugPrint('[ADS] reloading after apply…');
+            _fetchAds(); // 또는 setState(()=> _ads[index]['applied']=true);
+          }
+        });
+      },
+      child: Container(
+        width: cardWidth,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // ▶ 1. 실제 카드 ◀
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.grey.shade300),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.shade200,
+                    blurRadius: 4,
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 🔽 1/2 사이즈 이미지 블록 (100 × 48 × 48)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // ② 왼쪽 큰 이미지 (높이 200)
+                      Expanded(
+                        flex: 1,
+                        child: Container(
+                          height: 100,
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.grey),
+                            image: DecorationImage(
+                              image: NetworkImage(
+                                images.isNotEmpty ? images[0] : '',
+                              ),
+                              fit: BoxFit.cover,
                             ),
-                            fit: BoxFit.cover,
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 8),
-
-                // 🔽 텍스트 영역
-                Text(
-                  company['corpName'] ?? '회사명 없음',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
+                    ],
                   ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(Icons.location_on, color: Colors.blue, size: 14),
-                    const SizedBox(width: 2),
-                    Expanded(
-                      child: Text(company['corpAdrees'] ?? '지역 없음',
-                          style: const TextStyle(
-                              fontSize: 12, color: Colors.black),
-                          overflow: TextOverflow.ellipsis),
+
+                  const SizedBox(height: 8),
+
+                  // 🔽 텍스트 영역
+                  Text(
+                    company['corpName'] ?? '회사명 없음',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Colors.black,
+                      fontWeight: FontWeight.bold,
                     ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(Icons.category, color: Colors.blue, size: 14),
-                    const SizedBox(width: 2),
-                    Expanded(
-                      child: Text(company['category'] ?? '카테고리 없음',
-                          style: const TextStyle(
-                              fontSize: 12, color: Colors.black),
-                          overflow: TextOverflow.ellipsis),
-                    ),
-                  ],
-                ),
-                if ((company['badge'] ?? '').isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: Colors.red.shade100,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      company['badge'],
-                      style: const TextStyle(color: Colors.red, fontSize: 10),
-                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(Icons.location_on,
+                          color: Colors.blue, size: 14),
+                      const SizedBox(width: 2),
+                      Expanded(
+                        child: Text(company['corpAdrees'] ?? '지역 없음',
+                            style: const TextStyle(
+                                fontSize: 12, color: Colors.black),
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(Icons.category, color: Colors.blue, size: 14),
+                      const SizedBox(width: 2),
+                      Expanded(
+                        child: Text(company['category'] ?? '카테고리 없음',
+                            style: const TextStyle(
+                                fontSize: 12, color: Colors.black),
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                    ],
+                  ),
+                  if ((company['badge'] ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade100,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        company['badge'],
+                        style: const TextStyle(color: Colors.red, fontSize: 10),
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          // ── VIP 리본 ──────────────────────────────
-          const VipRibbon(), // 필요하면 VipRibbon(label:'HOT') 등으로 재사용
-        ],
+            // ── VIP 리본 ──────────────────────────────
+            const VipRibbon(), // 필요하면 VipRibbon(label:'HOT') 등으로 재사용
+          ],
+        ),
       ),
     );
   }
@@ -238,7 +281,7 @@ class _AdComponentState extends State<AdComponent> {
         scrollDirection: Axis.horizontal,
         itemCount: ads.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) => _buildAdCard(ads[i]),
+        itemBuilder: (_, i) => _buildAdCard(ads[i], i), // ★ index 추가
       ),
     );
   }

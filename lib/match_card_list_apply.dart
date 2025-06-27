@@ -96,7 +96,7 @@ class _MatchCardAllListState extends State<MatchCardAllListApply> {
               item: item,
               userId: widget.userId,
               allCorps: appliedCompanies, // ✅ 지원한 기업 리스트만 전달
-              currentIndex: index,
+              currentIndex: index, adType: '',
             ),
           ),
         );
