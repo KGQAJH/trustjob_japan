@@ -89,6 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
               LoginForm(selectedMemberType: _selectedMemberType),
               const SizedBox(height: 40),
               const SnsLogin(),
+              const SizedBox(height: 40),
             ],
           ),
         ),
