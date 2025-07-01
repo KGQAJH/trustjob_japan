@@ -521,20 +521,58 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         physics: const NeverScrollableScrollPhysics(),
         shrinkWrap: true,
         crossAxisCount: 3,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 2.5,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 0.85,
         children: items.map((item) {
           final matched = _products.where((p) => p.id == item['productId']);
           final pd = matched.isNotEmpty ? matched.first : null;
+          final name = item['name'] ?? '';
+          final coinCount =
+              int.tryParse(name.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+          final coinIcons = List.generate(
+            (coinCount ~/ 1000).clamp(1, 5), // 최대 5개까지만
+            (_) => const Icon(Icons.circle, size: 16, color: Colors.amber),
+          );
 
-          return ElevatedButton(
-            onPressed: pd != null ? () => _buy(pd!) : null, // 없으면 비활성화
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.blueGrey[50],
-              foregroundColor: Colors.black,
+          return GestureDetector(
+            onTap: pd != null ? () => _buy(pd) : null,
+            child: Container(
+              decoration: BoxDecoration(
+                color: pd != null ? Colors.orange[50] : Colors.grey[300],
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.orange.shade100),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withOpacity(0.1),
+                    spreadRadius: 1,
+                    blurRadius: 3,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    alignment: WrapAlignment.center,
+                    children: coinIcons,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    name,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: pd != null ? Colors.black87 : Colors.grey,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: Text(item['name'] ?? ''),
           );
         }).toList(),
       ),
@@ -592,53 +630,38 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       List<Map<String, dynamic>> items, Function(Map<String, dynamic>) onTap) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: GridView.count(
-        physics: const NeverScrollableScrollPhysics(),
-        shrinkWrap: true,
-        crossAxisCount: 3,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 0.9,
-        children: items
-            .map(
-              (item) => ElevatedButton(
-                onPressed: (
-                        // A광고 (이미 구매 or 다른 기업이 사용 중)
-                        (item['product_id'] == 'corp_ad_A' &&
-                                (isAPurchased || isALocked)) ||
+      child: Column(
+        children: items.map((item) {
+          final bool isDisabled = (item['product_id'] == 'corp_ad_A' &&
+                  (isAPurchased || isALocked)) ||
+              (item['product_id'] == 'corp_ad_B' &&
+                  (isBPurchased || isBLocked)) ||
+              (item['product_id'] == 'corp_ad_C' &&
+                  (isCPurchased || isCLocked));
 
-                            // B광고
-                            (item['product_id'] == 'corp_ad_B' &&
-                                (isBPurchased || isBLocked)) ||
-
-                            // C광고
-                            (item['product_id'] == 'corp_ad_C' &&
-                                (isCPurchased || isCLocked)))
-                    ? null // 🔒 비활성화
-                    : () => _buyItem(item), // ✅ 구매 가능
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.teal[50],
-                  foregroundColor: Colors.black,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(item['icon'], size: 32),
-                    const SizedBox(height: 8),
-                    Text(item['name'],
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    Text(item['desc'],
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 12)),
-                    const SizedBox(height: 8),
-                    Text("${item['cost']} 코인",
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
-                  ],
-                ),
+          return Container(
+            margin: const EdgeInsets.symmetric(vertical: 6),
+            decoration: BoxDecoration(
+              color: isDisabled ? Colors.grey[200] : Colors.teal[50],
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.teal.shade100),
+            ),
+            child: ListTile(
+              leading: Icon(item['icon'], size: 32, color: Colors.teal),
+              title: Text(item['name'],
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle:
+                  Text(item['desc'], style: const TextStyle(fontSize: 13)),
+              trailing: Text(
+                "${item['cost']} 코인",
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
               ),
-            )
-            .toList(),
+              enabled: !isDisabled,
+              onTap: isDisabled ? null : () => onTap(item),
+            ),
+          );
+        }).toList(),
       ),
     );
   }

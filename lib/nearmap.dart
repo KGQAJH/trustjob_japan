@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ← SVG 로더
 import 'popup/popup_info_mini_corp.dart';
 import 'function/searching_radar_loader.dart';
+import 'dart:async';
 
 class NearbyCorpsScreen extends StatefulWidget {
   final String currentUserType; // ✅ 추가
@@ -31,6 +32,8 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
   bool _loading = true;
   LatLng? _userLatLng;
   List<Map<String, dynamic>> _pickedCorps = [];
+  int _visibleMarkerCount = 0;
+  Timer? _markerTimer;
 
   @override
   void initState() {
@@ -39,17 +42,32 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
   }
 
   Future<void> _init() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _visibleMarkerCount = 0; // 💡 초기화 꼭 필요!
+    });
 
     _userLatLng = await _getCurrentPosition(); // ← 디바이스 위치 사용
 
     if (_userLatLng != null) {
       _currentAddress = await _getAddressFromLatLng(_userLatLng!); // 주소 추가
-
       _pickedCorps = await _fetchNearbyCorps();
     }
 
     setState(() => _loading = false);
+
+    // ✅ _pickedCorps 세팅 후에 타이머 시작!
+    if (_pickedCorps.isNotEmpty) {
+      _markerTimer = Timer.periodic(const Duration(milliseconds: 300), (timer) {
+        if (_visibleMarkerCount < _pickedCorps.length) {
+          setState(() {
+            _visibleMarkerCount++;
+          });
+        } else {
+          _markerTimer?.cancel();
+        }
+      });
+    }
   }
 
   Future<LatLng?> _getCurrentPosition() async {
@@ -229,29 +247,27 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
 
   List<Widget> _buildMarkers(Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final rand = Random(); // ← 난수 생성기
     final angleStep = 2 * pi / _pickedCorps.length;
+    final radius = 180.0; // 🎯 반지름 고정값 (가장자리로 너무 밀리지 않도록 적당한 값)
+    final verticalShift = 60.0; // 🎯 전체 마커를 위로 올릴 값
 
-    return List.generate(_pickedCorps.length, (i) {
-      final angle = -pi / 2 + i * angleStep;
-      // ▸ _circleRadiusPx(기본 반경) 에서 ±40px 범위로 무작위 분산
-      final radiusJitter =
-          (_circleRadiusPx - 10) + rand.nextDouble() * 80; /* [r-40 , r+40] */
-
+    return List.generate(_visibleMarkerCount, (i) {
+      final angle = -pi / 2 + i * angleStep; // ⬅️ 12시 방향부터 시계방향으로 배치
       final offset = Offset(
-        center.dx + radiusJitter * cos(angle),
-        center.dy + radiusJitter * sin(angle),
+        center.dx + radius * cos(angle),
+        center.dy + radius * sin(angle) - verticalShift,
       );
 
       final corp = _pickedCorps[i];
-      final corpId = corp['corpId'];
+      final hasLogo = corp['corp_images'] != null &&
+          corp['corp_images'] is List &&
+          corp['corp_images'].isNotEmpty;
 
       return Positioned(
-        left: offset.dx - 24,
-        top: offset.dy - 24,
+        left: offset.dx - 60, // 📍 마커 중앙 정렬 보정 (marker width의 절반)
+        top: offset.dy - 12, // 📍 마커 중앙 정렬 보정 (marker height의 절반)
         child: GestureDetector(
           onTap: () {
-            final corp = _pickedCorps[i];
             showDialog(
               context: context,
               builder: (_) => PopupInfoMiniCorp(corp: corp),
@@ -259,22 +275,36 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
           },
           child: Column(
             children: [
-              CircleAvatar(
-                radius: 30,
-                backgroundImage: NetworkImage(
-                  corp['corp_images']?.isNotEmpty == true
-                      ? corp['corp_images'][0]
-                      : 'https://via.placeholder.com/60',
-                ),
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  // 🔲 핀 배경 이미지
+                  Image.asset(
+                    'assets/icon_img/pin.png',
+                    width: 120,
+                    height: 120,
+                  ),
+                  if (hasLogo)
+                    Positioned(
+                      top: 25,
+                      child: ClipOval(
+                        child: Image.network(
+                          corp['corp_images'][0],
+                          width: 40,
+                          height: 40,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              const SizedBox(height: 4),
               SizedBox(
                 width: 80,
                 child: Text(
                   corp['corpName'] ?? '(이름없음)',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     color: Colors.black,
                   ),
                   maxLines: 1,
@@ -299,20 +329,29 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           if (_loading) {
-            return const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SearchingRadarLoader(
-                    color: Colors.black,
+            // ✅ 배경 포함한 로딩 화면
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: SvgPicture.asset(
+                    'assets/bg_pastel_map_soft.svg', // ← SVG 배경 경로
+                    fit: BoxFit.cover,
                   ),
-                  SizedBox(height: 50),
-                  Text(
-                    '주변 회사를 불러오는 중...',
-                    style: TextStyle(fontSize: 14, color: Colors.grey),
+                ),
+                const Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SearchingRadarLoader(color: Colors.black),
+                      SizedBox(height: 50),
+                      Text(
+                        '주변 회사를 불러오는 중...',
+                        style: TextStyle(fontSize: 14, color: Colors.grey),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             );
           }
           if (_userLatLng == null) {
@@ -322,6 +361,13 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
 
           return Stack(
             children: [
+              // ✅ 1. SVG 배경 이미지 추가
+              Positioned.fill(
+                child: SvgPicture.asset(
+                  'assets/bg_pastel_map_soft.svg', // ← SVG 배경 경로
+                  fit: BoxFit.cover,
+                ),
+              ),
               Positioned(
                 top: 100,
                 left: 16,
@@ -337,10 +383,10 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                 ),
               ),
               Center(
-                child: SvgPicture.asset(
-                  'assets/icon_img/map_button.svg', // ⬅︎ 새 SVG 경로
-                  width: 100,
-                  height: 100,
+                child: Image.asset(
+                  'assets/icon_img/nearme.png', // ⬅︎ 새 SVG 경로
+                  width: 150,
+                  height: 150,
                 ),
               ),
               ..._buildMarkers(
