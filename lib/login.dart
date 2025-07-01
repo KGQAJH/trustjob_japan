@@ -73,9 +73,9 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               const FixedBar(),
               TopNavigationBarNomalForm(title: "로그인"),
-              const SizedBox(height: 40),
+              const SizedBox(height: 15),
               AdSlider(),
-              const SizedBox(height: 20),
+              const SizedBox(height: 10),
               MemberTypeSelector(
                 personalText: '개인회원',
                 businessText: '기업회원',

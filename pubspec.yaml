@@ -110,6 +110,7 @@ flutter:
     - assets/icon_img/account/user_type.svg
     - assets/icon_img/account/corp_type.svg
     - assets/icon_img/account/tcu.svg
+    - assets/icon_img/account/paint.svg
     - assets/icon_img/lotto/lotto_sc_1.svg
     - assets/icon_img/lotto/lotto_sc_2.svg
     - assets/icon_img/lotto/lotto_sc_3.svg

@@ -26,23 +26,23 @@ class _AccountTypeState extends State<AccountType> {
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  const SizedBox(height: 120),
+                  const SizedBox(height: 60),
                   buildAccountTypeCard(
                     context: context,
                     svgPath: 'assets/icon_img/account/user_type.svg',
                     title: '일반 회원',
                     description: '채용 공고를 열람하고,\n마음에 드는 기업에 지원할 수 있어요.',
-                    routeName: '/account_user_new',
+                    routeName: '/account_tcu',
                   ),
-                  const SizedBox(height: 120),
+                  const SizedBox(height: 60),
                   buildAccountTypeCard(
                     context: context,
                     svgPath: 'assets/icon_img/account/corp_type.svg',
                     title: '기업 회원',
                     description: '기업 인증을 통해\n채용 공고를 등록하고 인재를 찾을 수 있어요.',
-                    routeName: '/register_corp',
+                    routeName: '/account_tcu',
                   ),
-                  const SizedBox(height: 120),
+                  const SizedBox(height: 60),
                 ],
               ),
             ),
@@ -52,7 +52,6 @@ class _AccountTypeState extends State<AccountType> {
     );
   }
 
-  /// ✅ 사용자 유형 카드 (일반/기업 공통)
   Widget buildAccountTypeCard({
     required BuildContext context,
     required String svgPath,
@@ -60,17 +59,50 @@ class _AccountTypeState extends State<AccountType> {
     required String description,
     required String routeName,
   }) {
+    final paintColor = svgPath.contains('user')
+        ? const Color(0xFFD1E8D1)
+        : const Color(0xFFFBE3E3);
+
     return GestureDetector(
-      onTap: () => Navigator.pushNamed(context, routeName),
+      onTap: () => Navigator.pushNamed(
+        context,
+        routeName,
+        arguments: {
+          'type': svgPath.contains('user') ? 'user' : 'corp',
+        },
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            SvgPicture.asset(
-              svgPath,
-              width: 120,
-              height: 120,
+          children: [ // ✅ children 배열 안으로 이동해야 함
+            SizedBox(
+              height: 150,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: Center(
+                      child: SvgPicture.asset(
+                        'assets/icon_img/account/paint.svg',
+                        width: 300,
+                        height: 180,
+                        color: paintColor,
+                      ),
+                    ),
+                  ),
+                  Center(
+                    child: SvgPicture.asset(
+                      svgPath,
+                      width: 120,
+                      height: 120,
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             Text(

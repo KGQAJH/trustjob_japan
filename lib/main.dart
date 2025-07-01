@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trustjob/account_corp_new.dart';
 import 'package:trustjob/account_type.dart';
 import 'package:trustjob/account_tcu.dart';
+import 'package:trustjob/account_user_new.dart.dart';
 import 'package:trustjob/server_monitor.dart';
 import 'package:trustjob/user_career_input_add.dart';
 import 'corp_career_input_4_2.dart';
@@ -119,7 +121,9 @@ class FigmaToCodeApp extends StatelessWidget {
         '/nearmap_corp': (context) => NearbyUserScreen(),
         '/popup_sort': (context) => PopupSort(),
         '/account_type': (context) => AccountType(),
+        '/account_tcu': (context) => AccountTcu(),
         '/account_user_new': (context) => AccountUserNew(),
+        '/account_corp_new': (context) => AccountCorpNew(),
 
         // ✅ 유저 커리어 입력 관련
         '/career_user_input_0': (context) => const UserCareerImage(userId: ''),
