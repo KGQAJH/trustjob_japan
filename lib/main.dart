@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/link.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/account_corp_new.dart';
 import 'package:trustjob/account_type.dart';
@@ -72,7 +77,6 @@ import 'option_page.dart';
 import 'in_app_notic_and_event.dart';
 import 'account_type.dart';
 import 'account_tcu.dart';
-
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -305,6 +309,8 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
   @override
   void initState() {
     super.initState();
+    _checkVersion(); // 앱 실행 시 버전 체크
+
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final prefs = await SharedPreferences.getInstance(); // ✅
       await prefs.setBool('event_popup_active', false);
@@ -355,6 +361,64 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
         onConfirm: () {
           Navigator.of(context).pop();
         },
+      ),
+    );
+  }
+
+  Future<void> _checkVersion() async {
+    // ① 현재 앱 버전
+    final info = await PackageInfo.fromPlatform();
+    final current = info.version; // ex) '1.2.0'
+    debugPrint('📦 PackageInfo.version = ${info.version}'); // ex) 1.2.0+2 ?
+    debugPrint('    buildNumber        = ${info.buildNumber}'); // ex) 2
+
+    // ② 서버(또는 GitHub raw/json)에서 최신 버전 문자열 가져오기
+    final url =
+        Uri.parse('https://dj28w9sb1co2m.cloudfront.net/app/latest_ios.json');
+    try {
+      final res = await http.get(url).timeout(const Duration(seconds: 5));
+      if (res.statusCode != 200) return;
+      final latest = jsonDecode(res.body)['ios']; // ex) '1.3.0'
+
+      if (_isLower(current, latest)) {
+        if (!mounted) return;
+        _showForceUpdateDialog(latest);
+      }
+    } catch (_) {/* 네트워크 오류 시 무시 */}
+  }
+
+  /// '1.2.0' < '1.3.0' 여부
+  bool _isLower(String cur, String latest) {
+    List<int> a = cur.split('.').map(int.parse).toList();
+    List<int> b = latest.split('.').map(int.parse).toList();
+    for (int i = 0; i < a.length; i++) {
+      if (i >= b.length) return false;
+      if (a[i] < b[i]) return true;
+      if (a[i] > b[i]) return false;
+    }
+    return false;
+  }
+
+  void _showForceUpdateDialog(String latest) {
+    showDialog(
+      context: context,
+      barrierDismissible: false, // 반드시 업데이트
+      builder: (_) => AlertDialog(
+        title: const Text('업데이트 필요'),
+        content: Text('새 버전 $latest 가 출시되었습니다.\n업데이트 후 계속 이용해 주세요.'),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              const storeUrl =
+                  'https://apps.apple.com/app/id6745532924'; // App Store 주소
+              final uri = Uri.parse(storeUrl);
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
+            },
+            child: const Text('업데이트'),
+          ),
+        ],
       ),
     );
   }

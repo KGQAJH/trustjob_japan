@@ -1,0 +1,7 @@
+{
+    "ios": "1.2.0",        
+    "android": "13",       
+    "force": true,         
+    "message": "새 기능이 추가되었습니다.\n업데이트 후 이용해 주세요.",
+    "storeUrl": "https://apps.apple.com/app/id6745532924"
+  }
