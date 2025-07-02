@@ -485,7 +485,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      '코인 상품',
+                      '티켓 상품',
                       style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -498,7 +498,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      '코인으로 구매 가능한 상품',
+                      '티켓으로 구매 가능한 상품',
                       style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -591,7 +591,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       child: Column(
         children: [
           const Text(
-            "보유 코인",
+            "보유 티켓",
             style: TextStyle(fontSize: 16, color: Colors.black),
           ),
           Text(

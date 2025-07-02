@@ -2,7 +2,7 @@ name: trustjob
 description: "A new Flutter project."
 publish_to: "none"
 
-version: 1.1.0+2
+version: 1.2.0+2
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -135,9 +135,6 @@ flutter:
     - assets/icon_img/2000coin.png
     - assets/icon_img/4000coin.png
     - assets/icon_img/6000coin.png
-    - assets/icon_img/10000coin.png
-    - assets/icon_img/30000coin.png
-    - assets/icon_img/60000coin.png
 
     # 추가적인 SVG 파일 유지
 
