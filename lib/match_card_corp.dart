@@ -228,6 +228,26 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
   /// (프로필 페이지와 동일) – careerCount / hasGrad / hasCert / hasPort 키 사용
   List<String> _determineBadges(Map<String, dynamic> b) {
     final int cnt = (b['careerCount'] ?? 0) as int;
+    // 1) 서버에서 내려오는 user_files (image/shortform 통합)
+    final List<dynamic> userFilesInfo =
+        (b['user_files'] ?? []) as List<dynamic>;
+
+    int imageCount =
+        userFilesInfo.where((f) => f['file_type'] == 'image').length;
+    bool hasShortform = (b['has_shortform'] == true) ||
+        userFilesInfo.any((f) => f['file_type'] == 'shortform');
+
+    // ── 2) Fallback: userImage1~3 필드 / corpShortformUrl ──
+    if (imageCount == 0) {
+      final imgKeys = ['userImage1', 'userImage2', 'userImage3'];
+      imageCount =
+          imgKeys.where((k) => (b[k]?.toString().isNotEmpty ?? false)).length;
+    }
+    if (!hasShortform) {
+      hasShortform = (b['shortform_url']?.toString().isNotEmpty ?? false) ||
+          (widget.corpShortformUrl?.isNotEmpty ?? false);
+    }
+
     final careerBadge = [
       'assets/badges/newbi.svg', // 0
       'assets/badges/career1.svg', // 1
@@ -239,6 +259,32 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     if (b['hasGrad'] == true) result.add('assets/badges/tax.svg');
     if (b['hasCert'] == true) result.add('assets/badges/employment.svg');
     if (b['hasPort'] == true) result.add('assets/badges/portfolio.svg');
+    // 📷 업로드 이미지 갯수 배지 (0 = 없음)
+    final photoBadge = [
+      null, // 0장
+      'assets/badges/photo1.svg', // 1장
+      'assets/badges/photo2.svg', // 2장
+      'assets/badges/photo3.svg', // 3장 이상
+      'assets/badges/photo4.svg', // 3장 이상
+      'assets/badges/photo5.svg', // 3장 이상
+    ][imageCount.clamp(0, 3)];
+    if (photoBadge != null) result.add(photoBadge);
+
+    // 🎞 숏폼 등록 배지
+    if (hasShortform) result.add('assets/badges/shortform.svg');
+
+    // ─── 추가 정보 1 / 2 배지 ───
+    final kwRaw = b['user_keywords'] ?? {};
+    final Map<String, dynamic> kw =
+        kwRaw is Map ? Map<String, dynamic>.from(kwRaw) : <String, dynamic>{};
+    final bool hasAddInfo1 = ['smoke', 'drunk', 'religion', 'specialty']
+        .any((k) => kw[k] != null && kw[k].toString().isNotEmpty);
+    final bool hasAddInfo2 = ['height', 'body', 'face']
+        .any((k) => kw[k] != null && kw[k].toString().isNotEmpty);
+
+    if (hasAddInfo1) result.add('assets/badges/addinfo1.svg');
+    if (hasAddInfo2) result.add('assets/badges/addinfo2.svg');
+
     return result.take(8).toList();
   }
 

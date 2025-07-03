@@ -35,7 +35,10 @@ class SearchNearbyButtonCorp extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const NearbyUserScreen()),
+        MaterialPageRoute(
+            builder: (_) => const NearbyUserScreen(
+                  currentUserType: '',
+                )),
       ),
       child: Container(
         height: buttonH,

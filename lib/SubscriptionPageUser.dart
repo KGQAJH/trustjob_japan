@@ -8,6 +8,7 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
+import 'package:flutter_svg/flutter_svg.dart'; // flutter_svg 패키지 import
 
 // ───────────────────────────────────────────────────────────────────────────────
 class SubscriptionPageUser extends StatefulWidget {
@@ -52,12 +53,9 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   final userId = "123"; // 예제 user_id
 
   final coinProducts = [
-    {'name': '2000코인', 'productId': 'coin_2000'},
-    {'name': '4000코인', 'productId': 'coin_4000'},
-    {'name': '6000코인', 'productId': 'coin_6000'},
-    {'name': '10000코인', 'productId': 'coin_10000'},
-    {'name': '30000코인', 'productId': 'coin_30000'},
-    {'name': '60000코인', 'productId': 'coin_60000'},
+    {'name': '2,000코인', 'productId': 'coin_2000'},
+    {'name': '4,000코인', 'productId': 'coin_4000'},
+    {'name': '6,000코인', 'productId': 'coin_6000'},
   ];
   final purchasableItems = [
     {
@@ -552,13 +550,15 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
                 children: [
                   const SizedBox(height: 16),
                   _buildCoinStatus(),
-                  const SizedBox(height: 20),
+                  const Divider(height: 40, thickness: 2),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      '코인 상품',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      '티켓 상품',
+                      style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black),
                     ),
                   ),
                   _buildGridCoinButtons(coinProducts),
@@ -566,9 +566,11 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      '코인으로 구매 가능한 상품',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      '티켓으로 구매 가능한 상품',
+                      style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black),
                     ),
                   ),
                   _buildItemGridButtons(purchasableItems, _buyItem),
@@ -584,25 +586,67 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
   Widget _buildGridCoinButtons(List<Map<String, String>> items) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.only(left: 16, right: 16), // top padding X
       child: GridView.count(
         physics: const NeverScrollableScrollPhysics(),
         shrinkWrap: true,
         crossAxisCount: 3,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 2.5,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 0.85,
         children: items.map((item) {
           final matched = _products.where((p) => p.id == item['productId']);
           final pd = matched.isNotEmpty ? matched.first : null;
+          final name = item['name'] ?? '';
+          final productId = item['productId'] ?? '';
 
-          return ElevatedButton(
-            onPressed: pd != null ? () => _buy(pd!) : null, // 없으면 비활성화
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.blueGrey[50],
-              foregroundColor: Colors.black,
+          // productId → 파일명 매핑
+          final pngMap = {
+            'coin_2000': 'assets/icon_img/2000coin.png',
+            'coin_4000': 'assets/icon_img/4000coin.png',
+            'coin_6000': 'assets/icon_img/6000coin.png',
+          };
+
+          final imagePath = pngMap[productId] ?? 'assets/images/default.png';
+
+          return GestureDetector(
+            onTap: pd != null ? () => _buy(pd) : null,
+            child: Container(
+              decoration: BoxDecoration(
+                color: pd != null ? Colors.orange[50] : Colors.grey[300],
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.orange.shade100),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withOpacity(0.1),
+                    spreadRadius: 1,
+                    blurRadius: 3,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Image.asset(
+                      imagePath,
+                      fit: BoxFit.contain, // 혹은 BoxFit.cover
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    name,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: pd != null ? Colors.black87 : Colors.black,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: Text(item['name'] ?? ''),
           );
         }).toList(),
       ),
@@ -615,8 +659,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
       child: Column(
         children: [
           const Text(
-            "보유 코인",
-            style: TextStyle(fontSize: 16),
+            "보유 티켓",
+            style: TextStyle(fontSize: 16, color: Colors.black),
           ),
           Text(
             "$userCoin 개",
@@ -660,60 +704,46 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
       List<Map<String, dynamic>> items, Function(Map<String, dynamic>) onTap) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: GridView.count(
-        physics: const NeverScrollableScrollPhysics(),
-        shrinkWrap: true,
-        crossAxisCount: 3,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 0.9,
-        children: items
-            .map(
-              (item) => ElevatedButton(
-                onPressed: (
-                        // A광고 (이미 구매 or 다른 기업이 사용 중)
-                        (item['product_id'] == 'user_ad_A' &&
-                                (isAPurchased || isALocked)) ||
-                            // B광고
-                            (item['product_id'] == 'user_ad_B' &&
-                                (isBPurchased || isBLocked)) ||
-                            // C광고
-                            (item['product_id'] == 'user_ad_C' &&
-                                (isCPurchased || isCLocked)) ||
-                            // D광고
-                            (item['product_id'] == 'user_ad_D' &&
-                                (isDPurchased || isDLocked)) ||
-                            // E광고
-                            (item['product_id'] == 'user_ad_E' &&
-                                (isEPurchased || isELocked)) ||
-                            // F광고
-                            (item['product_id'] == 'user_ad_F' &&
-                                (isFPurchased || isFLocked)))
-                    ? null // 🔒 비활성화
-                    : () => _buyItem(item), // ✅ 구매 가능
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.teal[50],
-                  foregroundColor: Colors.black,
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(item['icon'], size: 32),
-                    const SizedBox(height: 8),
-                    Text(item['name'],
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    Text(item['desc'],
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 12)),
-                    const SizedBox(height: 8),
-                    Text("${item['cost']} 코인",
-                        style: const TextStyle(fontWeight: FontWeight.bold)),
-                  ],
+      child: Column(
+        children: items.map((item) {
+          final String productId = item['product_id'];
+          final bool isDisabled =
+              (productId == 'user_ad_A' && (isAPurchased || isALocked)) ||
+                  (productId == 'user_ad_B' && (isBPurchased || isBLocked)) ||
+                  (productId == 'user_ad_C' && (isCPurchased || isCLocked)) ||
+                  (productId == 'user_ad_D' && (isDPurchased || isDLocked)) ||
+                  (productId == 'user_ad_E' && (isEPurchased || isELocked)) ||
+                  (productId == 'user_ad_F' && (isFPurchased || isFLocked));
+
+          return Container(
+            margin: const EdgeInsets.symmetric(vertical: 6),
+            decoration: BoxDecoration(
+              color: isDisabled ? Colors.grey[200] : Colors.teal[50],
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.teal.shade100),
+            ),
+            child: ListTile(
+              leading: Icon(item['icon'], size: 32, color: Colors.teal),
+              title: Text(
+                item['name'] ?? '',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text(
+                item['desc'] ?? '',
+                style: const TextStyle(fontSize: 12),
+              ),
+              trailing: Text(
+                '${item['cost']} 코인',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
                 ),
               ),
-            )
-            .toList(),
+              enabled: !isDisabled,
+              onTap: isDisabled ? null : () => onTap(item),
+            ),
+          );
+        }).toList(),
       ),
     );
   }

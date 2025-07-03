@@ -5,14 +5,18 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'popup/popup_info_mini_corp.dart';
 import 'popup/popup_info_mini_user.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ← SVG 로더
 import 'function/searching_radar_loader.dart';
 import 'dart:async';
 
 class NearbyUserScreen extends StatefulWidget {
-  const NearbyUserScreen({super.key});
+  final String currentUserType; // ✅ 추가
+
+  const NearbyUserScreen({
+    super.key,
+    required this.currentUserType, // ✅ 필수 전달
+  });
 
   @override
   State<NearbyUserScreen> createState() => _NearbyUsersScreenState();
@@ -282,10 +286,10 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
         center.dy + radius * sin(angle) - verticalShift,
       );
 
-      final corp = _pickedUsers[i];
-      final hasLogo = corp['images'] != null &&
-          corp['images'] is List &&
-          corp['images'].isNotEmpty;
+      final user = _pickedUsers[i];
+      final hasLogo = user['images'] != null &&
+          user['images'] is List &&
+          user['images'].isNotEmpty;
 
       return Positioned(
         left: offset.dx - 60, // 📍 마커 중앙 정렬 보정 (marker width의 절반)
@@ -294,7 +298,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
           onTap: () {
             showDialog(
               context: context,
-              builder: (_) => PopupInfoMiniCorp(corp: corp),
+              builder: (_) => PopupInfoMiniUser(user: user),
             );
           },
           child: Column(
@@ -313,7 +317,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                       top: 25,
                       child: ClipOval(
                         child: Image.network(
-                          corp['images'][0],
+                          user['images'][0],
                           width: 40,
                           height: 40,
                           fit: BoxFit.cover,
@@ -325,7 +329,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
               SizedBox(
                 width: 80,
                 child: Text(
-                  corp['name'] ?? '(이름없음)',
+                  user['name'] ?? '(이름없음)',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 14,
@@ -347,7 +351,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
     return Scaffold(
       bottomNavigationBar: BottomNavigationBarWidget(
         selectedMenu: '니어',
-        currentUserType: 'corp',
+        currentUserType: widget.currentUserType, // ✅ 전달
       ),
       backgroundColor: const Color(0xFFF4F6FA),
       body: LayoutBuilder(

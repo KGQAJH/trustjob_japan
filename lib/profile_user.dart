@@ -11,7 +11,6 @@ class UserProfile extends StatefulWidget {
   final String userId;
   final String currentUserType; // ✅ 추가
 
-
   const UserProfile({
     Key? key,
     required this.userId,
@@ -38,11 +37,17 @@ class _UserProfileState extends State<UserProfile>
   List<String> badgeAssets = []; // 이미지 경로 리스트
   List<String> _determineBadges(Map<String, dynamic> b) {
     final int cnt = (b['careerCount'] ?? 0) as int;
-    List<dynamic> userFilesInfo = [];
+    // 🔄 서버에서 넘어온 user_files 전체
+    List<dynamic> userFilesInfo = (b['user_files'] ?? []) as List<dynamic>;
 
     List<Map<String, dynamic>> taxFiles = [];
     List<Map<String, dynamic>> employmentFiles = [];
     List<Map<String, dynamic>> portfolioFiles = [];
+    // ─── 이미지·숏폼 관련 파싱 ───
+    final int imageCount =
+        userFilesInfo.where((f) => f['file_type'] == 'image').length;
+    final bool hasShortform = (b['has_shortform'] == true) || // 서버 플래그 우선
+        userFilesInfo.any((f) => f['file_type'] == 'shortform');
 
     for (var file in userFilesInfo) {
       if (file['file_type'] == 'tax') taxFiles.add(file);
@@ -64,6 +69,30 @@ class _UserProfileState extends State<UserProfile>
     if (b['hasGrad'] == true) result.add('assets/badges/tax.svg');
     if (b['hasCert'] == true) result.add('assets/badges/employment.svg');
     if (b['hasPort'] == true) result.add('assets/badges/portfolio.svg');
+
+    // 📷 업로드 이미지 갯수 배지 (0 = 없음)
+    final photoBadge = [
+      null, // 0장
+      'assets/badges/photo1.svg', // 1장
+      'assets/badges/photo2.svg', // 2장
+      'assets/badges/photo3.svg', // 3장 이상
+      'assets/badges/photo4.svg', // 3장 이상
+      'assets/badges/photo5.svg', // 3장 이상
+    ][imageCount.clamp(0, 3)];
+    if (photoBadge != null) result.add(photoBadge);
+
+    // 🎞 숏폼 등록 배지
+    if (hasShortform) result.add('assets/badges/shortform.svg');
+
+    // ─── 추가 정보 1 / 2 배지 ───
+    final kw = (b['user_keywords'] ?? {}) as Map<String, dynamic>;
+    final bool hasAddInfo1 = ['smoke', 'drunk', 'religion', 'specialty']
+        .any((k) => kw[k] != null && kw[k].toString().isNotEmpty);
+    final bool hasAddInfo2 = ['height', 'body', 'face']
+        .any((k) => kw[k] != null && kw[k].toString().isNotEmpty);
+
+    if (hasAddInfo1) result.add('assets/badges/addinfo1.svg');
+    if (hasAddInfo2) result.add('assets/badges/addinfo2.svg');
 
     return result.take(8).toList(); // 안전 ‑ 최대 5개
   }
@@ -257,9 +286,9 @@ class _UserProfileState extends State<UserProfile>
   Widget build(BuildContext context) {
     return Scaffold(
         bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: 'MY',
-        currentUserType: 'user',
-      ), 
+          selectedMenu: 'MY',
+          currentUserType: 'user',
+        ),
         backgroundColor: Colors.white,
         body: Column(children: [
           const FixedBar(),

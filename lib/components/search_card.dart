@@ -17,10 +17,19 @@ const List<SearchCard> _mockAds = [
   SearchCard(imageUrl: 'assets/ads/card/ad_4.svg', title: '서치 4'),
 ];
 
+/// 🚀 카드 탭 시 실행될 콜백 타입
+typedef AdTapCallback = void Function(SearchCard ad);
+
 /// 📱 한 줄(가로)로 ¼ 크기 카드들을 스와이프해서 볼 수 있는 위젯
 class BigAdsCarousel extends StatelessWidget {
-  const BigAdsCarousel({Key? key, this.ads = _mockAds}) : super(key: key);
+  const BigAdsCarousel({
+    Key? key,
+    this.ads = _mockAds,
+    this.onAdTap,
+  }) : super(key: key);
   final List<SearchCard> ads; // ← 추후 API 데이터 주입 가능
+  /// 탭 이벤트 콜백
+  final AdTapCallback? onAdTap;
 
   @override
   Widget build(BuildContext context) {
@@ -34,10 +43,13 @@ class BigAdsCarousel extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8),
         itemCount: ads.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) => SizedBox(
-          width: cardW,
-          height: cardH,
-          child: _AdCard(ads[i]),
+        itemBuilder: (_, i) => GestureDetector(
+          onTap: () => onAdTap?.call(ads[i]), // 👈 탭 이벤트 전달
+          child: SizedBox(
+            width: cardW,
+            height: cardH,
+            child: _AdCard(ads[i]),
+          ),
         ),
       ),
     );

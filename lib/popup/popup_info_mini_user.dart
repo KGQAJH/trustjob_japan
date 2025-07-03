@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart'; // ← 추가
 import 'package:http/http.dart' as http;
-import 'package:trustjob/match_card_user.dart';
-
-import '../match_card_corp.dart'; // (2) 경로 맞춰서
+import 'package:trustjob/match_card_corp.dart';
 
 class PopupInfoMiniUser extends StatelessWidget {
   final Map<String, dynamic> user; // ← nearmap 에서 Map 그대로 전달
@@ -35,7 +33,7 @@ class PopupInfoMiniUser extends StatelessWidget {
             children: [
               // ─── 헤더 ────────────────────────────────
               Text(
-                user['name'] ?? '(회사명 없음)',
+                user['name'] ?? '(이름 없음)',
                 style: const TextStyle(
                   fontSize: 20,
                   color: Colors.black,

@@ -49,9 +49,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     {'name': '2000코인', 'productId': 'coin_2000'},
     {'name': '4000코인', 'productId': 'coin_4000'},
     {'name': '6000코인', 'productId': 'coin_6000'},
-    {'name': '10000코인', 'productId': 'coin_10000'},
-    {'name': '30000코인', 'productId': 'coin_30000'},
-    {'name': '60000코인', 'productId': 'coin_60000'},
   ];
   final purchasableItems = [
     {
@@ -484,23 +481,28 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 children: [
                   const SizedBox(height: 16),
                   _buildCoinStatus(),
-                  const SizedBox(height: 20),
+                  const Divider(height: 40, thickness: 2),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      '코인 상품',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      '티켓 상품',
+                      style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black),
                     ),
                   ),
+                  const SizedBox(height: 30),
                   _buildGridCoinButtons(coinProducts),
                   const Divider(height: 40, thickness: 2),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      '코인으로 구매 가능한 상품',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      '티켓으로 구매 가능한 상품',
+                      style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black),
                     ),
                   ),
                   _buildItemGridButtons(purchasableItems, _buyItem),
@@ -528,12 +530,16 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           final matched = _products.where((p) => p.id == item['productId']);
           final pd = matched.isNotEmpty ? matched.first : null;
           final name = item['name'] ?? '';
-          final coinCount =
-              int.tryParse(name.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-          final coinIcons = List.generate(
-            (coinCount ~/ 1000).clamp(1, 5), // 최대 5개까지만
-            (_) => const Icon(Icons.circle, size: 16, color: Colors.amber),
-          );
+          final productId = item['productId'] ?? '';
+
+          // productId → 파일명 매핑
+          final pngMap = {
+            'coin_2000': 'assets/icon_img/2000coin.png',
+            'coin_4000': 'assets/icon_img/4000coin.png',
+            'coin_6000': 'assets/icon_img/6000coin.png',
+          };
+
+          final imagePath = pngMap[productId] ?? 'assets/images/default.png';
 
           return GestureDetector(
             onTap: pd != null ? () => _buy(pd) : null,
@@ -555,19 +561,19 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
-                    alignment: WrapAlignment.center,
-                    children: coinIcons,
+                  Expanded(
+                    child: Image.asset(
+                      imagePath,
+                      fit: BoxFit.contain, // 혹은 BoxFit.cover
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Text(
                     name,
                     style: TextStyle(
-                      fontWeight: FontWeight.bold,
                       fontSize: 14,
-                      color: pd != null ? Colors.black87 : Colors.grey,
+                      fontWeight: FontWeight.bold,
+                      color: pd != null ? Colors.black87 : Colors.black,
                     ),
                   ),
                 ],
@@ -585,8 +591,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       child: Column(
         children: [
           const Text(
-            "보유 코인",
-            style: TextStyle(fontSize: 16),
+            "보유 티켓",
+            style: TextStyle(fontSize: 16, color: Colors.black),
           ),
           Text(
             "$userCoin 개",
