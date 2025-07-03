@@ -61,6 +61,7 @@ import 'chat_detail_page.dart';
 import 'chat_main_page.dart';
 import 'noti_page.dart';
 import 'communication_tab_page.dart';
+import 'user_career_input_0.dart';
 import 'user_career_input_1_2.dart';
 import 'user_career_input_2_2.dart';
 import 'user_career_input_add_2.dart';
@@ -122,7 +123,9 @@ class FigmaToCodeApp extends StatelessWidget {
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NearbyCorpsScreen(currentUserType: ''),
-        '/nearmap_corp': (context) => NearbyUserScreen(),
+        '/nearmap_corp': (context) => NearbyUserScreen(
+              currentUserType: '',
+            ),
         '/popup_sort': (context) => PopupSort(),
         '/account_type': (context) => AccountType(),
         '/account_tcu': (context) => AccountTcu(),
@@ -477,7 +480,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
 
         if (!hasCareer && !hasEducation) {
           // 경력/학력 없음 → 입력 페이지로 이동
-          Navigator.of(context).pushReplacementNamed('/user_career_input_all');
+          Navigator.of(context).pushReplacementNamed('/login');
           return;
         }
       }

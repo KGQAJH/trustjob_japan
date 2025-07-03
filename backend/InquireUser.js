@@ -70,7 +70,7 @@ router.get("/:id", async (req, res) => {
 
     // (5) 키워드 (CSV 문자열 그대로)
     const keywordsQuery = `
-      SELECT job_experience, mbti, appeal_status, self_intro, self_intro2, self_intro3, height, body, face
+      SELECT job_experience, mbti, appeal_status, self_intro, self_intro2, self_intro3, height, body, face, smoke, drunk, religion, specialty 
       FROM user_keywords
       WHERE user_id = ?`;
     const [keywordRows] = await pool.query(keywordsQuery, [userId]);
@@ -78,41 +78,65 @@ router.get("/:id", async (req, res) => {
 
     
 
-    // 5) 이미지 테이블 - 가장 최신 레코드
-    console.log(`[SQL] SELECT s3_key, compressed_s3_key FROM uploaded_images WHERE user_id=${userId}`);
-    const imageQuery = `
-      SELECT s3_key, compressed_s3_key
-      FROM uploaded_images
-      WHERE user_id = ?
-      ORDER BY upload_date DESC
-      LIMIT 1
-    `;
-    const [imageRows] = await pool.query(imageQuery, [userId]);
-    console.log("[SQL RESULT] uploaded_images =>", imageRows);
+        // ─── 모든 사진 가져오기 (배지 카운트 + 최신 1장은 프로필) ───
+        const [imageRows] = await pool.query(
+          `
+            SELECT s3_key, compressed_s3_key
+            FROM uploaded_images
+            WHERE user_id = ?
+            ORDER BY upload_date ASC
+          `,
+          [userId]
+        );
 
     // (6) 업로드 파일 전체
-const [userFiles] = await pool.query(
-  `
-  SELECT id, file_type, original_name, stored_name, original_s3_url, compressed_s3_url
-  FROM user_files
-  WHERE user_id = ?
-  ORDER BY id ASC
-  `,
-  [userId]
-);
+    const [userFiles] = await pool.query(
+      `
+      SELECT id, file_type, original_name, stored_name, original_s3_url, compressed_s3_url
+      FROM user_files
+      WHERE user_id = ?
+      ORDER BY id ASC
+      `,
+      [userId]
+    );
 
-    let userImageUrl = null;
-    if (imageRows.length > 0) {
-      const { compressed_s3_key, s3_key } = imageRows[0];
-      console.log(`[DEBUG] image row => compressed_s3_key=${compressed_s3_key}, s3_key=${s3_key}`);
+      /* 6-B) 숏폼 (uploaded_shortforms) ------------------------------ */
+      const [shortRows] = await pool.query(
+        `
+        SELECT compressed_s3_key, s3_key
+        FROM uploaded_shortforms
+        WHERE user_id = ?
+        ORDER BY id DESC
+        LIMIT 1
+        `,
+        [userId]
+      );
+    
+      const hasShortform = shortRows.length > 0;
+      const shortformUrl = hasShortform
+        ? getPresignedUrl(
+            shortRows[0].compressed_s3_key || shortRows[0].s3_key
+          )
+        : null;
 
-      // 압축본 우선
-      if (compressed_s3_key && compressed_s3_key.trim() !== "") {
-        userImageUrl = getPresignedUrl(compressed_s3_key);
-      } else if (s3_key && s3_key.trim() !== "") {
-        userImageUrl = getPresignedUrl(s3_key);
-      }
-    }
+            // ① 프로필 이미지 = 리스트의 첫 번째(= 최초 업로드) 항목
+            let userImageUrl = null;
+            if (imageRows.length) {
+              const first = imageRows[0]; // ASC 정렬이므로 earliest
+              userImageUrl = getPresignedUrl(
+                first.compressed_s3_key || first.s3_key
+              );
+            }
+        
+            // ② user_files 리스트에 ‘image’ 타입 항목으로 합치기 (뱃지 카운트용)
+            const imageFiles = imageRows.map((r) => ({
+              file_type: "image",
+              original_s3_url: r.s3_key ? getPresignedUrl(r.s3_key) : null,
+              compressed_s3_url: r.compressed_s3_key
+                ? getPresignedUrl(r.compressed_s3_key)
+                : null,
+            }));
+            const mergedFiles = [...userFiles, ...imageFiles];
 
     // 묶어서 반환
     const userData = {
@@ -124,7 +148,10 @@ const [userFiles] = await pool.query(
       user_career: career,
       job_preferences: recruitment,
       user_keywords: keywords,
-      user_files: userFiles,   // ✅ 추가됨
+      user_files: mergedFiles,     // ← 이미지까지 포함
+
+      has_shortform: hasShortform,   // ✅ 프론트 배지용
+      shortform_url: shortformUrl,   // (필요 시 썸네일/플레이용)
       careerCount,
       hasGrad,
       hasCert,
