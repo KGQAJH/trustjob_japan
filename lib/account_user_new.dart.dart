@@ -2,6 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'components/top_nv_account.dart';
 import 'popup/popup_combo_box.dart';
+import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart'; // ✅ 올바른 패키지
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'popup/popup_birthday.dart';
+
+
+
+
 
 class AccountUserNew extends StatefulWidget {
   const AccountUserNew({super.key});
@@ -18,7 +26,7 @@ class _AccountUserNewState extends State<AccountUserNew> {
   final nameController = TextEditingController();
   final phoneController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  final ValueNotifier<String> focusLabel = ValueNotifier('이름을 알려주세요');
+  final ValueNotifier<String> focusLabel = ValueNotifier('이름을 알려주세요.');
   final FocusNode nameFocusNode = FocusNode();
   final FocusNode phoneFocusNode = FocusNode();
   final FocusNode genderFocusNode = FocusNode();
@@ -43,6 +51,11 @@ class _AccountUserNewState extends State<AccountUserNew> {
     super.initState();
     nameFocusNode.addListener(() => setState(() {}));
     phoneFocusNode.addListener(() => setState(() {}));
+
+    // ✅ 화면 렌더링 완료 후 자동 포커스
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      nameFocusNode.requestFocus();
+    });
   }
 
   @override
@@ -92,12 +105,16 @@ class _AccountUserNewState extends State<AccountUserNew> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 40),
+                        padding: const EdgeInsets.symmetric(vertical: 40),
                         child: ValueListenableBuilder(
                           valueListenable: focusLabel,
                           builder: (context, value, _) => Text(
                             value,
-                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black),
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black,
+                            ),
                           ),
                         ),
                       ),
@@ -108,16 +125,16 @@ class _AccountUserNewState extends State<AccountUserNew> {
                         onFocus: () => focusLabel.value = '이름을 알려주세요.',
                         onNext: () async {
                           if (hasAutoRun) return;
-                          hasAutoRun = true;
+                            hasAutoRun = true;
 
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: DateTime(2000),
-                            firstDate: DateTime(1920),
-                            lastDate: DateTime.now(),
-                          );
-                          if (picked == null) return;
-                          setState(() => birthDate = picked);
+                            final picked = await showPopupDatePicker(
+                              context: context,
+                              initialDate: DateTime(2000),
+                              minDate: DateTime(1920),
+                              maxDate: DateTime.now(),
+                            );
+                            if (picked == null) return;
+                            setState(() => birthDate = picked);
 
                           focusLabel.value = '성별을 알려주세요.';
                           final genderResult = await showPopupComboBox(
@@ -236,9 +253,7 @@ class _AccountUserNewState extends State<AccountUserNew> {
                           keyboardType: TextInputType.number,
                           onFocus: () => focusLabel.value = '인증번호를 입력해주세요.',
                           onNext: () {
-                            setState(() {
-                              isAuthCompleted = true;
-                            });
+                            setState(() => isAuthCompleted = true);
                           },
                         ),
                       ],
@@ -249,55 +264,65 @@ class _AccountUserNewState extends State<AccountUserNew> {
               ),
             ],
           ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(0),
-        child: SizedBox(
-          height: 50,
-          child: InkWell(
-            onTap: isAllValid
-                ? () async {
-                    if (!showAuthField) {
-                      setState(() {
-                        showAuthField = true;
-                      });
-                      await Future.delayed(const Duration(milliseconds: 100));
-                      authCodeFocusNode.requestFocus();
-                    } else if (isAuthCompleted && authCodeController.text.isNotEmpty) {
-                      Navigator.pushNamed(context, '/next_page');
-                    }
-                  }
-                : null,
-            child: Container(
-              width: double.infinity,
-              color: isAllValid ? const Color(0xFF7851A9) : Colors.grey.shade300,
-              alignment: Alignment.center,
-              child: Text(
-                showAuthField ? '다음' : '본인 인증하기',
-                style: TextStyle(
-                  color: isAllValid ? Colors.white : const Color.fromARGB(255, 154, 154, 154),
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+
+          KeyboardVisibilityBuilder(
+            builder: (context, isKeyboardVisible) {
+              return Positioned(
+                left: 0,
+                right: 0,
+                bottom: isKeyboardVisible ? MediaQuery.of(context).viewInsets.bottom : 0,
+                child: SafeArea(
+                  top: false,
+                  child: SizedBox(
+                    height: 50,
+                    width: double.infinity,
+                    child: InkWell(
+                      onTap: isAllValid
+                          ? () async {
+                              if (!showAuthField) {
+                                setState(() => showAuthField = true);
+                                await Future.delayed(const Duration(milliseconds: 100));
+                                authCodeFocusNode.requestFocus();
+                              } else if (isAuthCompleted && authCodeController.text.isNotEmpty) {
+                                Navigator.pushNamed(context, '/next_page');
+                              }
+                            }
+                          : null,
+                      child: Container(
+                        color: isAllValid ? const Color(0xFF7851A9) : Color.fromARGB(255, 208, 208, 208),
+                        alignment: Alignment.center,
+                        child: Text(
+                          showAuthField ? '다음' : '본인 인증하기',
+                          style: TextStyle(
+                            color: isAllValid ? Colors.white : const Color.fromARGB(255, 152, 152, 152),
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
-        ),
+        ],
       ),
     );
   }
+
+
 
 
   Widget _buildDatePicker() {
     return GestureDetector(
       onTap: () async {
         focusLabel.value = '생년월일을 알려주세요';
-        final picked = await showDatePicker(
+        final picked = await showPopupDatePicker(
           context: context,
           initialDate: DateTime(2000),
-          firstDate: DateTime(1920),
-          lastDate: DateTime.now(),
+          minDate: DateTime(1920),
+          maxDate: DateTime.now(),
         );
         if (picked != null) {
           setState(() {
@@ -326,7 +351,7 @@ class _AccountUserNewState extends State<AccountUserNew> {
           labelText: '생년월일',
           labelStyle: TextStyle(
             fontSize: 16,
-            color: Colors.grey,
+            color: Color.fromARGB(255, 154, 154, 154),
           ),
           border: UnderlineInputBorder(),
         ),
@@ -336,14 +361,13 @@ class _AccountUserNewState extends State<AccountUserNew> {
               : '',
           style: TextStyle(
             fontSize: 18,
-            color: birthDate != null ? Colors.black : Colors.grey,
+            color: birthDate != null ? Colors.black : Color.fromARGB(255, 154, 154, 154),
             fontWeight: FontWeight.bold,
           ),
         ),
       ),
     );
   }
-
 
 
   Widget _buildTextField({
@@ -366,18 +390,18 @@ class _AccountUserNewState extends State<AccountUserNew> {
       },
       style: TextStyle(
         fontSize: 18,
-        color: hasValue ? Colors.black : Colors.grey[600],
+        color: hasValue ? Colors.black : Color.fromARGB(255, 154, 154, 154),
         fontWeight: FontWeight.bold
       ),
       decoration: InputDecoration(
         labelText: label,
         labelStyle: TextStyle(
           fontSize: 16,
-          color: focusNode.hasFocus ? Colors.deepPurple : Colors.grey[700],
+          color: focusNode.hasFocus ? Color(0xFF7851A9) : Color.fromARGB(255, 154, 154, 154),
         ),
         border: const UnderlineInputBorder(),
         focusedBorder: const UnderlineInputBorder(
-          borderSide: BorderSide(color: Colors.deepPurple),
+          borderSide: BorderSide(color: Color(0xFF7851A9)),
         ),
       ),
       onTap: onFocus,
@@ -418,10 +442,10 @@ class _AccountUserNewState extends State<AccountUserNew> {
           labelText: label,
           labelStyle: TextStyle(
             fontSize: 16,
-            color: isFocused ? Colors.deepPurple : Colors.grey[700],
+            color: isFocused ? Color(0xFF7851A9) : Color.fromARGB(255, 154, 154, 154),
           ),
           focusedBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(color: Colors.deepPurple),
+            borderSide: BorderSide(color: Color(0xFF7851A9)),
           ),
           border: const UnderlineInputBorder(),
         ),
