@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// 팝업 콤보박스를 호출하는 함수
 Future<String?> showPopupComboBox({
   required BuildContext context,
   required String title,
@@ -10,11 +9,11 @@ Future<String?> showPopupComboBox({
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    useSafeArea: true,
     builder: (_) => _PopupComboBoxBody(title: title, items: items),
   );
 }
 
-/// 팝업 콤보박스 내부 위젯
 class _PopupComboBoxBody extends StatelessWidget {
   final String title;
   final List<String> items;
@@ -27,39 +26,53 @@ class _PopupComboBoxBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      initialChildSize: 0.4,
-      maxChildSize: 0.7,
-      minChildSize: 0.2,
-      builder: (_, scrollController) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-        ),
-        child: SafeArea(
-          top: false,
+    final screenHeight = MediaQuery.of(context).size.height;
+    final itemHeight = screenHeight * 0.065;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).pop(),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 20),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(height: 24),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+              Center(
                 child: Text(
                   title,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
                 ),
               ),
-              const SizedBox(height: 30),
-              Expanded(
-                child: ListView.separated(
-                  controller: scrollController,
+              const SizedBox(height: 20),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
                   itemCount: items.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (context, index) {
                     final item = items[index];
-                    return ListTile(
-                      title: Text(item),
+                    return InkWell(
                       onTap: () => Navigator.of(context).pop(item),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 24),
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          item,
+                          style: const TextStyle(fontSize: 18, color: Colors.black87),
+                        ),
+                      ),
                     );
                   },
                 ),

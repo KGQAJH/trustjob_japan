@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'hrm_page.dart';
 import 'components/bottom_nv.dart';
-import 'account_edit_corp.dart';
+import 'account_edit_corp(리뉴얼전).dart';
 
 class CorpProfile extends StatefulWidget {
   final String corpId; // 전달받은 userId

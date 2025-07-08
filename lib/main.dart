@@ -124,10 +124,8 @@ class FigmaToCodeApp extends StatelessWidget {
       initialRoute: '/loading',
       routes: {
         '/loading': (context) => const AppEntryScreen(),
-        '/nearmap': (context) => NearbyCorpsScreen(currentUserType: ''),
-        '/nearmap_corp': (context) => NearbyUserScreen(
-              currentUserType: '',
-            ),
+        '/nearmap': (context) => NearbyCorpsScreen(currentUserType: 'user'),
+        '/nearmap_corp': (context) => NearbyUserScreen(currentUserType:'corp'),
         '/popup_sort': (context) => PopupSort(),
         '/account_type': (context) => AccountType(),
         '/account_tcu': (context) => AccountTcu(),
@@ -314,7 +312,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
   @override
   void initState() {
     super.initState();
-    _checkVersion(); // 앱 실행 시 버전 체크
+    //_checkVersion(); // 앱 실행 시 버전 체크
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final prefs = await SharedPreferences.getInstance(); // ✅
@@ -370,6 +368,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     );
   }
 
+  
   Future<void> _checkVersion() async {
     // ① 현재 앱 버전
     final info = await PackageInfo.fromPlatform();
@@ -403,6 +402,8 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     }
     return false;
   }
+  
+
 
   void _showForceUpdateDialog(String latest) {
     showDialog(
@@ -427,6 +428,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       ),
     );
   }
+  
 
   Future<void> checkLoginStatus() async {
     final prefs = await SharedPreferences.getInstance();

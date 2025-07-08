@@ -1,20 +1,18 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
-import 'package:intl/date_symbol_data_local.dart';
 
-Future<DateTime?> showPopupDatePicker({
-  required BuildContext context,
-  DateTime? initialDate,
-  DateTime? minDate,
-  DateTime? maxDate,
-}) async {
-  DateTime selectedDate = initialDate ?? DateTime.now();
+Future<DateTime?> showKoreanDatePicker(BuildContext context, {DateTime? initialDate}) async {
+  DateTime now = DateTime.now();
+  DateTime selected = initialDate ?? now;
 
-String formatDateKorean(DateTime date) {
-  return '${date.year}년 ${date.month.toString().padLeft(2, '0')}월 ${date.day.toString().padLeft(2, '0')}일';
-}
+  int selectedYear = selected.year;
+  int selectedMonth = selected.month;
+  int selectedDay = selected.day;
 
+  final years = List.generate(100, (i) => now.year - i);
+  final months = List.generate(12, (i) => i + 1);
+  final days = List.generate(31, (i) => i + 1);
+
+  final screenHeight = MediaQuery.of(context).size.height;
 
   return await showModalBottomSheet<DateTime>(
     context: context,
@@ -23,67 +21,76 @@ String formatDateKorean(DateTime date) {
     builder: (_) {
       return StatefulBuilder(
         builder: (context, setState) {
+          Widget buildWheel(List<int> items, int selectedValue, void Function(int) onSelected, String suffix) {
+            final controller = FixedExtentScrollController(initialItem: items.indexOf(selectedValue));
+            return Expanded(
+              child: Stack(
+                children: [
+                  const Positioned(top: 90, left: 0, right: 0, height: 40, child: ColoredBox(color: Color.fromARGB(255, 238, 230, 255))),
+                  ListWheelScrollView.useDelegate(
+                    controller: controller,
+                    itemExtent: 40,
+                    perspective: 0.003,
+                    diameterRatio: 1.2,
+                    physics: const FixedExtentScrollPhysics(),
+                    onSelectedItemChanged: (index) => onSelected(items[index]),
+                    childDelegate: ListWheelChildBuilderDelegate(
+                      builder: (context, index) => Center(
+                        child: Text(
+                          '${items[index]}$suffix',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w500,
+                            color: items[index] == selectedValue ? Colors.black : Colors.grey,
+                          ),
+                        ),
+                      ),
+                      childCount: items.length,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+
           return Container(
-            height: 320,
+            height: screenHeight * 0.45,
             decoration: const BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
             ),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 16),
-                const Center(
-                  child: Text(
-                    '생년월일을 선택해주세요',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
+                const Text('생년월일을 선택해주세요', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black)),
+                SizedBox(height: screenHeight * 0.05),
+                SizedBox(
+                  height: screenHeight * 0.22,
+                  child: Row(
+                    children: [
+                      buildWheel(years, selectedYear, (val) => setState(() => selectedYear = val), '년'),
+                      buildWheel(months, selectedMonth, (val) => setState(() => selectedMonth = val), '월'),
+                      buildWheel(days, selectedDay, (val) => setState(() => selectedDay = val), '일'),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  formatDateKorean(selectedDate), // ✅ 한글 포맷 문자열
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 16, color: Colors.black),
-                ),
-                Expanded(
-                  child: CupertinoTheme(
-                    data: const CupertinoThemeData(
-                      brightness: Brightness.light, // ✅ 배경 밝기 설정
-                      textTheme: CupertinoTextThemeData(
-                        dateTimePickerTextStyle: TextStyle(
-                          fontSize: 20,
-                          color: Colors.black, // ✅ 텍스트를 검은색으로
-                        ),
-                      ),
+                const Spacer(),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).pop(
+                        DateTime(selectedYear, selectedMonth, selectedDay),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF7851A9),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                     ),
-                    child: CupertinoDatePicker(
-                      mode: CupertinoDatePickerMode.date,
-                      initialDateTime: selectedDate,
-                      minimumDate: minDate ?? DateTime(1920),
-                      maximumDate: maxDate ?? DateTime.now(),
-                      onDateTimeChanged: (DateTime date) {
-                        setState(() => selectedDate = date);
-                      },
-                    ),
+                    child: const Text('확인', style: TextStyle(fontSize: 18, color: Colors.white)),
                   ),
                 ),
-
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(selectedDate),
-                  child: const Text(
-                    '확인',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Color(0xFF7851A9),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10)
               ],
             ),
           );
@@ -92,4 +99,3 @@ String formatDateKorean(DateTime date) {
     },
   );
 }
-

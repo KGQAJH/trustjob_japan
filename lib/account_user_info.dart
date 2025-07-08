@@ -6,6 +6,8 @@ import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart'; /
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'popup/popup_birthday.dart';
+import 'dart:async';
+
 
 
 
@@ -36,14 +38,24 @@ class _AccountUserNewState extends State<AccountUserNew> {
   final FocusNode authCodeFocusNode = FocusNode();
   bool showAuthField = false;
   bool isAuthCompleted = false;
+  bool showError = false;              // 인증 실패 에러 메시지
+  bool isTimerRunning = false;        // 타이머 실행 여부
+  int timerSeconds = 180;             // 타이머 초기값 (3분)
+  Timer? _timer;                      // 타이머 객체
 
 
-  void _scrollToNextField() {
-    _scrollController.animateTo(
-      _scrollController.position.maxScrollExtent,
-      duration: const Duration(milliseconds: 400),
-      curve: Curves.easeInOut,
-    );
+
+  void _scrollToFocus(FocusNode node) {
+    Future.delayed(const Duration(milliseconds: 100), () {
+      final context = node.context;
+      if (context != null) {
+        Scrollable.ensureVisible(
+          context,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
   }
 
   @override
@@ -51,8 +63,6 @@ class _AccountUserNewState extends State<AccountUserNew> {
     super.initState();
     nameFocusNode.addListener(() => setState(() {}));
     phoneFocusNode.addListener(() => setState(() {}));
-
-    // ✅ 화면 렌더링 완료 후 자동 포커스
     WidgetsBinding.instance.addPostFrameCallback((_) {
       nameFocusNode.requestFocus();
     });
@@ -120,21 +130,21 @@ class _AccountUserNewState extends State<AccountUserNew> {
                       ),
                       _buildTextField(
                         controller: nameController,
-                        label: '이름',
+                        label: '아이디',
                         focusNode: nameFocusNode,
-                        onFocus: () => focusLabel.value = '이름을 알려주세요.',
+                        onFocus: () => focusLabel.value = '잡팅에서 사용하실 아이디는 무엇인가요?',
                         onNext: () async {
                           if (hasAutoRun) return;
-                            hasAutoRun = true;
+                          hasAutoRun = true;
 
-                            final picked = await showPopupDatePicker(
-                              context: context,
-                              initialDate: DateTime(2000),
-                              minDate: DateTime(1920),
-                              maxDate: DateTime.now(),
-                            );
-                            if (picked == null) return;
-                            setState(() => birthDate = picked);
+                          final picked = await showKoreanDatePicker(
+                            context,
+                            initialDate: DateTime(2000),
+                          );
+                          if (picked == null) return;
+                          setState(() => birthDate = picked);
+
+                          setState(() {}); // 생년월일 이후 바로 UI 갱신
 
                           focusLabel.value = '성별을 알려주세요.';
                           final genderResult = await showPopupComboBox(
@@ -164,6 +174,7 @@ class _AccountUserNewState extends State<AccountUserNew> {
                           setState(() => selectedCarrier = carrierResult);
 
                           await Future.delayed(const Duration(milliseconds: 100));
+                          _scrollToFocus(phoneFocusNode);
                           phoneFocusNode.requestFocus();
                         },
                       ),
@@ -179,23 +190,11 @@ class _AccountUserNewState extends State<AccountUserNew> {
                           value: selectedGender,
                           items: ['남성', '여성'],
                           onFocus: () => focusLabel.value = '성별을 알려주세요.',
-                          onSelected: (val) {
+                          onSelected: (val) async {
                             setState(() => selectedGender = val);
-                            Future.delayed(const Duration(milliseconds: 100), () async {
-                              genderFocusNode.requestFocus();
-                              focusLabel.value = '성별을 알려주세요.';
-                              final result = await showPopupComboBox(
-                                context: context,
-                                title: '성별을 선택해주세요.',
-                                items: ['남성', '여성'],
-                              );
-                              if (result != null) {
-                                setState(() => selectedGender = result);
-                                Future.delayed(const Duration(milliseconds: 100), () {
-                                  nationalityFocusNode.requestFocus();
-                                });
-                              }
-                            });
+                            await Future.delayed(const Duration(milliseconds: 100));
+                            _scrollToFocus(nationalityFocusNode);
+                            nationalityFocusNode.requestFocus();
                           },
                           focusNode: genderFocusNode,
                         ),
@@ -208,11 +207,11 @@ class _AccountUserNewState extends State<AccountUserNew> {
                           value: selectedNationality,
                           items: ['대한민국', '아니오'],
                           onFocus: () => focusLabel.value = '국적을 선택해주세요.',
-                          onSelected: (val) {
+                          onSelected: (val) async {
                             setState(() => selectedNationality = val);
-                            Future.delayed(const Duration(milliseconds: 100), () {
-                              carrierFocusNode.requestFocus();
-                            });
+                            await Future.delayed(const Duration(milliseconds: 100));
+                            _scrollToFocus(carrierFocusNode);
+                            carrierFocusNode.requestFocus();
                           },
                           focusNode: nationalityFocusNode,
                         ),
@@ -225,11 +224,11 @@ class _AccountUserNewState extends State<AccountUserNew> {
                           value: selectedCarrier,
                           items: ['SKT', 'KT', 'LGU+', 'SKT 알뜰폰', 'KT 알뜰폰', 'LGU+ 알뜰폰'],
                           onFocus: () => focusLabel.value = '통신사를 선택해주세요.',
-                          onSelected: (val) {
+                          onSelected: (val) async {
                             setState(() => selectedCarrier = val);
-                            Future.delayed(const Duration(milliseconds: 100), () {
-                              phoneFocusNode.requestFocus();
-                            });
+                            await Future.delayed(const Duration(milliseconds: 100));
+                            _scrollToFocus(phoneFocusNode);
+                            phoneFocusNode.requestFocus();
                           },
                           focusNode: carrierFocusNode,
                         ),
@@ -246,19 +245,74 @@ class _AccountUserNewState extends State<AccountUserNew> {
                       ],
                       if (showAuthField) ...[
                         const SizedBox(height: 24),
-                        _buildTextField(
-                          controller: authCodeController,
-                          label: '인증 번호',
-                          focusNode: authCodeFocusNode,
-                          keyboardType: TextInputType.number,
-                          onFocus: () => focusLabel.value = '인증번호를 입력해주세요.',
-                          onNext: () {
-                            setState(() => isAuthCompleted = true);
-                          },
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center, // ✅ 세로 중앙 정렬
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildTextField(
+                                    controller: authCodeController,
+                                    label: '인증 번호',
+                                    focusNode: authCodeFocusNode,
+                                    keyboardType: TextInputType.number,
+                                    onFocus: () => focusLabel.value = '인증번호를 입력해주세요.',
+                                    onNext: () {
+                                      setState(() => isAuthCompleted = true);
+                                    },
+                                  ),
+                                  if (showError)
+                                    const Padding(
+                                      padding: EdgeInsets.only(top: 6, left: 0),
+                                      child: Text(
+                                        '⚠️ 전달드린 인증번호가 아니에요!',
+                                        style: TextStyle(color: Colors.red, fontSize: 14),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            if (showError)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 12),
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Color(0xFF7851A9), // ✅ 보라색 배경
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(0), // ✅ 라운드
+                                    ),
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      authCodeController.clear();
+                                      showError = false;
+                                      timerSeconds = 180;
+                                      isTimerRunning = true;
+                                    });
+
+                                    _timer?.cancel();
+                                    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+                                      if (timerSeconds <= 0) {
+                                        timer.cancel();
+                                        setState(() => isTimerRunning = false);
+                                      } else {
+                                        setState(() => timerSeconds--);
+                                      }
+                                    });
+                                  },
+                                  child: const Text(
+                                    '재전송',
+                                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                      ],
                       const SizedBox(height: 120),
-                    ],
+                      ],
+                    ]
                   ),
                 ),
               ),
@@ -280,36 +334,69 @@ class _AccountUserNewState extends State<AccountUserNew> {
                       onTap: isAllValid
                           ? () async {
                               if (!showAuthField) {
-                                setState(() => showAuthField = true);
+                                setState(() {
+                                  showAuthField = true;
+                                  showError = false;
+                                  timerSeconds = 180;
+                                  isTimerRunning = true;
+                                });
+
+                                _timer?.cancel();
+                                _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+                                  if (timerSeconds <= 0) {
+                                    timer.cancel();
+                                    setState(() => isTimerRunning = false);
+                                  } else {
+                                    setState(() => timerSeconds--);
+                                  }
+                                });
+
                                 await Future.delayed(const Duration(milliseconds: 100));
                                 authCodeFocusNode.requestFocus();
-                              } else if (isAuthCompleted && authCodeController.text.isNotEmpty) {
+                              } else if (authCodeController.text != '000000') {
+                                setState(() => showError = true);
+                              } else {
                                 Navigator.pushNamed(context, '/next_page');
                               }
                             }
                           : null,
-                      child: Container(
-                        color: isAllValid ? const Color(0xFF7851A9) : Color.fromARGB(255, 208, 208, 208),
-                        alignment: Alignment.center,
-                        child: Text(
-                          showAuthField ? '다음' : '본인 인증하기',
-                          style: TextStyle(
-                            color: isAllValid ? Colors.white : const Color.fromARGB(255, 152, 152, 152),
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                          child: Container(
+                            color: isAllValid ? const Color(0xFF7851A9) : const Color.fromARGB(255, 208, 208, 208),
+                            alignment: Alignment.center,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  showAuthField ? '인증하기' : '본인 인증하기',
+                                  style: TextStyle(
+                                    color: isAllValid ? Colors.white : const Color.fromARGB(255, 152, 152, 152),
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                if (showAuthField && isTimerRunning) ...[
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    '(${(timerSeconds ~/ 60).toString().padLeft(1, '0')}:${(timerSeconds % 60).toString().padLeft(2, '0')})',
+                                    style: TextStyle(
+                                      color: isAllValid ? Colors.white : const Color.fromARGB(255, 152, 152, 152),
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
                     ),
                   ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
+                );
+              }
+            )
+          ]
+        )
+      );
+    }
 
 
 
@@ -318,12 +405,10 @@ class _AccountUserNewState extends State<AccountUserNew> {
     return GestureDetector(
       onTap: () async {
         focusLabel.value = '생년월일을 알려주세요';
-        final picked = await showPopupDatePicker(
-          context: context,
-          initialDate: DateTime(2000),
-          minDate: DateTime(1920),
-          maxDate: DateTime.now(),
-        );
+          final picked = await showKoreanDatePicker(
+            context,
+            initialDate: DateTime(2000),
+          );
         if (picked != null) {
           setState(() {
             birthDate = picked;
@@ -338,12 +423,10 @@ class _AccountUserNewState extends State<AccountUserNew> {
           );
           if (result != null) {
             setState(() => selectedGender = result);
-            Future.delayed(const Duration(milliseconds: 100), () {
-              nationalityFocusNode.requestFocus();
-            });
+              _scrollToFocus(nationalityFocusNode);
+            }
           }
-        }
-      },
+        },
       child: InputDecorator(
         isFocused: false,
         isEmpty: birthDate == null,
@@ -423,12 +506,13 @@ class _AccountUserNewState extends State<AccountUserNew> {
 
     return GestureDetector(
       onTap: () async {
-        if (hasAutoRun) return; // 자동 흐름 완료 후에는 사용자가 직접 탭하도록
+        if (hasAutoRun) return;
         focusNode.requestFocus();
         onFocus();
+
         final result = await showPopupComboBox(
           context: context,
-          title: '$label을 선택해주세요.',
+          title: '${addPostPosition(label)} 선택해주세요.',
           items: items,
         );
         if (result != null) {
@@ -442,7 +526,7 @@ class _AccountUserNewState extends State<AccountUserNew> {
           labelText: label,
           labelStyle: TextStyle(
             fontSize: 16,
-            color: isFocused ? Color(0xFF7851A9) : Color.fromARGB(255, 154, 154, 154),
+            color: isFocused ? const Color(0xFF7851A9) : const Color.fromARGB(255, 154, 154, 154),
           ),
           focusedBorder: const UnderlineInputBorder(
             borderSide: BorderSide(color: Color(0xFF7851A9)),
@@ -456,6 +540,15 @@ class _AccountUserNewState extends State<AccountUserNew> {
       ),
     );
   }
+
+  String addPostPosition(String word, {String subject = '을', String object = '를'}) {
+    final lastChar = word.characters.last;
+    final hasFinal = lastChar.runes.first >= 0xAC00 &&
+        (lastChar.runes.first - 0xAC00) % 28 != 0;
+
+    return '$word${hasFinal ? subject : object}';
+  }
+
 
 
 

@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/textedit_txt.dart';
@@ -13,9 +14,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 // ignore: depend_on_referenced_packages
 import 'package:http/http.dart' as http;
+import 'signup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/components/infomation_check.dart' hide AccountForm;
-import 'package:trustjob/account.dart' as account;
+import 'package:trustjob/account(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart' as account;
 
 /// 디버그 메시지 로깅 (필요 없다면 제거 가능)
 void logDebug(String message) {
@@ -23,35 +25,18 @@ void logDebug(String message) {
 }
 
 /// 기업 회원가입 메인 위젯
-class AccountEditCorpPage extends StatelessWidget {
-  final String corpId;
-  final Map<String, dynamic> corpData;
-
-  const AccountEditCorpPage({
-    Key? key,
-    required this.corpId,
-    required this.corpData,
-  }) : super(key: key);
+class AccountCorpForm extends StatelessWidget {
+  const AccountCorpForm({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return AccountCorpScreen(
-      corpId: corpId,
-      corpData: corpData,
-    );
+    return const AccountCorpScreen();
   }
 }
 
 /// 실제 기업 회원가입 페이지 State
 class AccountCorpScreen extends StatefulWidget {
-  final String corpId;
-  final Map<String, dynamic> corpData;
-
-  const AccountCorpScreen({
-    Key? key,
-    required this.corpId,
-    required this.corpData,
-  }) : super(key: key);
+  const AccountCorpScreen({Key? key}) : super(key: key);
 
   @override
   State<AccountCorpScreen> createState() => _AccountCorpScreenState();
@@ -85,35 +70,6 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
   void initState() {
     super.initState();
     _initializeControllers();
-    _fetchUserData();
-  }
-
-  Future<void> _fetchUserData() async {
-    final url =
-        Uri.parse('http://43.203.226.194:3000/InquireCorp/${widget.corpId}');
-    try {
-      final response = await http.get(url);
-      if (response.statusCode == 200) {
-        final jsonResult = jsonDecode(response.body);
-        if (jsonResult['success'] == true) {
-          final data = jsonResult['data']['users']; // ✅ 여기 users 로 고치기!
-
-          setState(() {
-            _controllers['아이디']?.text = data['username'] ?? '';
-            _controllers['암호']?.text = data['password'] ?? '';
-            _controllers['암호 확인']?.text = data['password'] ?? '';
-            _controllers['업체명']?.text = data['business_name'] ?? '';
-            _controllers['사업자 번호']?.text = data['business_number'] ?? '';
-            _controllers['대표이름']?.text = data['representative_name'] ?? '';
-            _controllers['대표번호']?.text = data['companyphonenumber'] ?? '';
-            _controllers['업체주소']?.text = data['address'] ?? '';
-            _controllers['상세주소']?.text = data['detailed_address'] ?? '';
-          });
-        }
-      }
-    } catch (e) {
-      print("유저 데이터 불러오기 실패: $e");
-    }
   }
 
   /// 각 필드에 대응하는 컨트롤러 초기화
@@ -212,24 +168,79 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
       return;
     }
 
-    String? _getValue(String? text) {
-      return (text == null || text.trim().isEmpty) ? null : text.trim();
-    }
-
     // JSON 데이터 구성
     final data = {
-      'username': _getValue(_controllers['아이디']?.text),
+      'username': _controllers['아이디']?.text.trim() ?? '',
       'password': password,
-      'business_name': _getValue(_controllers['업체명']?.text),
-      'business_number': _getValue(_controllers['사업자 번호']?.text),
-      'representative_name': _getValue(_controllers['대표이름']?.text),
-      'companyphonenumber': _getValue(_controllers['대표번호']?.text),
-      'address': _getValue(_controllers['업체주소']?.text),
-      'detailed_address': _getValue(_controllers['상세주소']?.text),
+      'businessName': _controllers['업체명']?.text.trim() ?? '',
+      'businessNumber': _controllers['사업자 번호']?.text.trim() ?? '',
+      'representativeName': _controllers['대표이름']?.text.trim() ?? '',
+      'companyphonenumber': _controllers['대표번호']?.text.trim() ?? '',
+      'address': _controllers['업체주소']?.text.trim() ?? '',
+      'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
     };
 
     // 서버 전송
-    _sendUpdateRequest(data);
+    _sendRegisterRequest(data);
+
+    // 페이지 이동 추가 (signup.dart로)
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const SignUpScreen(), // signup.dart에 구현된 페이지로 이동
+      ),
+    );
+  }
+
+  /// 서버 요청: /register-company
+  Future<void> _sendRegisterRequest(Map<String, dynamic> data) async {
+    const apiUrl = 'http://43.203.226.194:3000/register-company';
+
+    try {
+      final response = await http.post(
+        Uri.parse(apiUrl),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(data),
+      );
+
+      if (response.statusCode == 201) {
+        final responseBody = jsonDecode(response.body);
+        _showSnackBar(responseBody['message']);
+        logDebug("회원가입 성공: ${responseBody['message']}");
+
+        // 서버에서 반환된 corpId 저장
+        final corpId = responseBody['id'];
+        await _savecorpId(corpId.toString());
+        logDebug("기업 회원가입 후 저장된 corpId: $corpId");
+
+        // 업체명, 주소, 상세주소를 SharedPreferences에 저장 (추가)
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+            'businessName', _controllers['업체명']?.text.trim() ?? '');
+        await prefs.setString(
+            'address', _controllers['업체주소']?.text.trim() ?? '');
+        await prefs.setString(
+            'detailedAddress', _controllers['상세주소']?.text.trim() ?? '');
+        print(
+            "저장된 업체정보: ${prefs.getString('businessName')}, ${prefs.getString('address')}, ${prefs.getString('detailedAddress')}");
+
+        // 가입 완료 후 다음 화면 이동 (예: SignUpScreen)
+        logDebug("Navigating to SignUpScreen...");
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const SignUpScreen(),
+          ),
+        );
+      } else {
+        final error = jsonDecode(response.body);
+        _showSnackBar('회원가입 실패: ${error['message']}');
+        logDebug("회원가입 실패: ${error['message']}");
+      }
+    } catch (e) {
+      logDebug("서버 요청 실패: $e");
+      _showSnackBar('서버 요청 실패: $e');
+    }
   }
 
   // 유저 ID 저장 함수
@@ -243,35 +254,6 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
   Future<void> _checkStoredUserId() async {
     final prefs = await SharedPreferences.getInstance();
     print("현재 저장된 유저 ID: ${prefs.getString('corpId')}");
-  }
-
-  /// 서버 요청: /register-company
-  Future<void> _sendUpdateRequest(Map<String, dynamic> data) async {
-    final apiUrl = 'http://43.203.226.194:3000/update_corp/${widget.corpId}';
-
-    try {
-      final response = await http.post(
-        Uri.parse(apiUrl),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(data),
-      );
-
-      if (response.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("수정이 완료되었습니다.")),
-        );
-        Navigator.pop(context, true);
-      } else {
-        final error = jsonDecode(response.body);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('수정 실패: ${error['message']}')),
-        );
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('서버 요청 실패: $e')),
-      );
-    }
   }
 
   /// 주소 검색 화면 열기
@@ -294,15 +276,13 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
   Widget _buildTextEdit(String label,
       {bool privacy = false,
       String? group,
-      TextEditingController? controller,
-      bool readOnly = false}) {
+      TextEditingController? controller}) {
     return TextEdit(
       mainText: label,
       subText: _placeholders[label] ?? '', // _placeholders에서 서브 텍스트 전달
       privacy: privacy,
       group: group,
       controller: controller ?? _controllers[label], // 잘못된 경우를 대비한 fallback
-      readOnly: readOnly, // ✅ 넘겨줌
     );
   }
 
@@ -340,6 +320,35 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
           // 상단 네비게이션 바 (타이틀)
           const TopNavigationBarNomalForm(title: "회원가입"),
           // 메인 컨텐츠
+          MemberTypeSelector(
+            personalText: '개인회원',
+            businessText: '기업회원',
+            onSelectionChanged: (isPersonal) {
+              setState(() {
+                _isPersonal = isPersonal;
+              });
+              if (!isPersonal) {
+                // 기업회원 선택 시 aa.dart 페이지로 이동
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => account.AccountForm(), // prefix 사용
+                  ),
+                );
+              } else {
+                // 기업회원 선택 시: 기업회원 페이지로 이동
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => account.AccountForm(), // prefix 사용
+                  ),
+                );
+              }
+            },
+            horizontalPadding: 0,
+            buttonMargin: 0,
+            verticalPadding: 0,
+          ),
           Expanded(
             child: SingleChildScrollView(
               child: Container(
@@ -348,11 +357,9 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
                 child: Column(
                   children: [
                     // 아이디, 암호, 암호 확인
-                    _buildTextEdit('아이디', readOnly: true),
-                    _buildTextEdit('암호',
-                        privacy: true, group: "main", readOnly: true),
-                    _buildTextEdit('암호 확인',
-                        privacy: true, group: "sub", readOnly: true),
+                    _buildTextEdit('아이디'),
+                    _buildTextEdit('암호', privacy: true, group: "main"),
+                    _buildTextEdit('암호 확인', privacy: true, group: "sub"),
                     const SizedBox(height: 20),
 
                     // 업체(기업) 정보
@@ -470,7 +477,7 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
                           minimumSize: const Size(double.infinity, 50),
                         ),
                         child: const Text(
-                          '정보 수정하기',
+                          '가입하기',
                           style: TextStyle(
                             fontFamily: 'NotoSans',
                             fontSize: 16,

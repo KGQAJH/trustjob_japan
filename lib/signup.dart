@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'account.dart'; // AccountForm 파일 import
+import 'account(리뉴얼전).dart'; // AccountForm 파일 import
 import 'account_sns.dart';
 
 void main() {
