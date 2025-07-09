@@ -76,280 +76,120 @@ function parseLocation(locationStr) {
   return { sido, sgg };
 }
 
-/**
- * MBTI 매칭 함수 (예시)
- */
-function getMbtiScore(userMbti, corpMbti) {
-  // MBTI 정보가 JSON 문자열로 저장되어 있을 수 있으므로 파싱 함수 작성
-  function parseMbti(value) {
-    if (typeof value === "string") {
-      // 값이 대괄호로 시작하면 JSON 파싱을 시도합니다.
-      if (value.trim().startsWith("[") && value.trim().endsWith("]")) {
-        try {
-          const parsed = JSON.parse(value);
-          return Array.isArray(parsed) ? parsed : [];
-        } catch (e) {
-          console.error("MBTI JSON 파싱 실패:", e);
-          return [];
-        }
-      } else {
-        // 그렇지 않으면 콤마 기준으로 분리
-        return value.split(",").map(s => s.trim());
-      }
-    } else if (Array.isArray(value)) {
-      return value;
-    }
-    return [];
+/* ──────────────────────────────────────────
++   0. (선택) MBTI 파싱 헬퍼가 필요하면 여기에
++────────────────────────────────────────── */
+
+function parseMbti(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val;
+  if (typeof val === "string") {
+    try {
+      if (val.trim().startsWith("[")) return JSON.parse(val);
+    } catch (_) {}
+    return val.split(",").map((s) => s.trim());
   }
-
-  // 유저와 기업의 MBTI 배열을 파싱 후, 대소문자 및 공백 정제 처리
-  const userMbtiArr = parseMbti(userMbti).map(s => s.trim().toUpperCase());
-  const corpMbtiArr = parseMbti(corpMbti).map(s => s.trim().toUpperCase());
-
-  // (1) 정확히 일치하는 MBTI가 있는지 검사: 5점
-  for (const u of userMbtiArr) {
-    if (corpMbtiArr.includes(u)) {
-      return 5;
-    }
-  }
-
-  // (2) 정확한 일치는 없으나, 앞 2글자(예: "IN")가 일치하는 항목이 하나라도 있다면: 3점
-  for (const u of userMbtiArr) {
-    for (const c of corpMbtiArr) {
-      if (u.substring(0, 2) === c.substring(0, 2)) {
-        return 3;
-      }
-    }
-  }
-
-  // (3) 동일한 항목이 하나도 없으면: 2점
-  return 2;
+  return [];
 }
 
 
-/**
- * 매칭 점수 산정 함수 (상세 점수 포함)
- * 
- * user : 유저 데이터
- * corp : 기업 데이터
- * userCareerCount : 유저 경력 항목 수
- * 
- * 결과 예시: 
- * {
- *   total: number,
- *   detail: {
- *     career: number,
- *     location: number,
- *     job: number,
- *     workType: number,
- *     mbti: number,
- *     appeal: number,
- *     jobExp: number,
- *     startDate: number,
- *     pay: number,
- *     period: number
- *   }
- * }
- */
-function computeMatchScore(user, corp, userCareerCount) {
+/* ──────────────────────────────────────────
++   1. 메인 매칭 함수 (완성본)
++────────────────────────────────────────── */
+function computeMatchScore(user, corp, userCareerCount, badgePoints = 0) {
   let score = 0;
+ 
 
-  // 각 항목별 세부점수를 담을 객체
   const detailScores = {
-    career: 0,
     location: 0,
+    mbti: 0,
+    career: 0,
     job: 0,
     workType: 0,
-    mbti: 0,
     appeal: 0,
     jobExp: 0,
   };
-
-  // (1) 경력 점수
+ 
+  /* (1) 경력 */
   let careerScore = 2;
-  if (userCareerCount === 0) {
-    careerScore = 2;
-  } else if (userCareerCount === 1) {
-    careerScore = 3;
-  } else if (userCareerCount === 2) {
-    careerScore = 4;
-  } else if (userCareerCount >= 3) {
-    careerScore = 5;
-  }
+  if (userCareerCount >= 3) careerScore = 5;
+  else if (userCareerCount === 2) careerScore = 4;
+  else if (userCareerCount === 1) careerScore = 3;
   score += careerScore;
   detailScores.career = careerScore;
 
+  /* (2) 위치 */
+  const locScore = arrayMatchScore(user.userLocations, corp.corpLocations);
+  score += locScore;
+  detailScores.location = locScore;
 
-  // (2) 위치 매칭
-  if (user.userLocations && corp.corpLocations) {
-    // toStringArray 함수로 문자열(JSON 또는 콤마로 구분된 문자열)을 배열로 변환
-    const userLocArr = toStringArray(user.userLocations);
-    const corpLocArr = toStringArray(corp.corpLocations);
-    
-    // 두 배열의 공통 요소를 찾습니다.
-    const common = userLocArr.filter((loc) => corpLocArr.includes(loc));
-    const commonCount = common.length;
-    
-    // 공통 내용 개수에 따른 점수 산출
-    let locScore = 2; // 기본: 공통 내용이 없으면 2점
-    if (commonCount === 1) {
-      locScore = 4;
-    } else if (commonCount >= 2) {
-      locScore = 5;
-    }
-    
-    score += locScore;
-    detailScores.location = locScore;
-    
-    // 디버깅 로그 출력 (필요 시)
-    console.log("User Locations Array:", userLocArr);
-    console.log("Corp Locations Array:", corpLocArr);
-    console.log("Common locations:", common, "=> Location Score:", locScore);
-  } else {
-    // 만약 유저의 또는 기업의 위치 정보가 없는 경우 기본 2점 할당
-    const locScore = 2;
-    score += locScore;
-    detailScores.location = locScore;
-    console.log("Locations data missing; default Location Score:", locScore);
-  }
+  /* (3) 직무 */
+  const jobScore = arrayMatchScore(user.userJobs, corp.corpJobs);
+  score += jobScore;
+  detailScores.job = jobScore;
 
-  // (3) 직무 매칭
-  if (user.userJobs && corp.corpJobs) {
-    // job 정보를 배열로 변환 (필요시 toStringArray 함수에서 JSON 문자열을 파싱)
-    const userJobsArr = toStringArray(user.userJobs);
-    const corpJobsArr = toStringArray(corp.corpJobs);
-    
-    // 두 배열의 공통 요소(동일한 내용) 구하기
-    const common = userJobsArr.filter((job) => corpJobsArr.includes(job));
-    const commonCount = common.length;
-    
-    // 공통 내용 개수에 따른 job 점수 산출
-    let jobScore = 2;  // 기본 0개 → 2점
-    if (commonCount === 1) {
-      jobScore = 3;
-    } else if (commonCount === 2) {
-      jobScore = 4;
-    } else if (commonCount >= 3) {
-      jobScore = 5;
-    }
-    
-    score += jobScore;
-    detailScores.job = jobScore;
+  /* (4) 근무 형태 */
+  const workTypeScore = arrayMatchScore(
+    user.userWorkTypes,
+    corp.corpWorkTypes
+  );
+  score += workTypeScore;
+  detailScores.workType = workTypeScore;
 
-      // 디버깅 로그
-    console.log("User Jobs Array:", userJobsArr);
-    console.log("Corp Jobs Array:", corpJobsArr);
-    console.log("Common job entries:", common, "=> Job Score:", jobScore);
-  } else if (corp.career) {
-    // 회사가 직무 무관인 경우 별도 처리 (필요 시)
-    const jobScore = 3;
-    score += jobScore;
-    detailScores.job = jobScore;
-    console.log("No user job provided but corp indicates career; Job Score:", jobScore);
-  } 
-
-  // (4) 근무 형태
-  if (user.userWorkTypes && corp.corpWorkTypes) {
-    const userWorkArr = toStringArray(user.userWorkTypes);
-    const corpWorkArr = toStringArray(corp.corpWorkTypes);
-    const intersection = userWorkArr.filter((x) => corpWorkArr.includes(x));
-    const commonCount = intersection.length;
-    let workTypeScore = 2; // 기본값: 0개 일치 → 2점
-  
-    if (commonCount === 1) {
-      workTypeScore = 3;
-    } else if (commonCount === 2) {
-      workTypeScore = 4;
-    } else if (commonCount >= 3) {
-      workTypeScore = 5;
-    }
-    score += workTypeScore;
-    detailScores.workType = workTypeScore;
-  
-    // 로그를 추가하면 디버깅에 도움이 됩니다.
-    console.log("User Work Types Array:", userWorkArr);
-    console.log("Corp Work Types Array:", corpWorkArr);
-    console.log("Common work types:", intersection, "=> Score:", workTypeScore);
-  } else {
-    // 만약 유저 정보가 없더라도 기업이 직무 무관일 경우 등은 별도로 처리할 수 있습니다.
-    if (corp.career) {
-      const workTypeScore = 3;
-      score += workTypeScore;
-      detailScores.workType = workTypeScore;
-      console.log("No user work types provided but corp has career; Work Type Score:", workTypeScore);
-    } else {
-      // 그 외는 기본 2점 할당
-      const workTypeScore = 2;
-      score += workTypeScore;
-      detailScores.workType = workTypeScore;
-      console.log("No work types available; Work Type Score:", workTypeScore);
-    }
-  }
-
-
-  // (5) MBTI
-  const mbtiScore = getMbtiScore(user.userMbti, corp.corpMbti);
+  /* (5) MBTI */
+  const mbtiScore = mbtiMatchScore(user.userMbti, corp.corpMbti);
   score += mbtiScore;
   detailScores.mbti = mbtiScore;
 
-  // (6) 어필 키워드
-  let appealScore = 2; // 기본점: 0개 일치 시 2점
-  if (user.userAppeal && corp.corpAppeal) {
-    const userAppeals = toStringArray(user.userAppeal);
-    const corpAppeals = toStringArray(corp.corpAppeal);
-    const common = userAppeals.filter((ua) => corpAppeals.includes(ua));
-    const commonCount = common.length;
-    
-    if (commonCount === 1) {
-      appealScore = 3;
-    } else if (commonCount === 2) {
-      appealScore = 4;
-    } else if (commonCount >= 3) {
-      appealScore = 5;
-    }
-    score += appealScore;
-    detailScores.appeal = appealScore;
-    console.log("User Appeal Array:", userAppeals);
-    console.log("Corp Appeal Array:", corpAppeals);
-    console.log("Common appeal statuses:", common, "=> Score:", appealScore);
-  } else {
-    score += appealScore;
-    detailScores.appeal = appealScore;
-    console.log("Appeal status missing; default Appeal Score:", appealScore);
-  }
+  /* (6) 어필 키워드 */
+  const appealScore = arrayMatchScore(user.userAppeal, corp.corpAppeal);
+  score += appealScore;
+  detailScores.appeal = appealScore;
 
-  // (7) 직무경험 키워드
-  let jobExpScore = 2; // 기본값: 공통 내용이 없으면 2점
-  if (user.userExp && corp.corpExp) {
-    const userExpArr = toStringArray(user.userExp);
-    const corpExpArr = toStringArray(corp.corpExp);
-    // 두 배열 간의 공통 요소를 계산합니다.
-    const common = userExpArr.filter((exp) => corpExpArr.includes(exp));
-    const commonCount = common.length;
-    
-    if (commonCount === 1) {
-      jobExpScore = 3;
-    } else if (commonCount === 2) {
-      jobExpScore = 4;
-    } else if (commonCount >= 3) {
-      jobExpScore = 5;
-    }
-    score += jobExpScore;
-    detailScores.jobExp = jobExpScore;
-    
-    console.log("User Experience Array:", userExpArr);
-    console.log("Corp Experience Array:", corpExpArr);
-    console.log("Common job experiences:", common, "=> Score:", jobExpScore);
-  } else {
-    // 두 값 중 하나라도 없을 경우 기본 2점 할당
-    score += jobExpScore;
-    detailScores.jobExp = jobExpScore;
-    console.log("Job experience data missing; default Job Experience Score:", jobExpScore);
-  }
+  /* (7) 직무-경험 키워드 */
+  const jobExpScore = arrayMatchScore(user.userExp, corp.corpExp);
+  score += jobExpScore;
+  detailScores.jobExp = jobExpScore;
 
-  // 최종 total과 detailScores를 함께 반환
+  /* (8) 배지 가산점 */
+  score += badgePoints; // 0 ~ 13
+
+    /* ✅ 여기서 한눈에 보기 위한 LOG 추가 */
+  console.log(
+    `[MATCH] computeMatchScore → userId ${user.id} | corpId ${corp.corp_id} | total ${score}`,
+    detailScores
+  );
+
   return { total: score, detail: detailScores };
 }
+
+/**
+ * 배열(또는 JSON/콤마 문자열)을 받아 공통점수(5·4·3)를 계산
+ *  - 완전 동일(set 동등) ➜ 5
+ *  - 교집합은 있으나 완전 동일은 아님 ➜ 4
+ *  - 교집합 없음 ➜ 3
+ */
+function arrayMatchScore(userVal, corpVal) {
+    const uArr = toStringArray(userVal);
+    const cArr = toStringArray(corpVal);
+    if (uArr.length === 0 || cArr.length === 0) return 3;
+    const common = uArr.filter((x) => cArr.includes(x));
+    if (common.length === 0) return 3;
+    const setsEqual = common.length === uArr.length && common.length === cArr.length;
+    return setsEqual ? 5 : 4;
+  }
+  
+  /**
+   * MBTI 전용: 4글자 모두 일치 = 5, 앞 2글자만 일치 = 4, 그 외 = 3
+   */
+  function mbtiMatchScore(userMbti, corpMbti) {
+    if (!userMbti || !corpMbti) return 3;
+    const u = String(userMbti).trim().toUpperCase();
+    const c = String(corpMbti).trim().toUpperCase();
+    if (u === c) return 5;
+    if (u.slice(0, 2) === c.slice(0, 2)) return 4;
+    return 3;
+  }
 
 async function getFirstCorpShortform(userId) {          // ★ 추가
   try {
@@ -481,7 +321,6 @@ router.get("/company", async (req, res) => {
     // 3) 각 유저별 매칭 점수 계산
     const results = await Promise.all(
       userBaseRows.map(async (user) => {
-
         const corpShortformUrl = await getFirstUserShortform(user.id);
 
         // (A) 유저가 corpId에 지원했는지 조회
@@ -547,10 +386,48 @@ router.get("/company", async (req, res) => {
           `SELECT DISTINCT file_type FROM user_files WHERE user_id = ?`,
           [user.id]
         );
-        const fileTypes = fileRows.map(r => r.file_type);  // ['tax', 'employment', …]
-        const hasGrad   = fileTypes.includes('tax');        // D
-        const hasCert   = fileTypes.includes('employment'); // E
-        const hasPort   = fileTypes.includes('portfolio');  // F
+        const fileTypes = fileRows.map((r) => r.file_type);
+        const hasGrad   = fileTypes.includes("tax");
+        const hasCert   = fileTypes.includes("employment");
+        const hasPort   = fileTypes.includes("portfolio");
+
+        /* 🏅 뱃지 계산 */
+        const hasShortform = !!corpShortformUrl;
+        const imageCount   = userImages.length;
+        const imageExtra   = imageCount >= 5 ? 2 : imageCount === 4 ? 1 : 0;
+        const hasImageBadge = imageCount >= 4;
+        const hasAddinfo2  = fileTypes.includes("addinfo2");
+        const careerExtra    = Math.min(userCareerCount, 3);   // 0‥3
+        const hasCareerBadge = userCareerCount > 0;
+
+        const badgeFlags = {
+          career:   hasCareerBadge,  // ← 추가 (1 점)
+          shortform: hasShortform,
+          grad: hasGrad,
+          cert: hasCert,
+          port: hasPort,
+          image: hasImageBadge,
+          addinfo2: hasAddinfo2,
+        };
+
+        /* career·addinfo2는 기본 개수에서 제외 → 중복 방지 */
+        const basicBadgeCount = Object.entries(badgeFlags)
+          .filter(([k, v]) => v && !["career", "addinfo2"].includes(k)).length;
+         const badgePoints =
+             basicBadgeCount          // 일반 뱃지 1점씩
+           + imageExtra               // 사진 4장(+1) / 5장(+2)
+           + careerExtra              // 경력 1~3점
+           + (hasAddinfo2 ? 5 : 0);   // 추가서류 5점
+
+        // ✅ 뱃지 점수 상세 로그 
+        console.log(
+          `[BADGE] user ${user.id} | ` +
+          `flags=${JSON.stringify(badgeFlags)} | ` +
+          `careerExtra=${careerExtra} | imgExtra=${imageExtra} | ` +
+
+          `basic=${basicBadgeCount} | imgExtra=${imageExtra} | ` +
+          `addinfo2=${hasAddinfo2 ? 5 : 0} | badgePoints=${badgePoints}`
+        );
 
         // 유저 데이터 합치기
         const userData = {
@@ -584,6 +461,10 @@ router.get("/company", async (req, res) => {
           userSchoolState: userEdu.state || null,
           lat: null,
           lng: null,
+          badge_points: badgePoints,
+          badge_flags: badgeFlags,
+          badge_basic_count: basicBadgeCount,
+          image_extra_points: imageExtra,
           userCareerCount,    // 숫자
           hasGrad,        // true / false
           hasCert,
@@ -591,7 +472,22 @@ router.get("/company", async (req, res) => {
         };
 
         // 매칭 점수 산출
-        const matchScore = computeMatchScore(userData, corpData, userCareerCount);
+        const matchScore = computeMatchScore(
+          userData,
+          corpData,
+          userCareerCount,
+          badgePoints          // ← 유저 전용 뱃지 가산점
+        );
+
+                /* ✅ 리스트에 노출될 유저별 점수 LOG */
+        console.log(
+          `[LIST] corpId ${corpData.corp_id} ↔ userId ${user.id} ` +
+          `| total ${matchScore.total} | ` +
+          `location ${matchScore.detail.location} · mbti ${matchScore.detail.mbti} ` +
+          `· career ${matchScore.detail.career} · job ${matchScore.detail.job} ` +
+          `· workType ${matchScore.detail.workType} · appeal ${matchScore.detail.appeal} ` +
+          `· jobExp ${matchScore.detail.jobExp} · badge ${badgePoints}`
+        );
 
         async function getFirstUserShortform(userId) {
           const [rows] = await db.query(
@@ -645,6 +541,7 @@ router.get("/company", async (req, res) => {
           hasGrad: hasGrad,           // 👈 졸업증빙 여부
           hasCert: hasCert,           // 👈 자격증 여부
           hasPort: hasPort,           // 👈 포트폴리오 여부
+          badge_points: badgePoints
 
         };
       })

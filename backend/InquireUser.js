@@ -47,8 +47,10 @@ router.get("/:id", async (req, res) => {
     const career = careerRows;  // ✅ 배열로
 
     const [careerCntRows] = await pool.query(
-      "SELECT COUNT(*) AS cnt FROM user_career WHERE user_id = ?", [userId]);
-    const careerCount = careerCntRows[0].cnt;   
+            "SELECT COUNT(*) AS cnt FROM user_career WHERE user_id = ?",
+            [userId]
+          );
+    const careerCount = careerCntRows[0].cnt;
 
     // (추가) 3‑2) 파일 타입별 존재 여부
     const [fileRows] = await pool.query(
@@ -138,6 +140,30 @@ router.get("/:id", async (req, res) => {
             }));
             const mergedFiles = [...userFiles, ...imageFiles];
 
+    /* ────────────────────────────────────────────────
+       📌  배지(Badge) 계산
+       ------------------------------------------------*/
+    const badgeFlags = {
+      shortform: hasShortform,
+      grad: hasGrad,
+      cert: hasCert,
+      port: hasPort,
+    };
+
+    // 이미지 뱃지: 4장 = +1, 5장↑ = +2
+    const imageCount  = imageRows.length;
+    const imageExtra  = imageCount >= 5 ? 2 : imageCount === 4 ? 1 : 0;
+    badgeFlags.image  = imageCount >= 4;
+
+    // addinfo2 파일 여부 (+5점)
+    const hasAddinfo2 = fileTypes.includes("addinfo2");
+    badgeFlags.addinfo2 = hasAddinfo2;
+
+    const basicBadgeCount = Object.values(badgeFlags).filter(Boolean).length;
+    const badgePoints =
+      basicBadgeCount + imageExtra + (hasAddinfo2 ? 5 : 0);  // 0‒13
+
+
     // 묶어서 반환
     const userData = {
       users: {
@@ -148,17 +174,25 @@ router.get("/:id", async (req, res) => {
       user_career: career,
       job_preferences: recruitment,
       user_keywords: keywords,
-      user_files: mergedFiles,     // ← 이미지까지 포함
+      user_files: mergedFiles,
 
-      has_shortform: hasShortform,   // ✅ 프론트 배지용
-      shortform_url: shortformUrl,   // (필요 시 썸네일/플레이용)
+      /* --- 배지 관련 --- */
+      badge_flags: badgeFlags,
+      badge_basic_count: basicBadgeCount,
+      image_extra_points: imageExtra,
+      badge_points: badgePoints,
+
+      has_shortform: hasShortform,
+      shortform_url: shortformUrl,
       careerCount,
       hasGrad,
       hasCert,
       hasPort
     };
 
-    console.log(`[SUCCESS] userId=${userId} 데이터 반환 =>`, userData);
+    console.log(
+      `[SUCCESS] userId=${userId} 데이터 반환 (badge_points=${badgePoints})`
+    );
 
 
     return res.json({ success: true, data: userData });

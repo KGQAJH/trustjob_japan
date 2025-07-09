@@ -3,13 +3,16 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:trustjob/account_corp(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart';
+import 'package:trustjob/account_user_certification.dart';
+import 'package:trustjob/components/infomation_check.dart';
 import 'package:url_launcher/link.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/account_corp_new.dart';
 import 'package:trustjob/account_type.dart';
 import 'package:trustjob/account_tcu.dart';
-import 'package:trustjob/account_user_new.dart.dart';
+//import 'package:trustjob/account_user_new.dart.dart';
 import 'package:trustjob/server_monitor.dart';
 import 'package:trustjob/user_career_input_add.dart';
 import 'corp_career_input_4_2.dart';
@@ -18,7 +21,7 @@ import 'popup/popup_access.dart';
 import 'popup/popup_noti.dart';
 import 'popup/popup_login.dart';
 import 'signup.dart'; // SignUpScreen
-import 'account.dart'; // AccountForm
+//import 'account.dart'; // AccountForm
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'package:kakao_flutter_sdk_auth/kakao_flutter_sdk_auth.dart'; // Kakao SDK
@@ -34,7 +37,7 @@ import 'corp_career_input_3.dart';
 import 'corp_career_input_4.dart';
 import 'login.dart';
 //import 'match_result_user.txt';
-import 'account_corp.dart';
+//import 'account_corp.dart';
 import 'popup/popup_complete.dart';
 import 'match_card_corp.dart';
 import 'match_card_user.dart';
@@ -78,8 +81,6 @@ import 'option_page.dart';
 import 'in_app_notic_and_event.dart';
 import 'account_type.dart';
 import 'account_tcu.dart';
-
-
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -125,7 +126,7 @@ class FigmaToCodeApp extends StatelessWidget {
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NearbyCorpsScreen(currentUserType: 'user'),
-        '/nearmap_corp': (context) => NearbyUserScreen(currentUserType:'corp'),
+        '/nearmap_corp': (context) => NearbyUserScreen(currentUserType: 'corp'),
         '/popup_sort': (context) => PopupSort(),
         '/account_type': (context) => AccountType(),
         '/account_tcu': (context) => AccountTcu(),
@@ -368,7 +369,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     );
   }
 
-  
   Future<void> _checkVersion() async {
     // ① 현재 앱 버전
     final info = await PackageInfo.fromPlatform();
@@ -402,8 +402,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     }
     return false;
   }
-  
-
 
   void _showForceUpdateDialog(String latest) {
     showDialog(
@@ -428,7 +426,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       ),
     );
   }
-  
 
   Future<void> checkLoginStatus() async {
     final prefs = await SharedPreferences.getInstance();
