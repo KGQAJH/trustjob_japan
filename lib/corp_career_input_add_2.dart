@@ -61,7 +61,7 @@ class corpCareerInputStateState extends State<corpCareerState> {
     try {
       final response = await http.post(
         Uri.parse(
-            'http://43.203.226.194:3000/corp_career_input3/saveKeywordData'), // 서버 주소 입력
+            'http://15.165.253.125:3000/corp_career_input3/saveKeywordData'), // 서버 주소 입력
         headers: {
           'Content-Type': 'application/json',
         },

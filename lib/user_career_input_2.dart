@@ -95,7 +95,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
     try {
       final response = await http.post(
         Uri.parse(
-            'http://43.203.226.194:3000/user_career_input2/saveJobData'), // 실제 서버 주소
+            'http://15.165.253.125:3000/user_career_input2/saveJobData'), // 실제 서버 주소
         headers: {
           'Content-Type': 'application/json',
         },

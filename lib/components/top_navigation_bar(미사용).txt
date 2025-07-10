@@ -86,7 +86,7 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
       print("위치 가져오기 성공: ${position.latitude}, ${position.longitude}");
 
       final response = await http.post(
-        Uri.parse('http://43.203.226.194:3000/location'),
+        Uri.parse('http://15.165.253.125:3000/location'),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
           "latitude": position.latitude,
@@ -154,7 +154,7 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
   // 기업 > 유저 알람
   Future<void> _checkCorpAlarm(String corpId) async {
     final url =
-        Uri.parse("http://43.203.226.194:3000/user_alarm/corp?corp_id=$corpId");
+        Uri.parse("http://15.165.253.125:3000/user_alarm/corp?corp_id=$corpId");
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
@@ -184,7 +184,7 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
   // 유저 > 기업 알람
   Future<void> _checkUserAlarm(String userId) async {
     final url =
-        Uri.parse("http://43.203.226.194:3000/corp_alarm/user?user_id=$userId");
+        Uri.parse("http://15.165.253.125:3000/corp_alarm/user?user_id=$userId");
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {

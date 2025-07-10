@@ -18,7 +18,7 @@ class ServerMonitor {
     _timer?.cancel();
     _timer = Timer.periodic(interval, (timer) async {
       final response = await NetworkService().getRequest(
-        url: "http://43.203.226.194:3000/ping",
+        url: "http://15.165.253.125:3000/ping",
         context: context,
         timeout: const Duration(seconds: 3),
       );

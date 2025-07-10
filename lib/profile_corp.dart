@@ -40,7 +40,7 @@ class _CorpProfileState extends State<CorpProfile>
     setState(() {
       isLoading = true;
     });
-    final url = Uri.parse('http://43.203.226.194:3000/InquireCorp/$corpId');
+    final url = Uri.parse('http://15.165.253.125:3000/InquireCorp/$corpId');
     try {
       final response = await http.get(url);
       debugPrint("🔥 Raw response.body = ${response.body}");

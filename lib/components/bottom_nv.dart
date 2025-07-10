@@ -23,9 +23,9 @@ class BottomNavigationBarWidget extends StatefulWidget {
     required this.currentUserType,
   }) : super(key: key);
 
-
   @override
-  _BottomNavigationBarWidgetState createState() => _BottomNavigationBarWidgetState();
+  _BottomNavigationBarWidgetState createState() =>
+      _BottomNavigationBarWidgetState();
 }
 
 class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
@@ -41,17 +41,21 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
 
   Future<String?> _getId() async {
     final prefs = await SharedPreferences.getInstance();
-    return currentUserType == 'user' ? prefs.getString('userId') : prefs.getString('corpId');
+    return currentUserType == 'user'
+        ? prefs.getString('userId')
+        : prefs.getString('corpId');
   }
 
-  
-  Future<List<Map<String, dynamic>>> fetchMatchingResults(String id, String userType) async {
+  Future<List<Map<String, dynamic>>> fetchMatchingResults(
+      String id, String userType) async {
     late Uri url;
 
     if (userType == 'corp') {
-      url = Uri.parse("http://43.203.226.194:3000/matching_corp_user/company?corpId=$id");
+      url = Uri.parse(
+          "http://15.165.253.125:3000/matching_corp_user/company?corpId=$id");
     } else {
-      url = Uri.parse("http://43.203.226.194:3000/matching_user_corp?userId=$id");
+      url =
+          Uri.parse("http://15.165.253.125:3000/matching_user_corp?userId=$id");
     }
 
     try {
@@ -83,7 +87,8 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
           buildNavItem(
             label: '데일리',
             iconPath: 'assets/icon_img/navigation/nv_card.svg',
-            color: selectedMenu == '데일리' ? Colors.white : const Color(0xFF7851A9),
+            color:
+                selectedMenu == '데일리' ? Colors.white : const Color(0xFF7851A9),
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {
@@ -94,14 +99,16 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                   Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => MatchCardAllListCorp(title: "데일리", corpId: id),
+                      builder: (context) =>
+                          MatchCardAllListCorp(title: "데일리", corpId: id),
                     ),
                   );
                 } else {
                   Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => MatchCardAllList(title: "데일리", userId: id, currentUserType: 'user'),
+                      builder: (context) => MatchCardAllList(
+                          title: "데일리", userId: id, currentUserType: 'user'),
                     ),
                   );
                 }
@@ -110,10 +117,11 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               }
             },
           ),
-            buildNavItem(
+          buildNavItem(
               label: '니어',
               iconPath: 'assets/icon_img/navigation/nv_map.svg',
-              color: selectedMenu == '니어' ? Colors.white : const Color(0xFF7851A9),
+              color:
+                  selectedMenu == '니어' ? Colors.white : const Color(0xFF7851A9),
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
@@ -137,75 +145,80 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                 } else {
                   Navigator.pushReplacementNamed(context, "/login");
                 }
-              }
-            ),
-            buildNavItem(
-              label: '검색',
-              iconPath: 'assets/icon_img/navigation/nv_search.svg',
-              color: selectedMenu == '검색' ? Colors.white : const Color(0xFF7851A9),
-              iconSize: iconSize,
-              fontSize: fontSize,
-              onTap: () async {
-                if (selectedMenu == '검색') return;
+              }),
+          buildNavItem(
+            label: '검색',
+            iconPath: 'assets/icon_img/navigation/nv_search.svg',
+            color:
+                selectedMenu == '검색' ? Colors.white : const Color(0xFF7851A9),
+            iconSize: iconSize,
+            fontSize: fontSize,
+            onTap: () async {
+              if (selectedMenu == '검색') return;
 
-                final prefs = await SharedPreferences.getInstance();
-                final String? id = currentUserType == 'corp'
-                    ? prefs.getString('corpId')
-                    : prefs.getString('userId');
+              final prefs = await SharedPreferences.getInstance();
+              final String? id = currentUserType == 'corp'
+                  ? prefs.getString('corpId')
+                  : prefs.getString('userId');
 
-                if (id != null && id.isNotEmpty) {
-                  if (currentUserType == 'corp') {
-                    // ✅ 기업: A상품 구매 여부 확인
-                    final res = await http.get(Uri.parse(
-                      'http://43.203.226.194:3000/purchase/corp/check_purchase?corp_id=$id&usage_type=A상품',
-                    ));
-                    final result = jsonDecode(res.body);
+              if (id != null && id.isNotEmpty) {
+                if (currentUserType == 'corp') {
+                  // ✅ 기업: A상품 구매 여부 확인
+                  final res = await http.get(Uri.parse(
+                    'http://15.165.253.125:3000/purchase/corp/check_purchase?corp_id=$id&usage_type=A상품',
+                  ));
+                  final result = jsonDecode(res.body);
 
-                    if (result['success'] == true && result['purchased'] == true) {
-                      await fetchMatchingResults(id, 'corp');
-                      setState(() => selectedMenu = '검색');
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(builder: (context) => CategoryUserPage()),
-                      );
-                    } else {
-                      msgbox(
-                        context,
-                        'A상품 미보유',
-                        '상품을 구매하러 가시겠습니까?',
-                        false, // yesOnly = false → [예] [아니오] 버튼 둘 다 보임
-                        () {
-                          // 👉 확인(예) 버튼 눌렀을 때 이동할 로직
-                          Navigator.pushNamed(context, '/SubscriptionPage'); // 예시: 결제 페이지 이동
-                        },
-                        onNoPressed: () {
-                          // 👉 아니오 버튼 눌렀을 때 추가 행동이 있다면 여기에 작성 (없으면 생략 가능)
-                          print("사용자가 구매를 취소했습니다");
-                        },
-                      );
-                    }
+                  if (result['success'] == true &&
+                      result['purchased'] == true) {
+                    await fetchMatchingResults(id, 'corp');
+                    setState(() => selectedMenu = '검색');
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                          builder: (context) => CategoryUserPage()),
+                    );
                   } else {
-                    // ✅ 유저: 바로 기업 목록
-                    try {
-                      await fetchMatchingResults(id, 'user');
-                      setState(() => selectedMenu = '검색');
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(builder: (context) => CategoryCorpPage()),
-                      );
-                    } catch (e) {
-                      print("❌ 데이터 불러오기 실패: $e");
-                    }
+                    msgbox(
+                      context,
+                      'A상품 미보유',
+                      '상품을 구매하러 가시겠습니까?',
+                      false, // yesOnly = false → [예] [아니오] 버튼 둘 다 보임
+                      () {
+                        // 👉 확인(예) 버튼 눌렀을 때 이동할 로직
+                        Navigator.pushNamed(
+                            context, '/SubscriptionPage'); // 예시: 결제 페이지 이동
+                      },
+                      onNoPressed: () {
+                        // 👉 아니오 버튼 눌렀을 때 추가 행동이 있다면 여기에 작성 (없으면 생략 가능)
+                        print("사용자가 구매를 취소했습니다");
+                      },
+                    );
                   }
                 } else {
-                  Navigator.pushReplacementNamed(context, "/login");
+                  // ✅ 유저: 바로 기업 목록
+                  try {
+                    await fetchMatchingResults(id, 'user');
+                    setState(() => selectedMenu = '검색');
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                          builder: (context) => CategoryCorpPage()),
+                    );
+                  } catch (e) {
+                    print("❌ 데이터 불러오기 실패: $e");
+                  }
                 }
-              },
-            ),
+              } else {
+                Navigator.pushReplacementNamed(context, "/login");
+              }
+            },
+          ),
           buildNavItem(
             label: '잡톡',
             iconPath: 'assets/icon_img/navigation/nv_noti_and_chat.svg',
-            color: selectedMenu == '잡톡' ? Colors.white : const Color(0xFF7851A9),
+            color:
+                selectedMenu == '잡톡' ? Colors.white : const Color(0xFF7851A9),
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {
@@ -231,52 +244,52 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             },
           ),
           buildNavItem(
-            label: 'MY',
-            iconPath: 'assets/icon_img/navigation/nv_my.svg',
-            color: selectedMenu == 'MY' ? Colors.white : const Color(0xFF7851A9),
-            iconSize: iconSize,
-            fontSize: fontSize,
-            onTap: () async {
-              final prefs = await SharedPreferences.getInstance();
-              final String? userId = prefs.getString('userId');
-              final String? corpId = prefs.getString('corpId');
+              label: 'MY',
+              iconPath: 'assets/icon_img/navigation/nv_my.svg',
+              color:
+                  selectedMenu == 'MY' ? Colors.white : const Color(0xFF7851A9),
+              iconSize: iconSize,
+              fontSize: fontSize,
+              onTap: () async {
+                final prefs = await SharedPreferences.getInstance();
+                final String? userId = prefs.getString('userId');
+                final String? corpId = prefs.getString('corpId');
 
-              if (userId != null && userId.isNotEmpty) {
-                // ✅ 유저일 경우
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => MyInfoPage(
-                      userId: userId,
-                      corpId: '',
-                      corpName: '',
-                      profileImageUrl: '',
-                      coin: 0,
-                      currentUserType: 'user',
+                if (userId != null && userId.isNotEmpty) {
+                  // ✅ 유저일 경우
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => MyInfoPage(
+                        userId: userId,
+                        corpId: '',
+                        corpName: '',
+                        profileImageUrl: '',
+                        coin: 0,
+                        currentUserType: 'user',
+                      ),
                     ),
-                  ),
-                );
-              } else if (corpId != null && corpId.isNotEmpty) {
-                // ✅ 기업일 경우
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => MyInfoPage(
-                      userId: '',
-                      corpId: corpId,
-                      corpName: '',
-                      profileImageUrl: '',
-                      coin: 0,
-                      currentUserType: 'corp',
+                  );
+                } else if (corpId != null && corpId.isNotEmpty) {
+                  // ✅ 기업일 경우
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => MyInfoPage(
+                        userId: '',
+                        corpId: corpId,
+                        corpName: '',
+                        profileImageUrl: '',
+                        coin: 0,
+                        currentUserType: 'corp',
+                      ),
                     ),
-                  ),
-                );
-              } else {
-                // ✅ 로그인 정보 없을 경우
-                Navigator.pushReplacementNamed(context, "/login");
-              }
-            }
-          ),
+                  );
+                } else {
+                  // ✅ 로그인 정보 없을 경우
+                  Navigator.pushReplacementNamed(context, "/login");
+                }
+              }),
         ],
       ),
     );

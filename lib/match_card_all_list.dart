@@ -186,7 +186,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     try {
       // 예시 API → 매칭 데이터: matching_user_corp?userId=xxx
       final url = Uri.parse(
-          'http://43.203.226.194:3000/matching_user_corp?userId=${widget.userId}');
+          'http://15.165.253.125:3000/matching_user_corp?userId=${widget.userId}');
       final response = await http.get(url);
 
       if (response.statusCode == 200) {

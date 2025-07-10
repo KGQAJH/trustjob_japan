@@ -471,7 +471,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     if (userId != null && userId != "-1") {
       // ✅ 개인회원일 경우 서버에서 경력/학력 확인
       final response = await http.get(
-        Uri.parse('http://43.203.226.194:3000/user-data?userId=$userId'),
+        Uri.parse('http://15.165.253.125:3000/user-data?userId=$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -496,7 +496,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     } else if (corpId != null && corpId != "-1") {
       // ✅ 기업회원일 경우 서버에서 기업 정보 확인
       final response = await http.get(
-        Uri.parse('http://43.203.226.194:3000/corp-data?corpId=$corpId'),
+        Uri.parse('http://15.165.253.125:3000/corp-data?corpId=$corpId'),
       );
 
       if (response.statusCode == 200) {

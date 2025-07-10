@@ -116,7 +116,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> {
 
     try {
       final response = await http.post(
-        Uri.parse('http://43.203.226.194:3000/user_career_input2/saveJobData'),
+        Uri.parse('http://15.165.253.125:3000/user_career_input2/saveJobData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(jobData),
       );

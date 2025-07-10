@@ -165,7 +165,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
     try {
       final url = Uri.parse(
-          'http://43.203.226.194:3000/purchase/user/total_balance?user_id=$_userId');
+          'http://15.165.253.125:3000/purchase/user/total_balance?user_id=$_userId');
       final res = await http.get(url);
 
       if (res.statusCode == 200) {
@@ -186,7 +186,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   Future<void> _checkGlobalLocks() async {
     Future<bool> _exists(String type) async {
       final url =
-          Uri.parse('http://43.203.226.194:3000/ads_user/active?ad_type=$type');
+          Uri.parse('http://15.165.253.125:3000/ads_user/active?ad_type=$type');
       final res = await http.get(url);
       if (res.statusCode != 200) return false;
       final data = jsonDecode(res.body);
@@ -249,7 +249,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
     try {
       final res = await http.post(
-        Uri.parse('http://43.203.226.194:3000/purchase/user/use'),
+        Uri.parse('http://15.165.253.125:3000/purchase/user/use'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
@@ -257,7 +257,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
       if (res.statusCode == 200 && data['success'] == true) {
         // 광고 활성화 요청 (A/B 둘 다)
         await http.post(
-          Uri.parse('http://43.203.226.194:3000/ads_user/activate'),
+          Uri.parse('http://15.165.253.125:3000/ads_user/activate'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode({
             'user_id': userId,
@@ -388,7 +388,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     try {
       // ① 서버에 A광고 활성화 요청
       await http.post(
-        Uri.parse('http://43.203.226.194:3000/ads_user/activate'),
+        Uri.parse('http://15.165.253.125:3000/ads_user/activate'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'user_id': userId, 'ad_type': 'A'}),
       );
@@ -421,8 +421,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     };
 
     final url = isUser
-        ? 'http://43.203.226.194:3000/purchase/corp'
-        : 'http://43.203.226.194:3000/purchase/user';
+        ? 'http://15.165.253.125:3000/purchase/corp'
+        : 'http://15.165.253.125:3000/purchase/user';
 
     try {
       await http.post(Uri.parse(url),
@@ -454,8 +454,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     };
 
     final url = isUser
-        ? 'http://43.203.226.194:3000/purchase/corp'
-        : 'http://43.203.226.194:3000/purchase/user';
+        ? 'http://15.165.253.125:3000/purchase/corp'
+        : 'http://15.165.253.125:3000/purchase/user';
 
     debugPrint('[11] 서버 전송 시작 → $body');
     try {
@@ -472,7 +472,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
   Future<bool> checkAPurchased(String userId) async {
     final response = await http.get(Uri.parse(
-        'http://43.203.226.194:3000/purchase/user/check_purchase?user_id=$userId&usage_type=A광고'));
+        'http://15.165.253.125:3000/purchase/user/check_purchase?user_id=$userId&usage_type=A광고'));
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
@@ -484,7 +484,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
   Future<bool> checkBPurchased(String userId) async {
     final res = await http.get(Uri.parse(
-        'http://43.203.226.194:3000/purchase/user/check_purchase?user_id=$userId&usage_type=B광고'));
+        'http://15.165.253.125:3000/purchase/user/check_purchase?user_id=$userId&usage_type=B광고'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       return data['purchased'] == true;
@@ -494,7 +494,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
   Future<bool> checkCPurchased(String userId) async {
     final res = await http.get(Uri.parse(
-        'http://43.203.226.194:3000/purchase/user/check_purchase?user_id=$userId&usage_type=C광고'));
+        'http://15.165.253.125:3000/purchase/user/check_purchase?user_id=$userId&usage_type=C광고'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       return data['purchased'] == true;
@@ -504,7 +504,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
   Future<bool> checkDPurchased(String userId) async {
     final res = await http.get(Uri.parse(
-        'http://43.203.226.194:3000/purchase/user/check_purchase?user_id=$userId&usage_type=D광고'));
+        'http://15.165.253.125:3000/purchase/user/check_purchase?user_id=$userId&usage_type=D광고'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       return data['purchased'] == true;
@@ -514,7 +514,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
   Future<bool> checkEPurchased(String userId) async {
     final res = await http.get(Uri.parse(
-        'http://43.203.226.194:3000/purchase/user/check_purchase?user_id=$userId&usage_type=E광고'));
+        'http://15.165.253.125:3000/purchase/user/check_purchase?user_id=$userId&usage_type=E광고'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       return data['purchased'] == true;
@@ -524,7 +524,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
   Future<bool> checkFPurchased(String userId) async {
     final res = await http.get(Uri.parse(
-        'http://43.203.226.194:3000/purchase/user/check_purchase?user_id=$userId&usage_type=F광고'));
+        'http://15.165.253.125:3000/purchase/user/check_purchase?user_id=$userId&usage_type=F광고'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       return data['purchased'] == true;

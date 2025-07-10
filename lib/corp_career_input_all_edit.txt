@@ -49,7 +49,7 @@ class _CombinedCorpCareerPageState extends State<CombinedCorpCareerPage> {
 
   Future<void> _fetchCorpCareerData() async {
     final url =
-        Uri.parse("http://43.203.226.194:3000/InquireCorp/${widget.corpId}");
+        Uri.parse("http://15.165.253.125:3000/InquireCorp/${widget.corpId}");
     final response = await http.get(url);
 
     if (response.statusCode == 200) {
@@ -176,7 +176,7 @@ class _CombinedCorpCareerPageState extends State<CombinedCorpCareerPage> {
 
                         // (3) 전송
                         final url = Uri.parse(
-                            "http://43.203.226.194:3000/update_corp/$corpId");
+                            "http://15.165.253.125:3000/update_corp/$corpId");
                         final response = await http.post(
                           url,
                           headers: {'Content-Type': 'application/json'},

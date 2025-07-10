@@ -15,7 +15,7 @@ Future<void> checkBusinessRegistration({
     return;
   }
 
-  const url = 'http://43.203.226.194:3000/api/check-business-number';
+  const url = 'http://15.165.253.125:3000/api/check-business-number';
 
   try {
     final response = await http.post(

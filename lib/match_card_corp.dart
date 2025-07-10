@@ -137,7 +137,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
 
   Future<void> _fetchDetailFromServer() async {
     final url = Uri.parse(
-        "http://43.203.226.194:3000/matching_corp_user/company?corpId=${widget.corpId}");
+        "http://15.165.253.125:3000/matching_corp_user/company?corpId=${widget.corpId}");
     final res = await http.get(url);
     if (res.statusCode == 200) {
       final list = jsonDecode(res.body) as List;
@@ -354,7 +354,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     final corpId = widget.corpId;
     if (userId == null || userId.isEmpty) return;
 
-    final url = Uri.parse("http://43.203.226.194:3000/favorites_corp");
+    final url = Uri.parse("http://15.165.253.125:3000/favorites_corp");
 
     try {
       final response = await (isLiked

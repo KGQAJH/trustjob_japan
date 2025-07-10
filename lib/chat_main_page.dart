@@ -9,13 +9,11 @@ import 'chat_detail_page.dart';
 import 'popup/msgbox.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-
 class ChatMainPage extends StatefulWidget {
   final String? userId;
   final String? corpId;
   final String currentUserType; // 'user' or 'corp'
   final VoidCallback? onUnreadChanged; // ✅ 추가
-
 
   const ChatMainPage({
     super.key,
@@ -44,7 +42,8 @@ class _ChatMainPageState extends State<ChatMainPage> {
     String? corpId = widget.corpId;
     String? userId = widget.userId;
 
-    if ((corpId == null || corpId.isEmpty) && (userId == null || userId.isEmpty)) {
+    if ((corpId == null || corpId.isEmpty) &&
+        (userId == null || userId.isEmpty)) {
       final prefs = await SharedPreferences.getInstance();
       corpId = prefs.getString('corpId');
       userId = prefs.getString('userId');
@@ -52,9 +51,10 @@ class _ChatMainPageState extends State<ChatMainPage> {
 
     Uri? url;
     if (userId != null && userId.isNotEmpty) {
-      url = Uri.parse('http://43.203.226.194:3000/chat_rooms/user?userId=$userId');
+      url = Uri.parse(
+          'http://15.165.253.125:3000/chat_rooms/user?userId=$userId');
     } else if (corpId != null && corpId.isNotEmpty) {
-      url = Uri.parse('http://43.203.226.194:3000/chat_rooms?corpId=$corpId');
+      url = Uri.parse('http://15.165.253.125:3000/chat_rooms?corpId=$corpId');
     } else {
       debugPrint('corpId와 userId 모두 없음.');
       return;
@@ -85,7 +85,6 @@ class _ChatMainPageState extends State<ChatMainPage> {
     debugPrint(jsonEncode(chatRooms));
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -106,7 +105,8 @@ class _ChatMainPageState extends State<ChatMainPage> {
         const begin = Offset(1.0, 0.0);
         const end = Offset.zero;
         const curve = Curves.ease;
-        final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+        final tween =
+            Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
         final offsetAnimation = animation.drive(tween);
         return SlideTransition(position: offsetAnimation, child: child);
       },
@@ -131,7 +131,9 @@ class _ChatMainPageState extends State<ChatMainPage> {
                   Text(
                     label,
                     style: TextStyle(
-                      color: isSelected ? const Color(0xFF7851A9) : const Color(0xFF9D9D9D),
+                      color: isSelected
+                          ? const Color(0xFF7851A9)
+                          : const Color(0xFF9D9D9D),
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                     ),
@@ -141,7 +143,8 @@ class _ChatMainPageState extends State<ChatMainPage> {
                       offset: const Offset(0, -3), // 👈 약간 위로 이동
                       child: Container(
                         margin: const EdgeInsets.only(left: 4),
-                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 4, vertical: 1),
                         decoration: const BoxDecoration(
                           color: Colors.red,
                           shape: BoxShape.circle,
@@ -176,8 +179,6 @@ class _ChatMainPageState extends State<ChatMainPage> {
     );
   }
 
-
-
   String formatKoreanDate(String input) {
     try {
       final dt = DateTime.parse(input);
@@ -206,7 +207,8 @@ class _ChatMainPageState extends State<ChatMainPage> {
         final room = chatRooms[index];
         final userName = room['user_name'] ?? '';
         final corpName = room['corp_name'] ?? '';
-        final isUser = widget.currentUserType == 'user'; // 기존: widget.userId != null
+        final isUser =
+            widget.currentUserType == 'user'; // 기존: widget.userId != null
         final displayName = isUser ? corpName : userName;
         final lastMessage = room['last_message'] ?? '채팅방이 개설되었어요! 🎉';
         final rawTimestamp = room['last_time'] ?? room['created_at'];
@@ -287,7 +289,8 @@ class _ChatMainPageState extends State<ChatMainPage> {
                               if (unreadCount > 0)
                                 Container(
                                   margin: const EdgeInsets.only(left: 6),
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
                                     color: Colors.red,
                                     borderRadius: BorderRadius.circular(10),
@@ -385,8 +388,6 @@ class _DashedLinePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
-
-
 
 class FixedBar extends StatelessWidget {
   const FixedBar({super.key});

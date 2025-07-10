@@ -67,7 +67,7 @@ class _InfoPageUserState extends State<InfoPageUser> {
 
   /// 유저 정보 로드
   Future<void> fetchUserData(String userId) async {
-    final url = Uri.parse('http://43.203.226.194:3000/InquireUser/$userId');
+    final url = Uri.parse('http://15.165.253.125:3000/InquireUser/$userId');
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
@@ -117,7 +117,7 @@ class _InfoPageUserState extends State<InfoPageUser> {
 
     // 4) URL
     final url = Uri.parse(
-      "http://43.203.226.194:3000/favorites_corp/corp?corp_id=$corpId",
+      "http://15.165.253.125:3000/favorites_corp/corp?corp_id=$corpId",
     );
     print("[checkFavoriteStatus] 최종 조회 URL: $url");
 
@@ -162,7 +162,7 @@ class _InfoPageUserState extends State<InfoPageUser> {
     // isLiked => DELETE, else => POST
     if (isLiked) {
       // DELETE
-      final deleteUrl = Uri.parse('http://43.203.226.194:3000/favorites_corp');
+      final deleteUrl = Uri.parse('http://15.165.253.125:3000/favorites_corp');
       print(
           "[toggleFavoriteStatus] DELETE 요청, corp_id=$corpId, user_id=$targetUserId");
 
@@ -187,7 +187,7 @@ class _InfoPageUserState extends State<InfoPageUser> {
       }
     } else {
       // POST
-      final postUrl = Uri.parse('http://43.203.226.194:3000/favorites_corp');
+      final postUrl = Uri.parse('http://15.165.253.125:3000/favorites_corp');
       print(
           "[toggleFavoriteStatus] POST 요청, corp_id=$corpId, user_id=$targetUserId");
 

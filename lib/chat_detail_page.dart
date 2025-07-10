@@ -15,9 +15,6 @@ class ChatDetailPage extends StatefulWidget {
   final String userId;
   final String corpId;
   final String currentUserType; // 'user' or 'corp'
-  
-  
-
 
   const ChatDetailPage({
     Key? key,
@@ -30,7 +27,8 @@ class ChatDetailPage extends StatefulWidget {
   State<ChatDetailPage> createState() => _ChatDetailPageState();
 }
 
-class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStateMixin {
+class _ChatDetailPageState extends State<ChatDetailPage>
+    with TickerProviderStateMixin {
   int? roomId;
   List<dynamic> messages = [];
   final TextEditingController _controller = TextEditingController();
@@ -46,9 +44,6 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
   String userName = '';
   String corpName = '';
 
-
-
-
   @override
   void initState() {
     super.initState();
@@ -57,7 +52,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
 
   Future<void> fetchRoomIdAndMessages() async {
     final response = await http.get(Uri.parse(
-        'http://43.203.226.194:3000/chat_rooms?corpId=${widget.corpId}'));
+        'http://15.165.253.125:3000/chat_rooms?corpId=${widget.corpId}'));
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
@@ -96,7 +91,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
     }
 
     final response = await http.get(Uri.parse(
-      'http://43.203.226.194:3000/chat_notices/list?roomId=$roomId&targetType=${widget.currentUserType}',
+      'http://15.165.253.125:3000/chat_notices/list?roomId=$roomId&targetType=${widget.currentUserType}',
     ));
 
     if (response.statusCode == 200) {
@@ -111,7 +106,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
         debugPrint('📢 공지 내용 확인: ${item['message']} / 색상: ${item['color']}');
       }
 
-          // ✅ 정렬 포함해서 상태 갱신
+      // ✅ 정렬 포함해서 상태 갱신
       setState(() {
         _notices = list.map((e) => ChatNotice.fromJson(e)).toList()
           ..sort((a, b) => a.priority.compareTo(b.priority));
@@ -121,13 +116,11 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
     }
   }
 
-
-
   Future<void> markMessagesAsRead() async {
     if (roomId == null) return;
 
     final response = await http.patch(
-      Uri.parse('http://43.203.226.194:3000/chat/chat_messages/mark_read'),
+      Uri.parse('http://15.165.253.125:3000/chat/chat_messages/mark_read'),
       headers: {'Content-Type': 'application/json'},
       body: json.encode({
         'roomId': roomId,
@@ -142,12 +135,11 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
     }
   }
 
-
   Future<void> fetchMessages() async {
     if (roomId == null) return;
 
     final response = await http.get(Uri.parse(
-      'http://43.203.226.194:3000/chat/chat_messages?roomId=$roomId'));
+        'http://15.165.253.125:3000/chat/chat_messages?roomId=$roomId'));
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
@@ -157,7 +149,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
       _scrollToBottom();
     }
   }
-  
+
   Future<void> handleExit() async {
     await msgbox(
       context,
@@ -166,7 +158,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
       false,
       () async {
         final res = await http.post(
-          Uri.parse('http://43.203.226.194:3000/chat_rooms/leave'),
+          Uri.parse('http://15.165.253.125:3000/chat_rooms/leave'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode({
             'roomId': roomId,
@@ -221,13 +213,8 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
     );
   }
 
-
-
-
-
-
   void connectSocket() {
-    socket = IO.io('http://43.203.226.194:3000', <String, dynamic>{
+    socket = IO.io('http://15.165.253.125:3000', <String, dynamic>{
       'transports': ['websocket'],
       'autoConnect': false,
     });
@@ -239,7 +226,8 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
       socket?.emit('joinRoom', {
         'roomId': roomId,
         'userType': widget.currentUserType,
-        'userId': widget.currentUserType == 'user' ? widget.userId : widget.corpId,
+        'userId':
+            widget.currentUserType == 'user' ? widget.userId : widget.corpId,
       });
     });
 
@@ -282,13 +270,11 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
     };
 
     socket?.emit('sendMessage', data);
-    setState(() {
-    });
+    setState(() {});
 
     _controller.clear();
     _scrollToBottom();
   }
-
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -302,7 +288,6 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
     });
   }
 
-
   Widget _buildMessageView() {
     return ListView.builder(
       controller: _scrollController,
@@ -313,19 +298,28 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
         final isMine = message['sender_type'] == widget.currentUserType;
 
         // ✅ created_at → KST 보정
-        DateTime utcTime = DateTime.tryParse(message['created_at'] ?? '') ?? DateTime.now().toUtc();
+        DateTime utcTime = DateTime.tryParse(message['created_at'] ?? '') ??
+            DateTime.now().toUtc();
         DateTime kstTime = utcTime.add(const Duration(hours: 9));
 
         final now = DateTime.now();
-        final isToday = now.year == kstTime.year && now.month == kstTime.month && now.day == kstTime.day;
+        final isToday = now.year == kstTime.year &&
+            now.month == kstTime.month &&
+            now.day == kstTime.day;
 
         String formattedTime;
         if (isToday) {
-          final hour = kstTime.hour > 12 ? '오후 ${kstTime.hour - 12}' : '오전 ${kstTime.hour}';
-          formattedTime = '${hour}:${kstTime.minute.toString().padLeft(2, '0')}';
+          final hour = kstTime.hour > 12
+              ? '오후 ${kstTime.hour - 12}'
+              : '오전 ${kstTime.hour}';
+          formattedTime =
+              '${hour}:${kstTime.minute.toString().padLeft(2, '0')}';
         } else {
-          final hour = kstTime.hour > 12 ? '오후 ${kstTime.hour - 12}' : '오전 ${kstTime.hour}';
-          formattedTime = '${kstTime.month}월 ${kstTime.day}일 ${hour}:${kstTime.minute.toString().padLeft(2, '0')}';
+          final hour = kstTime.hour > 12
+              ? '오후 ${kstTime.hour - 12}'
+              : '오전 ${kstTime.hour}';
+          formattedTime =
+              '${kstTime.month}월 ${kstTime.day}일 ${hour}:${kstTime.minute.toString().padLeft(2, '0')}';
         }
 
         final readStatus = message['read'] == 1 ? '읽음' : '안읽음';
@@ -334,7 +328,8 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisAlignment: isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
+            mainAxisAlignment:
+                isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
             children: [
               if (isMine)
                 Column(
@@ -360,9 +355,12 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
               const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.all(12),
-                constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.7),
+                constraints: BoxConstraints(
+                    maxWidth: MediaQuery.of(context).size.width * 0.7),
                 decoration: BoxDecoration(
-                  color: isMine ? const Color(0xFF7851A9) : const Color(0xFFF2F2F2),
+                  color: isMine
+                      ? const Color(0xFF7851A9)
+                      : const Color(0xFFF2F2F2),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -396,8 +394,10 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
     );
   }
 
-
-  Widget _buildActionIcon({required IconData icon, required String label, required VoidCallback onTap}) {
+  Widget _buildActionIcon(
+      {required IconData icon,
+      required String label,
+      required VoidCallback onTap}) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -416,15 +416,12 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
         const SizedBox(height: 8),
         Text(
           label,
-          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+              color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ],
     );
   }
-
-
-
-
 
   Widget _buildInputArea() {
     final isUser = widget.currentUserType == 'user';
@@ -505,14 +502,15 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
                       controller: _controller,
                       decoration: const InputDecoration(
                         isCollapsed: false,
-                        contentPadding: EdgeInsets.symmetric(vertical: 14), // ✅ 세로 중앙 패딩
+                        contentPadding:
+                            EdgeInsets.symmetric(vertical: 14), // ✅ 세로 중앙 패딩
                         border: InputBorder.none,
                       ),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                         color: Colors.black, // ✅ 글자색 검정으로 지정
-                        ),
+                      ),
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => sendMessage(),
                     ),
@@ -524,7 +522,10 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
                   style: TextButton.styleFrom(minimumSize: const Size(48, 36)),
                   child: const Text(
                     '보내기',
-                    style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
@@ -535,13 +536,13 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
     );
   }
 
-
   Future<void> _exportChatToTextFile() async {
     if (messages.isEmpty) return;
 
     final dir = await getExternalStorageDirectory();
     final now = DateTime.now();
-    final formattedDate = "${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}";
+    final formattedDate =
+        "${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}";
     final filePath = '${dir?.path}/chat_$formattedDate.txt';
     final file = File(filePath);
 
@@ -551,14 +552,16 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
 
     try {
       if (finalUserName.isEmpty) {
-        final userRes = await http.get(Uri.parse('http://43.203.226.194:3000/users/${widget.userId}'));
+        final userRes = await http.get(
+            Uri.parse('http://15.165.253.125:3000/users/${widget.userId}'));
         if (userRes.statusCode == 200) {
           final data = json.decode(userRes.body);
           finalUserName = data['name'] ?? '유저';
         }
       }
       if (finalCorpName.isEmpty) {
-        final corpRes = await http.get(Uri.parse('http://43.203.226.194:3000/company/${widget.corpId}'));
+        final corpRes = await http.get(
+            Uri.parse('http://15.165.253.125:3000/company/${widget.corpId}'));
         if (corpRes.statusCode == 200) {
           final data = json.decode(corpRes.body);
           finalCorpName = data['corp_name'] ?? '기업';
@@ -571,7 +574,8 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
     final buffer = StringBuffer();
     for (final msg in messages) {
       final isUserMsg = msg['sender_type'] == 'user';
-      final sender = isUserMsg ? '[유저명] : $finalUserName' : '[업체명] : $finalCorpName';
+      final sender =
+          isUserMsg ? '[유저명] : $finalUserName' : '[업체명] : $finalCorpName';
       final content = msg['message'];
       final raw = msg['created_at'] ?? '';
       final parsedDate = DateTime.tryParse(raw)?.add(const Duration(hours: 9));
@@ -592,10 +596,6 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
       () {},
     );
   }
-
-
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -633,14 +633,14 @@ class _ChatDetailPageState extends State<ChatDetailPage> with TickerProviderStat
               left: 0,
               right: 0,
               child: ChatNoticeBanner(
-                notices: List.from(_notices)..sort((a, b) => a.priority.compareTo(b.priority)),
+                notices: List.from(_notices)
+                  ..sort((a, b) => a.priority.compareTo(b.priority)),
               ),
             ),
-          ],
-        ),
-      );
-    }
-
+        ],
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -700,7 +700,7 @@ class _ChatNoticeBannerState extends State<ChatNoticeBanner> {
   @override
   void initState() {
     super.initState();
-      if (widget.notices.isNotEmpty) {
+    if (widget.notices.isNotEmpty) {
       // 우선순위 오름차순 정렬 기준: 가장 낮은 숫자가 가장 높은 우선순위
       widget.notices.sort((a, b) => a.priority.compareTo(b.priority));
       _index = 0; // 가장 높은 우선순위가 맨 앞에 오도록 설정
@@ -731,7 +731,9 @@ class _ChatNoticeBannerState extends State<ChatNoticeBanner> {
                   child: Text(
                     notice.message,
                     maxLines: _expanded ? 10 : 1,
-                    overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+                    overflow: _expanded
+                        ? TextOverflow.visible
+                        : TextOverflow.ellipsis,
                     style: TextStyle(
                       color: _hexToColor(notice.textColor),
                       fontSize: 13,
@@ -762,19 +764,21 @@ class _ChatNoticeBannerState extends State<ChatNoticeBanner> {
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(widget.notices.length, (i) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: GestureDetector(
-                    onTap: () => setState(() => _index = i),
-                    child: Text(
-                      i == _index ? '●' : '○',
-                      style: const TextStyle(
-                        fontSize: 15,
-                        color: Colors.black, // ✅ 글자색은 불투명 유지
-                      ),
-                    ),
-                  ),
-                )),
+                children: List.generate(
+                    widget.notices.length,
+                    (i) => Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: GestureDetector(
+                            onTap: () => setState(() => _index = i),
+                            child: Text(
+                              i == _index ? '●' : '○',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                color: Colors.black, // ✅ 글자색은 불투명 유지
+                              ),
+                            ),
+                          ),
+                        )),
               ),
             ),
           ),
@@ -787,4 +791,3 @@ class _ChatNoticeBannerState extends State<ChatNoticeBanner> {
     return Color(int.parse(hex.replaceAll('#', '0xFF')));
   }
 }
-

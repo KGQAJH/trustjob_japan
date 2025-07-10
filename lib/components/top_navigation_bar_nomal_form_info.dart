@@ -54,7 +54,7 @@ class _TopNavigationBarNomalFormState
 
   Future<void> _checkCorpAlarm(String corpId) async {
     final url =
-        Uri.parse("http://43.203.226.194:3000/user_alarm/corp?corp_id=$corpId");
+        Uri.parse("http://15.165.253.125:3000/user_alarm/corp?corp_id=$corpId");
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
@@ -72,7 +72,7 @@ class _TopNavigationBarNomalFormState
 
   Future<void> _checkUserAlarm(String userId) async {
     final url =
-        Uri.parse("http://43.203.226.194:3000/corp_alarm/user?user_id=$userId");
+        Uri.parse("http://15.165.253.125:3000/corp_alarm/user?user_id=$userId");
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {

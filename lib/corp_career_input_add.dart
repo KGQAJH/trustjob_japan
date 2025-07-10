@@ -69,7 +69,7 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
     try {
       final res = await http.post(
         Uri.parse(
-            'http://43.203.226.194:3000/corp_career_input3/saveKeywordData'),
+            'http://15.165.253.125:3000/corp_career_input3/saveKeywordData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
