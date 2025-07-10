@@ -124,7 +124,7 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
       String filePath, String requiredDocType) async {
     final request = http.MultipartRequest(
       'POST',
-      Uri.parse('http://43.203.226.194:3000/checkDocumentType'),
+      Uri.parse('http://15.165.253.125:3000/checkDocumentType'),
     );
 
     request.fields['requiredDocType'] = requiredDocType;
@@ -163,7 +163,7 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
         var request = http.MultipartRequest(
           'POST',
           Uri.parse(
-              'http://43.203.226.194:3000/user_career_input4/uploadFiles'), // 기존 URL 유지
+              'http://15.165.253.125:3000/user_career_input4/uploadFiles'), // 기존 URL 유지
         );
 
         request.fields['userId'] = userId;

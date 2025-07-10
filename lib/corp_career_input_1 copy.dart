@@ -58,7 +58,7 @@ class CorpCareerInputState extends State<CorpCareerInput> {
   bool _isDialogOpen = false;
 
   // 서버 URL
-  final String serverUrl = "http://43.203.226.194:3000/user_career_input1";
+  final String serverUrl = "http://15.165.253.125:3000/user_career_input1";
 
   bool _isSaving = false;
 

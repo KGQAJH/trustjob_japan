@@ -15,7 +15,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/components/infomation_check.dart' hide AccountForm;
-import 'package:trustjob/account(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart' as account;
+import 'package:trustjob/account(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart'
+    as account;
 
 /// 디버그 메시지 로깅 (필요 없다면 제거 가능)
 void logDebug(String message) {
@@ -90,7 +91,7 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
 
   Future<void> _fetchUserData() async {
     final url =
-        Uri.parse('http://43.203.226.194:3000/InquireCorp/${widget.corpId}');
+        Uri.parse('http://15.165.253.125:3000/InquireCorp/${widget.corpId}');
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
@@ -247,7 +248,7 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
 
   /// 서버 요청: /register-company
   Future<void> _sendUpdateRequest(Map<String, dynamic> data) async {
-    final apiUrl = 'http://43.203.226.194:3000/update_corp/${widget.corpId}';
+    final apiUrl = 'http://15.165.253.125:3000/update_corp/${widget.corpId}';
 
     try {
       final response = await http.post(

@@ -17,7 +17,8 @@ import 'package:http/http.dart' as http;
 import 'signup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/components/infomation_check.dart' hide AccountForm;
-import 'package:trustjob/account(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart' as account;
+import 'package:trustjob/account(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart'
+    as account;
 
 /// 디버그 메시지 로깅 (필요 없다면 제거 가능)
 void logDebug(String message) {
@@ -194,7 +195,7 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
 
   /// 서버 요청: /register-company
   Future<void> _sendRegisterRequest(Map<String, dynamic> data) async {
-    const apiUrl = 'http://43.203.226.194:3000/register-company';
+    const apiUrl = 'http://15.165.253.125:3000/register-company';
 
     try {
       final response = await http.post(

@@ -9,10 +9,6 @@ import 'in_app_notic_and_event.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
-
-
-
-
 class MyInfoPage extends StatefulWidget {
   final String userId;
   final String corpId;
@@ -41,16 +37,13 @@ class _MyInfoPageState extends State<MyInfoPage> {
   String companyName = '';
   bool isLoading = true;
   String userImageUrl = ''; // ← 프로필 이미지 URL 저장용
-  
-
-
 
   @override
   void initState() {
     super.initState();
-      print('✅ [MyInfoPage] userId: ${widget.userId}');
-      print('✅ [MyInfoPage] corpId: ${widget.corpId}');
-      print('✅ [MyInfoPage] currentUserType: ${widget.currentUserType}');
+    print('✅ [MyInfoPage] userId: ${widget.userId}');
+    print('✅ [MyInfoPage] corpId: ${widget.corpId}');
+    print('✅ [MyInfoPage] currentUserType: ${widget.currentUserType}');
 
     fetchUserInfo();
   }
@@ -59,7 +52,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     try {
       if (widget.currentUserType == 'corp') {
         final res = await http.get(
-          Uri.parse('http://43.203.226.194:3000/InquireCorp/${widget.corpId}'),
+          Uri.parse('http://15.165.253.125:3000/InquireCorp/${widget.corpId}'),
         );
         final json = jsonDecode(res.body);
         final userData = json['data']['users']; // ✅ userData 정의 필요
@@ -68,7 +61,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
         userImageUrl = userData['corp_image'] ?? ''; // ✅ 여기 추가
       } else {
         final profileRes = await http.get(
-          Uri.parse('http://43.203.226.194:3000/hrm/employees/user/${widget.userId}/profile'),
+          Uri.parse(
+              'http://15.165.253.125:3000/hrm/employees/user/${widget.userId}/profile'),
         );
 
         if (profileRes.statusCode == 200) {
@@ -78,7 +72,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
 
           // 🔹 유저 이미지 조회
           final userRes = await http.get(
-            Uri.parse('http://43.203.226.194:3000/InquireUser/${widget.userId}'),
+            Uri.parse(
+                'http://15.165.253.125:3000/InquireUser/${widget.userId}'),
           );
           if (userRes.statusCode == 200) {
             final userJson = jsonDecode(userRes.body);
@@ -88,7 +83,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
           // 🔹 소속 회사명 조회
           if (corpId.isNotEmpty) {
             final corpRes = await http.get(
-              Uri.parse('http://43.203.226.194:3000/hrm/corp/$corpId/info'),
+              Uri.parse('http://15.165.253.125:3000/hrm/corp/$corpId/info'),
             );
 
             if (corpRes.statusCode == 200) {
@@ -106,7 +101,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
       isLoading = false;
     });
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -138,163 +132,165 @@ class _MyInfoPageState extends State<MyInfoPage> {
                     coin: widget.coin,
                   ),
                   const SizedBox(height: 24),
-                  _buildMenuItem(
-                    context,
-                    'assets/icon_img/info/info_pen.svg',
-                    '프로필',
-                    '프로필을 수정하고 매칭률을 높혀보세요!',
-                    onTap: () async {
-                      debugPrint("🟡 프로필 버튼 클릭 → userId: ${widget.userId} / corpId: ${widget.corpId} / type: ${widget.currentUserType}");
+                  _buildMenuItem(context, 'assets/icon_img/info/info_pen.svg',
+                      '프로필', '프로필을 수정하고 매칭률을 높혀보세요!', onTap: () async {
+                    debugPrint(
+                        "🟡 프로필 버튼 클릭 → userId: ${widget.userId} / corpId: ${widget.corpId} / type: ${widget.currentUserType}");
 
-                      if (widget.currentUserType == 'user' && widget.userId.isNotEmpty) {
-                        Navigator.of(context).pushNamed('/profile_user', arguments: {
-                          'userId': widget.userId,
-                        });
-                      } else if (widget.currentUserType == 'corp' && widget.corpId.isNotEmpty) {
-                        Navigator.of(context).pushNamed('/profile_corp', arguments: {
-                          'corpId': widget.corpId,
-                        });
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("로그인 정보가 올바르지 않습니다.")),
-                        );
-                      }
+                    if (widget.currentUserType == 'user' &&
+                        widget.userId.isNotEmpty) {
+                      Navigator.of(context)
+                          .pushNamed('/profile_user', arguments: {
+                        'userId': widget.userId,
+                      });
+                    } else if (widget.currentUserType == 'corp' &&
+                        widget.corpId.isNotEmpty) {
+                      Navigator.of(context)
+                          .pushNamed('/profile_corp', arguments: {
+                        'corpId': widget.corpId,
+                      });
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text("로그인 정보가 올바르지 않습니다.")),
+                      );
                     }
-                  ),
+                  }),
                   buildDivider(),
 
                   /// 🔸 내 업체 버튼
                   _buildMenuItem(
-                    context,
-                    'assets/icon_img/info/info_market.svg',
-                    '내 업체',
-                    '우리 업체 직원들의 스케쥴 관리를 한번에!',
-                    onTap: () async {
-                      final prefs = await SharedPreferences.getInstance();
-                      final uid = prefs.getString('userId') ?? '';
-                      final cid = prefs.getString('corpId') ?? '';
+                      context,
+                      'assets/icon_img/info/info_market.svg',
+                      '내 업체',
+                      '우리 업체 직원들의 스케쥴 관리를 한번에!', onTap: () async {
+                    final prefs = await SharedPreferences.getInstance();
+                    final uid = prefs.getString('userId') ?? '';
+                    final cid = prefs.getString('corpId') ?? '';
 
-                      if (uid.isEmpty && cid.isEmpty) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("로그인 정보가 없습니다.")),
-                        );
-                        return;
-                      }
-
-                      String? affiliationCode;
-
-                      if (cid.isNotEmpty) {
-                        // ✅ 기업 로그인 시, 회사 ID 그대로 사용
-                        print("📡 기업 로그인 - corpId 그대로 사용");
-                        affiliationCode = cid;
-                      } else {
-                        // ✅ 개인 로그인 시, HRM 소속 회사 ID 조회
-                        print("📡 개인 로그인 - HRM 프로필 조회 시작");
-                        final res = await http.get(
-                          Uri.parse('http://43.203.226.194:3000/hrm/employees/user/$uid/profile'),
-                        );
-
-                        if (res.statusCode != 200) {
-                          print("🟥 HRM 프로필 조회 실패 - status ${res.statusCode}");
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text("소속 조회에 실패했습니다.")),
-                          );
-                          return;
-                        }
-
-                        final json = jsonDecode(res.body);
-                        print("📄 HRM 응답: $json");
-                        affiliationCode = json['corpId'];
-                      }
-
-                      // ✅ affiliationCode 최종 확인
-                      print("🟢 최종 affiliationCode: $affiliationCode");
-
-                      if (affiliationCode == null || affiliationCode.toString().isEmpty) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("소속된 업체가 없어 HRM에 접근할 수 없습니다.")),
-                        );
-                        return;
-                      }
-
-                      // 👉 HRM 이동
-                      Navigator.of(context).push(
-                        PageRouteBuilder(
-                          pageBuilder: (_, __, ___) => const HrmPage(key: ValueKey("hrm_page")),
-                          settings: RouteSettings(
-                            name: '/hrm_page',
-                            arguments: {
-                              'userId': uid,
-                              'corpId': affiliationCode,
-                            },
-                          ),
-                          transitionsBuilder: (_, animation, __, child) =>
-                              FadeTransition(opacity: animation, child: child),
-                          transitionDuration: const Duration(milliseconds: 200),
-                        ),
+                    if (uid.isEmpty && cid.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text("로그인 정보가 없습니다.")),
                       );
+                      return;
                     }
-                  ),
+
+                    String? affiliationCode;
+
+                    if (cid.isNotEmpty) {
+                      // ✅ 기업 로그인 시, 회사 ID 그대로 사용
+                      print("📡 기업 로그인 - corpId 그대로 사용");
+                      affiliationCode = cid;
+                    } else {
+                      // ✅ 개인 로그인 시, HRM 소속 회사 ID 조회
+                      print("📡 개인 로그인 - HRM 프로필 조회 시작");
+                      final res = await http.get(
+                        Uri.parse(
+                            'http://15.165.253.125:3000/hrm/employees/user/$uid/profile'),
+                      );
+
+                      if (res.statusCode != 200) {
+                        print("🟥 HRM 프로필 조회 실패 - status ${res.statusCode}");
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text("소속 조회에 실패했습니다.")),
+                        );
+                        return;
+                      }
+
+                      final json = jsonDecode(res.body);
+                      print("📄 HRM 응답: $json");
+                      affiliationCode = json['corpId'];
+                    }
+
+                    // ✅ affiliationCode 최종 확인
+                    print("🟢 최종 affiliationCode: $affiliationCode");
+
+                    if (affiliationCode == null ||
+                        affiliationCode.toString().isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content: Text("소속된 업체가 없어 HRM에 접근할 수 없습니다.")),
+                      );
+                      return;
+                    }
+
+                    // 👉 HRM 이동
+                    Navigator.of(context).push(
+                      PageRouteBuilder(
+                        pageBuilder: (_, __, ___) =>
+                            const HrmPage(key: ValueKey("hrm_page")),
+                        settings: RouteSettings(
+                          name: '/hrm_page',
+                          arguments: {
+                            'userId': uid,
+                            'corpId': affiliationCode,
+                          },
+                        ),
+                        transitionsBuilder: (_, animation, __, child) =>
+                            FadeTransition(opacity: animation, child: child),
+                        transitionDuration: const Duration(milliseconds: 200),
+                      ),
+                    );
+                  }),
                   buildDivider(),
 
-                      /// 🔸 공지사항 버튼 (비활성)
-                      _buildMenuItem(
-                        context,
-                        'assets/icon_img/info/info_speaker.svg',
-                        '공지사항/이벤트',
-                        '잡팅의 중요한 소식을 확인할 수 있어요!',
-                        onTap: () async { 
-                          final prefs = await SharedPreferences.getInstance();
+                  /// 🔸 공지사항 버튼 (비활성)
+                  _buildMenuItem(
+                      context,
+                      'assets/icon_img/info/info_speaker.svg',
+                      '공지사항/이벤트',
+                      '잡팅의 중요한 소식을 확인할 수 있어요!', onTap: () async {
+                    final prefs = await SharedPreferences.getInstance();
 
-                          Navigator.of(context).push(
-                            PageRouteBuilder(
-                              pageBuilder: (_, __, ___) => InAppNoticAndEvent(
-                                key: const ValueKey("notic_and_event"),
-                                currentUserType: widget.currentUserType, // ✅ 누락된 인자 추가
-                              ),
-                              settings: RouteSettings(
-                                name: '/notic_and_event',
-                                arguments: {
-                                  'currentUserType': widget.currentUserType, // ✅ arguments에도 포함
-                                },
-                              ),
-                            ),
-                          );
-                        }
+                    Navigator.of(context).push(
+                      PageRouteBuilder(
+                        pageBuilder: (_, __, ___) => InAppNoticAndEvent(
+                          key: const ValueKey("notic_and_event"),
+                          currentUserType:
+                              widget.currentUserType, // ✅ 누락된 인자 추가
+                        ),
+                        settings: RouteSettings(
+                          name: '/notic_and_event',
+                          arguments: {
+                            'currentUserType':
+                                widget.currentUserType, // ✅ arguments에도 포함
+                          },
+                        ),
                       ),
-                      buildDivider(),
+                    );
+                  }),
+                  buildDivider(),
 
-                      /// 🔸 설정 버튼 (비활성)
-                      _buildMenuItem(
-                        context,
-                        'assets/icon_img/info/info_option.svg',
-                        '설정',
-                        '모든 설정들을 바꿀 수 있어요!',
-                        onTap: () async { 
-                          final prefs = await SharedPreferences.getInstance();
-                          final String? userId = prefs.getString('userId');
-                          final String? corpId = prefs.getString('corpId');
+                  /// 🔸 설정 버튼 (비활성)
+                  _buildMenuItem(
+                      context,
+                      'assets/icon_img/info/info_option.svg',
+                      '설정',
+                      '모든 설정들을 바꿀 수 있어요!', onTap: () async {
+                    final prefs = await SharedPreferences.getInstance();
+                    final String? userId = prefs.getString('userId');
+                    final String? corpId = prefs.getString('corpId');
 
-                          Navigator.of(context).push(
-                            PageRouteBuilder(
-                              pageBuilder: (_, __, ___) => OptionPage(
-                                key: const ValueKey("option_page"),
-                                userId: userId ?? '',
-                                corpId: corpId ?? '',
-                                currentUserType: widget.currentUserType, // ✅ 누락된 인자 추가
-                              ),
-                              settings: RouteSettings(
-                                name: '/option_page',
-                                arguments: {
-                                  'userId': userId,
-                                  'corpId': corpId,
-                                  'currentUserType': widget.currentUserType, // ✅ arguments에도 포함
-                                },
-                              ),
-                            ),
-                          );
-                        }
+                    Navigator.of(context).push(
+                      PageRouteBuilder(
+                        pageBuilder: (_, __, ___) => OptionPage(
+                          key: const ValueKey("option_page"),
+                          userId: userId ?? '',
+                          corpId: corpId ?? '',
+                          currentUserType:
+                              widget.currentUserType, // ✅ 누락된 인자 추가
+                        ),
+                        settings: RouteSettings(
+                          name: '/option_page',
+                          arguments: {
+                            'userId': userId,
+                            'corpId': corpId,
+                            'currentUserType':
+                                widget.currentUserType, // ✅ arguments에도 포함
+                          },
+                        ),
                       ),
+                    );
+                  }),
                   const SizedBox(height: 30),
                 ],
               ),
@@ -305,15 +301,15 @@ class _MyInfoPageState extends State<MyInfoPage> {
       bottomNavigationBar: BottomNavigationBarWidget(
         selectedMenu: 'MY',
         currentUserType: widget.currentUserType,
-      ),    
+      ),
     );
   }
 
   String formatNumber(int number) {
     return number.toString().replaceAllMapped(
-      RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-      (match) => '${match[1]},',
-    );
+          RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+          (match) => '${match[1]},',
+        );
   }
 
   Widget buildDivider() {
@@ -325,7 +321,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
       endIndent: 20,
     );
   }
-
 
   Widget _profileStatsAndCoinBox({
     required int viewCount,
@@ -474,8 +469,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
     );
   }
 
-
-
   Widget _profileInfoBox({
     required String userName,
     required String companyName,
@@ -494,7 +487,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 child: Icon(Icons.person, size: 48, color: Colors.white),
               ),
         const SizedBox(height: 12),
-
         if (companyName.trim().isNotEmpty)
           Text(
             companyName,
@@ -504,9 +496,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
               fontWeight: FontWeight.w700,
             ),
           ),
-        if (companyName.trim().isNotEmpty)
-          const SizedBox(height: 6),
-
+        if (companyName.trim().isNotEmpty) const SizedBox(height: 6),
         Text(
           userName,
           style: const TextStyle(
@@ -518,8 +508,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
       ],
     );
   }
-
-
 
   Widget _buildMenuItem(
     BuildContext context,
@@ -581,8 +569,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
     );
   }
 }
-
-
 
 class FixedBar extends StatelessWidget {
   const FixedBar({super.key});

@@ -30,7 +30,7 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
   String get corpDifferent => _secondTextController.text;
 
   // 서버 URL (백엔드 엔드포인트)
-  final String serverUrl = "http://43.203.226.194:3000/corp_career_input2";
+  final String serverUrl = "http://15.165.253.125:3000/corp_career_input2";
 
   bool _isSaving = false; // 현재 저장 중인지 여부
 

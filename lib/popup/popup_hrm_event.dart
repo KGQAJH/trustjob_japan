@@ -9,8 +9,13 @@ class PopupHrmEvent extends StatefulWidget {
   final String corpId;
   final Map<String, dynamic>? initialEventData;
 
-
-  const PopupHrmEvent({super.key, required this.date, required this.userId, required this.corpId, this.initialEventData,});
+  const PopupHrmEvent({
+    super.key,
+    required this.date,
+    required this.userId,
+    required this.corpId,
+    this.initialEventData,
+  });
 
   @override
   State<PopupHrmEvent> createState() => _PopupHrmEventState();
@@ -35,7 +40,7 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
 
   Future<void> _submitEvent() async {
     final dateStr = widget.date.toIso8601String().split("T")[0];
-    final url = Uri.parse("http://43.203.226.194:3000/hrm/calendar/request");
+    final url = Uri.parse("http://15.165.253.125:3000/hrm/calendar/request");
     final startTime = _convertTo24Hour(_startHour, _startMinute, _startPeriod);
     final endTime = _convertTo24Hour(_endHour, _endMinute, _endPeriod);
 
@@ -51,19 +56,23 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
     };
 
     try {
-      final res = await http.post(url,
+      final res = await http.post(
+        url,
         headers: {"Content-Type": "application/json"},
         body: jsonEncode(body),
       );
 
       if (res.statusCode == 200) {
         Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("요청이 제출되었습니다.")));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text("요청이 제출되었습니다.")));
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("요청 실패: ${res.statusCode}")));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text("요청 실패: ${res.statusCode}")));
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("오류 발생: $e")));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("오류 발생: $e")));
     }
   }
 
@@ -72,7 +81,6 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
     super.initState();
     _applyInitialEventData(); // ✏️ 수정 모드 초기화 실행
   }
-
 
   String _convertTo24Hour(int hour, int minute, String period) {
     int adjustedHour = period == '오후' ? (hour % 12) + 12 : hour % 12;
@@ -126,8 +134,8 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
     }
   }
 
-
-  Widget _buildCategoryRow(String label, List<String> items, String selectedItem, void Function(String) onSelected) {
+  Widget _buildCategoryRow(String label, List<String> items,
+      String selectedItem, void Function(String) onSelected) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -135,7 +143,11 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
           width: 70,
           child: Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black)),
+            child: Text(label,
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    color: Colors.black)),
           ),
         ),
         const SizedBox(width: 10),
@@ -143,30 +155,36 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
           child: Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: items.map((item) => RawChip(
-              label: Text(item),
-              selected: selectedItem == item,
-              onSelected: (_) => setState(() => onSelected(item)),
-              selectedColor: const Color(0xFF7851A9),
-              backgroundColor: Colors.grey[200],
-              showCheckmark: true,
-              checkmarkColor: Colors.white,
-              labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-              visualDensity: const VisualDensity(horizontal: -4, vertical: 0),
-              side: BorderSide.none,
-              labelStyle: TextStyle(
-                fontSize: 13,
-                color: selectedItem == item ? Colors.white : Colors.grey[800],
-                fontWeight: FontWeight.normal,
-              ),
-            )).toList(),
+            children: items
+                .map((item) => RawChip(
+                      label: Text(item),
+                      selected: selectedItem == item,
+                      onSelected: (_) => setState(() => onSelected(item)),
+                      selectedColor: const Color(0xFF7851A9),
+                      backgroundColor: Colors.grey[200],
+                      showCheckmark: true,
+                      checkmarkColor: Colors.white,
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                      visualDensity:
+                          const VisualDensity(horizontal: -4, vertical: 0),
+                      side: BorderSide.none,
+                      labelStyle: TextStyle(
+                        fontSize: 13,
+                        color: selectedItem == item
+                            ? Colors.white
+                            : Colors.grey[800],
+                        fontWeight: FontWeight.normal,
+                      ),
+                    ))
+                .toList(),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildWheelPicker(int count, int initialIndex, void Function(int) onSelected) {
+  Widget _buildWheelPicker(
+      int count, int initialIndex, void Function(int) onSelected) {
     final controller = FixedExtentScrollController(initialItem: initialIndex);
 
     return Expanded(
@@ -215,10 +233,6 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
     );
   }
 
-
-
-
-
   Widget _buildAmPmPicker(String selected, void Function(String) onSelected) {
     final options = ['오전', '오후'];
     return Expanded(
@@ -241,7 +255,8 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
               diameterRatio: 1.2,
               physics: const FixedExtentScrollPhysics(),
               onSelectedItemChanged: (i) => onSelected(options[i]),
-              controller: FixedExtentScrollController(initialItem: options.indexOf(selected)),
+              controller: FixedExtentScrollController(
+                  initialItem: options.indexOf(selected)),
               childDelegate: ListWheelChildBuilderDelegate(
                 builder: (context, index) => Center(
                   child: Text(
@@ -249,7 +264,9 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w500,
-                      color: options[index] == selected ? Colors.black : Colors.grey,
+                      color: options[index] == selected
+                          ? Colors.black
+                          : Colors.grey,
                     ),
                   ),
                 ),
@@ -261,9 +278,6 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
       ),
     );
   }
-
-
-
 
   Widget _buildTimeRow() {
     return SizedBox(
@@ -285,11 +299,17 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _buildWheelPicker(13, _startHour % 12 == 0 ? 12 : _startHour % 12,
-                        (val) => setState(() => _startHour = val == 0 ? 12 : val)),
-                    const Text(':', style: TextStyle(fontSize: 18, color: Colors.black)),
-                    _buildWheelPicker(60, _startMinute, (val) => setState(() => _startMinute = val)),
-                    _buildAmPmPicker(_startPeriod, (val) => setState(() => _startPeriod = val)),
+                    _buildWheelPicker(
+                        13,
+                        _startHour % 12 == 0 ? 12 : _startHour % 12,
+                        (val) =>
+                            setState(() => _startHour = val == 0 ? 12 : val)),
+                    const Text(':',
+                        style: TextStyle(fontSize: 18, color: Colors.black)),
+                    _buildWheelPicker(60, _startMinute,
+                        (val) => setState(() => _startMinute = val)),
+                    _buildAmPmPicker(_startPeriod,
+                        (val) => setState(() => _startPeriod = val)),
                   ],
                 ),
               ],
@@ -299,7 +319,8 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
           // ⚪ 중간 구분자
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 4),
-            child: Text('~', style: TextStyle(fontSize: 16, color: Colors.black)),
+            child:
+                Text('~', style: TextStyle(fontSize: 16, color: Colors.black)),
           ),
 
           // 🟣 오른쪽 Picker 그룹
@@ -317,11 +338,17 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _buildWheelPicker(13, _endHour % 12 == 0 ? 12 : _endHour % 12,
-                        (val) => setState(() => _endHour = val == 0 ? 12 : val)),
-                    const Text(':', style: TextStyle(fontSize: 18, color: Colors.black)),
-                    _buildWheelPicker(60, _endMinute, (val) => setState(() => _endMinute = val)),
-                    _buildAmPmPicker(_endPeriod, (val) => setState(() => _endPeriod = val)),
+                    _buildWheelPicker(
+                        13,
+                        _endHour % 12 == 0 ? 12 : _endHour % 12,
+                        (val) =>
+                            setState(() => _endHour = val == 0 ? 12 : val)),
+                    const Text(':',
+                        style: TextStyle(fontSize: 18, color: Colors.black)),
+                    _buildWheelPicker(60, _endMinute,
+                        (val) => setState(() => _endMinute = val)),
+                    _buildAmPmPicker(
+                        _endPeriod, (val) => setState(() => _endPeriod = val)),
                   ],
                 ),
               ],
@@ -332,120 +359,127 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final String formattedDate = DateFormat('yyyy년 M월 d일').format(widget.date);
 
     return Scaffold(
-      backgroundColor: Colors.black54,
-      body: Center(
-        child: Material(
+        backgroundColor: Colors.black54,
+        body: Center(
+            child: Material(
           borderRadius: BorderRadius.circular(16),
           child: Container(
             width: screenWidth * 0.85,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(
+                color: Colors.white, borderRadius: BorderRadius.circular(16)),
             child: SingleChildScrollView(
               child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.event, color: Color(0xFF7851A9), size: 24),
-                      const SizedBox(width: 8),
-                      Text('$formattedDate 이벤트 요청', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF7851A9))),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-
-                  _buildCategoryRow('항목', _eventTypes, _selectedType, (val) => _selectedType = val),
-                  if (_selectedType == '일반')
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: Colors.grey[200],
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Row(
-                          children: [
-                            const SizedBox(
-                            width: 70,
-                            child: Text(
-                              '이벤트명',
-                              style: TextStyle(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.event,
+                            color: Color(0xFF7851A9), size: 24),
+                        const SizedBox(width: 8),
+                        Text('$formattedDate 이벤트 요청',
+                            style: const TextStyle(
+                                fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                                color: Colors.black, // ✅ 폰트 색상을 검정색으로 고정
-                              ),
-                            ),
-                          ),
-                            Expanded(
-                              child: TextField(
-                                controller: _titleController,
-                                style: const TextStyle(color: Colors.black, fontSize: 14),
-                                decoration: const InputDecoration(
-                                  hintText: '내용 입력',
-                                  hintStyle: TextStyle(color: Colors.grey),
-                                  border: InputBorder.none,
-                                  isDense: true, // 높이 줄임
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                                color: Color(0xFF7851A9))),
+                      ],
                     ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  _buildCategoryRow('설정', _settings, _selectedSetting, (val) => _selectedSetting = val),
-
-                  if (_selectedSetting != '하루 종일') ...[
+                    const SizedBox(height: 20),
+                    _buildCategoryRow('항목', _eventTypes, _selectedType,
+                        (val) => _selectedType = val),
+                    if (_selectedType == '일반')
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[200],
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Row(
+                            children: [
+                              const SizedBox(
+                                width: 70,
+                                child: Text(
+                                  '이벤트명',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                    color: Colors.black, // ✅ 폰트 색상을 검정색으로 고정
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: TextField(
+                                  controller: _titleController,
+                                  style: const TextStyle(
+                                      color: Colors.black, fontSize: 14),
+                                  decoration: const InputDecoration(
+                                    hintText: '내용 입력',
+                                    hintStyle: TextStyle(color: Colors.grey),
+                                    border: InputBorder.none,
+                                    isDense: true, // 높이 줄임
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 24),
-                    const Text('시간 설정', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black)),
-                    const SizedBox(height: 12),
-                    _buildTimeRow(),
-                  ],
-
-                  const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF7851A9),
-                            side: const BorderSide(color: Color(0xFF7851A9)),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-                          ),
-                          child: const Text("취소"),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: _submitEvent,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF7851A9),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-                          ),
-                          child: const Text("요청", style: TextStyle(fontWeight: FontWeight.bold)),
-                        ),
-                      ),
+                    _buildCategoryRow('설정', _settings, _selectedSetting,
+                        (val) => _selectedSetting = val),
+                    if (_selectedSetting != '하루 종일') ...[
+                      const SizedBox(height: 24),
+                      const Text('시간 설정',
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                              color: Colors.black)),
+                      const SizedBox(height: 12),
+                      _buildTimeRow(),
                     ],
-                  )
-                ]
-              ),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.of(context).pop(),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF7851A9),
+                              side: const BorderSide(color: Color(0xFF7851A9)),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.zero),
+                            ),
+                            child: const Text("취소"),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: _submitEvent,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF7851A9),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.zero),
+                            ),
+                            child: const Text("요청",
+                                style: TextStyle(fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+                      ],
+                    )
+                  ]),
             ),
           ),
-        )
-      )
-    );
+        )));
   }
 }

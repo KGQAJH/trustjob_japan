@@ -22,7 +22,7 @@ class BottomNavigationBarWidget1 extends StatelessWidget {
 
   Future<List<Map<String, dynamic>>> fetchMatchingResults(String userId) async {
     final url = Uri.parse(
-        "http://43.203.226.194:3000/matching_user_corp?userId=$userId");
+        "http://15.165.253.125:3000/matching_user_corp?userId=$userId");
 
     try {
       final response = await http.get(url);

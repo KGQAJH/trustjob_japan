@@ -65,7 +65,7 @@ class _HomeScreenDataUserState extends State<HomeScreenDataUser> {
   /// ✅ userId를 매개변수로 받도록 수정
   Future<List<Map<String, dynamic>>> fetchMatchingResults(String userId) async {
     final url = Uri.parse(
-        "http://43.203.226.194:3000/matching_user_corp?userId=$userId");
+        "http://15.165.253.125:3000/matching_user_corp?userId=$userId");
 
     try {
       final response = await http.get(url);

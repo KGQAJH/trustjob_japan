@@ -72,7 +72,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
   Future<void> _fetchUserData() async {
     final url =
-        Uri.parse('http://43.203.226.194:3000/InquireUser/${widget.userId}');
+        Uri.parse('http://15.165.253.125:3000/InquireUser/${widget.userId}');
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
@@ -320,7 +320,7 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _sendUpdateRequest(Map<String, dynamic> data) async {
-    final apiUrl = 'http://43.203.226.194:3000/update_user/${widget.userId}';
+    final apiUrl = 'http://15.165.253.125:3000/update_user/${widget.userId}';
 
     try {
       final response = await http.post(

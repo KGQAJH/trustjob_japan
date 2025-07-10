@@ -18,7 +18,6 @@ import 'components/sns_login_btn.dart';
 import 'popup/msgbox.dart';
 import 'account_type.dart';
 
-
 void main() {
   runApp(const LoginApp());
 }
@@ -47,8 +46,8 @@ class LoginApp extends StatelessWidget {
   }
 }
 
-const baseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://43.203.226.194:3000');
-
+const baseUrl = String.fromEnvironment('API_BASE_URL',
+    defaultValue: 'http://15.165.253.125:3000');
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -128,7 +127,6 @@ class _LoginFormState extends State<LoginForm> {
     _pwController.addListener(() => setState(() {}));
   }
 
-
   @override
   void dispose() {
     _idController.dispose();
@@ -203,7 +201,7 @@ class _LoginFormState extends State<LoginForm> {
       } else {
         _showErrorDialog('서버 오류: ${response.statusCode}');
       }
-} catch (e, stackTrace) {
+    } catch (e, stackTrace) {
       print('❌ 예외 발생: $e');
       print('📌 Stack trace:\n$stackTrace');
       _showErrorDialog('로그인 요청 중 오류 발생');
@@ -228,7 +226,6 @@ class _LoginFormState extends State<LoginForm> {
               onTimeout: () => throw Exception("서버 응답 지연 - 타임아웃 발생"),
             );
         await checkSubscription(corpId); // ← ✅ 여기에 호출
-
 
         print("[기업] 상태 코드: ${response.statusCode}");
         print("[기업] 응답: ${response.body}");
@@ -326,10 +323,10 @@ class _LoginFormState extends State<LoginForm> {
   void _showErrorDialog(String message) {
     msgbox(
       context,
-      '오류',                // 제목
-      message,              // 메시지 본문
-      true,                 // yesOnly = true → 확인 버튼만
-      () {},                // 확인 버튼 누를 때 아무 동작 없음 (필수 전달)
+      '오류', // 제목
+      message, // 메시지 본문
+      true, // yesOnly = true → 확인 버튼만
+      () {}, // 확인 버튼 누를 때 아무 동작 없음 (필수 전달)
     );
   }
 
@@ -371,8 +368,6 @@ class _LoginFormState extends State<LoginForm> {
     );
   }
 
-
-
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -381,7 +376,8 @@ class _LoginFormState extends State<LoginForm> {
         children: [
           const SizedBox(height: 20),
           _buildTextField('아이디', Icons.person, _idController), // 기본 bottom: 16
-          _buildTextField('비밀번호', Icons.lock, _pwController, bottom: 6), // 간격 줄임
+          _buildTextField('비밀번호', Icons.lock, _pwController,
+              bottom: 6), // 간격 줄임
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
@@ -422,50 +418,50 @@ class _LoginFormState extends State<LoginForm> {
   }
 }
 
-  class MainPage extends StatelessWidget {
-    const MainPage({Key? key}) : super(key: key);
+class MainPage extends StatelessWidget {
+  const MainPage({Key? key}) : super(key: key);
 
-    @override
-    Widget build(BuildContext context) {
-      return Scaffold(
-        appBar: AppBar(
-          title: const Text('메인 페이지'),
-        ),
-        body: const Center(
-          child: Text('로그인 성공! 메인 페이지입니다.'),
-        ),
-      );
-    }
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('메인 페이지'),
+      ),
+      body: const Center(
+        child: Text('로그인 성공! 메인 페이지입니다.'),
+      ),
+    );
   }
-
-  class SnsLogin extends StatefulWidget {
-    const SnsLogin({Key? key}) : super(key: key);
-
-    @override
-    _SnsLoginState createState() => _SnsLoginState();
 }
 
-  class _SnsLoginState extends State<SnsLogin> {
-    final NaverLoginService _naverLoginService = NaverLoginService();
-    final KakaoLoginService _kakaoLoginService = KakaoLoginService();
-    final GoogleLoginService _googleLoginService = GoogleLoginService();
-    final AppleLoginService _appleLoginService = AppleLoginService();
+class SnsLogin extends StatefulWidget {
+  const SnsLogin({Key? key}) : super(key: key);
 
-@override
-Widget build(BuildContext context) {
-  return Stack(
-    alignment: Alignment.center,
-    children: [
-      Positioned(
-        top: 40,
-        left: 0,
-        right: 0,
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 40),
-          height: 1,
-          color: const Color(0xFF909090),
+  @override
+  _SnsLoginState createState() => _SnsLoginState();
+}
+
+class _SnsLoginState extends State<SnsLogin> {
+  final NaverLoginService _naverLoginService = NaverLoginService();
+  final KakaoLoginService _kakaoLoginService = KakaoLoginService();
+  final GoogleLoginService _googleLoginService = GoogleLoginService();
+  final AppleLoginService _appleLoginService = AppleLoginService();
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Positioned(
+          top: 40,
+          left: 0,
+          right: 0,
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 40),
+            height: 1,
+            color: const Color(0xFF909090),
+          ),
         ),
-      ),
         Column(
           children: [
             const SizedBox(height: 30), // 여백 확보

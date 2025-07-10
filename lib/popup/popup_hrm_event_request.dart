@@ -33,7 +33,7 @@ class _PopupEventRequestState extends State<PopupEventRequest>
 
   Future<void> _loadRequests() async {
     final res = await http.get(Uri.parse(
-        'http://43.203.226.194:3000/hrm/calendar/requests?corpId=${widget.corpId}'));
+        'http://15.165.253.125:3000/hrm/calendar/requests?corpId=${widget.corpId}'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       setState(() {
@@ -44,7 +44,7 @@ class _PopupEventRequestState extends State<PopupEventRequest>
 
   Future<void> _approve(int requestId) async {
     final res = await http.post(
-      Uri.parse('http://43.203.226.194:3000/hrm/calendar/approve'),
+      Uri.parse('http://15.165.253.125:3000/hrm/calendar/approve'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'requestId': requestId}),
     );
@@ -55,7 +55,7 @@ class _PopupEventRequestState extends State<PopupEventRequest>
 
   Future<void> _reject(int requestId) async {
     final res = await http.post(
-      Uri.parse('http://43.203.226.194:3000/hrm/calendar/reject'),
+      Uri.parse('http://15.165.253.125:3000/hrm/calendar/reject'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'requestId': requestId}),
     );
@@ -66,10 +66,14 @@ class _PopupEventRequestState extends State<PopupEventRequest>
 
   String _getCategoryLabel(String type) {
     switch (type) {
-      case '휴가': return '휴가 신청';
-      case '휴직': return '휴직 신청';
-      case '출근': return '출근 시간 조정';
-      default: return '일반 스케쥴 요청';
+      case '휴가':
+        return '휴가 신청';
+      case '휴직':
+        return '휴직 신청';
+      case '출근':
+        return '출근 시간 조정';
+      default:
+        return '일반 스케쥴 요청';
     }
   }
 
@@ -115,63 +119,75 @@ class _PopupEventRequestState extends State<PopupEventRequest>
                           SizedBox(width: 8),
                           Text(
                             '요청된 일정',
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF7851A9)),
+                            style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF7851A9)),
                           ),
                         ],
                       ),
                       const SizedBox(height: 20),
                       if (_requests.isEmpty)
-                        const Text("요청된 일정이 없습니다", style: TextStyle(color: Colors.black))
+                        const Text("요청된 일정이 없습니다",
+                            style: TextStyle(color: Colors.black))
                       else
                         ..._requests.map((e) => Container(
-                          margin: const EdgeInsets.symmetric(vertical: 6),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Colors.grey.shade300),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _getCategoryLabel(e['eventType']),
-                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '${e['eventDate']} ${e['startTime'] ?? ''} ~ ${e['endTime'] ?? ''}',
-                                      style: const TextStyle(color: Colors.black54),
-                                    )
-                                  ],
-                                ),
+                              margin: const EdgeInsets.symmetric(vertical: 6),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                border: Border.all(color: Colors.grey.shade300),
+                                borderRadius: BorderRadius.circular(8),
                               ),
-                              Row(
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  IconButton(
-                                    onPressed: () => _approve(e['id']),
-                                    icon: const Icon(Icons.check, color: Colors.white),
-                                    style: IconButton.styleFrom(
-                                      backgroundColor: Colors.blue,
-                                      shape: const CircleBorder(),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _getCategoryLabel(e['eventType']),
+                                          style: const TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.black),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '${e['eventDate']} ${e['startTime'] ?? ''} ~ ${e['endTime'] ?? ''}',
+                                          style: const TextStyle(
+                                              color: Colors.black54),
+                                        )
+                                      ],
                                     ),
                                   ),
-                                  IconButton(
-                                    onPressed: () => _reject(e['id']),
-                                    icon: const Icon(Icons.close, color: Colors.white),
-                                    style: IconButton.styleFrom(
-                                      backgroundColor: Colors.red,
-                                      shape: const CircleBorder(),
-                                    ),
-                                  ),
+                                  Row(
+                                    children: [
+                                      IconButton(
+                                        onPressed: () => _approve(e['id']),
+                                        icon: const Icon(Icons.check,
+                                            color: Colors.white),
+                                        style: IconButton.styleFrom(
+                                          backgroundColor: Colors.blue,
+                                          shape: const CircleBorder(),
+                                        ),
+                                      ),
+                                      IconButton(
+                                        onPressed: () => _reject(e['id']),
+                                        icon: const Icon(Icons.close,
+                                            color: Colors.white),
+                                        style: IconButton.styleFrom(
+                                          backgroundColor: Colors.red,
+                                          shape: const CircleBorder(),
+                                        ),
+                                      ),
+                                    ],
+                                  )
                                 ],
-                              )
-                            ],
-                          ),
-                        ))
+                              ),
+                            ))
                     ],
                   ),
                 ),

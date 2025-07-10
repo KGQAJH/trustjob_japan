@@ -54,7 +54,7 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
     final monthParam = "$year-$monthStr";
 
     final url =
-        "http://43.203.226.194:3000/hrm/salary-detail/$userId?month=$monthParam";
+        "http://15.165.253.125:3000/hrm/salary-detail/$userId?month=$monthParam";
     try {
       final res = await http.get(Uri.parse(url));
       if (res.statusCode == 200) {
@@ -120,8 +120,7 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
                     ),
                     Text(
                       '${_formatter.format(e.value)}원',
-                      style:
-                          const TextStyle(fontSize: 15, color: Colors.black),
+                      style: const TextStyle(fontSize: 15, color: Colors.black),
                     ),
                   ],
                 ),
@@ -205,12 +204,12 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-
                         // 상단 월 & 사용자명
                         Row(
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.chevron_left, color: Colors.black),
+                              icon: const Icon(Icons.chevron_left,
+                                  color: Colors.black),
                               onPressed: () => _changeMonth(-1),
                             ),
                             Expanded(
@@ -226,7 +225,8 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.chevron_right, color: Colors.black),
+                              icon: const Icon(Icons.chevron_right,
+                                  color: Colors.black),
                               onPressed: () => _changeMonth(1),
                             ),
                           ],
@@ -245,7 +245,8 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
                             ),
                             child: const Text(
                               "📢 근무 기록이 없습니다.",
-                              style: TextStyle(color: Colors.black87, fontSize: 14),
+                              style: TextStyle(
+                                  color: Colors.black87, fontSize: 14),
                             ),
                           ),
                         ] else ...[
@@ -264,8 +265,10 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
 
                           if (details["공제"] is Map<String, dynamic>)
                             _buildDetailSection("공제 내역", details["공제"]),
-                          _buildSingleRow("공제 총액", details["공제 총액"], emphasize: true),
-                          _buildSingleRow("실지급액", details["실지급액"], emphasize: true),
+                          _buildSingleRow("공제 총액", details["공제 총액"],
+                              emphasize: true),
+                          _buildSingleRow("실지급액", details["실지급액"],
+                              emphasize: true),
                         ],
 
                         const SizedBox(height: 20),

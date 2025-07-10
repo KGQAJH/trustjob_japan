@@ -80,7 +80,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
   Future<void> _fetchCompanies() async {
     try {
       final response =
-          await http.get(Uri.parse('http://43.203.226.194:3000/alluser'));
+          await http.get(Uri.parse('http://15.165.253.125:3000/alluser'));
       if (response.statusCode == 200) {
         final jsonResponse = json.decode(response.body);
         final List<dynamic> data = jsonResponse['data'];

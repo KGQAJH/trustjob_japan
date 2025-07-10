@@ -35,7 +35,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
   final int groupLimit = 2;
 
   // 서버 URL
-  final String serverUrl = "http://43.203.226.194:3000/corp_career_input0";
+  final String serverUrl = "http://15.165.253.125:3000/corp_career_input0";
 
   bool _isSaving = false;
 

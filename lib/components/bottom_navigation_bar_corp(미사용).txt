@@ -36,7 +36,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
 
   Future<List<Map<String, dynamic>>> fetchMatchingResults(String corpId) async {
     final url = Uri.parse(
-        "http://43.203.226.194:3000/matching_corp_user/company?corpId=$corpId");
+        "http://15.165.253.125:3000/matching_corp_user/company?corpId=$corpId");
 
     try {
       final response = await http.get(url);
@@ -62,7 +62,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
 
       final res = await http.get(
         Uri.parse(
-            'http:///43.203.226.194:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=A상품'),
+            'http:///15.165.253.125:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=A상품'),
       );
 
       final result = jsonDecode(res.body);
@@ -167,7 +167,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                   if (corpId != null && corpId.isNotEmpty) {
                     final res = await http.get(
                       Uri.parse(
-                          'http://43.203.226.194:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=A상품'),
+                          'http://15.165.253.125:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=A상품'),
                     );
                     final result = jsonDecode(res.body);
 

@@ -41,7 +41,7 @@ class GoogleLoginService {
       // 1) 서버로 가입 여부 조회 API 호출 (개인 회원)
       // ---------------------------------------
       const String url =
-          'http://43.203.226.194:3000/login_google/check_google_account';
+          'http://15.165.253.125:3000/login_google/check_google_account';
 
       final response = await http.post(
         Uri.parse(url),

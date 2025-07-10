@@ -87,7 +87,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     if (corpId.isEmpty) return;
 
     final url = Uri.parse(
-        "http://43.203.226.194:3000/matching_user_corp?corpId=$corpId&userId=${widget.userId}");
+        "http://15.165.253.125:3000/matching_user_corp?corpId=$corpId&userId=${widget.userId}");
 
     final res = await http.get(url);
 
@@ -114,7 +114,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     final userId = widget.userId;
     final corpId = widget.item['corpId'].toString();
     final url = Uri.parse(
-        "http://43.203.226.194:3000/matching_user_corp?userId=$userId");
+        "http://15.165.253.125:3000/matching_user_corp?userId=$userId");
 
     try {
       final response = await http.get(url);
@@ -153,7 +153,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   }
 
   Future<void> applyToFavorite() async {
-    final url = Uri.parse("http://43.203.226.194:3000/user_apply/apply");
+    final url = Uri.parse("http://15.165.253.125:3000/user_apply/apply");
     final response = await http.post(
       url,
       headers: {'Content-Type': 'application/json'},
@@ -251,7 +251,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     final userId = widget.userId;
     final corpId = widget.item['corpId'].toString();
     final url = Uri.parse(
-        "http://43.203.226.194:3000/user_apply/check?user_id=$userId&corp_id=$corpId");
+        "http://15.165.253.125:3000/user_apply/check?user_id=$userId&corp_id=$corpId");
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
@@ -335,7 +335,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   }
 
   Future<void> cancelApply() async {
-    final url = Uri.parse("http://43.203.226.194:3000/user_apply/apply");
+    final url = Uri.parse("http://15.165.253.125:3000/user_apply/apply");
     final response = await http.delete(
       url,
       headers: {'Content-Type': 'application/json'},

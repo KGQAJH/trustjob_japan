@@ -172,7 +172,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     try {
       // 예시: corpId를 사용한 API 경로 (프로젝트 API에 맞게 수정하세요)
       final url = Uri.parse(
-          "http://43.203.226.194:3000/matching_corp_user/company?corpId=${widget.corpId}");
+          "http://15.165.253.125:3000/matching_corp_user/company?corpId=${widget.corpId}");
       final response = await http.get(url);
 
       if (response.statusCode == 200) {
@@ -207,7 +207,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     try {
       // 1) 현재 잔액 확인
       final balRes = await http.get(Uri.parse(
-          'http://43.203.226.194:3000/purchase/corp/total_balance?corp_id=$_corpId'));
+          'http://15.165.253.125:3000/purchase/corp/total_balance?corp_id=$_corpId'));
       final balJson = json.decode(balRes.body);
       final balance =
           int.tryParse(balJson['balance'].toString()) ?? 0; // ✅ 안전 변환
@@ -223,7 +223,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
 
       // 2) 코인 차감 요청
       final res = await http.post(
-        Uri.parse('http://43.203.226.194:3000/purchase/corp/use'),
+        Uri.parse('http://15.165.253.125:3000/purchase/corp/use'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'corp_id': int.tryParse(_corpId) ?? _corpId, // 문자열이면 int 로 변환

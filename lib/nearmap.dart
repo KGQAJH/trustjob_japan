@@ -200,7 +200,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
   }
 
   Future<List<Map<String, dynamic>>> _fetchNearbyCorps() async {
-    final res = await http.get(Uri.parse('http://43.203.226.194:3000/allcorp'));
+    final res = await http.get(Uri.parse('http://15.165.253.125:3000/allcorp'));
     if (res.statusCode != 200) return [];
 
     final List data = json.decode(res.body)['data'] ?? [];

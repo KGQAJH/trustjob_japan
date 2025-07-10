@@ -228,7 +228,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   }
 
   Future<List<Map<String, dynamic>>> _fetchNearbyUsers() async {
-    final res = await http.get(Uri.parse('http://43.203.226.194:3000/alluser'));
+    final res = await http.get(Uri.parse('http://15.165.253.125:3000/alluser'));
     if (res.statusCode != 200) return [];
 
     final List data = json.decode(res.body)['data'] ?? [];

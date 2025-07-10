@@ -54,9 +54,9 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
     Uri? url;
     if (userId != null && userId.isNotEmpty) {
       url = Uri.parse(
-          'http://43.203.226.194:3000/chat_rooms/user?userId=$userId');
+          'http://15.165.253.125:3000/chat_rooms/user?userId=$userId');
     } else if (corpId != null && corpId.isNotEmpty) {
-      url = Uri.parse('http://43.203.226.194:3000/chat_rooms?corpId=$corpId');
+      url = Uri.parse('http://15.165.253.125:3000/chat_rooms?corpId=$corpId');
     }
 
     if (url == null) return;
@@ -107,7 +107,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
     if (queryParam == null) return;
 
     final url =
-        Uri.parse("http://43.203.226.194:3000/notifications?$queryParam");
+        Uri.parse("http://15.165.253.125:3000/notifications?$queryParam");
 
     final res = await http.get(url);
     if (res.statusCode == 200) {
@@ -132,7 +132,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
         // ✅ 알림 전체 읽음 처리 요청 추가
         final readAllUrl =
-            Uri.parse("http://43.203.226.194:3000/notifications/read_all");
+            Uri.parse("http://15.165.253.125:3000/notifications/read_all");
 
         final readAllBody = (userId != null && userId.isNotEmpty)
             ? {'user_id': int.tryParse(userId) ?? userId}
@@ -217,7 +217,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
             // ✅ 알림 읽음 처리
             await http.patch(
               Uri.parse(
-                  "http://43.203.226.194:3000/notifications/$alarmId/read"),
+                  "http://15.165.253.125:3000/notifications/$alarmId/read"),
             );
 
             if (linkUrl != null &&

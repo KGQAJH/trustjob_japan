@@ -50,7 +50,7 @@ class _AdComponentState extends State<AdComponent> {
   Future<List<Map<String, dynamic>>> _fetchByType(String type) async {
     try {
       final url =
-          Uri.parse('http://43.203.226.194:3000/ads/active?ad_type=$type');
+          Uri.parse('http://15.165.253.125:3000/ads/active?ad_type=$type');
       final res = await http.get(url, headers: {'Accept': 'application/json'});
 
       if (res.statusCode == 404) return []; // 광고 없음

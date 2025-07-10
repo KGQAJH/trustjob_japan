@@ -16,7 +16,6 @@ class CommunicationHubPage extends StatefulWidget {
   final String currentUserType;
   final bool fromChatExit;
 
-
   const CommunicationHubPage({
     super.key,
     required this.userId,
@@ -42,7 +41,8 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
     _checkUnreadChats();
     _checkUnreadNotis(); // ✅ 알림 체크 추가
 
-    print('📌 전달된 값: userId=${widget.userId}, corpId=${widget.corpId}, type=${widget.currentUserType}');
+    print(
+        '📌 전달된 값: userId=${widget.userId}, corpId=${widget.corpId}, type=${widget.currentUserType}');
     // ✅ 퇴장 후 진입 시 알림/채팅 재조회
     if (widget.fromChatExit) {
       _checkUnreadChats();
@@ -52,7 +52,8 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
 
   Widget _buildTabItem(String label, int index) {
     final isSelected = _selectedTabIndex == index;
-    final showUnreadBadge = (index == 1 && _hasUnreadMessages) || (index == 0 && _hasUnreadNotis);
+    final showUnreadBadge =
+        (index == 1 && _hasUnreadMessages) || (index == 0 && _hasUnreadNotis);
 
     return Expanded(
       child: InkWell(
@@ -78,7 +79,9 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
               child: Text(
                 label,
                 style: TextStyle(
-                  color: isSelected ? const Color(0xFF7851A9) : const Color(0xFF9D9D9D),
+                  color: isSelected
+                      ? const Color(0xFF7851A9)
+                      : const Color(0xFF9D9D9D),
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
                 ),
@@ -86,21 +89,21 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
             ),
             if (showUnreadBadge)
               const Positioned(
-              top: 8,
-              right: 8,
-              child: CircleAvatar(
-                radius: 8,
-                backgroundColor: Colors.red,
-                child: Text(
-                  'N',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
+                top: 8,
+                right: 8,
+                child: CircleAvatar(
+                  radius: 8,
+                  backgroundColor: Colors.red,
+                  child: Text(
+                    'N',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -135,14 +138,15 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
 
   Future<void> _checkUnreadNotis() async {
     final queryParam = (widget.userId.isNotEmpty)
-    ? 'user_id=${widget.userId}'
-    : (widget.corpId.isNotEmpty)
-        ? 'corp_id=${widget.corpId}'
-        : null;
+        ? 'user_id=${widget.userId}'
+        : (widget.corpId.isNotEmpty)
+            ? 'corp_id=${widget.corpId}'
+            : null;
 
     if (queryParam == null) return;
 
-    final url = Uri.parse("http://43.203.226.194:3000/notifications?$queryParam");
+    final url =
+        Uri.parse("http://15.165.253.125:3000/notifications?$queryParam");
 
     try {
       final res = await http.get(url);
@@ -169,9 +173,10 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
 
     Uri? url;
     if (widget.currentUserType == 'corp' && corpId.isNotEmpty) {
-      url = Uri.parse('http://43.203.226.194:3000/chat_rooms?corpId=$corpId');
+      url = Uri.parse('http://15.165.253.125:3000/chat_rooms?corpId=$corpId');
     } else if (widget.currentUserType == 'user' && userId.isNotEmpty) {
-      url = Uri.parse('http://43.203.226.194:3000/chat_rooms/user?userId=$userId');
+      url = Uri.parse(
+          'http://15.165.253.125:3000/chat_rooms/user?userId=$userId');
     } else {
       print('[오류] currentUserType에 따른 ID가 없습니다.');
       return;
@@ -182,10 +187,10 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
       final data = jsonDecode(res.body);
 
       final chatRooms = (data is Map && data['chatRooms'] is List)
-        ? (data['chatRooms'] as List)
-            .where((e) => e is Map<String, dynamic>)
-            .toList()
-        : [];
+          ? (data['chatRooms'] as List)
+              .where((e) => e is Map<String, dynamic>)
+              .toList()
+          : [];
 
       final hasUnread = chatRooms.any(
         (room) => (room['unread_count'] ?? 0) > 0,
@@ -260,15 +265,15 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
           ),
         ],
       ),
-  bottomNavigationBar: widget.currentUserType == 'corp'
-    ? corp_nav.BottomNavigationBarWidget(
-        selectedMenu: '잡톡',
-        currentUserType: 'corp',
-      )
-    : user_nav.BottomNavigationBarWidget(
-        selectedMenu: '잡톡',
-        currentUserType: 'user',
-      ),
+      bottomNavigationBar: widget.currentUserType == 'corp'
+          ? corp_nav.BottomNavigationBarWidget(
+              selectedMenu: '잡톡',
+              currentUserType: 'corp',
+            )
+          : user_nav.BottomNavigationBarWidget(
+              selectedMenu: '잡톡',
+              currentUserType: 'user',
+            ),
     );
   }
 }

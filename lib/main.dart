@@ -3,6 +3,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:trustjob/account_corp(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart';
+import 'package:trustjob/account_user_certification.dart';
+import 'package:trustjob/components/infomation_check.dart';
 import 'package:url_launcher/link.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -157,7 +160,7 @@ class FigmaToCodeApp extends StatelessWidget {
       routes: {
         '/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NearbyCorpsScreen(currentUserType: 'user'),
-        '/nearmap_corp': (context) => NearbyUserScreen(currentUserType:'corp'),
+        '/nearmap_corp': (context) => NearbyUserScreen(currentUserType: 'corp'),
         '/popup_sort': (context) => PopupSort(),
         '/account_type': (context) => AccountType(),
         '/account_tcu': (context) => AccountTcu(),
@@ -201,7 +204,7 @@ class FigmaToCodeApp extends StatelessWidget {
         //'/home_data_user': (context) => HomeScreenDataUser(userId: ''),
         //'/home_data_corp': (context) => HomeScreenDataCorp(corpId: ''),
         '/signup': (context) => const SignUpScreen(),
-        '/account': (context) => const AccountForm(),
+        //'/account': (context) => const AccountForm(),
         '/account_corp': (context) => const AccountCorpForm(),
         '/login': (context) => const LoginScreen(),
 
@@ -401,7 +404,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     );
   }
 
-  
   Future<void> _checkVersion() async {
     // ① 현재 앱 버전
     final info = await PackageInfo.fromPlatform();
@@ -435,8 +437,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     }
     return false;
   }
-  
-
 
   void _showForceUpdateDialog(String latest) {
     showDialog(
@@ -461,7 +461,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       ),
     );
   }
-  
 
   Future<void> checkLoginStatus() async {
     final prefs = await SharedPreferences.getInstance();
@@ -507,7 +506,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     if (userId != null && userId != "-1") {
       // ✅ 개인회원일 경우 서버에서 경력/학력 확인
       final response = await http.get(
-        Uri.parse('http://43.203.226.194:3000/user-data?userId=$userId'),
+        Uri.parse('http://15.165.253.125:3000/user-data?userId=$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -532,7 +531,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     } else if (corpId != null && corpId != "-1") {
       // ✅ 기업회원일 경우 서버에서 기업 정보 확인
       final response = await http.get(
-        Uri.parse('http://43.203.226.194:3000/corp-data?corpId=$corpId'),
+        Uri.parse('http://15.165.253.125:3000/corp-data?corpId=$corpId'),
       );
 
       if (response.statusCode == 200) {
