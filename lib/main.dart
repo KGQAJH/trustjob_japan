@@ -9,7 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/account_corp_new.dart';
 import 'package:trustjob/account_type.dart';
 import 'package:trustjob/account_tcu.dart';
-import 'package:trustjob/account_user_new.dart.dart';
+import 'package:trustjob/account_user_certification.dart';
 import 'package:trustjob/server_monitor.dart';
 import 'package:trustjob/user_career_input_add.dart';
 import 'corp_career_input_4_2.dart';
@@ -18,7 +18,7 @@ import 'popup/popup_access.dart';
 import 'popup/popup_noti.dart';
 import 'popup/popup_login.dart';
 import 'signup.dart'; // SignUpScreen
-import 'account.dart'; // AccountForm
+import 'account(리뉴얼전).dart'; // AccountForm
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'package:kakao_flutter_sdk_auth/kakao_flutter_sdk_auth.dart'; // Kakao SDK
@@ -34,7 +34,7 @@ import 'corp_career_input_3.dart';
 import 'corp_career_input_4.dart';
 import 'login.dart';
 //import 'match_result_user.txt';
-import 'account_corp.dart';
+import 'account_corp(리뉴얼전).dart';
 import 'popup/popup_complete.dart';
 import 'match_card_corp.dart';
 import 'match_card_user.dart';
@@ -78,6 +78,8 @@ import 'option_page.dart';
 import 'in_app_notic_and_event.dart';
 import 'account_type.dart';
 import 'account_tcu.dart';
+import 'account_user_info.dart';
+import 'account_user_certification.dart';
 
 
 
@@ -117,9 +119,39 @@ class FigmaToCodeApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: navigatorKey,
-      theme: ThemeData.dark().copyWith(
+      theme: ThemeData.light().copyWith(
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
+        // 입력 필드 테마 지정
+        inputDecorationTheme: InputDecorationTheme(
+          // 🔹 포커스가 없는 기본 상태
+          labelStyle: TextStyle(
+            color: Colors.grey.shade400,
+            fontWeight: FontWeight.w500,
+          ),
+
+          // 🔹 포커스 받으면 위로 올라가는 라벨
+          floatingLabelStyle: const TextStyle(
+            color: Color(0xFF7851A9),
+            fontWeight: FontWeight.w700,
+          ),
+
+          // 🔹 밑줄 테두리 - 비포커스 상태
+          enabledBorder: const UnderlineInputBorder(
+            borderSide: BorderSide(color: Colors.grey),
+          ),
+
+          // 🔹 밑줄 테두리 - 포커스 상태
+          focusedBorder: const UnderlineInputBorder(
+            borderSide: BorderSide(color: Color(0xFF7851A9), width: 2),
+          ),
+        ),
+
+        // TextField 입력 텍스트 색상
+        textTheme: ThemeData.light().textTheme.copyWith(
+          bodyMedium: const TextStyle(color: Colors.black), // 입력 값 색상
+        ),
       ),
+      
       navigatorObservers: [routeObserver],
       initialRoute: '/loading',
       routes: {
@@ -129,7 +161,8 @@ class FigmaToCodeApp extends StatelessWidget {
         '/popup_sort': (context) => PopupSort(),
         '/account_type': (context) => AccountType(),
         '/account_tcu': (context) => AccountTcu(),
-        '/account_user_new': (context) => AccountUserNew(),
+        '/account_user_new': (context) => AccountUserNew2(),
+        '/account_user_info': (context) => AccountUserInfo(),
         '/account_corp_new': (context) => AccountCorpNew(),
 
         // ✅ 유저 커리어 입력 관련

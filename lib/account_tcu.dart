@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'components/top_nv_account.dart';
 import 'popup/popup_tcu.dart';
+import 'components/animated_text_lines.dart';
 
 class AccountTcu extends StatefulWidget {
   const AccountTcu({super.key});
@@ -345,14 +346,12 @@ void initState() {
                 Stack(
                   alignment: Alignment.center,
                   children: [
-                    // 배경 이미지 (paint.svg)
                     SvgPicture.asset(
                       'assets/icon_img/account/paint.svg',
                       width: 300,
                       height: 180,
-                      color: Colors.grey.shade300, // 회색 처리
+                      color: Colors.grey.shade300,
                     ),
-                    // 전면 이미지 (tcu.svg)
                     SvgPicture.asset(
                       'assets/icon_img/account/tcu.svg',
                       width: 120,
@@ -360,14 +359,15 @@ void initState() {
                     ),
                   ],
                 ),
-                const Text(
-                  '잡팅을 이용하기 위해서는\n아래 이용약관에 동의가 필요합니다!',
-                  style: TextStyle(
-                    fontSize: 22,
-                    color: Color(0xFF7851A9),
-                    fontWeight: FontWeight.w700,
-                    height: 1.5,
-                  ),
+                const SizedBox(height: 20),
+                const AnimatedTextLines(
+                  lines: [
+                    '잡팅을 이용하기 위해서는',
+                    '아래 이용약관에 동의가 필요합니다!',
+                  ],
+                  fontSize: 22,
+                  color: Color(0xFF7851A9),
+                  fontWeight: FontWeight.w700,
                 ),
               ],
             ),
@@ -376,6 +376,8 @@ void initState() {
       ],
     );
   }
+
+
 
 
 
