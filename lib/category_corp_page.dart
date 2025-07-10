@@ -52,6 +52,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         return 'workinput1';
       case '출근날짜':
         return 'workinput1';
+
       default:
         return null;
     }
@@ -121,7 +122,12 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
 
   void _handleSearch(String keyword) {
     setState(() {
-      _selectedFilters['검색어'] = keyword;
+      keyword = keyword.trim();
+      if (keyword.isEmpty) {
+        _selectedFilters.remove('keyword'); // 공백이면 필터 제거
+      } else {
+        _selectedFilters['keyword'] = keyword; // 영문 키로 통일
+      }
     });
   }
 
@@ -153,6 +159,14 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     return ActionChip(
       label: Text(label),
       onPressed: () async {
+        /* ───────────── 초기화 전용 처리 ───────────── */
+        if (label == '초기화') {
+          setState(() => _selectedFilters.clear()); // 모든 필터 해제
+          _fetchCompanies(); // 리스트 새로고침
+          return; // 팝업 열지 않고 종료
+        }
+        /* ───────────── 기본(필터) 처리 ───────────── */
+
         // 1) 팝업을 열고, 결과(Map<String,dynamic>)를 바로 받음
         final result = await showDialog<Map<String, dynamic>>(
           context: context,
@@ -225,10 +239,18 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
 
           /* ----------  지역  ---------- */
           case 'city':
-          case '지역': // 과거 한글 키도 허용
-            final region = (corp['region'] ?? '').toString();
-            if (!values.any(region.contains)) matches = false;
-            break;
+          case '지역':
+            {
+              final String addr = (corp['address'] ?? '').toString();
+              if (addr.length < 2) {
+                matches = false;
+                break;
+              }
+
+              final String city2 = addr.substring(0, 2);
+              if (!values.contains(city2)) matches = false;
+              break;
+            }
 
           /* ----------  업종  ---------- */
           case 'job':
@@ -245,10 +267,19 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           /* ----------  성별  ---------- */
           case 'gender':
           case '성별':
-            final int genderVal = corp['gender'] ?? 2; // 0:남 1:여 2:무관
-            if ((values.contains('남자') && genderVal != 0) ||
-                (values.contains('여자') && genderVal != 1) ||
-                (values.contains('무관') && genderVal != 2)) {
+            final int genderVal = corp['gender'] ?? 2; // 0: 남 ‧ 1: 여 ‧ 2: 무관
+
+            // 💡 동의어(대소문자 포함) → Boolean 플래그
+            final bool maleSel = values.any(
+                (v) => v == '남자' || v == '남성' || v.toLowerCase() == 'male');
+            final bool femaleSel = values.any(
+                (v) => v == '여자' || v == '여성' || v.toLowerCase() == 'female');
+            final bool anySel =
+                values.any((v) => v == '무관' || v.toLowerCase() == 'any');
+
+            if ((maleSel && genderVal != 0) ||
+                (femaleSel && genderVal != 1) ||
+                (anySel && genderVal != 2)) {
               matches = false;
             }
             break;
@@ -267,12 +298,33 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           /* ----------  국적  ---------- */
           case 'nationality':
           case '국적':
-            final int natVal = corp['nationality'] ?? 2; // 0:국내 1:국외 2:무관
-            if ((values.contains('국내') && natVal != 0) ||
-                (values.contains('국외') && natVal != 1) ||
-                (values.contains('무관') && natVal != 2)) {
-              matches = false;
+            final int natCode = corp['nationality'] ?? 4; // 0~4
+
+            bool ok = false;
+            for (final v in values) {
+              switch (v) {
+                case '한국인':
+                  ok = natCode == 0;
+                  break;
+                case '중국인':
+                  ok = natCode == 1;
+                  break;
+                case '일본인':
+                  ok = natCode == 2;
+                  break;
+                case '미국인':
+                  ok = natCode == 3;
+                  break;
+                case '이외 국가':
+                  ok = natCode == 4;
+                  break;
+                case '무관':
+                  ok = true;
+                  break;
+              }
+              if (ok) break;
             }
+            if (!ok) matches = false;
             break;
 
           /* ----------  근무형태  ---------- */
@@ -370,6 +422,15 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
       }
     }
     final String workperiodText = workperiodList.join(", ");
+    final natCode = company["nationality"] ?? 4;
+    final natText = switch (natCode) {
+      0 => "한국인",
+      1 => "중국인",
+      2 => "일본인",
+      3 => "미국인",
+      4 => "이외 국가",
+      _ => "미설정",
+    };
     final List<String> images = (company['corp_images'] as List<dynamic>?)
             ?.map((e) => e.toString())
             .toList() ??

@@ -70,7 +70,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     try {
       final res = await http.post(
         Uri.parse(
-            'http://15.165.253.125:3000/user_career_input3/saveKeywordData'),
+            'http://43.203.226.194:3000/user_career_input3/saveKeywordData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );

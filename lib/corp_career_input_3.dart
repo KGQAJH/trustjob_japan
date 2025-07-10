@@ -29,6 +29,26 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
   List<String> _selectedAge = []; // 선택된 위치 목록
   String _selectedGender = "";
   String _selectedNationality = "";
+  /* ───── ① 여기 아래에 추가 ───── */
+  /// 국적 문자열 → 코드(0‥4) 변환
+  String _mapNationalityToCode(String s) {
+    final clean = s.replaceAll('.', ''); // '중국인.' 오타 대비
+    switch (clean) {
+      case '한국인':
+        return '0';
+      case '중국인':
+        return '1';
+      case '일본인':
+        return '2';
+      case '미국인':
+        return '3';
+      case '이외 국가':
+        return '4';
+      default:
+        return '';
+    }
+  }
+  /* ─────────────────────────── */
 
   /// 데이터 저장 중인지 여부
   bool _isSaving = false;
@@ -119,7 +139,9 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
     final jobData = {
       'corpId': corpId,
       'gender': _selectedGender, // 0·1·2
-      'nationality': _selectedNationality, // 0·1·2
+      'nationality': _selectedNationality.isEmpty
+          ? null // 값이 없으면 null
+          : _selectedNationality, // 0·1·2·3·4
       'locations': selectedLocations.isEmpty
           ? null // 아무것도 안 골랐으면 null
           : selectedLocations.join(','), // ["서울","경기"] → "서울,경기
@@ -256,8 +278,9 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
                 }) {
                   setState(() {
                     _selectedGender = gender.isNotEmpty ? gender.first : "";
-                    _selectedNationality =
-                        nationality.isNotEmpty ? nationality.first : "";
+                    _selectedNationality = nationality.isNotEmpty
+                        ? _mapNationalityToCode(nationality.first)
+                        : "";
                     _selectedAge = age;
                   });
                 },

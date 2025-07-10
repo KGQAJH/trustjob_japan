@@ -93,10 +93,20 @@ class _TopNavigationBarNomalFormState extends State<TopNavigationBarNomalForm> {
                 ),
                 Padding(
                   padding: const EdgeInsets.only(right: 5.0),
-                  child: SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: SvgPicture.asset('assets/icon_img/btn_search.svg'),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      final kw = _searchController.text.trim();
+                      if (kw.isNotEmpty) {
+                        // 버튼 클릭 → submit 과 동일하게 전달
+                        widget.onSearchSubmitted?.call(kw);
+                      }
+                    },
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: SvgPicture.asset('assets/icon_img/btn_search.svg'),
+                    ),
                   ),
                 ),
               ],

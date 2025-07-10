@@ -89,7 +89,7 @@ class _CorpEmInfoWrapState extends State<PopupEmCorpInfo> {
         ),
         _buildButtonGroup(
           title: '지원자 국적',
-          options: ['한국인', '중국인.', '일본인', '미국인', '이외 국가'],
+          options: ['한국인', '중국인', '일본인', '미국인', '이외 국가'],
           selectedValues: _selectedNationality,
           onTap: (value) {
             setState(() {
