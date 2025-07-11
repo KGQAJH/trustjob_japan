@@ -303,11 +303,16 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
     final isLastStep = stepIndex == 4;
     final isPasswordValid = _isValidPassword(pwController.text);
     final isRepasswordValid = repwController.text == pwController.text && repwController.text.isNotEmpty;
-    final isSubmitEnabled = (stepIndex == 1)
-        ? isPasswordValid
-        : (stepIndex == 2)
-            ? isRepasswordValid
-            : (!isLastStep || detailaddressController.text.trim().isNotEmpty);
+    final idText = idController.text.trim();
+    final isIdValid = RegExp(r'^(?=.*[a-z0-9])[a-z0-9]{6,}$').hasMatch(idText);
+
+    final isSubmitEnabled = (stepIndex == 0)
+        ? isIdValid
+        : (stepIndex == 1)
+            ? isPasswordValid
+            : (stepIndex == 2)
+                ? isRepasswordValid
+                : (!isLastStep || detailaddressController.text.trim().isNotEmpty);
 
     final buttonText = isLastStep ? '가입 완료' : '다음';
 
