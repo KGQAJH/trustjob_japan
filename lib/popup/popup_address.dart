@@ -1,21 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
 
-Future<String?> showPopupAddressSearch({
-  required BuildContext context,
-  String title = '주소 검색',
-}) async {
-  return await showModalBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    useSafeArea: true,
-    builder: (_) => const _PopupAddressWebView(),
+Future<String?> showPopupAddressSearch(BuildContext context) async {
+  final result = await Navigator.push(
+    context,
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => const AddressWebViewPage(),
+    ),
   );
+  return result as String?;
 }
 
-class _PopupAddressWebView extends StatelessWidget {
-  const _PopupAddressWebView({super.key});
+class AddressWebViewPage extends StatelessWidget {
+  const AddressWebViewPage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -24,18 +23,16 @@ class _PopupAddressWebView extends StatelessWidget {
       ..addJavaScriptChannel(
         'onAddressSelected',
         onMessageReceived: (msg) {
-          Navigator.pop(context, msg.message); // 주소 선택 시 팝업 닫고 반환
+          if (context.mounted) {
+            Navigator.pop(context, msg.message);
+          }
         },
       )
-      ..loadRequest(Uri.parse('http://43.203.226.194:3000/postcode.html'));
+      ..loadRequest(Uri.parse('http://15.165.253.125:3000/postcode.html'));
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      child: WebViewWidget(controller: controller),
+    return Scaffold(
+      appBar: AppBar(title: const Text("주소")),
+      body: WebViewWidget(controller: controller),
     );
   }
 }

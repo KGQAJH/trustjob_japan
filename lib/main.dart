@@ -164,7 +164,7 @@ class FigmaToCodeApp extends StatelessWidget {
         '/popup_sort': (context) => PopupSort(),
         '/account_type': (context) => AccountType(),
         '/account_tcu': (context) => AccountTcu(),
-        '/account_user_new': (context) => AccountUserNew2(),
+        '/account_user_certification': (context) => AccountUserCertification(),
         '/account_user_info': (context) => AccountUserInfo(),
         '/account_corp_new': (context) => AccountCorpNew(),
 

@@ -301,9 +301,9 @@ void initState() {
                 };
 
                 if (userType == 'user') {
-                  Navigator.pushNamed(context, '/account_user_new', arguments: payload);
+                  Navigator.pushNamed(context, '/account_user_certification', arguments: payload);
                 } else if (userType == 'corp') {
-                  Navigator.pushNamed(context, '/account_corp_new', arguments: payload);
+                  Navigator.pushNamed(context, '/account_corp_certification', arguments: payload);
                 }
               }
             : null,

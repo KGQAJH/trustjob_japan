@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'components/top_nv_account.dart';
+import 'components/animated_text_lines.dart';
 import 'popup/popup_address.dart';
 
 class AccountUserInfo extends StatefulWidget {
@@ -9,153 +12,360 @@ class AccountUserInfo extends StatefulWidget {
 }
 
 class _AccountUserInfoState extends State<AccountUserInfo> {
-  final nameController = TextEditingController();
-  final passwordController = TextEditingController();
-  final addressController = TextEditingController();
-  final detailAddressController = TextEditingController();
+  int stepIndex = 0;
 
-  final nameFocusNode = FocusNode();
-  final passwordFocusNode = FocusNode();
-  final detailAddressFocusNode = FocusNode();
-  final ValueNotifier<String> focusLabel = ValueNotifier('이름을 알려주세요.');
+  final idController = TextEditingController();
+  final FocusNode idFocusNode = FocusNode();
+  final pwController = TextEditingController();
+  final FocusNode pwFocusNode = FocusNode();
+  final repwController = TextEditingController();
+  final FocusNode repwFocusNode = FocusNode();
+  final addressController = TextEditingController();
+  final FocusNode addressFocusNode = FocusNode();
+  final detailaddressController = TextEditingController();
+  final FocusNode detailaddressFocusNode = FocusNode();
+
+  bool showError = false;
+  bool isAuthCompleted = false;
+  bool _showPassword = false;
+
+  final ValueNotifier<String> focusLabel = ValueNotifier('아이디를 입력해주세요.');
 
   @override
   void initState() {
     super.initState();
-    nameFocusNode.addListener(() => setState(() {}));
-    passwordFocusNode.addListener(() => setState(() {}));
-    detailAddressFocusNode.addListener(() => setState(() {}));
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      nameFocusNode.requestFocus();
-    });
+    idFocusNode.requestFocus();
+    pwController.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
-    nameController.dispose();
-    passwordController.dispose();
-    addressController.dispose();
-    detailAddressController.dispose();
-    nameFocusNode.dispose();
-    passwordFocusNode.dispose();
-    detailAddressFocusNode.dispose();
-    focusLabel.dispose();
+    idController.dispose();
     super.dispose();
   }
 
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String label,
-    required FocusNode focusNode,
-    TextInputType keyboardType = TextInputType.text,
-    bool obscure = false,
-    VoidCallback? onTap,
-  }) {
-    final hasValue = controller.text.isNotEmpty;
-    final isFocused = focusNode.hasFocus;
-
-    return TextField(
-      controller: controller,
-      focusNode: focusNode,
-      obscureText: obscure,
-      keyboardType: keyboardType,
-      style: TextStyle(
-        fontSize: 18,
-        color: hasValue ? Colors.black : const Color.fromARGB(255, 154, 154, 154),
-        fontWeight: FontWeight.bold,
-      ),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(
-          fontSize: 16,
-          color: isFocused ? const Color(0xFF7851A9) : const Color.fromARGB(255, 154, 154, 154),
-        ),
-        border: const UnderlineInputBorder(),
-        focusedBorder: const UnderlineInputBorder(
-          borderSide: BorderSide(color: Color(0xFF7851A9)),
-        ),
-      ),
-      onTap: onTap,
-      onChanged: (_) => setState(() {}),
-    );
+  bool _isValidPassword(String pw) {
+    final hasUppercase = RegExp(r'[A-Z]').hasMatch(pw);
+    final hasSpecial = RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(pw);
+    final hasNumber = RegExp(r'[0-9]').hasMatch(pw);
+    final hasLength = pw.length >= 8;
+    return hasUppercase && hasSpecial && hasNumber && hasLength;
   }
 
-  Future<void> _openAddressPopup() async {
-    final selected = await showPopupAddressSearch(context: context);
-    if (selected != null) {
-      setState(() => addressController.text = selected);
-    }
+  Widget _buildPasswordValidationText(String pw) {
+    final hasUppercase = RegExp(r'[A-Z]').hasMatch(pw);
+    final hasSpecial = RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(pw);
+    final hasNumber = RegExp(r'[0-9]').hasMatch(pw);
+    final hasLength = pw.length >= 8;
+    final isEmpty = pw.isEmpty;
+
+    final validRule = hasUppercase && hasSpecial && hasNumber;
+    final icon = isEmpty
+        ? const Text('-', style: TextStyle(fontWeight: FontWeight.bold))
+        : Icon(validRule ? Icons.check : Icons.close, color: validRule ? Colors.green : Colors.red, size: 18);
+
+    final icon2 = isEmpty
+        ? const Text('-', style: TextStyle(fontWeight: FontWeight.bold))
+        : Icon(hasLength ? Icons.check : Icons.close, color: hasLength ? Colors.green : Colors.red, size: 18);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          icon,
+          const SizedBox(width: 4),
+          Text(
+            '영문 대문자, 특수기호, 숫자 포함',
+            style: TextStyle(color: isEmpty ? Colors.grey : (validRule ? Colors.green : Colors.red)),
+          ),
+        ]),
+        const SizedBox(height: 4),
+        Row(children: [
+          icon2,
+          const SizedBox(width: 4),
+          Text(
+            '8자 이상 입력',
+            style: TextStyle(color: isEmpty ? Colors.grey : (hasLength ? Colors.green : Colors.red)),
+          ),
+        ]),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: true,
-      body: Stack(
-        children: [
-          Column(
-            children: [
-              const FixedBar(),
-              Padding(
-                padding: const EdgeInsets.only(top: 30),
-                child: ValueListenableBuilder(
-                  valueListenable: focusLabel,
-                  builder: (context, value, _) => Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Text(
-                      value,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
-                      ),
-                    ),
-                  ),
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const FixedBar(),
+            TopNavigationAccount(
+              title: '필수 정보',
+              highlightedStep: 4,
+              onBack: () => Navigator.pop(context),
+            ),
+            const SizedBox(height: 20),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+              child: ValueListenableBuilder<String>(
+                valueListenable: focusLabel,
+                builder: (context, value, _) => AnimatedTextLines(
+                  key: ValueKey(value),
+                  lines: [value],
+                  fontSize: 26,
+                  color: Colors.black,
+                  fontWeight: FontWeight.bold,
+                  textAlign: TextAlign.left,
                 ),
               ),
-              const SizedBox(height: 30),
-              Padding(
+            ),
+            const SizedBox(height: 70),
+            Expanded(
+              child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
-                  children: [
-                    _buildTextField(
-                      controller: nameController,
-                      label: '이름',
-                      focusNode: nameFocusNode,
-                      onTap: () => focusLabel.value = '이름을 입력해주세요.',
-                    ),
-                    const SizedBox(height: 24),
-                    _buildTextField(
-                      controller: passwordController,
-                      label: '비밀번호',
-                      focusNode: passwordFocusNode,
-                      obscure: true,
-                      onTap: () => focusLabel.value = '비밀번호를 입력해주세요.',
-                    ),
-                    const SizedBox(height: 24),
-                    GestureDetector(
-                      onTap: _openAddressPopup,
-                      child: AbsorbPointer(
-                        child: _buildTextField(
-                          controller: addressController,
-                          label: '주소',
-                          focusNode: FocusNode(),
-                          onTap: () => focusLabel.value = '주소를 선택해주세요.',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    _buildTextField(
-                      controller: detailAddressController,
-                      label: '상세 주소',
-                      focusNode: detailAddressFocusNode,
-                      onTap: () => focusLabel.value = '상세 주소를 입력해주세요.',
-                    ),
-                  ],
+                child: _buildStepContent(),
+              ),
+            ),
+            _buildBottomButtons(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStepContent() {
+    switch (stepIndex) {
+      case 0:
+        focusLabel.value = '잡팅에서 사용할\n아이디를 입력해주세요!';
+        final idText = idController.text.trim();
+        final isIdValid = RegExp(r'^[a-z0-9]{6,}$').hasMatch(idText);
+        final isIdEmpty = idText.isEmpty;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: idController,
+              focusNode: idFocusNode,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[a-z0-9]')),
+                LengthLimitingTextInputFormatter(16),
+              ],
+              decoration: const InputDecoration(labelText: '아이디'),
+              textInputAction: TextInputAction.done,
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => setState(() => stepIndex++),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              isIdEmpty
+                  ? '아이디를 입력해주세요.'
+                  : isIdValid
+                              ? '사용 가능한 아이디입니다.'
+                              : '영문 소문자, 숫자로 6자 이상 입력해야합니다!',
+                      style: TextStyle(
+                color: isIdEmpty
+                    ? Colors.grey
+                    : (isIdValid ? Colors.green : Colors.red),
+                fontSize: 14,
+              ),
+            ),
+          ],
+        );
+
+      case 1:
+        focusLabel.value = '8자 이상의\n비밀번호를 입력해주세요!';
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: pwController,
+              focusNode: pwFocusNode,
+              obscureText: !_showPassword,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9!@#\$%^&*(),.?":{}|<>]')),
+                LengthLimitingTextInputFormatter(16),
+              ],
+              decoration: InputDecoration(
+                labelText: '비밀번호',
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _showPassword ? Icons.visibility : Icons.visibility_off,
+                    color: Colors.grey,
+                  ),
+                  onPressed: () => setState(() => _showPassword = !_showPassword),
                 ),
               ),
-            ],
+              textInputAction: TextInputAction.done,
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => setState(() => stepIndex++),
+            ),
+            const SizedBox(height: 12),
+            _buildPasswordValidationText(pwController.text),
+          ],
+        );
+
+      case 2:
+        focusLabel.value = '입력하신 비밀번호를\n다시 입력해주세요!';
+        final repwText = repwController.text;
+        final isEmpty = repwText.isEmpty;
+        final isMatch = repwText == pwController.text && !isEmpty;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: repwController,
+              focusNode: repwFocusNode,
+              obscureText: !_showPassword,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9!@#\$%^&*(),.?":{}|<>]')),
+                LengthLimitingTextInputFormatter(16),
+              ],
+              decoration: InputDecoration(
+                labelText: '비밀번호 확인',
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _showPassword ? Icons.visibility : Icons.visibility_off,
+                    color: Colors.grey,
+                  ),
+                  onPressed: () => setState(() => _showPassword = !_showPassword),
+                ),
+              ),
+              textInputAction: TextInputAction.done,
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => setState(() => stepIndex++),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              isEmpty
+                  ? '비밀번호를 다시 입력해주세요!'
+                  : (isMatch
+                      ? '입력하신 비밀번호가 일치합니다!'
+                      : '입력하신 비밀번호가 일치하지 않습니다!'),
+              style: TextStyle(
+                color: isEmpty
+                    ? Colors.grey
+                    : (isMatch ? Colors.green : Colors.red),
+                fontSize: 14,
+              ),
+            ),
+          ],
+        );
+
+      case 3:
+        focusLabel.value = '매칭에 활용되는\n주소를 입력해주세요!';
+        return TextFormField(
+          controller: addressController,
+          readOnly: true,
+          decoration: const InputDecoration(labelText: '주소'),
+          onTap: () async {
+            final result = await showPopupAddressSearch(context);
+            if (result != null && result.isNotEmpty) {
+              setState(() {
+                addressController.text = result;
+                stepIndex++;
+              });
+            }
+          },
+        );
+
+      case 4:
+        focusLabel.value = '상세 주소를\n입력해주세요!';
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: detailaddressController,
+              focusNode: detailaddressFocusNode,
+              decoration: const InputDecoration(labelText: '상세 주소'),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => setState(() => stepIndex++),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text(
+                '아파트/빌라 동, 호까지 입력해주세요!',
+                style: TextStyle(color: Colors.grey),
+              ),
+            ),
+          ],
+        );
+
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+
+  Widget _buildBottomButtons() {
+    final isLastStep = stepIndex == 4;
+    final isPasswordValid = _isValidPassword(pwController.text);
+    final isRepasswordValid = repwController.text == pwController.text && repwController.text.isNotEmpty;
+    final isSubmitEnabled = (stepIndex == 1)
+        ? isPasswordValid
+        : (stepIndex == 2)
+            ? isRepasswordValid
+            : (!isLastStep || detailaddressController.text.trim().isNotEmpty);
+
+    final buttonText = isLastStep ? '가입 완료' : '다음';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: ElevatedButton(
+              onPressed: stepIndex > 0 ? () => setState(() => stepIndex--) : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.grey.shade300,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                padding: const EdgeInsets.symmetric(vertical: 16),
+              ),
+              child: const Text(
+                '이전',
+                style: TextStyle(color: Colors.black, fontSize: 18),
+              ),
+            ),
+          ),
+          const SizedBox(width: 0),
+          Expanded(
+            child: ElevatedButton(
+              onPressed: isSubmitEnabled
+                  ? () {
+                      if (isLastStep) {
+                        Navigator.pushNamed(context, '/account_user_info');
+                      } else {
+                        setState(() => stepIndex++);
+                      }
+                    }
+                  : null,
+              style: ButtonStyle(
+                backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
+                  if (states.contains(MaterialState.disabled)) {
+                    return Colors.grey.shade500;
+                  }
+                  return const Color(0xFF7851A9);
+                }),
+                elevation: MaterialStateProperty.all(0),
+                shape: MaterialStateProperty.all(
+                  RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                ),
+                padding: MaterialStateProperty.all(
+                  const EdgeInsets.symmetric(vertical: 16),
+                ),
+              ),
+              child: Text(
+                buttonText,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+            ),
           ),
         ],
       ),

@@ -393,6 +393,7 @@ class _LoginFormState extends State<LoginForm> {
                 style: TextStyle(
                   fontFamily: 'NotoSans',
                   fontSize: 16,
+                  color: Colors.white,
                   fontWeight: FontWeight.bold,
                 ),
               ),

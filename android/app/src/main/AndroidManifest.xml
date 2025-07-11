@@ -15,7 +15,8 @@
     <application
         android:label="trustjob_real"
         android:icon="@mipmap/ic_launcher"
-        android:requestLegacyExternalStorage="true">
+        android:requestLegacyExternalStorage="true"
+        android:usesCleartextTraffic="true">
 
         <!-- 네이버 지도 API -->
         <meta-data

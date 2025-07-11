@@ -12,14 +12,14 @@ import 'package:flutter/services.dart'; // ✅ 이 줄 추가
 
 
 
-class AccountUserNew2 extends StatefulWidget {
-  const AccountUserNew2({super.key});
+class AccountUserCertification extends StatefulWidget {
+  const AccountUserCertification({super.key});
 
   @override
-  State<AccountUserNew2> createState() => _AccountUserNewState();
+  State<AccountUserCertification> createState() => _AccountUserCertificationState();
 }
 
-class _AccountUserNewState extends State<AccountUserNew2> {
+class _AccountUserCertificationState extends State<AccountUserCertification> {
   int stepIndex = 0;
 
   final nameController = TextEditingController();
@@ -82,7 +82,7 @@ class _AccountUserNewState extends State<AccountUserNew2> {
               highlightedStep: 3,
               onBack: () => Navigator.pop(context),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 20),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
               child: ValueListenableBuilder<String>(
@@ -97,7 +97,7 @@ class _AccountUserNewState extends State<AccountUserNew2> {
                 ),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 70),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -296,6 +296,10 @@ class _AccountUserNewState extends State<AccountUserNew2> {
                     },
                     style: TextButton.styleFrom(
                       backgroundColor: const Color(0xFF7851A9),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.zero, // ✅ 사각형
+                      ),
+                      elevation: 0, // ✅ 그림자 제거
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                     ),
                     child: const Text('다시 시도', style: TextStyle(color: Colors.white)),
