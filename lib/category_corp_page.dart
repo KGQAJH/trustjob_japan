@@ -52,6 +52,14 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         return 'workinput1';
       case '출근날짜':
         return 'workinput1';
+      case '경험':
+        return 'userkeyword';
+      case '성격':
+        return 'userkeyword';
+      case '성격유형검사':
+        return 'userkeyword';
+      case '급여':
+        return 'workinput1';
 
       default:
         return null;
@@ -149,6 +157,11 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             _buildDropdownChip('근무형태'),
             _buildDropdownChip('최소근무'),
             _buildDropdownChip('출근날짜'),
+            _buildDropdownChip('출근날짜'),
+            _buildDropdownChip('경험'),
+            _buildDropdownChip('성격'),
+            _buildDropdownChip('성격유형검사'),
+            _buildDropdownChip('급여'),
           ],
         ),
       ),
@@ -206,6 +219,18 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 break;
               case 'age':
                 _selectedFilters['나이'] = value;
+                break;
+              case 'jobExperience':
+                _selectedFilters['경험'] = value;
+                break;
+              case 'appealStatus':
+                _selectedFilters['성격'] = value;
+                break;
+              case 'mbti':
+                _selectedFilters['성격유형검사'] = value;
+                break;
+              case 'salary':
+                _selectedFilters['급여'] = value;
                 break;
             }
           });
@@ -368,6 +393,120 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             final String ageStr = (corp['ageRange'] ?? '').toString();
             if (!values.any(ageStr.contains)) matches = false;
             break;
+
+          /* ----------  성격  ---------- */
+          case 'appealStatus':
+          case '성격':
+            {
+              final dynamic raw = corp['corpAppeal'];
+              List<String> appeals = [];
+
+              if (raw is List) {
+                appeals = raw.map((e) => e.toString().trim()).toList();
+              } else if (raw is String && raw.trim().isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(raw);
+                  if (decoded is List) {
+                    appeals = decoded.map((e) => e.toString().trim()).toList();
+                  } else {
+                    // JSON이 아닌 그냥 쉼표 문자열
+                    appeals = raw.split(',').map((e) => e.trim()).toList();
+                  }
+                } catch (_) {
+                  // JSON 파싱 실패 → 쉼표 문자열 처리
+                  appeals = raw.split(',').map((e) => e.trim()).toList();
+                }
+              }
+
+              print('[🔍 appealStatus 검사] values=$values / corp=$appeals');
+              if (!values.any(appeals.contains)) matches = false;
+              break;
+            }
+
+          /* ---------- 직무 경력 ---------- */
+          case 'jobExperience':
+          case '경험':
+            {
+              final dynamic raw = corp['corpExp'];
+              List<String> rawVal = [];
+
+              if (raw is List) {
+                rawVal = raw.map((e) => e.toString().trim()).toList();
+              } else if (raw is String && raw.trim().isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(raw);
+                  if (decoded is List) {
+                    rawVal = decoded.map((e) => e.toString().trim()).toList();
+                  } else {
+                    // JSON이 아닌 그냥 쉼표 문자열
+                    rawVal = raw.split(',').map((e) => e.trim()).toList();
+                  }
+                } catch (_) {
+                  // JSON 파싱 실패 → 쉼표 문자열 처리
+                  rawVal = raw.split(',').map((e) => e.trim()).toList();
+                }
+              }
+
+              print('[🔍 rawVal 검사] values=$values / corp=$rawVal');
+              if (!values.any(rawVal.contains)) matches = false;
+              break;
+            }
+
+          /* ---------- mbti ---------- */
+          case 'mbti':
+          case '성격유형검사':
+            {
+              final dynamic raw = corp['corpMbti'];
+              List<String> mbtis = [];
+
+              if (raw is List) {
+                mbtis = raw.map((e) => e.toString()).toList();
+              } else if (raw is String && raw.trim().isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(raw);
+                  if (decoded is List) {
+                    mbtis = decoded.map((e) => e.toString()).toList();
+                  } else {
+                    mbtis = raw.split(',').map((e) => e.trim()).toList();
+                  }
+                } catch (_) {
+                  mbtis = raw.split(',').map((e) => e.trim()).toList();
+                }
+              }
+
+              print('[🔍 mbti 검사] values=$values / corp=$mbtis');
+              print(
+                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => mbtis.contains(v))}');
+
+              // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
+              if (mbtis.isEmpty || !values.any((v) => mbtis.contains(v))) {
+                matches = false;
+              }
+
+              break;
+            }
+
+          /* ---------- 희망 연봉 ---------- */
+          case 'salary':
+          case '급여': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String sal = (corp['workPay'] ??
+                    corp['pay'] ?? // ← DB 컬럼
+                    corp['salary'] ?? // 예비
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (sal.isEmpty ||
+                !values.any(
+                  (v) => sal.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+            }
 
           /* ----------  기타 키 무시 ---------- */
           default:
