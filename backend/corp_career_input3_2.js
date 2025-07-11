@@ -17,6 +17,19 @@ router.post("/saveWorkConditions", async (req, res) => {
             work_pay
         } = req.body;
 
+                /* ── 배열 → 쉼표(,) 구분 문자열 ───────────────────────────── */
+        const csv = (v) =>
+          Array.isArray(v)
+            ? v
+                .map((x) => String(x).trim())
+                .filter((x) => x !== "")
+                .join(",") || null
+            : v ?? null;
+
+        const workTypesStr = csv(selected_work_types);
+        const locationsStr = csv(selected_locations);
+        const jobsStr      = csv(selected_jobs);
+
 
         // SQL 쿼리 작성
         const sql = `

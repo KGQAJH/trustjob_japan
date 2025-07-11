@@ -7,17 +7,19 @@ const db      = require("./db");          // mysql2/promise 풀 또는 커넥션
 const router  = express.Router();
 
 /*─────────────────────── 유틸 함수 ───────────────────────*/
-const cleanArray = (arr) => {
-  // []   → null
-  // [''] → null
-  // ['a','b'] → '["a","b"]'
-  if (!Array.isArray(arr) || arr.length === 0) return null;
-  const filtered = arr.filter((v) => String(v).trim() !== "");
-  return filtered.length ? JSON.stringify(filtered) : null;
-};
-
-const safe = (v) => (v && String(v).trim() !== "" ? v : null);
-
+const arrayToCsvOrNull = (arr) => {
+    if (!Array.isArray(arr) || arr.length === 0) return null;
+    const filtered = arr
+      .map((v) => String(v).trim())
+      .filter((v) => v !== "");
+    return filtered.length ? filtered.join(",") : null;
+  };
+  
+  const safe = (v) => {
+    if (v === undefined || v === null) return null;
+    const trimmed = String(v).trim();
+    return trimmed ? trimmed : null;
+  };
 /*─────────────────────── 라우트 ─────────────────────────*/
 router.post("/saveJobData", async (req, res) => {
   const {
@@ -54,9 +56,9 @@ router.post("/saveJobData", async (req, res) => {
   try {
     await db.query(sql, [
       userId,
-      cleanArray(workTypes),
-      cleanArray(locations),
-      cleanArray(jobs),
+      arrayToCsvOrNull(workTypes),
+      arrayToCsvOrNull(locations),
+      arrayToCsvOrNull(jobs),
       period,
       date,
       pay,

@@ -60,6 +60,12 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         return 'workinput1';
       case '경험':
         return 'userkeyword';
+      case '성격':
+        return 'userkeyword';
+      case '성격유형검사':
+        return 'userkeyword';
+      case '급여':
+        return 'workinput1';
 
       default:
         return null;
@@ -154,6 +160,9 @@ class _CategoryUserPageState extends State<CategoryUserPage>
             _buildDropdownChip('최소근무'),
             _buildDropdownChip('출근날짜'),
             _buildDropdownChip('경험'),
+            _buildDropdownChip('성격'),
+            _buildDropdownChip('성격유형검사'),
+            _buildDropdownChip('급여'),
           ],
         ),
       ),
@@ -209,31 +218,34 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                 _selectedFilters['최소근무'] = value;
                 break;
               case 'age':
-                _selectedFilters['경험'] = value;
+                _selectedFilters['나이'] = value;
                 break;
               case 'jobExperience':
-                _selectedFilters['성격'] = value;
+                _selectedFilters['경험'] = value;
                 break;
               case 'appealStatus':
-                _selectedFilters['급여'] = value;
+                _selectedFilters['성격'] = value;
+                break;
+              case 'mbti':
+                _selectedFilters['성격유형검사'] = value;
                 break;
               case 'salary':
-                _selectedFilters['체형'] = value;
+                _selectedFilters['급여'] = value;
                 break;
               case 'body':
-                _selectedFilters['얼굴'] = value;
+                _selectedFilters['체형'] = value;
                 break;
               case 'face':
-                _selectedFilters['흡연'] = value;
+                _selectedFilters['얼굴'] = value;
                 break;
               case 'smoke':
-                _selectedFilters['음주'] = value;
+                _selectedFilters['흡연'] = value;
                 break;
               case 'drunk':
-                _selectedFilters['종교'] = value;
+                _selectedFilters['음주'] = value;
                 break;
               case 'religion':
-                _selectedFilters['나이'] = value;
+                _selectedFilters['종교'] = value;
                 break;
               case 'specialty':
                 _selectedFilters['특기'] = value;
@@ -248,7 +260,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     );
   }
 
-  /// 회사 목록 출력: 선택된 필터 조건에 따라 _userList를 필터링합니다.
   /// 회사(또는 유저) 목록 출력: 선택된 필터 조건에 따라 _userList를 필터링
   Widget _buildUserList() {
     final List<Map<String, dynamic>> filtered = _userList.where((user) {
@@ -382,26 +393,119 @@ class _CategoryUserPageState extends State<CategoryUserPage>
             if (!values.any(ageStr.contains)) matches = false;
             break;
 
-          /* ---------- 매력도 ---------- */
+/* ----------  성격  ---------- */
           case 'appealStatus':
           case '성격':
-            final String appeal = user['appeal_status']?.toString() ?? '';
-            if (!values.contains(appeal)) matches = false;
-            break;
+            {
+              final dynamic raw = user['appeal_status'];
+              List<String> appeals = [];
+
+              if (raw is List) {
+                appeals = raw.map((e) => e.toString().trim()).toList();
+              } else if (raw is String && raw.trim().isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(raw);
+                  if (decoded is List) {
+                    appeals = decoded.map((e) => e.toString().trim()).toList();
+                  } else {
+                    // JSON이 아닌 그냥 쉼표 문자열
+                    appeals = raw.split(',').map((e) => e.trim()).toList();
+                  }
+                } catch (_) {
+                  // JSON 파싱 실패 → 쉼표 문자열 처리
+                  appeals = raw.split(',').map((e) => e.trim()).toList();
+                }
+              }
+
+              print('[🔍 appealStatus 검사] values=$values / user=$appeals');
+              if (!values.any(appeals.contains)) matches = false;
+              break;
+            }
 
           /* ---------- 직무 경력 ---------- */
           case 'jobExperience':
           case '경험':
-            final String exp = (user['job_experience'] ?? '').toString();
-            if (!values.contains(exp)) matches = false;
-            break;
+            {
+              final dynamic raw = user['job_experience'];
+              List<String> rawVal = [];
+
+              if (raw is List) {
+                rawVal = raw.map((e) => e.toString().trim()).toList();
+              } else if (raw is String && raw.trim().isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(raw);
+                  if (decoded is List) {
+                    rawVal = decoded.map((e) => e.toString().trim()).toList();
+                  } else {
+                    // JSON이 아닌 그냥 쉼표 문자열
+                    rawVal = raw.split(',').map((e) => e.trim()).toList();
+                  }
+                } catch (_) {
+                  // JSON 파싱 실패 → 쉼표 문자열 처리
+                  rawVal = raw.split(',').map((e) => e.trim()).toList();
+                }
+              }
+
+              print('[🔍 rawVal 검사] values=$values / user=$rawVal');
+              if (!values.any(rawVal.contains)) matches = false;
+              break;
+            }
+
+          /* ---------- mbti ---------- */
+          case 'mbti':
+          case '성격유형검사':
+            {
+              final dynamic raw = user['mbti'];
+              List<String> mbtis = [];
+
+              if (raw is List) {
+                mbtis = raw.map((e) => e.toString()).toList();
+              } else if (raw is String && raw.trim().isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(raw);
+                  if (decoded is List) {
+                    mbtis = decoded.map((e) => e.toString()).toList();
+                  } else {
+                    mbtis = raw.split(',').map((e) => e.trim()).toList();
+                  }
+                } catch (_) {
+                  mbtis = raw.split(',').map((e) => e.trim()).toList();
+                }
+              }
+
+              print('[🔍 mbti 검사] values=$values / user=$mbtis');
+              print(
+                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => mbtis.contains(v))}');
+
+              // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
+              if (mbtis.isEmpty || !values.any((v) => mbtis.contains(v))) {
+                matches = false;
+              }
+
+              break;
+            }
 
           /* ---------- 희망 연봉 ---------- */
           case 'salary':
-          case '급여':
-            final String sal = user['expected_salary'] ?? '';
-            if (!values.any(sal.contains)) matches = false;
-            break;
+          case '급여': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String sal = (user['expected_salary'] ??
+                    user['pay'] ?? // ← DB 컬럼
+                    user['salary'] ?? // 예비
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (sal.isEmpty ||
+                !values.any(
+                  (v) => sal.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+            }
 
           /* ---------- 체형 ---------- */
           case 'body':

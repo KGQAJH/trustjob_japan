@@ -6,13 +6,17 @@ const express = require("express");
 const db      = require("./db");      // mysql2/promise 풀
 const router  = express.Router();
 
-/* 빈 배열은 null, 배열이면 JSON 문자열 */
-const jsonOrNull = (v) => {
-  if (Array.isArray(v)) {
-    return v.length ? JSON.stringify(v) : null;   // ✅ [] → null
-  }
-  return v ?? null;                                // null, undefined, "" → null
-};
+/* 빈 배열은 null, 배열이면 쉼표(,)로 결합한 순수 문자열 */
+const csvOrNull = (v) => {
+    if (Array.isArray(v)) {
+      return v.length ? v.join(",") : null;          // → "경험1,경험2"
+    }
+    if (typeof v === "string") {
+      const trimmed = v.trim();
+      return trimmed ? trimmed : null;               // 공백 문자열 → null
+    }
+    return v ?? null;
+  };
 
 router.post("/saveKeywordData", async (req, res) => {
   try {
@@ -38,16 +42,16 @@ router.post("/saveKeywordData", async (req, res) => {
     }
 
     /* 변환 -----------------------------------------------------------*/
-    const jobExpStr  = jsonOrNull(job_experience);
-    const mbtiStr    = jsonOrNull(mbti);
-    const appealStr  = jsonOrNull(appeal_status);
-    const smokeStr      = jsonOrNull(smoke);
-    const drunkStr      = jsonOrNull(drunk);
-    const religionStr   = jsonOrNull(religion);
-    const specialtyStr  = jsonOrNull(specialty);
-    const heightStr      = jsonOrNull(height);
-    const bodyStr   = jsonOrNull(body);
-    const faceStr  = jsonOrNull(face);
+    const jobExpStr  = csvOrNull(job_experience);
+    const mbtiStr    = csvOrNull(mbti);
+    const appealStr  = csvOrNull(appeal_status);
+    const smokeStr      = csvOrNull(smoke);
+    const drunkStr      = csvOrNull(drunk);
+    const religionStr   = csvOrNull(religion);
+    const specialtyStr  = csvOrNull(specialty);
+    const heightStr      = csvOrNull(height);
+    const bodyStr   = csvOrNull(body);
+    const faceStr  = csvOrNull(face);
     
     /* row 존재 여부 --------------------------------------------------*/
     const [[row]] = await db.query(

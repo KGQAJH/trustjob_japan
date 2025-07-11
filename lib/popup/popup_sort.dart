@@ -32,9 +32,7 @@ class _PopupSortState extends State<PopupSort> {
   List<String> selectedCities = [];
   List<String> selectedWorkTypes = [];
   String workContent = '';
-  List<String> appealStatus = [];
-  List<String> jobExperience = [];
-  List<String> mbti = [];
+
   List<String> selectedWorkPeriods = [];
   List<String> selectedStartDates = [];
   List<String> selectedSalaries = [];
@@ -56,6 +54,9 @@ class _PopupSortState extends State<PopupSort> {
   List<String> _selectedNationality = [];
   List<String> _selectedAge = [];
   List<String> _selectedCareer = [];
+  List<String> _appealStatus = [];
+  List<String> _jobExperience = [];
+  List<String> _selectedMbti = [];
   final _scroll = ScrollController();
   final _cityKey = GlobalKey(); // 지역 섹션을 위한 키
   final _jobsKey = GlobalKey(); // 지역 섹션을 위한 키
@@ -65,6 +66,8 @@ class _PopupSortState extends State<PopupSort> {
   final _workstateKey = GlobalKey(); // 얼굴몸매
   final _workstate2Key = GlobalKey(); // 흡엽종교
   final _workcorpeminfoKey = GlobalKey(); // 성별국적나이경력
+
+  final _keywordKey = GlobalKey(); // ★ 키워드 전용
 
   // 한글-키 + 단일 값으로 변환
   Map<String, dynamic> _buildFilterMap() {
@@ -81,6 +84,10 @@ class _PopupSortState extends State<PopupSort> {
       if (selectedWorkPeriods.isNotEmpty) 'minwork': selectedWorkPeriods,
       if (selectedStartDates.isNotEmpty) 'startDate': selectedStartDates,
       if (_selectedAge.isNotEmpty) 'age': _selectedAge,
+      if (_appealStatus.isNotEmpty) 'appealStatus': _appealStatus,
+      if (_jobExperience.isNotEmpty) 'jobExperience': _jobExperience,
+      if (_selectedMbti.isNotEmpty) 'mbti': _selectedMbti,
+      if (selectedSalaries.isNotEmpty) 'salary': selectedSalaries,
     };
   }
 
@@ -112,6 +119,9 @@ class _PopupSortState extends State<PopupSort> {
       } else if (widget.initialSection == 'workcorpeminfo') {
         // + 근무형태
         _scrollToKey(_workcorpeminfoKey);
+      } else if (widget.initialSection == 'workkeyword') {
+        // + 키워드
+        _scrollToKey(_keywordKey);
       }
     });
   }
@@ -197,18 +207,33 @@ class _PopupSortState extends State<PopupSort> {
           // ───── 키워드
           const Text('키워드', style: TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          WorkInputKeyWordWrap(
-            onChanged: ({
-              required List<String> appeal_status,
-              required List<String> job_experience,
-              required List<String> mbti,
-            }) {
-              setState(() {
-                appealStatus = appeal_status;
-                jobExperience = job_experience;
-                this.mbti = mbti;
-              });
-            },
+          // ───── 키워드 (매력·경력·MBTI)
+          Container(
+            key: _keywordKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('키워드',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                WorkInputKeyWordWrap(
+                  onChanged: ({
+                    required List<String> appeal_status,
+                    required List<String> job_experience,
+                    required List<String> mbti,
+                  }) {
+                    debugPrint(
+                        '[✔️ 키워드 선택됨] appeal=$appeal_status job=$job_experience mbti=$mbti');
+
+                    setState(() {
+                      _appealStatus = appeal_status;
+                      _jobExperience = job_experience;
+                      _selectedMbti = mbti;
+                    });
+                  },
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 24),
 
@@ -423,21 +448,7 @@ class _PopupSortState extends State<PopupSort> {
   //────────────────────────────  적용하기  ────────────────────────────
   void _applyFilters() {
     // ① 화면이 요구하는 키‧값 형태로 변환
-    final filters = {
-      // '서울 강남' → '서울' 처럼 앞 두 글자만 보내기
-      if (selectedCities.isNotEmpty)
-        'city': selectedCities.map((c) => c.substring(0, 2)).toList(),
-      if (selectedWorkTypes.isNotEmpty) 'workType': selectedWorkTypes,
-      if (_jobList.isNotEmpty) 'job': _jobList,
-      if (_selectedGender.isNotEmpty) 'gender': _selectedGender,
-      if (_selectedNationality.isNotEmpty) 'nationality': _selectedNationality,
-      if (_selectedCareer.isNotEmpty) 'career': _selectedCareer,
-      if (_selectedAge.isNotEmpty) 'age': _selectedAge,
-      if (selectedWorkPeriods.isNotEmpty) 'minwork': selectedWorkPeriods,
-      if (selectedStartDates.isNotEmpty) 'startDate': selectedStartDates,
-      // ‥필요 시 추가
-    };
-
+    final filters = _buildFilterMap();
     // ② 결과 전달
     widget.onApply?.call(filters); // 팝업 밖에서 받음
 

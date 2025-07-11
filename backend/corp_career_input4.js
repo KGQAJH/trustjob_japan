@@ -6,13 +6,20 @@ const express = require("express");
 const db      = require("./db");      // mysql2/promise 풀
 const router  = express.Router();
 
-/* 빈 배열은 null, 배열이면 JSON 문자열 */
-const jsonOrNull = (v) => {
-  if (Array.isArray(v)) {
-    return v.length ? JSON.stringify(v) : null;   // ✅ [] → null
-  }
-  return v ?? null;                                // null, undefined, "" → null
-};
+/* 빈 배열 → null, 배열/문자열 → 쉼표(,) 구분 텍스트 */
+const csvOrNull = (v) => {
+    if (Array.isArray(v)) {
+      return v.length
+        ? v
+            .map((x) => String(x).trim())
+            .filter((x) => x !== "")
+            .join(",")
+        : null;                 // [] → null
+    }
+    if (v === undefined || v === null) return null;
+    const t = String(v).trim();
+    return t ? t : null;        // 공백 문자열 → null
+  };
 
 router.post("/saveCorpKeywordData", async (req, res) => {
   try {
@@ -38,16 +45,16 @@ router.post("/saveCorpKeywordData", async (req, res) => {
     }
 
     /* 변환 -----------------------------------------------------------*/
-    const jobExpStr  = jsonOrNull(job_experience);
-    const mbtiStr    = jsonOrNull(mbti);
-    const appealStr  = jsonOrNull(appeal_status);
-    const smokeStr      = jsonOrNull(smoke);
-    const drunkStr      = jsonOrNull(drunk);
-    const religionStr   = jsonOrNull(religion);
-    const specialtyStr  = jsonOrNull(specialty);
-    const heightStr      = jsonOrNull(height);
-    const bodyStr   = jsonOrNull(body);
-    const faceStr  = jsonOrNull(face);
+    const jobExpStr  = csvOrNull(job_experience);
+    const mbtiStr    = csvOrNull(mbti);
+    const appealStr  = csvOrNull(appeal_status);
+    const smokeStr      = csvOrNull(smoke);
+    const drunkStr      = csvOrNull(drunk);
+    const religionStr   = csvOrNull(religion);
+    const specialtyStr  = csvOrNull(specialty);
+    const heightStr      = csvOrNull(height);
+    const bodyStr   = csvOrNull(body);
+    const faceStr  = csvOrNull(face);
     
     /* row 존재 여부 --------------------------------------------------*/
     const [[row]] = await db.query(
