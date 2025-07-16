@@ -99,8 +99,11 @@ class _WorkInputUnifiedWrap3State extends State<WorkInputUnifiedWrap3> {
               if (selectedPositions.contains(value)) {
                 selectedPositions.remove(value);
               } else {
-                selectedPositions = [value]; // 단일 선택
+                if (selectedPositions.length < 3) {
+                  selectedPositions.add(value);
+                }
               }
+
               _onChangedAll();
             });
           },
@@ -166,8 +169,11 @@ class _WorkInputUnifiedWrap3State extends State<WorkInputUnifiedWrap3> {
               if (selectedHolidays.contains(value)) {
                 selectedHolidays.remove(value);
               } else {
-                selectedHolidays = [value]; // 단일 선택
+                if (selectedHolidays.length < 3) {
+                  selectedHolidays.add(value);
+                }
               }
+
               _onChangedAll();
             });
           },
@@ -190,7 +196,9 @@ class _WorkInputUnifiedWrap3State extends State<WorkInputUnifiedWrap3> {
               if (selectedBenefits.contains(value)) {
                 selectedBenefits.remove(value);
               } else {
-                selectedBenefits = [value]; // 단일 선택
+                if (selectedBenefits.length < 3) {
+                  selectedBenefits.add(value);
+                }
               }
               _onChangedAll();
             });

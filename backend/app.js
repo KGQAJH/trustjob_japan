@@ -40,6 +40,7 @@ const matchcorpcardCache = require("./match_cache_corp");
 const matchusercardCache = require("./match_cache_user");
 const loginGoogle = require("./login_google");
 const loginApple = require("./login_apple");
+const loginKakao = require("./login_kakao");
 const AllCorp = require("./allcorp");
 const AllUser = require("./alluser");
 const hrmStatus = require('./hrm_status');
@@ -275,6 +276,9 @@ console.log("[DEBUG] /login_google 라우트 마운트 완료.");
 app.use("/login_apple", loginApple);
 console.log("[DEBUG] /login_apple 라우트 마운트 완료.");
 
+app.use("/login_kakao", loginKakao);
+console.log("[DEBUG] /login_kakao 라우트 마운트 완료.");
+
 app.use("/allcorp", AllCorp);
 console.log("[DEBUG] /allcorp 라우트 마운트 완료.");
 
@@ -365,5 +369,5 @@ app.get("/", (req, res) => {
 
 // 서버 실행
 server.listen(PORT, () => {
-  console.log(`[DEBUG] WebSocket 포함 서버가 http://43.203.226.194:${PORT} 에서 실행 중입니다.`);
+  console.log(`[DEBUG] WebSocket 포함 서버가 http://15.165.253.125:${PORT} 에서 실행 중입니다.`);
 });

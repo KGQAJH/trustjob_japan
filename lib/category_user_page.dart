@@ -37,6 +37,33 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     print('찜 상태: $isLiked'); // 실제 구현 시 서버로 찜 상태 전송 등 처리 가능
   }
 
+  /// ── 키 범주(‘170 이상 ~ 175 미만’ 등) 매칭 함수 ──────────────────
+  bool _matchHeight(String rawHeight, List<String> ranges) {
+    // 유저 키 → 숫자(double)로 변환
+    final hNum = double.tryParse(
+        rawHeight.replaceAll(RegExp(r'[^0-9.]'), '')); // '172cm'→172
+    if (hNum == null) return false;
+
+    for (final r in ranges) {
+      // 숫자만 추출
+
+      // ✔️ 최종: 백슬래시 하나만
+      final nums = RegExp(r'\d+')
+          .allMatches(r)
+          .map((m) => int.parse(m.group(0)!))
+          .toList();
+
+      if (r.contains('미만') && nums.length == 1) {
+        if (hNum < nums[0]) return true; // '150 미만'
+      } else if (r.contains('이상') && !r.contains('미만') && nums.length == 1) {
+        if (hNum >= nums[0]) return true; // '180 이상'
+      } else if (r.contains('이상') && r.contains('미만') && nums.length == 2) {
+        if (hNum >= nums[0] && hNum < nums[1]) return true; // '170 이상 ~ 175 미만'
+      }
+    }
+    return false;
+  }
+
   // + 라벨 → PopupSort 섹션 키 매핑
   String? _labelToSection(String label) {
     switch (label) {
@@ -66,7 +93,20 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         return 'userkeyword';
       case '급여':
         return 'workinput1';
-
+      case '키':
+        return 'workstateKey';
+      case '체형':
+        return 'workstateKey';
+      case '얼굴':
+        return 'workstateKey';
+      case '흡연':
+        return 'workstate2';
+      case '음주':
+        return 'workstate2';
+      case '종교':
+        return 'workstate2';
+      case '특기':
+        return 'usercareer';
       default:
         return null;
     }
@@ -163,6 +203,14 @@ class _CategoryUserPageState extends State<CategoryUserPage>
             _buildDropdownChip('성격'),
             _buildDropdownChip('성격유형검사'),
             _buildDropdownChip('급여'),
+            _buildDropdownChip('키'),
+
+            _buildDropdownChip('체형'),
+            _buildDropdownChip('얼굴'),
+            _buildDropdownChip('흡연'),
+            _buildDropdownChip('음주'),
+            _buildDropdownChip('종교'),
+            _buildDropdownChip('특기'),
           ],
         ),
       ),
@@ -231,6 +279,9 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                 break;
               case 'salary':
                 _selectedFilters['급여'] = value;
+                break;
+              case 'height':
+                _selectedFilters['키'] = value;
                 break;
               case 'body':
                 _selectedFilters['체형'] = value;
@@ -330,12 +381,16 @@ class _CategoryUserPageState extends State<CategoryUserPage>
           /* ----------  경력  ---------- */
           case 'career':
           case '경력':
-            final int careerVal = user['careerNoPref'] ?? 2; // 0:신입 1:경력 2:무관
-            if ((values.contains('신입') && careerVal != 0) ||
-                (values.contains('경력') && careerVal != 1) ||
-                (values.contains('무관') && careerVal != 2)) {
-              matches = false;
+            final int cnt = (user['careerCount'] ?? 0) as int; // ★ 경력 개수
+
+            bool ok = false;
+            for (final v in values) {
+              if (v == '1번의 회사를 다녔어요' && cnt == 1) ok = true;
+              if (v == '2번의 회사를 다녔어요' && cnt == 2) ok = true;
+              if (v == '3번의 회사를 다녔어요' && cnt >= 3) ok = true;
+              if (v == '신입 입니다.' && cnt == 0) ok = true;
             }
+            if (!ok) matches = false;
             break;
 
           /* ----------  국적  ---------- */
@@ -507,48 +562,153 @@ class _CategoryUserPageState extends State<CategoryUserPage>
               matches = false;
             }
 
+          /* ---------- 키(신장) ---------- */
+          case 'height':
+          case '키': // 팝업 Map 라벨
+            final String userHeight = (user['height'] ?? '').toString();
+            if (!_matchHeight(userHeight, values)) {
+              matches = false;
+            }
+            break;
+
           /* ---------- 체형 ---------- */
           case 'body':
-          case '체형':
-            final String body = user['body_type'] ?? '';
-            if (!values.contains(body)) matches = false;
-            break;
+          case '체형': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String body = (user['body_type'] ??
+                    user['body'] ?? // ← DB 컬럼
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (body.isEmpty ||
+                !values.any(
+                  (v) => body.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+            }
 
           /* ---------- 얼굴 ---------- */
           case 'face':
-          case '얼굴':
-            final String face = user['face_type'] ?? '';
-            if (!values.contains(face)) matches = false;
-            break;
+          case '얼굴': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String face = (user['face_type'] ??
+                    user['face'] ?? // ← DB 컬럼
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (face.isEmpty ||
+                !values.any(
+                  (v) => face.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+            }
 
           /* ---------- 흡연 ---------- */
           case 'smoke':
-          case '흡연':
-            final bool smoke = user['smoke'] == 1;
-            if (!values.contains(smoke ? '흡연' : '비흡연')) matches = false;
-            break;
+          case '흡연': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String smoke = (user['smoke_type'] ??
+                    user['smoke'] ?? // ← DB 컬럼
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (smoke.isEmpty ||
+                !values.any(
+                  (v) => smoke.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+            }
 
           /* ---------- 음주 ---------- */
           case 'drunk':
-          case '음주':
-            final bool drink = user['drink'] == 1;
-            if (!values.contains(drink ? '음주' : '비음주')) matches = false;
-            break;
+          case '음주': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String drink = (user['drunk_type'] ??
+                    user['drunk'] ?? // ← DB 컬럼
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (drink.isEmpty ||
+                !values.any(
+                  (v) => drink.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+            }
 
           /* ---------- 종교 ---------- */
           case 'religion':
-          case '종교':
-            final String rel = user['religion'] ?? '';
-            if (!values.contains(rel)) matches = false;
-            break;
+          case '종교': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String rel = (user['religion_type'] ??
+                    user['religion'] ?? // ← DB 컬럼
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (rel.isEmpty ||
+                !values.any(
+                  (v) => rel.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+            }
 
           /* ---------- 특기 ---------- */
           case 'specialty':
           case '특기':
-            final List<String> specs =
-                List<String>.from(user['specialty'] ?? []);
-            if (!values.any(specs.contains)) matches = false;
-            break;
+            {
+              final dynamic raw = user['corpMbti'];
+              List<String> specs = [];
+
+              if (raw is List) {
+                specs = raw.map((e) => e.toString()).toList();
+              } else if (raw is String && raw.trim().isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(raw);
+                  if (decoded is List) {
+                    specs = decoded.map((e) => e.toString()).toList();
+                  } else {
+                    specs = raw.split(',').map((e) => e.trim()).toList();
+                  }
+                } catch (_) {
+                  specs = raw.split(',').map((e) => e.trim()).toList();
+                }
+              }
+
+              print('[🔍 mbti 검사] values=$values / corp=$specs');
+              print(
+                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => specs.contains(v))}');
+
+              // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
+              if (specs.isEmpty || !values.any((v) => specs.contains(v))) {
+                matches = false;
+              }
+
+              break;
+            }
 
           /* ----------  기타 키 무시 ---------- */
           default:

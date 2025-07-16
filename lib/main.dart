@@ -51,6 +51,7 @@ import 'category_corp_page.dart';
 import 'category_user_page.dart';
 import 'account_sns.dart';
 import 'account_sns_apple.dart';
+import 'account_sns_kakao.dart';
 import 'match_card_all_list_corp.dart';
 import 'nearmap.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
@@ -83,8 +84,6 @@ import 'account_type.dart';
 import 'account_tcu.dart';
 import 'account_user_info.dart';
 import 'account_user_certification.dart';
-
-
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -151,10 +150,9 @@ class FigmaToCodeApp extends StatelessWidget {
 
         // TextField 입력 텍스트 색상
         textTheme: ThemeData.light().textTheme.copyWith(
-          bodyMedium: const TextStyle(color: Colors.black), // 입력 값 색상
-        ),
+              bodyMedium: const TextStyle(color: Colors.black), // 입력 값 색상
+            ),
       ),
-      
       navigatorObservers: [routeObserver],
       initialRoute: '/loading',
       routes: {
@@ -245,6 +243,7 @@ class FigmaToCodeApp extends StatelessWidget {
         // ✅ 기타
         '/account_sns': (context) => AccountSnsForm(),
         '/account_sns_apple': (context) => AccountSnsFormApple(),
+        '/account_sns_kakao': (context) => AccountSnsFormKakao(),
         '/SubscriptionPage': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
               as Map<String, dynamic>;

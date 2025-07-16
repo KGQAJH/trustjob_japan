@@ -40,6 +40,9 @@ class LoginApp extends StatelessWidget {
         '/corp_career_input_0': (context) => CorpCareerImage(
               corpId: '',
             ),
+        '/match_card_all_list': (context) => CorpCareerImage(
+              corpId: '',
+            ),
         // 필요한 다른 라우트 추가
       },
     );

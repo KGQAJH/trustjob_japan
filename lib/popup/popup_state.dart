@@ -73,7 +73,7 @@ class _WorkInputStateWrapState extends State<WorkInputStateWrap> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          "4. 키",
+          "키",
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),

@@ -33,7 +33,7 @@ router.get("/", async (req, res) => {
         u.gender, u.nationality,
         k.job_experience, k.mbti, k.appeal_status,
         k.self_intro, k.self_intro2, k.self_intro3,
-        k.height, k.body, k.face,
+        k.height, k.body, k.face, k.smoke, k.drunk, k.religion, k.specialty,
         p.jobs, p.work_types, p.locations,
         p.period, p.date, p.pay
       FROM users u
@@ -57,10 +57,17 @@ router.get("/", async (req, res) => {
 
       /* 3️⃣ 경력 */
       const [career] = await pool.query(
-        `SELECT company, task, duration
-           FROM user_career WHERE user_id = ?`, [userId]);
-      user.career    = career;
-      user.hasCareer = career.length ? "있음" : "없음";
+           `SELECT company, task, duration
+            FROM user_career
+            WHERE user_id = ?
+            ORDER BY created_at DESC`,
+           [userId]
+         );
+        
+          user.career      = career;
+          user.hasCareer   = career.length ? "있음" : "없음";
+          user.careerYears = career.reduce((sum, c) => sum + (c.duration ?? 0), 0) / 12;
+          user.careerCount = career.length;              // ★ 추가
 
       /* 4️⃣ 이미지 (최근 3장) → presigned URL */
       const [images] = await pool.query(

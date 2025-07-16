@@ -7,8 +7,10 @@ import 'package:trustjob/popup/popup_work_type_1.dart';
 import 'package:trustjob/popup/popup_work_input_1.dart';
 import 'package:trustjob/popup/popup_work_input_3.dart';
 import 'package:trustjob/popup/popup_select_job_1.dart';
-import 'package:trustjob/popup/popup_state.dart';
+import 'package:trustjob/popup/popup_state_onlysort.dart';
 import 'package:trustjob/popup/popup_state_basic.dart';
+import 'package:trustjob/popup/popup_user_career.dart';
+import 'package:trustjob/popup/popup_corp_info.dart';
 
 import 'popup_corp_em_info.dart';
 
@@ -45,7 +47,7 @@ class _PopupSortState extends State<PopupSort> {
   List<String> _jobList = [];
   List<String> selectedBody = [];
   List<String> selectedFace = [];
-  double selectedHeight = 170; // ← 이 줄 추가
+  List<String> selectedHeightRanges = [];
   List<String> selectedSmoke = [];
   List<String> selectedDrunk = [];
   List<String> selectedReligion = [];
@@ -57,6 +59,9 @@ class _PopupSortState extends State<PopupSort> {
   List<String> _appealStatus = [];
   List<String> _jobExperience = [];
   List<String> _selectedMbti = [];
+  List<String> selectedSales = [];
+  List<String> selectedEmployee = [];
+
   final _scroll = ScrollController();
   final _cityKey = GlobalKey(); // 지역 섹션을 위한 키
   final _jobsKey = GlobalKey(); // 지역 섹션을 위한 키
@@ -66,6 +71,8 @@ class _PopupSortState extends State<PopupSort> {
   final _workstateKey = GlobalKey(); // 얼굴몸매
   final _workstate2Key = GlobalKey(); // 흡엽종교
   final _workcorpeminfoKey = GlobalKey(); // 성별국적나이경력
+  final _careerKey = GlobalKey(); // 성별국적나이경력
+  final _corpInfo = GlobalKey(); // 성별국적나이경력
 
   final _keywordKey = GlobalKey(); // ★ 키워드 전용
 
@@ -88,6 +95,21 @@ class _PopupSortState extends State<PopupSort> {
       if (_jobExperience.isNotEmpty) 'jobExperience': _jobExperience,
       if (_selectedMbti.isNotEmpty) 'mbti': _selectedMbti,
       if (selectedSalaries.isNotEmpty) 'salary': selectedSalaries,
+      if (selectedHeightRanges.isNotEmpty) 'height': selectedHeightRanges,
+      if (selectedBody.isNotEmpty) 'body': selectedBody,
+      if (selectedFace.isNotEmpty) 'face': selectedFace,
+      if (selectedSmoke.isNotEmpty) 'smoke': selectedSmoke,
+      if (selectedDrunk.isNotEmpty) 'drunk': selectedDrunk,
+      if (selectedReligion.isNotEmpty) 'religion': selectedReligion,
+      if (selectedSpecialty.isNotEmpty) 'specialty': selectedSpecialty,
+      if (selectedPositions.isNotEmpty) 'positions': selectedPositions,
+      if (selectedLocations.isNotEmpty) 'locations': selectedLocations,
+      if (selectedWorkDays.isNotEmpty) 'workday': selectedWorkDays,
+      if (selectedWorkTimes.isNotEmpty) 'worktime': selectedWorkTimes,
+      if (selectedHolidays.isNotEmpty) 'holiday': selectedHolidays,
+      if (selectedBenefits.isNotEmpty) 'benefits': selectedBenefits,
+      if (selectedSales.isNotEmpty) 'sales': selectedSales,
+      if (selectedEmployee.isNotEmpty) 'employee': selectedEmployee,
     };
   }
 
@@ -110,18 +132,25 @@ class _PopupSortState extends State<PopupSort> {
       } else if (widget.initialSection == 'workType') {
         // + 근무형태
         _scrollToKey(_worktypeKey);
-      } else if (widget.initialSection == 'workstate1') {
-        // + 근무형태
+      } else if (widget.initialSection == 'workstate1' ||
+          widget.initialSection == 'workstateKey') {
+        // 키·얼굴·몸매
         _scrollToKey(_workstateKey);
       } else if (widget.initialSection == 'workstate2') {
         // + 근무형태
         _scrollToKey(_workstate2Key);
       } else if (widget.initialSection == 'workcorpeminfo') {
-        // + 근무형태
+        // + 얼굴,몸매,키
         _scrollToKey(_workcorpeminfoKey);
       } else if (widget.initialSection == 'workkeyword') {
-        // + 키워드
+        // + 흡연,음주,특기
         _scrollToKey(_keywordKey);
+      } else if (widget.initialSection == 'usercareer') {
+        // + 경력
+        _scrollToKey(_careerKey);
+      } else if (widget.initialSection == 'corpinfo') {
+        // + 경력
+        _scrollToKey(_corpInfo);
       }
     });
   }
@@ -367,14 +396,15 @@ class _PopupSortState extends State<PopupSort> {
                 const Text('키.얼굴.몸매',
                     style: TextStyle(fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
-                WorkInputStateWrap(
+                WorkInputStateWrapOnlySort(
                   onChanged: ({
-                    required double height,
+                    required List<String> heightRanges, // ★ 시그니처와 동일하게
                     required List<String> body,
                     required List<String> face,
                   }) {
                     setState(() {
-                      selectedHeight = height;
+                      selectedHeightRanges =
+                          heightRanges; // ★ List<String> 로 보관
                       selectedBody = body;
                       selectedFace = face;
                     });
@@ -433,6 +463,53 @@ class _PopupSortState extends State<PopupSort> {
                       _selectedGender = gender;
                       _selectedNationality = nationality;
                       _selectedAge = age;
+                      _selectedCareer = career;
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          Container(
+            // ★ key 부착
+            key: _corpInfo,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('회사 규모',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                PopupCorpInfo(
+                  onChanged: ({
+                    required List<String> employee,
+                    required List<String> sales,
+                  }) {
+                    debugPrint('[✔️ 키워드 선택됨] appeal=$employee job=$sales');
+                    setState(() {
+                      selectedSales = sales;
+                      selectedEmployee = employee;
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          Container(
+            // ★ key 부착
+            key: _careerKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('경력 유무',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                UserCareerOnlySort(
+                  onChanged: ({
+                    required List<String> career,
+                  }) {
+                    setState(() {
                       _selectedCareer = career;
                     });
                   },
