@@ -76,7 +76,7 @@ class _WorkInputUnifiedWrap2State extends State<WorkInputUnified2Wrap> {
       children: [
         _buildButtonGroup(
           title: '지원자 경력 유무',
-          options: ['경력있어요', '신입이에요', '상관없어요'],
+          options: ['경력이있어요', '신입이에요', '상관없어요'],
           selectedValues: selectedCareer,
           onTap: (value) {
             setState(() {

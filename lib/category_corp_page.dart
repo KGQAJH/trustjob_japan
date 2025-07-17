@@ -31,18 +31,47 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   String _jobItem = ''; // 소분류(leaf)
   String? _userId;
 
+  /// ── 키 범주(‘170 이상 ~ 175 미만’ 등) 매칭 함수 ──────────────────
+  bool _matchHeight(String rawHeight, List<String> ranges) {
+    // 유저 키 → 숫자(double)로 변환
+    final hNum = double.tryParse(
+        rawHeight.replaceAll(RegExp(r'[^0-9.]'), '')); // '172cm'→172
+    if (hNum == null) return false;
+
+    for (final r in ranges) {
+      // 숫자만 추출
+
+      // ✔️ 최종: 백슬래시 하나만
+      final nums = RegExp(r'\d+')
+          .allMatches(r)
+          .map((m) => int.parse(m.group(0)!))
+          .toList();
+
+      if (r.contains('미만') && nums.length == 1) {
+        if (hNum < nums[0]) return true; // '150 미만'
+      } else if (r.contains('이상') && !r.contains('미만') && nums.length == 1) {
+        if (hNum >= nums[0]) return true; // '180 이상'
+      } else if (r.contains('이상') && r.contains('미만') && nums.length == 2) {
+        if (hNum >= nums[0] && hNum < nums[1]) return true; // '170 이상 ~ 175 미만'
+      }
+    }
+    return false;
+  }
+
   // + 라벨 → PopupSort 섹션 키 매핑
   String? _labelToSection(String label) {
     switch (label) {
       case '업종':
         return 'job';
+      case '직원수':
+        return 'corpinfo';
+      case '연매출':
+        return 'corpinfo';
       case '지역':
         return 'city';
       case '나이':
         return 'workcorpeminfo';
       case '성별':
-        return 'workcorpeminfo';
-      case '경력':
         return 'workcorpeminfo';
       case '국적':
         return 'workcorpeminfo';
@@ -60,6 +89,32 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         return 'userkeyword';
       case '급여':
         return 'workinput1';
+      case '키':
+        return 'workstateKey';
+      case '체형':
+        return 'workstateKey';
+      case '얼굴':
+        return 'workstateKey';
+      case '흡연':
+        return 'workstate2';
+      case '음주':
+        return 'workstate2';
+      case '종교':
+        return 'workstate2';
+      case '특기':
+        return 'usercareer';
+      case '직책':
+        return 'workinput2';
+      case '업무환경':
+        return 'workinput2';
+      case '근무요일':
+        return 'workinput2';
+      case '근무시간':
+        return 'workinput2';
+      case '휴무일':
+        return 'workinput2';
+      case '복지':
+        return 'workinput2';
 
       default:
         return null;
@@ -149,10 +204,11 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           children: [
             _buildDropdownChip('초기화'),
             _buildDropdownChip('업종'),
+            _buildDropdownChip('직원수'),
+            _buildDropdownChip('연매출'),
             _buildDropdownChip('지역'), // + 파라미터 1개로 단순화
             _buildDropdownChip('나이'),
             _buildDropdownChip('성별'),
-            _buildDropdownChip('경력'),
             _buildDropdownChip('국적'),
             _buildDropdownChip('근무형태'),
             _buildDropdownChip('최소근무'),
@@ -162,6 +218,19 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             _buildDropdownChip('성격'),
             _buildDropdownChip('성격유형검사'),
             _buildDropdownChip('급여'),
+            _buildDropdownChip('키'),
+            _buildDropdownChip('체형'),
+            _buildDropdownChip('얼굴'),
+            _buildDropdownChip('흡연'),
+            _buildDropdownChip('음주'),
+            _buildDropdownChip('종교'),
+            _buildDropdownChip('특기'),
+            _buildDropdownChip('직책'),
+            _buildDropdownChip('업무환경'),
+            _buildDropdownChip('근무요일'),
+            _buildDropdownChip('근무시간'),
+            _buildDropdownChip('휴무일'),
+            _buildDropdownChip('복지'),
           ],
         ),
       ),
@@ -205,11 +274,14 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               case 'job':
                 _selectedFilters['업종'] = value;
                 break;
+              case 'employee':
+                _selectedFilters['직원수'] = value;
+                break;
+              case 'sales':
+                _selectedFilters['연매출'] = value;
+                break;
               case 'gender':
                 _selectedFilters['성별'] = value;
-                break;
-              case 'career':
-                _selectedFilters['경력'] = value;
                 break;
               case 'nationality':
                 _selectedFilters['국적'] = value;
@@ -231,6 +303,45 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 break;
               case 'salary':
                 _selectedFilters['급여'] = value;
+                break;
+              case 'height':
+                _selectedFilters['키'] = value;
+              case 'body':
+                _selectedFilters['체형'] = value;
+                break;
+              case 'face':
+                _selectedFilters['얼굴'] = value;
+                break;
+              case 'smoke':
+                _selectedFilters['흡연'] = value;
+                break;
+              case 'drunk':
+                _selectedFilters['음주'] = value;
+                break;
+              case 'religion':
+                _selectedFilters['종교'] = value;
+                break;
+              case 'specialty':
+                _selectedFilters['특기'] = value;
+                break;
+
+              case 'positions':
+                _selectedFilters['직책'] = value;
+                break;
+              case 'locations':
+                _selectedFilters['업무환경'] = value;
+                break;
+              case 'workday':
+                _selectedFilters['근무요일'] = value;
+                break;
+              case 'worktime':
+                _selectedFilters['근무시간'] = value;
+                break;
+              case 'holiday':
+                _selectedFilters['휴무일'] = value;
+                break;
+              case 'benefits':
+                _selectedFilters['복지'] = value;
                 break;
             }
           });
@@ -305,17 +416,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             if ((maleSel && genderVal != 0) ||
                 (femaleSel && genderVal != 1) ||
                 (anySel && genderVal != 2)) {
-              matches = false;
-            }
-            break;
-
-          /* ----------  경력  ---------- */
-          case 'career':
-          case '경력':
-            final int careerVal = corp['careerNoPref'] ?? 2; // 0:신입 1:경력 2:무관
-            if ((values.contains('신입') && careerVal != 0) ||
-                (values.contains('경력') && careerVal != 1) ||
-                (values.contains('무관') && careerVal != 2)) {
               matches = false;
             }
             break;
@@ -506,6 +606,363 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                   (v) => sal.contains(v.toString().toLowerCase().trim()),
                 )) {
               matches = false;
+            }
+          /* ---------- 키(신장) ---------- */
+          case 'height':
+          case '키': // 팝업 Map 라벨
+            final String userHeight = (corp['corpHeight'] ?? '').toString();
+            if (!_matchHeight(userHeight, values)) {
+              matches = false;
+            }
+            break;
+
+          /* ---------- 체형 ---------- */
+          case 'body':
+          case '체형': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String body = (corp['corpBody'] ??
+                    corp['body'] ?? // ← DB 컬럼
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (body.isEmpty ||
+                !values.any(
+                  (v) => body.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+            }
+
+          /* ---------- 얼굴 ---------- */
+          case 'face':
+          case '얼굴': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String face = (corp['corpFace'] ??
+                    corp['face'] ?? // ← DB 컬럼
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (face.isEmpty ||
+                !values.any(
+                  (v) => face.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+            }
+
+          /* ---------- 흡연 ---------- */
+          case 'smoke':
+          case '흡연': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String smoke = (corp['corpSmoke'] ??
+                    corp['smoke'] ?? // ← DB 컬럼
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (smoke.isEmpty ||
+                !values.any(
+                  (v) => smoke.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+            }
+
+          /* ---------- 음주 ---------- */
+          case 'drunk':
+          case '음주': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String drink = (corp['corpDrunk'] ??
+                    corp['drunk'] ?? // ← DB 컬럼
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (drink.isEmpty ||
+                !values.any(
+                  (v) => drink.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+            }
+
+          /* ---------- 종교 ---------- */
+          case 'religion':
+          case '종교': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String rel = (corp['corpReligion'] ??
+                    corp['religion'] ?? // ← DB 컬럼
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (rel.isEmpty ||
+                !values.any(
+                  (v) => rel.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+            }
+
+          /* ---------- 특기 ---------- */
+          case 'specialty':
+          case '특기':
+            {
+              final dynamic raw = corp['corpSpecialty'];
+              List<String> specs = [];
+
+              if (raw is List) {
+                specs = raw.map((e) => e.toString()).toList();
+              } else if (raw is String && raw.trim().isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(raw);
+                  if (decoded is List) {
+                    specs = decoded.map((e) => e.toString()).toList();
+                  } else {
+                    specs = raw.split(',').map((e) => e.trim()).toList();
+                  }
+                } catch (_) {
+                  specs = raw.split(',').map((e) => e.trim()).toList();
+                }
+              }
+
+              print('[🔍 mbti 검사] values=$values / corp=$specs');
+              print(
+                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => specs.contains(v))}');
+
+              // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
+              if (specs.isEmpty || !values.any((v) => specs.contains(v))) {
+                matches = false;
+              }
+
+              break;
+            }
+
+          /* ---------- 직책 ---------- */
+          case 'positions':
+          case '직책':
+            {
+              final dynamic raw = corp['workpositions'];
+              List<String> position = [];
+
+              if (raw is List) {
+                position = raw.map((e) => e.toString()).toList();
+              } else if (raw is String && raw.trim().isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(raw);
+                  if (decoded is List) {
+                    position = decoded.map((e) => e.toString()).toList();
+                  } else {
+                    position = raw.split(',').map((e) => e.trim()).toList();
+                  }
+                } catch (_) {
+                  position = raw.split(',').map((e) => e.trim()).toList();
+                }
+              }
+
+              print('[🔍 mbti 검사] values=$values / corp=$position');
+              print(
+                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => position.contains(v))}');
+
+              // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
+              if (position.isEmpty ||
+                  !values.any((v) => position.contains(v))) {
+                matches = false;
+              }
+
+              break;
+            }
+
+          /* ---------- 업무환경 ---------- */
+          case 'locations':
+          case '업무환경': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String loc = (corp['worklocation'] ??
+                    corp['religion'] ?? // ← DB 컬럼
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (loc.isEmpty ||
+                !values.any(
+                  (v) => loc.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+            }
+
+          /* ---------- 근무요일 ---------- */
+          case 'workday':
+          case '근무요일': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String wod = (corp['workdays'] ??
+                    corp['workdays'] ?? // ← DB 컬럼
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (wod.isEmpty ||
+                !values.any(
+                  (v) => wod.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+            }
+
+          /* ---------- 근무시간 ---------- */
+          case 'worktime':
+          case '근무시간': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String wot = (corp['worktimes'] ??
+                    corp['worktimes'] ?? // ← DB 컬럼
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (wot.isEmpty ||
+                !values.any(
+                  (v) => wot.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+            }
+
+          /* ---------- 휴무일 ---------- */
+          case 'holiday':
+          case '휴무일':
+            {
+              final dynamic raw = corp['workholidays'];
+              List<String> hod = [];
+
+              if (raw is List) {
+                hod = raw.map((e) => e.toString()).toList();
+              } else if (raw is String && raw.trim().isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(raw);
+                  if (decoded is List) {
+                    hod = decoded.map((e) => e.toString()).toList();
+                  } else {
+                    hod = raw.split(',').map((e) => e.trim()).toList();
+                  }
+                } catch (_) {
+                  hod = raw.split(',').map((e) => e.trim()).toList();
+                }
+              }
+
+              print('[🔍 mbti 검사] values=$values / corp=$hod');
+              print(
+                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => hod.contains(v))}');
+
+              // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
+              if (hod.isEmpty || !values.any((v) => hod.contains(v))) {
+                matches = false;
+              }
+
+              break;
+            }
+
+          /* ---------- 복지 ---------- */
+          case 'benefits':
+          case '복지':
+            {
+              final dynamic raw = corp['workbenefits'];
+              List<String> benefit = [];
+
+              if (raw is List) {
+                benefit = raw.map((e) => e.toString()).toList();
+              } else if (raw is String && raw.trim().isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(raw);
+                  if (decoded is List) {
+                    benefit = decoded.map((e) => e.toString()).toList();
+                  } else {
+                    benefit = raw.split(',').map((e) => e.trim()).toList();
+                  }
+                } catch (_) {
+                  benefit = raw.split(',').map((e) => e.trim()).toList();
+                }
+              }
+
+              print('[🔍 mbti 검사] values=$values / corp=$benefit');
+              print(
+                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => benefit.contains(v))}');
+
+              // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
+              if (benefit.isEmpty || !values.any((v) => benefit.contains(v))) {
+                matches = false;
+              }
+
+              break;
+            }
+
+          /* ---------- 직원수 ---------- */
+          case 'employee':
+          case '직원수': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String emp = (corp['corpemployee'] ??
+                    corp['employee'] ?? // ← DB 컬럼
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (emp.isEmpty ||
+                !values.any(
+                  (v) => emp.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+              print('[DEBUG] key=$key values=$values / corp=$emp');
+            }
+
+          /* ---------- 연매출 ---------- */
+          case 'sales':
+          case '연매출': // _selectedFilters 표시 라벨
+            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
+            final String sales = (corp['corpsales'] ??
+                    corp['sales'] ?? // ← DB 컬럼
+                    '')
+                .toString()
+
+                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+                .toLowerCase()
+                .trim();
+
+            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
+            if (sales.isEmpty ||
+                !values.any(
+                  (v) => sales.contains(v.toString().toLowerCase().trim()),
+                )) {
+              matches = false;
+              print('[DEBUG] key=$key values=$values / corp=$sales');
             }
 
           /* ----------  기타 키 무시 ---------- */

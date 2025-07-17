@@ -1,26 +1,85 @@
 import 'package:flutter/material.dart';
 import 'package:kakao_flutter_sdk_auth/kakao_flutter_sdk_auth.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class KakaoLoginService {
   Future<void> loginWithKakao(BuildContext context) async {
     try {
-      // 카카오톡 설치 여부 확인
-      bool kakaoTalkInstalled = await isKakaoTalkInstalled();
+      bool isInstalled = await isKakaoTalkInstalled();
 
-      // 카카오톡 또는 계정으로 로그인
-      OAuthToken token = kakaoTalkInstalled
+      // 1. 로그인
+      OAuthToken token = isInstalled
           ? await UserApi.instance.loginWithKakaoTalk()
           : await UserApi.instance.loginWithKakaoAccount();
 
-      // 사용자 정보 가져오기
+      // 2. 사용자 정보 가져오기
       User user = await UserApi.instance.me();
-      print('카카오 로그인 성공: ${user.kakaoAccount?.profile?.nickname}');
+      final String? nickname = user.kakaoAccount?.profile?.nickname;
+      final String kakaoId = user.id.toString(); // 항상 제공됨
+      final String kakaoAccessToken = token.accessToken;
+
+      // 현재는 nickname만 사용 가능
+      print("카카오 로그인 성공:");
+      print("닉네임: $nickname");
+      print("카카오 ID: $kakaoId");
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('카카오 로그인 성공: ${user.kakaoAccount?.profile?.nickname}'),
-        ),
+        SnackBar(content: Text('카카오 로그인 성공: $nickname')),
       );
+
+      // 3. 서버로 가입 여부 조회 요청
+      const String url =
+          'http://15.165.253.125:3000/login_kakao/check_kakao_account';
+
+      final response = await http.post(
+        Uri.parse(url),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'nickname': nickname, // 꼭 포함
+          'kakaoId': kakaoId, // 꼭 포함
+        }),
+      );
+
+      // 4. 응답 처리
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+
+        if (responseData['isRegistered'] == false) {
+          // 가입 이력 없음 → account_sns 이동
+          Navigator.pushReplacementNamed(
+            context,
+            '/account_sns_kakao',
+            arguments: {
+              'googleDisplayName': nickname ?? '',
+              'snsType': 'kakao',
+              'snsId': kakaoId,
+            },
+          );
+        } else {
+          // 가입됨 → 로그인 처리
+          final prefs = await SharedPreferences.getInstance();
+          final String userId =
+              responseData['user']['userId']?.toString() ?? '-1';
+          final bool hasEducation =
+              responseData['user']['hasEducation'] ?? false;
+          final bool hasCareer = responseData['user']['hasCareer'] ?? false;
+
+          await prefs.setString('userId', userId);
+
+          if (!hasEducation || !hasCareer) {
+            Navigator.pushReplacementNamed(context, '/career_user_input_0');
+          } else {
+            Navigator.pushReplacementNamed(context, '/match_card_all_list');
+          }
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('서버 오류: ${response.statusCode}')),
+        );
+      }
     } catch (error) {
       print('카카오 로그인 오류: $error');
       ScaffoldMessenger.of(context).showSnackBar(
