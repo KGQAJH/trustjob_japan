@@ -67,12 +67,28 @@ class KakaoLoginService {
               responseData['user']['hasEducation'] ?? false;
           final bool hasCareer = responseData['user']['hasCareer'] ?? false;
 
+          // ① userId 저장 (한 번만)
           await prefs.setString('userId', userId);
+          debugPrint('[KAKAO] userId=$userId 저장 완료');
 
+          // ② 첫 진입용 unblindedIds 초기화
+          await prefs.setStringList('unblinded_$userId', <String>[]);
+          debugPrint('[KAKAO] unblinded_$userId 초기화 완료');
+
+          // ③ 학력·경력 입력 여부에 따라 분기
           if (!hasEducation || !hasCareer) {
             Navigator.pushReplacementNamed(context, '/career_user_input_0');
           } else {
-            Navigator.pushReplacementNamed(context, '/match_card_all_list');
+            debugPrint('[KAKAO] 학력/경력 OK → match_card_all_list 이동');
+
+            Navigator.pushReplacementNamed(
+              context,
+              '/match_card_all_list',
+              arguments: {
+                'userId': userId,
+                'unblindedIds': <String>[], // 첫 진입용 기본값
+              },
+            );
           }
         }
       } else {

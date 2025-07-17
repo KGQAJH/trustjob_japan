@@ -86,7 +86,11 @@ class GoogleLoginService {
           if (!hasEducation || !hasCareer) {
             Navigator.pushReplacementNamed(context, '/career_user_input_0');
           } else {
-            Navigator.pushReplacementNamed(context, '/match_card_all_list');
+            Navigator.pushReplacementNamed(
+              context,
+              '/match_card_all_list',
+              arguments: {'userId': userId},
+            );
           }
         }
       } else {

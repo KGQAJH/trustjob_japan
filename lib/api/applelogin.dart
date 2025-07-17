@@ -95,7 +95,11 @@ class AppleLoginService {
             Navigator.pushReplacementNamed(context, '/career_user_input_0');
           } else {
             // 다 기재됨 → 홈
-            Navigator.pushReplacementNamed(context, '/match_card_all_list');
+            Navigator.pushReplacementNamed(
+              context,
+              '/match_card_all_list',
+              arguments: {'userId': userId},
+            );
           }
         }
       } else {

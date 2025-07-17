@@ -41,6 +41,7 @@ const matchusercardCache = require("./match_cache_user");
 const loginGoogle = require("./login_google");
 const loginApple = require("./login_apple");
 const loginKakao = require("./login_kakao");
+const loginNaver = require("./login_naver");
 const AllCorp = require("./allcorp");
 const AllUser = require("./alluser");
 const hrmStatus = require('./hrm_status');
@@ -278,6 +279,9 @@ console.log("[DEBUG] /login_apple 라우트 마운트 완료.");
 
 app.use("/login_kakao", loginKakao);
 console.log("[DEBUG] /login_kakao 라우트 마운트 완료.");
+
+app.use("/login_naver", loginNaver);
+console.log("[DEBUG] /login_naver 라우트 마운트 완료.");
 
 app.use("/allcorp", AllCorp);
 console.log("[DEBUG] /allcorp 라우트 마운트 완료.");
