@@ -65,8 +65,22 @@ class _AnimatedTextLinesState extends State<AnimatedTextLines> with TickerProvid
 
   @override
   Widget build(BuildContext context) {
+    // crossAxisAlignment 결정
+    CrossAxisAlignment alignment;
+    switch (widget.textAlign) {
+      case TextAlign.center:
+        alignment = CrossAxisAlignment.center;
+        break;
+      case TextAlign.right:
+      case TextAlign.end:
+        alignment = CrossAxisAlignment.end;
+        break;
+      default:
+        alignment = CrossAxisAlignment.start;
+    }
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: alignment,
       children: List.generate(widget.lines.length, (i) {
         return SlideTransition(
           position: _animations[i],

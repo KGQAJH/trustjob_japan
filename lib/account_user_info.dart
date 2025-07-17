@@ -36,6 +36,13 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
     super.initState();
     idFocusNode.requestFocus();
     pwController.addListener(() => setState(() {}));
+
+    // ✅ 상세주소 입력 감지용 listener 추가
+    detailaddressController.addListener(() {
+      if (stepIndex == 4) {
+        setState(() {}); // 한 글자라도 입력 시 버튼 재렌더링
+      }
+    });
   }
 
   @override
@@ -45,47 +52,47 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
   }
 
   bool _isValidPassword(String pw) {
-    final hasUppercase = RegExp(r'[A-Z]').hasMatch(pw);
     final hasSpecial = RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(pw);
     final hasNumber = RegExp(r'[0-9]').hasMatch(pw);
+    final hasAlphabet = RegExp(r'[a-zA-Z]').hasMatch(pw);
     final hasLength = pw.length >= 8;
-    return hasUppercase && hasSpecial && hasNumber && hasLength;
+    return hasAlphabet && hasSpecial && hasNumber;
   }
 
   Widget _buildPasswordValidationText(String pw) {
-    final hasUppercase = RegExp(r'[A-Z]').hasMatch(pw);
+    final hasAlphabet = RegExp(r'[a-zA-Z]').hasMatch(pw);
     final hasSpecial = RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(pw);
     final hasNumber = RegExp(r'[0-9]').hasMatch(pw);
     final hasLength = pw.length >= 8;
     final isEmpty = pw.isEmpty;
 
-    final validRule = hasUppercase && hasSpecial && hasNumber;
+    final validRule = hasAlphabet && hasSpecial && hasNumber;
     final icon = isEmpty
-        ? const Text('-', style: TextStyle(fontWeight: FontWeight.bold))
-        : Icon(validRule ? Icons.check : Icons.close, color: validRule ? Colors.green : Colors.red, size: 18);
+        ? const Text('-', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey))
+        : Icon(validRule ? Icons.check : Icons.close, color: validRule ? Colors.green : Colors.red, size: 16);
 
     final icon2 = isEmpty
-        ? const Text('-', style: TextStyle(fontWeight: FontWeight.bold))
-        : Icon(hasLength ? Icons.check : Icons.close, color: hasLength ? Colors.green : Colors.red, size: 18);
+        ? const Text('-', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey))
+        : Icon(hasLength ? Icons.check : Icons.close, color: hasLength ? Colors.green : Colors.red, size: 16);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(children: [
           icon,
-          const SizedBox(width: 4),
+          SizedBox(width: MediaQuery.of(context).size.width * 0.012),
           Text(
-            '영문 대문자, 특수기호, 숫자 포함',
-            style: TextStyle(color: isEmpty ? Colors.grey : (validRule ? Colors.green : Colors.red)),
+            '영문, 특수기호, 숫자 포함',
+            style: TextStyle(fontSize: 16, color: isEmpty ? Colors.grey : (validRule ? Colors.green : Colors.red)),
           ),
         ]),
-        const SizedBox(height: 4),
+        SizedBox(height: MediaQuery.of(context).size.height * 0.008),
         Row(children: [
           icon2,
-          const SizedBox(width: 4),
+          SizedBox(width: MediaQuery.of(context).size.width * 0.012),
           Text(
             '8자 이상 입력',
-            style: TextStyle(color: isEmpty ? Colors.grey : (hasLength ? Colors.green : Colors.red)),
+            style: TextStyle(fontSize : 16, color: isEmpty ? Colors.grey : (hasLength ? Colors.green : Colors.red)),
           ),
         ]),
       ],
@@ -96,41 +103,42 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const FixedBar(),
-            TopNavigationAccount(
-              title: '필수 정보',
-              highlightedStep: 4,
-              onBack: () => Navigator.pop(context),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const FixedBar(),
+          TopNavigationAccount(
+            title: '필수 정보',
+            highlightedStep: 4,
+            onBack: () => Navigator.pop(context),
+          ),
+          SizedBox(height: MediaQuery.of(context).size.height * 0.025),
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: MediaQuery.of(context).size.width * 0.06,
+              vertical: MediaQuery.of(context).size.height * 0.04,
             ),
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-              child: ValueListenableBuilder<String>(
-                valueListenable: focusLabel,
-                builder: (context, value, _) => AnimatedTextLines(
-                  key: ValueKey(value),
-                  lines: [value],
-                  fontSize: 26,
-                  color: Colors.black,
-                  fontWeight: FontWeight.bold,
-                  textAlign: TextAlign.left,
-                ),
+            child: ValueListenableBuilder<String>(
+              valueListenable: focusLabel,
+              builder: (context, value, _) => AnimatedTextLines(
+                key: ValueKey(value),
+                lines: [value],
+                fontSize: 26,
+                color: Colors.black,
+                fontWeight: FontWeight.bold,
+                textAlign: TextAlign.left,
               ),
             ),
-            const SizedBox(height: 70),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: _buildStepContent(),
-              ),
+          ),
+          SizedBox(height: MediaQuery.of(context).size.height * 0.025),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: MediaQuery.of(context).size.width * 0.06),
+              child: _buildStepContent(),
             ),
-            _buildBottomButtons(),
-          ],
-        ),
+          ),
+          _buildBottomButtons(),
+        ],
       ),
     );
   }
@@ -149,6 +157,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
             TextField(
               controller: idController,
               focusNode: idFocusNode,
+              style: const TextStyle(fontSize: 20),
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[a-z0-9]')),
                 LengthLimitingTextInputFormatter(16),
@@ -158,18 +167,18 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => setState(() => stepIndex++),
             ),
-            const SizedBox(height: 8),
-            Text(
+              SizedBox(height: MediaQuery.of(context).size.height * 0.008),            
+              Text(
               isIdEmpty
-                  ? '아이디를 입력해주세요.'
+                  ? '영문 소문자&숫자로 구성된 아이디를 입력해주세요.'
                   : isIdValid
                               ? '사용 가능한 아이디입니다.'
                               : '영문 소문자, 숫자로 6자 이상 입력해야합니다!',
-                      style: TextStyle(
+                    style: TextStyle(
                 color: isIdEmpty
                     ? Colors.grey
                     : (isIdValid ? Colors.green : Colors.red),
-                fontSize: 14,
+                fontSize: 16,
               ),
             ),
           ],
@@ -183,6 +192,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
             TextField(
               controller: pwController,
               focusNode: pwFocusNode,
+              style: const TextStyle(fontSize: 20),
               obscureText: !_showPassword,
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9!@#\$%^&*(),.?":{}|<>]')),
@@ -202,7 +212,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => setState(() => stepIndex++),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: MediaQuery.of(context).size.height * 0.008),
             _buildPasswordValidationText(pwController.text),
           ],
         );
@@ -219,6 +229,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
             TextField(
               controller: repwController,
               focusNode: repwFocusNode,
+              style: const TextStyle(fontSize: 20),
               obscureText: !_showPassword,
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9!@#\$%^&*(),.?":{}|<>]')),
@@ -238,7 +249,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => setState(() => stepIndex++),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: MediaQuery.of(context).size.height * 0.008),
             Text(
               isEmpty
                   ? '비밀번호를 다시 입력해주세요!'
@@ -249,7 +260,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                 color: isEmpty
                     ? Colors.grey
                     : (isMatch ? Colors.green : Colors.red),
-                fontSize: 14,
+                fontSize: 16,
               ),
             ),
           ],
@@ -260,6 +271,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
         return TextFormField(
           controller: addressController,
           readOnly: true,
+          style: const TextStyle(fontSize: 20),
           decoration: const InputDecoration(labelText: '주소'),
           onTap: () async {
             final result = await showPopupAddressSearch(context);
@@ -280,9 +292,12 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
             TextField(
               controller: detailaddressController,
               focusNode: detailaddressFocusNode,
+              style: const TextStyle(fontSize: 20),
               decoration: const InputDecoration(labelText: '상세 주소'),
               textInputAction: TextInputAction.done,
-              onSubmitted: (_) => setState(() => stepIndex++),
+              onSubmitted: (_) {
+                Navigator.pushNamed(context, '/account_complete');
+              },
             ),
             const Padding(
               padding: EdgeInsets.only(top: 8),
@@ -312,7 +327,9 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
             ? isPasswordValid
             : (stepIndex == 2)
                 ? isRepasswordValid
-                : (!isLastStep || detailaddressController.text.trim().isNotEmpty);
+                : (stepIndex == 3)
+                    ? addressController.text.trim().isNotEmpty
+                    : detailaddressController.text.trim().isNotEmpty;
 
     final buttonText = isLastStep ? '가입 완료' : '다음';
 
@@ -335,18 +352,42 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               ),
             ),
           ),
-          const SizedBox(width: 0),
           Expanded(
             child: ElevatedButton(
               onPressed: isSubmitEnabled
-                  ? () {
-                      if (isLastStep) {
-                        Navigator.pushNamed(context, '/account_user_info');
-                      } else {
-                        setState(() => stepIndex++);
-                      }
+                ? () {
+                    if (isLastStep) {
+                      Navigator.pushNamed(context, '/account_complete');
+                    } else {
+                      setState(() {
+                        stepIndex++;
+                      });
+
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (stepIndex == 1) {
+                          pwFocusNode.requestFocus();
+                        } else if (stepIndex == 2) {
+                          repwFocusNode.requestFocus();
+                        } else if (stepIndex == 3) {
+                          Future.delayed(const Duration(milliseconds: 300), () async {
+                            final result = await showPopupAddressSearch(context);
+                            if (result != null && result.isNotEmpty) {
+                              setState(() {
+                                addressController.text = result;
+                                stepIndex = 4;
+                              });
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                detailaddressFocusNode.requestFocus();
+                              });
+                            }
+                          });
+                        } else if (stepIndex == 4) {
+                          detailaddressFocusNode.requestFocus();
+                        }
+                      });
                     }
-                  : null,
+                  }
+                : null,
               style: ButtonStyle(
                 backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {

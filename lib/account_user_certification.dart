@@ -72,41 +72,42 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
-          children: [
-            const FixedBar(),
-            TopNavigationAccount(
-              title: '본인 인증',
-              highlightedStep: 3,
-              onBack: () => Navigator.pop(context),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
+        children: [
+          const FixedBar(),
+          TopNavigationAccount(
+            title: '본인 인증',
+            highlightedStep: 3,
+            onBack: () => Navigator.pop(context),
+          ),
+          SizedBox(height: MediaQuery.of(context).size.height * 0.025),
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: MediaQuery.of(context).size.width * 0.06,
+              vertical: MediaQuery.of(context).size.height * 0.04,
             ),
-            const SizedBox(height: 20),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-              child: ValueListenableBuilder<String>(
-                valueListenable: focusLabel,
-                builder: (context, value, _) => AnimatedTextLines(
-                  key: ValueKey(value),
-                  lines: [value],
-                  fontSize: 26,
-                  color: Colors.black,
-                  fontWeight: FontWeight.bold,
-                  textAlign: TextAlign.left,
-                ),
+            child: ValueListenableBuilder<String>(
+              valueListenable: focusLabel,
+              builder: (context, value, _) => AnimatedTextLines(
+                key: ValueKey(value),
+                lines: [value],
+                fontSize: 26,
+                color: Colors.black,
+                fontWeight: FontWeight.bold,
+                textAlign: TextAlign.left,
               ),
             ),
-            const SizedBox(height: 70),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: _buildStepContent(),
-              ),
+          ),
+          SizedBox(height: MediaQuery.of(context).size.height * 0.025),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: _buildStepContent(),
             ),
-            _buildBottomButtons(),
-          ],
-        ),
+          ),
+          _buildBottomButtons(),
+        ],
       ),
     );
   }
@@ -119,6 +120,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
         return TextField(
           controller: nameController,
           focusNode: nameFocusNode,
+          style: const TextStyle(fontSize: 20), // 👈 추가
           decoration: const InputDecoration(labelText: '이름'),
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => setState(() => stepIndex++), // "다음" 동작
@@ -244,6 +246,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
         return TextField(
           controller: phoneController,
           focusNode: phoneFocusNode,
+          style: const TextStyle(fontSize: 20),
           cursorColor: Color(0xFF7851A9), // 커서 색상
           keyboardType: TextInputType.phone,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly], // ✅ 숫자만 허용
@@ -268,6 +271,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                   child: TextField(
                     controller: authCodeController,
                     focusNode: authFocusNode,
+                    style: const TextStyle(fontSize: 20),
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly], // ✅ 숫자만 허용
                     decoration: const InputDecoration(labelText: '인증 번호'),
@@ -311,7 +315,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                 padding: EdgeInsets.only(top: 8),
                 child: Text(
                   '⚠️ 전달드린 인증번호가 아니에요!',
-                  style: TextStyle(color: Colors.red),
+                  style: TextStyle(color: Colors.red, fontSize: 18),
                 ),
               ),
           ],
@@ -359,9 +363,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
               ),
             ),
           ),
-
-          const SizedBox(width: 0),
-
           // ➡ 다음 또는 인증하기 버튼
           Expanded(
             child: ElevatedButton(
@@ -453,7 +454,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
         decoration: InputDecoration(labelText: label),
         child: Text(
           value ?? '',
-          style: const TextStyle(fontSize: 18, color: Colors.black),
+          style: const TextStyle(fontSize: 20, color: Colors.black),
         ),
       ),
     );
