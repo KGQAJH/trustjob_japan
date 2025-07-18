@@ -2,7 +2,7 @@ package com.need4u.jobting
 
 import android.os.Bundle
 import androidx.annotation.NonNull
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import com.navercorp.nid.NaverIdLoginSDK
@@ -12,7 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
 
     private val CHANNEL = "com.need4u.jobting/naver_login"
 
@@ -35,12 +35,15 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun loginWithNaver(result: MethodChannel.Result) {
-        // Initialize the Naver SDK
-        NaverIdLoginSDK.initialize(this, "YOUR_CLIENT_ID", "YOUR_CLIENT_SECRET", "YOUR_APP_NAME")
+        // ⚠️ 반드시 res/values/string.xml 등에서 안전하게 관리
+        val clientId = "YOUR_CLIENT_ID"
+        val clientSecret = "YOUR_CLIENT_SECRET"
+        val appName = "YOUR_APP_NAME"
+
+        NaverIdLoginSDK.initialize(this, clientId, clientSecret, appName)
 
         NaverIdLoginSDK.authenticate(this, object : OAuthLoginCallback {
             override fun onSuccess() {
-                // Get the access token
                 val accessToken = NaverIdLoginSDK.getAccessToken()
                 result.success(accessToken)
             }
@@ -50,7 +53,6 @@ class MainActivity : FlutterActivity() {
             }
 
             override fun onError(errorCode: Int, message: String) {
-                // 로그 출력 수정
                 NidLog.e("NaverLogin", "Error Code: $errorCode, Message: $message")
                 result.error("LOGIN_ERROR", "Error occurred during login: $message", null)
             }

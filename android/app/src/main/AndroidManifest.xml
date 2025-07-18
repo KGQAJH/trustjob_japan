@@ -23,7 +23,7 @@
             android:name="com.naver.maps.map.CLIENT_ID"
             android:value="${naverMapClientId}" />
 
-        <!-- 메인 액티비티 -->
+        <!-- MainActivity: FlutterFragmentActivity 상속 필요 -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -32,14 +32,14 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">
-            
+
             <!-- 기본 런처 -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- 네이버 로그인 -->
+            <!-- 네이버 로그인 (OAuth redirect URI 구성에 따라 scheme 조정 필요) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -48,13 +48,14 @@
             </intent-filter>
         </activity>
 
-        <!-- 네이버 OAuth 액티비티 -->
+        <!-- 네이버 로그인 OAuth 관련 액티비티 -->
         <activity
             android:name="com.navercorp.nid.oauth.NidOAuthBridgeActivity"
             android:launchMode="singleTask"
             android:noHistory="true"
             android:configChanges="orientation|keyboardHidden|screenSize"
-            tools:replace="android:configChanges" />
+            tools:replace="android:configChanges" /> <!-- ✅ 이 줄 추가 -->
+
 
         <activity
             android:name="com.navercorp.nid.oauth.NidOAuthWebViewActivity"
@@ -69,5 +70,4 @@
             android:name="flutterEmbedding"
             android:value="2" />
     </application>
-
 </manifest>

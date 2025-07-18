@@ -1,6 +1,15 @@
 // lib/api/naverlogin.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_naver_login/flutter_naver_login.dart';
+import 'package:flutter_naver_login/interface/types/naver_login_result.dart';
+import 'package:flutter_naver_login/interface/types/naver_account_result.dart';
+import 'package:flutter_naver_login/interface/types/naver_token.dart';
+import 'package:flutter_naver_login/interface/types/naver_login_status.dart';
+import 'package:flutter_naver_login/flutter_naver_login_platform_interface.dart';
+import 'package:flutter_naver_login/interface/types/naver_token.dart';
+import 'package:flutter_naver_login/interface/types/naver_account_result.dart';
+
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
@@ -21,11 +30,8 @@ class NaverLoginService {
 
       if (loginResult.status == NaverLoginStatus.loggedIn) {
         // ② 토큰 & 프로필
-        final NaverAccessToken token =
-            await FlutterNaverLogin.currentAccessToken;
-        final NaverAccountResult? acc =
-            await FlutterNaverLogin.currentAccount();
-
+        final NaverToken token = await FlutterNaverLoginPlatform.instance.getCurrentAccessToken();
+        final NaverAccountResult acc = await FlutterNaverLoginPlatform.instance.getCurrentAccount();
         final String naverId = acc?.id ?? '';
         final String name = acc?.name ?? '';
         final String mobile = acc?.mobile ?? '';
@@ -127,21 +133,22 @@ class NaverLoginService {
   /// ─────────────────────────────────────────────
   Future<NaverAccountResult?> getCurrentAccount() async {
     try {
-      final acc = await FlutterNaverLogin.currentAccount();
+      final acc = await FlutterNaverLoginPlatform.instance.getCurrentAccount(); // ✅ 수정된 라인
       if (acc != null) {
         debugPrint('[NAVER][getCurrentAccount] '
             'id=${acc.id}, nickname=${acc.nickname}, name=${acc.name}, '
             'email=${acc.email}, gender=${acc.gender}, age=${acc.age}, '
-            'birthday=${acc.birthday}, birthyear=${acc.birthyear}, '
+            //'birthday=${acc.birthday}, birthyear=${acc.birthyear}, '
             'mobile=${acc.mobile}, profileImage=${acc.profileImage}');
       } else {
         debugPrint('[NAVER][getCurrentAccount] null');
       }
       return acc;
     } catch (_) {
-      return null; // 로그인 안 됨·토큰 만료 등
+      return null;
     }
   }
+
 
 /* ─────────────────────────────────────────────
    * 공용 스낵바 헬퍼
