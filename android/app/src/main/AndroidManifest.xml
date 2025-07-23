@@ -37,6 +37,11 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <!-- 반드시 네이버 개발자 콘솔 redirect URI와 동일 -->
+                <data android:scheme="naverJJjfegBLcVPMvxweQrNG" android:host="oauth"/>
             </intent-filter>
 
             <!-- 네이버 로그인 (OAuth redirect URI 구성에 따라 scheme 조정 필요) -->

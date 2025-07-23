@@ -4,6 +4,7 @@ import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trustjob/match_card_all_list.dart';
 
 class KakaoLoginService {
   Future<void> loginWithKakao(BuildContext context) async {
@@ -71,6 +72,8 @@ class KakaoLoginService {
           await prefs.setString('userId', userId);
           debugPrint('[KAKAO] userId=$userId 저장 완료');
 
+          await prefs.setString('currentUserType', 'user'); // 🔹추가
+
           // ② 첫 진입용 unblindedIds 초기화
           await prefs.setStringList('unblinded_$userId', <String>[]);
           debugPrint('[KAKAO] unblinded_$userId 초기화 완료');
@@ -81,13 +84,15 @@ class KakaoLoginService {
           } else {
             debugPrint('[KAKAO] 학력/경력 OK → match_card_all_list 이동');
 
-            Navigator.pushReplacementNamed(
+            Navigator.pushReplacement(
               context,
-              '/match_card_all_list',
-              arguments: {
-                'userId': userId,
-                'unblindedIds': <String>[], // 첫 진입용 기본값
-              },
+              MaterialPageRoute(
+                builder: (_) => MatchCardAllList(
+                  title: '내 모든 매칭 리스트',
+                  userId: userId,
+                  currentUserType: 'user',
+                ),
+              ),
             );
           }
         }

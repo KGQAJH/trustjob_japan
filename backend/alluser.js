@@ -29,7 +29,7 @@ router.get("/", async (req, res) => {
     /* ──────────────────────────── 메인 SELECT */
     const [users] = await pool.query(`
       SELECT 
-        u.id, u.name, u.birthdate, u.address,
+        u.id, u.password, u.username, u.name, u.birthdate, u.address, 
         u.gender, u.nationality,
         k.job_experience, k.mbti, k.appeal_status,
         k.self_intro, k.self_intro2, k.self_intro3,

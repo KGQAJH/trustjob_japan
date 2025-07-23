@@ -8,10 +8,9 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'popup/option_tcu.dart';
 import 'popup/option_open_source.dart';
-
-
-
-
+import 'change_password_page.dart'; // ★ 추가
+import 'popup/msgbox_delete.dart';
+import 'questions_page.dart';
 
 class OptionPage extends StatefulWidget {
   final String userId;
@@ -36,20 +35,17 @@ class _OptionPageState extends State<OptionPage> {
   bool isLoading = true;
   String userImageUrl = ''; // ← 프로필 이미지 URL 저장용
 
-
-
   @override
   void initState() {
     super.initState();
-      print('✅ [MyInfoPage] userId: ${widget.userId}');
-      print('✅ [MyInfoPage] corpId: ${widget.corpId}');
-      print('✅ [MyInfoPage] currentUserType: ${widget.currentUserType}');
+    print('✅ [MyInfoPage] userId: ${widget.userId}');
+    print('✅ [MyInfoPage] corpId: ${widget.corpId}');
+    print('✅ [MyInfoPage] currentUserType: ${widget.currentUserType}');
 
     setState(() {
       isLoading = false;
     });
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +82,17 @@ class _OptionPageState extends State<OptionPage> {
                     '문의하기',
                     '잡팅의 도움이 필요하면 언제든지!',
                     titleColor: Colors.black, // 원하는 색상 지정
-                    onTap: () {},
+                    onTap: () {
+                      // ➡ 문의하기 페이지로 이동
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => QuestionsPage(
+                            userId: widget.userId,
+                          ),
+                        ),
+                      );
+                    },
                   ),
                   buildDivider(),
                   _buildMenuItem(
@@ -114,15 +120,35 @@ class _OptionPageState extends State<OptionPage> {
                     '비밀번호 변경',
                     '6개월 주기로 변경하는걸 추천드려요!',
                     titleColor: Colors.black, // 원하는 색상 지정
-                    onTap: () {},
+
+                    onTap: () async {
+                      final prefs = await SharedPreferences.getInstance();
+                      final uid = prefs.getString('userId') ?? widget.userId;
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ChangePasswordPage(userId: uid),
+                        ),
+                      );
+                    },
                   ),
                   buildDivider(),
                   _buildMenuItem(
                     context,
                     '회원탈퇴',
                     '언제든지 다시 볼 그날까지 기다릴게요!',
-                    titleColor: Colors.black, // 원하는 색상 지정
-                    onTap: () {},
+                    titleColor: Colors.black,
+                    onTap: () {
+                      showDialog(
+                        context: context,
+                        barrierDismissible: false,
+                        builder: (_) => MsgBoxDelete(
+                          userId: widget.userId, // ✔️ 필수 전달
+                          // onLogout 는 선택 파라미터 (로그아웃 후 추가 동작 필요 시)
+                          // 예: onLogout: () => someAnalytics.logEvent('user_delete'),
+                        ),
+                      );
+                    },
                   ),
                   buildDivider(),
                   _buildMenuItem(
@@ -147,10 +173,9 @@ class _OptionPageState extends State<OptionPage> {
       bottomNavigationBar: BottomNavigationBarWidget(
         selectedMenu: 'MY',
         currentUserType: widget.currentUserType,
-      ),    
+      ),
     );
   }
-
 
   Widget buildDivider() {
     return const Divider(
@@ -161,7 +186,6 @@ class _OptionPageState extends State<OptionPage> {
       endIndent: 20,
     );
   }
-
 
   Widget _buildMenuItem(
     BuildContext context,
@@ -208,8 +232,6 @@ class _OptionPageState extends State<OptionPage> {
     );
   }
 }
-
-
 
 class FixedBar extends StatelessWidget {
   const FixedBar({super.key});

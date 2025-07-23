@@ -93,13 +93,13 @@
 	</array>
 	<key>io.flutter.embedded_views_preview</key>
 	<true/>
-	<key>naverConsumerKey</key>
+	<key>NAVER_CONSUMER_KEY</key>
 	<string>JJjfegBLcVPMvxweQrNG</string>
-	<key>naverConsumerSecret</key>
+	<key>NAVER_CONSUMER_SECRET</key>
 	<string>QikIsMD7WU</string>
-	<key>naverServiceAppName</key>
+	<key>NidAppName</key>
 	<string>com.need4u.jobting</string>
-	<key>naverServiceAppUrlScheme</key>
-	<string>naver</string>
+	<key>NAVER_URL_SCHEME</key>
+	<string>naverJJjfegBLcVPMvxweQrNG</string>
 </dict>
 </plist>

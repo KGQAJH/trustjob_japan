@@ -69,6 +69,9 @@ const chatCleanupRoutes = require('./chat_cleanup');
 const chatNoticRoutes = require('./chat_notic');
 const ads = require('./ads');
 const adsUser = require('./ads_user');
+const changePassword = require('./change_password');
+const userDelete = require('./user_delete');
+const Questions = require('./questions');
 
 require('./chat_cleanup_cron');
 
@@ -363,6 +366,16 @@ console.log("[DEBUG] /ads 라우트 마운트 완료.");
 
 app.use('/ads_user', adsUser);
 console.log("[DEBUG] /ads_user 라우트 마운트 완료.");
+
+app.use('/change_password', changePassword);
+console.log("[DEBUG] /change_password 라우트 마운트 완료.");
+
+app.use('/user_delete', userDelete);
+console.log("[DEBUG] /user_delete 라우트 마운트 완료.");
+
+
+app.use('/questions', Questions);
+console.log("[DEBUG] /questions 라우트 마운트 완료.");
 
 
 

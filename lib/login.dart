@@ -40,11 +40,15 @@ class LoginApp extends StatelessWidget {
         '/corp_career_input_0': (context) => CorpCareerImage(
               corpId: '',
             ),
-        '/match_card_all_list': (context) => MatchCardAllList(
-              title: '',
-              currentUserType: '',
-              userId: '',
-            ),
+        '/match_card_all_list': (context) {
+          final args =
+              (ModalRoute.of(context)?.settings.arguments as Map?) ?? {};
+          return MatchCardAllList(
+            title: args['title']?.toString() ?? '내 모든 매칭 리스트',
+            currentUserType: args['currentUserType']?.toString() ?? 'user',
+            userId: args['userId']?.toString() ?? '',
+          );
+        },
         // 필요한 다른 라우트 추가
       },
     );
@@ -200,7 +204,20 @@ class _LoginFormState extends State<LoginForm> {
           await prefs.setBool('isLoggedIn', true);
 
           await _checkUserDataAndNavigate();
-        } else {
+        }
+        /* ───────── ② 로그인 실패(탈퇴‧삭제 계정 포함) ───────── */
+        else {
+          final code = (responseData['code'] ?? '') as String;
+
+          if (code == 'ACCOUNT_PENDING_DELETE') {
+            _showErrorDialog('탈퇴 요청이 접수된 계정입니다.\n계정 삭제를 취소히려면\n고객센터에 문의해주세요');
+            return;
+          }
+          if (code == 'ACCOUNT_DELETED') {
+            _showErrorDialog('이미 삭제된 계정입니다.\n새로 가입해 주세요.');
+            return;
+          }
+
           _showErrorDialog(responseData['message'] ?? '로그인 실패');
         }
       } else {

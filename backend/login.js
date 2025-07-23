@@ -36,7 +36,7 @@ router.post("/", async (req, res) => {
   }
 
   const query = `
-    SELECT id, username, password, name, phone, address, detailed_address, created_at 
+    SELECT id, username, password, name, phone, address, detailed_address, created_at, delete_requested_at, deleted_at
     FROM users 
     WHERE username = ?
   `;
@@ -45,6 +45,24 @@ router.post("/", async (req, res) => {
     if (rows.length > 0) {
       const user = rows[0];
       console.log("DB에서 사용자 찾음:", user);
+
+            /* ───── 탈퇴 요청/삭제 계정 로그인 차단 ───── */
+      if (user.deleted_at !== null) {
+        console.warn("삭제 완료 계정 로그인 시도:", username);
+        return res.json({
+          success: false,
+          code   : "ACCOUNT_DELETED",
+          message: "이미 탈퇴(삭제)된 계정입니다. 새로 가입해주세요.",
+        });
+      }
+      if (user.delete_requested_at !== null) {
+        console.warn("탈퇴 예정 계정 로그인 시도:", username);
+        return res.json({
+          success: false,
+          code   : "ACCOUNT_PENDING_DELETE",
+          message: "탈퇴 요청이 접수된 계정입니다. 7일 경과 후 삭제됩니다.",
+        });
+      }
 
       // 평문 비밀번호 비교 (실제 운영에서는 해시 사용 권장)
       if (password === user.password) {

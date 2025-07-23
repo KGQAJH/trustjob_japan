@@ -4,6 +4,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/account_sns_apple.dart';
+import 'package:trustjob/match_card_all_list.dart';
 
 class AppleLoginService {
   Future<void> loginWithApple(BuildContext context) async {
@@ -89,16 +90,22 @@ class AppleLoginService {
           final bool hasCareer = userData['hasCareer'] ?? false;
 
           await prefs.setString('userId', userId);
+          await prefs.setString('currentUserType', 'user'); // 🔹추가
 
           if (!hasEducation || !hasCareer) {
             // 학력/경력 미기재 → 입력 페이지
             Navigator.pushReplacementNamed(context, '/career_user_input_0');
           } else {
             // 다 기재됨 → 홈
-            Navigator.pushReplacementNamed(
+            Navigator.pushReplacement(
               context,
-              '/match_card_all_list',
-              arguments: {'userId': userId},
+              MaterialPageRoute(
+                builder: (_) => MatchCardAllList(
+                  title: '내 모든 매칭 리스트',
+                  userId: userId,
+                  currentUserType: 'user',
+                ),
+              ),
             );
           }
         }

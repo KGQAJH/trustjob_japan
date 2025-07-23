@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/account_sns.dart';
 import 'package:trustjob/user_career_input_0.dart';
+import 'package:trustjob/match_card_all_list.dart';
 
 class GoogleLoginService {
   final GoogleSignIn _googleSignIn = GoogleSignIn(
@@ -81,15 +82,21 @@ class GoogleLoginService {
 
           // SharedPreferences 에 userId 저장
           await prefs.setString('userId', userId);
+          await prefs.setString('currentUserType', 'user'); // 🔹추가
 
           // 4) 학력/경력 미기재 → UserCareerInput 페이지, 있으면 메인페이지
           if (!hasEducation || !hasCareer) {
             Navigator.pushReplacementNamed(context, '/career_user_input_0');
           } else {
-            Navigator.pushReplacementNamed(
+            Navigator.pushReplacement(
               context,
-              '/match_card_all_list',
-              arguments: {'userId': userId},
+              MaterialPageRoute(
+                builder: (_) => MatchCardAllList(
+                  title: '내 모든 매칭 리스트',
+                  userId: userId,
+                  currentUserType: 'user',
+                ),
+              ),
             );
           }
         }
