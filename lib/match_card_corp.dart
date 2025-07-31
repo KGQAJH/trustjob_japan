@@ -10,6 +10,7 @@ import 'face.dart'; // face.dart 파일 (관상 로직) import
 import 'package:path_provider/path_provider.dart'; // 임시 디렉토리
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
 import 'package:video_player/video_player.dart';
+import 'chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
 
 class MatchUserCardFromCorp extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -63,6 +64,9 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
   String? faceComment;
   bool _isLoading = true;
 
+  bool hasUserApplied = false; // ✅ 유저가 이 기업에 지원했는가
+  bool isMutualChatReady = false; // ✅ 쌍방 매칭 여부(기업찜 + 유저지원)
+
   @override
   void initState() {
     super.initState();
@@ -83,6 +87,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     _fetchSummaryText();
     _analyzeFace(); // (B) 첫 번째 이미지(userImage1)로 얼굴 분석 시도
     badgeAssets = _determineBadges(_user); // widget.userData → _user
+    _checkUserApplied(); // ✅ 유저 지원 여부 체크
 
     // 🎥 숏폼 초기화
     if (widget.corpShortformUrl?.isNotEmpty ?? false) {
@@ -349,6 +354,40 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     }
   }
 
+  Future<void> _checkUserApplied() async {
+    try {
+      final userId = widget.userData['userId']?.toString();
+      final corpId = widget.corpId;
+      if (userId == null || userId.isEmpty) return;
+      final url = Uri.parse(
+          "http://15.165.253.125:3000/user_apply/check?user_id=$userId&corp_id=$corpId");
+      final res = await http.get(url);
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        setState(() {
+          hasUserApplied = data['applied'] ?? false;
+          isMutualChatReady = hasUserApplied && isLiked;
+        });
+      }
+    } catch (e) {
+      debugPrint("유저 지원 여부 조회 에러: $e");
+    }
+  }
+
+  void _openChat() {
+    final userId = widget.userData['userId']?.toString() ?? '';
+    if (userId.isEmpty) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatDetailPage(
+          userId: userId,
+          corpId: widget.corpId.toString(),
+          currentUserType: 'corp', // ✅ 기업 관점
+        ),
+      ),
+    );
+  }
+
   Future<void> _toggleLike() async {
     final userId = widget.userData['userId']?.toString();
     final corpId = widget.corpId;
@@ -366,8 +405,13 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
               body: jsonEncode({'user_id': userId, 'corp_id': corpId})));
 
       if (response.statusCode == 200) {
-        setState(() => isLiked = !isLiked);
+        setState(() {
+          isLiked = !isLiked;
+          isMutualChatReady = hasUserApplied && isLiked;
+        });
         widget.onLike(isLiked); // 🔹 부모에 상태 전달
+        // 찜 직후에도 상대(유저) 지원 여부 재확인 가능(실시간 반영)
+        await _checkUserApplied();
       } else {
         print('찜 ${isLiked ? '취소' : '등록'} 실패: ${response.body}');
       }
@@ -543,6 +587,36 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       )
                     else if (widget.corpShortformUrl?.isNotEmpty ?? false)
                       const Center(child: CircularProgressIndicator()),
+                    const SizedBox(height: 15),
+                    Center(
+                      child: SizedBox(
+                        height: 70,
+                        width: 56 * 6,
+                        child: ElevatedButton(
+                          onPressed: isMutualChatReady ? _openChat : null,
+                          style: ElevatedButton.styleFrom(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20), // 둥근 모서리
+                            ),
+                            backgroundColor: Colors.green,
+                            disabledBackgroundColor: Colors.grey,
+                            foregroundColor: Colors.black,
+                            elevation: 2,
+                          ),
+                          child: Text(
+                            isMutualChatReady
+                                ? '채팅 연결 바로하기'
+                                : '해당 유자가 "지원"하지 않았어요!', // 비활성 시 "test"s
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: Colors.black,
+                                fontSize: 18),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
                     Text("매칭 점수",
                         style: const TextStyle(
                             fontSize: 18,
@@ -594,13 +668,32 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                     ],
                     const SizedBox(height: 20),
                     Center(
-                      child: ElevatedButton(
-                        onPressed: _toggleLike,
-                        style: ElevatedButton.styleFrom(
-                            backgroundColor:
-                                isLiked ? Colors.grey : Colors.purple),
-                        child: Text(isLiked ? "찜 취소" : "찜하기",
-                            style: const TextStyle(color: Colors.white)),
+                      child: Column(
+                        children: [
+                          ElevatedButton(
+                            onPressed: _toggleLike,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor:
+                                  isLiked ? Colors.grey : Colors.purple,
+                            ),
+                            child: Text(
+                              isLiked ? "찜 취소" : "찜하기",
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ElevatedButton(
+                            onPressed: isMutualChatReady ? _openChat : null,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green,
+                              disabledBackgroundColor: Colors.grey,
+                            ),
+                            child: const Text(
+                              "채팅 연결",
+                              style: TextStyle(color: Colors.white),
+                            ),
+                          ),
+                        ],
                       ),
                     )
                   ],

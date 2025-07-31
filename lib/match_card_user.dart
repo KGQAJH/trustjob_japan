@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
+import 'chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
 
 class MatchUserCardUnified extends StatefulWidget {
   final Map<String, dynamic> item;
@@ -43,6 +44,8 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   Map<String, dynamic> _corp = {}; // ✅ 여기에 추가
   Map<String, dynamic> _score = {};
   bool _isLoading = true;
+  bool isCorpLikedMe = false; // ✅ 기업이 나를 찜했는지
+  bool isMutualChatReady = false; // ✅ 쌍방 매칭 여부(지원 + 기업찜)
 
   @override
   void initState() {
@@ -56,11 +59,12 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
       _score = widget.item['matchScore'] ?? {};
       _isLoading = false;
 
+      _fetchCorpInfo();
       _fetchCompanyDetail(); // ✅ corp 정보 이후 호출
-      checkIfApplied(); // ✅ corp 정보 이후 호출
+      checkIfApplied(); // ✅ 지원 여부 체크
+      _checkCorpLikedMe(); // ✅ 기업이 나를 찜했는지 체크
     } else {
       // 서버에서 fetch한 후 내부에서 위 함수들을 호출하도록 수정
-      _fetchCorpInfo();
     }
   }
 
@@ -166,7 +170,12 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     );
 
     if (response.statusCode == 200 || response.statusCode == 409) {
-      setState(() => isApplied = true);
+      setState(() {
+        isApplied = true;
+        isMutualChatReady = isApplied && isCorpLikedMe;
+      });
+      // 지원 직후 기업 찜 여부를 한번 더 확인(실시간 반영)
+      await _checkCorpLikedMe();
       widget.onApplyChanged?.call(widget.item['corpId'].toString(), true);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('지원이 완료되었습니다.')),
@@ -247,6 +256,51 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     }
   }
 
+  /// 기업이 이 유저(widget.userId)를 찜했는지 확인
+  Future<void> _checkCorpLikedMe() async {
+    try {
+      final corpId = widget.item['corpId']?.toString() ??
+          widget.item['corp_id']?.toString() ??
+          '';
+      if (corpId.isEmpty) return;
+
+      final url = Uri.parse(
+          "http://15.165.253.125:3000/favorites_corp/corp?corp_id=$corpId");
+      final res = await http.get(url);
+      if (res.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(res.bodyBytes));
+        final list = (data['favorites_corp'] as List?) ?? [];
+        final liked = list.any((e) =>
+            (e['user_id']?.toString() ?? e['userId']?.toString()) ==
+            widget.userId);
+        setState(() {
+          isCorpLikedMe = liked;
+          isMutualChatReady = liked && isApplied;
+        });
+      }
+    } catch (e) {
+      debugPrint("기업 찜 여부 조회 에러: $e");
+    }
+  }
+
+  void _openChat() {
+    final corpId = widget.item['corpId']?.toString() ??
+        widget.item['corp_id']?.toString() ??
+        '';
+    if (corpId.isEmpty) return;
+    debugPrint(
+        '[CHAT NAV] open from USER -> corpId=$corpId / userId=${widget.userId}');
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatDetailPage(
+          userId: widget.userId.toString(),
+          corpId: corpId,
+          currentUserType: 'user', // ✅ 유저 관점
+        ),
+      ),
+    );
+  }
+
   Future<void> checkIfApplied() async {
     final userId = widget.userId;
     final corpId = widget.item['corpId'].toString();
@@ -258,6 +312,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
         final data = jsonDecode(response.body);
         setState(() {
           isApplied = data['applied'] ?? false;
+          isMutualChatReady = isApplied && isCorpLikedMe;
         });
       }
     } catch (e) {
@@ -346,7 +401,10 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     );
 
     if (response.statusCode == 200) {
-      setState(() => isApplied = false);
+      setState(() {
+        isApplied = false;
+        isMutualChatReady = false;
+      });
       widget.onApplyChanged?.call(widget.item['corpId'].toString(), false);
     }
   }
@@ -484,7 +542,36 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                     _buildTextItem("지원자 종교", companyData?['corpReligion']),
                     const SizedBox(height: 10),
                     _buildImageSection(corpImage5),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 15),
+                    Center(
+                      child: SizedBox(
+                        height: 70,
+                        width: 56 * 6,
+                        child: ElevatedButton(
+                          onPressed: isMutualChatReady ? _openChat : null,
+                          style: ElevatedButton.styleFrom(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20), // 둥근 모서리
+                            ),
+                            backgroundColor: Colors.green,
+                            disabledBackgroundColor: Colors.grey,
+                            foregroundColor: Colors.black,
+                            elevation: 2,
+                          ),
+                          child: Text(
+                            isMutualChatReady
+                                ? '채팅 연결 바로하기'
+                                : '해당 기업이 "찜"하지 않았어요!', // 비활성 시 "test"s
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: Colors.black,
+                                fontSize: 18),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
                     Text(
                       "매칭 점수",
                       style: TextStyle(
@@ -513,16 +600,23 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                     ),
                     const SizedBox(height: 20),
                     Center(
-                        child: ElevatedButton(
-                      onPressed: isApplied ? cancelApply : applyToFavorite,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: isApplied ? Colors.red : Colors.purple,
+                      child: Column(
+                        children: [
+                          ElevatedButton(
+                            onPressed:
+                                isApplied ? cancelApply : applyToFavorite,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor:
+                                  isApplied ? Colors.red : Colors.purple,
+                            ),
+                            child: Text(
+                              isApplied ? "지원 취소" : "지원하기",
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                          ),
+                        ],
                       ),
-                      child: Text(
-                        isApplied ? "지원 취소" : "지원하기",
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                    ))
+                    )
                   ],
                 ),
               ),
