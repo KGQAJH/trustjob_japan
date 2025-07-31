@@ -3,6 +3,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'components/top_nv_account.dart';
 import 'popup/popup_tcu.dart';
 import 'components/animated_text_lines.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가 필요
+
 
 class AccountTcu extends StatefulWidget {
   const AccountTcu({super.key});
@@ -258,7 +260,6 @@ void initState() {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
           TopNavigationAccount(
             title: '이용약관',
             highlightedStep: 2,
@@ -268,9 +269,9 @@ void initState() {
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  const SizedBox(height: 60),
+                  SizedBox(height: 30.h),
                   buildWelcomeSection(),
-                  const SizedBox(height: 50),
+                  SizedBox(height: 20.h),
                   buildAgreementSection(
                     allChecked: allChecked,
                     onAllChanged: onAllChanged,
@@ -284,7 +285,7 @@ void initState() {
         ],
       ),
       bottomNavigationBar: SizedBox(
-        height: 50,
+        height: 50.h,
         child: InkWell(
         onTap: terms.where((e) => e['required'] == true && e['checked'] != true).isEmpty
             ? () {
@@ -321,7 +322,7 @@ void initState() {
                 color: terms.where((e) => e['required'] == true && e['checked'] != true).isEmpty
                     ? Colors.white
                     : const Color.fromARGB(255, 154, 154, 154),
-                fontSize: 18,
+                fontSize: 18.sp,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -339,7 +340,7 @@ void initState() {
       children: [
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
+            padding: EdgeInsets.symmetric(horizontal: 40.w, vertical: 12.h),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -348,24 +349,24 @@ void initState() {
                   children: [
                     SvgPicture.asset(
                       'assets/icon_img/account/paint.svg',
-                      width: 300,
-                      height: 180,
+                      width: 300.w,
+                      height: 180.h,
                       color: Colors.grey.shade300,
                     ),
                     SvgPicture.asset(
                       'assets/icon_img/account/tcu.svg',
-                      width: 120,
-                      height: 120,
+                      width: 120.w,
+                      height: 120.h,
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
-                const AnimatedTextLines(
+                SizedBox(height: 20.h),
+                AnimatedTextLines(
                   lines: [
                     '잡팅을 이용하기 위해서는',
-                    '아래 이용약관에 동의가 필요합니다!',
+                    '아래 이용약관에 동의해주세요!',
                   ],
-                  fontSize: 22,
+                  fontSize: 22.sp,
                   color: Color(0xFF7851A9),
                   fontWeight: FontWeight.w700,
                 ),
@@ -397,7 +398,7 @@ void initState() {
       children: [
         // 전체 동의
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
           child: Row(
             children: [
               Checkbox(
@@ -406,19 +407,19 @@ void initState() {
                 activeColor: const Color.fromARGB(255, 194, 161, 250),
                 shape: CircleBorder(),
               ),
-              const SizedBox(width: 8),
-              const Text(
+              SizedBox(width: 3.w),
+              Text(
                 '전체 동의',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: Colors.black,
-                  fontSize: 18,
+                  fontSize: 18.sp,
                 ),
               ),
             ],
           ),
         ),
-        const Divider(height: 0.5, color: Colors.grey),
+        Divider(height: 0.5.h, color: Colors.grey),
 
         // 각 약관 항목
         ...terms.asMap().entries.map((entry) {
@@ -427,47 +428,72 @@ void initState() {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                leading: Checkbox(
-                  value: term['checked'],
-                  onChanged: (val) => onItemChanged(i, val),
-                  activeColor: const Color.fromARGB(255, 194, 161, 250),
-                  shape: CircleBorder(),
-                ),
-                title: RichText(
-                  text: TextSpan(
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 14.h),
+                child: InkWell(
+                  onTap: term['onTap'],
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      TextSpan(
-                        text: '${term['required'] ? '필수' : '선택'} ',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: term['required'] ? Color(0xFF7851A9) : Colors.grey,
+                      Container(
+                        height: 24.h,
+                        alignment: Alignment.center,
+                        child: Transform.translate(
+                          offset: Offset(0,1.h), // ✅ 체크박스만 살짝 아래로
+                          child: Checkbox(
+                            value: term['checked'],
+                            onChanged: (val) => onItemChanged(i, val),
+                            activeColor: const Color.fromARGB(255, 194, 161, 250),
+                            shape: const CircleBorder(),
+                            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
                         ),
                       ),
-                      WidgetSpan(
-                        child: SizedBox(width: 8),
-                      ),
-                      TextSpan(
-                        text: term['title'],
-                        style: const TextStyle(
-                          fontSize: 16,
-                          color: Colors.black,
+
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: Container(
+                          alignment: Alignment.centerLeft, // ✅ 텍스트 수직 정렬 보정
+                          height: 24.h,
+                          child: RichText(
+                            text: TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: '${term['required'] ? '필수' : '선택'} ',
+                                  style: TextStyle(
+                                    fontSize: 15.sp,
+                                    fontWeight: FontWeight.bold,
+                                    color: term['required'] ? const Color(0xFF7851A9) : Colors.grey,
+                                  ),
+                                ),
+                                WidgetSpan(child: SizedBox(width: 8.w)), // ✅ 이렇게 써야 효과 있음
+                                TextSpan(
+                                  text: term['title'],
+                                  style: TextStyle(
+                                    fontSize: 15.sp,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
+                      ),
+                      Container(
+                        height: 24.h,
+                        alignment: Alignment.center,
+                        child: Icon(Icons.chevron_right, color: Colors.grey, size: 20.sp),
                       ),
                     ],
                   ),
                 ),
-                trailing: const Icon(Icons.chevron_right, color: Colors.grey),
-                onTap: term['onTap'], // 약관 상세 보기
               ),
               if (term['description'] != null)
                 Padding(
-                  padding: const EdgeInsets.only(left: 60.0, right: 16.0, bottom: 8.0),
+                  padding: EdgeInsets.only(left: 60.w, right: 16.w, bottom: 8.0.h),
                   child: Text(
                     term['description'],
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    style: TextStyle(fontSize: 12.sp, color: Colors.grey),
                   ),
                 ),
             ],
@@ -475,15 +501,5 @@ void initState() {
         }).toList(),
       ],
     );
-  }
-}
-
-
-class FixedBar extends StatelessWidget {
-  const FixedBar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
   }
 }

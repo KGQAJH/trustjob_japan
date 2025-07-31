@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'components/top_nv_account.dart';
 import 'components/animated_text_lines.dart';
 import 'popup/popup_address.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class AccountUserInfo extends StatefulWidget {
   const AccountUserInfo({super.key});
@@ -69,30 +70,30 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
     final validRule = hasAlphabet && hasSpecial && hasNumber;
     final icon = isEmpty
         ? const Text('-', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey))
-        : Icon(validRule ? Icons.check : Icons.close, color: validRule ? Colors.green : Colors.red, size: 16);
+        : Icon(validRule ? Icons.check : Icons.close, color: validRule ? Colors.green : Colors.red, size: 16.sp);
 
     final icon2 = isEmpty
         ? const Text('-', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey))
-        : Icon(hasLength ? Icons.check : Icons.close, color: hasLength ? Colors.green : Colors.red, size: 16);
+        : Icon(hasLength ? Icons.check : Icons.close, color: hasLength ? Colors.green : Colors.red, size: 16.sp);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(children: [
           icon,
-          SizedBox(width: MediaQuery.of(context).size.width * 0.012),
+          SizedBox(width: 12.w),
           Text(
             '영문, 특수기호, 숫자 포함',
-            style: TextStyle(fontSize: 16, color: isEmpty ? Colors.grey : (validRule ? Colors.green : Colors.red)),
+            style: TextStyle(fontSize: 16.sp, color: isEmpty ? Colors.grey : (validRule ? Colors.green : Colors.red)),
           ),
         ]),
-        SizedBox(height: MediaQuery.of(context).size.height * 0.008),
+        SizedBox(height: 8.h),
         Row(children: [
           icon2,
-          SizedBox(width: MediaQuery.of(context).size.width * 0.012),
+          SizedBox(width: 12.w),
           Text(
             '8자 이상 입력',
-            style: TextStyle(fontSize : 16, color: isEmpty ? Colors.grey : (hasLength ? Colors.green : Colors.red)),
+            style: TextStyle(fontSize : 16.sp, color: isEmpty ? Colors.grey : (hasLength ? Colors.green : Colors.red)),
           ),
         ]),
       ],
@@ -106,34 +107,30 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const FixedBar(),
           TopNavigationAccount(
             title: '필수 정보',
             highlightedStep: 4,
             onBack: () => Navigator.pop(context),
           ),
-          SizedBox(height: MediaQuery.of(context).size.height * 0.025),
+          SizedBox(height: 20.h), // ✅ 이렇게만 쓰면 됩니다
           Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: MediaQuery.of(context).size.width * 0.06,
-              vertical: MediaQuery.of(context).size.height * 0.04,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 22.h),
             child: ValueListenableBuilder<String>(
               valueListenable: focusLabel,
               builder: (context, value, _) => AnimatedTextLines(
                 key: ValueKey(value),
                 lines: [value],
-                fontSize: 26,
+                fontSize: 26.sp,
                 color: Colors.black,
                 fontWeight: FontWeight.bold,
                 textAlign: TextAlign.left,
               ),
             ),
           ),
-          SizedBox(height: MediaQuery.of(context).size.height * 0.025),
+          SizedBox(height: 20.h),
           Expanded(
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: MediaQuery.of(context).size.width * 0.06),
+              padding: EdgeInsets.symmetric(horizontal: 24.w),
               child: _buildStepContent(),
             ),
           ),
@@ -157,7 +154,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
             TextField(
               controller: idController,
               focusNode: idFocusNode,
-              style: const TextStyle(fontSize: 20),
+              style: TextStyle(fontSize: 20.sp),
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[a-z0-9]')),
                 LengthLimitingTextInputFormatter(16),
@@ -167,7 +164,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => setState(() => stepIndex++),
             ),
-              SizedBox(height: MediaQuery.of(context).size.height * 0.008),            
+              SizedBox(height: 8.h),            
               Text(
               isIdEmpty
                   ? '영문 소문자&숫자로 구성된 아이디를 입력해주세요.'
@@ -178,7 +175,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                 color: isIdEmpty
                     ? Colors.grey
                     : (isIdValid ? Colors.green : Colors.red),
-                fontSize: 16,
+                fontSize: 16.sp,
               ),
             ),
           ],
@@ -192,7 +189,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
             TextField(
               controller: pwController,
               focusNode: pwFocusNode,
-              style: const TextStyle(fontSize: 20),
+              style: TextStyle(fontSize: 20.sp),
               obscureText: !_showPassword,
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9!@#\$%^&*(),.?":{}|<>]')),
@@ -212,7 +209,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => setState(() => stepIndex++),
             ),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.008),
+            SizedBox(height: 8.h),
             _buildPasswordValidationText(pwController.text),
           ],
         );
@@ -229,7 +226,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
             TextField(
               controller: repwController,
               focusNode: repwFocusNode,
-              style: const TextStyle(fontSize: 20),
+              style: TextStyle(fontSize: 20.sp),
               obscureText: !_showPassword,
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9!@#\$%^&*(),.?":{}|<>]')),
@@ -249,7 +246,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => setState(() => stepIndex++),
             ),
-            SizedBox(height: MediaQuery.of(context).size.height * 0.008),
+            SizedBox(height: 8.h),
             Text(
               isEmpty
                   ? '비밀번호를 다시 입력해주세요!'
@@ -260,7 +257,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                 color: isEmpty
                     ? Colors.grey
                     : (isMatch ? Colors.green : Colors.red),
-                fontSize: 16,
+                fontSize: 16.sp,
               ),
             ),
           ],
@@ -271,7 +268,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
         return TextFormField(
           controller: addressController,
           readOnly: true,
-          style: const TextStyle(fontSize: 20),
+          style: TextStyle(fontSize: 20.sp),
           decoration: const InputDecoration(labelText: '주소'),
           onTap: () async {
             final result = await showPopupAddressSearch(context);
@@ -292,18 +289,18 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
             TextField(
               controller: detailaddressController,
               focusNode: detailaddressFocusNode,
-              style: const TextStyle(fontSize: 20),
+              style: TextStyle(fontSize: 20.sp),
               decoration: const InputDecoration(labelText: '상세 주소'),
               textInputAction: TextInputAction.done,
               onSubmitted: (_) {
                 Navigator.pushNamed(context, '/account_complete');
               },
             ),
-            const Padding(
-              padding: EdgeInsets.only(top: 8),
+            Padding(
+              padding: EdgeInsets.only(top: 8.h),
               child: Text(
                 '아파트/빌라 동, 호까지 입력해주세요!',
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: Colors.grey, fontSize: 16.sp),
               ),
             ),
           ],
@@ -344,11 +341,11 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                 backgroundColor: Colors.grey.shade300,
                 elevation: 0,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                padding: EdgeInsets.symmetric(vertical: 16.h),
               ),
-              child: const Text(
+              child: Text(
                 '이전',
-                style: TextStyle(color: Colors.black, fontSize: 18),
+                style: TextStyle(color: Colors.black, fontSize: 18.sp),
               ),
             ),
           ),
@@ -400,15 +397,15 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                   RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                 ),
                 padding: MaterialStateProperty.all(
-                  const EdgeInsets.symmetric(vertical: 16),
+                  EdgeInsets.symmetric(vertical: 16.h),
                 ),
               ),
               child: Text(
                 buttonText,
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
-                  fontSize: 18,
+                  fontSize: 18.sp,
                 ),
               ),
             ),
@@ -416,14 +413,5 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
         ],
       ),
     );
-  }
-}
-
-class FixedBar extends StatelessWidget {
-  const FixedBar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
   }
 }

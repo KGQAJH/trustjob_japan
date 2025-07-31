@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:trustjob/account_corp(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart';
 import 'package:trustjob/account_user_certification.dart';
@@ -97,20 +98,16 @@ void main() async {
   await initializeDateFormatting('ko', null);
 
   final prefs = await SharedPreferences.getInstance();
-  String? savedUserId = prefs.getString('userId'); // ✅ 저장된 userId 가져오기
-  String? savedCorpId = prefs.getString('corpId'); // ✅ 저장된 userId 가져오기
+  String? savedUserId = prefs.getString('userId');
+  String? savedCorpId = prefs.getString('corpId');
 
-  // Firebase 초기화
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  // Kakao SDK 초기화
   KakaoSdk.init(
-    nativeAppKey: 'ed69126b87625ccd6f432cbc1635c95f', // 카카오 네이티브 앱 키로 교체
+    nativeAppKey: 'ed69126b87625ccd6f432cbc1635c95f',
   );
-
-  WidgetsFlutterBinding.ensureInitialized(); // 추가
 
   runApp(const FigmaToCodeApp());
 }
@@ -120,218 +117,216 @@ class FigmaToCodeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: navigatorKey,
-      theme: ThemeData.light().copyWith(
-        scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
-        // 입력 필드 테마 지정
-        inputDecorationTheme: InputDecorationTheme(
-          // 🔹 포커스가 없는 기본 상태
-          labelStyle: TextStyle(
-            color: Colors.grey.shade400,
-            fontWeight: FontWeight.w500,
-          ),
-
-          // 🔹 포커스 받으면 위로 올라가는 라벨
-          floatingLabelStyle: const TextStyle(
-            color: Color(0xFF7851A9),
-            fontWeight: FontWeight.w700,
-          ),
-
-          // 🔹 밑줄 테두리 - 비포커스 상태
-          enabledBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(color: Colors.grey),
-          ),
-
-          // 🔹 밑줄 테두리 - 포커스 상태
-          focusedBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(color: Color(0xFF7851A9), width: 2),
-          ),
-        ),
-
-        // TextField 입력 텍스트 색상
-        textTheme: ThemeData.light().textTheme.copyWith(
-              bodyMedium: const TextStyle(color: Colors.black), // 입력 값 색상
+    return ScreenUtilInit(
+      designSize: const Size(390, 844), // ✅ 기준 해상도 설정 (iPhone 13 기반)
+      minTextAdapt: true,
+      splitScreenMode: true,
+      builder: (context, child) {
+        return MaterialApp(
+          navigatorKey: navigatorKey,
+          theme: ThemeData.light().copyWith(
+            scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
+            inputDecorationTheme: InputDecorationTheme(
+              labelStyle: TextStyle(
+                color: Colors.grey.shade400,
+                fontWeight: FontWeight.w500,
+              ),
+              floatingLabelStyle: const TextStyle(
+                color: Color(0xFF7851A9),
+                fontWeight: FontWeight.w700,
+              ),
+              enabledBorder: const UnderlineInputBorder(
+                borderSide: BorderSide(color: Colors.grey),
+              ),
+              focusedBorder: const UnderlineInputBorder(
+                borderSide: BorderSide(color: Color(0xFF7851A9), width: 2),
+              ),
             ),
-      ),
-      navigatorObservers: [routeObserver],
-      initialRoute: '/loading',
-      routes: {
-        '/loading': (context) => const AppEntryScreen(),
-        '/nearmap': (context) => NearbyCorpsScreen(currentUserType: 'user'),
-        '/nearmap_corp': (context) => NearbyUserScreen(currentUserType: 'corp'),
-        '/popup_sort': (context) => PopupSort(),
-        '/account_type': (context) => AccountType(),
-        '/account_tcu': (context) => AccountTcu(),
-        '/account_user_certification': (context) => AccountUserCertification(),
-        '/account_user_info': (context) => AccountUserInfo(),
-        '/account_corp_new': (context) => AccountCorpNew(),
+            textTheme: ThemeData.light().textTheme.copyWith(
+                  bodyMedium: const TextStyle(color: Colors.black),
+                ),
+          ),
+          navigatorObservers: [routeObserver],
+          initialRoute: '/loading',
+          routes: {
+            '/loading': (context) => const AppEntryScreen(),
+            '/nearmap': (context) => NearbyCorpsScreen(currentUserType: 'user'),
+            '/nearmap_corp': (context) => NearbyUserScreen(currentUserType: 'corp'),
+            '/popup_sort': (context) => PopupSort(),
+            '/account_type': (context) => AccountType(),
+            '/account_tcu': (context) => AccountTcu(),
+            '/account_user_certification': (context) => AccountUserCertification(),
+            '/account_user_info': (context) => AccountUserInfo(),
+            '/account_corp_new': (context) => AccountCorpNew(),
 
-        '/account_complete': (context) => AccountComplete(),
+            '/account_complete': (context) => AccountComplete(),
 
-        // ✅ 유저 커리어 입력 관련
-        '/career_user_input_0': (context) => const UserCareerImage(userId: ''),
-        '/career_user_input_1': (context) =>
-            const UserEducationInput(userId: ''),
-        '/career_user_input_1_2': (context) =>
-            const UserCareerInput(userId: ''),
-        '/career_user_input_2': (context) => const UserCareerInputJob(),
-        '/career_user_input_2_2': (context) => const UserCareerInputJobType(),
-        '/career_user_input_3': (context) => const UserCareerInputKeyWord(),
-        '/career_user_input_add': (context) => const UserCareerbasicState(),
-        '/career_user_input_add_2': (context) => const UserCareerState(),
-        '/career_user_input_3_2': (context) => const UserCareerInputSelfIntro(),
-        '/career_user_input_4': (context) =>
-            UserCareerUploadFile(onUploadSuccess: (_) {}),
-        '/career_user_input_4_1': (context) =>
-            UserCareerUploadFileJob(onUploadSuccess: (_) {}),
+            // ✅ 유저 커리어 입력 관련
+            '/career_user_input_0': (context) => const UserCareerImage(userId: ''),
+            '/career_user_input_1': (context) =>
+                const UserEducationInput(userId: ''),
+            '/career_user_input_1_2': (context) =>
+                const UserCareerInput(userId: ''),
+            '/career_user_input_2': (context) => const UserCareerInputJob(),
+            '/career_user_input_2_2': (context) => const UserCareerInputJobType(),
+            '/career_user_input_3': (context) => const UserCareerInputKeyWord(),
+            '/career_user_input_add': (context) => const UserCareerbasicState(),
+            '/career_user_input_add_2': (context) => const UserCareerState(),
+            '/career_user_input_3_2': (context) => const UserCareerInputSelfIntro(),
+            '/career_user_input_4': (context) =>
+                UserCareerUploadFile(onUploadSuccess: (_) {}),
+            '/career_user_input_4_1': (context) =>
+                UserCareerUploadFileJob(onUploadSuccess: (_) {}),
 
-        // ✅ 기업 커리어 입력 관련
-        '/career_corp_input_0': (context) => const CorpCareerImage(corpId: ''),
-        '/career_corp_input_1': (context) => const CorpCareerInput(corpId: ''),
-        '/career_corp_input_2': (context) => const CorpCareerInputData(),
-        '/career_corp_input_3': (context) => const CorpCareerInputTarget(),
-        '/career_corp_input_3_2': (context) => const CorpCareerInputTarget2(),
-        '/career_corp_input_4': (context) => const CorpCareerInputKeyWord(),
-        '/career_corp_input_4_2': (context) => const CorpCareerInputKeyWord2(),
-        '/career_corp_input_4_3': (context) =>
-            const CorpCareerInputKeyWord3(), // ⚠️ 키 중복 방지
-        '/career_corp_input_5': (context) =>
-            const CorpCareerInputKeyWordIntro(),
+            // ✅ 기업 커리어 입력 관련
+            '/career_corp_input_0': (context) => const CorpCareerImage(corpId: ''),
+            '/career_corp_input_1': (context) => const CorpCareerInput(corpId: ''),
+            '/career_corp_input_2': (context) => const CorpCareerInputData(),
+            '/career_corp_input_3': (context) => const CorpCareerInputTarget(),
+            '/career_corp_input_3_2': (context) => const CorpCareerInputTarget2(),
+            '/career_corp_input_4': (context) => const CorpCareerInputKeyWord(),
+            '/career_corp_input_4_2': (context) => const CorpCareerInputKeyWord2(),
+            '/career_corp_input_4_3': (context) =>
+                const CorpCareerInputKeyWord3(), // ⚠️ 키 중복 방지
+            '/career_corp_input_5': (context) =>
+                const CorpCareerInputKeyWordIntro(),
 
-        // ✅ 홈/계정 관련
-        //'/home_belogin': (context) => HomeScreen(),
-        //'/home_no_data_user': (context) => HomeScreenNoDataUser(),
-        //'/home_data_user': (context) => HomeScreenDataUser(userId: ''),
-        //'/home_data_corp': (context) => HomeScreenDataCorp(corpId: ''),
-        '/signup': (context) => const SignUpScreen(),
-        //'/account': (context) => const AccountForm(),
-        '/account_corp': (context) => const AccountCorpForm(),
-        '/login': (context) => const LoginScreen(),
+            // ✅ 홈/계정 관련
+            //'/home_belogin': (context) => HomeScreen(),
+            //'/home_no_data_user': (context) => HomeScreenNoDataUser(),
+            //'/home_data_user': (context) => HomeScreenDataUser(userId: ''),
+            //'/home_data_corp': (context) => HomeScreenDataCorp(corpId: ''),
+            '/signup': (context) => const SignUpScreen(),
+            //'/account': (context) => const AccountForm(),
+            '/account_corp': (context) => const AccountCorpForm(),
+            '/login': (context) => const LoginScreen(),
 
-        // ✅ 정보 페이지
-        '/info_page_user': (context) => InfoPageUser(userId: '', corpId: ''),
-        '/info_page_corp': (context) => InfoPageCorp(corpId: '', userId: ''),
-        '/profile_user': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>;
-          return UserProfile(
-            userId: args['userId'] ?? '',
-            currentUserType: args['currentUserType'] ?? 'user',
-          );
-        },
-        '/profile_corp': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>;
-          return CorpProfile(corpId: args['corpId'] ?? '');
-        },
+            // ✅ 정보 페이지
+            '/info_page_user': (context) => InfoPageUser(userId: '', corpId: ''),
+            '/info_page_corp': (context) => InfoPageCorp(corpId: '', userId: ''),
+            '/profile_user': (context) {
+              final args = ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>;
+              return UserProfile(
+                userId: args['userId'] ?? '',
+                currentUserType: args['currentUserType'] ?? 'user',
+              );
+            },
+            '/profile_corp': (context) {
+              final args = ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>;
+              return CorpProfile(corpId: args['corpId'] ?? '');
+            },
 
-        // 내 업체
-        '/hrm_page': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>;
-          return HrmPage(
-            key: const ValueKey("hrm_page"),
-          );
-        },
+            // 내 업체
+            '/hrm_page': (context) {
+              final args = ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>;
+              return HrmPage(
+                key: const ValueKey("hrm_page"),
+              );
+            },
 
-        // ✅ 매칭
-        '/match_card_all_list': (context) =>
-            MatchCardAllList(title: '', userId: '', currentUserType: ''),
-        '/match_card_all_list_corp': (context) =>
-            MatchCardAllListCorp(title: '', corpId: ''),
-        '/category_corp_page': (context) => CategoryCorpPage(),
-        '/category_user_page': (context) => CategoryUserPage(),
+            // ✅ 매칭
+            '/match_card_all_list': (context) =>
+                MatchCardAllList(title: '', userId: '', currentUserType: ''),
+            '/match_card_all_list_corp': (context) =>
+                MatchCardAllListCorp(title: '', corpId: ''),
+            '/category_corp_page': (context) => CategoryCorpPage(),
+            '/category_user_page': (context) => CategoryUserPage(),
 
-        // ✅ 기타
-        '/account_sns': (context) => AccountSnsForm(),
-        '/account_sns_apple': (context) => AccountSnsFormApple(),
-        '/account_sns_kakao': (context) => AccountSnsFormKakao(),
-        '/SubscriptionPage': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>;
-          return SubscriptionPage(
-            userId: args['userId'] ?? '',
-            corpId: args['corpId'] ?? '',
-            currentUserType: args['currentUserType'] ?? '',
-          );
-        },
-        '/SubscriptionPageUser': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>;
-          return SubscriptionPageUser(
-            userId: args['userId'] ?? '',
-            corpId: args['corpId'] ?? '',
-            currentUserType: args['currentUserType'] ?? '',
-          );
-        },
+            // ✅ 기타
+            '/account_sns': (context) => AccountSnsForm(),
+            '/account_sns_apple': (context) => AccountSnsFormApple(),
+            '/account_sns_kakao': (context) => AccountSnsFormKakao(),
+            '/SubscriptionPage': (context) {
+              final args = ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>;
+              return SubscriptionPage(
+                userId: args['userId'] ?? '',
+                corpId: args['corpId'] ?? '',
+                currentUserType: args['currentUserType'] ?? '',
+              );
+            },
+            '/SubscriptionPageUser': (context) {
+              final args = ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>;
+              return SubscriptionPageUser(
+                userId: args['userId'] ?? '',
+                corpId: args['corpId'] ?? '',
+                currentUserType: args['currentUserType'] ?? '',
+              );
+            },
 
-        // ✅ 채팅/커뮤니케이션
-        '/communication_main': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>;
-          return CommunicationHubPage(
-            userId: args['userId'] ?? '',
-            corpId: args['corpId'] ?? '',
-            currentUserType: args['currentUserType'] ?? 'user',
-          );
-        },
-        '/alarm_redirect': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>;
-          return ChatAlarmRedirectPage(
-            userId: args['userId'],
-            corpId: args['corpId'],
-            currentUserType: args['currentUserType']!,
-          );
-        },
-        '/chat_main': (context) {
-          final args =
-              ModalRoute.of(context)!.settings.arguments as Map<String, String>;
-          return ChatMainPage(
-            userId: args['userId']!,
-            corpId: args['corpId']!,
-            currentUserType: args['currentUserType']!,
-          );
-        },
-        '/chat_detail': (context) {
-          final args =
-              ModalRoute.of(context)!.settings.arguments as Map<String, String>;
-          return ChatDetailPage(
-            userId: args['userId']!,
-            corpId: args['corpId']!,
-            currentUserType: args['currentUserType']!,
-          );
-        },
-        '/my_info_page': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>;
-          return MyInfoPage(
-            userId: args['userId'] ?? '',
-            corpId: args['corpId'] ?? '',
-            corpName: args['corpName'] ?? '',
-            profileImageUrl: args['profileImageUrl'] ?? '',
-            coin: args['coin'] ?? 0,
-            currentUserType: args['currentUserType']!,
-          );
-        },
-        '/option_page': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>;
-          return OptionPage(
-            userId: args['userId'] ?? '',
-            corpId: args['corpId'] ?? '',
-            currentUserType: args['currentUserType']!,
-          );
-        },
-        '/notic_and_event': (context) {
-          final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>;
-          return InAppNoticAndEvent(
-            currentUserType: args['currentUserType']!,
-          );
-        },
+            // ✅ 채팅/커뮤니케이션
+            '/communication_main': (context) {
+              final args = ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>;
+              return CommunicationHubPage(
+                userId: args['userId'] ?? '',
+                corpId: args['corpId'] ?? '',
+                currentUserType: args['currentUserType'] ?? 'user',
+              );
+            },
+            '/alarm_redirect': (context) {
+              final args = ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>;
+              return ChatAlarmRedirectPage(
+                userId: args['userId'],
+                corpId: args['corpId'],
+                currentUserType: args['currentUserType']!,
+              );
+            },
+            '/chat_main': (context) {
+              final args =
+                  ModalRoute.of(context)!.settings.arguments as Map<String, String>;
+              return ChatMainPage(
+                userId: args['userId']!,
+                corpId: args['corpId']!,
+                currentUserType: args['currentUserType']!,
+              );
+            },
+            '/chat_detail': (context) {
+              final args =
+                  ModalRoute.of(context)!.settings.arguments as Map<String, String>;
+              return ChatDetailPage(
+                userId: args['userId']!,
+                corpId: args['corpId']!,
+                currentUserType: args['currentUserType']!,
+              );
+            },
+            '/my_info_page': (context) {
+              final args = ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>;
+              return MyInfoPage(
+                userId: args['userId'] ?? '',
+                corpId: args['corpId'] ?? '',
+                corpName: args['corpName'] ?? '',
+                profileImageUrl: args['profileImageUrl'] ?? '',
+                coin: args['coin'] ?? 0,
+                currentUserType: args['currentUserType']!,
+              );
+            },
+            '/option_page': (context) {
+              final args = ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>;
+              return OptionPage(
+                userId: args['userId'] ?? '',
+                corpId: args['corpId'] ?? '',
+                currentUserType: args['currentUserType']!,
+              );
+            },
+            '/notic_and_event': (context) {
+              final args = ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>;
+              return InAppNoticAndEvent(
+                currentUserType: args['currentUserType']!,
+              );
+            },
+          }
+        );
       },
+      child: const AppEntryScreen(),
     );
   }
 }

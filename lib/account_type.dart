@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'components/top_nv_account.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 
 class AccountType extends StatefulWidget {
   const AccountType({super.key});
@@ -16,7 +18,6 @@ class _AccountTypeState extends State<AccountType> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
           TopNavigationAccount(
             title: '회원 유형',
             highlightedStep: 1,
@@ -26,7 +27,7 @@ class _AccountTypeState extends State<AccountType> {
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  const SizedBox(height: 60),
+                  SizedBox(height: 40.h),
                   buildAccountTypeCard(
                     context: context,
                     svgPath: 'assets/icon_img/account/user_type.svg',
@@ -34,7 +35,7 @@ class _AccountTypeState extends State<AccountType> {
                     description: '채용 공고를 열람하고,\n마음에 드는 기업에 지원할 수 있어요.',
                     routeName: '/account_tcu',
                   ),
-                  const SizedBox(height: 60),
+                  SizedBox(height: 40.h),
                   buildAccountTypeCard(
                     context: context,
                     svgPath: 'assets/icon_img/account/corp_type.svg',
@@ -42,7 +43,7 @@ class _AccountTypeState extends State<AccountType> {
                     description: '기업 인증을 통해\n채용 공고를 등록하고 인재를 찾을 수 있어요.',
                     routeName: '/account_tcu',
                   ),
-                  const SizedBox(height: 60),
+                  SizedBox(height: 40.h),
                 ],
               ),
             ),
@@ -72,24 +73,24 @@ class _AccountTypeState extends State<AccountType> {
         },
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [ // ✅ children 배열 안으로 이동해야 함
             SizedBox(
-              height: 150,
+              height: 150.h,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
                   Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
+                    top: 0.h,
+                    left: 0.w,
+                    right: 0.w,
                     child: Center(
                       child: SvgPicture.asset(
                         'assets/icon_img/account/paint.svg',
-                        width: 300,
-                        height: 180,
+                        width: 300.w,
+                        height: 180.h,
                         color: paintColor,
                       ),
                     ),
@@ -97,29 +98,29 @@ class _AccountTypeState extends State<AccountType> {
                   Center(
                     child: SvgPicture.asset(
                       svgPath,
-                      width: 120,
-                      height: 120,
+                      width: 120.w,
+                      height: 120.h,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12.h),
             Text(
               title,
-              style: const TextStyle(
-                fontSize: 20,
+              style: TextStyle(
+                fontSize: 20.sp,
                 fontWeight: FontWeight.bold,
                 color: Colors.black87,
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8.h),
             Text(
               description,
-              style: const TextStyle(
-                fontSize: 16,
+              style: TextStyle(
+                fontSize: 16.sp,
                 color: Colors.black54,
-                height: 1.5,
+                height: 1.5.h,
               ),
               textAlign: TextAlign.center,
             ),
@@ -127,15 +128,5 @@ class _AccountTypeState extends State<AccountType> {
         ),
       ),
     );
-  }
-}
-
-
-class FixedBar extends StatelessWidget {
-  const FixedBar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
   }
 }

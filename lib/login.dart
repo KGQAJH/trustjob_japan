@@ -16,7 +16,7 @@ import 'user_career_input_0.dart';
 import 'corp_career_input_0.dart';
 import 'components/sns_login_btn.dart';
 import 'popup/msgbox.dart';
-import 'account_type.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 void main() {
   runApp(const LoginApp());
@@ -74,44 +74,40 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SingleChildScrollView(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: Column(
-            children: [
-              const FixedBar(),
-              TopNavigationBarNomalForm(title: "로그인"),
-              const SizedBox(height: 15),
-              AdSlider(),
-              const SizedBox(height: 10),
-              MemberTypeSelector(
-                personalText: '개인회원',
-                businessText: '기업회원',
-                onSelectionChanged: (isPersonal) {
-                  setState(() {
-                    _selectedMemberType =
-                        isPersonal ? MemberType.personal : MemberType.corporate;
-                  });
-                },
+      body: Column(
+      children: [
+        TopNavigationBarNomalForm(title: "로그인"), // ✅ 고정 영역
+        Expanded(
+          child: SingleChildScrollView(
+            child: Container(
+              constraints: BoxConstraints(maxWidth: 680.w),
+                child: Column(
+                  children: [
+                    SizedBox(height: 15.h),
+                    AdSlider(),
+                    SizedBox(height: 10.h),
+                    MemberTypeSelector(
+                      personalText: '개인회원',
+                      businessText: '기업회원',
+                      onSelectionChanged: (isPersonal) {
+                        setState(() {
+                          _selectedMemberType =
+                              isPersonal ? MemberType.personal : MemberType.corporate;
+                        });
+                      },
+                    ),
+                    LoginForm(selectedMemberType: _selectedMemberType),
+                    SizedBox(height: 40.h),
+                    const SnsLogin(),
+                    SizedBox(height: 40.h),
+                  ],
+                ),
               ),
-              LoginForm(selectedMemberType: _selectedMemberType),
-              const SizedBox(height: 40),
-              const SnsLogin(),
-              const SizedBox(height: 40),
-            ],
-          ),
-        ),
-      ),
+            ),
+          )
+        ]
+      )
     );
-  }
-}
-
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
   }
 }
 
@@ -360,29 +356,29 @@ class _LoginFormState extends State<LoginForm> {
       child: TextField(
         controller: controller,
         obscureText: hint == '비밀번호',
-        style: const TextStyle(
+        style: TextStyle(
           fontFamily: 'NotoSans',
-          fontSize: 15,
+          fontSize: 15.sp,
           color: Colors.black,
         ),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(
+          hintStyle: TextStyle(
             fontFamily: 'NotoSans',
             color: Color(0xFF929292),
-            fontSize: 14,
+            fontSize: 14.sp,
           ),
           prefixIcon: Icon(
             iconData,
             color: const Color(0xFF929292),
           ),
-          contentPadding: const EdgeInsets.symmetric(vertical: 10),
+          contentPadding: EdgeInsets.symmetric(vertical: 10.h),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: BorderRadius.circular(5.r),
             borderSide: const BorderSide(color: Color(0xFF929292)),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: BorderRadius.circular(5.r),
             borderSide: const BorderSide(color: Color(0xFF7851A9)),
           ),
         ),
@@ -393,35 +389,35 @@ class _LoginFormState extends State<LoginForm> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 40),
+      padding: EdgeInsets.symmetric(horizontal: 40.w),
       child: Column(
         children: [
-          const SizedBox(height: 20),
+          SizedBox(height: 20.h),
           _buildTextField('아이디', Icons.person, _idController), // 기본 bottom: 16
           _buildTextField('비밀번호', Icons.lock, _pwController,
               bottom: 6), // 간격 줄임
-          const SizedBox(height: 10),
+          SizedBox(height: 10.h),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
               onPressed: _login,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF7851A9),
-                padding: const EdgeInsets.symmetric(vertical: 15),
+                padding: EdgeInsets.symmetric(vertical: 15.h),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
               ),
-              child: const Text(
+              child: Text(
                 '로그인',
                 style: TextStyle(
                   fontFamily: 'NotoSans',
-                  fontSize: 16,
+                  fontSize: 16.sp,
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14.h),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -476,32 +472,32 @@ class _SnsLoginState extends State<SnsLogin> {
       alignment: Alignment.center,
       children: [
         Positioned(
-          top: 40,
-          left: 0,
-          right: 0,
+          top: 40.h,
+          left: 0.w,
+          right: 0.w,
           child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 40),
-            height: 1,
+            margin: EdgeInsets.symmetric(horizontal: 40.h),
+            height: 1.h,
             color: const Color(0xFF909090),
           ),
         ),
         Column(
           children: [
-            const SizedBox(height: 30), // 여백 확보
+            SizedBox(height: 30.h), // 여백 확보
 
             Container(
               color: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 5),
-              child: const Text(
+              padding: EdgeInsets.symmetric(horizontal: 5.w),
+              child: Text(
                 '간편 로그인',
                 style: TextStyle(
                   fontFamily: 'NotoSans',
-                  fontSize: 15,
+                  fontSize: 15.sp,
                   color: Color(0xFF364135),
                 ),
               ),
             ),
-            const SizedBox(height: 15),
+            SizedBox(height: 15.h),
 
             Column(
               children: [
@@ -511,38 +507,38 @@ class _SnsLoginState extends State<SnsLogin> {
                   text: 'Google로 시작하기',
                   backgroundColor: Color(0xFFF2F2F2),
                   textColor: Color(0xFF1F1F1F),
-                  iconSize: 36, // ← 원하는 크기로 설정
+                  iconSize: 36.sp, // ← 원하는 크기로 설정
                   onPressed: () => _googleLoginService.loginWithGoogle(context),
                 ),
 
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
 
                 snsLoginButton(
                   asset: 'assets/login_icon/apple.svg',
                   text: 'Apple로 시작하기',
                   backgroundColor: Colors.black,
                   textColor: Colors.white,
-                  iconSize: 44, // ← 원하는 크기로 설정
+                  iconSize: 44.sp, // ← 원하는 크기로 설정
                   onPressed: () => _appleLoginService.loginWithApple(context),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
 
                 snsLoginButton(
                   asset: 'assets/login_icon/kakao.svg',
                   text: '카카오로 시작하기',
                   backgroundColor: Color(0xFFFEE500),
                   textColor: Colors.black,
-                  iconSize: 18, // ← 원하는 크기로 설정
+                  iconSize: 18.sp, // ← 원하는 크기로 설정
                   onPressed: () => _kakaoLoginService.loginWithKakao(context),
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12.h),
 
                 snsLoginButton(
                   asset: 'assets/login_icon/naver.svg',
                   text: '네이버로 시작하기',
                   backgroundColor: Color(0xFF03C75A),
                   textColor: Colors.white,
-                  iconSize: 18, // ← 원하는 크기로 설정
+                  iconSize: 18.sp, // ← 원하는 크기로 설정
                   onPressed: () => _naverLoginService.loginWithNaver(context),
                 ),
               ],
