@@ -86,6 +86,7 @@ import 'account_user_info.dart';
 import 'account_user_certification.dart';
 import 'account_complete.dart';
 import 'package:screen_protector/screen_protector.dart'; // ✅ 추가
+import 'package:flutter_screenutil/flutter_screenutil.dart'; // + ScreenUtilInit (LoginScreen 오류 방지)
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -111,9 +112,57 @@ void main() async {
     nativeAppKey: 'ed69126b87625ccd6f432cbc1635c95f', // 카카오 네이티브 앱 키로 교체
   );
 
-  WidgetsFlutterBinding.ensureInitialized(); // 추가
+  // 🔒 화면 캡처/녹화 보호 (Android: 차단, iOS: 녹화/미러링/앱 스위처 마스킹)
+  try {
+    await ScreenProtector.preventScreenshotOn();
+    await ScreenProtector.protectDataLeakageOn();
+  } catch (e) {
+    debugPrint('[ScreenProtector] init error: $e');
+  }
 
-  runApp(const FigmaToCodeApp());
+  runApp(
+    SecureGuard(
+      child: ScreenUtilInit(
+        designSize: const Size(390, 844), // ← 프로젝트에서 쓰던 값으로 맞추세요
+        minTextAdapt: true,
+        splitScreenMode: true,
+        builder: (context, child) => const FigmaToCodeApp(),
+      ),
+    ),
+  );
+}
+
+/// 앱 라이프사이클 가드: 재개 시 보호 재적용 (일부 단말/OS 대응)
+class SecureGuard extends StatefulWidget {
+  final Widget child;
+  const SecureGuard({super.key, required this.child});
+  @override
+  State<SecureGuard> createState() => _SecureGuardState();
+}
+
+class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ScreenProtector.preventScreenshotOn();
+      ScreenProtector.protectDataLeakageOn();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class FigmaToCodeApp extends StatelessWidget {

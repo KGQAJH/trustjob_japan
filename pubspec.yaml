@@ -45,7 +45,7 @@ dependencies:
   socket_io_client: ^2.0.3+1
   flutter_keyboard_visibility: ^6.0.0
   flutter_naver_login: ^2.1.1
-  flutter_screenutil: ^5.9.0
+  flutter_screenutil: ^5.9.3
   package_info_plus: ^8.3.0
   url_launcher: ^6.2.5
   screen_protector: ^1.4.2  # 최신 안정버전 권장(명시 안 해도 됨)
