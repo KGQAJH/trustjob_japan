@@ -111,50 +111,9 @@ void main() async {
     nativeAppKey: 'ed69126b87625ccd6f432cbc1635c95f', // 카카오 네이티브 앱 키로 교체
   );
 
-  // 🔒 화면 캡처/녹화 차단 (Android: FLAG_SECURE, iOS: 마스킹/블러)
-  try {
-    await ScreenProtector.preventScreenshotOn(); // Android: 시스템 차단
-    await ScreenProtector
-        .protectDataLeakageOn(); // iOS: 블러/마스킹 + App Switcher 보호
-  } catch (e) {
-    debugPrint('[ScreenProtector] init error: $e');
-  }
+  WidgetsFlutterBinding.ensureInitialized(); // 추가
 
-  runApp(const SecureGuard(child: FigmaToCodeApp())); // 재개 시에도 보호 유지
-}
-
-/// 앱 라이프사이클 감시: 재개 시 보호 재적용(일부 기기/OS 변동 대응)
-class SecureGuard extends StatefulWidget {
-  final Widget child;
-  const SecureGuard({super.key, required this.child});
-  @override
-  State<SecureGuard> createState() => _SecureGuardState();
-}
-
-class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      // 재개 때 다시 한 번 보증
-      ScreenProtector.preventScreenshotOn();
-      ScreenProtector.protectDataLeakageOn();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
+  runApp(const FigmaToCodeApp());
 }
 
 class FigmaToCodeApp extends StatelessWidget {
