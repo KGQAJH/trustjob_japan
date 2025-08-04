@@ -67,7 +67,7 @@ class InputBottomNavigationBar extends StatelessWidget {
               width: 150,
               height: 35,
               decoration: BoxDecoration(
-                color: const Color(0xff7851a9),
+                color: Colors.black,
                 border: Border.all(color: const Color(0xff9d9d9d), width: 0.5),
                 borderRadius: BorderRadius.circular(5),
               ),

@@ -88,7 +88,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             label: '데일리',
             iconPath: 'assets/icon_img/navigation/nv_card.svg',
             color:
-                selectedMenu == '데일리' ? Colors.white : const Color(0xFF7851A9),
+                selectedMenu == '데일리' ? Colors.white : Colors.black,
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {
@@ -121,7 +121,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               label: '니어',
               iconPath: 'assets/icon_img/navigation/nv_map.svg',
               color:
-                  selectedMenu == '니어' ? Colors.white : const Color(0xFF7851A9),
+                  selectedMenu == '니어' ? Colors.white : Colors.black,
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
@@ -150,7 +150,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             label: '검색',
             iconPath: 'assets/icon_img/navigation/nv_search.svg',
             color:
-                selectedMenu == '검색' ? Colors.white : const Color(0xFF7851A9),
+                selectedMenu == '검색' ? Colors.white : Colors.black,
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {
@@ -218,7 +218,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             label: '잡톡',
             iconPath: 'assets/icon_img/navigation/nv_noti_and_chat.svg',
             color:
-                selectedMenu == '잡톡' ? Colors.white : const Color(0xFF7851A9),
+                selectedMenu == '잡톡' ? Colors.white : Colors.black,
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {
@@ -247,7 +247,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               label: 'MY',
               iconPath: 'assets/icon_img/navigation/nv_my.svg',
               color:
-                  selectedMenu == 'MY' ? Colors.white : const Color(0xFF7851A9),
+                  selectedMenu == 'MY' ? Colors.white : Colors.black,
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {

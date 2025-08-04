@@ -66,7 +66,7 @@ class _MemberTypeSelectorState extends State<MemberTypeSelector> {
               fontFamily: 'NotoSans',
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: isSelected ? const Color(0xFF7851A9) : const Color(0xFF9E9E9E),
+              color: isSelected ? Colors.black : const Color(0xFF9E9E9E),
             ),
           ),
           const SizedBox(height: 10),
@@ -74,7 +74,7 @@ class _MemberTypeSelectorState extends State<MemberTypeSelector> {
             Container(
               height: 2,
               margin: EdgeInsets.symmetric(horizontal: widget.buttonMargin),
-              color: const Color(0xFF7851A9),
+              color: Colors.black,
             ),
         ],
       ),

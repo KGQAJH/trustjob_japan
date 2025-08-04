@@ -30,7 +30,7 @@ class TopNavigationAccount extends StatelessWidget {
                   fontFamily: 'NotoSans',
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF7851A9),
+                  color: Colors.black,
                 ),
               ),
             ],
@@ -57,7 +57,7 @@ class TopNavigationAccount extends StatelessWidget {
                 widthFactor: highlightedStep / 5,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF7851A9),
+                    color: Colors.black,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),

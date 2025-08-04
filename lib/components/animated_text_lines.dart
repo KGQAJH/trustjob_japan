@@ -13,7 +13,7 @@ class AnimatedTextLines extends StatefulWidget {
     super.key,
     required this.lines,
     this.fontSize = 22,
-    this.color = const Color(0xFF7851A9),
+    this.color = Colors.black,
     this.fontWeight = FontWeight.w700,
     this.delayPerLine = const Duration(milliseconds: 300),
     this.textAlign = TextAlign.left,

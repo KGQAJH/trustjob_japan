@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'run_app.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:trustjob/account_corp(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart';
@@ -184,7 +185,7 @@ class FigmaToCodeApp extends StatelessWidget {
 
           // 🔹 포커스 받으면 위로 올라가는 라벨
           floatingLabelStyle: const TextStyle(
-            color: Color(0xFF7851A9),
+            color: Colors.black,
             fontWeight: FontWeight.w700,
           ),
 
@@ -195,7 +196,7 @@ class FigmaToCodeApp extends StatelessWidget {
 
           // 🔹 밑줄 테두리 - 포커스 상태
           focusedBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(color: Color(0xFF7851A9), width: 2),
+            borderSide: BorderSide(color: Colors.black, width: 2),
           ),
         ),
 
@@ -205,9 +206,10 @@ class FigmaToCodeApp extends StatelessWidget {
             ),
       ),
       navigatorObservers: [routeObserver],
-      initialRoute: '/loading',
+      initialRoute: '/splash',
       routes: {
-        '/loading': (context) => const AppEntryScreen(),
+        '/splash': (context) => SplashStoryPage(), // ← run_app.dart의 초기 애니메이션
+        //'/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NearbyCorpsScreen(currentUserType: 'user'),
         '/nearmap_corp': (context) => NearbyUserScreen(currentUserType: 'corp'),
         '/popup_sort': (context) => PopupSort(),
@@ -613,79 +615,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (isLoggedIn == null) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-
-    return const Scaffold(
-      body: SingleChildScrollView(
-        child: AosRun(), // 화면 전체에 표시되도록 구성
-      ),
-    );
+    return const SizedBox.shrink(); // 또는 return Container();
   }
 }
 
-class AosRun extends StatelessWidget {
-  const AosRun({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
-
-    return Container(
-      width: screenWidth,
-      height: screenHeight,
-      color: const Color(0xFF2F2043),
-      child: Stack(
-        children: [
-          // White Oval Decoration
-          Positioned(
-            left: screenWidth * 0.12,
-            top: screenHeight * 0.28,
-            child: Container(
-              width: screenWidth * 0.75,
-              height: screenHeight * 0.27,
-              decoration: const ShapeDecoration(
-                color: Colors.white,
-                shape: OvalBorder(),
-              ),
-            ),
-          ),
-          // TRUST JOB Title
-          Positioned(
-            left: screenWidth * 0.31,
-            top: screenHeight * 0.35,
-            child: Text(
-              'JOB\nTing',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: const Color(0xFF7851A9),
-                fontSize: screenWidth * 0.11,
-                fontFamily: 'NotoSansKR-Bold',
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          // AI Matching Subtitle
-          Positioned(
-            left: screenWidth * 0.2,
-            top: screenHeight * 0.64,
-            child: Text(
-              '구인, 구직도 소개팅 처럼!\nJOB Ting!',
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: screenWidth * 0.09,
-                fontFamily: 'NotoSansKR-Bold',
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

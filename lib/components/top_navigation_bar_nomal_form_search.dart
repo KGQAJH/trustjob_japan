@@ -40,7 +40,7 @@ class _TopNavigationBarNomalFormState extends State<TopNavigationBarNomalForm> {
                     fontFamily: 'NotoSans',
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF7851A9),
+                    color: Colors.black,
                   ),
                 ),
               ),
@@ -57,7 +57,7 @@ class _TopNavigationBarNomalFormState extends State<TopNavigationBarNomalForm> {
             height: 35,
             decoration: ShapeDecoration(
               shape: RoundedRectangleBorder(
-                side: const BorderSide(width: 1, color: Color(0xFF7851A9)),
+                side: const BorderSide(width: 1, color: Colors.black),
                 borderRadius: BorderRadius.circular(20),
               ),
             ),
@@ -115,7 +115,7 @@ class _TopNavigationBarNomalFormState extends State<TopNavigationBarNomalForm> {
         ),
 
         const SizedBox(height: 10),
-        Container(height: 1, color: const Color(0xFF7851A9)),
+        Container(height: 1, color: Colors.black),
       ],
     );
   }

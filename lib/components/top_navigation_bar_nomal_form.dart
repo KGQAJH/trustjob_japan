@@ -27,14 +27,14 @@ class TopNavigationBarNomalForm extends StatelessWidget {
                   fontFamily: 'NotoSans',
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF7851A9),
+                  color: Colors.black,
                 ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 5),
-        Container(height: 1, color: const Color(0xFF7851A9)),
+        Container(height: 1, color: Colors.black),
       ],
     );
   }

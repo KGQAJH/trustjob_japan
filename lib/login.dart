@@ -379,7 +379,7 @@ class _LoginFormState extends State<LoginForm> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(5.r),
-            borderSide: const BorderSide(color: Color(0xFF7851A9)),
+            borderSide: const BorderSide(color: Colors.black),
           ),
         ),
       ),
@@ -402,7 +402,7 @@ class _LoginFormState extends State<LoginForm> {
             child: ElevatedButton(
               onPressed: _login,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF7851A9),
+                backgroundColor: Colors.black,
                 padding: EdgeInsets.symmetric(vertical: 15.h),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
               ),

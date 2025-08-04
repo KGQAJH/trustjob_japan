@@ -107,7 +107,7 @@ class _TopNavigationBarNomalFormState
                       fontFamily: 'NotoSans',
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF7851A9),
+                      color: Colors.black,
                     ),
                   ),
                 ],
@@ -118,7 +118,7 @@ class _TopNavigationBarNomalFormState
                     icon: Stack(
                       children: [
                         const Icon(Icons.notifications,
-                            color: Color(0xFF7851A9)),
+                            color: Colors.black),
                         if (_hasNewAlarm)
                           const Positioned(
                             right: 1,
@@ -144,7 +144,7 @@ class _TopNavigationBarNomalFormState
                   ),
                   IconButton(
                     icon: const Icon(Icons.store,
-                        color: Color(0xFF7851A9)), // 🛍 상점 아이콘
+                        color: Colors.black), // 🛍 상점 아이콘
                     onPressed: () {
                       // 기업 vs 유저 두 경로로 라우팅 분기
                       final isCorp =
@@ -169,7 +169,7 @@ class _TopNavigationBarNomalFormState
         const SizedBox(height: 5),
         Container(
           height: 1,
-          color: const Color(0xFF7851A9),
+          color: Colors.black,
         ),
       ],
     );
