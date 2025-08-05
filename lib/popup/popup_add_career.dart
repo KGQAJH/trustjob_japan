@@ -403,7 +403,7 @@ class _PopupAddCareerState extends State<PopupAddCareer>
             }
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xff7851a9),
+            backgroundColor: Color.fromARGB(255, 0, 0, 0),
             minimumSize: const Size(double.infinity, 50),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),

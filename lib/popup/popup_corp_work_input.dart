@@ -417,7 +417,7 @@ class _PopupWorkInputState extends State<PopupWorkInput>
                           Navigator.pop(context, result);
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF7851A9),
+                          backgroundColor: Color.fromARGB(255, 0, 0, 0),
                           minimumSize: const Size(double.infinity, 50),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(0),

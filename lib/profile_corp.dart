@@ -175,7 +175,7 @@ class _CorpProfileState extends State<CorpProfile>
                     controller: _tabController,
                     labelColor: Colors.black,
                     unselectedLabelColor: Colors.grey,
-                    indicatorColor: Colors.purple,
+                    indicatorColor: Colors.black,
                     tabs: const [
                       Tab(text: "정보"),
                       Tab(text: "일터"),

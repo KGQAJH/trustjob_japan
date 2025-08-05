@@ -69,12 +69,16 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
 
     final validRule = hasAlphabet && hasSpecial && hasNumber;
     final icon = isEmpty
-        ? const Text('-', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey))
-        : Icon(validRule ? Icons.check : Icons.close, color: validRule ? Colors.green : Colors.red, size: 16.sp);
+        ? const Text('-',
+            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey))
+        : Icon(validRule ? Icons.check : Icons.close,
+            color: validRule ? Colors.green : Colors.red, size: 16.sp);
 
     final icon2 = isEmpty
-        ? const Text('-', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey))
-        : Icon(hasLength ? Icons.check : Icons.close, color: hasLength ? Colors.green : Colors.red, size: 16.sp);
+        ? const Text('-',
+            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey))
+        : Icon(hasLength ? Icons.check : Icons.close,
+            color: hasLength ? Colors.green : Colors.red, size: 16.sp);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,7 +88,11 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
           SizedBox(width: 12.w),
           Text(
             '영문, 특수기호, 숫자 포함',
-            style: TextStyle(fontSize: 16.sp, color: isEmpty ? Colors.grey : (validRule ? Colors.green : Colors.red)),
+            style: TextStyle(
+                fontSize: 16.sp,
+                color: isEmpty
+                    ? Colors.grey
+                    : (validRule ? Colors.green : Colors.red)),
           ),
         ]),
         SizedBox(height: 8.h),
@@ -93,7 +101,11 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
           SizedBox(width: 12.w),
           Text(
             '8자 이상 입력',
-            style: TextStyle(fontSize : 16.sp, color: isEmpty ? Colors.grey : (hasLength ? Colors.green : Colors.red)),
+            style: TextStyle(
+                fontSize: 16.sp,
+                color: isEmpty
+                    ? Colors.grey
+                    : (hasLength ? Colors.green : Colors.red)),
           ),
         ]),
       ],
@@ -164,14 +176,14 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => setState(() => stepIndex++),
             ),
-              SizedBox(height: 8.h),            
-              Text(
+            SizedBox(height: 8.h),
+            Text(
               isIdEmpty
                   ? '영문 소문자&숫자로 구성된 아이디를 입력해주세요.'
                   : isIdValid
-                              ? '사용 가능한 아이디입니다.'
-                              : '영문 소문자, 숫자로 6자 이상 입력해야합니다!',
-                    style: TextStyle(
+                      ? '사용 가능한 아이디입니다.'
+                      : '영문 소문자, 숫자로 6자 이상 입력해야합니다!',
+              style: TextStyle(
                 color: isIdEmpty
                     ? Colors.grey
                     : (isIdValid ? Colors.green : Colors.red),
@@ -192,7 +204,8 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               style: TextStyle(fontSize: 20.sp),
               obscureText: !_showPassword,
               inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9!@#\$%^&*(),.?":{}|<>]')),
+                FilteringTextInputFormatter.allow(
+                    RegExp(r'[a-zA-Z0-9!@#\$%^&*(),.?":{}|<>]')),
                 LengthLimitingTextInputFormatter(16),
               ],
               decoration: InputDecoration(
@@ -202,7 +215,8 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                     _showPassword ? Icons.visibility : Icons.visibility_off,
                     color: Colors.grey,
                   ),
-                  onPressed: () => setState(() => _showPassword = !_showPassword),
+                  onPressed: () =>
+                      setState(() => _showPassword = !_showPassword),
                 ),
               ),
               textInputAction: TextInputAction.done,
@@ -229,7 +243,8 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               style: TextStyle(fontSize: 20.sp),
               obscureText: !_showPassword,
               inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9!@#\$%^&*(),.?":{}|<>]')),
+                FilteringTextInputFormatter.allow(
+                    RegExp(r'[a-zA-Z0-9!@#\$%^&*(),.?":{}|<>]')),
                 LengthLimitingTextInputFormatter(16),
               ],
               decoration: InputDecoration(
@@ -239,7 +254,8 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                     _showPassword ? Icons.visibility : Icons.visibility_off,
                     color: Colors.grey,
                   ),
-                  onPressed: () => setState(() => _showPassword = !_showPassword),
+                  onPressed: () =>
+                      setState(() => _showPassword = !_showPassword),
                 ),
               ),
               textInputAction: TextInputAction.done,
@@ -250,9 +266,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
             Text(
               isEmpty
                   ? '비밀번호를 다시 입력해주세요!'
-                  : (isMatch
-                      ? '입력하신 비밀번호가 일치합니다!'
-                      : '입력하신 비밀번호가 일치하지 않습니다!'),
+                  : (isMatch ? '입력하신 비밀번호가 일치합니다!' : '입력하신 비밀번호가 일치하지 않습니다!'),
               style: TextStyle(
                 color: isEmpty
                     ? Colors.grey
@@ -314,7 +328,8 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
   Widget _buildBottomButtons() {
     final isLastStep = stepIndex == 4;
     final isPasswordValid = _isValidPassword(pwController.text);
-    final isRepasswordValid = repwController.text == pwController.text && repwController.text.isNotEmpty;
+    final isRepasswordValid = repwController.text == pwController.text &&
+        repwController.text.isNotEmpty;
     final idText = idController.text.trim();
     final isIdValid = RegExp(r'^(?=.*[a-z0-9])[a-z0-9]{6,}$').hasMatch(idText);
 
@@ -336,7 +351,8 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
         children: [
           Expanded(
             child: ElevatedButton(
-              onPressed: stepIndex > 0 ? () => setState(() => stepIndex--) : null,
+              onPressed:
+                  stepIndex > 0 ? () => setState(() => stepIndex--) : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.grey.shade300,
                 elevation: 0,
@@ -352,45 +368,49 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
           Expanded(
             child: ElevatedButton(
               onPressed: isSubmitEnabled
-                ? () {
-                    if (isLastStep) {
-                      Navigator.pushNamed(context, '/account_complete');
-                    } else {
-                      setState(() {
-                        stepIndex++;
-                      });
+                  ? () {
+                      if (isLastStep) {
+                        Navigator.pushNamed(context, '/account_complete');
+                      } else {
+                        setState(() {
+                          stepIndex++;
+                        });
 
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (stepIndex == 1) {
-                          pwFocusNode.requestFocus();
-                        } else if (stepIndex == 2) {
-                          repwFocusNode.requestFocus();
-                        } else if (stepIndex == 3) {
-                          Future.delayed(const Duration(milliseconds: 300), () async {
-                            final result = await showPopupAddressSearch(context);
-                            if (result != null && result.isNotEmpty) {
-                              setState(() {
-                                addressController.text = result;
-                                stepIndex = 4;
-                              });
-                              WidgetsBinding.instance.addPostFrameCallback((_) {
-                                detailaddressFocusNode.requestFocus();
-                              });
-                            }
-                          });
-                        } else if (stepIndex == 4) {
-                          detailaddressFocusNode.requestFocus();
-                        }
-                      });
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (stepIndex == 1) {
+                            pwFocusNode.requestFocus();
+                          } else if (stepIndex == 2) {
+                            repwFocusNode.requestFocus();
+                          } else if (stepIndex == 3) {
+                            Future.delayed(const Duration(milliseconds: 300),
+                                () async {
+                              final result =
+                                  await showPopupAddressSearch(context);
+                              if (result != null && result.isNotEmpty) {
+                                setState(() {
+                                  addressController.text = result;
+                                  stepIndex = 4;
+                                });
+                                WidgetsBinding.instance
+                                    .addPostFrameCallback((_) {
+                                  detailaddressFocusNode.requestFocus();
+                                });
+                              }
+                            });
+                          } else if (stepIndex == 4) {
+                            detailaddressFocusNode.requestFocus();
+                          }
+                        });
+                      }
                     }
-                  }
-                : null,
+                  : null,
               style: ButtonStyle(
-                backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
+                backgroundColor:
+                    MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {
                     return Colors.grey.shade500;
                   }
-                  return const Color(0xFF7851A9);
+                  return Color.fromARGB(255, 0, 0, 0);
                 }),
                 elevation: MaterialStateProperty.all(0),
                 shape: MaterialStateProperty.all(

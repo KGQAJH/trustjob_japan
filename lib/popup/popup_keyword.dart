@@ -244,7 +244,7 @@ class _PopupKeyWordInputState extends State<PopupKeyWordInput>
               width: 28,
               height: 28,
               decoration: BoxDecoration(
-                color: const Color(0xff7851a9),
+                color: Color.fromARGB(255, 0, 0, 0),
                 borderRadius: BorderRadius.circular(20),
               ),
               alignment: Alignment.center,
@@ -260,7 +260,7 @@ class _PopupKeyWordInputState extends State<PopupKeyWordInput>
             title: Text(
               item,
               style: TextStyle(
-                color: isSelected ? const Color(0xff7851a9) : Colors.black,
+                color: isSelected ? Color.fromARGB(255, 0, 0, 0) : Colors.black,
               ),
             ),
             trailing: isSelected
@@ -353,7 +353,7 @@ class _PopupKeyWordInputState extends State<PopupKeyWordInput>
                         onPressed: () =>
                             Navigator.pop(context, selectedItems.toList()),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xff7851a9),
+                          backgroundColor: Color.fromARGB(255, 0, 0, 0),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.zero),
                           minimumSize: const Size(double.infinity, 50),

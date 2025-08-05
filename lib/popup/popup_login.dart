@@ -71,7 +71,7 @@ class LoginPopup extends StatelessWidget {
               Expanded(
                 child: ActionButton(
                   text: '네, 좋아요!',
-                  color: const Color(0xFF7851A9),
+                  color: Color.fromARGB(255, 0, 0, 0),
                   onPressed: onConfirm, // `onConfirm` 호출
                 ),
               ),

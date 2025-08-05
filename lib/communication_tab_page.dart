@@ -80,7 +80,7 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
                 label,
                 style: TextStyle(
                   color: isSelected
-                      ? const Color(0xFF7851A9)
+                      ? Color.fromARGB(255, 0, 0, 0)
                       : const Color(0xFF9D9D9D),
                   fontSize: 17,
                   fontWeight: FontWeight.bold,
@@ -128,7 +128,7 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
             child: Container(
               height: 3,
               width: tabWidth,
-              color: const Color(0xFF7851A9),
+              color: Color.fromARGB(255, 0, 0, 0),
             ),
           ),
         ],

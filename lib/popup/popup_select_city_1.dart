@@ -103,9 +103,9 @@ class _CitySelectWrapState extends State<CitySelectWrap> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFF7851A9) : Colors.white,
+              color: isSelected ? Color.fromARGB(255, 0, 0, 0) : Colors.white,
               border: Border.all(
-                color: isSelected ? const Color(0xFF7851A9) : Colors.grey,
+                color: isSelected ? Color.fromARGB(255, 0, 0, 0) : Colors.grey,
               ),
               borderRadius: BorderRadius.circular(20),
             ),

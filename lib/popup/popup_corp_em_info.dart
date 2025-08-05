@@ -42,7 +42,7 @@ class _CorpEmInfoWrapState extends State<PopupEmCorpInfo> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: isSelected ? Colors.deepPurple : Colors.grey[200],
+                  color: isSelected ? Colors.black : Colors.grey[200],
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(

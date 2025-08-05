@@ -261,7 +261,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
               controller: _tabController,
               labelColor: Colors.black,
               unselectedLabelColor: Colors.grey,
-              indicatorColor: Colors.purple, // 탭 선택 시 밑줄 색상
+              indicatorColor: Colors.black, // 탭 선택 시 밑줄 색상
               tabs: const [
                 Tab(text: "추천받은 기업"),
                 Tab(text: "지원한 기업"),
@@ -601,18 +601,18 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         spacing: 8,
         runSpacing: 8,
         children: userExp.map((expItem) {
-          return _buildPurpleButton(expItem.toString());
+          return _buildblackButton(expItem.toString());
         }).toList(),
       );
     } else if (userExp is String) {
       // 문자열 하나만 있는 경우
-      return _buildPurpleButton(userExp);
+      return _buildblackButton(userExp);
     } else {
       return const Text("지원 업무 없음");
     }
   }
 
-  Widget _buildPurpleButton(String text) {
+  Widget _buildblackButton(String text) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(

@@ -46,7 +46,7 @@ class AllCompletePopup extends StatelessWidget {
             Container(
               height: 50,
               width: double.infinity,
-              color: const Color(0xff7851a9),
+              color: Color.fromARGB(255, 0, 0, 0),
               alignment: Alignment.centerLeft,
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Text(
@@ -72,7 +72,7 @@ class AllCompletePopup extends StatelessWidget {
                       Icon(
                         Icons.co_present_rounded,
                         size: 50,
-                        color: const Color(0xff7851a9),
+                        color: Color.fromARGB(255, 0, 0, 0),
                       ),
                       const SizedBox(width: 10),
                       Text(

@@ -29,7 +29,8 @@ class _LetterboxMainPageState extends State<LetterboxMainPage> {
     final corpId = widget.corpId;
     if (corpId == null || corpId.isEmpty) return;
 
-    final url = Uri.parse('https://your-api-server.com/chat_rooms?corpId=$corpId');
+    final url =
+        Uri.parse('https://your-api-server.com/chat_rooms?corpId=$corpId');
 
     try {
       final res = await http.get(url);
@@ -69,7 +70,7 @@ class _LetterboxMainPageState extends State<LetterboxMainPage> {
                 '알림',
                 style: TextStyle(
                   color: selectedTab == '알림'
-                      ? const Color(0xFF7851A9)
+                      ? Color.fromARGB(255, 0, 0, 0)
                       : const Color(0xFF9D9D9D),
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -85,7 +86,7 @@ class _LetterboxMainPageState extends State<LetterboxMainPage> {
                     '대화',
                     style: TextStyle(
                       color: selectedTab == '대화'
-                          ? const Color(0xFF7851A9)
+                          ? Color.fromARGB(255, 0, 0, 0)
                           : const Color(0xFF9D9D9D),
                       fontSize: 18,
                       fontWeight: FontWeight.w700,

@@ -54,7 +54,7 @@ class SignUpScreen extends StatelessWidget {
             _buildButton(
                 context: context,
                 text: '로그인 하기',
-                color: const Color(0xff7851a9),
+                color: Color.fromARGB(255, 0, 0, 0),
                 textColor: Colors.white,
                 onPressed: () {
                   //if (type == 'corp') { 회사인지? 유저인지? 확인하는 소스 필요

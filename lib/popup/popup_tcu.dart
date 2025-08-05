@@ -140,7 +140,8 @@ class TermsBottomSheet extends StatelessWidget {
                             onAgree();
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF7851A9), // 보라색
+                            backgroundColor:
+                                Color.fromARGB(255, 0, 0, 0), // 보라색
                             foregroundColor: Colors.white, // 흰 텍스트
                             shape: const RoundedRectangleBorder(), // 사각형
                             textStyle: const TextStyle(fontSize: 18),

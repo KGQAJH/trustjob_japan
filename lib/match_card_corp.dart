@@ -606,7 +606,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                           child: Text(
                             isMutualChatReady
                                 ? '채팅 연결 바로하기'
-                                : '해당 유자가 "지원"하지 않았어요!', // 비활성 시 "test"s
+                                : '해당 유저가 "지원"하지 않았어요!', // 비활성 시 "test"s
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                                 fontWeight: FontWeight.w600,
@@ -674,7 +674,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                             onPressed: _toggleLike,
                             style: ElevatedButton.styleFrom(
                               backgroundColor:
-                                  isLiked ? Colors.grey : Colors.purple,
+                                  isLiked ? Colors.grey : Colors.black,
                             ),
                             child: Text(
                               isLiked ? "찜 취소" : "찜하기",
@@ -682,17 +682,6 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          ElevatedButton(
-                            onPressed: isMutualChatReady ? _openChat : null,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.green,
-                              disabledBackgroundColor: Colors.grey,
-                            ),
-                            child: const Text(
-                              "채팅 연결",
-                              style: TextStyle(color: Colors.white),
-                            ),
-                          ),
                         ],
                       ),
                     )
@@ -782,12 +771,12 @@ class _RadarPainter extends CustomPainter {
     dataPath.close();
 
     final fillPaint = Paint()
-      ..color = Colors.purple.withOpacity(0.4)
+      ..color = Colors.black.withOpacity(0.4)
       ..style = PaintingStyle.fill;
     canvas.drawPath(dataPath, fillPaint);
 
     final outlinePaint = Paint()
-      ..color = Colors.purple
+      ..color = Colors.black
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
     canvas.drawPath(dataPath, outlinePaint);

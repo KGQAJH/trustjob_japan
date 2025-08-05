@@ -68,14 +68,14 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     {
       'name': 'B광고',
       'icon': Icons.star,
-      'desc': '기업 광고 등록하기2',
+      'desc': '개인 광고 등록하기2',
       'cost': 200,
       'product_id': 'user_ad_B',
     },
     {
       'name': 'C광고',
       'icon': Icons.star,
-      'desc': '기업 광고 등록하기3',
+      'desc': '개인 광고 등록하기3',
       'cost': 150,
       'product_id': 'user_ad_C',
     },
@@ -89,14 +89,14 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     {
       'name': 'E광고',
       'icon': Icons.star,
-      'desc': '기업 광고 등록하기3',
+      'desc': '개인 광고 등록하기3',
       'cost': 150,
       'product_id': 'user_ad_E',
     },
     {
       'name': 'F광고',
       'icon': Icons.star,
-      'desc': '기업 광고 등록하기3',
+      'desc': '개인 광고 등록하기3',
       'cost': 150,
       'product_id': 'user_ad_F',
     },
@@ -278,7 +278,11 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
         // 2️⃣ 서버 기준 최신 잔액 동기화
         await _fetchUserCoin();
 
-        // 3️⃣ A광고 구매 후처리
+        // 3️⃣ 잠금/구매 상태 즉시 갱신
+        await _checkGlobalLocks();
+        await _loadPurchaseStatus();
+
+        // 4️⃣ A광고 구매 후처리
         if (item['product_id'] == 'user_ad_A') {
           await _handleAdPurchase(userId);
         }

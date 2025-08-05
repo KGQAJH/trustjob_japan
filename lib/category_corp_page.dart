@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'components/top_navigation_bar_nomal_form_search.dart';
-import 'components/search_card.dart';
+import 'components/big_ads2.dart';
 import 'profile_corp.dart';
 import 'nearmap.dart';
 import 'components/bottom_nv.dart';
@@ -175,7 +175,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           ),
           _buildSortChips(),
           SizedBox(height: 10),
-          BigAdsCarousel(),
+          AdSlider2(),
           SizedBox(height: 10),
           Expanded(child: _buildCompanyList()),
         ],
@@ -982,11 +982,12 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     // 실제 UI는 아래 리스트를 사용
     return ListView.builder(
       itemCount: filtered.length,
-      itemBuilder: (_, i) => _buildCompanyCard(filtered[i]),
+      padding: EdgeInsets.zero, // 기본 top padding 제거
+      itemBuilder: (_, i) => _buildCompanyCard(filtered[i], i),
     );
   }
 
-  Widget _buildCompanyCard(Map<String, dynamic> company) {
+  Widget _buildCompanyCard(Map<String, dynamic> company, int index) {
     final dynamic worktypeRaw =
         company["corpWorkTypes"] ?? company["work_types"]; // ← 한-줄만 교체
     List<String> worktypeList = [];

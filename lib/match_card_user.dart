@@ -607,7 +607,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                                 isApplied ? cancelApply : applyToFavorite,
                             style: ElevatedButton.styleFrom(
                               backgroundColor:
-                                  isApplied ? Colors.red : Colors.purple,
+                                  isApplied ? Colors.red : Colors.black,
                             ),
                             child: Text(
                               isApplied ? "지원 취소" : "지원하기",
@@ -693,12 +693,12 @@ class _RadarPainter extends CustomPainter {
     dataPath.close();
 
     final fillPaint = Paint()
-      ..color = Colors.purple.withOpacity(0.4)
+      ..color = Colors.black.withOpacity(0.4)
       ..style = PaintingStyle.fill;
     canvas.drawPath(dataPath, fillPaint);
 
     final outlinePaint = Paint()
-      ..color = Colors.purple
+      ..color = Colors.black
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
     canvas.drawPath(dataPath, outlinePaint);

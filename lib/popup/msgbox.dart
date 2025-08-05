@@ -71,7 +71,7 @@ Future<void> msgbox(
                               onYesPressed();
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF7851A9),
+                              backgroundColor: Color.fromARGB(255, 0, 0, 0),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.zero,
@@ -98,7 +98,8 @@ Future<void> msgbox(
                                 },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.grey,
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 14),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.zero,
                                   ),
@@ -122,8 +123,9 @@ Future<void> msgbox(
                                   onYesPressed();
                                 },
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.purple,
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  backgroundColor: Colors.black,
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 14),
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.zero,
                                   ),

@@ -187,9 +187,9 @@ class _JobSelectWrapState extends State<JobSelectWrap> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFF7851A9) : Colors.white,
+              color: isSelected ? Color.fromARGB(255, 0, 0, 0) : Colors.white,
               border: Border.all(
-                color: isSelected ? const Color(0xFF7851A9) : Colors.grey,
+                color: isSelected ? Color.fromARGB(255, 0, 0, 0) : Colors.grey,
               ),
               borderRadius: BorderRadius.circular(20),
             ),

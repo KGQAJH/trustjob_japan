@@ -6,11 +6,10 @@ class PopupWorkInput extends StatefulWidget {
   final Map<String, String>? existingCareer;
 
   const PopupWorkInput({Key? key, this.existingCareer}) : super(key: key);
-  
+
   @override
   State<PopupWorkInput> createState() => _PopupWorkInputState();
 }
-
 
 class _PopupWorkInputState extends State<PopupWorkInput>
     with SingleTickerProviderStateMixin {
@@ -79,88 +78,89 @@ class _PopupWorkInputState extends State<PopupWorkInput>
   }
 
   Widget buildWorkFirstTime() {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Center(
-        child: Container(
-          width: 330,
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-          decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFF3F3F3)),
-            color: Colors.white,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Center(
+          child: Container(
+            width: 330,
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+            decoration: BoxDecoration(
+              border: Border.all(color: const Color(0xFFF3F3F3)),
+              color: Colors.white,
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const Text(
+                  "출근날짜",
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w400,
+                    color: Color(0xFF9E9E9E),
+                  ),
+                ),
+                const SizedBox(width: 35),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () async {
+                      if (_isNoPreferenceDate)
+                        return; // "상관없음" 상태일 때 날짜 선택 비활성화
+                      final pickedDate = await showDatePicker(
+                        context: context,
+                        initialDate: _selectedDate,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime.now(),
+                      );
+                      if (pickedDate != null) {
+                        setState(() => _selectedDate = pickedDate);
+                      }
+                    },
+                    child: Text(
+                      _isNoPreferenceDate
+                          ? "상관없음"
+                          : DateFormat('yy-MM-dd').format(_selectedDate),
+                      textAlign: TextAlign.left,
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: _isNoPreferenceDate ? Colors.grey : Colors.black,
+                      ),
+                    ),
+                  ),
+                ),
+                const Icon(
+                  Icons.calendar_today,
+                  size: 18,
+                  color: Colors.grey,
+                ),
+              ],
+            ),
           ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(left: 30),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              Checkbox(
+                value: _isNoPreferenceDate,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onChanged: (value) {
+                  setState(() {
+                    _isNoPreferenceDate = value!;
+                    if (_isNoPreferenceDate) {
+                      _selectedDate = DateTime(2000, 1, 1); // 날짜 초기화
+                    }
+                  });
+                },
+              ),
+              const SizedBox(width: 0),
               const Text(
-                "출근날짜",
+                "상관없음",
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w400,
                   color: Color(0xFF9E9E9E),
-                ),
-              ),
-              const SizedBox(width: 35),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () async {
-                    if (_isNoPreferenceDate) return; // "상관없음" 상태일 때 날짜 선택 비활성화
-                    final pickedDate = await showDatePicker(
-                      context: context,
-                      initialDate: _selectedDate,
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime.now(),
-                    );
-                    if (pickedDate != null) {
-                      setState(() => _selectedDate = pickedDate);
-                    }
-                  },
-                  child: Text(
-                    _isNoPreferenceDate
-                        ? "상관없음"
-                        : DateFormat('yy-MM-dd').format(_selectedDate),
-                    textAlign: TextAlign.left,
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: _isNoPreferenceDate ? Colors.grey : Colors.black,
-                    ),
-                  ),
-                ),
-              ),
-              const Icon(
-                Icons.calendar_today,
-                size: 18,
-                color: Colors.grey,
-              ),
-            ],
-          ),
-        ),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(left: 30),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Checkbox(
-              value: _isNoPreferenceDate,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              onChanged: (value) {
-                setState(() {
-                  _isNoPreferenceDate = value!;
-                  if (_isNoPreferenceDate) {
-                    _selectedDate = DateTime(2000, 1, 1); // 날짜 초기화
-                  }
-                });
-              },
-            ),
-            const SizedBox(width: 0),
-            const Text(
-              "상관없음",
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w400,
-                color: Color(0xFF9E9E9E),
                 ),
               ),
             ],
@@ -170,7 +170,7 @@ class _PopupWorkInputState extends State<PopupWorkInput>
     );
   }
 
-    Widget buildWorkPaySet() {
+  Widget buildWorkPaySet() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -201,13 +201,14 @@ class _PopupWorkInputState extends State<PopupWorkInput>
                     enabled: !_isNegotiablePay, // 체크박스 체크 시 입력 불가
                     onChanged: (value) {
                       if (!_isNegotiablePay) {
-                        final num = int.tryParse(value.replaceAll(",", "")) ?? 0;
+                        final num =
+                            int.tryParse(value.replaceAll(",", "")) ?? 0;
                         final formatted = NumberFormat("#,###").format(num);
                         setState(() {
                           _payController.value = TextEditingValue(
                             text: formatted,
-                            selection:
-                                TextSelection.collapsed(offset: formatted.length),
+                            selection: TextSelection.collapsed(
+                                offset: formatted.length),
                           );
                         });
                       }
@@ -262,9 +263,6 @@ class _PopupWorkInputState extends State<PopupWorkInput>
       ],
     );
   }
-
-  
-
 
   Widget _buildMainHeader() {
     return Container(
@@ -330,25 +328,25 @@ class _PopupWorkInputState extends State<PopupWorkInput>
                       ElevatedButton(
                         onPressed: () {
                           String? pay = _isNegotiablePay
-                            ? null // "회사 내규에 따름"일 경우 null
-                            : "${_payController.text.replaceAll(",", "")}0000"; // 입력된 값 원 단위로 변환
+                              ? null // "회사 내규에 따름"일 경우 null
+                              : "${_payController.text.replaceAll(",", "")}0000"; // 입력된 값 원 단위로 변환
                           String date = _isNoPreferenceDate
-                            ? "상관없음"
-                            : DateFormat('yy-MM-dd').format(_selectedDate);// "상관없음"이 체크된 경우 true, 그렇지 않으면 선택된 날짜 출력
-                          
+                              ? "상관없음"
+                              : DateFormat('yy-MM-dd').format(
+                                  _selectedDate); // "상관없음"이 체크된 경우 true, 그렇지 않으면 선택된 날짜 출력
 
                           final result = {
-                          'period': _selectedPeriod,
-                          'date': _isNoPreferenceDate
-                              ? "상관없음" // "상관없음"일 경우 true
-                              : DateFormat('yy-MM-dd').format(_selectedDate),
-                          'pay': pay ?? "회사 내규에 따름", // 급여가 null이면 "true"로 출력
-                        };
+                            'period': _selectedPeriod,
+                            'date': _isNoPreferenceDate
+                                ? "상관없음" // "상관없음"일 경우 true
+                                : DateFormat('yy-MM-dd').format(_selectedDate),
+                            'pay': pay ?? "회사 내규에 따름", // 급여가 null이면 "true"로 출력
+                          };
                           // 데이터 반환
                           Navigator.pop(context, result); // 결과 데이터 반환
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xff7851a9),
+                          backgroundColor: Color.fromARGB(255, 0, 0, 0),
                           minimumSize: const Size(double.infinity, 50),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(0),

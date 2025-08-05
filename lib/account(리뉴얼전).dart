@@ -386,7 +386,7 @@ class _AccountScreenState extends State<AccountScreen> {
         onTap: () => onTap(value),
         child: Container(
           decoration: BoxDecoration(
-            color: isSelected ? Colors.purple : Colors.white,
+            color: isSelected ? Colors.black : Colors.white,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(color: Colors.grey),
           ),
@@ -656,7 +656,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       child: ElevatedButton(
                         onPressed: _validateAndProceed,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF7851A9),
+                          backgroundColor: Color.fromARGB(255, 0, 0, 0),
                           padding: const EdgeInsets.symmetric(vertical: 15),
                           shape: const RoundedRectangleBorder(
                               borderRadius: BorderRadius.zero),

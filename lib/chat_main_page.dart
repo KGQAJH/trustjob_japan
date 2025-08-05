@@ -132,7 +132,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
                     label,
                     style: TextStyle(
                       color: isSelected
-                          ? const Color(0xFF7851A9)
+                          ? Color.fromARGB(255, 0, 0, 0)
                           : const Color(0xFF9D9D9D),
                       fontSize: 18,
                       fontWeight: FontWeight.w700,

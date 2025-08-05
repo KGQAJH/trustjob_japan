@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-
-
-
-Future<DateTime?> showKoreanDatePicker(BuildContext context, {DateTime? initialDate}) async {
+Future<DateTime?> showKoreanDatePicker(BuildContext context,
+    {DateTime? initialDate}) async {
   DateTime now = DateTime.now();
   DateTime selected = initialDate ?? now;
 
@@ -23,8 +21,10 @@ Future<DateTime?> showKoreanDatePicker(BuildContext context, {DateTime? initialD
     builder: (_) {
       return StatefulBuilder(
         builder: (context, setState) {
-          Widget buildWheel(List<int> items, int selectedValue, void Function(int) onSelected, String suffix) {
-            final controller = FixedExtentScrollController(initialItem: items.indexOf(selectedValue));
+          Widget buildWheel(List<int> items, int selectedValue,
+              void Function(int) onSelected, String suffix) {
+            final controller = FixedExtentScrollController(
+                initialItem: items.indexOf(selectedValue));
             return Expanded(
               child: Stack(
                 children: [
@@ -37,7 +37,6 @@ Future<DateTime?> showKoreanDatePicker(BuildContext context, {DateTime? initialD
                       ),
                     ),
                   ),
-
                   ListWheelScrollView.useDelegate(
                     controller: controller,
                     itemExtent: 40.h,
@@ -52,7 +51,9 @@ Future<DateTime?> showKoreanDatePicker(BuildContext context, {DateTime? initialD
                           style: TextStyle(
                             fontSize: 18.sp,
                             fontWeight: FontWeight.w500,
-                            color: items[index] == selectedValue ? Colors.black : Colors.grey,
+                            color: items[index] == selectedValue
+                                ? Colors.black
+                                : Colors.grey,
                           ),
                         ),
                       ),
@@ -66,22 +67,29 @@ Future<DateTime?> showKoreanDatePicker(BuildContext context, {DateTime? initialD
 
           return Container(
             height: 0.45.sh,
-            decoration:  BoxDecoration(
+            decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
             ),
             padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
             child: Column(
               children: [
-                Text('생년월일을 선택해주세요', style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.bold, color: Colors.black)),
+                Text('생년월일을 선택해주세요',
+                    style: TextStyle(
+                        fontSize: 20.sp,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black)),
                 SizedBox(height: 0.05.sh),
                 SizedBox(
                   height: 0.22.sh,
                   child: Row(
                     children: [
-                      buildWheel(years, selectedYear, (val) => setState(() => selectedYear = val), '년'),
-                      buildWheel(months, selectedMonth, (val) => setState(() => selectedMonth = val), '월'),
-                      buildWheel(days, selectedDay, (val) => setState(() => selectedDay = val), '일'),
+                      buildWheel(years, selectedYear,
+                          (val) => setState(() => selectedYear = val), '년'),
+                      buildWheel(months, selectedMonth,
+                          (val) => setState(() => selectedMonth = val), '월'),
+                      buildWheel(days, selectedDay,
+                          (val) => setState(() => selectedDay = val), '일'),
                     ],
                   ),
                 ),
@@ -95,10 +103,12 @@ Future<DateTime?> showKoreanDatePicker(BuildContext context, {DateTime? initialD
                       );
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF7851A9),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                      backgroundColor: Color.fromARGB(255, 0, 0, 0),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.zero),
                     ),
-                    child: Text('확인', style: TextStyle(fontSize: 18.sp, color: Colors.white)),
+                    child: Text('확인',
+                        style: TextStyle(fontSize: 18.sp, color: Colors.white)),
                   ),
                 ),
                 SizedBox(height: 10.h)

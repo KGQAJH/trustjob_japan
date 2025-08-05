@@ -18,7 +18,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 1),
+      duration: const Duration(seconds: 2),
     )..forward().whenComplete(() {
         Navigator.of(context).pushReplacement(
             MaterialPageRoute(builder: (_) => const AppEntryScreen()));

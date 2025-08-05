@@ -147,7 +147,7 @@ class _MatchCardAllListApplyCorpState extends State<MatchCardAllListApplyCorp> {
           ),
           if (liked) const Icon(Icons.favorite, color: Colors.red, size: 20),
           const SizedBox(width: 5),
-          _badge('$score점', Colors.purple),
+          _badge('$score점', Colors.black),
         ],
       );
 
