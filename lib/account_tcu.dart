@@ -378,11 +378,7 @@ class _AccountTcuState extends State<AccountTcu> {
                     '아래 이용약관에 동의해주세요!',
                   ],
                   fontSize: 22.sp,
-<<<<<<< HEAD
-                  color: Colors.black,
-=======
                   color: Color.fromARGB(255, 0, 0, 0),
->>>>>>> a78c01c (회사작업 - 검색 기능 추가, ai 변경 및 서버로 변경, 버튼 색상 변경, 데일리 페이지 탑 네비게이션 교체 등)
                   fontWeight: FontWeight.w700,
                 ),
               ],

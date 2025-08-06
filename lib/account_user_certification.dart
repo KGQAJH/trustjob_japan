@@ -232,7 +232,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
       case 5:
         focusLabel.value = '얼마 안남았어요!\n휴대폰 번호를 입력해주세요!';
         return TextField(
-<<<<<<< HEAD
           controller: phoneController,
           focusNode: phoneFocusNode,
           style: TextStyle(fontSize: 20.sp),
@@ -242,19 +241,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
           decoration: const InputDecoration(labelText: '휴대폰 번호'),
           onSubmitted: (_) {
             setState(() => stepIndex++);
-=======
-            controller: phoneController,
-            focusNode: phoneFocusNode,
-            style: TextStyle(fontSize: 20.sp),
-            cursorColor: Color.fromARGB(255, 0, 0, 0), // 커서 색상
-            keyboardType: TextInputType.phone,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly
-            ], // ✅ 숫자만 허용
-            decoration: const InputDecoration(labelText: '휴대폰 번호'),
-            onSubmitted: (_) {
-              setState(() => stepIndex++);
->>>>>>> a78c01c (회사작업 - 검색 기능 추가, ai 변경 및 서버로 변경, 버튼 색상 변경, 데일리 페이지 탑 네비게이션 교체 등)
 
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 authFocusNode.requestFocus();
