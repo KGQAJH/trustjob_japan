@@ -395,7 +395,7 @@ class _PopupSelectCityState extends State<PopupSelectCity>
         children: [
           const Icon(
             Icons.check_circle,
-            color: Color(0xFF7851A9),
+            color: Color.fromARGB(255, 0, 0, 0),
             size: 24,
           ),
           const SizedBox(width: 8),
@@ -404,7 +404,7 @@ class _PopupSelectCityState extends State<PopupSelectCity>
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF7851A9),
+              color: Color.fromARGB(255, 0, 0, 0),
             ),
           ),
         ],
@@ -442,7 +442,7 @@ class _PopupSelectCityState extends State<PopupSelectCity>
                     ),
                   ),
                 ),
-                const Icon(Icons.search, color: Color(0xFF7851A9)),
+                const Icon(Icons.search, color: Color.fromARGB(255, 0, 0, 0)),
                 const SizedBox(width: 9),
               ],
             ),

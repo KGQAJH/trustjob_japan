@@ -1,9 +1,11 @@
+//회사 로그인 상태 (유저 리스트 노출)
+
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/match_card_corp.dart'; // 상세 페이지
-import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
+import 'package:trustjob/components/top_navigation_bar_nomal_form_main.dart';
 import 'package:trustjob/components/bottom_nv.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // 상단 import
 import 'string_list_parser.dart';
@@ -298,7 +300,10 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           // 상단 고정 바
           const FixedBar(),
           // 상단 제목
-          TopNavigationBarNomalForm(title: widget.title),
+          TopNavigationBarNomalFormMain(
+            title: widget.title,
+            currentUserType: widget.corpId,
+          ),
 
           // 탭바 (3개)
           Container(

@@ -57,7 +57,7 @@ class SearchNearbyButtonCorp extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             const Text(
-              '주변에 어떠한 기업이 날 찾고 있을까요!?',
+              '주변에 인재들이 있는지 찾아볼까요!?',
               style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,

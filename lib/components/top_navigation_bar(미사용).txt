@@ -397,7 +397,7 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
                 height: 35,
                 decoration: ShapeDecoration(
                   shape: RoundedRectangleBorder(
-                    side: const BorderSide(width: 1, color: Color(0xFF7851A9)),
+                    side: const BorderSide(width: 1, color: Color.fromARGB(255, 0, 0, 0)),
                     borderRadius: BorderRadius.circular(20),
                   ),
                 ),

@@ -5,9 +5,6 @@ import 'components/top_nv_account.dart';
 import 'components/animated_text_lines.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-
-
-
 class AccountComplete extends StatefulWidget {
   const AccountComplete({super.key});
 
@@ -64,7 +61,7 @@ class _AccountCompleteState extends State<AccountComplete> {
                       AnimatedTextLines(
                         lines: [
                           '반가워요! 🎉',
-                          '잡팅에서 제공하는 콘텐츠를 이용하시려면',
+                          '잇팅에서 제공하는 콘텐츠를 이용하시려면',
                           '프로필 등록이 필요합니다!',
                         ],
                         fontSize: 20.sp,
@@ -75,20 +72,30 @@ class _AccountCompleteState extends State<AccountComplete> {
                         alignment: Alignment.centerRight,
                         children: [
                           GestureDetector(
-                            onTap: () => Navigator.pushNamed(context, '/account/profile'),
+                            onTap: () => Navigator.pushNamed(
+                                context, '/account/profile'),
                             child: DashedBorderContainer(
                               child: Row(
                                 children: [
-                                  SvgPicture.asset('assets/icon_img/account/edit_profile.svg', width: 45.w, height: 45.h),
+                                  SvgPicture.asset(
+                                      'assets/icon_img/account/edit_profile.svg',
+                                      width: 45.w,
+                                      height: 45.h),
                                   SizedBox(width: 10.w),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
-                                        Text('프로필 등록', style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold)),
+                                        Text('프로필 등록',
+                                            style: TextStyle(
+                                                fontSize: 15.sp,
+                                                fontWeight: FontWeight.bold)),
                                         SizedBox(height: 4),
-                                        Text('프로필 정보를 입력하고 잡팅을 이용해보세요!',
-                                            style: TextStyle(fontSize: 13.sp, color: Colors.black54)),
+                                        Text('프로필 정보를 입력하고 잇팅을 이용해보세요!',
+                                            style: TextStyle(
+                                                fontSize: 13.sp,
+                                                color: Colors.black54)),
                                       ],
                                     ),
                                   ),
@@ -113,22 +120,31 @@ class _AccountCompleteState extends State<AccountComplete> {
                       SizedBox(height: 20.h), // 대략 12%
                       // 👇 회원 탈퇴 박스는 별도 배치
                       GestureDetector(
-                        onTap: () => Navigator.pushNamed(context, '/account/withdrawal'),
+                        onTap: () =>
+                            Navigator.pushNamed(context, '/account/withdrawal'),
                         child: DashedBorderContainer(
                           color: Colors.red,
                           child: Row(
                             children: [
-                              SvgPicture.asset('assets/icon_img/account/withdrawal.svg', width: 45.w, height: 45.h),
+                              SvgPicture.asset(
+                                  'assets/icon_img/account/withdrawal.svg',
+                                  width: 45.w,
+                                  height: 45.h),
                               SizedBox(width: 10.w),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text('회원 탈퇴',
-                                        style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold, color: Colors.black)),
+                                        style: TextStyle(
+                                            fontSize: 15.sp,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.black)),
                                     SizedBox(height: 4),
                                     Text('탈퇴 신청 시 약 1~3일 정도 소요됩니다.',
-                                        style: TextStyle(fontSize: 13.sp, color: Colors.black54)),
+                                        style: TextStyle(
+                                            fontSize: 13.sp,
+                                            color: Colors.black54)),
                                   ],
                                 ),
                               ),
@@ -137,7 +153,7 @@ class _AccountCompleteState extends State<AccountComplete> {
                         ),
                       ),
 
-                    SizedBox(height: 10.h), // 마지막 여백
+                      SizedBox(height: 10.h), // 마지막 여백
                     ],
                   ),
                 ),
@@ -162,7 +178,7 @@ class DashedBorderContainer extends StatelessWidget {
     super.key,
     required this.child,
     this.strokeWidth = 1,
-    this.color = const Color(0xFF7851A9),
+    this.color = const Color.fromARGB(255, 0, 0, 0),
     this.radius = 12,
     this.dashWidth = 5,
     this.dashSpace = 3,

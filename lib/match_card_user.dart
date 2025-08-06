@@ -220,37 +220,32 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
       기업 차별점: $corpDifferent
       사용자 자기소개: $userIntro
 
-      이 내용을 기반으로 기업과 사용자 매칭에 대해 100자 이내로 요약해 주세요.
+      이 내용을 기반으로 기업과 사용자 매칭에 대해 200자 이내로 요약해 주세요.
       """;
 
     try {
+      // ✅ OpenAI로 전환 + 모델 폴백
       final response = await http.post(
-        Uri.parse("https://api.groq.com/openai/v1/chat/completions"),
-        headers: {
-          'Authorization':
-              'Bearer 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',
-          'Content-Type': 'application/json',
-        },
+        Uri.parse(
+            "http://15.165.253.125:3000/ai/summarize"), // ex) https://api.need4u.co.kr/ai/summarize
+        headers: {'Content-Type': 'application/json' /* + (권장) 인증 토큰 */},
         body: jsonEncode({
-          "model": "llama-3.3-70b-versatile",
-          "messages": [
-            {
-              "role": "system",
-              "content": "You are an AI assistant that summarizes job matches."
-            },
-            {"role": "user", "content": userPrompt},
-          ],
-          "max_tokens": 300,
+          "corpIntro": corpIntro,
+          "corpDifferent": corpDifferent,
+          "userIntro": userIntro,
         }),
       );
-
-      if (response.statusCode == 200) {
-        final result = jsonDecode(utf8.decode(response.bodyBytes));
-        final summary = result['choices'][0]['message']['content'];
-        setState(() => summaryText = summary);
-      } else {
-        setState(() => summaryText = "AI 요약 실패: ${response.statusCode}");
+      if (response.statusCode != 200) {
+        final body = utf8.decode(response.bodyBytes);
+        throw Exception("OpenAI error ${response.statusCode}: $body");
       }
+
+      final result = jsonDecode(utf8.decode(response.bodyBytes));
+      final summary = (result['summary'] ?? '').toString();
+      if (summary.isEmpty) {
+        throw Exception("Empty content from model gpt-4o-mini");
+      }
+      setState(() => summaryText = summary);
     } catch (e) {
       setState(() => summaryText = "AI 요약 에러: $e");
     }

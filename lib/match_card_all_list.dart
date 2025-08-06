@@ -1,9 +1,11 @@
+//유저 로그인 상태 (회사 리스트 노출)
+
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/match_card_user.dart';
-import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
+import 'package:trustjob/components/top_navigation_bar_nomal_form_main.dart';
 import 'package:trustjob/components/bottom_nv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'string_list_parser.dart';
@@ -17,7 +19,7 @@ import 'components/ads_company.dart';
 // 갱신시간 변경//
 const Duration kCacheDuration = Duration(minutes: 1);
 
-/// ✔ "내 모든 매칭 리스트" 페이지
+/// ✔ "데일리" 페이지
 class MatchCardAllList extends StatefulWidget {
   // 기존: final List<Map<String, dynamic>> data; 제거
   final String title;
@@ -71,7 +73,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       }
     });
 
-    _initAsync(); // 🔹 SharedPreferences + 서버 동시 로드
+    _initAsync(); // 🔹 SharedPreferences  서버 동시 로드
 
     _fetchDataFromServer();
   }
@@ -141,7 +143,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       opened.add(closed.removeAt(0));
     }
 
-    // 2-4) 최종 리스트 = opened(최소 5장) + 나머지 closed
+    // 2-4) 최종 리스트 = opened(최소 5장)  나머지 closed
     _cachedRecommendedList = [...opened, ...closed];
 
     // 3) 갱신된 캐시와 타임스탬프를 SharedPreferences에 저장
@@ -246,14 +248,17 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       backgroundColor: Colors.white,
       bottomNavigationBar: BottomNavigationBarWidget(
         selectedMenu: '데일리',
-        currentUserType: widget.currentUserType,
+        currentUserType: widget.currentUserType, // 'corp' 또는 'user'
       ),
       body: Column(
         children: [
           // 상단 고정 바
           const FixedBar(),
-          // 상단 제목
-          TopNavigationBarNomalForm(title: widget.title),
+          // 상단 제목(Info 버전 유지)
+          TopNavigationBarNomalFormMain(
+            title: widget.title,
+            currentUserType: widget.currentUserType,
+          ),
           // 탭바
           Container(
             color: Colors.white, // 탭바 뒤 배경
@@ -511,7 +516,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       ),
       child: Column(
         children: [
-          // (A) 이미지 + 지원완료 뱃지
+          // (A) 이미지  지원완료 뱃지
           ClipRRect(
             borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(10),

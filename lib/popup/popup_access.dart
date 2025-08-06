@@ -70,7 +70,7 @@ class PopupAccess extends StatelessWidget {
                 child: Container(
                   width: 320,
                   height: 50,
-                  color: Color(0xFF7851A9),
+                  color: Color.fromARGB(255, 0, 0, 0),
                   alignment: Alignment.center,
                   child: Text(
                     '확인',

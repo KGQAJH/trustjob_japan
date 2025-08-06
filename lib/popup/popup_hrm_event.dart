@@ -382,13 +382,13 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
                     Row(
                       children: [
                         const Icon(Icons.event,
-                            color: Color(0xFF7851A9), size: 24),
+                            color: Color.fromARGB(255, 0, 0, 0), size: 24),
                         const SizedBox(width: 8),
                         Text('$formattedDate 이벤트 요청',
                             style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF7851A9))),
+                                color: Color.fromARGB(255, 0, 0, 0))),
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -455,7 +455,8 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
                             onPressed: () => Navigator.of(context).pop(),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: Color.fromARGB(255, 0, 0, 0),
-                              side: const BorderSide(color: Color(0xFF7851A9)),
+                              side: const BorderSide(
+                                  color: Color.fromARGB(255, 0, 0, 0)),
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.zero),
                             ),

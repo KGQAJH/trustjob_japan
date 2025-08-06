@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '/function/back_act_btn.dart';
 
-class TopNavigationBarNomalForm extends StatefulWidget {
+class TopNavigationBarNomalFormSearch extends StatefulWidget {
   final String title;
   final void Function(String)? onSearchChanged;
   final void Function(String)? onSearchSubmitted;
 
-  const TopNavigationBarNomalForm({
+  const TopNavigationBarNomalFormSearch({
     Key? key,
     required this.title,
     this.onSearchChanged,
@@ -15,18 +15,19 @@ class TopNavigationBarNomalForm extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  State<TopNavigationBarNomalForm> createState() =>
+  State<TopNavigationBarNomalFormSearch> createState() =>
       _TopNavigationBarNomalFormState();
 }
 
-class _TopNavigationBarNomalFormState extends State<TopNavigationBarNomalForm> {
+class _TopNavigationBarNomalFormState
+    extends State<TopNavigationBarNomalFormSearch> {
   final TextEditingController _searchController = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // 상단: 뒤로가기 + 타이틀
+        // 상단: 뒤로가기  타이틀
         Padding(
           padding: const EdgeInsets.only(left: 10, top: 30, right: 10),
           child: Row(
@@ -54,7 +55,7 @@ class _TopNavigationBarNomalFormState extends State<TopNavigationBarNomalForm> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Container(
-            height: 35,
+            height: 50,
             decoration: ShapeDecoration(
               shape: RoundedRectangleBorder(
                 side: const BorderSide(width: 1, color: Colors.black),
@@ -71,7 +72,6 @@ class _TopNavigationBarNomalFormState extends State<TopNavigationBarNomalForm> {
                       onChanged: widget.onSearchChanged,
                       onSubmitted: widget.onSearchSubmitted,
                       decoration: const InputDecoration(
-                        border: InputBorder.none,
                         hintText: '찾고 싶은 직종 입력!',
                         hintStyle: TextStyle(
                           color: Color(0xFF9D9D9D),
@@ -79,6 +79,14 @@ class _TopNavigationBarNomalFormState extends State<TopNavigationBarNomalForm> {
                           fontFamily: 'NotoSansKR-Bold',
                           fontWeight: FontWeight.w700,
                         ),
+                        // ▼ 모든 상태의 보더 제거
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        focusedErrorBorder: InputBorder.none,
+
                         isCollapsed: true,
                         contentPadding: EdgeInsets.symmetric(vertical: 5),
                       ),

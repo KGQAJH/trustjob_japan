@@ -92,7 +92,7 @@ class GoogleLoginService {
               context,
               MaterialPageRoute(
                 builder: (_) => MatchCardAllList(
-                  title: '내 모든 매칭 리스트',
+                  title: '데일리',
                   userId: userId,
                   currentUserType: 'user',
                 ),

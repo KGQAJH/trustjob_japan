@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import '/components/top_navigation_bar_nomal_form.dart';
+import '/components/top_navigation_bar_nomal_form_main.dart';
 import 'noti_page.dart';
 import 'letterbox_main_page.dart';
 import 'components/bottom_nv.dart';
@@ -168,7 +168,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
                 left: 0,
                 right: 0,
                 child: Divider(
-                  color: Color(0xFF7851A9),
+                  color: Color.fromARGB(255, 0, 0, 0),
                   thickness: 2,
                   height: 0,
                 ),
@@ -250,7 +250,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
                       backgroundColor: Color.fromARGB(255, 120, 81, 169),
                       radius: 20,
                       child: Text(
-                        '잡팅',
+                        '잇팅',
                         style: TextStyle(
                           color: Colors.white,
                           fontFamily: 'NotoSansKR',

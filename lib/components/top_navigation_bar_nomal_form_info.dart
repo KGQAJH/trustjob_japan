@@ -117,8 +117,7 @@ class _TopNavigationBarNomalFormState
                   IconButton(
                     icon: Stack(
                       children: [
-                        const Icon(Icons.notifications,
-                            color: Colors.black),
+                        const Icon(Icons.notifications, color: Colors.black),
                         if (_hasNewAlarm)
                           const Positioned(
                             right: 1,

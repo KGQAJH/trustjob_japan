@@ -1187,7 +1187,7 @@ class _HrmPageState extends State<HrmPage>
                   weekendTextStyle: const TextStyle(color: Colors.red),
                   outsideTextStyle: const TextStyle(color: Colors.black38),
                   todayDecoration: const BoxDecoration(
-                    color: Color(0xFF7851A9),
+                    color: Color.fromARGB(255, 0, 0, 0),
                     shape: BoxShape.circle,
                   ),
                   todayTextStyle: const TextStyle(
@@ -1195,12 +1195,13 @@ class _HrmPageState extends State<HrmPage>
                     fontWeight: FontWeight.bold,
                   ),
                   selectedDecoration: BoxDecoration(
-                    border: Border.all(color: Color(0xFF7851A9), width: 2),
+                    border: Border.all(
+                        color: Color.fromARGB(255, 0, 0, 0), width: 2),
                     shape: BoxShape.circle,
                     color: Colors.transparent,
                   ),
                   selectedTextStyle: const TextStyle(
-                    color: Color(0xFF7851A9),
+                    color: Color.fromARGB(255, 0, 0, 0),
                     fontWeight: FontWeight.bold,
                   ),
                   markerDecoration: BoxDecoration(

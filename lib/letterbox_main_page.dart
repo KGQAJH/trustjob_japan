@@ -99,7 +99,7 @@ class _LetterboxMainPageState extends State<LetterboxMainPage> {
                     left: 0,
                     right: 0,
                     child: Divider(
-                      color: Color(0xFF7851A9),
+                      color: Color.fromARGB(255, 0, 0, 0),
                       thickness: 2,
                       height: 0,
                     ),

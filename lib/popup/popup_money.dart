@@ -219,7 +219,7 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
                                   style: const TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF7851A9),
+                                    color: Color.fromARGB(255, 0, 0, 0),
                                   ),
                                 ),
                               ),
