@@ -15,6 +15,7 @@ import 'popup/popup_select_job_search.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
 import 'match_card_corp.dart';
 import 'popup/popup_sort.dart';
+import 'dart:async';
 
 class CategoryUserPage extends StatefulWidget {
   @override
@@ -155,7 +156,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
       body: Column(
         children: [
           SizedBox(height: 30),
-          TopNavigationBarNomalForm(
+          TopNavigationBarNomalFormSearch(
             title: '검색',
             onSearchChanged: (value) => _handleSearch(value),
             onSearchSubmitted: (value) => _handleSearch(value),
@@ -322,11 +323,50 @@ class _CategoryUserPageState extends State<CategoryUserPage>
             : [rawVal.toString()];
 
         switch (key) {
-          /* ----------  검색어  ---------- */
-          case 'keyword': // (예) {'keyword':'홍길동'}
-            final name = (user['name'] ?? '').toString().toLowerCase();
-            if (!values.any((v) => name.contains(v.toLowerCase())))
+          case 'keyword': // ★ 이름 + jobs + job_experience(+ 소개)까지 통합 검색
+            final String name = (user['name'] ?? '').toString().toLowerCase();
+
+            // jobs: List 또는 JSON 문자열 대응
+            final dynamic jobsRaw = user['jobs'];
+            List<String> jobs = [];
+            if (jobsRaw is List) {
+              jobs = jobsRaw.map((e) => e.toString()).toList();
+            } else if (jobsRaw is String && jobsRaw.trim().isNotEmpty) {
+              try {
+                final decoded = jsonDecode(jobsRaw);
+                if (decoded is List) {
+                  jobs = decoded.map((e) => e.toString()).toList();
+                } else {
+                  jobs = [jobsRaw];
+                }
+              } catch (_) {
+                jobs = [jobsRaw];
+              }
+            }
+            final String jobsText = jobs.map((e) => e.toLowerCase()).join(', ');
+
+            // job_experience: List/String 모두 대응
+            final dynamic expRaw = user['job_experience'];
+            final List<String> expList = expRaw is List
+                ? expRaw.map((e) => e.toString()).toList()
+                : (expRaw is String && expRaw.isNotEmpty)
+                    ? [expRaw]
+                    : [];
+            final String expText =
+                expList.map((e) => e.toLowerCase()).join(', ');
+
+            // (선택) 자기소개 필드 포함
+            final String intro =
+                (user['self_intro'] ?? '').toString().toLowerCase();
+
+            final String haystack = [name, jobsText, expText, intro]
+                .where((s) => s.isNotEmpty)
+                .join(' | ');
+
+            if (!values
+                .any((v) => haystack.contains(v.toString().toLowerCase()))) {
               matches = false;
+            }
             break;
 
           /* ----------  지역  ---------- */

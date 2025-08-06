@@ -168,7 +168,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
       body: Column(
         children: [
           SizedBox(height: 30),
-          TopNavigationBarNomalForm(
+          TopNavigationBarNomalFormSearch(
             title: '검색',
             onSearchChanged: (value) => _handleSearch(value),
             onSearchSubmitted: (value) => _handleSearch(value),
@@ -367,10 +367,50 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
 
         switch (key) {
           /* ----------  검색어  ---------- */
-          case 'keyword': // (예) {'keyword':'홍길동'}
-            final name = (corp['name'] ?? '').toString().toLowerCase();
-            if (!values.any((v) => name.contains(v.toLowerCase())))
+          case 'keyword': // ★ 이름 + 카테고리 + 업종 + 경험까지 통합 검색
+            final String name = (corp['corpName'] ?? corp['name'] ?? '')
+                .toString()
+                .toLowerCase();
+            final String category =
+                (corp['category'] ?? '').toString().toLowerCase();
+
+            // ★ 업종: jobs 또는 corpJobs 모두 대응
+            final dynamic rawJobs = corp['jobs'] ?? corp['corpJobs'];
+            List<String> jobs = [];
+            if (rawJobs is List) {
+              jobs = rawJobs.map((e) => e.toString()).toList();
+            } else if (rawJobs is String && rawJobs.trim().isNotEmpty) {
+              try {
+                final decoded = jsonDecode(rawJobs);
+                if (decoded is List) {
+                  jobs = decoded.map((e) => e.toString()).toList();
+                } else {
+                  jobs = [rawJobs];
+                }
+              } catch (_) {
+                jobs = [rawJobs];
+              }
+            }
+            final String jobsText = jobs.map((e) => e.toLowerCase()).join(', ');
+
+            // (선택) 직무 경험 텍스트 포함
+            final dynamic expRaw = corp['corpExp'];
+            final List<String> expList = expRaw is List
+                ? expRaw.map((e) => e.toString()).toList()
+                : (expRaw is String && expRaw.isNotEmpty)
+                    ? [expRaw]
+                    : [];
+            final String expText =
+                expList.map((e) => e.toLowerCase()).join(', ');
+
+            final String haystack = [name, category, jobsText, expText]
+                .where((s) => s.isNotEmpty)
+                .join(' | ');
+
+            if (!values
+                .any((v) => haystack.contains(v.toString().toLowerCase()))) {
               matches = false;
+            }
             break;
 
           /* ----------  지역  ---------- */
@@ -391,9 +431,11 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           /* ----------  업종  ---------- */
           case 'job':
           case '업종':
-            final List<String> corpJobs = (corp['jobs'] is String)
-                ? List<String>.from(jsonDecode(corp['jobs']))
-                : List<String>.from(corp['jobs'] ?? []);
+            // ★ 서버는 corpJobs 로 내려올 수 있음 → 둘 다 지원
+            final dynamic raw = corp['jobs'] ?? corp['corpJobs'];
+            final List<String> corpJobs = (raw is String)
+                ? List<String>.from(jsonDecode(raw))
+                : List<String>.from(raw ?? []);
 
             if (values.isNotEmpty && !values.any(corpJobs.contains)) {
               matches = false;

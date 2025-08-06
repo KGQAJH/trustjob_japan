@@ -272,7 +272,7 @@ class _PopupWorkInputState extends State<PopupWorkInput>
         children: const [
           Icon(
             Icons.check_circle,
-            color: Color(0xFF7851A9),
+            color: Color.fromARGB(255, 0, 0, 0),
             size: 24,
           ),
           SizedBox(width: 8),
@@ -281,7 +281,7 @@ class _PopupWorkInputState extends State<PopupWorkInput>
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF7851A9),
+              color: Color.fromARGB(255, 0, 0, 0),
             ),
           ),
         ],

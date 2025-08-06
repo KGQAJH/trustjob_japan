@@ -298,7 +298,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                       backgroundColor: const Color.fromARGB(255, 237, 195, 29),
                       radius: 20,
                       child: const Text(
-                        '잡팅',
+                        '잇팅',
                         style: TextStyle(
                           color: Colors.white,
                           fontFamily: 'NotoSansKR',

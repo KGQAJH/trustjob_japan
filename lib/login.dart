@@ -44,7 +44,7 @@ class LoginApp extends StatelessWidget {
           final args =
               (ModalRoute.of(context)?.settings.arguments as Map?) ?? {};
           return MatchCardAllList(
-            title: args['title']?.toString() ?? '내 모든 매칭 리스트',
+            title: args['title']?.toString() ?? '데일리',
             currentUserType: args['currentUserType']?.toString() ?? 'user',
             userId: args['userId']?.toString() ?? '',
           );
@@ -73,14 +73,13 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-      children: [
-        TopNavigationBarNomalForm(title: "로그인"), // ✅ 고정 영역
-        Expanded(
-          child: SingleChildScrollView(
-            child: Container(
-              constraints: BoxConstraints(maxWidth: 680.w),
+        backgroundColor: Colors.white,
+        body: Column(children: [
+          TopNavigationBarNomalForm(title: "로그인"), // ✅ 고정 영역
+          Expanded(
+            child: SingleChildScrollView(
+              child: Container(
+                constraints: BoxConstraints(maxWidth: 680.w),
                 child: Column(
                   children: [
                     SizedBox(height: 15.h),
@@ -91,8 +90,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       businessText: '기업회원',
                       onSelectionChanged: (isPersonal) {
                         setState(() {
-                          _selectedMemberType =
-                              isPersonal ? MemberType.personal : MemberType.corporate;
+                          _selectedMemberType = isPersonal
+                              ? MemberType.personal
+                              : MemberType.corporate;
                         });
                       },
                     ),
@@ -105,9 +105,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           )
-        ]
-      )
-    );
+        ]));
   }
 }
 
@@ -266,7 +264,7 @@ class _LoginFormState extends State<LoginForm> {
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
               builder: (_) => MatchCardAllListCorp(
-                title: "내 모든 매칭 리스트",
+                title: "데일리",
                 corpId: corpId,
               ),
             ),
@@ -310,7 +308,7 @@ class _LoginFormState extends State<LoginForm> {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
             builder: (_) => MatchCardAllList(
-              title: "내 모든 매칭 리스트",
+              title: "데일리",
               userId: userId,
               currentUserType: 'user',
             ),

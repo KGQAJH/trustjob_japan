@@ -115,14 +115,15 @@ class _PopupEventRequestState extends State<PopupEventRequest>
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.mail, color: Color(0xFF7851A9), size: 24),
+                          Icon(Icons.mail,
+                              color: Color.fromARGB(255, 0, 0, 0), size: 24),
                           SizedBox(width: 8),
                           Text(
                             '요청된 일정',
                             style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF7851A9)),
+                                color: Color.fromARGB(255, 0, 0, 0)),
                           ),
                         ],
                       ),

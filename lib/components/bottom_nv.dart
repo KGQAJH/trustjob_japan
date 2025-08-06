@@ -212,13 +212,13 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             },
           ),
           buildNavItem(
-            label: '잡톡',
+            label: '잇톡',
             iconPath: 'assets/icon_img/navigation/nv_noti_and_chat.svg',
-            color: selectedMenu == '잡톡' ? Colors.white : Colors.grey,
+            color: selectedMenu == '잇톡' ? Colors.white : Colors.grey,
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {
-              if (selectedMenu == '잡톡') return;
+              if (selectedMenu == '잇톡') return;
               final prefs = await SharedPreferences.getInstance();
               final userId = prefs.getString('userId');
               final corpId = prefs.getString('corpId');

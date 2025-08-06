@@ -410,7 +410,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
               shape: BoxShape.circle,
               color: Colors.white,
             ),
-            child: Icon(icon, color: Color(0xFF7851A9), size: 16),
+            child: Icon(icon, color: Color.fromARGB(255, 0, 0, 0), size: 16),
           ),
         ),
         const SizedBox(height: 8),

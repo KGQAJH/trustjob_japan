@@ -46,7 +46,7 @@ class _PopupManageRequestsState extends State<PopupManageRequests>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.mail_outline, color: Color(0xFF7851A9)),
+          const Icon(Icons.mail_outline, color: Color.fromARGB(255, 0, 0, 0)),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -77,13 +77,15 @@ class _PopupManageRequestsState extends State<PopupManageRequests>
                         // TODO: 대기 처리
                       },
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFF7851A9)),
+                        side: const BorderSide(
+                            color: Color.fromARGB(255, 0, 0, 0)),
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 8),
                       ),
                       child: const Text("대기",
                           style: TextStyle(
-                              color: Color(0xFF7851A9), fontSize: 14)),
+                              color: Color.fromARGB(255, 0, 0, 0),
+                              fontSize: 14)),
                     ),
                   ],
                 )
@@ -127,14 +129,15 @@ class _PopupManageRequestsState extends State<PopupManageRequests>
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.mail, color: Color(0xFF7851A9), size: 24),
+                          Icon(Icons.mail,
+                              color: Color.fromARGB(255, 0, 0, 0), size: 24),
                           SizedBox(width: 8),
                           Text(
                             '신청 요청 관리',
                             style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF7851A9)),
+                                color: Color.fromARGB(255, 0, 0, 0)),
                           ),
                         ],
                       ),

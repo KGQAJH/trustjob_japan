@@ -17,7 +17,7 @@ class LoginButton extends StatelessWidget {
       child: Text(
         '로그인',
         style: TextStyle(
-          color: Color(0xFF7851A9),
+          color: Color.fromARGB(255, 0, 0, 0),
           fontSize: 13,
           fontFamily: 'NotoSansKR-Bold',
           fontWeight: FontWeight.w700,

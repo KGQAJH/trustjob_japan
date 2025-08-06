@@ -579,7 +579,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (context) => MatchCardAllList(
-              title: "내 모든 매칭 리스트", userId: userId, currentUserType: 'user'),
+              title: "데일리", userId: userId, currentUserType: 'user'),
         ),
       );
     } else if (corpId != null && corpId != "-1") {
@@ -602,7 +602,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (context) => MatchCardAllListCorp(
-            title: "내 모든 매칭 리스트",
+            title: "데일리",
             corpId: corpId,
           ),
         ),
@@ -618,4 +618,3 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     return const SizedBox.shrink(); // 또는 return Container();
   }
 }
-

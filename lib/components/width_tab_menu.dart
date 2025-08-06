@@ -5,7 +5,11 @@ class WidthTabMenu extends StatefulWidget {
   final TabController tabController;
   final Function(String) onSubCategorySelected;
 
-  const WidthTabMenu({Key? key, required this.tabController, required this.onSubCategorySelected}) : super(key: key);
+  const WidthTabMenu(
+      {Key? key,
+      required this.tabController,
+      required this.onSubCategorySelected})
+      : super(key: key);
 
   @override
   _WidthTabMenuState createState() => _WidthTabMenuState();
@@ -42,9 +46,9 @@ class _WidthTabMenuState extends State<WidthTabMenu> {
           child: TabBar(
             controller: widget.tabController,
             isScrollable: false,
-            labelColor: Color(0xFF7851A9),
+            labelColor: Color.fromARGB(255, 0, 0, 0),
             unselectedLabelColor: Colors.black,
-            indicatorColor: Color(0xFF7851A9),
+            indicatorColor: Color.fromARGB(255, 0, 0, 0),
             indicatorWeight: 4,
             indicatorSize: TabBarIndicatorSize.label,
             indicatorPadding: EdgeInsets.zero,
@@ -57,10 +61,22 @@ class _WidthTabMenuState extends State<WidthTabMenu> {
             },
             tabs: [
               _buildMainTab('추천', '', Icons.star),
-              _buildMainTab('요식업', 'assets/icon_img/items/category_1/item_icon_1.svg', Icons.restaurant),
-              _buildMainTab('스포츠', 'assets/icon_img/items/category_2/item_icon_1.svg', Icons.sports),
-              _buildMainTab('딜리버리', 'assets/icon_img/items/category_3/item_icon_1.svg', Icons.delivery_dining),
-              _buildMainTab('건축업', 'assets/icon_img/items/category_4/item_icon_1.svg', Icons.construction),
+              _buildMainTab(
+                  '요식업',
+                  'assets/icon_img/items/category_1/item_icon_1.svg',
+                  Icons.restaurant),
+              _buildMainTab(
+                  '스포츠',
+                  'assets/icon_img/items/category_2/item_icon_1.svg',
+                  Icons.sports),
+              _buildMainTab(
+                  '딜리버리',
+                  'assets/icon_img/items/category_3/item_icon_1.svg',
+                  Icons.delivery_dining),
+              _buildMainTab(
+                  '건축업',
+                  'assets/icon_img/items/category_4/item_icon_1.svg',
+                  Icons.construction),
             ],
           ),
         ),
@@ -88,8 +104,11 @@ class _WidthTabMenuState extends State<WidthTabMenu> {
                     margin: EdgeInsets.only(right: 10),
                     padding: EdgeInsets.symmetric(vertical: 4, horizontal: 12),
                     decoration: BoxDecoration(
-                      color: isSelected ? Color(0xFF7851A9) : Colors.white,
-                      border: Border.all(color: Color(0xFF7851A9), width: 1.5),
+                      color: isSelected
+                          ? Color.fromARGB(255, 0, 0, 0)
+                          : Colors.white,
+                      border: Border.all(
+                          color: Color.fromARGB(255, 0, 0, 0), width: 1.5),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -97,7 +116,9 @@ class _WidthTabMenuState extends State<WidthTabMenu> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: isSelected ? Colors.white : Color(0xFF7851A9),
+                        color: isSelected
+                            ? Colors.white
+                            : Color.fromARGB(255, 0, 0, 0),
                       ),
                     ),
                   ),
@@ -141,7 +162,8 @@ class _WidthTabMenuState extends State<WidthTabMenu> {
         : FutureBuilder(
             future: _checkAssetExists(path),
             builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.done && snapshot.data == true) {
+              if (snapshot.connectionState == ConnectionState.done &&
+                  snapshot.data == true) {
                 return SvgPicture.asset(
                   path,
                   width: 48,

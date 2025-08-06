@@ -85,7 +85,7 @@ class _AutoLoginScreenState extends State<AutoLoginScreen> {
               context,
               MaterialPageRoute(
                 builder: (context) => MatchCardAllList(
-                  title: "내 모든 매칭 리스트",
+                  title: "데일리",
                   userId: userId,
                 ),
               ),
@@ -117,7 +117,7 @@ class _AutoLoginScreenState extends State<AutoLoginScreen> {
               context,
               MaterialPageRoute(
                 builder: (context) => MatchCardAllListCorp(
-                  title: "내 모든 매칭 리스트",
+                  title: "데일리",
                   corpId: corpId,
                 ),
               ),

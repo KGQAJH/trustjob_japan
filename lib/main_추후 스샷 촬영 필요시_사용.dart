@@ -134,7 +134,7 @@ class FigmaToCodeApp extends StatelessWidget {
 
           // 🔹 포커스 받으면 위로 올라가는 라벨
           floatingLabelStyle: const TextStyle(
-            color: Color(0xFF7851A9),
+            color: Color.fromARGB(255, 0, 0, 0),
             fontWeight: FontWeight.w700,
           ),
 
@@ -145,7 +145,8 @@ class FigmaToCodeApp extends StatelessWidget {
 
           // 🔹 밑줄 테두리 - 포커스 상태
           focusedBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(color: Color(0xFF7851A9), width: 2),
+            borderSide:
+                BorderSide(color: Color.fromARGB(255, 0, 0, 0), width: 2),
           ),
         ),
 
@@ -527,7 +528,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (context) => MatchCardAllList(
-              title: "내 모든 매칭 리스트", userId: userId, currentUserType: 'user'),
+              title: "데일리", userId: userId, currentUserType: 'user'),
         ),
       );
     } else if (corpId != null && corpId != "-1") {
@@ -550,7 +551,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (context) => MatchCardAllListCorp(
-            title: "내 모든 매칭 리스트",
+            title: "데일리",
             corpId: corpId,
           ),
         ),

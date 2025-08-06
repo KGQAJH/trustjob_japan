@@ -72,6 +72,7 @@ const adsUser = require('./ads_user');
 const changePassword = require('./change_password');
 const userDelete = require('./user_delete');
 const Questions = require('./questions');
+const Ai = require('./ai');
 
 require('./chat_cleanup_cron');
 
@@ -373,9 +374,11 @@ console.log("[DEBUG] /change_password 라우트 마운트 완료.");
 app.use('/user_delete', userDelete);
 console.log("[DEBUG] /user_delete 라우트 마운트 완료.");
 
-
 app.use('/questions', Questions);
 console.log("[DEBUG] /questions 라우트 마운트 완료.");
+
+app.use('/ai', Ai);
+console.log("[DEBUG] /ai 라우트 마운트 완료.");
 
 
 

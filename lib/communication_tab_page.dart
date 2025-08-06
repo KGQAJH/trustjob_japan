@@ -234,7 +234,7 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
         children: [
           const FixedBar(),
           TopNavigationBarNomalForm(
-            title: '잡톡',
+            title: '잇톡',
             onBack: () => Navigator.pop(context),
           ),
           _buildTabBarFrame(),
@@ -267,11 +267,11 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
       ),
       bottomNavigationBar: widget.currentUserType == 'corp'
           ? corp_nav.BottomNavigationBarWidget(
-              selectedMenu: '잡톡',
+              selectedMenu: '잇톡',
               currentUserType: 'corp',
             )
           : user_nav.BottomNavigationBarWidget(
-              selectedMenu: '잡톡',
+              selectedMenu: '잇톡',
               currentUserType: 'user',
             ),
     );

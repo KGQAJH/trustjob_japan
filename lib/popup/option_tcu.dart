@@ -12,46 +12,46 @@ void showTermsModal(BuildContext context) {
 class TermsBottomSheet extends StatelessWidget {
   const TermsBottomSheet({super.key});
 
-Widget section(String title, String body) {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      // 제목 (흰 배경 + 볼드)
-      Container(
-        width: double.infinity,
-        color: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 20),
-        child: Text(
-          title,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-            color: Colors.black,
+  Widget section(String title, String body) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 제목 (흰 배경 + 볼드)
+        Container(
+          width: double.infinity,
+          color: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 20),
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+              color: Colors.black,
+            ),
           ),
         ),
-      ),
-      // 본문 (회색 배경 + 테두리 둥글고 좌우 마진 있음)
-      Container(
-        width: double.infinity,
-        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), // 좌우 간격 추가
-        decoration: BoxDecoration(
-          color: const Color(0xFFF4F4F4),
-          borderRadius: BorderRadius.circular(12), // 둥근 모서리
-        ),
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-        child: Text(
-          body,
-          style: const TextStyle(
-            fontSize: 14,
-            color: Colors.black,
-            height: 1.6,
+        // 본문 (회색 배경 + 테두리 둥글고 좌우 마진 있음)
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.symmetric(
+              horizontal: 12, vertical: 8), // 좌우 간격 추가
+          decoration: BoxDecoration(
+            color: const Color(0xFFF4F4F4),
+            borderRadius: BorderRadius.circular(12), // 둥근 모서리
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+          child: Text(
+            body,
+            style: const TextStyle(
+              fontSize: 14,
+              color: Colors.black,
+              height: 1.6,
+            ),
           ),
         ),
-      ),
-    ],
-  );
-}
-
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +93,7 @@ Widget section(String title, String body) {
                         section(
                           '이용약관',
                           '''제1조 (목적)  
-본 약관은 잡팅(이하 "회사")이 제공하는 모바일 채용 매칭 플랫폼 서비스(이하 "서비스")의 이용 조건 및 절차, 이용자와 회사의 권리·의무 및 책임사항 등을 규정함을 목적으로 합니다.
+본 약관은 잇팅(이하 "회사")이 제공하는 모바일 채용 매칭 플랫폼 서비스(이하 "서비스")의 이용 조건 및 절차, 이용자와 회사의 권리·의무 및 책임사항 등을 규정함을 목적으로 합니다.
 
 제2조 (정의)  
 ① "서비스"란 사용자의 위치, 이력 정보, 선호 조건 등을 기반으로 개인과 기업 간 매칭을 제공하는 모바일 채용 플랫폼을 말합니다.  
@@ -127,7 +127,7 @@ Widget section(String title, String body) {
                         section(
                           '개인정보처리방침',
                           '''
-잡팅은 개인정보 보호를 최우선으로 생각하며, 다음과 같은 정책에 따라 이용자의 개인정보를 처리합니다.
+잇팅은 개인정보 보호를 최우선으로 생각하며, 다음과 같은 정책에 따라 이용자의 개인정보를 처리합니다.
 
 1. 수집하는 개인정보 항목  
 - 개인회원: 이름, 휴대폰 번호, 생년월일, 성별, 사진, 이력사항(학력/경력), 위치정보 등  
@@ -162,7 +162,7 @@ Widget section(String title, String body) {
                           '위치기반서비스 이용약관',
                           '''
 제1조 (목적)  
-이 약관은 잡팅(이하 "회사")이 제공하는 위치기반서비스의 이용과 관련하여 회사와 이용자 간의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.
+이 약관은 잇팅(이하 "회사")이 제공하는 위치기반서비스의 이용과 관련하여 회사와 이용자 간의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.
 
 제2조 (위치정보의 수집 및 이용 목적)  
 회사는 다음과 같은 목적을 위해 위치정보를 수집·이용합니다.  

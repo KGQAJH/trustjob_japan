@@ -190,7 +190,7 @@ class _PopupKeyWordInputState extends State<PopupKeyWordInput>
         children: const [
           Icon(
             Icons.check_circle,
-            color: Color(0xFF7851A9),
+            color: Color.fromARGB(255, 0, 0, 0),
             size: 24,
           ),
           SizedBox(width: 8),
@@ -199,7 +199,7 @@ class _PopupKeyWordInputState extends State<PopupKeyWordInput>
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF7851A9),
+              color: Color.fromARGB(255, 0, 0, 0),
             ),
           ),
         ],
@@ -264,7 +264,7 @@ class _PopupKeyWordInputState extends State<PopupKeyWordInput>
               ),
             ),
             trailing: isSelected
-                ? const Icon(Icons.check, color: Color(0xff7851a9))
+                ? const Icon(Icons.check, color: Color.fromARGB(255, 0, 0, 0))
                 : null,
             onTap: () {
               setState(() {
