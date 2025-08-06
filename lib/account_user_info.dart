@@ -390,7 +390,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                   if (states.contains(MaterialState.disabled)) {
                     return Colors.grey.shade500;
                   }
-                  return const Color(0xFF7851A9);
+                  return Colors.black;
                 }),
                 elevation: MaterialStateProperty.all(0),
                 shape: MaterialStateProperty.all(

@@ -1,31 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class MemberTypeSelector extends StatefulWidget {
   final String personalText;
   final String businessText;
   final Function(bool isPersonal)? onSelectionChanged;
-  final double horizontalPadding; // 외부에서 패딩 조절 가능
-  final double buttonMargin; // 밑줄 선의 좌우 마진
-  final double verticalPadding;
+  final double horizontalPadding;
+  final double buttonMargin;
+  final double svgHeight; // 세로 크기 조정용 파라미터
 
   const MemberTypeSelector({
     Key? key,
     required this.personalText,
     required this.businessText,
     this.onSelectionChanged,
-    this.horizontalPadding = 25.0, // ✅ 기본값 20
+    this.horizontalPadding = 25,
     this.buttonMargin = 0.0,
-    this.verticalPadding = 10.0,
+    this.svgHeight = 75, // 기본값
   }) : super(key: key);
 
   @override
-  _MemberTypeSelectorState createState() => _MemberTypeSelectorState();
+  State<MemberTypeSelector> createState() => _MemberTypeSelectorState();
 }
 
 class _MemberTypeSelectorState extends State<MemberTypeSelector> {
   bool _isPersonalSelected = true;
 
-  void _toggleMemberType(bool isPersonal) {
+  void _toggle(bool isPersonal) {
     setState(() {
       _isPersonalSelected = isPersonal;
       widget.onSelectionChanged?.call(isPersonal);
@@ -34,50 +35,114 @@ class _MemberTypeSelectorState extends State<MemberTypeSelector> {
 
   @override
   Widget build(BuildContext context) {
+    final totalWidth =
+        MediaQuery.of(context).size.width - (widget.horizontalPadding * 2);
+
     return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: widget.horizontalPadding,
-        vertical: widget.verticalPadding,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+      padding: EdgeInsets.symmetric(horizontal: widget.horizontalPadding),
+      child: Stack(
         children: [
-          Expanded(
-            child: _buildMemberTypeButton(widget.personalText, _isPersonalSelected),
+          Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()
+              ..scale(_isPersonalSelected ? -1.0 : 1.0, 1.0),
+            child: CustomPaint(
+              size: Size(totalWidth, widget.svgHeight.h + 10), // 가로·세로 크기
+              painter: _MemberTabBarPainter(color: Colors.black, strokeWidth: 2),
+            ),
           ),
-          Expanded(
-            child: _buildMemberTypeButton(widget.businessText, !_isPersonalSelected),
+          // Positioned.fill 부분
+Positioned.fill(
+  top: 30.h, // ✅ 텍스트 위쪽 간격
+  bottom: 30.h, // ✅ 텍스트 아래쪽 간격
+  child: Row(
+    children: [
+      Expanded(
+        child: GestureDetector(
+          onTap: () => _toggle(true),
+          child: Center(
+            child: Text(
+              widget.personalText,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16.sp,
+                color: _isPersonalSelected
+                    ? Colors.black
+                    : Colors.grey,
+              ),
+            ),
           ),
+        ),
+      ),
+      Expanded(
+        child: GestureDetector(
+          onTap: () => _toggle(false),
+          child: Center(
+            child: Text(
+              widget.businessText,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16.sp,
+                color: !_isPersonalSelected
+                    ? Colors.black
+                    : Colors.grey,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  ),
+)
+
         ],
       ),
     );
+  }
+}
+
+class _MemberTabBarPainter extends CustomPainter {
+  final Color color;
+  final double strokeWidth;
+
+  _MemberTabBarPainter({required this.color, required this.strokeWidth});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+
+    final path = Path();
+
+    // M0 79 (비율로 계산)
+    path.moveTo(0, size.height * 0.79);
+
+    // H250
+    path.lineTo(size.width * 0.5, size.height * 0.79);
+
+    // Q262.5 79 262.5 74
+    path.quadraticBezierTo(
+      size.width * 0.525, size.height * 0.79,
+      size.width * 0.525, size.height * 0.74,
+    );
+
+    // V46 (세로선 길이 여기서 조절 가능)
+    path.lineTo(size.width * 0.525, size.height * 0.30);
+
+    // Q262.5 41 275 41
+    path.quadraticBezierTo(
+      size.width * 0.525, size.height * 0.25,
+      size.width * 0.55, size.height * 0.25,
+    );
+
+    // H500
+    path.lineTo(size.width, size.height * 0.25);
+
+    canvas.drawPath(path, paint);
   }
 
-  Widget _buildMemberTypeButton(String text, bool isSelected) {
-    return InkWell(
-      onTap: () => _toggleMemberType(text == widget.personalText),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const SizedBox(height: 5),
-          Text(
-            text,
-            style: TextStyle(
-              fontFamily: 'NotoSans',
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: isSelected ? Colors.black : const Color(0xFF9E9E9E),
-            ),
-          ),
-          const SizedBox(height: 10),
-          if (isSelected)
-            Container(
-              height: 2,
-              margin: EdgeInsets.symmetric(horizontal: widget.buttonMargin),
-              color: Colors.black,
-            ),
-        ],
-      ),
-    );
-  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

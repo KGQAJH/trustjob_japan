@@ -311,7 +311,7 @@ void initState() {
           child: Container(
             width: double.infinity,
             color: terms.where((e) => e['required'] == true && e['checked'] != true).isEmpty
-                ? const Color(0xFF7851A9)
+                ? Colors.black
                 : Colors.grey.shade300,
             alignment: Alignment.center,
             child: Text(
@@ -367,7 +367,7 @@ void initState() {
                     '아래 이용약관에 동의해주세요!',
                   ],
                   fontSize: 22.sp,
-                  color: Color(0xFF7851A9),
+                  color: Colors.black,
                   fontWeight: FontWeight.w700,
                 ),
               ],
@@ -463,7 +463,7 @@ void initState() {
                                   style: TextStyle(
                                     fontSize: 15.sp,
                                     fontWeight: FontWeight.bold,
-                                    color: term['required'] ? const Color(0xFF7851A9) : Colors.grey,
+                                    color: term['required'] ? Colors.black : Colors.grey,
                                   ),
                                 ),
                                 WidgetSpan(child: SizedBox(width: 8.w)), // ✅ 이렇게 써야 효과 있음

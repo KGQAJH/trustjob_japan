@@ -431,7 +431,7 @@ class _AccountScreenState extends State<AccountScreen> {
             },
             horizontalPadding: 0,
             buttonMargin: 0,
-            verticalPadding: 0,
+            //verticalPadding: 0,
           ),
           Expanded(
             child: SingleChildScrollView(

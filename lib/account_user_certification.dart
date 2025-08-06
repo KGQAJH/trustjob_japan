@@ -244,7 +244,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
           controller: phoneController,
           focusNode: phoneFocusNode,
           style: TextStyle(fontSize: 20.sp),
-          cursorColor: Color(0xFF7851A9), // 커서 색상
+          cursorColor: Colors.black, // 커서 색상
           keyboardType: TextInputType.phone,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly], // ✅ 숫자만 허용
           decoration: const InputDecoration(labelText: '휴대폰 번호'),
@@ -296,7 +296,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                       });
                     },
                     style: TextButton.styleFrom(
-                      backgroundColor: const Color(0xFF7851A9),
+                      backgroundColor: Colors.black,
                       shape: const RoundedRectangleBorder(
                         borderRadius: BorderRadius.zero, // ✅ 사각형
                       ),
@@ -403,7 +403,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                   if (states.contains(MaterialState.disabled)) {
                     return Colors.grey.shade500;
                   }
-                  return const Color(0xFF7851A9);
+                  return Colors.black;
                 }),
                 elevation: MaterialStateProperty.all(0),
                 shape: MaterialStateProperty.all(
