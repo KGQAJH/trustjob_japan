@@ -63,7 +63,7 @@ class ServerMonitor {
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: Colors.purple,
+                      color: Colors.black,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -78,7 +78,7 @@ class ServerMonitor {
                       Navigator.of(innerContext).pop();
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.purple,
+                      backgroundColor: Colors.black,
                     ),
                     child: const Text("확인"),
                   ),

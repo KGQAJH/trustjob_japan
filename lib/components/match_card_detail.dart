@@ -25,7 +25,8 @@ class MatchCardDetail extends StatelessWidget {
       children: data.asMap().entries.map((entry) {
         final index = entry.key;
         final item = entry.value;
-        return _buildCard(context, item, isBest: index == 0); // 첫 번째 카드에 BEST 라벨
+        return _buildCard(context, item,
+            isBest: index == 0); // 첫 번째 카드에 BEST 라벨
       }).toList(),
     );
   }
@@ -35,7 +36,7 @@ class MatchCardDetail extends StatelessWidget {
     // 점수에 따른 테두리 색상
     Color getBorderColor(double score) {
       if (score >= 4.0) {
-        return Colors.purple; // 4점 이상
+        return Colors.black; // 4점 이상
       } else if (score >= 3.0) {
         return Colors.green; // 3점 이상 4점 미만
       } else if (score >= 2.0) {
@@ -107,7 +108,7 @@ class MatchCardDetail extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 4.0, vertical: 2.0),
                           decoration: BoxDecoration(
-                            color: Colors.purple,
+                            color: Colors.black,
                             borderRadius: BorderRadius.circular(4.0),
                           ),
                           child: const Text(

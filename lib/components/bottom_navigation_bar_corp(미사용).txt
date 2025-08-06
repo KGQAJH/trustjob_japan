@@ -90,7 +90,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
     double fontSize = 12; // 텍스트의 폰트 크기 설정
 
     return BottomAppBar(
-      color: Color(0xFF2F2043),
+      color: Color.fromARGB(255, 0, 0, 0),
       child: Container(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -101,7 +101,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               iconPath: 'assets/icon_img/btn_home_cheked.svg',
               color: selectedMenu == '카드 리스트'
                   ? Colors.white
-                  : const Color(0xFF7851A9),
+                  : Color.fromARGB(255, 0, 0, 0),
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
@@ -130,7 +130,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               iconPath: 'assets/icon_img/btn_chat_nomal.svg',
               color: selectedMenu == '내 주변 유저'
                   ? Colors.white
-                  : const Color(0xFF7851A9),
+                  : Color.fromARGB(255, 0, 0, 0),
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
@@ -155,7 +155,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                 iconPath: 'assets/icon_img/btn_match_nomal.svg',
                 color: selectedMenu == '검색'
                     ? Colors.white
-                    : const Color(0xFF7851A9),
+                    : Color.fromARGB(255, 0, 0, 0),
                 iconSize: iconSize,
                 fontSize: fontSize,
                 onTap: () async {
@@ -196,7 +196,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               label: '결제',
               iconPath: 'assets/icon_img/btn_chat_nomal.svg',
               color:
-                  selectedMenu == '결제' ? Colors.white : const Color(0xFF7851A9),
+                  selectedMenu == '결제' ? Colors.white : Color.fromARGB(255, 0, 0, 0),
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
@@ -220,7 +220,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             buildNavItem(
               label: '잡톡',
               iconPath: 'assets/icon_img/btn_chat.svg',
-              color: selectedMenu == '잡톡' ? Colors.white : const Color(0xFF7851A9),
+              color: selectedMenu == '잡톡' ? Colors.white : Color.fromARGB(255, 0, 0, 0),
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
@@ -254,7 +254,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               iconPath: 'assets/icon_img/btn_info_nomal.svg',
               color: selectedMenu == '기업 정보'
                   ? Colors.white
-                  : const Color(0xFF7851A9),
+                  : Color.fromARGB(255, 0, 0, 0),
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {

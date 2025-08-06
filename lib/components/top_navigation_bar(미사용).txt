@@ -451,7 +451,7 @@ class _TopNavigationBarState extends State<TopNavigationBar> {
               right: 0,
               child: Container(
                 height: 1,
-                color: const Color(0xFF7851A9),
+                color: Color.fromARGB(255, 0, 0, 0),
               ),
             ),
           ],

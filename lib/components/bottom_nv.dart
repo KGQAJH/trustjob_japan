@@ -79,7 +79,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
     double fontSize = 12;
 
     return BottomAppBar(
-      color: const Color(0xFF2F2043),
+      color: const Color.fromARGB(255, 0, 0, 0),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -87,8 +87,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
           buildNavItem(
             label: '데일리',
             iconPath: 'assets/icon_img/navigation/nv_card.svg',
-            color:
-                selectedMenu == '데일리' ? Colors.white : Colors.black,
+            color: selectedMenu == '데일리' ? Colors.white : Colors.grey,
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {
@@ -120,8 +119,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
           buildNavItem(
               label: '니어',
               iconPath: 'assets/icon_img/navigation/nv_map.svg',
-              color:
-                  selectedMenu == '니어' ? Colors.white : Colors.black,
+              color: selectedMenu == '니어' ? Colors.white : Colors.grey,
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
@@ -149,8 +147,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
           buildNavItem(
             label: '검색',
             iconPath: 'assets/icon_img/navigation/nv_search.svg',
-            color:
-                selectedMenu == '검색' ? Colors.white : Colors.black,
+            color: selectedMenu == '검색' ? Colors.white : Colors.grey,
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {
@@ -217,8 +214,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
           buildNavItem(
             label: '잡톡',
             iconPath: 'assets/icon_img/navigation/nv_noti_and_chat.svg',
-            color:
-                selectedMenu == '잡톡' ? Colors.white : Colors.black,
+            color: selectedMenu == '잡톡' ? Colors.white : Colors.grey,
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {
@@ -246,8 +242,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
           buildNavItem(
               label: 'MY',
               iconPath: 'assets/icon_img/navigation/nv_my.svg',
-              color:
-                  selectedMenu == 'MY' ? Colors.white : Colors.black,
+              color: selectedMenu == 'MY' ? Colors.white : Colors.grey,
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {

@@ -69,7 +69,7 @@ class MarketingConsentPopup extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: onAccept,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF7851A9),
+                    backgroundColor: Color.fromARGB(255, 0, 0, 0),
                     padding: const EdgeInsets.symmetric(vertical: 13),
                   ),
                   child: const Text('네, 좋아요!'),

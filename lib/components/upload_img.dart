@@ -146,7 +146,7 @@ class _UploadImgState extends State<UploadImg> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF7851A9),
+                    color: Color.fromARGB(255, 0, 0, 0),
                   ),
                   child: Text(
                     widget.sub,

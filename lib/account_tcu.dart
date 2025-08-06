@@ -5,7 +5,6 @@ import 'popup/popup_tcu.dart';
 import 'components/animated_text_lines.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가 필요
 
-
 class AccountTcu extends StatefulWidget {
   const AccountTcu({super.key});
 
@@ -13,30 +12,29 @@ class AccountTcu extends StatefulWidget {
   State<AccountTcu> createState() => _AccountTcuState();
 }
 
-
 class _AccountTcuState extends State<AccountTcu> {
   late List<Map<String, dynamic>> terms;
   late String userType; // ✅ 회원 타입 ('user' or 'corp')
   bool allChecked = false;
 
   @override
-void initState() {
-  super.initState();
+  void initState() {
+    super.initState();
 
-  terms = []; // 초기화만 먼저 해두고...
+    terms = []; // 초기화만 먼저 해두고...
 
-  // context 접근은 frame 이후 안전하게
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    final args = ModalRoute.of(context)?.settings.arguments;
-    final parsedArgs = args is Map<String, dynamic> ? args : {};
-    userType = parsedArgs['type'] ?? 'user';
+    // context 접근은 frame 이후 안전하게
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      final parsedArgs = args is Map<String, dynamic> ? args : {};
+      userType = parsedArgs['type'] ?? 'user';
 
-    final raw = <Map<String, dynamic>>[
-      {
-        'title': userType == 'user' ? '서비스 이용약관' : '기업 회원 서비스 이용약관',
-        'required': true,
-        'content': userType == 'user'
-            ? '''
+      final raw = <Map<String, dynamic>>[
+        {
+          'title': userType == 'user' ? '서비스 이용약관' : '기업 회원 서비스 이용약관',
+          'required': true,
+          'content': userType == 'user'
+              ? '''
 제1조 (목적)  
 본 약관은 잡팅(이하 "회사")이 제공하는 모바일 채용 매칭 플랫폼 서비스(이하 "서비스")의 이용 조건 및 절차, 이용자와 회사의 권리·의무 및 책임사항 등을 규정함을 목적으로 합니다.
 
@@ -68,7 +66,7 @@ void initState() {
 
 제8조 (분쟁해결)  
 회사와 이용자 간 분쟁이 발생할 경우 관련 법령에 따른 절차를 따르며, 관할법원은 회사의 본사 소재지를 기준으로 합니다.'''
-            : '''
+              : '''
 제1조 (목적)  
 본 약관은 잡팅(이하 "회사")이 제공하는 채용 및 인재 매칭 서비스(소개팅 요소 포함, 이하 "서비스")를 기업회원이 이용함에 있어 회사와 기업회원 간의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.
 
@@ -106,11 +104,11 @@ void initState() {
 
 제9조 (분쟁 해결)  
 서비스와 관련하여 회사와 기업회원 간에 분쟁이 발생한 경우, 상호 협의하되, 협의가 어려운 경우 회사 본사 소재지를 관할하는 법원을 제1심 관할법원으로 합니다.''',
-      },
-      {
-        'title': '개인정보 수집 및 처리 방침',
-        'required': true,
-        'content': '''
+        },
+        {
+          'title': '개인정보 수집 및 처리 방침',
+          'required': true,
+          'content': '''
 잡팅은 개인정보 보호를 최우선으로 생각하며, 다음과 같은 정책에 따라 이용자의 개인정보를 처리합니다.
 
 1. 수집하는 개인정보 항목  
@@ -140,11 +138,11 @@ void initState() {
 - 이름: [담당자 이름]  
 - 이메일: [담당 이메일]  
 - 전화: [연락처]''',
-      },
-      {
-        'title': '위치정보서비스 이용약관',
-        'required': false,
-        'content': '''
+        },
+        {
+          'title': '위치정보서비스 이용약관',
+          'required': false,
+          'content': '''
 제1조 (목적)  
 이 약관은 잡팅(이하 "회사")이 제공하는 위치기반서비스의 이용과 관련하여 회사와 이용자 간의 권리·의무 및 책임사항을 규정함을 목적으로 합니다.
 
@@ -170,11 +168,11 @@ void initState() {
 
 제7조 (기타 사항)  
 ① 본 약관에 명시되지 않은 사항은 위치정보 보호 및 이용 등에 관한 법률, 개인정보보호법 및 기타 관계 법령을 따릅니다.''',
-      },
-      {
-        'title': '마케팅 활용/광고성 정보 수신동의',
-        'required': false,
-        'content': '''
+        },
+        {
+          'title': '마케팅 활용/광고성 정보 수신동의',
+          'required': false,
+          'content': '''
 제1조 (목적)  
 본 약관은 잡팅(이하 "회사")이 기업회원 및 개인회원(이하 "이용자")에게 마케팅 정보 및 광고성 정보를 제공함에 있어 관련 사항을 명확히 안내하고, 수신에 대한 이용자의 동의를 얻기 위한 것입니다.
 
@@ -204,39 +202,39 @@ void initState() {
 제7조 (기타)  
 이 약관은 개인정보 수집 및 이용 동의와 별도로 작성되며, 거부하더라도 기본 서비스 이용에는 제한이 없습니다.
 ''',
-      },
-    ];
+        },
+      ];
 
-    setState(() {
-      terms = List.generate(raw.length, (i) {
-        final prev = (terms.length > i) ? terms[i] : {};
-        return {
-          ...raw[i],
-          'checked': prev['checked'] ?? false,
-          'agreedAt': prev['agreedAt'], // 이전 값 보존
-          'onTap': () {
-            showTermsModal(
-              context,
-              title: raw[i]['title'],
-              content: raw[i]['content'],
-              onAgree: () {
-                setState(() {
-                  terms[i]['checked'] = true;
-                  allChecked = terms.every((e) => e['checked'] == true);
-                });
-              },
-            );
-          }
-        };
+      setState(() {
+        terms = List.generate(raw.length, (i) {
+          final prev = (terms.length > i) ? terms[i] : {};
+          return {
+            ...raw[i],
+            'checked': prev['checked'] ?? false,
+            'agreedAt': prev['agreedAt'], // 이전 값 보존
+            'onTap': () {
+              showTermsModal(
+                context,
+                title: raw[i]['title'],
+                content: raw[i]['content'],
+                onAgree: () {
+                  setState(() {
+                    terms[i]['checked'] = true;
+                    allChecked = terms.every((e) => e['checked'] == true);
+                  });
+                },
+              );
+            }
+          };
+        });
       });
     });
-  });
-}
-
+  }
 
   void onAllChanged(bool? val) {
     final isChecked = val ?? false;
-    final now = DateTime.now().toUtc().add(const Duration(hours: 9)).toIso8601String();
+    final now =
+        DateTime.now().toUtc().add(const Duration(hours: 9)).toIso8601String();
 
     setState(() {
       allChecked = isChecked;
@@ -287,27 +285,36 @@ void initState() {
       bottomNavigationBar: SizedBox(
         height: 50.h,
         child: InkWell(
-        onTap: terms.where((e) => e['required'] == true && e['checked'] != true).isEmpty
-            ? () {
-                final now = DateTime.now().toUtc().add(const Duration(hours: 9)).toIso8601String();
+          onTap: terms
+                  .where((e) => e['required'] == true && e['checked'] != true)
+                  .isEmpty
+              ? () {
+                  final now = DateTime.now()
+                      .toUtc()
+                      .add(const Duration(hours: 9))
+                      .toIso8601String();
 
-                final payload = {
-                  'type': userType,
-                  'terms': terms.map((e) => {
-                    'title': e['title'],
-                    'required': e['required'],
-                    'checked': e['checked'],
-                    'agreedAt': e['checked'] == true ? now : null,
-                  }).toList(),
-                };
+                  final payload = {
+                    'type': userType,
+                    'terms': terms
+                        .map((e) => {
+                              'title': e['title'],
+                              'required': e['required'],
+                              'checked': e['checked'],
+                              'agreedAt': e['checked'] == true ? now : null,
+                            })
+                        .toList(),
+                  };
 
-                if (userType == 'user') {
-                  Navigator.pushNamed(context, '/account_user_certification', arguments: payload);
-                } else if (userType == 'corp') {
-                  Navigator.pushNamed(context, '/account_corp_certification', arguments: payload);
+                  if (userType == 'user') {
+                    Navigator.pushNamed(context, '/account_user_certification',
+                        arguments: payload);
+                  } else if (userType == 'corp') {
+                    Navigator.pushNamed(context, '/account_corp_certification',
+                        arguments: payload);
+                  }
                 }
-              }
-            : null,
+              : null,
           child: Container(
             width: double.infinity,
             color: terms.where((e) => e['required'] == true && e['checked'] != true).isEmpty
@@ -315,11 +322,17 @@ void initState() {
                 : Colors.grey.shade300,
             alignment: Alignment.center,
             child: Text(
-              terms.where((e) => e['required'] == true && e['checked'] != true).isEmpty
+              terms
+                      .where(
+                          (e) => e['required'] == true && e['checked'] != true)
+                      .isEmpty
                   ? '다음'
                   : '약관동의 필요',
               style: TextStyle(
-                color: terms.where((e) => e['required'] == true && e['checked'] != true).isEmpty
+                color: terms
+                        .where((e) =>
+                            e['required'] == true && e['checked'] != true)
+                        .isEmpty
                     ? Colors.white
                     : const Color.fromARGB(255, 154, 154, 154),
                 fontSize: 18.sp,
@@ -331,8 +344,6 @@ void initState() {
       ),
     );
   }
-
-
 
   Widget buildWelcomeSection() {
     return Row(
@@ -377,15 +388,6 @@ void initState() {
       ],
     );
   }
-
-
-
-
-
-
-
-
-
 
   Widget buildAgreementSection({
     required bool allChecked,
@@ -439,17 +441,18 @@ void initState() {
                         height: 24.h,
                         alignment: Alignment.center,
                         child: Transform.translate(
-                          offset: Offset(0,1.h), // ✅ 체크박스만 살짝 아래로
+                          offset: Offset(0, 1.h), // ✅ 체크박스만 살짝 아래로
                           child: Checkbox(
                             value: term['checked'],
                             onChanged: (val) => onItemChanged(i, val),
-                            activeColor: const Color.fromARGB(255, 194, 161, 250),
+                            activeColor:
+                                const Color.fromARGB(255, 194, 161, 250),
                             shape: const CircleBorder(),
-                            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
                           ),
                         ),
                       ),
-
                       SizedBox(width: 8.w),
                       Expanded(
                         child: Container(
@@ -463,10 +466,12 @@ void initState() {
                                   style: TextStyle(
                                     fontSize: 15.sp,
                                     fontWeight: FontWeight.bold,
-                                    color: term['required'] ? Colors.black : Colors.grey,
+                                    color: term['required'] ? const Color(0xFF7851A9) : Colors.grey,
                                   ),
                                 ),
-                                WidgetSpan(child: SizedBox(width: 8.w)), // ✅ 이렇게 써야 효과 있음
+                                WidgetSpan(
+                                    child:
+                                        SizedBox(width: 8.w)), // ✅ 이렇게 써야 효과 있음
                                 TextSpan(
                                   text: term['title'],
                                   style: TextStyle(
@@ -482,7 +487,8 @@ void initState() {
                       Container(
                         height: 24.h,
                         alignment: Alignment.center,
-                        child: Icon(Icons.chevron_right, color: Colors.grey, size: 20.sp),
+                        child: Icon(Icons.chevron_right,
+                            color: Colors.grey, size: 20.sp),
                       ),
                     ],
                   ),
@@ -490,7 +496,8 @@ void initState() {
               ),
               if (term['description'] != null)
                 Padding(
-                  padding: EdgeInsets.only(left: 60.w, right: 16.w, bottom: 8.0.h),
+                  padding:
+                      EdgeInsets.only(left: 60.w, right: 16.w, bottom: 8.0.h),
                   child: Text(
                     term['description'],
                     style: TextStyle(fontSize: 12.sp, color: Colors.grey),

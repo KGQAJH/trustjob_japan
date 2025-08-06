@@ -20,11 +20,11 @@ class StatusPainter extends CustomPainter {
 
     final fillPaint = Paint()
       ..style = PaintingStyle.fill
-      ..color = Colors.purple.withAlpha((255 * 0.5).toInt());
+      ..color = Colors.black.withAlpha((255 * 0.5).toInt());
 
     final borderPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..color = Colors.purple
+      ..color = Colors.black
       ..strokeWidth = 2;
 
     // 격자 그리기
@@ -72,7 +72,8 @@ class StatusPainter extends CustomPainter {
       );
 
       textPainter.layout();
-      textPainter.paint(canvas, Offset(dx - textPainter.width / 2, dy - textPainter.height / 2));
+      textPainter.paint(canvas,
+          Offset(dx - textPainter.width / 2, dy - textPainter.height / 2));
     });
   }
 

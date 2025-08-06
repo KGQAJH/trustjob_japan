@@ -160,7 +160,7 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
                       label: Text(item),
                       selected: selectedItem == item,
                       onSelected: (_) => setState(() => onSelected(item)),
-                      selectedColor: const Color(0xFF7851A9),
+                      selectedColor: Color.fromARGB(255, 0, 0, 0),
                       backgroundColor: Colors.grey[200],
                       showCheckmark: true,
                       checkmarkColor: Colors.white,
@@ -454,7 +454,7 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
                           child: OutlinedButton(
                             onPressed: () => Navigator.of(context).pop(),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF7851A9),
+                              foregroundColor: Color.fromARGB(255, 0, 0, 0),
                               side: const BorderSide(color: Color(0xFF7851A9)),
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.zero),
@@ -467,7 +467,7 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
                           child: ElevatedButton(
                             onPressed: _submitEvent,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF7851A9),
+                              backgroundColor: Color.fromARGB(255, 0, 0, 0),
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.zero),
                             ),

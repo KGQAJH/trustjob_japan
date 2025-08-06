@@ -178,7 +178,7 @@ class _MatchCardAllListState extends State<MatchCardAllListApply> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: Colors.purple,
+                      color: Colors.black,
                       borderRadius: BorderRadius.circular(5),
                     ),
                     child: Text(

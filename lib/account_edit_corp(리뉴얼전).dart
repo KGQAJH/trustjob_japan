@@ -463,7 +463,7 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
                       child: ElevatedButton(
                         onPressed: _validateAndProceed,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF7851A9),
+                          backgroundColor: Color.fromARGB(255, 0, 0, 0),
                           padding: const EdgeInsets.symmetric(vertical: 15),
                           shape: const RoundedRectangleBorder(
                             borderRadius: BorderRadius.zero,

@@ -30,7 +30,7 @@ Future<void> msgbox(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: const BoxDecoration(
-                    color: Colors.purple,
+                    color: Colors.black,
                     borderRadius:
                         BorderRadius.vertical(top: Radius.circular(0)),
                   ),
@@ -53,7 +53,7 @@ Future<void> msgbox(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       const Icon(Icons.warning_amber_rounded,
-                          size: 32, color: Colors.purple),
+                          size: 32, color: Colors.black),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -77,7 +77,7 @@ Future<void> msgbox(
                         onYesPressed();
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.purple,
+                        backgroundColor: Colors.black,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),

@@ -325,7 +325,7 @@ class UserCareerInputState extends State<UserCareerInput> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 5, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF7851A9),
+                              color: Color.fromARGB(255, 0, 0, 0),
                               border: Border.all(
                                   color: const Color.fromARGB(255, 82, 17, 162),
                                   width: 0.3),

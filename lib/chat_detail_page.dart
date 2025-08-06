@@ -359,7 +359,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                     maxWidth: MediaQuery.of(context).size.width * 0.7),
                 decoration: BoxDecoration(
                   color: isMine
-                      ? const Color(0xFF7851A9)
+                      ? Color.fromARGB(255, 0, 0, 0)
                       : const Color(0xFFF2F2F2),
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -472,7 +472,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
           // Input bar
           Container(
-            color: const Color(0xFF2F2043),
+            color: const Color.fromARGB(255, 0, 0, 0),
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
             child: Row(
               children: [

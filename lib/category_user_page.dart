@@ -6,7 +6,7 @@ import 'dart:convert';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:trustjob/components/ads_company.dart';
 import 'components/top_navigation_bar_nomal_form_search.dart';
-import 'components/search_card.dart';
+import 'components/big_ads2.dart';
 import 'profile_corp.dart';
 import 'nearmap.dart';
 import 'components/bottom_nv.dart';
@@ -161,9 +161,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
             onSearchSubmitted: (value) => _handleSearch(value),
           ),
           _buildSortChips(),
-          SizedBox(height: 10),
-          BigAdsCarousel(),
-          SizedBox(height: 10),
+          AdSlider2(),
           Expanded(child: _buildUserList()),
         ],
       ),
@@ -724,11 +722,12 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     // 실제 UI는 아래 리스트를 사용
     return ListView.builder(
       itemCount: filtered.length,
-      itemBuilder: (_, i) => _builduserCard(filtered[i]),
+      padding: EdgeInsets.zero, // 기본 top padding 제거
+      itemBuilder: (_, i) => _builduserCard(filtered[i], i),
     );
   }
 
-  Widget _builduserCard(Map<String, dynamic> user) {
+  Widget _builduserCard(Map<String, dynamic> user, int index) {
     int genderValue = user["gender"] ?? 2;
     String genderText = switch (genderValue) {
       0 => "남자",

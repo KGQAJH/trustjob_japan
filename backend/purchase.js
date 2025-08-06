@@ -151,17 +151,52 @@ router.get('/user/check_purchase', async (req, res) => {
   }
 
   try {
-    const [rows] = await pool.query(
-      `SELECT COUNT(*) AS cnt FROM user_coin_use_logs 
-       WHERE user_id = ? AND usage_type = ?`,
-      [user_id, usage_type]
-    );
-
-    if (rows[0].cnt > 0) {
-      return res.json({ success: true, purchased: true });
-    } else {
-      return res.json({ success: true, purchased: false });
-    }
+            let purchased = false;
+    
+            /* ① 기간형 기능 매핑 */
+            const timeLimited = {
+              '검색 열기' : 'SEARCH_UNLOCK',
+              '채팅 열기' : 'CHAT_UNLOCK'
+            };
+    
+            /* ② 광고 세트(동시에 1개 제한) */
+            const adSet = new Set(['A광고', 'B광고', 'C광고']);
+    
+            /* ────── 광고인지 먼저 판단 ────── */
+            if (adSet.has(usage_type)) {
+              /* user_active_ads 에 “하나라도” 살아 있으면 잠금 */
+              const [active] = await pool.query(
+                `SELECT 1 FROM user_active_ads
+                  WHERE user_id = ? AND expires_at > NOW() LIMIT 1`,
+                [user_id]
+              );
+              purchased = active.length > 0;
+    
+            } else if (timeLimited[usage_type]) {
+          /* ① 유효 기간이 남은 레코드가 있으면 purchased = true */
+          const [active] = await pool.query(
+            `SELECT 1
+               FROM user_active_features
+              WHERE user_id    = ?
+                AND feature_type = ?
+                AND expires_at > NOW()
+              LIMIT 1`,
+            [user_id, timeLimited[usage_type]]
+          );
+          purchased = active.length > 0;
+        } else {
+          /* ② 일반 상품 → 코인 사용 로그 존재 여부로 판단 */
+          const [rows] = await pool.query(
+            `SELECT COUNT(*) AS cnt
+               FROM user_coin_use_logs
+              WHERE user_id = ?
+                AND usage_type = ?`,
+            [user_id, usage_type]
+          );
+          purchased = rows[0].cnt > 0;
+        }
+    
+        return res.json({ success: true, purchased });
   } catch (e) {
     console.error("❌ 구매 이력 확인 실패:", e);
     return res.status(500).json({ success: false });
@@ -304,17 +339,33 @@ router.get('/corp/check_purchase', async (req, res) => {
   }
 
   try {
-    const [rows] = await pool.query(
-      `SELECT COUNT(*) AS cnt FROM corp_coin_use_logs 
-       WHERE corp_id = ? AND usage_type = ?`,
-      [corp_id, usage_type]
-    );
-
-    if (rows[0].cnt > 0) {
-      return res.json({ success: true, purchased: true });
-    } else {
-      return res.json({ success: true, purchased: false });
-    }
+        let purchased = false;
+    
+        /* ────────────────────────────────
+           광고(A/B/C)인지 판별 → ad_type 매핑
+        ──────────────────────────────── */
+        const adSet = new Set(['A광고','B광고','C광고']);
+          if (adSet.has(usage_type)) {
+            /* ① ad_type 상관없이 “하나라도” 있으면 true ─ 1개 제한 */
+            const [active] = await pool.query(
+              `SELECT 1 FROM corp_active_ads
+                WHERE corp_id = ? AND expires_at > NOW() LIMIT 1`,
+              [corp_id]
+            );
+            purchased = active.length > 0;
+        } else {
+          /* ② 일반 상품은 코인 사용 로그로 판단 */
+          const [rows] = await pool.query(
+            `SELECT COUNT(*) AS cnt
+               FROM corp_coin_use_logs
+              WHERE corp_id = ?
+                AND usage_type = ?`,
+            [corp_id, usage_type]
+          );
+          purchased = rows[0].cnt > 0;
+        }
+    
+        return res.json({ success: true, purchased });
   } catch (e) {
     console.error("❌ 구매 이력 확인 실패:", e);
     return res.status(500).json({ success: false });

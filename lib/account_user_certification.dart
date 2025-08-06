@@ -11,13 +11,12 @@ import 'components/animated_text_lines.dart';
 import 'package:flutter/services.dart'; // ✅ 이 줄 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가
 
-
-
 class AccountUserCertification extends StatefulWidget {
   const AccountUserCertification({super.key});
 
   @override
-  State<AccountUserCertification> createState() => _AccountUserCertificationState();
+  State<AccountUserCertification> createState() =>
+      _AccountUserCertificationState();
 }
 
 class _AccountUserCertificationState extends State<AccountUserCertification> {
@@ -29,7 +28,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
   final FocusNode phoneFocusNode = FocusNode(); // 👈 필드에 추가
   final authCodeController = TextEditingController();
   final FocusNode authFocusNode = FocusNode(); // 👈 필드에 추가
-
 
   DateTime? birthDate;
   String? selectedGender;
@@ -44,7 +42,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
   bool hasShownGenderPopup = false;
   bool hasShownNationalityPopup = false;
   bool hasShownCarrierPopup = false;
-
 
   Timer? _timer;
 
@@ -109,7 +106,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
     );
   }
 
-  
   Widget _buildStepContent() {
     switch (stepIndex) {
       case 0:
@@ -129,7 +125,8 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
         if (!hasShownBirthdayPopup) {
           hasShownBirthdayPopup = true;
           WidgetsBinding.instance.addPostFrameCallback((_) async {
-            final picked = await showKoreanDatePicker(context, initialDate: DateTime(2000));
+            final picked = await showKoreanDatePicker(context,
+                initialDate: DateTime(2000));
             if (picked != null) {
               setState(() {
                 birthDate = picked;
@@ -141,12 +138,12 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
 
         return _buildPopup(
           label: '생년월일',
-          value: birthDate != null ? '${birthDate!.year}년 ${birthDate!.month}월 ${birthDate!.day}일' : null,
+          value: birthDate != null
+              ? '${birthDate!.year}년 ${birthDate!.month}월 ${birthDate!.day}일'
+              : null,
           items: const [],
           onSelected: (_) {},
         );
-
-
 
       case 2:
         focusLabel.value = '성별을\n선택해주세요!';
@@ -175,8 +172,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
           onSelected: (val) => setState(() => selectedGender = val),
         );
 
-
-
       case 3:
         focusLabel.value = '대한민국 국적이\n아니신가요?';
 
@@ -188,10 +183,10 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
               title: '국적',
               items: ['대한민국', '아니오'],
             );
-            if (result != null){
-             setState(() {
-              selectedNationality = result;
-              stepIndex++;
+            if (result != null) {
+              setState(() {
+                selectedNationality = result;
+                stepIndex++;
               });
             }
           });
@@ -204,8 +199,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
           onSelected: (val) => setState(() => selectedNationality = val),
         );
 
-
-
       case 4:
         focusLabel.value = '본인인증을 위해\n통신사를 선택해주세요!';
 
@@ -217,7 +210,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
               title: '통신사',
               items: ['SKT', 'KT', 'LGU+', 'SKT 알뜰폰', 'KT 알뜰폰', 'LGU+ 알뜰폰'],
             );
-            if (result != null){
+            if (result != null) {
               setState(() {
                 selectedCarrier = result;
                 stepIndex++;
@@ -236,8 +229,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
           onSelected: (val) => setState(() => selectedCarrier = val),
         );
 
-
-
       case 5:
         focusLabel.value = '얼마 안남았어요!\n휴대폰 번호를 입력해주세요!';
         return TextField(
@@ -251,11 +242,10 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
           onSubmitted: (_) {
             setState(() => stepIndex++);
 
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              authFocusNode.requestFocus();
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                authFocusNode.requestFocus();
+              });
             });
-          }
-        );
 
       case 6:
         focusLabel.value = '메세지로 전송된\n인증 번호를 입력해주세요!';
@@ -270,7 +260,9 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                     focusNode: authFocusNode,
                     style: TextStyle(fontSize: 20.sp),
                     keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly], // ✅ 숫자만 허용
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly
+                    ], // ✅ 숫자만 허용
                     decoration: const InputDecoration(labelText: '인증 번호'),
                   ),
                 ),
@@ -286,7 +278,8 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                       });
 
                       _timer?.cancel();
-                      _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+                      _timer =
+                          Timer.periodic(const Duration(seconds: 1), (timer) {
                         if (timerSeconds <= 0) {
                           timer.cancel();
                           setState(() => isTimerRunning = false);
@@ -296,14 +289,16 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                       });
                     },
                     style: TextButton.styleFrom(
-                      backgroundColor: Colors.black,
+                      backgroundColor: const Color(0xFF7851A9),
                       shape: const RoundedRectangleBorder(
                         borderRadius: BorderRadius.zero, // ✅ 사각형
                       ),
                       elevation: 0, // ✅ 그림자 제거
-                      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 12.w, vertical: 12.h),
                     ),
-                    child: Text('다시 시도', style: TextStyle(color: Colors.white, fontSize: 16.sp)),
+                    child: Text('다시 시도',
+                        style: TextStyle(color: Colors.white, fontSize: 16.sp)),
                   ),
               ],
             ),
@@ -317,11 +312,10 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
               ),
           ],
         );
-        default:
-          return const SizedBox.shrink();
-      }
+      default:
+        return const SizedBox.shrink();
     }
-
+  }
 
   Widget _buildBottomButtons() {
     final isLastStep = stepIndex == 6;
@@ -347,7 +341,8 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
           // ⬅ 이전 버튼
           Expanded(
             child: ElevatedButton(
-              onPressed: stepIndex > 0 ? () => setState(() => stepIndex--) : null,
+              onPressed:
+                  stepIndex > 0 ? () => setState(() => stepIndex--) : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.grey.shade300,
                 elevation: 0,
@@ -381,7 +376,8 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                             timerSeconds = 180;
                             isTimerRunning = true;
                             _timer?.cancel();
-                            _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+                            _timer = Timer.periodic(const Duration(seconds: 1),
+                                (timer) {
                               if (timerSeconds <= 0) {
                                 timer.cancel();
                                 setState(() => isTimerRunning = false);
@@ -399,18 +395,20 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                     }
                   : null,
               style: ButtonStyle(
-                backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
+                backgroundColor:
+                    MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {
                     return Colors.grey.shade500;
                   }
-                  return Colors.black;
+                  return const Color(0xFF7851A9);
                 }),
                 elevation: MaterialStateProperty.all(0),
                 shape: MaterialStateProperty.all(
                   RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                 ),
                 padding: MaterialStateProperty.all(
-                  EdgeInsets.symmetric(vertical: 16.h), // ✅ const 제거 + MaterialStateProperty 적용
+                  EdgeInsets.symmetric(
+                      vertical: 16.h), // ✅ const 제거 + MaterialStateProperty 적용
                 ),
               ),
               child: Text(
@@ -427,9 +425,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
       ),
     );
   }
-
-
-
 
   Widget _buildPopup({
     required String label,
@@ -457,5 +452,3 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
     );
   }
 }
-
-

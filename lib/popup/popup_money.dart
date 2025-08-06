@@ -277,7 +277,7 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
                           child: ElevatedButton(
                             onPressed: () => Navigator.pop(context),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xff7851a9),
+                              backgroundColor: Color.fromARGB(255, 0, 0, 0),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),

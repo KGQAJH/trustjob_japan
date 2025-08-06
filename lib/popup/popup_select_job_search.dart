@@ -302,7 +302,8 @@ class _PopupSelectJobState extends State<PopupSelectJobSearch>
             height: 35,
             decoration: BoxDecoration(
               color: Colors.white,
-              border: Border.all(color: const Color(0xFF7851A9), width: 0.5),
+              border:
+                  Border.all(color: Color.fromARGB(255, 0, 0, 0), width: 0.5),
               borderRadius: BorderRadius.circular(5),
             ),
             child: Row(
@@ -448,8 +449,9 @@ class _PopupSelectJobState extends State<PopupSelectJobSearch>
                     onTap: () => _onCategorySelected(category),
                     child: Container(
                       height: 50,
-                      color:
-                          isSelected ? const Color(0xFF7851A9) : Colors.white,
+                      color: isSelected
+                          ? Color.fromARGB(255, 0, 0, 0)
+                          : Colors.white,
                       alignment: Alignment.centerLeft,
                       padding: const EdgeInsets.only(left: 20),
                       child: Text(
@@ -482,7 +484,7 @@ class _PopupSelectJobState extends State<PopupSelectJobSearch>
                     onTap: () => _onSubCategorySelected(subCategory),
                     child: Container(
                       height: 50,
-                      color: isSelected ? Colors.purple[200] : Colors.white,
+                      color: isSelected ? Colors.black : Colors.white,
                       alignment: Alignment.centerLeft,
                       padding: const EdgeInsets.only(left: 20),
                       child: Text(
@@ -532,13 +534,13 @@ class _PopupSelectJobState extends State<PopupSelectJobSearch>
                       padding: const EdgeInsets.only(left: 20),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? Colors.purple.withOpacity(0.2)
+                            ? Colors.black.withOpacity(0.2)
                             : Colors.white,
                       ),
                       child: Text(
                         item,
                         style: TextStyle(
-                          color: isSelected ? Colors.purple : Colors.black,
+                          color: isSelected ? Colors.black : Colors.black,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -599,8 +601,8 @@ class _PopupSelectJobState extends State<PopupSelectJobSearch>
                 : null, // 오른쪽 아이템을 고르지 않은 경우 버튼 비활성화
             style: ElevatedButton.styleFrom(
               backgroundColor: selectedItem.isNotEmpty
-                  ? const Color(0xFF7851A9) // 활성화된 상태의 배경색
-                  : const Color(0xFF7851A9), // 비활성화된 상태의 배경색
+                  ? Color.fromARGB(255, 0, 0, 0) // 활성화된 상태의 배경색
+                  : Color.fromARGB(255, 0, 0, 0), // 비활성화된 상태의 배경색
               minimumSize: const Size(150, 40),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(5),

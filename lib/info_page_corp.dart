@@ -453,7 +453,7 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
                       if (_isApplied) return Colors.red; // ✅ 지원완료 시 빨간 배경
                       if (states.contains(MaterialState.disabled))
                         return Colors.grey;
-                      return Colors.deepPurple; // 기본 색상
+                      return Colors.black; // 기본 색상
                     },
                   ),
                   padding: MaterialStateProperty.all(

@@ -18,12 +18,41 @@ router.post('/activate', async (req, res) => {
   const conn = await pool.getConnection();
   await conn.beginTransaction();
 
+    /* ① 모든 만료 광고 삭제 */
+  await conn.query('DELETE FROM user_active_ads WHERE expires_at <= NOW()');
+
   try {
-    /* ① ad_type UNIQUE라면 중복 발생 시 즉시 1062 에러 */
-    await conn.query(`
-      INSERT INTO user_active_ads (user_id, ad_type, activated_at, expires_at)
-      VALUES (?, ?, NOW(3), DATE_ADD(NOW(), INTERVAL 30 DAY))
-    `, [user_id, ad_type]);
+    /* ② 유저가 이미 광고 1개 보유? */
+    const [[existing]] = await conn.query(
+      `SELECT ad_type FROM user_active_ads
+        WHERE user_id = ? AND expires_at > NOW() LIMIT 1`,
+      [user_id]
+    );
+
+    if (existing) {
+      if (existing.ad_type !== ad_type) {
+        await conn.rollback();
+        return res.status(409).json({
+          success: false,
+          message: 'active_ad_exists'
+        });
+      }
+      /* 같은 광고 → 기간 연장 */
+      await conn.query(
+        `UPDATE user_active_ads
+            SET activated_at = NOW(3),
+                expires_at   = DATE_ADD(NOW(), INTERVAL 30 DAY)
+          WHERE user_id = ? AND ad_type = ?`,
+        [user_id, ad_type]
+      );
+    } else {
+      /* 새 광고 삽입 (다른 유저 선점 시 1062) */
+      await conn.query(
+        `INSERT INTO user_active_ads (user_id, ad_type, activated_at, expires_at)
+         VALUES (?, ?, NOW(3), DATE_ADD(NOW(), INTERVAL 30 DAY))`,
+        [user_id, ad_type]
+      );
+    }
 
     /*    다른 기업이 선점 → 여기까지 오지 못하고 1062 Duplicate Error */
     await conn.commit();                // ❷ 커밋

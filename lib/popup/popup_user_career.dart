@@ -47,7 +47,7 @@ class _WorkInputStateWrapOnlySortState extends State<UserCareerOnlySort> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: isSelected ? Colors.deepPurple : Colors.grey.shade200,
+                  color: isSelected ? Colors.black : Colors.grey.shade200,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(

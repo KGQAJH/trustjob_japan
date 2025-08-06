@@ -17,7 +17,8 @@ class _PopupManageRequestsState extends State<PopupManageRequests>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(duration: const Duration(milliseconds: 300), vsync: this)
+    _controller = AnimationController(
+        duration: const Duration(milliseconds: 300), vsync: this)
       ..forward();
     _offsetAnimation = Tween<Offset>(
       begin: const Offset(0, 1),
@@ -64,8 +65,9 @@ class _PopupManageRequestsState extends State<PopupManageRequests>
                         // TODO: 승인 처리
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF7851A9),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        backgroundColor: Color.fromARGB(255, 0, 0, 0),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
                       ),
                       child: const Text("승락", style: TextStyle(fontSize: 14)),
                     ),
@@ -76,9 +78,12 @@ class _PopupManageRequestsState extends State<PopupManageRequests>
                       },
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: Color(0xFF7851A9)),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
                       ),
-                      child: const Text("대기", style: TextStyle(color: Color(0xFF7851A9), fontSize: 14)),
+                      child: const Text("대기",
+                          style: TextStyle(
+                              color: Color(0xFF7851A9), fontSize: 14)),
                     ),
                   ],
                 )
@@ -126,7 +131,10 @@ class _PopupManageRequestsState extends State<PopupManageRequests>
                           SizedBox(width: 8),
                           Text(
                             '신청 요청 관리',
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF7851A9)),
+                            style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF7851A9)),
                           ),
                         ],
                       ),

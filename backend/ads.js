@@ -21,13 +21,44 @@ router.post('/activate', async (req, res) => {
   const conn = await pool.getConnection();
   await conn.beginTransaction();
 
-  try {
-    /* ① ad_type UNIQUE라면 중복 발생 시 즉시 1062 에러 */
-    await conn.query(`
-      INSERT INTO corp_active_ads (corp_id, ad_type, activated_at, expires_at)
-      VALUES (?, ?, NOW(3), DATE_ADD(NOW(), INTERVAL 30 DAY))
-    `, [corp_id, ad_type]);
+    /* ── ① 모든 만료 광고 정리(모든 ad_type) ─────────────────── */
+  await conn.query(
+    'DELETE FROM corp_active_ads WHERE expires_at <= NOW()'
+  );
 
+  try {
+          /* ② 현재 기업이 보유한 **어떤** 광고라도 살아 있으면 → 1개 제한 */
+          const [[existing]] = await conn.query(
+            `SELECT ad_type FROM corp_active_ads
+              WHERE corp_id = ? AND expires_at > NOW() LIMIT 1`,
+            [corp_id]
+          );
+    
+          if (existing) {
+            /* 같은 타입이면 기간 연장, 다른 타입이면 거부 */
+            if (existing.ad_type !== ad_type) {
+              await conn.rollback();
+              return res.status(409).json({
+                success: false,
+                message: 'active_ad_exists'      // 이미 다른 광고 보유
+              });
+            }
+            /* === 같은 ad_type → 기간 연장 === */
+            await conn.query(`
+              UPDATE corp_active_ads
+                 SET activated_at = NOW(3),
+                     expires_at   = DATE_ADD(NOW(), INTERVAL 30 DAY)
+               WHERE corp_id = ? AND ad_type = ?`,
+              [corp_id, ad_type]
+            );
+          } else {
+            /* ③ 새 광고 등록 (ad_type UNIQUE → 다른 기업 선점 시 1062) */
+            await conn.query(`
+              INSERT INTO corp_active_ads (corp_id, ad_type, activated_at, expires_at)
+              VALUES (?, ?, NOW(3), DATE_ADD(NOW(), INTERVAL 30 DAY))`,
+              [corp_id, ad_type]
+            );
+          }
     /* ② 같은 기업이 이미 갖고 있던 광고면? → 성공으로 간주 */
     /*    다른 기업이 선점 → 여기까지 오지 못하고 1062 Duplicate Error */
 
