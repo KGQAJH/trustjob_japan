@@ -64,7 +64,7 @@ class _AccountCompleteState extends State<AccountComplete> {
                       AnimatedTextLines(
                         lines: [
                           '반가워요! 🎉',
-                          '잡팅에서 제공하는 콘텐츠를 이용하시려면',
+                          '콘텐츠 이용을 위해서',
                           '프로필 등록이 필요합니다!',
                         ],
                         fontSize: 20.sp,
@@ -162,7 +162,7 @@ class DashedBorderContainer extends StatelessWidget {
     super.key,
     required this.child,
     this.strokeWidth = 1,
-    this.color = const Color(0xFF7851A9),
+    this.color = Colors.black,
     this.radius = 12,
     this.dashWidth = 5,
     this.dashSpace = 3,

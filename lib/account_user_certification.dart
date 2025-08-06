@@ -289,7 +289,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                       });
                     },
                     style: TextButton.styleFrom(
-                      backgroundColor: const Color(0xFF7851A9),
+                      backgroundColor: Colors.black,
                       shape: const RoundedRectangleBorder(
                         borderRadius: BorderRadius.zero, // ✅ 사각형
                       ),
@@ -400,7 +400,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                   if (states.contains(MaterialState.disabled)) {
                     return Colors.grey.shade500;
                   }
-                  return const Color(0xFF7851A9);
+                  return Colors.black;
                 }),
                 elevation: MaterialStateProperty.all(0),
                 shape: MaterialStateProperty.all(
