@@ -1,66 +1,93 @@
+// routes/registerUser.js
 const express = require("express");
 const router = express.Router();
-const db = require("./db"); // 데이터베이스 연결 모듈
+const db = require("./db");
 
-// 회원 데이터 저장 API
-router.post("/", (req, res) => {
-    const { isPersonal, data } = req.body;
-  
-    if (!data) {
-      return res.status(400).json({ success: false, message: "데이터가 없습니다." });
+// ✅ [1] 사용자 등록
+router.post("/user", (req, res) => {
+  const data = req.body;
+
+  if (!data || !data.username || !data.password) {
+    return res.status(400).json({ success: false, message: "필수 데이터 누락" });
+  }
+
+  const query = `
+    INSERT INTO users (
+      service_terms,
+      information_terms,
+      gps_terms,
+      marketing_terms,
+      terms_agree_time,
+      name,
+      birthdate,
+      gender,
+      nationality,
+      news_agency,
+      phone,
+      certified_date,
+      username,
+      password,
+      address,
+      detailed_address,
+      created_at
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `;
+
+  const values = [
+    data.service_terms ? 1 : 0,
+    data.information_terms ? 1 : 0,
+    data.gps_terms ? 1 : 0,
+    data.marketing_terms ? 1 : 0,
+    data.terms_agree_time,
+    data.name,
+    data.birthdate,
+    data.gender,
+    data.nationality,
+    data.news_agency,
+    data.phone_number,
+    data.certified_date,
+    data.username,
+    data.password,
+    data.address,
+    data.detailed_address,
+    data.created_at,
+  ];
+
+  db.query(query, values, (err, result) => {
+    if (err) {
+      console.error("[ERROR] 사용자 등록 실패:", err);
+      return res.status(500).json({ success: false, message: "DB 오류로 등록 실패" });
     }
-  
-    if (isPersonal) {
-      // 개인 회원 데이터 저장
-      const query = `
-        INSERT INTO users (username, password, name, gender, nationality, birthdate, phone, address, detailed_address)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `;
-      const values = [
-        data.username,
-        data.password,
-        data.name,
-        data.gender,
-        data.nationality,
-        data.birthdate,
-        data.phone,
-        data.address,
-        data.detailedAddress,
-      ];
-  
-      db.query(query, values, (err, result) => {
-        if (err) {
-          console.error("개인 회원 저장 실패:", err);
-          return res.status(500).json({ success: false, message: "개인 회원 저장 실패" });
-        }
-        res.status(201).json({ success: true, message: "개인 회원 저장 성공", id: result.insertId });
-      });
-    } else {
-      // 기업 회원 데이터 저장
-      const query = `
-        INSERT INTO company (username, password, business_name, business_number, companyphonenumber, address, detailed_address, representative_name)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `;
-      const values = [
-        data.username,
-        data.password,
-        data.businessName,
-        data.businessNumber,
-        data.companyphonenumber,
-        data.address,
-        data.detailedAddress,
-        data.representativeName,
-      ];
-  
-      db.query(query, values, (err, result) => {
-        if (err) {
-          console.error("기업 회원 저장 실패:", err);
-          return res.status(500).json({ success: false, message: "기업 회원 저장 실패" });
-        }
-        res.status(201).json({ success: true, message: "기업 회원 저장 성공", id: result.insertId });
-      });
-    }
+    res.status(201).json({ success: true, message: "사용자 등록 완료", id: result.insertId });
   });
-  
+});
+
+
+// ✅ [2] 중복 아이디 체크 (GET /register/user/check-username?username=xxx)
+router.get("/check-username", async (req, res) => {
+  const { username } = req.query;
+
+  console.log("[LOG] 중복 아이디 체크 요청:", username);
+
+  const query = "SELECT COUNT(*) AS count FROM users WHERE username = ?";
+
+  try {
+    const [results] = await db.query(query, [username]);
+
+    console.log("[LOG] DB 응답 결과:", results);
+    const isDuplicate = results[0].count > 0;
+    console.log("[LOG] 중복 여부 결과:", isDuplicate);
+
+    res.json({ success: true, duplicate: isDuplicate });
+  } catch (err) {
+    console.error("[ERROR] 중복 아이디 체크 실패:", err);
+    res.status(500).json({ success: false, message: "DB 오류" });
+  }
+});
+
+
+
+
 
 module.exports = router;

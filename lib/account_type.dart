@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'components/top_nv_account.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 
 class AccountType extends StatefulWidget {
@@ -65,13 +66,18 @@ class _AccountTypeState extends State<AccountType> {
         : const Color(0xFFFBE3E3);
 
     return GestureDetector(
-      onTap: () => Navigator.pushNamed(
-        context,
-        routeName,
-        arguments: {
-          'type': svgPath.contains('user') ? 'user' : 'corp',
-        },
-      ),
+      onTap: () async {
+        final type = svgPath.contains('user') ? 'user' : 'corp';
+
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('selectedAccountType', type);
+
+        Navigator.pushNamed(
+          context,
+          routeName,
+          arguments: {'type': type},
+        );
+      },
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
         child: Column(

@@ -47,14 +47,14 @@ class _MemberTypeSelectorState extends State<MemberTypeSelector> {
             transform: Matrix4.identity()
               ..scale(_isPersonalSelected ? -1.0 : 1.0, 1.0),
             child: CustomPaint(
-              size: Size(totalWidth, widget.svgHeight.h + 10), // 가로·세로 크기
+              size: Size(totalWidth, widget.svgHeight.h), // 가로·세로 크기
               painter: _MemberTabBarPainter(color: Colors.black, strokeWidth: 2),
             ),
           ),
           // Positioned.fill 부분
 Positioned.fill(
-  top: 30.h, // ✅ 텍스트 위쪽 간격
-  bottom: 30.h, // ✅ 텍스트 아래쪽 간격
+  top: 0.h, // ✅ 텍스트 위쪽 간격
+  bottom: 0.h, // ✅ 텍스트 아래쪽 간격
   child: Row(
     children: [
       Expanded(

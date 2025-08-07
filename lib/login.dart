@@ -84,7 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     SizedBox(height: 15.h),
                     AdSlider(),
-                    SizedBox(height: 10.h),
+                    SizedBox(height: 5.h),
                     MemberTypeSelector(
                       personalText: '개인회원',
                       businessText: '기업회원',
@@ -122,18 +122,34 @@ class LoginForm extends StatefulWidget {
 class _LoginFormState extends State<LoginForm> {
   final TextEditingController _idController = TextEditingController();
   final TextEditingController _pwController = TextEditingController();
+  final FocusNode _idFocusNode = FocusNode();
+  final FocusNode _pwFocusNode = FocusNode();
+  bool _isIdFocused = false;
+  bool _isPwFocused = false;  
+
 
   @override
   void initState() {
     super.initState();
-    _idController.addListener(() => setState(() {}));
-    _pwController.addListener(() => setState(() {}));
+    _idFocusNode.addListener(() {
+      setState(() {
+        _isIdFocused = _idFocusNode.hasFocus;
+      });
+    });
+    _pwFocusNode.addListener(() {
+      setState(() {
+        _isPwFocused = _pwFocusNode.hasFocus;
+      });
+    });
   }
+
 
   @override
   void dispose() {
     _idController.dispose();
     _pwController.dispose();
+    _idFocusNode.dispose();
+    _pwFocusNode.dispose();
     super.dispose();
   }
 
@@ -347,12 +363,18 @@ class _LoginFormState extends State<LoginForm> {
   }
 
   Widget _buildTextField(
-      String hint, IconData iconData, TextEditingController controller,
-      {double bottom = 16}) {
+    String hint,
+    IconData iconData,
+    TextEditingController controller,
+    FocusNode focusNode, // ✅ 추가
+    bool isFocused, // ✅ 추가
+    {double bottom = 16}) {
+
     return Container(
       margin: EdgeInsets.only(bottom: bottom),
       child: TextField(
         controller: controller,
+        focusNode: focusNode, // ✅ 연결
         obscureText: hint == '비밀번호',
         style: TextStyle(
           fontFamily: 'NotoSans',
@@ -368,15 +390,19 @@ class _LoginFormState extends State<LoginForm> {
           ),
           prefixIcon: Icon(
             iconData,
-            color: const Color(0xFF929292),
+            color: focusNode.hasFocus ? Colors.black : const Color(0xFF929292),
           ),
           contentPadding: EdgeInsets.symmetric(vertical: 10.h),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(5.r), // ✅ 기본 상태 둥글게
+            borderSide: const BorderSide(color: Color(0xFFCCCCCC)), // 연한 회색 테두리
+          ),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(5.r),
-            borderSide: const BorderSide(color: Color(0xFF929292)),
+            borderRadius: BorderRadius.circular(5.r), // ✅ 포커스 없는 상태도 둥글게
+            borderSide: const BorderSide(color: Color(0xFFCCCCCC)),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(5.r),
+            borderRadius: BorderRadius.circular(5.r), // ✅ 포커스 시에도 동일하게 둥글게
             borderSide: const BorderSide(color: Colors.black),
           ),
         ),
@@ -391,9 +417,9 @@ class _LoginFormState extends State<LoginForm> {
       child: Column(
         children: [
           SizedBox(height: 20.h),
-          _buildTextField('아이디', Icons.person, _idController), // 기본 bottom: 16
-          _buildTextField('비밀번호', Icons.lock, _pwController,
-              bottom: 6), // 간격 줄임
+          _buildTextField('아이디', Icons.person, _idController, _idFocusNode, _isIdFocused),
+          _buildTextField('비밀번호', Icons.lock, _pwController, _pwFocusNode, _isPwFocused, bottom: 6),
+
           SizedBox(height: 10.h),
           SizedBox(
             width: double.infinity,

@@ -194,7 +194,7 @@ console.log("[DEBUG] /login 라우트 마운트 완료.");
 app.use("/login_corp", loginCorpRoutes); // login.js에서 정의한 라우트 사용
 console.log("[DEBUG] /login_corp 라우트 마운트 완료.");
 
-app.use("/register", registerUserRoutes); // 회원 데이터 저장 라우트 연결
+app.use("/user", registerUserRoutes); // 회원 데이터 저장 라우트 연결 기존 register 였음
 console.log("[DEBUG] /register 라우트 마운트 완료.");
 
 app.use("/register-company", registerCompanyRoutes); // 회원 데이터 저장 라우트 연결

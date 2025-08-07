@@ -12,7 +12,8 @@ Future<DateTime?> showKoreanDatePicker(BuildContext context,
 
   final years = List.generate(100, (i) => now.year - i);
   final months = List.generate(12, (i) => i + 1);
-  final days = List.generate(31, (i) => i + 1);
+  int daysInMonth = DateTime(selectedYear, selectedMonth + 1, 0).day;
+  final days = List.generate(daysInMonth, (i) => i + 1);
 
   return await showModalBottomSheet<DateTime>(
     context: context,
@@ -23,8 +24,10 @@ Future<DateTime?> showKoreanDatePicker(BuildContext context,
         builder: (context, setState) {
           Widget buildWheel(List<int> items, int selectedValue,
               void Function(int) onSelected, String suffix) {
+            final index = items.indexOf(selectedValue);
             final controller = FixedExtentScrollController(
-                initialItem: items.indexOf(selectedValue));
+              initialItem: index >= 0 ? index : 0,
+            );
             return Expanded(
               child: Stack(
                 children: [

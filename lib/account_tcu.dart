@@ -4,6 +4,8 @@ import 'components/top_nv_account.dart';
 import 'popup/popup_tcu.dart';
 import 'components/animated_text_lines.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가 필요
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert'; // JSON encode 필요
 
 class AccountTcu extends StatefulWidget {
   const AccountTcu({super.key});
@@ -286,35 +288,40 @@ class _AccountTcuState extends State<AccountTcu> {
         height: 50.h,
         child: InkWell(
           onTap: terms
-                  .where((e) => e['required'] == true && e['checked'] != true)
-                  .isEmpty
-              ? () {
-                  final now = DateTime.now()
-                      .toUtc()
-                      .add(const Duration(hours: 9))
-                      .toIso8601String();
+                .where((e) => e['required'] == true && e['checked'] != true)
+                .isEmpty
+            ? () async {
+                final now = DateTime.now()
+                    .toUtc()
+                    .add(const Duration(hours: 9))
+                    .toIso8601String();
 
-                  final payload = {
-                    'type': userType,
-                    'terms': terms
-                        .map((e) => {
-                              'title': e['title'],
-                              'required': e['required'],
-                              'checked': e['checked'],
-                              'agreedAt': e['checked'] == true ? now : null,
-                            })
-                        .toList(),
-                  };
+                final payload = {
+                  'type': userType,
+                  'terms': terms
+                      .map((e) => {
+                            'title': e['title'],
+                            'required': e['required'],
+                            'checked': e['checked'],
+                            'agreedAt': e['checked'] == true ? now : null,
+                          })
+                      .toList(),
+                };
 
-                  if (userType == 'user') {
-                    Navigator.pushNamed(context, '/account_user_certification',
-                        arguments: payload);
-                  } else if (userType == 'corp') {
-                    Navigator.pushNamed(context, '/account_corp_certification',
-                        arguments: payload);
-                  }
+                // ✅ 여기! SharedPreferences에 저장
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setString('agreedTerms', jsonEncode(payload['terms']));
+
+                // ✅ 다음 페이지로 이동
+                if (userType == 'user') {
+                  Navigator.pushNamed(context, '/account_user_certification',
+                      arguments: payload);
+                } else if (userType == 'corp') {
+                  Navigator.pushNamed(context, '/account_corp_certification',
+                      arguments: payload);
                 }
-              : null,
+              }
+            : null,
           child: Container(
             width: double.infinity,
             color: terms.where((e) => e['required'] == true && e['checked'] != true).isEmpty
@@ -378,7 +385,7 @@ class _AccountTcuState extends State<AccountTcu> {
                     '아래 이용약관에 동의해주세요!',
                   ],
                   fontSize: 22.sp,
-                  color: Color.fromARGB(255, 0, 0, 0),
+                  color: Colors.black,
                   fontWeight: FontWeight.w700,
                 ),
               ],
@@ -406,7 +413,7 @@ class _AccountTcuState extends State<AccountTcu> {
               Checkbox(
                 value: allChecked,
                 onChanged: onAllChanged,
-                activeColor: const Color.fromARGB(255, 194, 161, 250),
+                activeColor: Colors.blueAccent,
                 shape: CircleBorder(),
               ),
               SizedBox(width: 3.w),
@@ -446,7 +453,7 @@ class _AccountTcuState extends State<AccountTcu> {
                             value: term['checked'],
                             onChanged: (val) => onItemChanged(i, val),
                             activeColor:
-                                const Color.fromARGB(255, 194, 161, 250),
+                                Colors.blueAccent,
                             shape: const CircleBorder(),
                             materialTapTargetSize:
                                 MaterialTapTargetSize.shrinkWrap,
@@ -466,7 +473,7 @@ class _AccountTcuState extends State<AccountTcu> {
                                   style: TextStyle(
                                     fontSize: 15.sp,
                                     fontWeight: FontWeight.bold,
-                                    color: term['required'] ? const Color(0xFF7851A9) : Colors.grey,
+                                    color: term['required'] ? Colors.blue : Colors.grey,
                                   ),
                                 ),
                                 WidgetSpan(

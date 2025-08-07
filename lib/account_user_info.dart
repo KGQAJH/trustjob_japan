@@ -4,6 +4,13 @@ import 'components/top_nv_account.dart';
 import 'components/animated_text_lines.dart';
 import 'popup/popup_address.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+import 'dart:async'; // ✅ Timer 클래스가 여기 정의됨
+import 'package:http/http.dart' as http;
+
+
+
 
 class AccountUserInfo extends StatefulWidget {
   const AccountUserInfo({super.key});
@@ -29,6 +36,17 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
   bool showError = false;
   bool isAuthCompleted = false;
   bool _showPassword = false;
+  Timer? _debounce;
+  String? lastCheckedId;
+  bool? isIdDuplicate;
+  String? duplicateCheckMessage;
+  final nameController = TextEditingController();
+  DateTime? birthDate;
+  String? selectedGender;
+  String? selectedNationality;
+  String? selectedCarrier;
+  final phoneController = TextEditingController();
+
 
   final ValueNotifier<String> focusLabel = ValueNotifier('아이디를 입력해주세요.');
 
@@ -38,18 +56,44 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
     idFocusNode.requestFocus();
     pwController.addListener(() => setState(() {}));
 
-    // ✅ 상세주소 입력 감지용 listener 추가
+    idController.addListener(() {
+      final input = idController.text.trim().toLowerCase(); // ✅ 반드시 소문자로 통일
+      if (_debounce?.isActive ?? false) _debounce?.cancel();
+
+      _debounce = Timer(const Duration(milliseconds: 500), () {
+        if (input.isEmpty || input == lastCheckedId) return;
+        lastCheckedId = input;
+        _checkUsernameDuplicate(input);
+      });
+    });
+
     detailaddressController.addListener(() {
       if (stepIndex == 4) {
-        setState(() {}); // 한 글자라도 입력 시 버튼 재렌더링
+        setState(() {});
       }
     });
   }
+
 
   @override
   void dispose() {
     idController.dispose();
     super.dispose();
+  }
+
+  late Map<String, dynamic> userInfoData;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+
+    if (args != null) {
+      userInfoData = args;
+    } else {
+      // 예외 처리
+      userInfoData = {};
+    }
   }
 
   bool _isValidPassword(String pw) {
@@ -112,6 +156,108 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
     );
   }
 
+  Future<void> _checkUsernameDuplicate(String username) async {
+    try {
+      final uri = Uri.parse('http://15.165.253.125:3000/user/check-username?username=$username');
+      final response = await http.get(uri); // ✅ 수정된 부분
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        final isDup = decoded['duplicate'] == true;
+
+        setState(() {
+          isIdDuplicate = isDup;
+          duplicateCheckMessage = isDup
+              ? '이미 사용 중인 아이디입니다.'
+              : '사용 가능한 아이디입니다.';
+            print('[DEBUG] 중복 여부: $isDup / 메시지: $duplicateCheckMessage');
+
+        });
+      } else {
+        throw Exception('응답 오류');
+      }
+    } catch (e) {
+      setState(() {
+        isIdDuplicate = null;
+        duplicateCheckMessage = '중복 확인 실패 (네트워크 오류)';
+      });
+    }
+  }
+
+  Future<void> registerUser() async {
+    final uri = Uri.parse("http://15.165.253.125:3000/user/user");
+    final prefs = await SharedPreferences.getInstance();
+
+    // 🔍 인증 캐시 불러오기
+    final certCacheStr = prefs.getString('userInfoCache'); // <-- 이게 맞습니다
+    if (certCacheStr == null) {
+      print("❌ 인증 캐시 없음");
+      return;
+    }
+
+    final certData = jsonDecode(certCacheStr);
+    final createdAt = DateTime.now().toIso8601String();
+
+    final data = {
+      "service_terms": certData["service_terms"],
+      "information_terms": certData["information_terms"],
+      "gps_terms": certData["gps_terms"],
+      "marketing_terms": certData["marketing_terms"],
+      "terms_agree_time": certData["terms_agree_time"],
+      "name": certData["name"],
+      "birthdate": certData["birthdate"],
+      "gender": certData["gender"],
+      "nationality": certData["nationality"],
+      "news_agency": certData["newsAgency"],       // ✅ camelCase 주의!
+      "phone_number": certData["phoneNumber"],      // ✅ camelCase 주의!
+      "certified_date": certData["certifiedDate"],  // ✅ camelCase 주의!
+      "username": idController.text.trim(),
+      "password": pwController.text,
+      "address": addressController.text.trim(),
+      "detailed_address": detailaddressController.text.trim(),
+      "created_at": DateTime.now().toIso8601String(),
+    };
+
+    try {
+      final response = await http.post(
+        uri,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(data),
+      );
+
+      if (response.statusCode == 201) {
+        print('✅ 회원가입 성공');
+        Navigator.pushNamed(context, '/account_complete');
+      } else {
+        print('❌ 회원가입 실패: ${response.body}');
+      }
+    } catch (e) {
+      print('❌ 네트워크 오류: $e');
+    }
+  }
+
+
+  Future<void> saveUserInfoCache() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final userInfoCache = {
+      'userId': idController.text.trim(),
+      'userPw': pwController.text,
+      'address': addressController.text.trim(),
+      'detailAddress': detailaddressController.text.trim(),
+
+      // ✅ 추가 저장
+      'name': nameController.text.trim(),
+      'birthdate': birthDate?.toIso8601String(),
+      'gender': selectedGender,
+      'nationality': selectedNationality,
+      'newsAgency': selectedCarrier,
+      'phoneNumber': phoneController.text.trim(),
+      'certifiedDate': DateTime.now().toIso8601String(), // 또는 인증 완료 시간
+    };
+
+    await prefs.setString('userInfoCache', jsonEncode(userInfoCache));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -168,25 +314,39 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               focusNode: idFocusNode,
               style: TextStyle(fontSize: 20.sp),
               inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[a-z0-9]')),
+                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9]')),
                 LengthLimitingTextInputFormatter(16),
               ],
               decoration: const InputDecoration(labelText: '아이디'),
               textInputAction: TextInputAction.done,
-              onChanged: (_) => setState(() {}),
+              onChanged: (value) {
+                idController.value = idController.value.copyWith(
+                  text: value.toLowerCase(),
+                  selection: TextSelection.collapsed(offset: value.length),
+                );
+                setState(() {}); // 입력 즉시 리렌더링
+              },
               onSubmitted: (_) => setState(() => stepIndex++),
             ),
             SizedBox(height: 8.h),
             Text(
-              isIdEmpty
-                  ? '영문 소문자&숫자로 구성된 아이디를 입력해주세요.'
-                  : isIdValid
-                      ? '사용 가능한 아이디입니다.'
-                      : '영문 소문자, 숫자로 6자 이상 입력해야합니다!',
+              () {
+                if (duplicateCheckMessage != null) return duplicateCheckMessage!;
+                if (isIdEmpty) return '영문 소문자&숫자로 구성된 아이디를 입력해주세요.';
+                if (!isIdValid) return '영문 소문자, 숫자로 6자 이상 입력해야합니다!';
+                return '';
+              }(),
               style: TextStyle(
-                color: isIdEmpty
-                    ? Colors.grey
-                    : (isIdValid ? Colors.green : Colors.red),
+                color: () {
+                  if (duplicateCheckMessage != null) {
+                    if (isIdDuplicate == true) return Colors.red;
+                    if (isIdDuplicate == false) return Colors.green;
+                    return Colors.grey;
+                  }
+                  return isIdEmpty
+                      ? Colors.grey
+                      : (isIdValid ? Colors.green : Colors.red);
+                }(),
                 fontSize: 16.sp,
               ),
             ),
@@ -334,7 +494,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
     final isIdValid = RegExp(r'^(?=.*[a-z0-9])[a-z0-9]{6,}$').hasMatch(idText);
 
     final isSubmitEnabled = (stepIndex == 0)
-        ? isIdValid
+        ? isIdValid && isIdDuplicate == false // ✅ 중복이 아니어야 다음 가능
         : (stepIndex == 1)
             ? isPasswordValid
             : (stepIndex == 2)
@@ -368,8 +528,10 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
           Expanded(
             child: ElevatedButton(
               onPressed: isSubmitEnabled
-                  ? () {
+                  ? () async {
                       if (isLastStep) {
+                        await saveUserInfoCache(); // ✅ 캐시 저장
+                        await registerUser();      // ✅ DB에 최종 POST
                         Navigator.pushNamed(context, '/account_complete');
                       } else {
                         setState(() {

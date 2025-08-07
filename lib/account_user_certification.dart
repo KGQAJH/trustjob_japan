@@ -10,6 +10,15 @@ import 'dart:async';
 import 'components/animated_text_lines.dart';
 import 'package:flutter/services.dart'; // ✅ 이 줄 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+
+
+
+
+
 
 class AccountUserCertification extends StatefulWidget {
   const AccountUserCertification({super.key});
@@ -28,13 +37,13 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
   final FocusNode phoneFocusNode = FocusNode(); // 👈 필드에 추가
   final authCodeController = TextEditingController();
   final FocusNode authFocusNode = FocusNode(); // 👈 필드에 추가
+  final FirebaseAuth _auth = FirebaseAuth.instance;
 
   DateTime? birthDate;
   String? selectedGender;
   String? selectedNationality;
   String? selectedCarrier;
-
-  bool showError = false;
+  String? errorMessage;
   bool isTimerRunning = false;
   int timerSeconds = 180;
   bool isAuthCompleted = false;
@@ -42,6 +51,9 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
   bool hasShownGenderPopup = false;
   bool hasShownNationalityPopup = false;
   bool hasShownCarrierPopup = false;
+  String? _smsVerificationId;
+  bool _popupIsOpen = false;
+
 
   Timer? _timer;
 
@@ -116,34 +128,65 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
           style: TextStyle(fontSize: 20.sp), // 👈 추가
           decoration: const InputDecoration(labelText: '이름'),
           textInputAction: TextInputAction.done,
-          onSubmitted: (_) => setState(() => stepIndex++), // "다음" 동작
-        );
-
-      case 1:
-        focusLabel.value = '매칭에 도움되는\n생년월일을 선택해주세요!';
-
-        if (!hasShownBirthdayPopup) {
-          hasShownBirthdayPopup = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) async {
-            final picked = await showKoreanDatePicker(context,
-                initialDate: DateTime(2000));
-            if (picked != null) {
+          onChanged: (_) => setState(() {}), // ✅ 버튼 상태 갱신
+          onSubmitted: (_) {
+            if (nameController.text.trim().isNotEmpty) {
               setState(() {
-                birthDate = picked;
-                stepIndex++; // ✅ 바로 다음 스텝 이동
+                stepIndex++;
               });
             }
-          });
-        }
-
-        return _buildPopup(
-          label: '생년월일',
-          value: birthDate != null
-              ? '${birthDate!.year}년 ${birthDate!.month}월 ${birthDate!.day}일'
-              : null,
-          items: const [],
-          onSelected: (_) {},
+          },
         );
+
+        case 1:
+          focusLabel.value = '매칭에 도움되는\n생년월일을 선택해주세요!';
+
+          // 팝업 자동 실행 (선택하지 않았을 경우에만)
+          if (birthDate == null && !_popupIsOpen) {
+            _popupIsOpen = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) async {
+              final picked = await showKoreanDatePicker(
+                context,
+                initialDate: DateTime(2000),
+              );
+              _popupIsOpen = false; // 팝업 닫힘 처리
+
+              if (picked != null) {
+                setState(() {
+                  birthDate = picked;
+                  stepIndex++;
+                });
+              }
+            });
+          }
+
+          // 입력 영역 탭 시 팝업 다시 열림
+          return GestureDetector(
+            onTap: () async {
+              final picked = await showKoreanDatePicker(
+                context,
+                initialDate: birthDate ?? DateTime(2000),
+              );
+              if (picked != null) {
+                setState(() {
+                  birthDate = picked;
+                  stepIndex++;
+                });
+              }
+            },
+            child: InputDecorator(
+              isEmpty: birthDate == null,
+              decoration: const InputDecoration(labelText: '생년월일'),
+              child: Text(
+                birthDate != null
+                    ? '${birthDate!.year}년 ${birthDate!.month}월 ${birthDate!.day}일'
+                    : '',
+                style: TextStyle(fontSize: 20.sp, color: Colors.black),
+              ),
+            ),
+          );
+
+
 
       case 2:
         focusLabel.value = '성별을\n선택해주세요!';
@@ -237,90 +280,219 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
           style: TextStyle(fontSize: 20.sp),
           cursorColor: Colors.black, // 커서 색상
           keyboardType: TextInputType.phone,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly], // ✅ 숫자만 허용
+          inputFormatters: [PhoneNumberFormatter()], // ✅ 숫자만 허용
           decoration: const InputDecoration(labelText: '휴대폰 번호'),
+          onChanged: (_) => setState(() {}), // ✅
           onSubmitted: (_) {
-            setState(() => stepIndex++);
-
+            if (phoneController.text.replaceAll('-', '').trim().length >= 10) {
+              setState(() => stepIndex++);
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 authFocusNode.requestFocus();
               });
-            });
+            }
+          },);
 
-      case 6:
-        focusLabel.value = '메세지로 전송된\n인증 번호를 입력해주세요!';
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: authCodeController,
-                    focusNode: authFocusNode,
-                    style: TextStyle(fontSize: 20.sp),
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly
-                    ], // ✅ 숫자만 허용
-                    decoration: const InputDecoration(labelText: '인증 번호'),
-                  ),
-                ),
-                SizedBox(width: 8.w),
-                if (showError)
-                  TextButton(
-                    onPressed: () {
-                      authCodeController.clear();
-                      setState(() {
-                        showError = false;
-                        timerSeconds = 180;
-                        isTimerRunning = true;
-                      });
-
-                      _timer?.cancel();
-                      _timer =
-                          Timer.periodic(const Duration(seconds: 1), (timer) {
-                        if (timerSeconds <= 0) {
-                          timer.cancel();
-                          setState(() => isTimerRunning = false);
-                        } else {
-                          setState(() => timerSeconds--);
-                        }
-                      });
-                    },
-                    style: TextButton.styleFrom(
-                      backgroundColor: Colors.black,
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.zero, // ✅ 사각형
-                      ),
-                      elevation: 0, // ✅ 그림자 제거
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 12.w, vertical: 12.h),
+        case 6:
+          focusLabel.value = '메세지로 전송된\n인증 번호를 입력해주세요!';
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: authCodeController,
+                      focusNode: authFocusNode,
+                      style: TextStyle(fontSize: 20.sp),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly
+                      ], // ✅ 숫자만 허용
+                      decoration: const InputDecoration(labelText: '인증 번호'),
                     ),
-                    child: Text('다시 시도',
-                        style: TextStyle(color: Colors.white, fontSize: 16.sp)),
                   ),
-              ],
-            ),
-            if (showError)
+                  SizedBox(width: 8.w),
+                  if (errorMessage != null)
+                    TextButton(
+                      onPressed: () {
+                        authCodeController.clear();
+                        setState(() {
+                          errorMessage = null;
+                          timerSeconds = 180;
+                          isTimerRunning = true;
+                        });
+
+                        _timer?.cancel();
+                        _timer =
+                            Timer.periodic(const Duration(seconds: 1), (timer) {
+                          if (timerSeconds <= 0) {
+                            timer.cancel();
+                            setState(() => isTimerRunning = false);
+                          } else {
+                            setState(() => timerSeconds--);
+                          }
+                        });
+                      },
+                      style: TextButton.styleFrom(
+                        backgroundColor: Colors.black,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.zero, // ✅ 사각형
+                        ),
+                        elevation: 0, // ✅ 그림자 제거
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 12.w, vertical: 12.h),
+                      ),
+                      child: Text('다시 시도',
+                          style: TextStyle(color: Colors.white, fontSize: 16.sp)),
+                    ),
+                ],
+              ),
+            if (errorMessage != null)
               Padding(
                 padding: EdgeInsets.only(top: 8.h),
                 child: Text(
-                  '⚠️ 전달드린 인증번호가 아니에요!',
+                  errorMessage!,
                   style: TextStyle(color: Colors.red, fontSize: 18.sp),
                 ),
               ),
-          ],
-        );
-      default:
-        return const SizedBox.shrink();
+            ],
+          );
+        default:
+          return const SizedBox.shrink();
+      }
     }
+
+  void verifyPhoneNumber() async {
+    // ✅ 테스트 중: 아무 것도 하지 않음
+    debugPrint('[TEST MODE] verifyPhoneNumber() skipped');
+    
+    // 실제 기능은 아래 주석 처리
+    /*
+    final rawPhone = phoneController.text.replaceAll('-', '').trim();
+    final formattedPhone = '+82${rawPhone.substring(1)}';
+
+    try {
+      await _auth.verifyPhoneNumber(
+        phoneNumber: formattedPhone,
+        timeout: const Duration(seconds: 60),
+        verificationCompleted: (credential) {
+          setState(() {
+            errorMessage = '자동 인증: ${credential.smsCode}';
+          });
+        },
+        verificationFailed: (e) {
+          setState(() {
+            errorMessage = '인증 실패: ${e.message}';
+          });
+        },
+        codeSent: (verificationId, _) {
+          setState(() {
+            _smsVerificationId = verificationId;
+            errorMessage = null;
+          });
+        },
+        codeAutoRetrievalTimeout: (verificationId) {
+          _smsVerificationId = verificationId;
+        },
+      );
+    } catch (e) {
+      errorMessage = '오류 발생: $e';
+    }
+    */
+  }
+
+
+  Future<bool> verifyAuthCode() async {
+    final code = authCodeController.text.trim();
+
+    // ✅ 테스트용 코드: 123456 입력 시 무조건 성공
+    if (code == '123456') {
+      setState(() {
+        errorMessage = null;
+      });
+      return true;
+    }
+
+    // 🔻 아래는 실제 Firebase 인증이 필요한 상황에서만 사용됨 (실기기에서만 유효)
+    /*
+    if (_smsVerificationId == null || code.isEmpty) {
+      setState(() {
+        errorMessage = '인증번호를 입력해주세요.';
+      });
+      return false;
+    }
+
+    try {
+      final credential = PhoneAuthProvider.credential(
+        verificationId: _smsVerificationId!,
+        smsCode: code,
+      );
+      await _auth.signInWithCredential(credential);
+      setState(() {
+        errorMessage = null;
+      });
+      return true;
+    } catch (e) {
+      setState(() {
+        errorMessage = '⚠️ 전달드린 인증번호가 아니에요!';
+      });
+      return false;
+    }
+    */
+
+    // ✅ 기본 실패 처리
+    setState(() {
+      errorMessage = '⚠️ 전달드린 인증번호가 아니에요!';
+    });
+    return false;
+  }
+
+
+
+
+
+
+  Future<void> saveCertificationCache() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final cacheData = {
+      'name': nameController.text,
+      'birthDate': birthDate?.toIso8601String(),
+      'gender': selectedGender,
+      'nationality': selectedNationality,
+      'carrier': selectedCarrier,
+      'phone': phoneController.text,
+      'authCode': authCodeController.text,
+    };
+
+    await prefs.setString('certificationCache', jsonEncode(cacheData));
   }
 
   Widget _buildBottomButtons() {
     final isLastStep = stepIndex == 6;
-    final isAuthCodeValid = authCodeController.text.length == 6;
-    final isSubmitEnabled = !isLastStep || isAuthCodeValid;
+    final isAuthCodeValid = authCodeController.text.trim().length == 6;
+
+    final isSubmitEnabled = () {
+      switch (stepIndex) {
+        case 0:
+          return nameController.text.trim().isNotEmpty;
+        case 1:
+          return birthDate != null;
+        case 2:
+          return selectedGender != null && selectedGender!.isNotEmpty;
+        case 3:
+          return selectedNationality != null && selectedNationality!.isNotEmpty;
+        case 4:
+          return selectedCarrier != null && selectedCarrier!.isNotEmpty;
+        case 5:
+          return phoneController.text.replaceAll('-', '').trim().length >= 10;
+        case 6:
+          return isAuthCodeValid;
+        default:
+          return false;
+      }
+    }();
+
 
     // 🔹 남은 시간 포맷
     String formatTimer(int seconds) {
@@ -359,12 +531,29 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
           Expanded(
             child: ElevatedButton(
               onPressed: isSubmitEnabled
-                  ? () {
+                  ? () async {
+                      await saveCertificationCache(); // ✅ 캐시 저장 추가
+
                       if (isLastStep) {
-                        if (authCodeController.text != '000000') {
-                          setState(() => showError = true);
+                        final success = await verifyAuthCode();
+                        if (success) {
+                          Navigator.pushNamed(
+                            context,
+                            '/account_user_info',
+                            arguments: {
+                              'name': nameController.text.trim(),
+                              'birthdate': birthDate?.toIso8601String(),
+                              'gender': selectedGender,
+                              'nationality': selectedNationality,
+                              'newsAgency': selectedCarrier,
+                              'phoneNumber': phoneController.text.trim(),
+                              'certifiedDate': DateTime.now().toIso8601String(),
+                            },
+                          );
                         } else {
-                          Navigator.pushNamed(context, '/account_user_info');
+                          setState(() {
+                            errorMessage = '⚠️ 전달드린 인증번호가 아니에요!';
+                          });
                         }
                       } else {
                         final nextStep = stepIndex + 1;
@@ -373,6 +562,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
 
                           // ✅ 인증 스텝 진입 시 타이머 시작
                           if (nextStep == 6) {
+                            verifyPhoneNumber(); // ✅ 추가된 인증 요청
                             timerSeconds = 180;
                             isTimerRunning = true;
                             _timer?.cancel();
@@ -449,6 +639,37 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
           style: TextStyle(fontSize: 20.sp, color: Colors.black),
         ),
       ),
+    );
+  }
+}
+
+class PhoneNumberFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    var digitsOnly = newValue.text.replaceAll(RegExp(r'\D'), '');
+
+    if (digitsOnly.length > 11) {
+      digitsOnly = digitsOnly.substring(0, 11);
+    }
+
+    String formatted = digitsOnly;
+    if (digitsOnly.length >= 11) {
+      formatted =
+          '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3, 7)}-${digitsOnly.substring(7, 11)}';
+    } else if (digitsOnly.length >= 7) {
+      formatted =
+          '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3, 7)}-${digitsOnly.substring(7)}';
+    } else if (digitsOnly.length >= 4) {
+      formatted =
+          '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3)}';
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
     );
   }
 }
