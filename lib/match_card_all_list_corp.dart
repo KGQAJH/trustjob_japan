@@ -503,7 +503,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                 onLike: (bool liked) {
                   _onLikeChanged(item['userId'].toString(), liked);
                 },
-                adType: '',
+                adType: '', viewerId: '',
               ),
             ),
           );

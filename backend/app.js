@@ -73,6 +73,7 @@ const changePassword = require('./change_password');
 const userDelete = require('./user_delete');
 const Questions = require('./questions');
 const Ai = require('./ai');
+const AiCorp = require('./ai_corp');
 
 require('./chat_cleanup_cron');
 
@@ -380,6 +381,8 @@ console.log("[DEBUG] /questions 라우트 마운트 완료.");
 app.use('/ai', Ai);
 console.log("[DEBUG] /ai 라우트 마운트 완료.");
 
+app.use('/ai_corp', AiCorp);
+console.log("[DEBUG] /ai 라우트 마운트 완료.");
 
 
 // 기본 라우트

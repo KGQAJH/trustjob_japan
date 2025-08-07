@@ -89,7 +89,7 @@ class PopupInfoMiniUser extends StatelessWidget {
                           currentIndex: 0,
                           summaryText: '', // 최초엔 공백
                           item: user, // 관성 유지용
-                          onLike: (_) {}, adType: '', // 콜백 더미
+                          onLike: (_) {}, adType: '', viewerId: '', // 콜백 더미
                         ),
                       ),
                     );
