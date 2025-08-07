@@ -88,6 +88,8 @@ import 'account_user_certification.dart';
 import 'account_complete.dart';
 import 'package:screen_protector/screen_protector.dart'; // ✅ 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // + ScreenUtilInit (LoginScreen 오류 방지)
+import 'package:hive_flutter/hive_flutter.dart'; // main.dart & summary_cache.dart
+import 'package:path_provider/path_provider.dart'; // iOS 파일 경로 문제 예방(선택)
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -107,6 +109,10 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  // Hive 초기화
+  await Hive.initFlutter();
+  await Hive.openBox('aiSummary'); // ✅ 선-오픈 (기존 유지)
 
   // Kakao SDK 초기화
   KakaoSdk.init(

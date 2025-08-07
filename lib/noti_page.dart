@@ -264,7 +264,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                     currentIndex: 0,
                     onLike: (_) {},
                     summaryText: '',
-                    item: {}, adType: '',
+                    item: {}, adType: '', viewerId: '',
                   ),
                 ),
               );

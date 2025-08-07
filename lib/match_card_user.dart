@@ -1,3 +1,4 @@
+//유저 로그인 > 기업 카드
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'dart:math';
@@ -5,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
 import 'chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
+import 'package:trustjob/utils/summary_cache.dart'; // ⬅️ 추가
 
 class MatchUserCardUnified extends StatefulWidget {
   final Map<String, dynamic> item;
@@ -43,9 +45,10 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   List<String> badgeAssets = [];
   Map<String, dynamic> _corp = {}; // ✅ 여기에 추가
   Map<String, dynamic> _score = {};
-  bool _isLoading = true;
   bool isCorpLikedMe = false; // ✅ 기업이 나를 찜했는지
   bool isMutualChatReady = false; // ✅ 쌍방 매칭 여부(지원 + 기업찜)
+  late final String _cacheKey;
+  bool _summaryRequested = false;
 
   @override
   void initState() {
@@ -53,20 +56,39 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     debugPrint('[MATCH-PAGE] adType=${widget.adType} '
         'userId=${widget.userId} corpId=${widget.corpId}');
 
+// ① corpId 우선순위: widget.corpId → widget.item['corpId']
+    final corpIdKey =
+        (widget.corpId ?? widget.item['corpId'])?.toString() ?? '';
+    _cacheKey = "user:${widget.userId}:corp:$corpIdKey";
+
+    /* 캐시 키 계산 … */
+
+    // ── 캐시 HIT → 즉시 표시 ──
+    final cached = SummaryCache().fetch(_cacheKey);
+    debugPrint('[CACHE-GET] key=$_cacheKey hit=${cached != null}');
+    if (cached != null && cached.isNotEmpty) {
+      summaryText = cached; // HIT
+      _summaryRequested = true; // ★ 더 이상 요약 호출 금지
+    }
+
+    // ── 상세 정보는 항상 필요 ──
     if (widget.item.containsKey('corpName')) {
-      // 이미 데이터를 받은 상태면 모든 세팅 후 함수 호출
       _corp = widget.item;
       _score = widget.item['matchScore'] ?? {};
-      _isLoading = false;
-
-      _fetchCorpInfo();
-      _fetchCompanyDetail(); // ✅ corp 정보 이후 호출
-      checkIfApplied(); // ✅ 지원 여부 체크
-      _checkCorpLikedMe(); // ✅ 기업이 나를 찜했는지 체크
+      isLoading = false; // ✔ 스피너 즉시 해제 (변경)
+      _fetchCorpInfo(); // 위치·찜 여부 최신화
+      _fetchCompanyDetail(); // 회사 소개·이미지 등
+      checkIfApplied();
+      _checkCorpLikedMe();
     } else {
-      // 서버에서 fetch한 후 내부에서 위 함수들을 호출하도록 수정
+      _fetchCorpInfo(); // 데이터 없는 경우
     }
-  }
+
+    // 요약이 없을 때만 호출
+    if (cached == null || cached.isEmpty) {
+      _fetchSummaryText();
+    } // ← cached MISS 블록 끝
+  } // ← 반드시 initState 닫힘!  ⚠️ 이 중괄호가 빠지면 "_fetchCorpInfo local variable" 오류
 
   String formatDynamicList(dynamic value) {
     if (value == null) return "-";
@@ -105,7 +127,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
       setState(() {
         _corp = found;
         _score = found['matchScore'] ?? {};
-        _isLoading = false;
+        isLoading = false; // ✔ 스피너 해제 (변경)
       });
 
       // ✅ fetch 후 이후 함수들 호출
@@ -138,15 +160,19 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
             corpImage1 = foundItem['corpImage1'] ?? "";
             corpImage2 = foundItem['corpImage2'] ?? "";
             corpImage3 = foundItem['corpImage3'] ?? "";
-            corpImage3 = foundItem['corpImage4'] ?? "";
-            corpImage3 = foundItem['corpImage5'] ?? "";
+            corpImage4 = foundItem['corpImage4'] ?? "";
+            corpImage5 = foundItem['corpImage5'] ?? "";
 
             // 만약 서버에서 하나만 내려준다거나, 이름이 corpImage라면?
             // corpImage1 = foundItem['corpImage'];
             // corpImage2 = "";
             // corpImage3 = "";
           });
+          debugPrint('[AI-REQ] key=$_cacheKey');
           await _fetchSummaryText();
+          if (!_summaryRequested) {
+            await _fetchSummaryText();
+          }
         }
       }
     } catch (e) {
@@ -210,44 +236,59 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
       : Image.asset(path, width: 48);
 
   Future<void> _fetchSummaryText() async {
+    if (_summaryRequested) return; // ❷ 중복 방지
+    _summaryRequested = true;
     final corpIntro = companyData?['corpIntro'] ?? "소개 정보 없음";
     final corpDifferent = companyData?['corpDifferent'] ?? "차별점 정보 없음";
     final userIntro = companyData?['userIntro'] ?? "자기소개 정보 없음";
-
-    final userPrompt = """
-      이 회사에 대한 정보:
-      기업 소개: $corpIntro
-      기업 차별점: $corpDifferent
-      사용자 자기소개: $userIntro
-
-      이 내용을 기반으로 기업과 사용자 매칭에 대해 200자 이내로 요약해 주세요.
-      """;
 
     try {
       // ✅ OpenAI로 전환 + 모델 폴백
       final response = await http.post(
         Uri.parse(
-            "http://15.165.253.125:3000/ai/summarize"), // ex) https://api.need4u.co.kr/ai/summarize
+            "http://15.165.253.125:3000/ai/summarize_corp"), // ex) https://api.need4u.co.kr/ai/summarize
         headers: {'Content-Type': 'application/json' /* + (권장) 인증 토큰 */},
         body: jsonEncode({
           "corpIntro": corpIntro,
           "corpDifferent": corpDifferent,
           "userIntro": userIntro,
+          "corpLocation": companyData?['worklocation'] ?? "",
+          "corpExp": companyData?['corpExp'] ?? "",
+          "corpMbti": companyData?['corpMbti'] ?? "",
+          "corpSelfIntro": companyData?['corpSelfIntro'] ?? "",
+          "corpSelfIntro2": companyData?['corpSelfIntro2'] ?? "",
+          "corpSelfIntro3": companyData?['corpSelfIntro3'] ?? "",
+          "corpSpecialty": companyData?['corpSepcialty'] ?? "",
+          "careerNoPref": companyData?['careerNoPref'] ?? "",
+          "corpJobs": (companyData?['corpJobs'] is List)
+              ? (companyData!['corpJobs'] as List).join(', ')
+              : companyData?['corpJobs']?.toString() ?? "",
         }),
       );
+      if (!mounted) return; // 🔐 가드
       if (response.statusCode != 200) {
-        final body = utf8.decode(response.bodyBytes);
-        throw Exception("OpenAI error ${response.statusCode}: $body");
+        final bodyStr = utf8.decode(response.bodyBytes);
+        setState(() => summaryText = "AI 오류: $bodyStr");
+        return;
       }
 
-      final result = jsonDecode(utf8.decode(response.bodyBytes));
-      final summary = (result['summary'] ?? '').toString();
-      if (summary.isEmpty) {
-        throw Exception("Empty content from model gpt-4o-mini");
-      }
+      final summary =
+          jsonDecode(utf8.decode(response.bodyBytes))['summary']?.toString() ??
+              "";
+      if (!mounted) return;
       setState(() => summaryText = summary);
+      // ③ corpIdKey 보정: 만약 최초 키에 corpId 가 비어 있었다면 교체
+      final corpIdKey =
+          (widget.corpId ?? widget.item['corpId'])?.toString() ?? '';
+      final finalKey = "user:${widget.userId}:corp:$corpIdKey";
+      debugPrint('[AI-RES] $_cacheKey status=${response.statusCode}');
+      debugPrint('[CACHE-SET] key=$_cacheKey len=${summary.length}');
+      if (!mounted) return;
+      setState(() => summaryText = summary);
+      SummaryCache().set(finalKey, summary);
     } catch (e) {
-      setState(() => summaryText = "AI 요약 에러: $e");
+      debugPrint('[AI-ERR] $_cacheKey msg=$e');
+      if (mounted) setState(() => summaryText = "AI 요약 에러: $e");
     }
   }
 

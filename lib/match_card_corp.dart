@@ -1,5 +1,5 @@
+//기업 로그인 > 유저 카드
 import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'dart:math';
 import 'dart:convert';
@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart'; // 임시 디렉토리
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
 import 'package:video_player/video_player.dart';
 import 'chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
+import 'package:trustjob/utils/summary_cache.dart'; // ⬅️ 추가
 
 class MatchUserCardFromCorp extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -25,6 +26,7 @@ class MatchUserCardFromCorp extends StatefulWidget {
   final String summaryText;
   final Map<String, dynamic> item;
   final String adType; // 'A'~'F'
+  final String viewerId;
 
   const MatchUserCardFromCorp({
     Key? key,
@@ -40,6 +42,7 @@ class MatchUserCardFromCorp extends StatefulWidget {
     required this.item,
     this.corpShortformUrl,
     required this.adType,
+    required this.viewerId,
   }) : super(key: key);
 
   @override
@@ -66,6 +69,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
 
   bool hasUserApplied = false; // ✅ 유저가 이 기업에 지원했는가
   bool isMutualChatReady = false; // ✅ 쌍방 매칭 여부(기업찜 + 유저지원)
+  late final String _cacheKey;
 
   @override
   void initState() {
@@ -84,7 +88,17 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
       _isLoading = false;
     }
 
-    _fetchSummaryText();
+    // ① 캐시 키 구성
+    _cacheKey = "corp:${widget.corpId}:user:${widget.userId}";
+
+    // ② 캐시 HIT 시 즉시 표시, MISS 시만 서버 호출
+    final cached = SummaryCache().fetch(_cacheKey);
+    debugPrint('[CACHE-GET] key=$_cacheKey hit=${cached != null}');
+    if (cached != null && cached.isNotEmpty) {
+      summaryText = cached;
+    } else {
+      _fetchSummaryText(); // 서버 호출 → 응답에서 캐시에 set
+    }
     _analyzeFace(); // (B) 첫 번째 이미지(userImage1)로 얼굴 분석 시도
     badgeAssets = _determineBadges(_user); // widget.userData → _user
     _checkUserApplied(); // ✅ 유저 지원 여부 체크
@@ -162,7 +176,14 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
           _isLoading = false; // ✅ 데이터 세팅 완료 후 표시
         });
         _analyzeFace();
-        _fetchSummaryText();
+
+        // 캐시 HIT / MISS 재확인
+        final cached = SummaryCache().fetch(_cacheKey);
+        if (cached != null && cached.isNotEmpty) {
+          summaryText = cached;
+        } else {
+          _fetchSummaryText();
+        }
       }
     }
   }
@@ -309,18 +330,6 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
         ? (widget.userData['userAppeal'] as List).join(', ')
         : widget.userData['userAppeal']?.toString() ?? "";
 
-    final userPrompt = """
-유저 정보:
-- 직무 경험: $userExp
-- MBTI: $userMbti
-- 어필: $userAppeal
-- 자기소개: $userIntro
-- 자기소개2: $userIntro2
-- 자기소개3: $userIntro3
-
-이 유저에 대해 기업 입장에서 요약 평가해 주세요 (200자 이내)
-""";
-
     try {
       // ✅ OpenAI로 전환 + 모델 폴백
       final response = await http.post(
@@ -334,21 +343,31 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
           "userIntro": userIntro,
           "userIntro2": userIntro2,
           "userIntro3": userIntro3,
+          "region": widget.userData['address'] ?? "",
+          "age": _calcAge(widget.userData['birthdate']),
+          "hasGrad": widget.userData['hasGrad'] ?? false,
+          "hasCert": widget.userData['hasCert'] ?? false,
+          "hasPort": widget.userData['hasPort'] ?? false,
+          "hasCareer": (widget.userData['careerCount'] ?? 0) > 0,
         }),
       );
+      if (!mounted) return; // 🔐 가드
       if (response.statusCode != 200) {
-        final body = utf8.decode(response.bodyBytes);
-        throw Exception("OpenAI error ${response.statusCode}: $body");
+        final bodyStr = utf8.decode(response.bodyBytes);
+        setState(() => summaryText = "AI 오류: $bodyStr");
+        return;
       }
-
-      final result = jsonDecode(utf8.decode(response.bodyBytes));
-      final summary = (result['summary'] ?? '').toString();
-      if (summary.isEmpty) {
-        throw Exception("Empty content from model gpt-4o-mini");
-      }
+      debugPrint('[AI-REQ] key=$_cacheKey');
+      final summary =
+          jsonDecode(utf8.decode(response.bodyBytes))['summary']?.toString() ??
+              "";
+      if (!mounted) return;
       setState(() => summaryText = summary);
+      debugPrint('[AI-REQ] key=$_cacheKey');
+      SummaryCache().set(_cacheKey, summary); // ★ 캐시 저장
     } catch (e) {
-      setState(() => summaryText = "AI 요약 에러: $e");
+      debugPrint('[AI-ERR] $_cacheKey msg=$e');
+      if (mounted) setState(() => summaryText = "AI 요약 에러: $e");
     }
   }
 

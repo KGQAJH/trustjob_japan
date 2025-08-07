@@ -49,6 +49,8 @@ dependencies:
   package_info_plus: ^8.3.0
   url_launcher: ^6.2.5
   screen_protector: ^1.4.2  # 최신 안정버전 권장(명시 안 해도 됨)
+  hive: ^2.2.3          # Key-Value DB
+  hive_flutter: ^1.1.0  # Flutter 전용 초기화
 
 
 

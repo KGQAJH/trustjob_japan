@@ -99,7 +99,7 @@ class _MatchCardAllListApplyCorpState extends State<MatchCardAllListApplyCorp> {
               onLike: (bool liked) {
                 setState(() => item['isLiked'] = liked);
               },
-              item: {}, adType: '',
+              item: {}, adType: '', viewerId: '',
             ),
           ),
         );

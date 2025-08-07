@@ -854,7 +854,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
               summaryText: summaryText,
               item: item,
               onLike: _onLike,
-              corpShortformUrl: corpShortformUrl, adType: '',
+              corpShortformUrl: corpShortformUrl, adType: '', viewerId: '',
             ),
           ),
         );

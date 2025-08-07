@@ -166,7 +166,7 @@ class _AdComponentUserState extends State<AdComponentUser> {
               onLike: (liked) => setState(() => user['isLiked'] = liked),
               summaryText: user['summary'] ?? '',
               item: user,
-              adType: user['adType'] as String,
+              adType: user['adType'] as String, viewerId: '',
               /* ② 선택 파라미터(isLiked, corpShortformUrl)는 필요 시 전달 */
               // isLiked: false,
               // corpShortformUrl: user['corpUrl'],
