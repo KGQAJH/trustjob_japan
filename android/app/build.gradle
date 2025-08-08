@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace "com.need4u.jobting"
+    namespace "com.itlab.saeet"
     compileSdk 35
 
     defaultConfig {
-        applicationId "com.need4u.jobting"
+        applicationId "com.itlab.saeet"
         minSdkVersion 23
         targetSdkVersion 35
         versionCode 1

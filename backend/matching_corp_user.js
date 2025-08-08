@@ -530,6 +530,8 @@ router.get("/company", async (req, res) => {
           userSchool: userEdu.school_name,
           userSchoolLevel: userEdu.level,
           userSchoolState: userEdu.state,
+          userJobs: userPref.jobs || null,   
+          userWorkTypes: userPref.work_types || null,       
           hasApplied,  // <--- 추가: 지원 여부
           isLiked, // ✅ 찜 여부 추가
           address: user.address || "지역 정보 없음",  // <-- 여기서 추가

@@ -238,7 +238,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                       context,
                       'assets/icon_img/info/info_speaker.svg',
                       '공지사항/이벤트',
-                      '잇팅의 중요한 소식을 확인할 수 있어요!', onTap: () async {
+                      '사-잇의 중요한 소식을 확인할 수 있어요!', onTap: () async {
                     final prefs = await SharedPreferences.getInstance();
 
                     Navigator.of(context).push(

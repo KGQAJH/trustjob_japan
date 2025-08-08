@@ -1,4 +1,4 @@
-package com.need4u.jobting
+package com.itlab.saeet
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : FlutterFragmentActivity() {
 
-    private val CHANNEL = "com.need4u.jobting/naver_login"
+    private val CHANNEL = "com.itlab.saeet/naver_login"
 
     /** 플러그인 자동 등록  커스텀 채널 설정 */
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {

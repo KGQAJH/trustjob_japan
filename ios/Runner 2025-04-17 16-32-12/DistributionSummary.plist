@@ -1090,7 +1090,7 @@
 			<key>entitlements</key>
 			<dict>
 				<key>application-identifier</key>
-				<string>3RL5264CVK.com.need4u.jobting</string>
+				<string>3RL5264CVK.com.itlab.saeet</string>
 				<key>com.apple.developer.applesignin</key>
 				<array>
 					<string>Default</string>
@@ -1109,7 +1109,7 @@
 				<key>dateExpires</key>
 				<string>10/8/25</string>
 				<key>name</key>
-				<string>iOS Team Ad Hoc Provisioning Profile: com.need4u.jobting</string>
+				<string>iOS Team Ad Hoc Provisioning Profile: com.itlab.saeet</string>
 			</dict>
 			<key>team</key>
 			<dict>

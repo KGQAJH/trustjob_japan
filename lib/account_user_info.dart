@@ -10,9 +10,6 @@ import 'dart:async'; // ✅ Timer 클래스가 여기 정의됨
 import 'package:http/http.dart' as http;
 import 'popup/msgbox.dart';
 
-
-
-
 class AccountUserInfo extends StatefulWidget {
   const AccountUserInfo({super.key});
 
@@ -48,7 +45,6 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
   String? selectedCarrier;
   final phoneController = TextEditingController();
 
-
   final ValueNotifier<String> focusLabel = ValueNotifier('아이디를 입력해주세요.');
 
   @override
@@ -75,7 +71,6 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
     });
   }
 
-
   @override
   void dispose() {
     idController.dispose();
@@ -87,7 +82,8 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+    final args =
+        ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
 
     if (args != null) {
       userInfoData = args;
@@ -159,7 +155,8 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
 
   Future<void> _checkUsernameDuplicate(String username) async {
     try {
-      final uri = Uri.parse('http://15.165.253.125:3000/user/check-username?username=$username');
+      final uri = Uri.parse(
+          'http://15.165.253.125:3000/user/check-username?username=$username');
       final response = await http.get(uri); // ✅ 수정된 부분
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -167,11 +164,8 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
 
         setState(() {
           isIdDuplicate = isDup;
-          duplicateCheckMessage = isDup
-              ? '이미 사용 중인 아이디입니다.'
-              : '사용 가능한 아이디입니다.';
-            print('[DEBUG] 중복 여부: $isDup / 메시지: $duplicateCheckMessage');
-
+          duplicateCheckMessage = isDup ? '이미 사용 중인 아이디입니다.' : '사용 가능한 아이디입니다.';
+          print('[DEBUG] 중복 여부: $isDup / 메시지: $duplicateCheckMessage');
         });
       } else {
         throw Exception('응답 오류');
@@ -235,10 +229,6 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
     }
   }
 
-
-
-
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -282,7 +272,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
   Widget _buildStepContent() {
     switch (stepIndex) {
       case 0:
-        focusLabel.value = '잇팅에서 사용할\n아이디를 입력해주세요!';
+        focusLabel.value = '사-잇에서 사용할\n아이디를 입력해주세요!';
         final idText = idController.text.trim();
         final isIdValid = RegExp(r'^[a-z0-9]{6,}$').hasMatch(idText);
         final isIdEmpty = idText.isEmpty;
@@ -312,7 +302,8 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
             SizedBox(height: 8.h),
             Text(
               () {
-                if (duplicateCheckMessage != null) return duplicateCheckMessage!;
+                if (duplicateCheckMessage != null)
+                  return duplicateCheckMessage!;
                 if (isIdEmpty) return '영문 소문자&숫자로 구성된 아이디를 입력해주세요.';
                 if (!isIdValid) return '영문 소문자, 숫자로 6자 이상 입력해야합니다!';
                 return '';
@@ -517,25 +508,31 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                           print('[DEBUG] ✅ 회원가입 성공 - 화면 이동 시도');
 
                           if (!mounted) {
-                            print('[DEBUG] ⛔ context unmounted (Navigator 사용 불가)');
+                            print(
+                                '[DEBUG] ⛔ context unmounted (Navigator 사용 불가)');
                             return;
                           }
 
-                          await Future.delayed(const Duration(milliseconds: 100));
+                          await Future.delayed(
+                              const Duration(milliseconds: 100));
                           print('[DEBUG] ⏱ 100ms 대기 후 화면 전환 시도');
 
                           try {
                             WidgetsBinding.instance.addPostFrameCallback((_) {
                               try {
-                                print('[DEBUG] 📍 pushNamed 실행 시작: /account_complete');
-                                Navigator.pushNamed(context, '/account_complete');
+                                print(
+                                    '[DEBUG] 📍 pushNamed 실행 시작: /account_complete');
+                                Navigator.pushNamed(
+                                    context, '/account_complete');
                                 print('[DEBUG] ✅ pushNamed 실행 완료');
                               } catch (navErr) {
-                                print('[ERROR] ❌ Navigator.pushNamed 실패: $navErr');
+                                print(
+                                    '[ERROR] ❌ Navigator.pushNamed 실패: $navErr');
                               }
                             });
                           } catch (outerErr) {
-                            print('[ERROR] ❌ PostFrameCallback 바깥 예외: $outerErr');
+                            print(
+                                '[ERROR] ❌ PostFrameCallback 바깥 예외: $outerErr');
                           }
                         } else {
                           print('[DEBUG] ❌ 회원가입 실패 - msgbox 표시');
@@ -547,8 +544,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                             () {},
                           );
                         }
-                      }
-                      else {
+                      } else {
                         setState(() {
                           stepIndex++;
                         });
@@ -559,14 +555,17 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                           } else if (stepIndex == 2) {
                             repwFocusNode.requestFocus();
                           } else if (stepIndex == 3) {
-                            Future.delayed(const Duration(milliseconds: 300), () async {
-                              final result = await showPopupAddressSearch(context);
+                            Future.delayed(const Duration(milliseconds: 300),
+                                () async {
+                              final result =
+                                  await showPopupAddressSearch(context);
                               if (result != null && result.isNotEmpty) {
                                 setState(() {
                                   addressController.text = result;
                                   stepIndex = 4;
                                 });
-                                WidgetsBinding.instance.addPostFrameCallback((_) {
+                                WidgetsBinding.instance
+                                    .addPostFrameCallback((_) {
                                   detailaddressFocusNode.requestFocus();
                                 });
                               }
@@ -579,7 +578,8 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                     }
                   : null,
               style: ButtonStyle(
-                backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
+                backgroundColor:
+                    MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {
                     return Colors.grey.shade500;
                   }

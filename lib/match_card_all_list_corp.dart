@@ -403,7 +403,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
               crossAxisCount: 2,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: 0.5,
+              childAspectRatio: 0.46,
             ),
           ),
         ),
@@ -582,20 +582,33 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     // 지원자 이름 / 나이 / 지원업무
     final String userName = item['userName'] ?? "이름 없음";
     final String age = item['age'] ?? "연령 모름";
+    final int gender = item['gender'] ?? "연령 모름";
+    final String address = item['address'] ?? "연령 모름";
+    final String userWorkTypes = item['userWorkTypes'] ?? "";
     final bool isLiked = item['isLiked'] ?? false;
     final bool hasApplied = item['hasApplied'] ?? false;
     final String? userImage = item['userImage'];
-    final userExp = parseStringList(item['userExp']);
+    final userJobs = parseStringList(item['userJobs']);
 
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
+        // ✨ 2-단(레이어) 그림자 → 입체감 ↑
         boxShadow: [
+          // 부드러운 베이스 그림자
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 5,
-            offset: const Offset(0, 3),
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            spreadRadius: 1,
+            offset: const Offset(0, 4),
+          ),
+          // 짧고 진한 코어 그림자
+          BoxShadow(
+            color: Colors.black.withOpacity(0.12),
+            blurRadius: 16,
+            spreadRadius: 0,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -647,49 +660,84 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           // 이미지 아래쪽 정보
           Padding(
             padding: const EdgeInsets.all(8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 지원자 이름
-                Text(
-                  '지원자 이름: $userName',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                // 나이
-                Text(
-                  '연령: $age',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-
-                // 지원 업무 (보라색 버튼들)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      '지원 업무: ',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.black,
-                        fontWeight: FontWeight.bold,
-                      ),
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 지원자 이름
+                  Text(
+                    userName,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Colors.black,
+                      fontWeight: FontWeight.bold,
                     ),
-                    Expanded(child: _buildUserExpButtons(userExp)),
-                  ],
-                ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '지원자 주소: $address',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.black,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
 
-                const SizedBox(height: 4),
-              ],
+                  Text(
+                    '지원자 나이: $age',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.black,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+
+                  Text(
+                    '성별: ${gender == 0 ? '남성' : '여성'}', // ✅ 올바른 문자열 보간
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.black,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+
+                  Text(
+                    '고용형태: $userWorkTypes',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.black,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+
+                  // 지원 업무 (보라색 버튼들)
+                  Wrap(
+                    spacing: 8, // 항목 간 좌우 간격
+                    runSpacing: 8, // 줄바꿈 시 위아래 간격
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(
+                        '지원 업무:',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.black,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      ..._buildUserExpButtons(userJobs), // 🔶 버튼 리스트 spread
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -698,20 +746,16 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
   }
 
   /// 보라색 둥근 모서리 버튼들 (userExp)
-  Widget _buildUserExpButtons(dynamic userExp) {
+  List<Widget> _buildUserExpButtons(dynamic userExp) {
     if (userExp is List) {
-      return Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: userExp.map((expItem) {
-          return _buildblackButton(expItem.toString());
-        }).toList(),
-      );
+      return userExp
+          .map<Widget>((expItem) => _buildblackButton(expItem.toString()))
+          .toList();
     } else if (userExp is String) {
       // 문자열 하나만 있는 경우
-      return _buildblackButton(userExp);
+      return [_buildblackButton(userExp)];
     } else {
-      return const Text("지원 업무 없음");
+      return [const Text("지원 업무 없음")];
     }
   }
 
@@ -719,13 +763,18 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.orange, // 예: 오렌지(기존 코드상)
-        borderRadius: BorderRadius.circular(10),
+        color: Colors.white, // 배경: 흰색
+        border: Border.all(
+          // ✅ 주황색 둥근 테두리
+          color: Colors.orange,
+          width: 1.5,
+        ),
+        borderRadius: BorderRadius.circular(20), // 곡률 살짝 더 크게
       ),
       child: Text(
         text,
         style: const TextStyle(
-          color: Colors.white,
+          color: Colors.orange,
           fontWeight: FontWeight.bold,
           fontSize: 8,
         ),

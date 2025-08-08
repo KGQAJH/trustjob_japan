@@ -336,7 +336,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
               crossAxisCount: 2,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: 0.5,
+              childAspectRatio: 0.46,
             ),
           ),
         ),
@@ -493,7 +493,12 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
   Widget _buildActualCard(Map<String, dynamic> item) {
     final String corpName = item['corpName'] ?? "이름 없음";
-    final String corpcategory = item['category'] ?? "업종 미기재";
+    final String corpAdrees = item['corpAdrees'] ?? "주소 없음";
+    final String category = item['category'] ?? "";
+
+    final String employee = item['employee'] ?? "";
+    final String sales = item['sales'] ?? "";
+
     final bool isApplied = item['applied'] ?? false;
     final String? corpImage = item['corpImage1'];
     final dynamic corpJobs = item['corpJobs'];
@@ -506,11 +511,21 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
+        // ✨ 2-단(레이어) 그림자 → 입체감 ↑
         boxShadow: [
+          // 부드러운 베이스 그림자
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 5,
-            offset: const Offset(0, 3),
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            spreadRadius: 1,
+            offset: const Offset(0, 4),
+          ),
+          // 짧고 진한 코어 그림자
+          BoxShadow(
+            color: Colors.black.withOpacity(0.12),
+            blurRadius: 16,
+            spreadRadius: 0,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -565,33 +580,63 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           // (B) 텍스트 정보
           Padding(
             padding: const EdgeInsets.all(8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('회사명: $corpName',
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('$corpName',
+                      style: TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.bold,
+                        color: Colors.black, // ✅ 검정색으로 지정
+                      )),
+                  SizedBox(height: 4),
+                  Text(
+                    '주소: $corpAdrees',
                     style: TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.bold,
+                      fontSize: 12, fontWeight: FontWeight.bold,
                       color: Colors.black, // ✅ 검정색으로 지정
-                    )),
-                SizedBox(height: 4),
-                Text('업종명: $corpcategory',
-                    style: TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.bold,
-                      color: Colors.black, // ✅ 검정색으로 지정
-                    )),
-                SizedBox(height: 6),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('지원 업무: ',
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  SizedBox(height: 4),
+                  Text('회사업종: $category',
+                      style: TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.bold,
+                        color: Colors.black, // ✅ 검정색으로 지정
+                      )),
+                  SizedBox(height: 4),
+                  Text('회사 직원 수: $employee',
+                      style: TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.bold,
+                        color: Colors.black, // ✅ 검정색으로 지정
+                      )),
+                  SizedBox(height: 4),
+                  Text('연매출: $sales',
+                      style: TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.bold,
+                        color: Colors.black, // ✅ 검정색으로 지정
+                      )),
+                  SizedBox(height: 4),
+                  Wrap(
+                    alignment: WrapAlignment.start, // ← 버튼들도 왼쪽 정렬
+                    spacing: 8, // 항목 간 좌우 간격
+                    runSpacing: 8, // 줄바꿈 시 위아래 간격
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(
+                        '구인 직무:',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: Colors.black, // ✅ 검정색으로 지정
-                        )),
-                    Expanded(child: _buildUserExpButtons(jobs)),
-                  ],
-                ),
-              ],
+                          fontSize: 12,
+                          color: Colors.black,
+                        ),
+                      ),
+                      ..._buildUserExpButtons(jobs), // 🔶 주황색 버튼 리스트
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -600,20 +645,15 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   }
 
   /// 보라색 둥근 모서리 버튼들 (userExp)
-  Widget _buildUserExpButtons(dynamic userExp) {
+  List<Widget> _buildUserExpButtons(dynamic userExp) {
     if (userExp is List) {
-      return Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: userExp.map((expItem) {
-          return _buildblackButton(expItem.toString());
-        }).toList(),
-      );
+      return userExp
+          .map<Widget>((exp) => _buildblackButton(exp.toString()))
+          .toList();
     } else if (userExp is String) {
-      // 문자열 하나만 있는 경우
-      return _buildblackButton(userExp);
+      return [_buildblackButton(userExp)];
     } else {
-      return const Text("지원 업무 없음");
+      return [const Text("지원 업무 없음")];
     }
   }
 
@@ -621,13 +661,18 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.orange, // 예: 오렌지(기존 코드상)
-        borderRadius: BorderRadius.circular(10),
+        color: Colors.white, // 배경: 흰색
+        border: Border.all(
+          // ✅ 주황색 둥근 테두리
+          color: Colors.orange,
+          width: 1.5,
+        ),
+        borderRadius: BorderRadius.circular(20), // 곡률 살짝 더 크게
       ),
       child: Text(
         text,
         style: const TextStyle(
-          color: Colors.white,
+          color: Colors.orange,
           fontWeight: FontWeight.bold,
           fontSize: 8,
         ),

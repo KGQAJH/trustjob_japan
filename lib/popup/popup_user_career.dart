@@ -86,9 +86,9 @@ class _WorkInputStateWrapOnlySortState extends State<UserCareerOnlySort> {
           title: '경력',
           options: [
             '신입 입니다.',
-            '1번의 회사를 다녔어요',
-            '2번의 회사를 다녔어요',
-            '3번의 회사를 다녔어요',
+            '처음 이직해요!',
+            '2번째 이직이에요!',
+            '여러번 이직했어요!',
           ],
           selectedValues: _selectedCareer,
           onTap: (value) {
