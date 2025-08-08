@@ -346,7 +346,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                       SizedBox(height: 50),
                       Text(
                         '주변 회사를 불러오는 중...',
-                        style: TextStyle(fontSize: 14, color: Colors.grey),
+                        style: TextStyle(fontSize: 14, color: Colors.black),
                       ),
                     ],
                   ),

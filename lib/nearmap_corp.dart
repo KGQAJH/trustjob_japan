@@ -376,7 +376,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                       SizedBox(height: 50),
                       Text(
                         '주변 유저를 불러오는 중...',
-                        style: TextStyle(fontSize: 14, color: Colors.grey),
+                        style: TextStyle(fontSize: 14, color: Colors.black),
                       ),
                     ],
                   ),
