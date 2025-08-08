@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:async'; // ✅ Timer 클래스가 여기 정의됨
 import 'package:http/http.dart' as http;
+import 'popup/msgbox.dart';
 
 
 
@@ -183,39 +184,33 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
     }
   }
 
-  Future<void> registerUser() async {
+  Future<bool> registerUser() async {
+    print('[DEBUG] ✅ registerUser() 진입');
+
     final uri = Uri.parse("http://15.165.253.125:3000/user/user");
     final prefs = await SharedPreferences.getInstance();
 
-    // 🔍 인증 캐시 불러오기
-    final certCacheStr = prefs.getString('userInfoCache'); // <-- 이게 맞습니다
-    if (certCacheStr == null) {
-      print("❌ 인증 캐시 없음");
-      return;
-    }
-
-    final certData = jsonDecode(certCacheStr);
-    final createdAt = DateTime.now().toIso8601String();
-
     final data = {
-      "service_terms": certData["service_terms"],
-      "information_terms": certData["information_terms"],
-      "gps_terms": certData["gps_terms"],
-      "marketing_terms": certData["marketing_terms"],
-      "terms_agree_time": certData["terms_agree_time"],
-      "name": certData["name"],
-      "birthdate": certData["birthdate"],
-      "gender": certData["gender"],
-      "nationality": certData["nationality"],
-      "news_agency": certData["newsAgency"],       // ✅ camelCase 주의!
-      "phone_number": certData["phoneNumber"],      // ✅ camelCase 주의!
-      "certified_date": certData["certifiedDate"],  // ✅ camelCase 주의!
+      "service_terms": prefs.getBool("service_terms") ?? false,
+      "information_terms": prefs.getBool("information_terms") ?? false,
+      "gps_terms": prefs.getBool("gps_terms") ?? false,
+      "marketing_terms": prefs.getBool("marketing_terms") ?? false,
+      "terms_agree_time": prefs.getString("terms_agree_time"),
+      "name": prefs.getString("name"),
+      "birthdate": prefs.getString("birthdate"),
+      "gender": prefs.getString("gender"),
+      "nationality": prefs.getString("nationality"),
+      "news_agency": prefs.getString("news_agency"),
+      "phone": prefs.getString("phone"),
+      "certified_date": prefs.getString("certified_date"),
       "username": idController.text.trim(),
       "password": pwController.text,
       "address": addressController.text.trim(),
       "detailed_address": detailaddressController.text.trim(),
       "created_at": DateTime.now().toIso8601String(),
     };
+
+    print('[DEBUG] 🔍 요청 데이터: $data');
 
     try {
       final response = await http.post(
@@ -224,39 +219,25 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
         body: jsonEncode(data),
       );
 
+      print('[DEBUG] 📬 응답 상태코드: ${response.statusCode}');
+      print('[DEBUG] 📬 응답 바디: ${response.body}');
+
       if (response.statusCode == 201) {
-        print('✅ 회원가입 성공');
-        Navigator.pushNamed(context, '/account_complete');
+        print('[DEBUG] ✅ 회원가입 성공');
+        return true;
       } else {
         print('❌ 회원가입 실패: ${response.body}');
+        return false;
       }
     } catch (e) {
       print('❌ 네트워크 오류: $e');
+      return false;
     }
   }
 
 
-  Future<void> saveUserInfoCache() async {
-    final prefs = await SharedPreferences.getInstance();
 
-    final userInfoCache = {
-      'userId': idController.text.trim(),
-      'userPw': pwController.text,
-      'address': addressController.text.trim(),
-      'detailAddress': detailaddressController.text.trim(),
 
-      // ✅ 추가 저장
-      'name': nameController.text.trim(),
-      'birthdate': birthDate?.toIso8601String(),
-      'gender': selectedGender,
-      'nationality': selectedNationality,
-      'newsAgency': selectedCarrier,
-      'phoneNumber': phoneController.text.trim(),
-      'certifiedDate': DateTime.now().toIso8601String(), // 또는 인증 완료 시간
-    };
-
-    await prefs.setString('userInfoCache', jsonEncode(userInfoCache));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -466,9 +447,6 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               style: TextStyle(fontSize: 20.sp),
               decoration: const InputDecoration(labelText: '상세 주소'),
               textInputAction: TextInputAction.done,
-              onSubmitted: (_) {
-                Navigator.pushNamed(context, '/account_complete');
-              },
             ),
             Padding(
               padding: EdgeInsets.only(top: 8.h),
@@ -530,10 +508,47 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               onPressed: isSubmitEnabled
                   ? () async {
                       if (isLastStep) {
-                        await saveUserInfoCache(); // ✅ 캐시 저장
-                        await registerUser();      // ✅ DB에 최종 POST
-                        Navigator.pushNamed(context, '/account_complete');
-                      } else {
+                        print('[DEBUG] 🔁 가입 완료 버튼 클릭됨');
+
+                        final success = await registerUser(); // ✅ 회원가입 API 호출
+                        print('[DEBUG] 📬 registerUser 결과: $success');
+
+                        if (success) {
+                          print('[DEBUG] ✅ 회원가입 성공 - 화면 이동 시도');
+
+                          if (!mounted) {
+                            print('[DEBUG] ⛔ context unmounted (Navigator 사용 불가)');
+                            return;
+                          }
+
+                          await Future.delayed(const Duration(milliseconds: 100));
+                          print('[DEBUG] ⏱ 100ms 대기 후 화면 전환 시도');
+
+                          try {
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              try {
+                                print('[DEBUG] 📍 pushNamed 실행 시작: /account_complete');
+                                Navigator.pushNamed(context, '/account_complete');
+                                print('[DEBUG] ✅ pushNamed 실행 완료');
+                              } catch (navErr) {
+                                print('[ERROR] ❌ Navigator.pushNamed 실패: $navErr');
+                              }
+                            });
+                          } catch (outerErr) {
+                            print('[ERROR] ❌ PostFrameCallback 바깥 예외: $outerErr');
+                          }
+                        } else {
+                          print('[DEBUG] ❌ 회원가입 실패 - msgbox 표시');
+                          await msgbox(
+                            context,
+                            '가입 실패',
+                            '회원가입 중 문제가 발생했습니다.\n다시 시도해주세요.',
+                            true,
+                            () {},
+                          );
+                        }
+                      }
+                      else {
                         setState(() {
                           stepIndex++;
                         });
@@ -544,17 +559,14 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                           } else if (stepIndex == 2) {
                             repwFocusNode.requestFocus();
                           } else if (stepIndex == 3) {
-                            Future.delayed(const Duration(milliseconds: 300),
-                                () async {
-                              final result =
-                                  await showPopupAddressSearch(context);
+                            Future.delayed(const Duration(milliseconds: 300), () async {
+                              final result = await showPopupAddressSearch(context);
                               if (result != null && result.isNotEmpty) {
                                 setState(() {
                                   addressController.text = result;
                                   stepIndex = 4;
                                 });
-                                WidgetsBinding.instance
-                                    .addPostFrameCallback((_) {
+                                WidgetsBinding.instance.addPostFrameCallback((_) {
                                   detailaddressFocusNode.requestFocus();
                                 });
                               }
@@ -567,8 +579,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                     }
                   : null,
               style: ButtonStyle(
-                backgroundColor:
-                    MaterialStateProperty.resolveWith<Color>((states) {
+                backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {
                     return Colors.grey.shade500;
                   }

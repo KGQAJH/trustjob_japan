@@ -7,6 +7,9 @@ const db = require("./db");
 router.post("/user", (req, res) => {
   const data = req.body;
 
+  console.log("[DEBUG] 회원가입 요청 데이터:", data); // ✅ 이 줄 추가
+
+
   if (!data || !data.username || !data.password) {
     return res.status(400).json({ success: false, message: "필수 데이터 누락" });
   }
@@ -45,7 +48,7 @@ router.post("/user", (req, res) => {
     data.gender,
     data.nationality,
     data.news_agency,
-    data.phone_number,
+    data.phone,
     data.certified_date,
     data.username,
     data.password,

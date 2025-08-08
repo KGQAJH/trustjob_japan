@@ -225,7 +225,7 @@ class FigmaToCodeApp extends StatelessWidget {
         '/account_user_info': (context) => AccountUserInfo(),
         '/account_corp_new': (context) => AccountCorpNew(),
 
-        '/account_complete': (context) => AccountComplete(),
+        '/account_complete': (context) => const AccountComplete(),
 
         // ✅ 유저 커리어 입력 관련
         '/career_user_input_0': (context) => const UserCareerImage(userId: ''),

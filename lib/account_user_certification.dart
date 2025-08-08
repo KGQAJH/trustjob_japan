@@ -454,19 +454,18 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
 
   Future<void> saveCertificationCache() async {
     final prefs = await SharedPreferences.getInstance();
+    final rawPhone = phoneController.text.replaceAll('-', '').trim(); // ✅ 선언 및 정제
 
-    final cacheData = {
-      'name': nameController.text,
-      'birthDate': birthDate?.toIso8601String(),
-      'gender': selectedGender,
-      'nationality': selectedNationality,
-      'carrier': selectedCarrier,
-      'phone': phoneController.text,
-      'authCode': authCodeController.text,
-    };
 
-    await prefs.setString('certificationCache', jsonEncode(cacheData));
+    await prefs.setString('name', nameController.text.trim());
+    await prefs.setString('birthdate', birthDate?.toIso8601String() ?? '');
+    await prefs.setString('gender', selectedGender ?? '');
+    await prefs.setString('nationality', selectedNationality ?? '');
+    await prefs.setString('news_agency', selectedCarrier ?? '');
+    await prefs.setString('phone', rawPhone);
+    await prefs.setString('certified_date', DateTime.now().toIso8601String());
   }
+
 
   Widget _buildBottomButtons() {
     final isLastStep = stepIndex == 6;
@@ -540,15 +539,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                           Navigator.pushNamed(
                             context,
                             '/account_user_info',
-                            arguments: {
-                              'name': nameController.text.trim(),
-                              'birthdate': birthDate?.toIso8601String(),
-                              'gender': selectedGender,
-                              'nationality': selectedNationality,
-                              'newsAgency': selectedCarrier,
-                              'phoneNumber': phoneController.text.trim(),
-                              'certifiedDate': DateTime.now().toIso8601String(),
-                            },
                           );
                         } else {
                           setState(() {

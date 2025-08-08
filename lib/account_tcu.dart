@@ -310,7 +310,15 @@ class _AccountTcuState extends State<AccountTcu> {
 
                 // ✅ 여기! SharedPreferences에 저장
                 final prefs = await SharedPreferences.getInstance();
-                await prefs.setString('agreedTerms', jsonEncode(payload['terms']));
+                final List<Map<String, dynamic>> termsList =
+                    List<Map<String, dynamic>>.from(payload['terms'] as List);
+
+                await prefs.setBool('service_terms', termsList[0]['checked'] ?? false);
+                await prefs.setBool('information_terms', termsList[1]['checked'] ?? false);
+                await prefs.setBool('gps_terms', termsList[2]['checked'] ?? false);
+                await prefs.setBool('marketing_terms', termsList[3]['checked'] ?? false);
+                await prefs.setString('terms_agree_time', now);
+
 
                 // ✅ 다음 페이지로 이동
                 if (userType == 'user') {
