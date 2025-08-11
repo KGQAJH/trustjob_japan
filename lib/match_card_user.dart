@@ -16,6 +16,7 @@ class MatchUserCardUnified extends StatefulWidget {
   final dynamic corpId; // 기존 유지
   final void Function(String corpId, bool applied)? onApplyChanged; // ✅ 추가
   final String adType; // 'A'~'F'
+  final Map<String, dynamic>? matchScore; // ✅ 추가
 
   const MatchUserCardUnified({
     Key? key,
@@ -26,6 +27,7 @@ class MatchUserCardUnified extends StatefulWidget {
     this.corpId, // ✅ 선택적 파라미터로 변경
     this.onApplyChanged, // ✅ 생성자에도 포함
     required this.adType,
+    this.matchScore,
   }) : super(key: key);
 
   @override
@@ -356,13 +358,16 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     }
   }
 
-  Widget _buildImageSection(String url) => Container(
+  Widget _buildImageSection(String? imageUrl) => SizedBox(
+        width: double.infinity, // 가로 꽉 채우기
         height: 400,
-        width: double.infinity,
-        color: Colors.grey[300],
-        child: url.isNotEmpty
-            ? Image.network(url, fit: BoxFit.cover)
-            : Icon(Icons.image, size: 80, color: Colors.grey),
+        child: imageUrl != null && imageUrl.isNotEmpty
+            ? Image.network(imageUrl, fit: BoxFit.cover)
+            : Container(
+                color: Colors.grey[300],
+                alignment: Alignment.center,
+                child: const Icon(Icons.image, size: 80, color: Colors.grey),
+              ),
       );
 
   Widget _buildTextItem(String label, String? value) => Padding(
@@ -474,7 +479,8 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
             // (3) 스크롤 가능한 내용
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
+                // ⬇︎ 좌우 여백 제거, 세로만 유지
+                padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -495,87 +501,133 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         ),
                       ),
                     const SizedBox(height: 10),
-                    Text(
-                      "기업 기본 정보",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        "기업 기본 정보",
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
                       ),
                     ),
-                    _buildTextItem("기업명", companyData?['corpName']),
-                    _buildTextItem("직종", companyData?['category']),
-                    _buildTextItem("대표 이름", companyData?['representativeName']),
-                    _buildTextItem("대표 번호", companyData?['companyPhonenumber']),
-                    _buildTextItem("주소", companyData?['corpAdrees']),
+                    SectionCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildTextItem("기업명", companyData?['corpName']),
+                          _buildTextItem("직종", companyData?['category']),
+                          _buildTextItem(
+                              "대표 이름", companyData?['representativeName']),
+                          _buildTextItem(
+                              "대표 번호", companyData?['companyPhonenumber']),
+                          _buildTextItem("주소", companyData?['corpAdrees']),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     _buildImageSection(corpImage2),
                     const SizedBox(height: 10),
-                    Text(
-                      "우리 기업에 필요한 인재!",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        "우리 기업에 필요한 인재는!?",
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
                       ),
                     ),
-                    _buildTextItem(
-                        "희망 나이대", formatDynamicList(companyData?['workerAge'])),
-                    _buildTextItem("희망 성별",
-                        formatDynamicList(companyData?['genderNoPref'])),
-                    _buildTextItem("희망 국적",
-                        formatDynamicList(companyData?['nationalityNoPref'])),
-                    _buildTextItem(
-                      "경력 무관 여부",
-                      companyData?['careerNoPref'],
+                    SectionCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildTextItem("희망 나이대",
+                              formatDynamicList(companyData?['workerAge'])),
+                          _buildTextItem("희망 성별",
+                              formatDynamicList(companyData?['genderNoPref'])),
+                          _buildTextItem(
+                              "희망 국적",
+                              formatDynamicList(
+                                  companyData?['nationalityNoPref'])),
+                          _buildTextItem(
+                            "경력 무관 여부",
+                            companyData?['careerNoPref'],
+                          ),
+                          _buildTextItem("근무 형태",
+                              formatDynamicList(companyData?['corpWorkTypes'])),
+                          _buildTextItem("근무 위치",
+                              formatDynamicList(companyData?['corpLocations'])),
+                          _buildTextItem("모집 직종",
+                              formatDynamicList(companyData?['corpJobs'])),
+                          _buildTextItem(
+                              "급여", companyData?['workPay']?.toString()),
+                        ],
+                      ),
                     ),
-                    _buildTextItem("근무 형태",
-                        formatDynamicList(companyData?['corpWorkTypes'])),
-                    _buildTextItem("근무 위치",
-                        formatDynamicList(companyData?['corpLocations'])),
-                    _buildTextItem(
-                        "모집 직종", formatDynamicList(companyData?['corpJobs'])),
-                    _buildTextItem("급여", companyData?['workPay']?.toString()),
+                    const SizedBox(height: 10),
                     _buildImageSection(corpImage3),
                     const SizedBox(height: 10),
-                    Text(
-                      "우리 기업은!?",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        "우리 기업은!?",
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
                       ),
                     ),
-                    _buildTextItem("기업 인원", companyData?['employee']),
-                    _buildTextItem("기업의 작년 매출", companyData?['sales']),
-                    _buildTextItem("본사 위치",
-                        formatDynamicList(companyData?['corpLocations'])),
-                    _buildTextItem(
-                        "근무 요일", formatDynamicList(companyData?['workday'])),
-                    _buildTextItem(
-                        "근무 시간", formatDynamicList(companyData?['worktime'])),
-                    _buildTextItem("근무 휴무일",
-                        formatDynamicList(companyData?['workholiday'])),
-                    _buildTextItem("기업 복지",
-                        formatDynamicList(companyData?['workbenefits'])),
-                    _buildTextItem("기업 소개", companyData?['corpIntro']),
-                    _buildTextItem("기업 차별점", companyData?['corpDifferent']),
+                    SectionCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildTextItem("기업 인원", companyData?['employee']),
+                          _buildTextItem("기업의 작년 매출", companyData?['sales']),
+                          _buildTextItem("본사 위치",
+                              formatDynamicList(companyData?['corpLocations'])),
+                          _buildTextItem("근무 요일",
+                              formatDynamicList(companyData?['workday'])),
+                          _buildTextItem("근무 시간",
+                              formatDynamicList(companyData?['worktime'])),
+                          _buildTextItem("근무 휴무일",
+                              formatDynamicList(companyData?['workholiday'])),
+                          _buildTextItem("기업 복지",
+                              formatDynamicList(companyData?['workbenefits'])),
+                          _buildTextItem("기업 소개", companyData?['corpIntro']),
+                          _buildTextItem(
+                              "기업 차별점", companyData?['corpDifferent']),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 10),
                     _buildImageSection(corpImage4),
-                    Text(
-                      "지원자 추가 인적사항은!?",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
+                    const SizedBox(height: 10),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        "지원자 추가 인적사항은!?",
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    _buildTextItem("지원자 키", companyData?['corpHeight']),
-                    _buildTextItem("지원자 몸매", companyData?['corpBody']),
-                    _buildTextItem("지원자 얼굴", companyData?['corpFace']),
-                    _buildTextItem("흡연여부", companyData?['corpSmoke']),
-                    _buildTextItem("음주여부", companyData?['corpDrunk']),
-                    _buildTextItem("지원자 종교", companyData?['corpReligion']),
+                    SectionCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildTextItem("흡연여부", companyData?['corpSmoke']),
+                          _buildTextItem("음주여부", companyData?['corpDrunk']),
+                          _buildTextItem(
+                              "지원자 종교", companyData?['corpReligion']),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 10),
                     _buildImageSection(corpImage5),
                     const SizedBox(height: 15),
@@ -608,12 +660,15 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                       ),
                     ),
                     const SizedBox(height: 15),
-                    Text(
-                      "매칭 점수",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16), // ⬅ 좌우 여백
+                      child: Text(
+                        "매칭 점수",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
                       ),
                     ),
                     Center(
@@ -622,17 +677,123 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Text(
-                      "요약 평가",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
+                    Builder(builder: (_) {
+                      // 서버/프론트에서 이미 있는 점수 맵을 사용하세요.
+                      // 예: final Map<String, num> scores = {
+                      //   'appeal': 72, 'jobExp': 81, 'location': 58, 'mbti': 47, 'career': 65, 'job': 54, 'workType': 69
+                      // };
+                      final Map<String, num> scores =
+                          Map<String, num>.from(detailScores);
+                      if (scores.isEmpty) return const SizedBox.shrink();
+
+                      final total = totalScore.toString();
+                      final top3 = _topN(scores, 3);
+                      final bottom2 = _bottomN(scores, 2);
+
+                      // 한 줄 해설 만들기
+                      final topMsg =
+                          top3.map((e) => _prettyKey(e.key)).join('·');
+                      final bottomMsg =
+                          bottom2.map((e) => _prettyKey(e.key)).join('·');
+                      final summaryLine = "강점: $topMsg / 보완: $bottomMsg";
+
+                      return SectionCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // 총점 칩
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text("매칭 점수 요약",
+                                    style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600)),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF111111),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text("총합 $total",
+                                      style: const TextStyle(
+                                          color: Colors.white, fontSize: 12)),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+
+                            // Top3
+                            const Text("상위 항목 Top 3",
+                                style: TextStyle(
+                                    fontSize: 14, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: top3
+                                  .map((e) => _ScorePill(
+                                      label: _prettyKey(e.key), value: e.value))
+                                  .toList(),
+                            ),
+
+                            const SizedBox(height: 12),
+                            // Bottom2
+                            const Text("하위 항목",
+                                style: TextStyle(
+                                    fontSize: 14, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: bottom2
+                                  .map((e) => _ScorePill(
+                                      label: _prettyKey(e.key),
+                                      value: e.value,
+                                      subtle: true))
+                                  .toList(),
+                            ),
+
+                            const SizedBox(height: 12),
+                            // 한 줄 해설
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF7F7F7),
+                                borderRadius: BorderRadius.circular(12),
+                                border:
+                                    Border.all(color: const Color(0xFFEDEDED)),
+                              ),
+                              child: Text(
+                                summaryLine,
+                                style: const TextStyle(
+                                    fontSize: 13, color: Colors.black87),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                    const SizedBox(height: 20),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        "AI 요약",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
                       ),
                     ),
-                    Text(
-                      summaryText,
-                      style: TextStyle(fontSize: 14, color: Colors.black),
+                    SectionCard(
+                      child: Text(
+                        summaryText,
+                        style:
+                            const TextStyle(fontSize: 14, color: Colors.black),
+                      ),
                     ),
                     const SizedBox(height: 20),
                     Center(
@@ -660,6 +821,45 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 기업 정보 섹션(텍스트 묶음)을 감싸는 카드
+class SectionCard extends StatelessWidget {
+  final Widget child;
+  const SectionCard({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(18, 16, 16, 16), // 좌측 살짝 더 여유
+      decoration: BoxDecoration(
+        // 은은한 입체감(화이트 → 아주 옅은 그레이)
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFFFFFFF), Color(0xFFF9F9F9)],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFEAEAEA)), // 더 얇게 보이는 라인
+        boxShadow: const [
+          // 바닥 그림자(메인)
+          BoxShadow(
+            color: Color(0x1A000000), // black 10%
+            blurRadius: 24,
+            offset: Offset(0, 12),
+          ),
+          // 가까운 그림자(세컨드)
+          BoxShadow(
+            color: Color(0x0D000000), // black 5%
+            blurRadius: 8,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: child,
     );
   }
 }
@@ -742,6 +942,81 @@ class _RadarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
+List<MapEntry<String, num>> _topN(Map<String, num> m, int n) {
+  final list = m.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+  return list.take(n).toList();
+}
+
+List<MapEntry<String, num>> _bottomN(Map<String, num> m, int n) {
+  final list = m.entries.toList()..sort((a, b) => a.value.compareTo(b.value));
+  return list.take(n).toList();
+}
+
+String _prettyKey(String k) {
+  switch (k) {
+    case 'jobExp':
+      return '직무경험';
+    case 'workType':
+      return '근무형태';
+    case 'location':
+      return '지역';
+    case 'mbti':
+      return 'MBTI';
+    case 'career':
+      return '경력';
+    case 'job':
+      return '직무';
+    case 'appeal':
+      return '어필';
+    default:
+      return k;
+  }
+}
+
+class _ScorePill extends StatelessWidget {
+  final String label;
+  final num value;
+  final bool subtle;
+  const _ScorePill(
+      {required this.label, required this.value, this.subtle = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: subtle ? const Color(0xFFF0F0F0) : const Color(0xFF151515),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+            color: subtle ? const Color(0xFFE5E5E5) : const Color(0xFF151515)),
+        boxShadow: subtle
+            ? []
+            : [
+                BoxShadow(
+                    color: Colors.black.withOpacity(0.12),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4))
+              ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(label,
+              style: TextStyle(
+                  color: subtle ? Colors.black87 : Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600)),
+          const SizedBox(width: 6),
+          Text("${value.toInt()}",
+              style: TextStyle(
+                  color: subtle ? Colors.black54 : Colors.white70,
+                  fontSize: 12)),
+        ],
+      ),
+    );
+  }
 }
 
 /// ✔ 상단 고정 바
