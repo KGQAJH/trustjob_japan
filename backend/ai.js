@@ -17,13 +17,18 @@ router.post("/summarize", async (req, res) => {
     userIntro = "",
     userIntro2 = "",
     userIntro3 = "",
-    /* 🔽 신규 필드 */
     region = "",          // 예: "서울특별시 강남구"
     age = "",             // 예: 29
     hasGrad = false,
     hasCert = false,
     hasPort = false,
     hasCareer = false,
+    specialty = "",   
+
+    corpIntro = "",   
+    corpDifferent = "",   
+
+
   } = req.body || {};
 
     const apiKey = process.env.OPENAI_API_KEY;
@@ -32,6 +37,8 @@ router.post("/summarize", async (req, res) => {
     }
 
     const userPrompt = `
+기업 정보: ${corpIntro},
+기업 차별점: ${corpDifferent},
 유저 정보:
 - 직무 경험: ${userExp}
 - MBTI: ${userMbti}
@@ -45,6 +52,7 @@ router.post("/summarize", async (req, res) => {
 - 자격증 보유(hasCert): ${hasCert}
 - 포트폴리오 보유(hasPort): ${hasPort}
 - 커리어 보유(hasCareer): ${hasCareer}
+- 특기: ${specialty}
 
 이 유저에 대해 기업 입장에서 요약 평가해 주고 추천 여부를 알려주세요. (200자 이내)
 `.trim();
@@ -96,6 +104,9 @@ router.post("/summarize_corp", async (req, res) => {
         corpSpecialty  = "",
         careerNoPref   = "",   // 경력 요구(신입/경력/무관)
         corpJobs       = "",   // 직무(리스트/문자열)
+        employee       = "", 
+        sales          = "", 
+        workerAge      = "", 
       } = req.body || {};
   
       const apiKey = process.env.OPENAI_API_KEY;
@@ -104,6 +115,7 @@ router.post("/summarize_corp", async (req, res) => {
       }
   
       const userPrompt = `
+  구직자 정보: ${userIntro}
   기업 정보:
    소개: ${corpIntro}
    차별점: ${corpDifferent}
@@ -116,6 +128,9 @@ router.post("/summarize_corp", async (req, res) => {
    특기: ${corpSpecialty}
    경력 요건: ${careerNoPref}
    채용 직무(jobs): ${corpJobs}
+   직원수: ${employee}
+   연매출: ${sales}
+   구인나이: ${workerAge}
   
   이 기업에 대해 유저 입장에서 요약 평가해 주고 추천 여부를 알려주세요 (200자 이내)
   `.trim();

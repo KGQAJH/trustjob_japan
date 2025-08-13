@@ -330,13 +330,14 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                   isBlind: isBlind,
                 );
               },
-              childCount: dataList.length,
+              childCount: min(6, dataList.length),
             ),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
+              crossAxisCount: 1,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: 0.46,
+              // ✅ 행 높이를 직접 지정. 기존 높이가 220이었다면 1.5배 = 330
+              mainAxisExtent: 380,
             ),
           ),
         ),
@@ -492,190 +493,384 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   }
 
   Widget _buildActualCard(Map<String, dynamic> item) {
+    // ── MZ 톤 유틸 ─────────────────────────────────────────────
+    String _ageFrom(String iso) {
+      try {
+        final d = DateTime.parse(iso);
+        final now = DateTime.now();
+        var age = now.year - d.year;
+        if (now.month < d.month || (now.month == d.month && now.day < d.day))
+          age--;
+        return '$age세';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    String _shortRegion(String full) {
+      final p = full.split(RegExp(r'\s+'));
+      return p.length >= 2 ? '${p[0]} ${p[1]}' : full;
+    }
+
+    List<String> _mbtiLetters(String s) {
+      final m = s.replaceAll(RegExp('[^A-Za-z]'), '').toUpperCase();
+      if (m.length < 4) return [];
+      return [m[0], m[1], m[2], m[3]];
+    }
+
+    Widget _pill(String text) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF7F7F9),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Colors.black26, width: 1),
+          ),
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            // ✅ 텍스트 높이 안정화 (칩 높이 최소화)
+            strutStyle: const StrutStyle(fontSize: 12, height: 1.2, leading: 0),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        );
+    // 칩을 2줄까지만 배치하고 남으면 '…' 칩으로 줄임표 표시
+    List<Widget> _limitedChips({
+      required List<String> tokens, // 칩 텍스트 목록(이미 # 포함 또는 미포함 모두 OK)
+      required double maxWidth, // 가용 폭
+      int maxLines = 2,
+      double spacing = 4, // Wrap spacing과 동일하게 맞춰야 정확
+      double horizontalPadding = 6, // _pill의 좌우 패딩
+      double borderWidth = 1, // _pill의 보더 두께
+      TextStyle style =
+          const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+    }) {
+      final children = <Widget>[];
+      if (maxLines <= 0 || maxWidth <= 0) {
+        return tokens.map((t) => _pill(t)).toList();
+      }
+      final painter = TextPainter(textDirection: TextDirection.ltr);
+      double lineWidth = 0;
+      int line = 1;
+
+      for (final raw in tokens) {
+        final text = raw; // '#문자' 등 이미 포맷된 값 사용
+        painter.text = TextSpan(text: text, style: style);
+        painter.layout(maxWidth: maxWidth);
+        final chipW = painter.width + horizontalPadding * 2 + borderWidth * 2;
+
+        final needSpacing = lineWidth > 0 ? spacing : 0;
+        if (lineWidth + needSpacing + chipW > maxWidth) {
+          // 다음 줄로
+          line += 1;
+          if (line > maxLines) {
+            children.add(_pill('…')); // 줄임표 칩
+            break;
+          }
+          lineWidth = 0;
+        }
+        if (lineWidth > 0) lineWidth += spacing;
+        lineWidth = chipW;
+        children.add(_pill(text));
+      }
+      return children;
+    }
+
+    // 특기 문자열 파서: 공백은 보존, 구분자는 콤마/세미콜론/슬래시/가운뎃점 등만
+    List<String> _splitSpecialties(String raw) {
+      final s = raw.trim();
+      if (s.contains('#')) {
+        // "#데이터 분석 #문제 해결" → ["데이터 분석","문제 해결"]
+        return s
+            .split(RegExp(r'\s*#\s*'))
+            .map((t) =>
+                t.replaceAll(RegExp(r'^[,，、;|/·•]+|[,，、;|/·•]+$'), '').trim())
+            .where((t) => t.isNotEmpty)
+            .toList();
+      }
+      // "데이터 분석, 문제 해결 / 커뮤니케이션" → 공백 보존
+      return s
+          .split(RegExp(r'\s*[,，、;|/·•/]\s*'))
+          .map((t) => t.trim())
+          .where((t) => t.isNotEmpty)
+          .toList();
+    }
+
+    Widget _statusPill(String text, Color color) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.10), // 연한 배경
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: color, width: 1),
+          ),
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            strutStyle: const StrutStyle(fontSize: 12, height: 1.2, leading: 0),
+            style: TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w600, color: color),
+          ),
+        );
+
+    Widget _hash(String text) => _pill('#$text');
+
+    // ── 카드 고정 높이
+    const double kCardH = 700;
+
+    // 한 줄 라벨/값 (본문 12pt, 한 줄  …)
+    Widget _line(String label, String value) {
+      return Text.rich(
+        TextSpan(children: [
+          const TextSpan(
+            text: '',
+            style: TextStyle(fontSize: 12), // 라벨은 직접 넣지 않고 아래에서 구성
+          ),
+        ]),
+      );
+    }
+
+    // 라벨/값을 한 줄로(라벨 굵게, 값 보통체)
+    Widget _kv(String label, String value) {
+      return Text.rich(
+        TextSpan(children: [
+          TextSpan(
+            text: '$label ',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Colors.black,
+            ),
+          ),
+          TextSpan(
+            text: value,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              color: Colors.black,
+            ),
+          ),
+        ]),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        softWrap: false,
+        textHeightBehavior:
+            const TextHeightBehavior(applyHeightToFirstAscent: false),
+      );
+    }
+
+    // ── DB 값
     final String corpName = item['corpName'] ?? "이름 없음";
     final String corpAdrees = item['corpAdrees'] ?? "주소 없음";
     final String category = item['category'] ?? "";
+    final String benefits = (item['workbenefits'] ?? '').toString();
 
     final String employee = item['employee'] ?? "";
     final String sales = item['sales'] ?? "";
+
+    final String WorkTypes = (item['corpWorkTypes'] ?? '').toString();
+    final String Pay = (item['workPay'] ?? '').toString();
 
     final bool isApplied = item['applied'] ?? false;
     final String? corpImage = item['corpImage1'];
     final dynamic corpJobs = item['corpJobs'];
 
-    //string_list_parser.dart에서 가지고 올 시 아래 코드 사용//
-    final jobs = parseStringList(item['corpJobs']);
-    //string_list_parser.dart에서 가지고 올 시 위 코드 사용//
+    String career = (item['career'] ?? '').toString();
+    if (career.isEmpty) {
+      final cc = item['careerCount'];
+      if (cc is num) career = cc > 0 ? '있음' : '없음';
+    }
+
+    final String userWorkTypes = (item['userWorkTypes'] ?? '').toString();
+    final String userPay = (item['userPay'] ?? '').toString();
+
+    final String Intro = (item['corpSelfIntro'] ?? '').toString();
 
     return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      padding: const EdgeInsets.all(12),
+      constraints: const BoxConstraints(minHeight: kCardH, maxHeight: kCardH),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        // ✨ 2-단(레이어) 그림자 → 입체감 ↑
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.black12),
         boxShadow: [
-          // 부드러운 베이스 그림자
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            spreadRadius: 1,
-            offset: const Offset(0, 4),
-          ),
-          // 짧고 진한 코어 그림자
-          BoxShadow(
-            color: Colors.black.withOpacity(0.12),
-            blurRadius: 16,
-            spreadRadius: 0,
-            offset: const Offset(0, 8),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // (A) 이미지  지원완료 뱃지
-          ClipRRect(
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(10),
-              topRight: Radius.circular(10),
-            ),
-            child: Stack(
-              children: [
-                SizedBox(
-                  width: double.infinity,
-                  height: 240,
-                  child: (corpImage != null && corpImage.isNotEmpty)
-                      ? Image.network(
-                          corpImage,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(Icons.business,
-                                  size: 80, color: Colors.grey),
-                        )
-                      : const Icon(Icons.business,
-                          size: 80, color: Colors.grey),
+          // ───────── 상단: 좌 사진 / 우 기본정보 ─────────
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 사진 (이미지처럼 살짝 작은 정사각)
+              Container(
+                width: 140,
+                height: 180,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.black12),
                 ),
-                if (isApplied)
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.green,
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: const Text(
-                        '지원 완료',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
+                alignment: Alignment.center,
+                clipBehavior: Clip.antiAlias,
+                child: (corpImage != null && corpImage.isNotEmpty)
+                    ? Image.network(
+                        corpImage,
+                        width: 140,
+                        height: 180,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Text(
+                          '이미지 로드 실패',
+                          style: TextStyle(color: Colors.white),
                         ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          // (B) 텍스트 정보
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: SizedBox(
-              width: double.infinity,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('$corpName',
-                      style: TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.bold,
-                        color: Colors.black, // ✅ 검정색으로 지정
-                      )),
-                  SizedBox(height: 4),
-                  Text(
-                    '주소: $corpAdrees',
-                    style: TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.bold,
-                      color: Colors.black, // ✅ 검정색으로 지정
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  SizedBox(height: 4),
-                  Text('회사업종: $category',
-                      style: TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.bold,
-                        color: Colors.black, // ✅ 검정색으로 지정
-                      )),
-                  SizedBox(height: 4),
-                  Text('회사 직원 수: $employee',
-                      style: TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.bold,
-                        color: Colors.black, // ✅ 검정색으로 지정
-                      )),
-                  SizedBox(height: 4),
-                  Text('연매출: $sales',
-                      style: TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.bold,
-                        color: Colors.black, // ✅ 검정색으로 지정
-                      )),
-                  SizedBox(height: 4),
-                  Wrap(
-                    alignment: WrapAlignment.start, // ← 버튼들도 왼쪽 정렬
-                    spacing: 8, // 항목 간 좌우 간격
-                    runSpacing: 8, // 줄바꿈 시 위아래 간격
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                      )
+                    : const Text('사진 1번',
+                        style: TextStyle(color: Colors.white)),
+              ),
+              const SizedBox(width: 24),
+              // 우: 이름 헤더  기본 정보 라인
+              Expanded(
+                child: ConstrainedBox(
+                  // 사진 높이와 비슷한 최소 높이만 보장, 내용이 많으면 자동 확장
+                  constraints: const BoxConstraints(minHeight: 180),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        '구인 직무:',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                      Text(
+                        corpName.isEmpty ? '이름' : corpName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16, // 제목
+                          fontWeight: FontWeight.w800,
                           color: Colors.black,
                         ),
                       ),
-                      ..._buildUserExpButtons(jobs), // 🔶 주황색 버튼 리스트
+                      const SizedBox(height: 12),
+                      _kv('기업 직종:', category),
+                      const SizedBox(height: 10),
+                      _kv('지역:', corpAdrees),
+                      const SizedBox(height: 10),
+                      _kv('직원수:', employee),
+                      const SizedBox(height: 10),
+                      _kv('연매출:', sales),
+                      const SizedBox(height: 10),
+                      if (benefits.isNotEmpty)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              '회사복지:',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.black,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: LayoutBuilder(
+                                builder: (context, c) {
+                                  // ✅ 공백은 그대로 유지, 구분자는 콤마/기호만
+                                  final tags = _splitSpecialties(benefits)
+                                      .map((s) => '#$s') // 칩 라벨은 해시태그 스타일
+                                      .toList();
+                                  final chips = _limitedChips(
+                                    tokens: tags,
+                                    maxWidth: c.maxWidth,
+                                    maxLines: 2,
+                                    spacing: 4,
+                                    horizontalPadding: 6,
+                                    borderWidth: 1,
+                                    style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600),
+                                  );
+                                  return Wrap(
+                                    spacing: 4,
+                                    runSpacing: 4,
+                                    children: chips,
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        _kv('특기:', '—'),
+                      const SizedBox(height: 8),
                     ],
                   ),
-                ],
+                ),
               ),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+
+          // ───────── 구직정보 ─────────
+          const Text(
+            '💼 구인정보',
+            style: TextStyle(
+              fontSize: 16, // 제목
+              fontWeight: FontWeight.w800,
+              color: Colors.black,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+            ),
+            child: Row(
+              children: [
+                // 3개 세그먼트를 한 줄에 배치, 각각 1줄  …
+                Expanded(child: _kv('구직:', corpJobs)),
+                const SizedBox(width: 12),
+                Expanded(child: _kv('근로타입:', WorkTypes)),
+                const SizedBox(width: 12),
+                Expanded(child: _kv('연봉:', Pay)),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 5),
+
+          // ───────── 자기소개서 ─────────
+          const Text(
+            '📝 회사소개서',
+            style: TextStyle(
+              fontSize: 16, // 제목
+              fontWeight: FontWeight.w800,
+              color: Colors.black,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+            ),
+            child: Text(
+              Intro,
+              style: const TextStyle(fontSize: 12, color: Colors.black),
+              maxLines: 1, // 자기소개서 줄 수
+              overflow: TextOverflow.ellipsis,
+              softWrap: true,
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  /// 보라색 둥근 모서리 버튼들 (userExp)
-  List<Widget> _buildUserExpButtons(dynamic userExp) {
-    if (userExp is List) {
-      return userExp
-          .map<Widget>((exp) => _buildblackButton(exp.toString()))
-          .toList();
-    } else if (userExp is String) {
-      return [_buildblackButton(userExp)];
-    } else {
-      return [const Text("지원 업무 없음")];
-    }
-  }
-
-  Widget _buildblackButton(String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white, // 배경: 흰색
-        border: Border.all(
-          // ✅ 주황색 둥근 테두리
-          color: Colors.orange,
-          width: 1.5,
-        ),
-        borderRadius: BorderRadius.circular(20), // 곡률 살짝 더 크게
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.orange,
-          fontWeight: FontWeight.bold,
-          fontSize: 8,
-        ),
       ),
     );
   }

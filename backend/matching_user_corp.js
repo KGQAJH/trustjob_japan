@@ -419,6 +419,7 @@ router.get("/", async (req, res) => {
             corpLocations: corp.corpLocations,
             corpJobs: corp.corpJobs,
             workPay: corp.workPay,
+            corpmbti: corp.mbti,
             ...corpImgObj,             
 
             matchScore,       
