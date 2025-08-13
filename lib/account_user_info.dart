@@ -44,6 +44,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
   String? selectedNationality;
   String? selectedCarrier;
   final phoneController = TextEditingController();
+  
 
   final ValueNotifier<String> focusLabel = ValueNotifier('아이디를 입력해주세요.');
 
@@ -178,7 +179,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
     }
   }
 
-  Future<bool> registerUser() async {
+  Future<Map<String, dynamic>> registerUser() async {
     print('[DEBUG] ✅ registerUser() 진입');
 
     final uri = Uri.parse("http://15.165.253.125:3000/user/user");
@@ -216,18 +217,23 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
       print('[DEBUG] 📬 응답 상태코드: ${response.statusCode}');
       print('[DEBUG] 📬 응답 바디: ${response.body}');
 
+      final body = jsonDecode(response.body);
+
       if (response.statusCode == 201) {
         print('[DEBUG] ✅ 회원가입 성공');
-        return true;
+        return {"success": true};
       } else {
-        print('❌ 회원가입 실패: ${response.body}');
-        return false;
+        return {
+          "success": false,
+          "phoneDuplicate": body['phoneDuplicate'] ?? false,
+        };
       }
     } catch (e) {
       print('❌ 네트워크 오류: $e');
-      return false;
+      return {"success": false};
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -472,7 +478,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                     ? addressController.text.trim().isNotEmpty
                     : detailaddressController.text.trim().isNotEmpty;
 
-    final buttonText = isLastStep ? '가입 완료' : '다음';
+    final buttonText = isLastStep ? '완료' : '다음';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 0),
@@ -481,69 +487,75 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
           Expanded(
             child: ElevatedButton(
               onPressed:
-                  stepIndex > 0 ? () => setState(() => stepIndex--) : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.grey.shade300,
-                elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-                padding: EdgeInsets.symmetric(vertical: 16.h),
-              ),
+                stepIndex > 0 ? () => setState(() => stepIndex--) : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.grey.shade300,
+                  foregroundColor: Colors.black,
+                  elevation: 0,
+                  shadowColor: Colors.transparent,       // 그림자 제거
+                  surfaceTintColor: Colors.transparent,  // Material 틴트 제거
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                  padding: EdgeInsets.symmetric(vertical: 16.h),
+                ),
               child: Text(
                 '이전',
-                style: TextStyle(color: Colors.black, fontSize: 18.sp),
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.bold, // 이전 버튼도 bold 적용
+                  color: Colors.black, // 이전 버튼
+                ),
               ),
             ),
           ),
           Expanded(
             child: ElevatedButton(
               onPressed: isSubmitEnabled
-                  ? () async {
-                      if (isLastStep) {
-                        print('[DEBUG] 🔁 가입 완료 버튼 클릭됨');
+                ? () async {
+                    if (isLastStep) {
+                      print('[DEBUG] 🔁 가입 완료 버튼 클릭됨');
 
-                        final success = await registerUser(); // ✅ 회원가입 API 호출
-                        print('[DEBUG] 📬 registerUser 결과: $success');
+                      final result = await registerUser(); // Map<String, dynamic>
+                      print('[DEBUG] 📬 registerUser 결과: $result');
 
-                        if (success) {
-                          print('[DEBUG] ✅ 회원가입 성공 - 화면 이동 시도');
+                      final success = result["success"] == true;
 
-                          if (!mounted) {
-                            print(
-                                '[DEBUG] ⛔ context unmounted (Navigator 사용 불가)');
-                            return;
-                          }
+                      if (success) {
+                        if (!mounted) return;
+                        await Future.delayed(const Duration(milliseconds: 100));
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          Navigator.pushNamed(context, '/account_complete');
+                        });
+                      } else {
+                        final isPhoneDup = result["phoneDuplicate"] == true;
 
-                          await Future.delayed(
-                              const Duration(milliseconds: 100));
-                          print('[DEBUG] ⏱ 100ms 대기 후 화면 전환 시도');
+                        String dupMessage = '';
+                        if (isPhoneDup) dupMessage += '휴대폰 번호가 이미 사용 중입니다.\n';
 
-                          try {
-                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                              try {
-                                print(
-                                    '[DEBUG] 📍 pushNamed 실행 시작: /account_complete');
-                                Navigator.pushNamed(
-                                    context, '/account_complete');
-                                print('[DEBUG] ✅ pushNamed 실행 완료');
-                              } catch (navErr) {
-                                print(
-                                    '[ERROR] ❌ Navigator.pushNamed 실패: $navErr');
-                              }
-                            });
-                          } catch (outerErr) {
-                            print(
-                                '[ERROR] ❌ PostFrameCallback 바깥 예외: $outerErr');
-                          }
-                        } else {
-                          print('[DEBUG] ❌ 회원가입 실패 - msgbox 표시');
-                          await msgbox(
-                            context,
-                            '가입 실패',
-                            '회원가입 중 문제가 발생했습니다.\n다시 시도해주세요.',
-                            true,
-                            () {},
-                          );
+                        if (dupMessage.isEmpty) {
+                          dupMessage = '회원가입 중 문제가 발생했습니다.\n다시 시도해주세요.';
                         }
+
+                        await msgbox(
+                          context,
+                          '가입 실패',
+                          dupMessage.trim(),
+                          true,
+                          () async {
+                            final prefs = await SharedPreferences.getInstance();
+
+                            if (isPhoneDup) {
+                              Navigator.pushNamed(
+                                context,
+                                '/account_user_certification',
+                                arguments: {
+                                  'targetStep': 5,
+                                  'preFilledPhone': prefs.getString('phone') ?? '',
+                                },
+                              );
+                            }
+                          },
+                        );
+                      }
                       } else {
                         setState(() {
                           stepIndex++;
@@ -578,14 +590,15 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                     }
                   : null,
               style: ButtonStyle(
-                backgroundColor:
-                    MaterialStateProperty.resolveWith<Color>((states) {
+                backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {
                     return Colors.grey.shade500;
                   }
                   return Colors.black;
                 }),
-                elevation: MaterialStateProperty.all(0),
+                elevation: MaterialStateProperty.all(0), // ← 그림자 높이 제거
+                shadowColor: MaterialStateProperty.all(Colors.transparent), // ← 그림자 색 제거
+                surfaceTintColor: MaterialStateProperty.all(Colors.transparent), // ← Material 틴트 제거
                 shape: MaterialStateProperty.all(
                   RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                 ),

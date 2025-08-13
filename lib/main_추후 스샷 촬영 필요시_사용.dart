@@ -9,7 +9,7 @@ import 'package:trustjob/components/infomation_check.dart';
 import 'package:url_launcher/link.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:trustjob/account_corp_new.dart';
+import 'package:trustjob/account_corp_certification.dart';
 import 'package:trustjob/account_type.dart';
 import 'package:trustjob/account_tcu.dart';
 import 'package:trustjob/account_user_certification.dart';
@@ -166,7 +166,7 @@ class FigmaToCodeApp extends StatelessWidget {
         '/account_tcu': (context) => AccountTcu(),
         '/account_user_certification': (context) => AccountUserCertification(),
         '/account_user_info': (context) => AccountUserInfo(),
-        '/account_corp_new': (context) => AccountCorpNew(),
+        '/account_corp_new': (context) => AccountCorpCertification(),
 
         '/account_complete': (context) => AccountComplete(),
 

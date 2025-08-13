@@ -78,6 +78,29 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
     super.dispose();
   }
 
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+
+    if (args != null) {
+      if (args.containsKey('targetStep')) {
+        setState(() {
+          stepIndex = args['targetStep'];
+          debugPrint('[DEBUG] 전달된 stepIndex: $stepIndex');
+        });
+      }
+
+      if (args.containsKey('preFilledPhone')) {
+        phoneController.text = args['preFilledPhone'];
+      }
+    }
+  }
+
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
