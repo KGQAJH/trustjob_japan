@@ -435,6 +435,7 @@ router.get("/company", async (req, res) => {
           birthdate: user.birthdate,
           userName: user.name,  
           gender: user.gender,
+          nationality: user.nationality,
           address: user.address,
           userMbti: userKeywords.mbti || null,
           userExp: userKeywords.job_experience || null,
@@ -539,6 +540,7 @@ router.get("/company", async (req, res) => {
           userMbti: userKeywords.mbti,
           userAppeal: userKeywords.appeal_status,
           gender: user.gender,
+          nationality: user.nationality,
           careerCount: userCareerCount,   // 👈 경력 수
           hasGrad: hasGrad,           // 👈 졸업증빙 여부
           hasCert: hasCert,           // 👈 자격증 여부

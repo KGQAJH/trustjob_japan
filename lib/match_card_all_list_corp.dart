@@ -71,7 +71,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         }
       }
     });
-    _initialize(); // 🔹 prefs + 데이터 동시 초기화
+    _initialize(); // 🔹 prefs  데이터 동시 초기화
 
     _fetchDataFromServer();
   }
@@ -149,7 +149,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       opened.add(closed.removeAt(0));
     }
 
-    // 2-4) 최종 리스트 = opened(최소 5장) + 나머지 closed
+    // 2-4) 최종 리스트 = opened(최소 5장)  나머지 closed
     _cachedRecommendedList = [...opened, ...closed];
 
     // 3) 갱신된 캐시와 타임스탬프를 SharedPreferences에 저장
@@ -363,7 +363,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     return _buildGridView(list, blind: blind);
   }
 
-  /// (B) 그리드 뷰 + 광고
+  /// (B) 그리드 뷰  광고
   Widget _buildGridView(List<Map<String, dynamic>> dataList,
       {required bool blind}) {
     return CustomScrollView(
@@ -397,13 +397,15 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
 
                 return _buildCard(context, item, index, id, isBlind);
               },
-              childCount: dataList.length,
+              // ✅ 최대 6개까지만
+              childCount: min(6, dataList.length),
             ),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
+              crossAxisCount: 1,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: 0.46,
+              // ✅ 행 높이를 직접 지정. 기존 높이가 220이었다면 1.5배 = 330
+              mainAxisExtent: 380,
             ),
           ),
         ),
@@ -576,208 +578,430 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
   }
 
   Widget _buildActualCard(Map<String, dynamic> item) {
-    // matchScore 추출
-    final int totalScore = _extractTotalScore(item['matchScore']);
+    // ── MZ 톤 유틸 ─────────────────────────────────────────────
+    String _ageFrom(String iso) {
+      try {
+        final d = DateTime.parse(iso);
+        final now = DateTime.now();
+        var age = now.year - d.year;
+        if (now.month < d.month || (now.month == d.month && now.day < d.day))
+          age--;
+        return '$age세';
+      } catch (_) {
+        return '';
+      }
+    }
 
-    // 지원자 이름 / 나이 / 지원업무
-    final String userName = item['userName'] ?? "이름 없음";
-    final String age = item['age'] ?? "연령 모름";
-    final int gender = item['gender'] ?? "연령 모름";
-    final String address = item['address'] ?? "연령 모름";
-    final String userWorkTypes = item['userWorkTypes'] ?? "";
-    final bool isLiked = item['isLiked'] ?? false;
-    final bool hasApplied = item['hasApplied'] ?? false;
-    final String? userImage = item['userImage'];
-    final userJobs = parseStringList(item['userJobs']);
+    String _shortRegion(String full) {
+      final p = full.split(RegExp(r'\s+'));
+      return p.length >= 2 ? '${p[0]} ${p[1]}' : full;
+    }
+
+    List<String> _mbtiLetters(String s) {
+      final m = s.replaceAll(RegExp('[^A-Za-z]'), '').toUpperCase();
+      if (m.length < 4) return [];
+      return [m[0], m[1], m[2], m[3]];
+    }
+
+    Widget _pill(String text) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF7F7F9),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: Colors.black26, width: 1),
+          ),
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            // ✅ 텍스트 높이 안정화 (칩 높이 최소화)
+            strutStyle: const StrutStyle(fontSize: 12, height: 1.2, leading: 0),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        );
+    // 칩을 2줄까지만 배치하고 남으면 '…' 칩으로 줄임표 표시
+    List<Widget> _limitedChips({
+      required List<String> tokens, // 칩 텍스트 목록(이미 # 포함 또는 미포함 모두 OK)
+      required double maxWidth, // 가용 폭
+      int maxLines = 2,
+      double spacing = 4, // Wrap spacing과 동일하게 맞춰야 정확
+      double horizontalPadding = 6, // _pill의 좌우 패딩
+      double borderWidth = 1, // _pill의 보더 두께
+      TextStyle style =
+          const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+    }) {
+      final children = <Widget>[];
+      if (maxLines <= 0 || maxWidth <= 0) {
+        return tokens.map((t) => _pill(t)).toList();
+      }
+      final painter = TextPainter(textDirection: TextDirection.ltr);
+      double lineWidth = 0;
+      int line = 1;
+
+      for (final raw in tokens) {
+        final text = raw; // '#문자' 등 이미 포맷된 값 사용
+        painter.text = TextSpan(text: text, style: style);
+        painter.layout(maxWidth: maxWidth);
+        final chipW = painter.width + horizontalPadding * 2 + borderWidth * 2;
+
+        final needSpacing = lineWidth > 0 ? spacing : 0;
+        if (lineWidth + needSpacing + chipW > maxWidth) {
+          // 다음 줄로
+          line += 1;
+          if (line > maxLines) {
+            children.add(_pill('…')); // 줄임표 칩
+            break;
+          }
+          lineWidth = 0;
+        }
+        if (lineWidth > 0) lineWidth += spacing;
+        lineWidth = chipW;
+        children.add(_pill(text));
+      }
+      return children;
+    }
+
+    // 특기 문자열 파서: 공백은 보존, 구분자는 콤마/세미콜론/슬래시/가운뎃점 등만
+    List<String> _splitSpecialties(String raw) {
+      final s = raw.trim();
+      if (s.contains('#')) {
+        // "#데이터 분석 #문제 해결" → ["데이터 분석","문제 해결"]
+        return s
+            .split(RegExp(r'\s*#\s*'))
+            .map((t) =>
+                t.replaceAll(RegExp(r'^[,，、;|/·•]+|[,，、;|/·•]+$'), '').trim())
+            .where((t) => t.isNotEmpty)
+            .toList();
+      }
+      // "데이터 분석, 문제 해결 / 커뮤니케이션" → 공백 보존
+      return s
+          .split(RegExp(r'\s*[,，、;|/·•/]\s*'))
+          .map((t) => t.trim())
+          .where((t) => t.isNotEmpty)
+          .toList();
+    }
+
+    Widget _statusPill(String text, Color color) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.10), // 연한 배경
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: color, width: 1),
+          ),
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            strutStyle: const StrutStyle(fontSize: 12, height: 1.2, leading: 0),
+            style: TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w600, color: color),
+          ),
+        );
+
+    Widget _hash(String text) => _pill('#$text');
+
+    // ── 카드 고정 높이
+    const double kCardH = 700;
+
+    // 한 줄 라벨/값 (본문 12pt, 한 줄  …)
+    Widget _line(String label, String value) {
+      return Text.rich(
+        TextSpan(children: [
+          const TextSpan(
+            text: '',
+            style: TextStyle(fontSize: 12), // 라벨은 직접 넣지 않고 아래에서 구성
+          ),
+        ]),
+      );
+    }
+
+    // 라벨/값을 한 줄로(라벨 굵게, 값 보통체)
+    Widget _kv(String label, String value) {
+      return Text.rich(
+        TextSpan(children: [
+          TextSpan(
+            text: '$label ',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Colors.black,
+            ),
+          ),
+          TextSpan(
+            text: value,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              color: Colors.black,
+            ),
+          ),
+        ]),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        softWrap: false,
+        textHeightBehavior:
+            const TextHeightBehavior(applyHeightToFirstAscent: false),
+      );
+    }
+
+    // ── DB 값
+    final String userName = (item['userName'] ?? '').toString();
+    final String birthdate = (item['birthdate'] ?? '').toString();
+    final String age = _ageFrom(birthdate);
+    final String region = _shortRegion((item['address'] ?? '').toString());
+    final String mbti = (item['userMbti'] ?? '').toString();
+    final String specialty = (item['specialty'] ?? '').toString();
+
+    String career = (item['career'] ?? '').toString();
+    if (career.isEmpty) {
+      final cc = item['careerCount'];
+      if (cc is num) career = cc > 0 ? '있음' : '없음';
+    }
+
+    final List<String> jobs = parseStringList(item['userJobs']);
+    final String userJobs = jobs.join(', ');
+
+    final String userWorkTypes = (item['userWorkTypes'] ?? '').toString();
+    final String userPay = (item['userPay'] ?? '').toString();
+
+    final String userIntro = (item['userIntro'] ?? '').toString();
+    final String? userImage = item['userImage']?.toString();
 
     return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      padding: const EdgeInsets.all(12),
+      constraints: const BoxConstraints(minHeight: kCardH, maxHeight: kCardH),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        // ✨ 2-단(레이어) 그림자 → 입체감 ↑
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.black12),
         boxShadow: [
-          // 부드러운 베이스 그림자
           BoxShadow(
             color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            spreadRadius: 1,
-            offset: const Offset(0, 4),
-          ),
-          // 짧고 진한 코어 그림자
-          BoxShadow(
-            color: Colors.black.withOpacity(0.12),
-            blurRadius: 16,
-            spreadRadius: 0,
-            offset: const Offset(0, 8),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 이미지 영역
-          ClipRRect(
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(10),
-              topRight: Radius.circular(10),
-            ),
-            child: Stack(
-              children: [
-                SizedBox(
-                  width: double.infinity,
-                  height: 240,
-                  child: (userImage != null && userImage.isNotEmpty)
-                      ? Image.network(
-                          userImage,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(
-                            Icons.person,
-                            size: 80,
-                            color: Colors.grey,
-                          ),
-                        )
-                      : const Icon(
-                          Icons.person,
-                          size: 80,
-                          color: Colors.grey,
-                        ),
+          // ───────── 상단: 좌 사진 / 우 기본정보 ─────────
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 사진 (이미지처럼 살짝 작은 정사각)
+              Container(
+                width: 140,
+                height: 180,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.black12),
                 ),
-
-                // ❤️ 하트 (찜한 유저일 때만 우측 상단)
-                if (isLiked)
-                  const Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Icon(
-                      Icons.favorite,
-                      color: Colors.red,
-                      size: 28,
-                    ),
+                alignment: Alignment.center,
+                clipBehavior: Clip.antiAlias,
+                child: (userImage != null && userImage.isNotEmpty)
+                    ? Image.network(
+                        userImage,
+                        width: 140,
+                        height: 180,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Text(
+                          '이미지 로드 실패',
+                          style: TextStyle(color: Colors.white),
+                        ),
+                      )
+                    : const Text('사진 1번',
+                        style: TextStyle(color: Colors.white)),
+              ),
+              const SizedBox(width: 24),
+              // 우: 이름 헤더  기본 정보 라인
+              Expanded(
+                child: ConstrainedBox(
+                  // 사진 높이와 비슷한 최소 높이만 보장, 내용이 많으면 자동 확장
+                  constraints: const BoxConstraints(minHeight: 180),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        userName.isEmpty ? '이름' : userName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16, // 제목
+                          fontWeight: FontWeight.w800,
+                          color: Colors.black,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _kv('나이:', age.isNotEmpty ? age : birthdate),
+                      const SizedBox(height: 10),
+                      _kv('지역:', region),
+                      const SizedBox(height: 10),
+                      // MBTI: 라벨 왼쪽, 칩은 오른쪽(가로 배치)
+                      if (mbti.isNotEmpty)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'MBTI:',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.black,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: _mbtiLetters(mbti)
+                                    .map((e) => _pill(e))
+                                    .toList(),
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        _kv('MBTI:', '—'),
+                      const SizedBox(height: 10),
+                      // 특기: 라벨 왼쪽, 해시태그 칩 오른쪽(가로 배치)
+                      // 특기: 라벨 왼쪽  칩 오른쪽(최대 2줄, 초과 시 '…' 칩)
+                      if (specialty.isNotEmpty)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              '특기:',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.black,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: LayoutBuilder(
+                                builder: (context, c) {
+                                  // ✅ 공백은 그대로 유지, 구분자는 콤마/기호만
+                                  final tags = _splitSpecialties(specialty)
+                                      .map((s) => '#$s') // 칩 라벨은 해시태그 스타일
+                                      .toList();
+                                  final chips = _limitedChips(
+                                    tokens: tags,
+                                    maxWidth: c.maxWidth,
+                                    maxLines: 2,
+                                    spacing: 4,
+                                    horizontalPadding: 6,
+                                    borderWidth: 1,
+                                    style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600),
+                                  );
+                                  return Wrap(
+                                    spacing: 4,
+                                    runSpacing: 4,
+                                    children: chips,
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        _kv('특기:', '—'),
+                      const SizedBox(height: 8),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            '경력:',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.black,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(width: 10),
+                          _statusPill(
+                            (career.trim() == '있음') ? '있음' : '없음',
+                            (career.trim() == '있음')
+                                ? const Color(0xFF16A34A) // 초록(600)
+                                : const Color(0xFFDC2626), // 빨강(600)
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+
+          // ───────── 구직정보 ─────────
+          const Text(
+            '💼 구직정보',
+            style: TextStyle(
+              fontSize: 16, // 제목
+              fontWeight: FontWeight.w800,
+              color: Colors.black,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+            ),
+            child: Row(
+              children: [
+                // 3개 세그먼트를 한 줄에 배치, 각각 1줄  …
+                Expanded(child: _kv('구직:', userJobs)),
+                const SizedBox(width: 12),
+                Expanded(child: _kv('근로타입:', userWorkTypes)),
+                const SizedBox(width: 12),
+                Expanded(child: _kv('연봉:', userPay)),
               ],
             ),
           ),
-          // 이미지 아래쪽 정보
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: SizedBox(
-              width: double.infinity,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 지원자 이름
-                  Text(
-                    userName,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '지원자 주소: $address',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
 
-                  Text(
-                    '지원자 나이: $age',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
+          const SizedBox(height: 10),
 
-                  Text(
-                    '성별: ${gender == 0 ? '남성' : '여성'}', // ✅ 올바른 문자열 보간
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-
-                  Text(
-                    '고용형태: $userWorkTypes',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-
-                  // 지원 업무 (보라색 버튼들)
-                  Wrap(
-                    spacing: 8, // 항목 간 좌우 간격
-                    runSpacing: 8, // 줄바꿈 시 위아래 간격
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      const Text(
-                        '지원 업무:',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.black,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      ..._buildUserExpButtons(userJobs), // 🔶 버튼 리스트 spread
-                    ],
-                  ),
-                ],
-              ),
+          // ───────── 자기소개서 ─────────
+          const Text(
+            '📝 자기소개서',
+            style: TextStyle(
+              fontSize: 16, // 제목
+              fontWeight: FontWeight.w800,
+              color: Colors.black,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+            ),
+            child: Text(
+              userIntro,
+              style: const TextStyle(fontSize: 12, color: Colors.black),
+              maxLines: 1, // 자기소개서 줄 수
+              overflow: TextOverflow.ellipsis,
+              softWrap: true,
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  /// 보라색 둥근 모서리 버튼들 (userExp)
-  List<Widget> _buildUserExpButtons(dynamic userExp) {
-    if (userExp is List) {
-      return userExp
-          .map<Widget>((expItem) => _buildblackButton(expItem.toString()))
-          .toList();
-    } else if (userExp is String) {
-      // 문자열 하나만 있는 경우
-      return [_buildblackButton(userExp)];
-    } else {
-      return [const Text("지원 업무 없음")];
-    }
-  }
-
-  Widget _buildblackButton(String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white, // 배경: 흰색
-        border: Border.all(
-          // ✅ 주황색 둥근 테두리
-          color: Colors.orange,
-          width: 1.5,
-        ),
-        borderRadius: BorderRadius.circular(20), // 곡률 살짝 더 크게
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.orange,
-          fontWeight: FontWeight.bold,
-          fontSize: 8,
-        ),
       ),
     );
   }
