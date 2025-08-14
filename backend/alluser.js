@@ -31,6 +31,7 @@ router.get("/", async (req, res) => {
       SELECT 
         u.id, u.password, u.username, u.name, u.birthdate, u.address, 
         u.gender, u.nationality,
+        COALESCE(u.profile_hidden, 0) AS profile_hidden,
         k.job_experience, k.mbti, k.appeal_status,
         k.self_intro, k.self_intro2, k.self_intro3,
         k.height, k.body, k.face, k.smoke, k.drunk, k.religion, k.specialty,
@@ -39,7 +40,9 @@ router.get("/", async (req, res) => {
       FROM users u
       LEFT JOIN user_keywords  k ON u.id = k.user_id
       LEFT JOIN job_preferences p ON u.id = p.user_id
+      WHERE COALESCE(u.profile_hidden, 0) = 0
     `);
+      /* WHERE COALESCE(u.profile_hidden, 0) = 0  */
 
     for (const user of users) {
       const userId = user.id;
@@ -81,6 +84,7 @@ router.get("/", async (req, res) => {
 
         // ✅ 관상 분석용 이미지 별도 전달 (client에서 userImage1로 사용)
       user.userImage1 = user.images.length > 0 ? user.images[0] : null;
+      user.profile_hidden = user.profile_hidden ?? 0;
 
       /* 4️⃣ 숏폼 */
       const [shortforms] = await pool.query(`

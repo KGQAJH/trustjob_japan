@@ -10,6 +10,7 @@ router.get("/", async (req, res) => {
         ct.corp_id                        AS corpId,
         cm.business_name                  AS corpName,
         cm.address                        AS corpAdrees,
+        COALESCE(cm.profile_hidden,0)     AS corpHidden,
         ci.category                       AS category,
         ci.employee                       AS corpemployee,
         ci.sales                          AS corpsales,
@@ -48,6 +49,7 @@ router.get("/", async (req, res) => {
       LEFT JOIN corp_intro    cr ON cr.corp_id = ct.corp_id
       LEFT JOIN company       cm ON cm.id       = ct.corp_id
       LEFT JOIN favorites     f  ON f.corp_id   = ct.corp_id   -- ✅ 수정
+      WHERE COALESCE(cm.profile_hidden,0) = 0
       ORDER BY ct.id DESC                                         -- 또는 ct.updated_at
     `);
 

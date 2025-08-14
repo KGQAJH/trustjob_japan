@@ -4,6 +4,8 @@ const router = express.Router();
 const db = require("./db");
 const AWS = require("aws-sdk");
 
+router.use(express.json());
+
 // 환경 변수 검증
 const {
     AWS_ACCESS_KEY_ID,
@@ -317,6 +319,7 @@ router.get("/", async (req, res) => {
         cm.representative_name AS representativeName,
         cm.companyphonenumber AS companyPhonenumber,
         cm.address AS corpAdrees,
+        COALESCE(cm.profile_hidden,0) AS corpHidden,
         ci.category AS category,   -- 업체 직종
         ci.employee AS employee,
         ci.sales AS sales,
@@ -358,6 +361,7 @@ router.get("/", async (req, res) => {
       LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id
       LEFT JOIN corp_intro cr ON cr.corp_id = ct.corp_id
       LEFT JOIN company cm ON cm.id = ct.corp_id
+      WHERE COALESCE(cm.profile_hidden,0) = 0
       ORDER BY ct.created_at DESC
     `, [userId]);
     
@@ -443,6 +447,7 @@ router.get("/", async (req, res) => {
     res.status(500).json({ message: "서버 오류", error: err });
   }
 });
+
 
 
 

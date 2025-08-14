@@ -10,7 +10,9 @@ import 'popup/option_tcu.dart';
 import 'popup/option_open_source.dart';
 import 'change_password_page.dart'; // ★ 추가
 import 'popup/msgbox_delete.dart';
+import 'popup/msgbox_cardhide.dart';
 import 'questions_page.dart';
+import 'package:http/http.dart' as http;
 
 class OptionPage extends StatefulWidget {
   final String userId;
@@ -35,9 +37,64 @@ class _OptionPageState extends State<OptionPage> {
   bool isLoading = true;
   String userImageUrl = ''; // ← 프로필 이미지 URL 저장용
 
+  /// 0=공개, 1=숨김, null=로딩 전
+  int? _profileHidden;
+  bool _loadingHidden = false;
+
+  // ───────────────────────────────
+  // 유저/기업 공용: 현재 숨김 상태 조회
+  // ───────────────────────────────
+  int _asHiddenInt(Object? v) {
+    if (v == null) return 0;
+    if (v is bool) return v ? 1 : 0;
+    if (v is num) return v.toInt() == 1 ? 1 : 0;
+    return v.toString().trim() == '1' ? 1 : 0;
+  }
+
+  Future<String?> _getIdFromPrefs(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    final s = prefs.getString(key);
+    if (s != null && s.trim().isNotEmpty) return s.trim();
+    final i = prefs.getInt(key);
+    if (i != null) return i.toString();
+    return null;
+  }
+
+  Future<void> _loadProfileHidden() async {
+    setState(() => _loadingHidden = true);
+    try {
+      // 현재 화면/위젯에서 구분 (예: 'user' | 'corp')
+      final bool isCorp = (widget.currentUserType == 'corp');
+      final String? id = await _getIdFromPrefs(isCorp ? 'corpId' : 'userId');
+      if (id == null) {
+        _profileHidden = 0;
+      } else {
+        final uri = Uri.parse(
+          'http://15.165.253.125:3000/cardhide/self_visibility'
+          '?actorType=${isCorp ? 'corp' : 'user'}&id=$id',
+        );
+        final res = await http.get(uri);
+        if (res.statusCode == 200) {
+          final data = jsonDecode(res.body);
+          // { ok:true, hidden: 0|1 }
+          _profileHidden = _asHiddenInt(data['hidden']);
+        } else {
+          _profileHidden = 0; // 실패 시 기본 공개
+        }
+      }
+    } catch (_) {
+      _profileHidden = 0;
+    } finally {
+      if (mounted) setState(() => _loadingHidden = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _loadProfileHidden();
+
+    // 🔹 기존 initState의 로깅 코드
     print('✅ [MyInfoPage] userId: ${widget.userId}');
     print('✅ [MyInfoPage] corpId: ${widget.corpId}');
     print('✅ [MyInfoPage] currentUserType: ${widget.currentUserType}');
@@ -131,6 +188,44 @@ class _OptionPageState extends State<OptionPage> {
                         ),
                       );
                     },
+                  ),
+                  buildDivider(),
+                  _buildMenuItem(
+                    context,
+                    (widget.currentUserType == 'corp') ? '기업 카드 숨기기' : '카드 숨기기',
+                    _loadingHidden
+                        ? '상태 확인 중...'
+                        : ((_profileHidden ?? 0) == 1
+                            ? (widget.currentUserType == 'corp'
+                                ? '현재 기업 카드가 숨김 상태입니다.'
+                                : '현재 숨김 상태입니다.')
+                            : (widget.currentUserType == 'corp'
+                                ? '기업 카드를 숨길 수 있어요!'
+                                : '나의 카드를 숨길 수가 있어요!')),
+                    titleColor: Colors.black,
+                    onTap: _loadingHidden
+                        ? null
+                        : () async {
+                            final result = await showDialog(
+                              context: context,
+                              barrierDismissible: false,
+                              builder: (_) => MsgBoxCardHide(
+                                actorType: (widget.currentUserType == 'corp')
+                                    ? 'corp'
+                                    : 'user',
+                                userId: '', // 내부에서 SharedPreferences로 보강
+                                corpId: '', // 내부에서 SharedPreferences로 보강
+                                // 서버에서 로드한 최신 상태를 그대로 전달 → 팝업이 "숨기기/해제" 정확히 분기
+                                isHidden: (_profileHidden ?? 0) == 1,
+                              ),
+                            );
+                            if (result is Map && result['changed'] == true) {
+                              final bool hiddenNow = result['hidden'] == true;
+                              setState(() {
+                                _profileHidden = hiddenNow ? 1 : 0; // 결과 즉시 반영
+                              });
+                            }
+                          },
                   ),
                   buildDivider(),
                   _buildMenuItem(

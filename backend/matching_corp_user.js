@@ -315,9 +315,12 @@ router.get("/company", async (req, res) => {
     }
     const corpData = corpRows[0];
 
-    // 2) 모든 유저 정보 가져오기
-    const [userBaseRows] = await db.query("SELECT id, birthdate, name, address, gender, nationality FROM users");
-
+    // 2) 모든 유저 정보 가져오기 (비공개 유저 제외)
+    const [userBaseRows] = await db.query(`
+      SELECT id, birthdate, name, address, gender, nationality
+        FROM users
+       WHERE COALESCE(profile_hidden, 0) = 0
+    `);
     // 3) 각 유저별 매칭 점수 계산
     const results = await Promise.all(
       userBaseRows.map(async (user) => {
