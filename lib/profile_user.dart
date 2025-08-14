@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'components/bottom_nv.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 추가
 import 'hrm_page.dart';
-import 'account_edit.dart';
+import 'none_used/account_edit(리뉴얼전).dart';
 
 class UserProfile extends StatefulWidget {
   final String userId;

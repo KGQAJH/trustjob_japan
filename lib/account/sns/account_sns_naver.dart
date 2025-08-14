@@ -1,19 +1,19 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:trustjob/components/infomation_check.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
-import 'components/textedit_txt.dart';
-import 'components/textedit_check.dart';
-import 'components/textedit_btn.dart';
-import 'components/sns_btn.dart';
-import 'api/address_search.dart'; // 주소 가져오기 api
+import '../../components/top_navigation_bar_nomal_form.dart';
+import '../../components/textedit_txt.dart';
+import '../../components/textedit_check.dart';
+import '../../components/textedit_btn.dart';
+import '../../components/sns_btn.dart';
+import '../../api/address_search.dart'; // 주소 가져오기 api
 import 'package:http/http.dart' as http;
-import 'signup.dart';
+import '../../signup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// [구글 로그인 전용] 개인회원 가입 화면
-class AccountSnsFormKakao extends StatelessWidget {
-  const AccountSnsFormKakao({Key? key}) : super(key: key);
+/// [네이버 로그인 전용] 개인회원 가입 화면
+class AccountSnsFormNaver extends StatelessWidget {
+  const AccountSnsFormNaver({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +29,10 @@ class AccountGoogleScreen extends StatefulWidget {
 }
 
 class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
+  bool _argsLoaded = false; // 중복 로드 방지
+  late final TextEditingController _nameController;
+  late final TextEditingController _phoneController;
+  String? _naverId; // ✅ 전달받은 naverId 저장
   // 약관 동의 상태
   bool _allAgreed = false;
   bool _is15YearsOld = false;
@@ -50,7 +54,7 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
 
   // 필드별 서브 텍스트
   final Map<String, String> _placeholders = {
-    '이메일': '사용할 아이디',
+    '이메일': '구글 이메일',
     '이름': '이름 입력',
     '생년월일': 'YYYYMMDD (- 제외)',
     '휴대전화': '- 제외하고 번호만 입력',
@@ -63,6 +67,29 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
     super.initState();
     _loadGoogleEmailIfExists();
     _loadGoogleNameIfExists();
+    _loadNaverInfoIfExists(); // ✅ 네이버 정보도 읽기
+  }
+
+  /// 라우트 arguments에서 네이버 로그인 정보(name, mobile)가 넘어온 경우 자동 적용
+  void _loadNaverInfoIfExists() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is Map) {
+        final String? naverName = args['name'] as String?;
+        final String? naverMobile = args['mobile'] as String?;
+
+        if (naverName != null && naverName.isNotEmpty) {
+          setState(() {
+            _controllers['이름']?.text = naverName;
+          });
+        }
+        if (naverMobile != null && naverMobile.isNotEmpty) {
+          setState(() {
+            _controllers['휴대전화']?.text = naverMobile;
+          });
+        }
+      }
+    });
   }
 
   /// 라우트 arguments에서 구글 이메일이 넘어온 경우, 해당 값을 이메일 필드에 세팅
@@ -138,16 +165,9 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
       return;
     }
 
-    // 0) 라우트에서 전달된 카카오 정보
-    final args = ModalRoute.of(context)?.settings.arguments as Map?;
-    final String kakaoId = args?['snsId']?.toString() ?? '';
-    final String kakaoNickname = args?['googleDisplayName'] ?? '';
-
-    // 1) 서버 전송용 데이터
+    // 서버 전송용 데이터
     final data = {
-      'kakaoId': kakaoId, // ✅ 필수
-      'nickname': kakaoNickname, // ✅ 필수
-
+      'naverId': _naverId, // ✅ 반드시 포함
       'email': _controllers['이메일']?.text.trim() ?? '',
       'name': _controllers['이름']?.text.trim() ?? '',
       'birthdate': _controllers['생년월일']?.text.trim() ?? '',
@@ -174,7 +194,7 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
   Future<void> _sendRegisterRequest(Map<String, dynamic> data) async {
     // 실제 가입 로직은 register API로
     // 여기서는 예시로 /register_google_user 라고 가정
-    final apiUrl = 'http://15.165.253.125:3000/login_kakao/register_kakao_user';
+    final apiUrl = 'http://15.165.253.125:3000/login_naver/register_naver_user';
 
     try {
       final response = await http.post(
@@ -253,7 +273,7 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
       body: Column(
         children: [
           const FixedBar(),
-          const TopNavigationBarNomalForm(title: "카카오 회원가입"),
+          const TopNavigationBarNomalForm(title: "구글 회원가입"),
           Expanded(
             child: SingleChildScrollView(
               child: Container(

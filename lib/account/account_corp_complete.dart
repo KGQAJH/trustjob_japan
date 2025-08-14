@@ -1,18 +1,18 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'components/top_nv_account.dart';
-import 'components/animated_text_lines.dart';
+import '../components/top_nv_account.dart';
+import '../components/animated_text_lines.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-class AccountComplete extends StatefulWidget {
-  const AccountComplete({super.key});
+class AccountCorpComplete extends StatefulWidget {
+  const AccountCorpComplete({super.key});
 
   @override
-  State<AccountComplete> createState() => _AccountCompleteState();
+  State<AccountCorpComplete> createState() => _AccountCorpCompleteState();
 }
 
-class _AccountCompleteState extends State<AccountComplete> {
+class _AccountCorpCompleteState extends State<AccountCorpComplete> {
   bool showTapAct = false;
   Timer? _timer;
 
@@ -92,7 +92,7 @@ class _AccountCompleteState extends State<AccountComplete> {
                                                 fontSize: 15.sp,
                                                 fontWeight: FontWeight.bold)),
                                         SizedBox(height: 4),
-                                        Text('프로필 정보를 입력하고 잇팅을 이용해보세요!',
+                                        Text('업체 정보를 입력하고 잇팅을 이용해보세요!',
                                             style: TextStyle(
                                                 fontSize: 13.sp,
                                                 color: Colors.black54)),

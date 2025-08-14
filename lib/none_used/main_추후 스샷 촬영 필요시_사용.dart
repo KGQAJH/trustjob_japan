@@ -3,88 +3,89 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:trustjob/account_corp(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart';
-import 'package:trustjob/account_user_certification.dart';
+import 'package:trustjob/none_used/account_corp(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart';
+import 'package:trustjob/account/account_user_certification.dart';
 import 'package:trustjob/components/infomation_check.dart';
 import 'package:url_launcher/link.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:trustjob/account_corp_certification.dart';
-import 'package:trustjob/account_type.dart';
-import 'package:trustjob/account_tcu.dart';
-import 'package:trustjob/account_user_certification.dart';
+import 'package:trustjob/account/account_corp_certification.dart';
+import 'package:trustjob/account/account_type.dart';
+import 'package:trustjob/account/account_tcu.dart';
+import 'package:trustjob/account/account_user_certification.dart';
 import 'package:trustjob/server_monitor.dart';
 import 'package:trustjob/user_career_input_add.dart';
-import 'corp_career_input_4_2.dart';
-import 'corp_career_input_4_3.dart';
-import 'popup/popup_access.dart';
-import 'popup/popup_noti.dart';
-import 'popup/popup_login.dart';
-import 'signup.dart'; // SignUpScreen
+import '../corp_career_input_4_2.dart';
+import '../corp_career_input_4_3.dart';
+import '../popup/popup_access.dart';
+import '../popup/popup_noti.dart';
+import '../popup/popup_login.dart';
+import '../signup.dart'; // SignUpScreen
 import 'account(리뉴얼전).dart'; // AccountForm
 import 'package:firebase_core/firebase_core.dart';
-import 'firebase_options.dart';
+import '../firebase_options.dart';
 import 'package:kakao_flutter_sdk_auth/kakao_flutter_sdk_auth.dart'; // Kakao SDK
 import 'package:google_sign_in/google_sign_in.dart'; // Google Sign-In
-import 'user_career_input_0.dart';
-import 'user_career_input_1.dart';
-import 'user_career_input_2.dart';
-import 'user_career_input_3.dart';
-import 'user_career_input_4.dart';
-import 'corp_career_input_1.dart';
-import 'corp_career_input_2.dart';
-import 'corp_career_input_3.dart';
-import 'corp_career_input_4.dart';
-import 'login.dart';
+import '../user_career_input_0.dart';
+import '../user_career_input_1.dart';
+import '../user_career_input_2.dart';
+import '../user_career_input_3.dart';
+import '../user_career_input_4.dart';
+import '../corp_career_input_1.dart';
+import '../corp_career_input_2.dart';
+import '../corp_career_input_3.dart';
+import '../corp_career_input_4.dart';
+import '../login.dart';
 //import 'match_result_user.txt';
 import 'account_corp(리뉴얼전).dart';
-import 'popup/popup_complete.dart';
-import 'match_card_corp.dart';
-import 'match_card_user.dart';
-import 'info_page_corp.dart';
-import 'info_page_user.dart';
-import 'profile_corp.dart';
-import 'profile_user.dart';
-import 'face.dart';
-import 'match_card_all_list.dart';
-import 'category_corp_page.dart';
-import 'category_user_page.dart';
-import 'account_sns.dart';
-import 'account_sns_apple.dart';
-import 'account_sns_kakao.dart';
-import 'match_card_all_list_corp.dart';
-import 'nearmap.dart';
+import '../popup/popup_complete.dart';
+import '../match_card_corp.dart';
+import '../match_card_user.dart';
+import '../info_page_corp.dart';
+import '../info_page_user.dart';
+import '../profile_corp.dart';
+import '../profile_user.dart';
+import '../face.dart';
+import '../match_card_all_list.dart';
+import '../category_corp_page.dart';
+import '../category_user_page.dart';
+import '../account/sns/account_sns.dart';
+import '../account/sns/account_sns_apple.dart';
+import '../account/sns/account_sns_kakao.dart';
+import '../match_card_all_list_corp.dart';
+import '../nearmap.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
-import 'nearmap_corp.dart';
+import '../nearmap_corp.dart';
 import 'package:intl/date_symbol_data_local.dart'; // ✅ 추가
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'SubscriptionPage.dart';
-import 'SubscriptionPageUser.dart';
-import 'chat_detail_page.dart';
-import 'chat_main_page.dart';
-import 'noti_page.dart';
-import 'communication_tab_page.dart';
-import 'user_career_input_0.dart';
-import 'user_career_input_1_2.dart';
-import 'user_career_input_2_2.dart';
-import 'user_career_input_add_2.dart';
-import 'user_career_input_3_2.dart';
-import 'user_career_input_add_2.dart';
-import 'user_career_input_4_1.dart';
-import 'corp_career_input_0.dart';
-import 'corp_career_input_3_2.dart';
-import 'corp_career_input_5.dart';
-import 'popup/popup_sort.dart';
-import 'my_info_page.dart';
-import 'hrm_page.dart';
-import 'option_page.dart';
-import 'in_app_notic_and_event.dart';
-import 'account_type.dart';
-import 'account_tcu.dart';
-import 'account_user_info.dart';
-import 'account_user_certification.dart';
-import 'account_complete.dart';
+import '../SubscriptionPage.dart';
+import '../SubscriptionPageUser.dart';
+import '../chat_detail_page.dart';
+import '../chat_main_page.dart';
+import '../noti_page.dart';
+import '../communication_tab_page.dart';
+import '../user_career_input_0.dart';
+import '../user_career_input_1_2.dart';
+import '../user_career_input_2_2.dart';
+import '../user_career_input_add_2.dart';
+import '../user_career_input_3_2.dart';
+import '../user_career_input_add_2.dart';
+import '../user_career_input_4_1.dart';
+import '../corp_career_input_0.dart';
+import '../corp_career_input_3_2.dart';
+import '../corp_career_input_5.dart';
+import '../popup/popup_sort.dart';
+import '../my_info_page.dart';
+import '../hrm_page.dart';
+import '../option_page.dart';
+import '../in_app_notic_and_event.dart';
+import '../account/account_type.dart';
+import '../account/account_tcu.dart';
+import '../account/account_user_info.dart';
+import '../account/account_user_certification.dart';
+import '../account/account_user_complete.dart';
+import '../account/account_corp_complete.dart';
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -168,7 +169,8 @@ class FigmaToCodeApp extends StatelessWidget {
         '/account_user_info': (context) => AccountUserInfo(),
         '/account_corp_new': (context) => AccountCorpCertification(),
 
-        '/account_complete': (context) => AccountComplete(),
+        '/account_user_complete': (context) => AccountUserComplete(),
+        '/account_corp_complete': (context) => AccountCorpComplete(),
 
         // ✅ 유저 커리어 입력 관련
         '/career_user_input_0': (context) => const UserCareerImage(userId: ''),

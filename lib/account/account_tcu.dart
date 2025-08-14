@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'components/top_nv_account.dart';
-import 'popup/popup_tcu.dart';
-import 'components/animated_text_lines.dart';
+import '../components/top_nv_account.dart';
+import '../popup/popup_tcu.dart';
+import '../components/animated_text_lines.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가 필요
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert'; // JSON encode 필요
@@ -325,7 +325,7 @@ class _AccountTcuState extends State<AccountTcu> {
                   Navigator.pushNamed(context, '/account_user_certification',
                       arguments: payload);
                 } else if (userType == 'corp') {
-                  Navigator.pushNamed(context, '/account_corp_certification',
+                  Navigator.pushNamed(context, '/account_corp_proof',
                       arguments: payload);
                 }
               }

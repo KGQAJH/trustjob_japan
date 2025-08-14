@@ -3,7 +3,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:trustjob/account_sns.dart';
+import 'package:trustjob/account/sns/account_sns.dart';
 import 'package:trustjob/user_career_input_0.dart';
 import 'package:trustjob/match_card_all_list.dart';
 

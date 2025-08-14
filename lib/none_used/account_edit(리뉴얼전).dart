@@ -1,38 +1,43 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:trustjob/components/infomation_check.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
-import 'components/textedit_txt.dart';
-import 'components/textedit_check.dart';
-import 'components/textedit_btn.dart';
-import 'components/member_select.dart';
-import 'components/sns_btn.dart';
-import 'api/corp_number_check.dart'; // 사업자 번호 체크 기능 호출
-import 'api/address_search.dart'; // 주소 가져오기 api
+import '../components/top_navigation_bar_nomal_form.dart';
+import '../components/textedit_txt.dart';
+import '../components/textedit_check.dart';
+import '../components/textedit_btn.dart';
+import '../components/member_select.dart';
+import '../components/sns_btn.dart';
+import '../api/corp_number_check.dart'; // 사업자 번호 체크 기능 호출
+import '../api/address_search.dart'; // 주소 가져오기 api
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 // ignore: depend_on_referenced_packages
 import 'package:http/http.dart' as http;
-import 'signup.dart';
-import 'account_corp(리뉴얼전).dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void logDebug(String message) {
   debugPrint("[DEBUG] $message");
 }
 
-class AccountForm extends StatelessWidget {
-  const AccountForm({super.key});
+class AccountEditPage extends StatelessWidget {
+  const AccountEditPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const AccountScreen();
+    return const AccountEditPage();
   }
 }
 
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key});
+  final String userId;
+  final Map<String, dynamic> userData;
+
+  const AccountScreen({
+    Key? key,
+    required this.userId,
+    required this.userData,
+  }) : super(key: key);
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -62,6 +67,41 @@ class _AccountScreenState extends State<AccountScreen> {
     super.initState();
     _initializeControllers();
     _initializeFirebase();
+    _fetchUserData();
+  }
+
+  Future<void> _fetchUserData() async {
+    final url =
+        Uri.parse('http://15.165.253.125:3000/InquireUser/${widget.userId}');
+    try {
+      final response = await http.get(url);
+      if (response.statusCode == 200) {
+        final jsonResult = jsonDecode(response.body);
+        if (jsonResult['success'] == true) {
+          final data = jsonResult['data']['users']; // users 테이블 데이터
+
+          setState(() {
+            _controllers['아이디']?.text = data['username'] ?? '';
+            _controllers['암호']?.text = data['password'] ?? '';
+            _controllers['암호 확인']?.text = data['password'] ?? '';
+            _controllers['이름']?.text = data['name'] ?? '';
+            _controllers['생년월일']?.text = data['birthdate'] ?? '';
+            _controllers['휴대전화']?.text = data['phone'] ?? '';
+            _controllers['주소']?.text = data['address'] ?? '';
+            _controllers['상세주소']?.text = data['detailed_address'] ?? '';
+            _selectedGender = (data['gender'] == null || data['gender'] == '')
+                ? 'male'
+                : data['gender'];
+            _selectedNationality =
+                (data['nationality'] == null || data['nationality'] == '')
+                    ? 'domestic'
+                    : data['nationality'];
+          });
+        }
+      }
+    } catch (e) {
+      print("유저 데이터 불러오기 실패: $e");
+    }
   }
 
   Future<void> _initializeFirebase() async {
@@ -251,62 +291,19 @@ class _AccountScreenState extends State<AccountScreen> {
 
   // 가입하기 버튼 클릭 시 공백 확인
   void _validateAndProceed() {
-    // 디버깅: 입력된 모든 값 출력
-    for (var entry in _controllers.entries) {
-      debugPrint("필드: ${entry.key}, 값: '${entry.value.text}'");
-    }
-
-    // 필수 필드 정의
-    final requiredFields = ['아이디', '암호', '주소', '상세주소'];
-
-    // 회원 유형에 따른 추가 필드
-    if (_isPersonal) {
-      requiredFields.addAll(['이름', '생년월일', '휴대전화']);
-    }
-
-    // 누락된 필드 확인
-    final missingFields = requiredFields
-        .where(
-          (field) => _controllers[field]?.text.trim().isEmpty ?? true,
-        )
-        .toList();
-
-    if (missingFields.isNotEmpty) {
-      for (final field in missingFields) {
-        debugPrint("누락된 필드: $field");
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('모든 정보를 입력해주세요.')),
-      );
-      return;
-    }
-
-    // 회원 유형에 따른 데이터 생성
-    final isPersonal = _isPersonal;
     final data = {
-      if (isPersonal) ...{
-        'username': _controllers['아이디']?.text.trim() ?? '',
-        'password': _controllers['암호']?.text.trim() ?? '',
-        'name': _controllers['이름']?.text.trim() ?? '',
-        'birthdate': _controllers['생년월일']?.text.trim() ?? '',
-        'phone': _controllers['휴대전화']?.text.trim() ?? '',
-        'address': _controllers['주소']?.text.trim() ?? '',
-        'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
-        'gender': _selectedGender,
-        'nationality': _selectedNationality,
-      }
+      "username": _controllers['아이디']?.text.trim(),
+      "password": _controllers['암호']?.text.trim(),
+      "name": _controllers['이름']?.text.trim(),
+      "birthdate": _controllers['생년월일']?.text.trim(),
+      "phone": _controllers['휴대전화']?.text.trim(),
+      "address": _controllers['주소']?.text.trim(),
+      "detailedAddress": _controllers['상세주소']?.text.trim(),
+      "gender": _selectedGender,
+      "nationality": _selectedNationality,
     };
 
-    // 데이터 전송 후 페이지 전환
-    _sendRegisterRequest(isPersonal, data);
-
-    // 페이지 이동 추가 (signup.dart로)
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const SignUpScreen(), // signup.dart에 구현된 페이지로 이동
-      ),
-    );
+    _sendUpdateRequest(data);
   }
 
   // 유저 ID 저장 함수
@@ -322,48 +319,28 @@ class _AccountScreenState extends State<AccountScreen> {
     print("현재 저장된 유저 ID: ${prefs.getString('userId')}");
   }
 
-  Future<void> _sendRegisterRequest(
-      bool isPersonal, Map<String, dynamic> data) async {
-    final apiUrl = 'http://15.165.253.125:3000/register';
+  Future<void> _sendUpdateRequest(Map<String, dynamic> data) async {
+    final apiUrl = 'http://15.165.253.125:3000/update_user/${widget.userId}';
 
     try {
       final response = await http.post(
         Uri.parse(apiUrl),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'isPersonal': isPersonal,
-          'data': data,
-        }),
+        body: jsonEncode(data),
       );
 
-      if (response.statusCode == 201) {
-        final responseBody = jsonDecode(response.body);
+      if (response.statusCode == 200) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(responseBody['message'])),
+          const SnackBar(content: Text("수정이 완료되었습니다.")),
         );
-        debugPrint("회원가입 성공: ${responseBody['message']}");
-
-        // 서버에서 반환된 userId 저장
-        final userId = responseBody['id'];
-        await _saveUserId(userId.toString());
-        print("회원가입 후 유저 ID 저장 완료: $userId");
-
-        // 회원가입 성공 시 SignUpScreen으로 이동
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const SignUpScreen(),
-          ),
-        );
+        Navigator.pop(context, true);
       } else {
         final error = jsonDecode(response.body);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('회원가입 실패: ${error['message']}')),
+          SnackBar(content: Text('수정 실패: ${error['message']}')),
         );
-        debugPrint("회원가입 실패: ${error['message']}");
       }
     } catch (e) {
-      debugPrint("서버 요청 실패: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('서버 요청 실패: $e')),
       );
@@ -412,27 +389,6 @@ class _AccountScreenState extends State<AccountScreen> {
         children: [
           const FixedBar(),
           const TopNavigationBarNomalForm(title: "회원가입"),
-          MemberTypeSelector(
-            personalText: '개인회원',
-            businessText: '기업회원',
-            onSelectionChanged: (isPersonal) {
-              setState(() {
-                _isPersonal = isPersonal;
-              });
-              if (!isPersonal) {
-                // 기업회원 선택 시 aa.dart 페이지로 이동
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const AccountCorpForm(),
-                  ),
-                );
-              }
-            },
-            horizontalPadding: 0,
-            buttonMargin: 0,
-            //verticalPadding: 0,
-          ),
           Expanded(
             child: SingleChildScrollView(
               child: Container(
@@ -475,9 +431,11 @@ class _AccountScreenState extends State<AccountScreen> {
                       ),
                     ),
                     const SizedBox(height: 30),
-                    _buildTextEdit('아이디'),
-                    _buildTextEdit('암호', privacy: true, group: "main"),
-                    _buildTextEdit('암호 확인', privacy: true, group: "sub"),
+                    _buildTextEdit('아이디', readOnly: true),
+                    _buildTextEdit('암호',
+                        privacy: true, group: "main", readOnly: true),
+                    _buildTextEdit('암호 확인',
+                        privacy: true, group: "sub", readOnly: true),
                     const SizedBox(height: 30),
                     if (_isPersonal) ...[
                       _buildTextEdit('이름'),
@@ -496,12 +454,12 @@ class _AccountScreenState extends State<AccountScreen> {
                             mainAxisAlignment:
                                 MainAxisAlignment.center, // ✅ 가운데 정렬
                             children: [
-                              _buildToggleButton('남자', '0', _selectedGender,
+                              _buildToggleButton('남자', 'male', _selectedGender,
                                   (val) {
                                 setState(() => _selectedGender = val);
                               }),
-                              _buildToggleButton('여자', '1', _selectedGender,
-                                  (val) {
+                              _buildToggleButton(
+                                  '여자', 'female', _selectedGender, (val) {
                                 setState(() => _selectedGender = val);
                               }),
                             ],
@@ -523,11 +481,13 @@ class _AccountScreenState extends State<AccountScreen> {
                                 MainAxisAlignment.center, // ✅ 가운데 정렬
                             children: [
                               _buildToggleButton(
-                                  '국내', '0', _selectedNationality, (val) {
+                                  '국내', 'domestic', _selectedNationality,
+                                  (val) {
                                 setState(() => _selectedNationality = val);
                               }),
                               _buildToggleButton(
-                                  '외국인', '1', _selectedNationality, (val) {
+                                  '외국인', 'foreigner', _selectedNationality,
+                                  (val) {
                                 setState(() => _selectedNationality = val);
                               }),
                             ],
@@ -663,7 +623,7 @@ class _AccountScreenState extends State<AccountScreen> {
                           minimumSize: const Size(double.infinity, 50),
                         ),
                         child: const Text(
-                          '가입하기',
+                          '정보 수정하기',
                           style: TextStyle(
                             fontFamily: 'NotoSans',
                             fontSize: 16,
@@ -687,13 +647,17 @@ class _AccountScreenState extends State<AccountScreen> {
   Widget _buildTextEdit(String label,
       {bool privacy = false,
       String? group,
-      TextEditingController? controller}) {
+      TextEditingController? controller,
+      bool readOnly = false}) {
+    // ✅ readOnly 추가
+
     return TextEdit(
       mainText: label,
-      subText: _placeholders[label] ?? '', // _placeholders에서 서브 텍스트 전달
+      subText: _placeholders[label] ?? '',
       privacy: privacy,
       group: group,
-      controller: controller ?? _controllers[label], // 잘못된 경우를 대비한 fallback
+      controller: controller ?? _controllers[label],
+      readOnly: readOnly, // ✅ 넘겨줌
     );
   }
 

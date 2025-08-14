@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'components/top_nv_account.dart';
-import 'popup/popup_combo_box.dart';
+import '../components/top_nv_account.dart';
+import '../popup/popup_combo_box.dart';
 import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart'; // ✅ 올바른 패키지
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'popup/popup_birthday.dart';
+import '../popup/popup_birthday.dart';
 import 'dart:async';
-import 'components/animated_text_lines.dart';
+import '../components/animated_text_lines.dart';
 import 'package:flutter/services.dart'; // ✅ 이 줄 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,15 +20,15 @@ import 'package:firebase_core/firebase_core.dart';
 
 
 
-class AccountUserCertification extends StatefulWidget {
-  const AccountUserCertification({super.key});
+class AccountCorpCertification extends StatefulWidget {
+  const AccountCorpCertification({super.key});
 
   @override
-  State<AccountUserCertification> createState() =>
-      _AccountUserCertificationState();
+  State<AccountCorpCertification> createState() =>
+      _AccountCorpCertificationState();
 }
 
-class _AccountUserCertificationState extends State<AccountUserCertification> {
+class _AccountCorpCertificationState extends State<AccountCorpCertification> {
   int stepIndex = 0;
 
   final nameController = TextEditingController();
@@ -57,7 +57,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
 
   Timer? _timer;
 
-  final ValueNotifier<String> focusLabel = ValueNotifier('이름을 알려주세요.');
+  final ValueNotifier<String> focusLabel = ValueNotifier('담당자 성함을 알려주세요.');
 
   @override
   void initState() {
@@ -109,7 +109,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
         crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
         children: [
           TopNavigationAccount(
-            title: '본인 인증',
+            title: '담당자 본인인증',
             highlightedStep: 3,
             onBack: () => Navigator.pop(context),
           ),
@@ -144,12 +144,12 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
   Widget _buildStepContent() {
     switch (stepIndex) {
       case 0:
-        focusLabel.value = '이름을\n알려주세요! 😊';
+        focusLabel.value = '담당자 이름을\n알려주세요! 😊';
         return TextField(
           controller: nameController,
           focusNode: nameFocusNode,
           style: TextStyle(fontSize: 20.sp), // 👈 추가
-          decoration: const InputDecoration(labelText: '이름'),
+          decoration: const InputDecoration(labelText: '담당자 이름'),
           textInputAction: TextInputAction.done,
           onChanged: (_) => setState(() {}), // ✅ 버튼 상태 갱신
           onSubmitted: (_) {
@@ -162,7 +162,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
         );
 
         case 1:
-          focusLabel.value = '매칭에 도움되는\n생년월일을 선택해주세요!';
+          focusLabel.value = '담당자의\n생년월일을 선택해주세요!';
 
           // 팝업 자동 실행 (선택하지 않았을 경우에만)
           if (birthDate == null && !_popupIsOpen) {
@@ -209,63 +209,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
             ),
           );
 
-
-
       case 2:
-        focusLabel.value = '성별을\n선택해주세요!';
-
-        if (!hasShownGenderPopup) {
-          hasShownGenderPopup = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) async {
-            final result = await showPopupComboBox(
-              context: context,
-              title: '성별',
-              items: ['남성', '여성'],
-            );
-            if (result != null) {
-              setState(() {
-                selectedGender = result;
-                stepIndex++;
-              });
-            }
-          });
-        }
-
-        return _buildPopup(
-          label: '성별',
-          value: selectedGender,
-          items: ['남성', '여성'],
-          onSelected: (val) => setState(() => selectedGender = val),
-        );
-
-      case 3:
-        focusLabel.value = '대한민국 국적이\n아니신가요?';
-
-        if (!hasShownNationalityPopup) {
-          hasShownNationalityPopup = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) async {
-            final result = await showPopupComboBox(
-              context: context,
-              title: '국적',
-              items: ['대한민국', '아니오'],
-            );
-            if (result != null) {
-              setState(() {
-                selectedNationality = result;
-                stepIndex++;
-              });
-            }
-          });
-        }
-
-        return _buildPopup(
-          label: '국적',
-          value: selectedNationality,
-          items: ['대한민국', '아니에요'],
-          onSelected: (val) => setState(() => selectedNationality = val),
-        );
-
-      case 4:
         focusLabel.value = '본인인증을 위해\n통신사를 선택해주세요!';
 
         if (!hasShownCarrierPopup) {
@@ -295,7 +239,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
           onSelected: (val) => setState(() => selectedCarrier = val),
         );
 
-      case 5:
+      case 3:
         focusLabel.value = '얼마 안남았어요!\n휴대폰 번호를 입력해주세요!';
         return TextField(
           controller: phoneController,
@@ -315,7 +259,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
             }
           },);
 
-        case 6:
+        case 4:
           focusLabel.value = '메세지로 전송된\n인증 번호를 입력해주세요!';
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -482,8 +426,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
 
     await prefs.setString('name', nameController.text.trim());
     await prefs.setString('birthdate', birthDate?.toIso8601String() ?? '');
-    await prefs.setString('gender', selectedGender ?? '');
-    await prefs.setString('nationality', selectedNationality ?? '');
     await prefs.setString('news_agency', selectedCarrier ?? '');
     await prefs.setString('phone', rawPhone);
     await prefs.setString('certified_date', DateTime.now().toIso8601String());
@@ -491,7 +433,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
 
 
   Widget _buildBottomButtons() {
-    final isLastStep = stepIndex == 6;
+    final isLastStep = stepIndex == 4;
     final isAuthCodeValid = authCodeController.text.trim().length == 6;
 
     final isSubmitEnabled = () {
@@ -501,14 +443,10 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
         case 1:
           return birthDate != null;
         case 2:
-          return selectedGender != null && selectedGender!.isNotEmpty;
-        case 3:
-          return selectedNationality != null && selectedNationality!.isNotEmpty;
-        case 4:
           return selectedCarrier != null && selectedCarrier!.isNotEmpty;
-        case 5:
+        case 3:
           return phoneController.text.replaceAll('-', '').trim().length >= 10;
-        case 6:
+        case 4:
           return isAuthCodeValid;
         default:
           return false;
@@ -561,7 +499,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                         if (success) {
                           Navigator.pushNamed(
                             context,
-                            '/account_user_info',
+                            '/account_corp_info',
                           );
                         } else {
                           setState(() {

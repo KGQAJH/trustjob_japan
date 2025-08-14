@@ -1,34 +1,34 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:trustjob/components/infomation_check.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
-import 'components/textedit_txt.dart';
-import 'components/textedit_check.dart';
-import 'components/textedit_btn.dart';
-import 'components/sns_btn.dart';
-import 'api/address_search.dart'; // 주소 가져오기 api
+import '../../components/top_navigation_bar_nomal_form.dart';
+import '../../components/textedit_txt.dart';
+import '../../components/textedit_check.dart';
+import '../../components/textedit_btn.dart';
+import '../../components/sns_btn.dart';
+import '../../api/address_search.dart'; // 주소 가져오기 api
 import 'package:http/http.dart' as http;
-import 'signup.dart';
+import '../../signup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// [애플 로그인 전용] 개인회원 가입 화면
-class AccountSnsFormApple extends StatelessWidget {
-  const AccountSnsFormApple({Key? key}) : super(key: key);
+/// [구글 로그인 전용] 개인회원 가입 화면
+class AccountSnsFormKakao extends StatelessWidget {
+  const AccountSnsFormKakao({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return const AccountAppleScreen();
+    return const AccountGoogleScreen();
   }
 }
 
-class AccountAppleScreen extends StatefulWidget {
-  const AccountAppleScreen({Key? key}) : super(key: key);
+class AccountGoogleScreen extends StatefulWidget {
+  const AccountGoogleScreen({Key? key}) : super(key: key);
 
   @override
-  State<AccountAppleScreen> createState() => _AccountAppleScreenState();
+  State<AccountGoogleScreen> createState() => _AccountGoogleScreenState();
 }
 
-class _AccountAppleScreenState extends State<AccountAppleScreen> {
+class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
   // 약관 동의 상태
   bool _allAgreed = false;
   bool _is15YearsOld = false;
@@ -37,7 +37,6 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
 
   String? _selectedGender;
   String? _selectedNationality;
-  String? _appleUid; // ★ ① 추가 ---------------------
 
   // 컨트롤러 관리 (이메일, 이름, 생년월일, 주소, 상세주소 등)
   final Map<String, TextEditingController> _controllers = {
@@ -51,7 +50,7 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
 
   // 필드별 서브 텍스트
   final Map<String, String> _placeholders = {
-    '이메일': '애플 계정명',
+    '이메일': '사용할 아이디',
     '이름': '이름 입력',
     '생년월일': 'YYYYMMDD (- 제외)',
     '휴대전화': '- 제외하고 번호만 입력',
@@ -62,35 +61,34 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
   @override
   void initState() {
     super.initState();
-    _loadAppleArgs(); // ★ ② 호출 함수 교체
-
-    _loadAppleNameIfExists();
+    _loadGoogleEmailIfExists();
+    _loadGoogleNameIfExists();
   }
 
-  void _loadAppleArgs() {
+  /// 라우트 arguments에서 구글 이메일이 넘어온 경우, 해당 값을 이메일 필드에 세팅
+  void _loadGoogleEmailIfExists() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final args = ModalRoute.of(context)?.settings.arguments;
       if (args is Map) {
-        // ③ uid 저장
-        _appleUid = args['appleUid'] as String?;
-        // ④ 이메일 자동 세팅
-        final email = args['appleEmail'] as String?;
-        if (email != null && email.isNotEmpty) {
-          _controllers['이메일']?.text = email;
+        final googleEmail = args['googleEmail'] as String?;
+        if (googleEmail != null && googleEmail.isNotEmpty) {
+          setState(() {
+            _controllers['이메일']?.text = googleEmail;
+          });
         }
       }
     });
   }
 
   /// 라우트 arguments에서 구글 이메일이 넘어온 경우, 해당 값을 이메일 필드에 세팅
-  void _loadAppleNameIfExists() {
+  void _loadGoogleNameIfExists() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final args = ModalRoute.of(context)?.settings.arguments;
       if (args is Map) {
-        final appleDisplayName = args['appleDisplayName'] as String?;
-        if (appleDisplayName != null && appleDisplayName.isNotEmpty) {
+        final googleDisplayName = args['googleDisplayName'] as String?;
+        if (googleDisplayName != null && googleDisplayName.isNotEmpty) {
           setState(() {
-            _controllers['이름']?.text = appleDisplayName;
+            _controllers['이름']?.text = googleDisplayName;
           });
         }
       }
@@ -137,12 +135,19 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('모든 정보를 입력해주세요.')),
       );
-
       return;
     }
 
-    // 서버 전송용 데이터
+    // 0) 라우트에서 전달된 카카오 정보
+    final args = ModalRoute.of(context)?.settings.arguments as Map?;
+    final String kakaoId = args?['snsId']?.toString() ?? '';
+    final String kakaoNickname = args?['googleDisplayName'] ?? '';
+
+    // 1) 서버 전송용 데이터
     final data = {
+      'kakaoId': kakaoId, // ✅ 필수
+      'nickname': kakaoNickname, // ✅ 필수
+
       'email': _controllers['이메일']?.text.trim() ?? '',
       'name': _controllers['이름']?.text.trim() ?? '',
       'birthdate': _controllers['생년월일']?.text.trim() ?? '',
@@ -151,8 +156,6 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
       'detailedAddress': _controllers['상세주소']?.text.trim() ?? '',
       'gender': _selectedGender, // ★ 추가
       'nationality': _selectedNationality, // ★ 추가
-      "appleUid": _appleUid, // ★ ⑤ 반드시 포함
-
       // 필요 시 googleUid, googleAccessToken 등도 포함 가능
     };
 
@@ -171,7 +174,7 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
   Future<void> _sendRegisterRequest(Map<String, dynamic> data) async {
     // 실제 가입 로직은 register API로
     // 여기서는 예시로 /register_google_user 라고 가정
-    final apiUrl = 'http://15.165.253.125:3000/login_apple/register_apple_user';
+    final apiUrl = 'http://15.165.253.125:3000/login_kakao/register_kakao_user';
 
     try {
       final response = await http.post(
@@ -250,7 +253,7 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
       body: Column(
         children: [
           const FixedBar(),
-          const TopNavigationBarNomalForm(title: "애플 회원가입"),
+          const TopNavigationBarNomalForm(title: "카카오 회원가입"),
           Expanded(
             child: SingleChildScrollView(
               child: Container(

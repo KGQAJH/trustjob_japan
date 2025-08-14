@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'components/top_nv_account.dart';
-import 'popup/popup_combo_box.dart';
+import '../components/top_nv_account.dart';
+import '../popup/popup_combo_box.dart';
 import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart'; // ✅ 올바른 패키지
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'popup/popup_birthday.dart';
+import '../popup/popup_birthday.dart';
 import 'dart:async';
-import 'components/animated_text_lines.dart';
+import '../components/animated_text_lines.dart';
 import 'package:flutter/services.dart'; // ✅ 이 줄 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,15 +20,15 @@ import 'package:firebase_core/firebase_core.dart';
 
 
 
-class AccountCorpCertification extends StatefulWidget {
-  const AccountCorpCertification({super.key});
+class AccountUserCertification extends StatefulWidget {
+  const AccountUserCertification({super.key});
 
   @override
-  State<AccountCorpCertification> createState() =>
-      _AccountCorpCertificationState();
+  State<AccountUserCertification> createState() =>
+      _AccountUserCertificationState();
 }
 
-class _AccountCorpCertificationState extends State<AccountCorpCertification> {
+class _AccountUserCertificationState extends State<AccountUserCertification> {
   int stepIndex = 0;
 
   final nameController = TextEditingController();
@@ -57,7 +57,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
 
   Timer? _timer;
 
-  final ValueNotifier<String> focusLabel = ValueNotifier('대표자 성함을 알려주세요.');
+  final ValueNotifier<String> focusLabel = ValueNotifier('이름을 알려주세요.');
 
   @override
   void initState() {
@@ -109,7 +109,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
         crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
         children: [
           TopNavigationAccount(
-            title: '업체 인증',
+            title: '본인 인증',
             highlightedStep: 3,
             onBack: () => Navigator.pop(context),
           ),
@@ -144,12 +144,12 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
   Widget _buildStepContent() {
     switch (stepIndex) {
       case 0:
-        focusLabel.value = '대표자명을\n알려주세요! 😊';
+        focusLabel.value = '이름을\n알려주세요! 😊';
         return TextField(
           controller: nameController,
           focusNode: nameFocusNode,
           style: TextStyle(fontSize: 20.sp), // 👈 추가
-          decoration: const InputDecoration(labelText: '대표자명'),
+          decoration: const InputDecoration(labelText: '이름'),
           textInputAction: TextInputAction.done,
           onChanged: (_) => setState(() {}), // ✅ 버튼 상태 갱신
           onSubmitted: (_) {
@@ -162,7 +162,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
         );
 
         case 1:
-          focusLabel.value = '대표자의\n생년월일을 선택해주세요!';
+          focusLabel.value = '매칭에 도움되는\n생년월일을 선택해주세요!';
 
           // 팝업 자동 실행 (선택하지 않았을 경우에만)
           if (birthDate == null && !_popupIsOpen) {

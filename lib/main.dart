@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:trustjob/account/account_corp_proof.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'run_app.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:trustjob/account_corp(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart';
-import 'package:trustjob/account_user_certification.dart';
+import 'package:trustjob/none_used/account_corp(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart';
+import 'package:trustjob/account/account_user_certification.dart';
 import 'package:trustjob/components/infomation_check.dart';
 import 'package:url_launcher/link.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:trustjob/account_corp_certification.dart';
-import 'package:trustjob/account_type.dart';
-import 'package:trustjob/account_tcu.dart';
-import 'package:trustjob/account_user_certification.dart';
+import 'package:trustjob/account/account_corp_certification.dart';
+import 'package:trustjob/account/account_type.dart';
+import 'package:trustjob/account/account_tcu.dart';
+import 'package:trustjob/account/account_user_certification.dart';
 import 'package:trustjob/server_monitor.dart';
 import 'package:trustjob/user_career_input_add.dart';
 import 'corp_career_input_4_2.dart';
@@ -22,7 +23,7 @@ import 'popup/popup_access.dart';
 import 'popup/popup_noti.dart';
 import 'popup/popup_login.dart';
 import 'signup.dart'; // SignUpScreen
-import 'account(리뉴얼전).dart'; // AccountForm
+import 'none_used/account(리뉴얼전).dart'; // AccountForm
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'package:kakao_flutter_sdk_auth/kakao_flutter_sdk_auth.dart'; // Kakao SDK
@@ -38,7 +39,7 @@ import 'corp_career_input_3.dart';
 import 'corp_career_input_4.dart';
 import 'login.dart';
 //import 'match_result_user.txt';
-import 'account_corp(리뉴얼전).dart';
+import 'none_used/account_corp(리뉴얼전).dart';
 import 'popup/popup_complete.dart';
 import 'match_card_corp.dart';
 import 'match_card_user.dart';
@@ -50,9 +51,9 @@ import 'face.dart';
 import 'match_card_all_list.dart';
 import 'category_corp_page.dart';
 import 'category_user_page.dart';
-import 'account_sns.dart';
-import 'account_sns_apple.dart';
-import 'account_sns_kakao.dart';
+import 'account/sns/account_sns.dart';
+import 'account/sns/account_sns_apple.dart';
+import 'account/sns/account_sns_kakao.dart';
 import 'match_card_all_list_corp.dart';
 import 'nearmap.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
@@ -81,11 +82,12 @@ import 'my_info_page.dart';
 import 'hrm_page.dart';
 import 'option_page.dart';
 import 'in_app_notic_and_event.dart';
-import 'account_type.dart';
-import 'account_tcu.dart';
-import 'account_user_info.dart';
-import 'account_user_certification.dart';
-import 'account_complete.dart';
+import 'account/account_type.dart';
+import 'account/account_tcu.dart';
+import 'account/account_user_info.dart';
+import 'account/account_user_certification.dart';
+import 'account/account_user_complete.dart';
+import 'account/account_corp_complete.dart';
 import 'package:screen_protector/screen_protector.dart'; // ✅ 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // + ScreenUtilInit (LoginScreen 오류 방지)
 import 'package:hive_flutter/hive_flutter.dart'; // main.dart & summary_cache.dart
@@ -223,9 +225,11 @@ class FigmaToCodeApp extends StatelessWidget {
         '/account_tcu': (context) => AccountTcu(),
         '/account_user_certification': (context) => AccountUserCertification(),
         '/account_user_info': (context) => AccountUserInfo(),
-        '/account_corp_new': (context) => AccountCorpCertification(),
+        '/account_corp_certification': (context) => AccountCorpCertification(),
+        '/account_corp_proof': (context) => AccountCorpProof(),
 
-        '/account_complete': (context) => const AccountComplete(),
+        '/account_user_complete': (context) => AccountUserComplete(),
+        '/account_corp_complete': (context) => AccountCorpComplete(),
 
         // ✅ 유저 커리어 입력 관련
         '/career_user_input_0': (context) => const UserCareerImage(userId: ''),

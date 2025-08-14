@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:trustjob/account_sns_apple.dart';
+import 'package:trustjob/account/sns/account_sns_apple.dart';
 import 'package:trustjob/match_card_all_list.dart';
 
 class AppleLoginService {

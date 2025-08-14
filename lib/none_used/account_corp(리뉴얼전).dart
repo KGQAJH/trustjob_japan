@@ -1,23 +1,23 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
-import 'components/textedit_txt.dart';
-import 'components/textedit_check.dart';
-import 'components/textedit_btn.dart';
-import 'components/member_select_corp.dart';
-import 'components/sns_btn.dart';
-import 'api/corp_number_check.dart'; // 사업자 번호 체크 기능 호출
-import 'api/address_search.dart'; // 주소 가져오기 api
+import '../components/top_navigation_bar_nomal_form.dart';
+import '../components/textedit_txt.dart';
+import '../components/textedit_check.dart';
+import '../components/textedit_btn.dart';
+import '../components/member_select_corp.dart';
+import '../components/sns_btn.dart';
+import '../api/corp_number_check.dart'; // 사업자 번호 체크 기능 호출
+import '../api/address_search.dart'; // 주소 가져오기 api
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 // ignore: depend_on_referenced_packages
 import 'package:http/http.dart' as http;
-import 'signup.dart';
+import '../signup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/components/infomation_check.dart' hide AccountForm;
-import 'package:trustjob/account(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart'
+import 'package:trustjob/none_used/account(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart'
     as account;
 
 /// 디버그 메시지 로깅 (필요 없다면 제거 가능)
