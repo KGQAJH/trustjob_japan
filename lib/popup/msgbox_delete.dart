@@ -56,20 +56,41 @@ class _MsgBoxDeleteState extends State<MsgBoxDelete> {
                     final body = jsonDecode(res.body);
                     if (!mounted) return;
 
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(body['message'] ?? '요청 완료')),
-                    );
+                    // ✅ 응답 분기 처리
+                    if (res.statusCode == 200 &&
+                        (body['success'] == true || body['ok'] == true)) {
+                      // 성공 케이스
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                            content: Text(body['message'] ??
+                                '탈퇴 요청이 등록되었습니다. 7일 후 계정이 삭제됩니다.')),
+                      );
 
-                    // 2️⃣ 로그아웃 & 로그인 페이지로 이동
-                    final prefs = await SharedPreferences.getInstance();
-                    await prefs.clear();
-                    Navigator.of(context).pushNamedAndRemoveUntil(
-                      '/login',
-                      (_) => false,
-                    );
-                    // 3️⃣ 추가 콜백 실행(필요 시)
-                    if (widget.onLogout != null) {
-                      await widget.onLogout!.call();
+                      // 2️⃣ 로그아웃 & 로그인 페이지로 이동
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.clear();
+                      Navigator.of(context).pushNamedAndRemoveUntil(
+                        '/login',
+                        (_) => false,
+                      );
+                      // 3️⃣ 추가 콜백 실행(필요 시)
+                      if (widget.onLogout != null) {
+                        await widget.onLogout!.call();
+                      }
+                    } else if (res.statusCode == 409 &&
+                        body['code'] == 'ACTIVE_AD') {
+                      // ⛔ 활성 광고가 남아 있어 탈퇴 요청 불가
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                            content: Text(body['message'] ??
+                                '유효기간이 남은 광고가 있어 탈퇴 요청이 불가합니다.')),
+                      );
+                      // 여기서는 로그아웃/화면이동/세션삭제를 하지 않습니다.
+                    } else {
+                      // 기타 오류
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('요청 실패 (${res.statusCode})')),
+                      );
                     }
                   } catch (e) {
                     if (mounted) {

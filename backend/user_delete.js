@@ -21,13 +21,48 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ success: false, message: 'userId 누락' });
   }
   try {
-    await pool.query(
-      'UPDATE users SET delete_requested_at = NOW() WHERE id = ?',
-      [userId],
+        // ✅ 활성 광고 존재 여부(KST 기준) 확인
+    const [ads] = await pool.query(
+      `
+      SELECT COUNT(*) AS cnt
+        FROM user_active_ads
+       WHERE user_id = ?
+         AND expires_at IS NOT NULL
+         AND expires_at > CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+09:00')
+      `,
+      [userId]
     );
+    if (ads[0]?.cnt > 0) {
+      return res.status(409).json({
+        success: false,
+        code: 'ACTIVE_AD',
+        message: '유효기간이 남은 광고가 있어 탈퇴를 요청할 수 없습니다.',
+      });
+    }
+    // ✅ 즉시 비노출 처리까지 원자적으로 수행 (트랜잭션)
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      // 1) 탈퇴 요청 시각 기록
+      await conn.query(
+        'UPDATE users SET delete_requested_at = NOW() WHERE id = ?',
+        [userId],
+      );
+      // 2) 즉시 비노출 (카드/매칭 리스트에서 안 보이도록)
+      await conn.query(
+        'UPDATE users SET profile_hidden = 1 WHERE id = ?',
+        [userId],
+      );
+      await conn.commit();
+    } catch (e) {
+      await conn.rollback();
+      throw e;
+    } finally {
+      conn.release();
+    }
     return res.json({
       success : true,
-      message : '탈퇴 요청이 등록되었습니다. 7일 후 계정이 삭제됩니다.',
+      message : '탈퇴 요청이 등록되었습니다. 프로필은 즉시 비노출 처리되며, 7일 후 계정이 삭제됩니다.',
     });
   } catch (err) {
     console.error('[ERROR] 탈퇴 요청:', err);
@@ -41,10 +76,18 @@ router.post('/', async (req, res) => {
 async function pruneStaleUsers() {
   try {
     const [rows] = await pool.query(`
-      SELECT id FROM users
-       WHERE delete_requested_at IS NOT NULL
-         AND deleted_at IS NULL
-         AND TIMESTAMPDIFF(DAY, delete_requested_at, NOW()) >= 7
+      SELECT u.id
+        FROM users u
+       WHERE u.delete_requested_at IS NOT NULL
+         AND u.deleted_at IS NULL
+         AND TIMESTAMPDIFF(DAY, u.delete_requested_at, NOW()) >= 7
+         AND NOT EXISTS (
+               SELECT 1
+                 FROM user_active_ads a
+                WHERE a.user_id = u.id
+                  AND a.expires_at IS NOT NULL
+                  AND a.expires_at > CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+09:00')
+             )
     `);
     if (!rows.length) {
       console.log('[PRUNE] 삭제 대상 없음');

@@ -110,6 +110,12 @@ class _MsgBoxCardHideState extends State<MsgBoxCardHide> {
           'hidden':
               !visible, // visible:true -> hidden:false, visible:false -> hidden:true
         });
+      } else if (res.statusCode == 409 && body['code'] == 'ACTIVE_AD') {
+        // ✅ 광고 만료 전에는 숨기기 불가
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(body['message'] ?? '유효기간이 남은 광고가 있어 숨길 수 없습니다.')),
+        );
       } else {
         throw Exception('요청 실패 (${res.statusCode}) ${res.body}');
       }
