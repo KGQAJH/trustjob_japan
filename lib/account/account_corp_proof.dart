@@ -89,9 +89,13 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
         crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
         children: [
           TopNavigationAccount(
-            title: '업체 정보',
-            highlightedStep: 3,
-            onBack: () => Navigator.pop(context),
+            title: "업체정보",
+            highlightedStep: 3,   // 현재 2단계 (0~totalSteps)
+            totalSteps: 6,        // 전체 5단계
+            showBackButton: true, // 백 버튼 보이게
+            onBack: () {
+              Navigator.pop(context);
+            },
           ),
           SizedBox(height: 20.h),
           Padding(

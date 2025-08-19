@@ -85,6 +85,7 @@ import 'in_app_notic_and_event.dart';
 import 'account/account_type.dart';
 import 'account/account_tcu.dart';
 import 'account/account_user_info.dart';
+import 'account/account_corp_info.dart';
 import 'account/account_user_certification.dart';
 import 'account/account_user_complete.dart';
 import 'account/account_corp_complete.dart';
@@ -221,13 +222,15 @@ class FigmaToCodeApp extends StatelessWidget {
         '/nearmap': (context) => NearbyCorpsScreen(currentUserType: 'user'),
         '/nearmap_corp': (context) => NearbyUserScreen(currentUserType: 'corp'),
         '/popup_sort': (context) => PopupSort(),
+
+        // ✅ 회원가입
         '/account_type': (context) => AccountType(),
         '/account_tcu': (context) => AccountTcu(),
         '/account_user_certification': (context) => AccountUserCertification(),
         '/account_user_info': (context) => AccountUserInfo(),
         '/account_corp_certification': (context) => AccountCorpCertification(),
         '/account_corp_proof': (context) => AccountCorpProof(),
-
+        '/account_corp_info': (context) => AccountCorpInfo(),
         '/account_user_complete': (context) => AccountUserComplete(),
         '/account_corp_complete': (context) => AccountCorpComplete(),
 

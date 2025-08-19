@@ -256,13 +256,18 @@ class _AccountTcuState extends State<AccountTcu> {
 
   @override
   Widget build(BuildContext context) {
+    // userType에 따라 진행도 설정
+    final int totalSteps = (userType == 'corp') ? 6 : 5;
+    final int currentStep = 2; // 이 페이지는 항상 2번째 단계
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: Column(
         children: [
           TopNavigationAccount(
             title: '이용약관',
-            highlightedStep: 2,
+            highlightedStep: currentStep,
+            totalSteps: totalSteps,   // ✅ 회원 타입별 총 단계 다르게
             onBack: () => Navigator.pop(context),
           ),
           Expanded(

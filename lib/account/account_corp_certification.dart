@@ -512,7 +512,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
                           stepIndex = nextStep;
 
                           // ✅ 인증 스텝 진입 시 타이머 시작
-                          if (nextStep == 6) {
+                          if (nextStep == 4) {
                             verifyPhoneNumber(); // ✅ 추가된 인증 요청
                             timerSeconds = 180;
                             isTimerRunning = true;

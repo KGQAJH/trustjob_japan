@@ -243,9 +243,13 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TopNavigationAccount(
-            title: '필수 정보',
-            highlightedStep: 4,
-            onBack: () => Navigator.pop(context),
+            title: "필수정보",
+            highlightedStep: 6,   // 현재 2단계 (0~totalSteps)
+            totalSteps: 6,        // 전체 5단계
+            showBackButton: false, // 백 버튼 보이게
+            onBack: () {
+              Navigator.pop(context);
+            },
           ),
           SizedBox(height: 20.h), // ✅ 이렇게만 쓰면 됩니다
           Padding(
