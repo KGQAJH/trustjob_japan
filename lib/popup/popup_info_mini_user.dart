@@ -47,7 +47,7 @@ class PopupInfoMiniUser extends StatelessWidget {
               // ─── 기본 정보 ───────────────────────────
               _infoRow('주소', user['address']),
 
-              _infoRow('경력', (user['job_experience'] as List?)?.join(', ')),
+              _infoRow('경력', _stringOrJoined(user['job_experience'])),
 
               _infoRow('어필 포인트', user['appeal_status']),
 
@@ -64,6 +64,8 @@ class PopupInfoMiniUser extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
+                    backgroundColor: Colors.black, // ✅ 버튼 배경색 검정
+                    foregroundColor: Colors.white, // ✅ 텍스트 색상 흰색
                   ),
                   child: const Text('상세보기'),
                   onPressed: () async {
@@ -125,23 +127,47 @@ class PopupInfoMiniUser extends StatelessWidget {
     );
   }
 
-  Widget _imageStrip(List<dynamic>? urls) {
-    if (urls == null || urls.isEmpty) {
+  /// 다양한 형태(String | List | Map)를 받아 첫 이미지 URL을 추출해서 표시
+  Widget _imageStrip(dynamic imagesLike) {
+    final url = _firstImageUrl(imagesLike);
+    if (url == null || url.isEmpty) {
       return const Text(
         '등록된 이미지 없음',
         style: TextStyle(fontSize: 12, color: Colors.black),
       );
     }
-    final url = urls.first; // ← 첫 번째 이미지만 사용
-
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: Image.network(
         url,
-        width: double.infinity, // 다이얼로그 가로폭을 그대로 사용
-        height: 220, // 원하는 높이 (예: 220)
+        width: double.infinity,
+        height: 220,
         fit: BoxFit.cover,
       ),
     );
+  }
+
+  /// String / List / Map 모두에서 첫 이미지 URL을 안전하게 꺼내기
+  String? _firstImageUrl(dynamic value) {
+    if (value == null) return null;
+    if (value is String) return value.trim().isEmpty ? null : value;
+    if (value is List && value.isNotEmpty) {
+      final first = value.first;
+      return first == null ? null : first.toString();
+    }
+    if (value is Map && value['url'] != null) {
+      final s = value['url'].toString();
+      return s.trim().isEmpty ? null : s;
+    }
+    return null;
+  }
+
+  /// String이면 그대로, List면 join, 그 외는 toString
+  String _stringOrJoined(dynamic v) {
+    if (v == null) return '';
+    if (v is String) return v;
+    if (v is List)
+      return v.where((e) => e != null).map((e) => e.toString()).join(', ');
+    return v.toString();
   }
 }

@@ -151,11 +151,12 @@ flutter:
     - assets/no_image.png
     - assets/icon_img/pin.png
     - assets/icon_img/fallback_logo.svg
-    - assets/bg_pastel_map_soft.svg
+    - assets/location.png
     - assets/icon_img/nearme.png
     - assets/icon_img/2000coin.png
     - assets/icon_img/4000coin.png
     - assets/icon_img/6000coin.png
+    - assets/location.png
 
     # 추가적인 SVG 파일 유지
 

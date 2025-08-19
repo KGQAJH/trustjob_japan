@@ -9,6 +9,7 @@ import 'popup/popup_info_mini_user.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ← SVG 로더
 import 'function/searching_radar_loader.dart';
 import 'dart:async';
+import 'package:flutter_naver_map/flutter_naver_map.dart';
 
 class NearbyUserScreen extends StatefulWidget {
   final String currentUserType; // ✅ 추가
@@ -34,6 +35,31 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   List<Map<String, dynamic>> _pickedUsers = [];
   int _visibleMarkerCount = 0;
   Timer? _markerTimer;
+  NaverMapController? _mapController;
+
+  void _onMapReady(NaverMapController controller) async {
+    _mapController = controller;
+    if (_pickedUsers.isNotEmpty) {
+      await _syncMapMarkers();
+      await _fitToAllMarkers();
+      return;
+    }
+    if (_corpLatLng != null) {
+      await _mapController!.updateCamera(
+        NCameraUpdate.scrollAndZoomTo(
+          target: NLatLng(_corpLatLng!.latitude, _corpLatLng!.longitude),
+          zoom: 14,
+        ),
+      );
+    }
+  }
+
+  final Map<String, NMarker> _markers = {}; // 지도 마커 캐시
+  final Map<String, Map<String, dynamic>> _markerPayloadById = {};
+
+  // 서버에서 내려오는 회사 데이터 예시 형태
+  // [{corpId: 1, name: "권상주의 백…", lat: 37.4979, lng: 127.0276, ...}, ...]
+  List<Map<String, dynamic>> _users = [];
 
   @override
   void initState() {
@@ -42,47 +68,48 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   }
 
   Future<void> _init() async {
-    setState(() => _loading = true);
-    _visibleMarkerCount = 0; // 💡 초기화 꼭 필요!
+    setState(() {
+      _loading = true;
+      _visibleMarkerCount = 0; // 💡 초기화
+    });
 
-    _corpLatLng = await _getCurrentPosition(); // ← 디바이스 위치 사용
+    try {
+      // 1) 현재 위치
+      _corpLatLng = await _getCurrentPosition();
+      if (_corpLatLng == null) {
+        if (mounted) setState(() => _loading = false);
+        return; // 위치 권한 거부/실패
+      }
 
-    if (_corpLatLng != null) {
-      _currentAddress = await _getAddressFromLatLng(_corpLatLng!); // 주소 추가
+      // 2) 주소/주변 업체 불러오기 (현재 위치 기반)
+      final addr = await _getAddressFromLatLng(_corpLatLng!);
+      final users = await _fetchNearbyUsers();
 
-      _pickedUsers = await _fetchNearbyUsers();
+      // 3) 상태 반영
+      if (mounted) {
+        setState(() {
+          _currentAddress = addr;
+          _pickedUsers = users;
+          _users = users; // 🔗 지도 마커 로직과 데이터 소스 통일
+          _visibleMarkerCount = users.length;
+        });
+      }
+
+      // 4) 지도에 마커 반영 + 카메라 맞춤
+      //    (NaverMapController가 준비된 뒤에도 다시 호출됨)
+      await _syncMapMarkers(); // _pickedCorps → NMarker
+      await _fitToAllMarkers(); // 모든 마커가 보이도록 카메라
+    } catch (e, st) {
+      debugPrint('[_init] error: $e\n$st');
+      if (mounted) {
+        // 에러 메시지 노출이 필요하면 상태에 저장하세요.
+        // _errorMessage = '위치 초기화에 실패했습니다.';
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
 
     setState(() => _loading = false);
-    Future<void> _init() async {
-      setState(() {
-        _loading = true;
-        _visibleMarkerCount = 0; // 💡 초기화 꼭 필요!
-      });
-
-      _corpLatLng = await _getCurrentPosition(); // ← 디바이스 위치 사용
-
-      if (_corpLatLng != null) {
-        _currentAddress = await _getAddressFromLatLng(_corpLatLng!); // 주소 추가
-        _pickedUsers = await _fetchNearbyUsers();
-      }
-
-      setState(() => _loading = false);
-
-      // ✅ _pickedCorps 세팅 후에 타이머 시작!
-      if (_pickedUsers.isNotEmpty) {
-        _markerTimer =
-            Timer.periodic(const Duration(milliseconds: 300), (timer) {
-          if (_visibleMarkerCount < _pickedUsers.length) {
-            setState(() {
-              _visibleMarkerCount++;
-            });
-          } else {
-            _markerTimer?.cancel();
-          }
-        });
-      }
-    }
 
     // ✅ _pickedCorps 세팅 후에 타이머 시작!
     if (_pickedUsers.isNotEmpty) {
@@ -96,6 +123,89 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
         }
       });
     }
+  }
+
+  Future<void> _syncMapMarkers() async {
+    if (_mapController == null) return;
+    final controller = _mapController!;
+
+    // 1) 기존 마커 중 살아남는 것 추려내기
+    final aliveIds = <String>{};
+
+    for (final c in _pickedUsers) {
+      final id = 'user_${c['userId']}';
+      aliveIds.add(id);
+
+      // 📍 서버 결과: {..., 'latLng': LatLng(latitude, longitude)}
+      final LatLng ll = c['latLng'] as LatLng;
+      final pos = NLatLng(ll.latitude, ll.longitude);
+
+      // 이미 있는 마커면 위치/캡션만 갱신
+      if (_markers.containsKey(id)) {
+        final m = _markers[id]!;
+        m.setPosition(pos); // ✅ position은 setter가 아니라 setPosition() 사용
+        m.setCaption(
+            NOverlayCaption(text: c['name']?.toString() ?? '', textSize: 11));
+        // ✅ 탭 리스너(재설정 안전)
+        m.setOnTapListener((_) {
+          _onMarkerTappedShowCorp(id);
+          return true;
+        });
+        // ✅ payload 최신화
+        _markerPayloadById[id] = Map<String, dynamic>.from(c);
+        continue;
+      }
+
+      // 새 마커 생성
+      final marker = NMarker(id: id, position: pos);
+      marker.setCaption(
+          NOverlayCaption(text: c['name']?.toString() ?? '', textSize: 11));
+      // 커스텀 아이콘 사용 시:
+      // marker.setIcon(NOverlayImage.fromAssetImage('assets/pin_black.png'));
+      // ✅ 마커 탭 → 기업 팝업 노출
+      marker.setOnTapListener((_) {
+        _onMarkerTappedShowCorp(id);
+        return true;
+      });
+
+      await controller.addOverlay(marker);
+      _markers[id] = marker;
+      // ✅ payload 매핑 저장
+      _markerPayloadById[id] = Map<String, dynamic>.from(c);
+    }
+
+    // 2) 데이터에 없는 마커 정리
+    final removeIds =
+        _markers.keys.where((k) => !aliveIds.contains(k)).toList();
+    for (final id in removeIds) {
+      // ✅ Flutter 플러그인에서는 컨트롤러로 제거
+      // 플러그인 버전에 따라 아래 둘 중 하나가 존재합니다.
+      await controller.deleteOverlay(id as NOverlayInfo); // ◀️ 이 메서드가 있으면 이걸 사용
+      // await controller.deleteOverlayById(id); // ◀️ 있다면 이 버전 사용
+      _markers.remove(id);
+      _markerPayloadById.remove(id);
+    }
+  }
+
+  // ✅ 마커 탭 시: 기업 팝업 노출
+  void _onMarkerTappedShowCorp(String markerId) {
+    final corp = _markerPayloadById[markerId];
+    if (corp == null) return;
+    showDialog(
+      context: context,
+      builder: (_) => PopupInfoMiniUser(user: corp),
+    );
+  }
+
+  Future<void> _fitToAllMarkers() async {
+    if (_mapController == null) return;
+    if (_markers.isEmpty) return;
+    final bounds =
+        NLatLngBounds.from(_markers.values.map((m) => m.position).toList());
+    await _mapController!.updateCamera(
+      NCameraUpdate.fitBounds(bounds,
+          padding: const EdgeInsets.fromLTRB(48, 120, 48, 160)),
+    );
   }
 
   Future<LatLng?> _getCurrentPosition() async {
@@ -305,26 +415,6 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
             children: [
               Stack(
                 alignment: Alignment.center,
-                children: [
-                  // 🔲 핀 배경 이미지
-                  Image.asset(
-                    'assets/icon_img/pin.png',
-                    width: 120,
-                    height: 120,
-                  ),
-                  if (hasLogo)
-                    Positioned(
-                      top: 25,
-                      child: ClipOval(
-                        child: Image.network(
-                          user['images'][0],
-                          width: 40,
-                          height: 40,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                ],
               ),
               SizedBox(
                 width: 80,
@@ -360,12 +450,6 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
             // ✅ 배경 포함한 로딩 화면
             return Stack(
               children: [
-                Positioned.fill(
-                  child: SvgPicture.asset(
-                    'assets/bg_pastel_map_soft.svg', // ← SVG 배경 경로
-                    fit: BoxFit.cover,
-                  ),
-                ),
                 const Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -393,9 +477,20 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
             children: [
               // ✅ 1. SVG 배경 이미지 추가
               Positioned.fill(
-                child: SvgPicture.asset(
-                  'assets/bg_pastel_map_soft.svg', // ← SVG 배경 경로
-                  fit: BoxFit.cover,
+                child: AbsorbPointer(
+                  // 배경처럼 사용 (제스처 비활성)
+                  absorbing: false,
+                  child: NaverMap(
+                    onMapReady: _onMapReady,
+                    options: const NaverMapViewOptions(
+                      scrollGesturesEnable: true,
+                      zoomGesturesEnable: true,
+                      rotationGesturesEnable: false,
+                      tiltGesturesEnable: false,
+                      locationButtonEnable: false,
+                      logoClickEnable: false,
+                    ),
+                  ),
                 ),
               ),
               Positioned(
@@ -412,16 +507,148 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                   ),
                 ),
               ),
-              Center(
-                child: Image.asset(
-                  'assets/icon_img/nearme.png', // ⬅︎ 새 SVG 경로
-                  width: 150,
-                  height: 150,
+              // 4) 하단 기업 리스트(현재 노출 중 최대 5개)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: SafeArea(
+                  top: false,
+                  child: _BottomCorpList(
+                    users: _pickedUsers.length <= 5
+                        ? _pickedUsers
+                        : _pickedUsers.take(5).toList(),
+                    onTapItem: (user) {
+                      final id = 'user_${user['userId']}';
+                      _onCorpTapped(id);
+                    },
+                  ),
                 ),
               ),
-              ..._buildMarkers(
-                  Size(constraints.maxWidth, constraints.maxHeight)),
             ],
+          );
+        },
+      ),
+    );
+  }
+
+  // ───────────────── 마커/리스트 탭: 카메라 이동 + 팝업 ─────────────────
+  void _onCorpTapped(String markerId) async {
+    // _markerPayloadById 를 쓰지 않더라도, 리스트의 corp map 을 그대로 활용 가능
+    final user = _pickedUsers.firstWhere(
+      (c) => 'user_${c['userId']}' == markerId,
+      orElse: () => {},
+    );
+    if (user.isEmpty) return;
+
+    // latLng 또는 lat/lng 형태를 지원
+    NLatLng? target;
+    if (user['latLng'] != null && user['latLng'] is LatLng) {
+      final ll = user['latLng'] as LatLng;
+      target = NLatLng(ll.latitude, ll.longitude);
+    } else if (user['lat'] != null && user['lng'] != null) {
+      target = NLatLng(
+          (user['lat'] as num).toDouble(), (user['lng'] as num).toDouble());
+    }
+    if (target != null) {
+      await _mapController?.updateCamera(
+        NCameraUpdate.scrollAndZoomTo(target: target, zoom: 16),
+      );
+    }
+
+    // 미니 팝업 열기 (이미 사용 중인 팝업 위젯에 맞춰 import 필요)
+    showDialog(
+      context: context,
+      builder: (_) => PopupInfoMiniUser(user: user),
+    );
+  }
+}
+
+// ───────────────── 하단 리스트 위젯 ─────────────────
+class _BottomCorpList extends StatelessWidget {
+  final List<Map<String, dynamic>> users;
+  final void Function(Map<String, dynamic> user) onTapItem;
+  const _BottomCorpList({required this.users, required this.onTapItem});
+
+  @override
+  Widget build(BuildContext context) {
+    if (users.isEmpty) return const SizedBox.shrink();
+    final double h = MediaQuery.of(context).size.height * 0.25; // 화면의 1/4
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+              blurRadius: 10,
+              spreadRadius: 2,
+              offset: Offset(0, -2),
+              color: Color(0x22000000))
+        ],
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      height: h, // ✅ 동적 높이 (지도의 3/4와 맞물려 겹침 방지)
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: users.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (context, index) {
+          final user = users[index];
+          final name = (user['name'] ?? user['name'] ?? '이름').toString();
+          final jobs = (user['jobs'] ?? user['jobs'] ?? '구직').toString();
+          final img =
+              (user['images'] is List && (user['images'] as List).isNotEmpty)
+                  ? (user['images'] as List).first.toString()
+                  : null;
+          return GestureDetector(
+            onTap: () => onTapItem(user),
+            child: Container(
+              width: 180,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0x11000000)),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: (img != null)
+                        ? Image.network(img,
+                            fit: BoxFit.cover, width: double.infinity)
+                        : Container(
+                            color: const Color(0xFFF1F3F5),
+                            alignment: Alignment.center,
+                            child: const Icon(Icons.apartment,
+                                size: 26, color: Colors.black54),
+                          ),
+                  ),
+                  const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(
+                      jobs,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 11, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           );
         },
       ),

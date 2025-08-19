@@ -63,6 +63,8 @@ class PopupInfoMiniCorp extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
+                    backgroundColor: Colors.black, // ✅ 버튼 배경색 검정
+                    foregroundColor: Colors.white, // ✅ 텍스트 색상 흰색
                   ),
                   child: const Text('상세보기'),
                   onPressed: () async {
