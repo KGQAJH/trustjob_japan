@@ -109,9 +109,13 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
         crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
         children: [
           TopNavigationAccount(
-            title: '담당자 본인인증',
-            highlightedStep: 3,
-            onBack: () => Navigator.pop(context),
+            title: "담당자 본인인증",
+            highlightedStep: 4,   // 현재 2단계 (0~totalSteps)
+            totalSteps: 6,        // 전체 5단계
+            showBackButton: true, // 백 버튼 보이게
+            onBack: () {
+              Navigator.pop(context);
+            },
           ),
           SizedBox(height: 20.h),
           Padding(

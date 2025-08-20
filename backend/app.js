@@ -198,7 +198,7 @@ console.log("[DEBUG] /login_corp 라우트 마운트 완료.");
 app.use("/user", registerUserRoutes); // 회원 데이터 저장 라우트 연결 기존 register 였음
 console.log("[DEBUG] /register 라우트 마운트 완료.");
 
-app.use("/register-company", registerCompanyRoutes); // 회원 데이터 저장 라우트 연결
+app.use("/company", registerCompanyRoutes); // 회원 데이터 저장 라우트 연결
 console.log("[DEBUG] /register-company 라우트 마운트 완료.");
 
 app.use("/user_career_input0", userCareerInput0Routes); // 라우트 연결 수정

@@ -40,9 +40,13 @@ class _AccountUserCompleteState extends State<AccountUserComplete> {
       body: Column(
         children: [
           TopNavigationAccount(
-            title: '',
-            highlightedStep: 5,
-            onBack: () => Navigator.pop(context),
+            title: "",
+            highlightedStep: 5,   // 현재 2단계 (0~totalSteps)
+            totalSteps: 5,        // 전체 5단계
+            showBackButton: false, // 백 버튼 보이게
+            onBack: () {
+              Navigator.pop(context);
+            },
           ),
           Expanded(
             child: SingleChildScrollView(

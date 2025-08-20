@@ -157,7 +157,7 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
   Future<void> _checkUsernameDuplicate(String username) async {
     try {
       final uri = Uri.parse(
-          'http://15.165.253.125:3000/user/check-username?username=$username');
+          'http://15.165.253.125:3000/company/check-username?username=$username');
       final response = await http.get(uri); // ✅ 수정된 부분
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -182,7 +182,7 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
   Future<Map<String, dynamic>> registerUser() async {
     print('[DEBUG] ✅ registerUser() 진입');
 
-    final uri = Uri.parse("http://15.165.253.125:3000/user/user");
+    final uri = Uri.parse("http://15.165.253.125:3000/company");
     final prefs = await SharedPreferences.getInstance();
 
     final data = {
@@ -244,9 +244,9 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
         children: [
           TopNavigationAccount(
             title: "필수정보",
-            highlightedStep: 6,   // 현재 2단계 (0~totalSteps)
+            highlightedStep: 5,   // 현재 2단계 (0~totalSteps)
             totalSteps: 6,        // 전체 5단계
-            showBackButton: false, // 백 버튼 보이게
+            showBackButton: true, // 백 버튼 보이게
             onBack: () {
               Navigator.pop(context);
             },
