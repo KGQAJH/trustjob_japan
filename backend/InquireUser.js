@@ -7,6 +7,43 @@ const router = express.Router();
 const { getPresignedUrl } = require("./getPresignedUrl"); 
   // ↑ 위에서 작성한 유틸 (또는 같은 파일에 직접 선언해도 됩니다)
 
+// ✅ 조회수 카운트 조회: /InquireUser/count?user_id=123
+router.get("/count", async (req, res) => {
+  try {
+    const userId = Number(req.query.user_id);
+    if (!userId) {
+      return res.status(400).json({ success: false, message: "user_id required" });
+    }
+    const [[row]] = await pool.query(
+      "SELECT profile_view_count AS view_count FROM users WHERE id = ?",
+      [userId]
+    );
+    return res.json({ success: true, view_count: row?.view_count ?? 0 });
+  } catch (e) {
+    console.error("❌ [/InquireUser/count] err:", e);
+    return res.status(500).json({ success: false, message: "server error" });
+  }
+});
+
+// ✅ 조회수 증가: /InquireUser/view
+router.post("/view", async (req, res) => {
+  try {
+    const { user_id } = req.body || {};
+    if (!user_id) {
+      return res.status(400).json({ success: false, message: "user_id required" });
+    }
+    // ⚠️ last_profile_view_at 컬럼이 DB에 없으므로 제거
+    await pool.query(
+      "UPDATE users SET profile_view_count = profile_view_count + 1 WHERE id = ?",
+      [user_id]
+    );
+    return res.json({ success: true });
+  } catch (e) {
+    console.error("❌ [/InquireUser/view] err:", e);
+    return res.status(500).json({ success: false, message: "server error" });
+  }
+});
+
 router.get("/:id", async (req, res) => {
   const userId = Number(req.params.id);
   console.log(`🔍 [REQUEST] userId = ${userId}`);
@@ -21,7 +58,7 @@ router.get("/:id", async (req, res) => {
   try {
     // (1) 기본정보
     const userQuery = `
-    SELECT username, password, name, gender, nationality, birthdate, phone, address, detailed_address
+    SELECT username, password, name, gender, nationality, birthdate, phone, address, detailed_address, delete_requested_at, deleted_at, google_uid, google_email, apple_uid, apple_email, affiliation_code, kakao_uid, kakao_nickname, naver_uid, service_terms, information_terms, gps_terms, marketing_terms, terms_agree_time, certified_date, news_agency, profile_hidden, profile_view_count 
     FROM users
     WHERE id = ?
   `;

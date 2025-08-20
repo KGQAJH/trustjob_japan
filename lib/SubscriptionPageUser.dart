@@ -15,12 +15,14 @@ class SubscriptionPageUser extends StatefulWidget {
   final String userId;
   final String corpId;
   final String currentUserType;
+  final int? initialCoin; // ✅ MyInfoPage의 coin을 전달받아 초기 노출
 
   const SubscriptionPageUser({
     super.key,
     required this.userId,
     required this.corpId,
     required this.currentUserType,
+    this.initialCoin, // ✅ 선택 인자
   });
 
   @override
@@ -117,6 +119,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   void initState() {
     super.initState();
     debugPrint('[00] initState 호출');
+    userCoin = widget.initialCoin ?? 0;
     _loadPurchaseStatus();
     _initPage();
     _checkGlobalLocks(); // ← 다른 기업 사용 여부
@@ -154,14 +157,19 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   }
 
   Future<void> _loadUserId() async {
-    final prefs = await SharedPreferences.getInstance();
-    _userId = prefs.getString('userId');
-    debugPrint("✅ userId 불러옴: $_userId");
+    // ✅ 유저 구독 페이지: 반드시 userId를 사용해야 함 (기존 bug: corpId 사용)
+    _userId = widget.userId;
+    // (선택) 위젯에 값이 비어 있으면 SharedPreferences에서 보조로 읽기
+    if (_userId == null || _userId!.isEmpty) {
+      final prefs = await SharedPreferences.getInstance();
+      _userId = prefs.getString('userId');
+    }
+    debugPrint("✅ userId 불러옴(위젯/Prefs): $_userId");
   }
 
   /// 서버에서 보유 코인 가져오기
   Future<void> _fetchUserCoin() async {
-    if (_userId == null) return; // 회사 ID 없으면 실행 안함
+    if (_userId == null || _userId!.isEmpty) return;
 
     try {
       final url = Uri.parse(

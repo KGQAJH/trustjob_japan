@@ -61,6 +61,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
   late Future<void> _initializeVideo;
   late VideoPlayerController _controller;
   bool _isVideoReady = false;
+  String? _loggedForUserId; // ✅ 같은 유저에 대해 중복 증가 방지
+  String? _inFlightForUserId; // ✅ 현재 POST 진행 중인 유저 ID (레이스 방지)
 
   // (A) 관상 점수/코멘트를 담을 변수
   int? faceScore;
@@ -80,6 +82,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     isLiked = widget.userData['isLiked'] ?? widget.isLiked;
     _user = widget.userData ?? {};
     _score = widget.matchScore ?? {};
+    _logProfileViewOnce(); // ✅ 최초 진입 시 1회 증가
 
     // 필요한 값이 없으면 API 호출
     if (_user.isEmpty || _score.isEmpty) {
@@ -87,6 +90,9 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     } else {
       _isLoading = false;
     }
+
+    // ✅ 유저 상세 진입 시 '프로필 조회' 1회 증가 (기업이 보는 화면)
+    _logProfileViewOnce();
 
     // ① 캐시 키 구성
     _cacheKey = "corp:${widget.corpId}:user:${widget.userId}";
@@ -121,13 +127,43 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     }
   }
 
-  // ★ 컨트롤러 해제
   @override
-  void dispose() {
-    if (_isVideoReady) {
-      _controller.dispose();
+  void didUpdateWidget(covariant MatchUserCardFromCorp oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.userId != widget.userId) {
+      _loggedForUserId = null; // 다른 유저로 바뀌면 다시 허용
+      _logProfileViewOnce(); // 변경된 유저에 대해 1회 증가
     }
-    super.dispose();
+  }
+
+  Future<void> _logProfileViewOnce() async {
+    final uid = '${widget.userId}';
+    // 1) 이미 성공적으로 기록된 유저면 스킵
+    if (_loggedForUserId == uid) return;
+    // 2) 이미 이 유저에 대한 POST가 진행 중이라면 스킵 (레이스 방지)
+    if (_inFlightForUserId == uid) return;
+
+    // 3) 진행 중 플래그를 먼저 세팅 → 겹치는 두 번째 호출 차단
+    _inFlightForUserId = uid;
+    try {
+      final res = await http.post(
+        Uri.parse('http://15.165.253.125:3000/InquireUser/view'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'user_id': widget.userId}),
+      );
+      debugPrint('[VIEW] user=$uid status=${res.statusCode} body=${res.body}');
+      if (res.statusCode == 200) {
+        // 성공한 경우에만 영구 가드 세팅
+        _loggedForUserId = uid;
+      } else {
+        // 실패 시에는 다음 진입에 재시도 가능하도록 in-flight 해제
+        _inFlightForUserId = null;
+      }
+    } catch (e) {
+      debugPrint('[VIEW][ERR] $e');
+      // 예외 시에도 재시도 가능하도록 in-flight 해제
+      _inFlightForUserId = null;
+    }
   }
 
   int? _calcAge(dynamic birth) {

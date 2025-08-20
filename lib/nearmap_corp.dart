@@ -473,56 +473,58 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
           }
           debugPrint('📡 build(): _userLatLng = $_corpLatLng');
 
-          return Stack(
+          final double listH = MediaQuery.of(context).size.height * 0.25;
+          return Column(
             children: [
-              // ✅ 1. SVG 배경 이미지 추가
-              Positioned.fill(
-                child: AbsorbPointer(
-                  // 배경처럼 사용 (제스처 비활성)
-                  absorbing: false,
-                  child: NaverMap(
-                    onMapReady: _onMapReady,
-                    options: const NaverMapViewOptions(
-                      scrollGesturesEnable: true,
-                      zoomGesturesEnable: true,
-                      rotationGesturesEnable: false,
-                      tiltGesturesEnable: false,
-                      locationButtonEnable: false,
-                      logoClickEnable: false,
+              SizedBox(
+                height: max(200.0, constraints.maxHeight - listH),
+                child: Stack(
+                  children: [
+                    // 네이버 지도를 상단에 고정 영역으로
+                    Positioned.fill(
+                      child: AbsorbPointer(
+                        absorbing: false,
+                        child: NaverMap(
+                          onMapReady: _onMapReady,
+                          options: const NaverMapViewOptions(
+                            scrollGesturesEnable: true,
+                            zoomGesturesEnable: true,
+                            rotationGesturesEnable: false,
+                            tiltGesturesEnable: false,
+                            locationButtonEnable: false,
+                            logoClickEnable: false,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    Positioned(
+                      top: 100,
+                      left: 16,
+                      right: 16,
+                      child: Text(
+                        _currentAddress ?? '현재 위치를 불러오는 중...',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Positioned(
-                top: 100,
-                left: 16,
-                right: 16,
-                child: Text(
-                  _currentAddress ?? '현재 위치를 불러오는 중...',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                ),
-              ),
-              // 4) 하단 기업 리스트(현재 노출 중 최대 5개)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: SafeArea(
-                  top: false,
-                  child: _BottomCorpList(
-                    users: _pickedUsers.length <= 5
-                        ? _pickedUsers
-                        : _pickedUsers.take(5).toList(),
-                    onTapItem: (user) {
-                      final id = 'user_${user['userId']}';
-                      _onCorpTapped(id);
-                    },
-                  ),
+              // 하단에는 리스트를 분리해서 배치 (겹치지 않음)
+              SafeArea(
+                top: false,
+                child: _BottomCorpList(
+                  users: _pickedUsers.length <= 5
+                      ? _pickedUsers
+                      : _pickedUsers.take(5).toList(),
+                  onTapItem: (user) {
+                    final id = 'user_${user['userId']}';
+                    _onCorpTapped(id);
+                  },
                 ),
               ),
             ],

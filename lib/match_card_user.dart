@@ -51,6 +51,9 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   bool isMutualChatReady = false; // ✅ 쌍방 매칭 여부(지원 + 기업찜)
   late final String _cacheKey;
   bool _summaryRequested = false;
+  // ✅ 기업 프로필 조회(유저가 기업 카드 열 때) 중복/레이스 방지용
+  String? _viewLoggedForCorpId; // 성공적으로 기록된 corpId
+  String? _inFlightForCorpId; // 네트워크 진행 중 corpId (레이스 방지)
 
   @override
   void initState() {
@@ -62,6 +65,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     final corpIdKey =
         (widget.corpId ?? widget.item['corpId'])?.toString() ?? '';
     _cacheKey = "user:${widget.userId}:corp:$corpIdKey";
+    _logProfileViewOnce(); // ✅ 최초 진입 시 1회 증가
 
     /* 캐시 키 계산 … */
 
@@ -91,6 +95,46 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
       _fetchSummaryText();
     } // ← cached MISS 블록 끝
   } // ← 반드시 initState 닫힘!  ⚠️ 이 중괄호가 빠지면 "_fetchCorpInfo local variable" 오류
+
+  @override
+  void didUpdateWidget(covariant MatchUserCardUnified oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.corpId != widget.corpId) {
+      _inFlightForCorpId = null; // 다른 기업으로 전환 시 재시도 허용
+      _logProfileViewOnce(); // 변경된 기업에 대해 1회 증가
+    }
+  }
+
+  Future<void> _logProfileViewOnce() async {
+    // ✅ corpId 우선순위: 위젯에 직접 전달된 값 → 카드 아이템 내 값
+    final cid = (widget.corpId ?? widget.item['corpId'])?.toString() ?? '';
+    if (cid.isEmpty) return; // corpId 없으면 스킵
+
+    // 1) 이미 성공적으로 기록된 기업이면 스킵
+    if (_viewLoggedForCorpId == cid) return;
+    // 2) 네트워크 진행 중이면 스킵(레이스 방지)
+    if (_inFlightForCorpId == cid) return;
+
+    // 3) 진행 중 락 선적용
+    _inFlightForCorpId = cid;
+    try {
+      final res = await http.post(
+        Uri.parse('http://15.165.253.125:3000/InquireCorp/view'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'corp_id': cid}), // ✅ 정확한 corp_id 전송
+      );
+      debugPrint(
+          '[VIEW][CORP] corp=$cid status=${res.statusCode} body=${res.body}');
+      if (res.statusCode == 200) {
+        _viewLoggedForCorpId = cid; // 성공 후에만 영구 가드
+      } else {
+        _inFlightForCorpId = null; // 실패 시 재시도 가능
+      }
+    } catch (e) {
+      debugPrint('[VIEW][CORP][ERR] $e');
+      _inFlightForCorpId = null; // 예외 시 재시도 가능
+    }
+  }
 
   String formatDynamicList(dynamic value) {
     if (value == null) return "-";

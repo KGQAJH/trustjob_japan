@@ -8,6 +8,8 @@ import 'option_page.dart';
 import 'in_app_notic_and_event.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'SubscriptionPage.dart'; // ✅ 기업용 구독/충전 페이지
+import 'SubscriptionPageUser.dart'; // ✅ 개인용 구독/충전 페이지
 
 class MyInfoPage extends StatefulWidget {
   final String userId;
@@ -37,6 +39,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
   String companyName = '';
   bool isLoading = true;
   String userImageUrl = ''; // ← 프로필 이미지 URL 저장용
+  int _viewCount = 0; // ✅ '내 프로필 조회' 실시간 카운트
+  int _coin = 0; // ✅ 잔여 코인(서버에서 동기화)
 
   @override
   void initState() {
@@ -44,8 +48,167 @@ class _MyInfoPageState extends State<MyInfoPage> {
     print('✅ [MyInfoPage] userId: ${widget.userId}');
     print('✅ [MyInfoPage] corpId: ${widget.corpId}');
     print('✅ [MyInfoPage] currentUserType: ${widget.currentUserType}');
+    _coin = widget.coin; // 화면 진입 즉시 기존 값(전달 값) 먼저 표시
 
     fetchUserInfo();
+  }
+
+  /// ✅ 기업 계정일 때 서버에서 잔여 코인 조회
+  Future<void> _fetchCorpCoin() async {
+    if (widget.currentUserType != 'corp') return;
+    final cid = (widget.corpId).toString().trim();
+    if (cid.isEmpty || cid == '0') {
+      debugPrint('🟥 [MyInfoPage] corpId 비어있음 → 코인 조회 스킵');
+      return;
+    }
+    try {
+      final url = Uri.parse(
+        'http://15.165.253.125:3000/purchase/corp/total_balance?corp_id=$cid',
+      );
+      final res = await http.get(url);
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        final parsed =
+            int.tryParse('${data['balance'] ?? 0}') ?? 0; // 문자열/숫자 모두 대응
+        if (!mounted) return;
+        setState(() => _coin = parsed);
+        debugPrint('🟢 [MyInfoPage] 코인 동기화=_coin=$_coin');
+      } else {
+        debugPrint(
+            '🟥 [MyInfoPage] 코인 조회 실패 status=${res.statusCode} body=${res.body}');
+      }
+    } catch (e) {
+      debugPrint('🟥 [MyInfoPage] 코인 조회 예외: $e');
+    }
+  }
+
+  /// ✅ 개인 계정일 때 서버에서 잔여 코인 조회
+  Future<void> _fetchUserCoin() async {
+    if (widget.currentUserType != 'user') return;
+    final cid = (widget.userId).toString().trim();
+    if (cid.isEmpty || cid == '0') {
+      debugPrint('🟥 [MyInfoPage] userId 비어있음 → 코인 조회 스킵');
+      return;
+    }
+    try {
+      final url = Uri.parse(
+        'http://15.165.253.125:3000/purchase/user/total_balance?user_id=$cid',
+      );
+      final res = await http.get(url);
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        final parsed =
+            int.tryParse('${data['balance'] ?? 0}') ?? 0; // 문자열/숫자 모두 대응
+        if (!mounted) return;
+        setState(() => _coin = parsed);
+        debugPrint('🟢 [MyInfoPage] 코인 동기화=_coin=$_coin');
+      } else {
+        debugPrint(
+            '🟥 [MyInfoPage] 코인 조회 실패 status=${res.statusCode} body=${res.body}');
+      }
+    } catch (e) {
+      debugPrint('🟥 [MyInfoPage] 코인 조회 예외: $e');
+    }
+  }
+
+  /// ✅ 잔여 코인 '+' 클릭 시: 계정 타입에 따라 해당 결제/구독 페이지로 이동
+  void _openSubscription() {
+    final isCorp = (widget.currentUserType == 'corp');
+    if (isCorp) {
+      // 기업 계정 → SubscriptionPage
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SubscriptionPage(
+            userId: widget.userId,
+            corpId: widget.corpId,
+            currentUserType: widget.currentUserType,
+            // 선택: SubscriptionPage에 initialCoin 파라미터가 있다면 즉시 표시용으로 전달
+            initialCoin: widget.coin,
+          ),
+        ),
+      );
+    } else {
+      // 개인 계정 → SubscriptionPageUser
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SubscriptionPageUser(
+            userId: widget.userId,
+            corpId: widget.corpId,
+            currentUserType: widget.currentUserType,
+          ),
+        ),
+      );
+    }
+  }
+
+  /// ✅ '내 프로필 조회' 카운트 가져오기 (개인 계정일 때만)
+  Future<void> _fetchProfileViewCount() async {
+    if (widget.currentUserType != 'user') return;
+    if (widget.userId.isEmpty) return;
+    try {
+      final url = Uri.parse(
+          'http://15.165.253.125:3000/InquireUser/count?user_id=${widget.userId}');
+      final res = await http.get(url);
+      if (res.statusCode == 200) {
+        final json = jsonDecode(res.body);
+        // ✅ ① /InquireCorp/count → { view_count: N } 형태
+        // ✅ ② /InquireCorp/:id   → { data: { users: { profile_view_count: N }}} 형태도 대응
+        final dynamic vcRaw = (json is Map && json.containsKey('view_count'))
+            ? json['view_count']
+            : (json is Map
+                ? (json['data']?['users']?['profile_view_count'])
+                : null);
+        final int parsed = (vcRaw is int)
+            ? vcRaw
+            : int.tryParse(vcRaw?.toString() ?? '0') ?? 0;
+        if (!mounted) return;
+        setState(() => _viewCount = parsed);
+        print('🟢 프로필 조회수 = $_viewCount');
+      } else {
+        print('🟥 프로필 조회수 조회 실패 status=${res.statusCode} body=${res.body}');
+      }
+    } catch (e) {
+      print('🟥 프로필 조회수 조회 에러: $e');
+    }
+  }
+
+  /// ✅ '내 프로필 조회' 카운트 가져오기 (기업 계정일 때만)
+  Future<void> _fetchProfileViewCountCorp() async {
+    if (widget.currentUserType != 'corp') return;
+
+    // corpId 유효성 체크 (int/String 어떤 타입이든 문자열로 안전 변환)
+    final String cid = (widget.corpId ?? '').toString().trim();
+    if (cid.isEmpty || cid == '0') {
+      print('🟥 corpId 비어있음: ${widget.corpId}');
+      return;
+    }
+    try {
+      final url = Uri.parse(
+          'http://15.165.253.125:3000/InquireCorp/count?corp_id=$cid');
+      final res = await http.get(url);
+      if (res.statusCode == 200) {
+        final json = jsonDecode(res.body);
+        // ① 기본: { success:true, view_count: N }
+        // ② 백엔드가 상세 응답을 줄 때: { data: { company: { profile_view_count: N }}}
+        final dynamic vcRaw = (json is Map && json.containsKey('view_count'))
+            ? json['view_count']
+            : (json is Map
+                ? (json['data']?['company']?['profile_view_count'])
+                : null);
+        final int parsed = (vcRaw is int)
+            ? vcRaw
+            : int.tryParse(vcRaw?.toString() ?? '0') ?? 0;
+        if (!mounted) return;
+        setState(() => _viewCount = parsed);
+        print('🟢 프로필 조회수 = $_viewCount');
+      } else {
+        print('🟥 프로필 조회수 조회 실패 status=${res.statusCode} body=${res.body}');
+      }
+    } catch (e) {
+      print('🟥 프로필 조회수 조회 에러: $e');
+    }
   }
 
   Future<void> fetchUserInfo() async {
@@ -97,6 +260,12 @@ class _MyInfoPageState extends State<MyInfoPage> {
       print('🟥 유저 정보 조회 실패: $e');
     }
 
+    // ✅ 유저 정보 로딩 후, 프로필 조회수도 함께 갱신
+    await _fetchProfileViewCount();
+    await _fetchProfileViewCountCorp();
+    await _fetchCorpCoin(); // ✅ 코인도 서버에서 최신값으로
+    await _fetchUserCoin(); // ✅ 코인도 서버에서 최신값으로
+
     setState(() {
       isLoading = false;
     });
@@ -127,9 +296,9 @@ class _MyInfoPageState extends State<MyInfoPage> {
                   _profileInfoBox(userName: userName, companyName: companyName),
                   const SizedBox(height: 24),
                   _profileStatsAndCoinBox(
-                    viewCount: 0,
+                    viewCount: _viewCount, // ✅ 실제 조회수 반영
                     likeCount: 0,
-                    coin: widget.coin,
+                    coin: _coin,
                   ),
                   const SizedBox(height: 24),
                   _buildMenuItem(context, 'assets/icon_img/info/info_pen.svg',
@@ -307,7 +476,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
 
   String formatNumber(int number) {
     return number.toString().replaceAllMapped(
-          RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+          RegExp(r'(\d)(?=(\d{3})(?!\d))'),
           (match) => '${match[1]},',
         );
   }
@@ -451,12 +620,15 @@ class _MyInfoPageState extends State<MyInfoPage> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
-                      '+',
-                      style: TextStyle(
-                        color: Color.fromARGB(255, 0, 0, 0),
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+                    InkWell(
+                      onTap: _openSubscription, // ✅ 클릭 시 이동
+                      child: const Text(
+                        '+',
+                        style: TextStyle(
+                          color: Color.fromARGB(255, 0, 0, 0),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],

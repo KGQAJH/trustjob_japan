@@ -7,6 +7,44 @@ const router = express.Router();
 const { getPresignedUrl_corp } = require("./getPresignedUrl_corp");
   // ↑ 위에서 작성한 유틸 (또는 같은 파일에 직접 선언해도 됩니다)
 
+
+  // ✅ 조회수 카운트 조회: /InquireUser/count?user_id=123
+router.get("/count", async (req, res) => {
+  try {
+    const corpId = Number(req.query.corp_id);
+    if (!corpId) {
+      return res.status(400).json({ success: false, message: "corp_id required" });
+    }
+    const [[row]] = await pool.query(
+      "SELECT profile_view_count AS view_count FROM company WHERE id = ?",
+      [corpId]
+    );
+    return res.json({ success: true, view_count: row?.view_count ?? 0 });
+  } catch (e) {
+    console.error("❌ [/InquireCorp/count] err:", e);
+    return res.status(500).json({ success: false, message: "server error" });
+  }
+});
+
+// ✅ 조회수 증가: /InquireUser/view
+router.post("/view", async (req, res) => {
+  try {
+    const { corp_id } = req.body || {};
+    if (!corp_id) {
+      return res.status(400).json({ success: false, message: "corp_id required" });
+    }
+    // ⚠️ last_profile_view_at 컬럼이 DB에 없으므로 제거
+    await pool.query(
+      "UPDATE company SET profile_view_count = profile_view_count + 1 WHERE id = ?",
+      [corp_id]
+    );
+    return res.json({ success: true });
+  } catch (e) {
+    console.error("❌ [/InquireCorp/view] err:", e);
+    return res.status(500).json({ success: false, message: "server error" });
+  }
+});
+
 router.get("/:id", async (req, res) => {
   const corpId = Number(req.params.id);
   console.log(`🔍 [REQUEST] corpId = ${corpId}`);
@@ -96,7 +134,7 @@ const companyInfo = companyRows.length > 0 ? companyRows[0] : {};
       if (compressed_s3_key && compressed_s3_key.trim() !== "") {
         corpImageUrl = getPresignedUrl_corp(compressed_s3_key);
       } else if (s3_key && s3_key.trim() !== "") {
-        corpImageUrl = getPresignedUrl_corp(key);
+        corpImageUrl = getPresignedUrl_corp(s3_key);
       }
     }
 

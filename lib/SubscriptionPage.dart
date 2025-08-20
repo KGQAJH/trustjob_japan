@@ -14,12 +14,14 @@ class SubscriptionPage extends StatefulWidget {
   final String userId;
   final String corpId;
   final String currentUserType;
+  final int? initialCoin; // ✅ MyInfoPage의 coin을 전달받아 초기 노출
 
   const SubscriptionPage({
     super.key,
     required this.userId,
     required this.corpId,
     required this.currentUserType,
+    this.initialCoin, // ✅ 선택 인자
   });
 
   @override
@@ -96,6 +98,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   void initState() {
     super.initState();
     debugPrint('[00] initState 호출');
+    userCoin = widget.initialCoin ?? 0;
     _loadPurchaseStatus();
     _initPage();
     _checkGlobalLocks(); // ← 다른 기업 사용 여부
@@ -127,9 +130,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   }
 
   Future<void> _loadCorpId() async {
-    final prefs = await SharedPreferences.getInstance();
-    _corpId = prefs.getString('corpId');
-    debugPrint("✅ corpId 불러옴: $_corpId");
+    // ✅ 이미 생성자에서 corpId를 필수로 받으므로 그대로 사용
+    _corpId = widget.corpId;
+    debugPrint("✅ corpId 불러옴(위젯): $_corpId");
   }
 
   /// 서버에서 보유 코인 가져오기
