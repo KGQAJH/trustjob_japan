@@ -868,7 +868,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                       else
                         _kv('MBTI:', '—'),
                       const SizedBox(height: 10),
-                      // 특기: 라벨 왼쪽, 해시태그 칩 오른쪽(가로 배치)
                       // 특기: 라벨 왼쪽  칩 오른쪽(최대 2줄, 초과 시 '…' 칩)
                       if (specialty.isNotEmpty)
                         Row(
@@ -970,7 +969,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                 const SizedBox(width: 12),
                 Expanded(child: _kv('근로타입:', userWorkTypes)),
                 const SizedBox(width: 12),
-                Expanded(child: _kv('연봉:', userPay)),
+                Expanded(child: _kv('희망연봉:', userPay)),
               ],
             ),
           ),
