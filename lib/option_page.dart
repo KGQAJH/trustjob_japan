@@ -234,13 +234,18 @@ class _OptionPageState extends State<OptionPage> {
                     '언제든지 다시 볼 그날까지 기다릴게요!',
                     titleColor: Colors.black,
                     onTap: () {
+                      final bool isCorp = (widget.currentUserType == 'corp');
+
                       showDialog(
                         context: context,
-                        barrierDismissible: false,
-                        builder: (_) => MsgBoxDelete(
-                          userId: widget.userId, // ✔️ 필수 전달
-                          // onLogout 는 선택 파라미터 (로그아웃 후 추가 동작 필요 시)
-                          // 예: onLogout: () => someAnalytics.logEvent('user_delete'),
+                        barrierDismissible: true,
+                        builder: (context) => MsgBoxDelete(
+                          userId: widget.userId,
+                          // 개인 계정에서만 필요하면 아래 줄 유지, 없다면 지우세요.
+                          // onLogout: isCorp ? null : _handleLogout,
+                          corpGuideMode: isCorp, // ✅ 기업 안내 모드 ON
+                          guideTitle: '안내', // (GUI 동일, 텍스트만)
+                          guideMessage: '기업의 경우 문의사항을 이용해 주세요',
                         ),
                       );
                     },

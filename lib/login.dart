@@ -125,8 +125,7 @@ class _LoginFormState extends State<LoginForm> {
   final FocusNode _idFocusNode = FocusNode();
   final FocusNode _pwFocusNode = FocusNode();
   bool _isIdFocused = false;
-  bool _isPwFocused = false;  
-
+  bool _isPwFocused = false;
 
   @override
   void initState() {
@@ -142,7 +141,6 @@ class _LoginFormState extends State<LoginForm> {
       });
     });
   }
-
 
   @override
   void dispose() {
@@ -220,7 +218,7 @@ class _LoginFormState extends State<LoginForm> {
           final code = (responseData['code'] ?? '') as String;
 
           if (code == 'ACCOUNT_PENDING_DELETE') {
-            _showErrorDialog('탈퇴 요청이 접수된 계정입니다.\n계정 삭제를 취소히려면\n고객센터에 문의해주세요');
+            _showErrorDialog('탈퇴 요청이 접수된 계정입니다.\n계정 삭제를 취소하려면\n고객센터에 문의해주세요');
             return;
           }
           if (code == 'ACCOUNT_DELETED') {
@@ -363,13 +361,12 @@ class _LoginFormState extends State<LoginForm> {
   }
 
   Widget _buildTextField(
-    String hint,
-    IconData iconData,
-    TextEditingController controller,
-    FocusNode focusNode, // ✅ 추가
-    bool isFocused, // ✅ 추가
-    {double bottom = 16}) {
-
+      String hint,
+      IconData iconData,
+      TextEditingController controller,
+      FocusNode focusNode, // ✅ 추가
+      bool isFocused, // ✅ 추가
+      {double bottom = 16}) {
     return Container(
       margin: EdgeInsets.only(bottom: bottom),
       child: TextField(
@@ -417,9 +414,11 @@ class _LoginFormState extends State<LoginForm> {
       child: Column(
         children: [
           SizedBox(height: 20.h),
-          _buildTextField('아이디', Icons.person, _idController, _idFocusNode, _isIdFocused),
-          _buildTextField('비밀번호', Icons.lock, _pwController, _pwFocusNode, _isPwFocused, bottom: 6),
-
+          _buildTextField(
+              '아이디', Icons.person, _idController, _idFocusNode, _isIdFocused),
+          _buildTextField(
+              '비밀번호', Icons.lock, _pwController, _pwFocusNode, _isPwFocused,
+              bottom: 6),
           SizedBox(height: 10.h),
           SizedBox(
             width: double.infinity,

@@ -34,7 +34,7 @@ class MarketingConsentPopup extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 20),
             child: Text(
-              '니드포유에서 제공하는 다양한 이벤트와 프로모션 등\n유용한 혜택 정보를 푸시 알림으로 받아보시겠어요?',
+              '사;잇에서 제공하는 다양한 이벤트와 프로모션 등\n유용한 혜택 정보를 푸시 알림으로 받아보시겠어요?',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -44,12 +44,6 @@ class MarketingConsentPopup extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 32),
-          Image.network(
-            'https://cdn.builder.io/api/v1/image/assets/6afff20aeabf47909fe1f759358847b8/2c84ab6a3b40ee2f193afe5c4164b5c4b1083b8f524f16814a912dc301c2bb12?apiKey=6afff20aeabf47909fe1f759358847b8&',
-            width: 192,
-            height: 192,
-            fit: BoxFit.contain,
-          ),
           const SizedBox(height: 17),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 20),
@@ -70,7 +64,14 @@ class MarketingConsentPopup extends StatelessWidget {
                   onPressed: onAccept,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Color.fromARGB(255, 0, 0, 0),
-                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    foregroundColor: Colors.white, // ← 텍스트 색상 흰색
+                    shape: RoundedRectangleBorder(
+                      // ← 모서리 반경 지정
+                      borderRadius: BorderRadius.circular(0), // 0으로 하면 완전 네모
+                    ),
+
+                    padding: const EdgeInsets.symmetric(vertical: 25),
+                    textStyle: const TextStyle(fontSize: 20),
                   ),
                   child: const Text('네, 좋아요!'),
                 ),
@@ -80,7 +81,14 @@ class MarketingConsentPopup extends StatelessWidget {
                   onPressed: onDecline,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF9B0000),
-                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    foregroundColor: Colors.white, // ← 텍스트 색상 흰색
+                    shape: RoundedRectangleBorder(
+                      // ← 모서리 반경 지정
+                      borderRadius: BorderRadius.circular(0), // 0으로 하면 완전 네모
+                    ),
+
+                    padding: const EdgeInsets.symmetric(vertical: 25),
+                    textStyle: const TextStyle(fontSize: 20),
                   ),
                   child: const Text('아니오'),
                 ),

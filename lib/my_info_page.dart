@@ -605,11 +605,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 const Spacer(),
                 Row(
                   children: [
-                    SvgPicture.asset(
-                      'assets/icon_img/info/info_coin.svg',
-                      width: 20,
-                      height: 20,
-                    ),
+                    SvgPicture.asset('assets/icon_img/info/info_coin.svg',
+                        width: 20, height: 20),
                     const SizedBox(width: 8),
                     Text(
                       '${formatNumber(coin)}개',
@@ -621,16 +618,21 @@ class _MyInfoPageState extends State<MyInfoPage> {
                     ),
                     const SizedBox(width: 8),
                     InkWell(
-                      onTap: _openSubscription, // ✅ 클릭 시 이동
-                      child: const Text(
-                        '+',
-                        style: TextStyle(
-                          color: Color.fromARGB(255, 0, 0, 0),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                      onTap: _openSubscription, // 원래 쓰던 콜백으로 교체
+                      customBorder: const CircleBorder(),
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white,
+                          border: Border.all(color: Colors.red, width: 0.8),
                         ),
+                        child:
+                            const Icon(Icons.add, size: 16, color: Colors.red),
                       ),
-                    ),
+                    )
                   ],
                 ),
               ],

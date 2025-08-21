@@ -41,27 +41,21 @@ class LoginPopup extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Image.network(
-                  'https://cdn.builder.io/api/v1/image/assets/6afff20aeabf47909fe1f759358847b8/51de0db3dcded014cdaf6693073f7b58b37e1a46e33e65f22542f75acb408d15?apiKey=6afff20aeabf47909fe1f759358847b8&',
-                  width: 192,
-                  height: 192,
-                  fit: BoxFit.contain,
-                ),
                 const SizedBox(height: 13),
                 const Text(
                   '회원가입 시 아래 혜택들이 제공됩니다.',
                   style: TextStyle(
                     fontSize: 14,
-                    color: Color(0xFF908C8C),
+                    color: Color.fromARGB(255, 0, 0, 0),
                     fontFamily: 'Inter',
                   ),
                 ),
                 const SizedBox(height: 13),
-                _BenefitItem(text: '위치 기반 채용 공고 추천'),
+                _BenefitItem(text: '위치 기반 채용 구인/구직 추천'),
                 const SizedBox(height: 5),
-                _BenefitItem(text: '멘토링 매칭'),
+                _BenefitItem(text: '자신의 상황에 맞는 구인/구직 추천'),
                 const SizedBox(height: 6),
-                _BenefitItem(text: '기업리뷰 작성/보기'),
+                _BenefitItem(text: '채팅을 이용한 간단한 면접'),
               ],
             ),
           ),
@@ -70,18 +64,9 @@ class LoginPopup extends StatelessWidget {
             children: [
               Expanded(
                 child: ActionButton(
-                  text: '네, 좋아요!',
+                  text: '로그인 하러가기',
                   color: Color.fromARGB(255, 0, 0, 0),
                   onPressed: onConfirm, // `onConfirm` 호출
-                ),
-              ),
-              Expanded(
-                child: ActionButton(
-                  text: '비회원으로 보기',
-                  color: const Color(0xFF997DBE),
-                  onPressed: () {
-                    Navigator.of(context).pop(); // 팝업 닫기
-                  },
                 ),
               ),
             ],
