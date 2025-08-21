@@ -182,28 +182,32 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
   Future<Map<String, dynamic>> registerUser() async {
     print('[DEBUG] ✅ registerUser() 진입');
 
-    final uri = Uri.parse("http://15.165.253.125:3000/company");
     final prefs = await SharedPreferences.getInstance();
+    final uri = Uri.parse("http://15.165.253.125:3000/company");
 
     final data = {
+      "username": idController.text.trim(),
+      "password": pwController.text,
+
       "service_terms": prefs.getBool("service_terms") ?? false,
       "information_terms": prefs.getBool("information_terms") ?? false,
       "gps_terms": prefs.getBool("gps_terms") ?? false,
       "marketing_terms": prefs.getBool("marketing_terms") ?? false,
       "terms_agree_time": prefs.getString("terms_agree_time"),
-      "name": prefs.getString("name"),
-      "birthdate": prefs.getString("birthdate"),
-      "gender": prefs.getString("gender"),
-      "nationality": prefs.getString("nationality"),
-      "news_agency": prefs.getString("news_agency"),
-      "phone": prefs.getString("phone"),
-      "certified_date": prefs.getString("certified_date"),
-      "username": idController.text.trim(),
-      "password": pwController.text,
+
+      // ✅ company_temp 스키마에 맞춘 키
+      "corp_name": prefs.getString("corp_name"),
+      "business_number": prefs.getString("business_number"),
+      "ceo_name": prefs.getString("ceo_name"),
+      "corp_phone": prefs.getString("corp_phone"),
+      "corp_email": prefs.getString("corp_email"),
+
       "address": addressController.text.trim(),
       "detailed_address": detailaddressController.text.trim(),
-      "created_at": DateTime.now().toIso8601String(),
+      "proof_file": prefs.getString("proof_file"),
     };
+
+
 
     print('[DEBUG] 🔍 요청 데이터: $data');
 

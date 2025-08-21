@@ -242,8 +242,10 @@ Widget _buildStepContent() {
                 if (result != null && result.files.isNotEmpty) {
                   setState(() {
                     pickedFile = result.files.first;
-                    uploadedAt = DateTime.now().toLocal(); // ✅ KST 시간 저장
+                    uploadedAt = DateTime.now().toLocal();
                   });
+                  // ✅ 선택 직후 캐시 저장
+                  await saveCertificationCache();
                   print('선택한 파일 경로: ${pickedFile!.path}');
                 }
               },
@@ -368,16 +370,29 @@ Widget _buildStepContent() {
 
   Future<void> saveCertificationCache() async {
     final prefs = await SharedPreferences.getInstance();
-    final rawCode = corpCodeController.text.replaceAll('-', '').trim(); // ✅ 선언 및 정제
 
+    final corpName = corpnameController.text.trim();
+    // 숫자만 추출 (하이픈/공백 제거)
+    final bizNo = corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), '');
 
-    await prefs.setString('corpname', corpnameController.text.trim());
+    // ✅ 서버가 기대하는 키로 저장 (호환 위해 둘 다)
+    await prefs.setString('corp_name', corpName);
+    await prefs.setString('corpname', corpName);
+
+    await prefs.setString('business_number', bizNo);
+
+    // 파일이 있으면 경로 저장 (업로드 URL이 있으면 URL을 저장)
+    if (pickedFile?.path != null) {
+      await prefs.setString('proof_file', pickedFile!.path!);
+    }
   }
+
 
 
   Widget _buildBottomButtons() {
     final isLastStep = stepIndex == 2;
-    final isAuthCodeValid = corpCodeController.text.trim().length == 13;
+    final isAuthCodeValid =
+      corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), '').length == 10;
 
     final isSubmitEnabled = () {
       switch (stepIndex) {
