@@ -103,7 +103,8 @@ router.get("/active", async (req, res) => {
                 p.locations,
                 p.period,
                 p.date,
-                p.pay
+                p.pay,
+                ua.activated_at                  AS activated_at
               FROM  user_active_ads  ua
               JOIN  users            u ON u.id = ua.user_id
               LEFT JOIN user_keywords  k ON k.user_id = u.id

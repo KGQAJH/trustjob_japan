@@ -30,6 +30,8 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   String _jobSubCategory = ''; // 중분류
   String _jobItem = ''; // 소분류(leaf)
   String? _userId;
+  // 최초 진입 시에는 검색 전 상태
+  bool _hasSearched = false;
 
   /// ── 키 범주(‘170 이상 ~ 175 미만’ 등) 매칭 함수 ──────────────────
   bool _matchHeight(String rawHeight, List<String> ranges) {
@@ -124,7 +126,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   @override
   void initState() {
     super.initState();
-    _fetchCompanies(); // 초기 데이터 불러오기
+    //_fetchCompanies(); // 초기 데이터 불러오기
     _loadUserId(); // ✅ userId 로드
   }
 
@@ -184,14 +186,23 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   }
 
   void _handleSearch(String keyword) {
+    keyword = keyword.trim();
     setState(() {
-      keyword = keyword.trim();
       if (keyword.isEmpty) {
         _selectedFilters.remove('keyword'); // 공백이면 필터 제거
+        // 다른 필터가 없으면 검색 전 상태로 전환
+        _hasSearched = _selectedFilters.isNotEmpty;
+        if (!_hasSearched) {
+          _companyList = []; // 빈 화면 유지
+        }
       } else {
         _selectedFilters['keyword'] = keyword; // 영문 키로 통일
+        _hasSearched = true;
       }
     });
+    if (_hasSearched) {
+      _fetchCompanies(); // 최초 검색 시점에만 서버에서 목록 로드
+    }
   }
 
   Widget _buildSortChips() {
@@ -239,12 +250,20 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
 
   Widget _buildDropdownChip(String label) {
     return ActionChip(
-      label: Text(label),
+      label: Text(
+        label,
+        style: const TextStyle(color: Colors.white),
+      ),
+      backgroundColor: Colors.black,
       onPressed: () async {
         /* ───────────── 초기화 전용 처리 ───────────── */
         if (label == '초기화') {
-          setState(() => _selectedFilters.clear()); // 모든 필터 해제
-          _fetchCompanies(); // 리스트 새로고침
+          setState(() {
+            _selectedFilters.clear(); // 모든 필터 해제
+            _hasSearched = false; // 검색 전 상태
+            _companyList = []; // 빈 화면 유지
+          });
+          // 초기화는 즉시 목록을 불러오지 않음
           return; // 팝업 열지 않고 종료
         }
         /* ───────────── 기본(필터) 처리 ───────────── */
@@ -346,6 +365,11 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             }
           });
         });
+        // 사용자가 필터를 적용했으므로 검색 상태로 전환하고 목록 로드
+        setState(() {
+          _hasSearched = true;
+        });
+        _fetchCompanies();
 
         // 4) 필터 적용 후 리스트를 다시 불러옴
         _fetchCompanies();
@@ -355,6 +379,16 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
 
   /// 회사 목록 출력: 선택된 필터 조건에 따라 _companyList를 필터링합니다.
   Widget _buildCompanyList() {
+    // 검색 전: 빈 화면 + 안내 문구
+    if (!_hasSearched) {
+      return Center(
+        child: Text(
+          '검색을 진행해 주세요',
+          style: TextStyle(
+              color: Colors.black54, fontSize: 16, fontWeight: FontWeight.w500),
+        ),
+      );
+    }
     final List<Map<String, dynamic>> filtered = _companyList.where((corp) {
       bool matches = true;
 
@@ -1098,13 +1132,12 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         margin: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
-          boxShadow: [
+          borderRadius: BorderRadius.circular(0),
+          boxShadow: const [
             BoxShadow(
-              color: Colors.grey.shade200,
-              blurRadius: 6,
-              spreadRadius: 1,
+              color: Color.fromARGB(60, 0, 0, 0),
+              blurRadius: 15,
+              offset: Offset(0, 0),
             ),
           ],
         ),

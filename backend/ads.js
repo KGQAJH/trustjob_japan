@@ -93,6 +93,7 @@ router.get("/active", async (req, res) => {
       
             const [rows] = await pool.query(`
         SELECT
+          ca.activated_at                 AS activated_at,
           ct.corp_id                        AS corpId,
           cm.business_name                  AS corpName,
           cm.address                        AS corpAdrees,
@@ -149,5 +150,30 @@ router.get("/active", async (req, res) => {
       res.status(500).json({ success: false, message: "서버 오류" });
     }
   });
+
+  // GET /ads/company_images?corp_id=123
+router.get('/company_images', async (req, res) => {
+  try {
+    const corpId = parseInt(req.query.corp_id, 10);
+    if (!corpId) {
+      return res.status(400).json({ success: false, message: 'corp_id_required' });
+    }
+    const [imgRows] = await pool.query(
+      `SELECT compressed_s3_key
+         FROM uploaded_images_corp
+        WHERE corp_id = ?
+        ORDER BY upload_date DESC`,
+      [corpId]
+    );
+    const images = imgRows
+      .map(r => r.compressed_s3_key)
+      .filter(Boolean)
+      .map(getPresignedUrl_corp);
+    return res.json({ success: true, images });
+  } catch (err) {
+    console.error('[company_images] error:', err);
+    return res.status(500).json({ success: false, message: 'server_error' });
+  }
+});
 
 module.exports = router;

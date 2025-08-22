@@ -3,6 +3,40 @@ const router  = express.Router();
 const pool    = require("./db");
 const { getPresignedUrl_corp } = require("./getPresignedUrl_corp");
 
+// 문자열/JSON/배열/Buffer → "JSON 배열 문자열"로 통일
+function toJsonArrayString(raw) {
+  function splitTokens(s) {
+    return s.split(/[,/]| {2,}|\t/).map(v => v.trim()).filter(Boolean);
+  }
+  if (!raw) return "[]";
+  if (Array.isArray(raw)) {
+    return JSON.stringify(raw.map(x => x != null ? String(x) : "").filter(Boolean));
+  }
+  if (Buffer.isBuffer(raw)) {
+    const s = raw.toString().trim();
+    if (!s) return "[]";
+    try {
+      const parsed = JSON.parse(s);
+      if (Array.isArray(parsed)) return JSON.stringify(parsed.map(String));
+      if (parsed && typeof parsed === "object") return JSON.stringify(Object.values(parsed).map(String));
+    } catch (_) { /* fallthrough */ }
+    return JSON.stringify(splitTokens(s));
+  }
+  if (typeof raw === "string") {
+    const s = raw.trim();
+    if (!s) return "[]";
+    if (s.startsWith("[") || s.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(s);
+        if (Array.isArray(parsed)) return JSON.stringify(parsed.map(String));
+        if (parsed && typeof parsed === "object") return JSON.stringify(Object.values(parsed).map(String));
+      } catch (_) { /* fallthrough */ }
+    }
+    return JSON.stringify(splitTokens(s));
+  }
+  return JSON.stringify([String(raw)]);
+}
+
 router.get("/", async (req, res) => {
   try {
     const [rows] = await pool.query(`
@@ -62,8 +96,23 @@ router.get("/", async (req, res) => {
       LIMIT 3
     `;
     for (const row of rows) {
+      // 1) 이미지 3장 presigned
       const [imgRows] = await pool.query(imgSQL, [row.corpId]);
       row.corp_images = imgRows.map(img => getPresignedUrl_corp(img.compressed_s3_key));
+
+      // 2) 프론트 호환을 위해 "모든 필드"를 JSON 배열 '문자열'로 통일
+      //    (프론트는 jsonDecode(문자열)을 기대하므로 타입을 문자열로 맞춤)
+      const stringListFields = [
+        "corpJobs","corpLocations","corpWorkTypes",
+        "workpositions","worklocation","workdays","worktimes",
+        "workholidays","workbenefits",
+        "corpAppeal","corpExp","corpMbti","corpBody","corpFace","corpHeight",
+        "corpSmoke","corpDrunk","corpReligion","corpSpecialty",
+        "workDate","workPay","workPeriod","workAge"
+      ];
+      for (const k of stringListFields) {
+        row[k] = toJsonArrayString(row[k]);
+      }
     }
 
     res.json({ success: true, data: rows });

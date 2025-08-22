@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:trustjob/components/vip_ribbon.dart';
 import 'package:trustjob/match_card_corp.dart'; // 페이지 import
 import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:async';
 
 class AdComponentUser extends StatefulWidget {
   final String userId; // 필요하면 확장
@@ -20,6 +21,15 @@ class _AdComponentUserState extends State<AdComponentUser> {
   final List<Map<String, dynamic>> _ads = [];
   bool _loading = true;
   String? _corpId;
+
+  /// userId -> 이미지 URL 리스트 캐시
+  final Map<int, List<String>> _userImages = {};
+
+  /// 로딩 중인 userId 집합(중복 요청 방지)
+  final Set<int> _loadingUserImages = {};
+
+  /// userId -> 현재 페이지 인덱스 (슬라이드 위치)
+  final Map<int, int> _currentPage = {};
 
   // ── 리스트·JSON → 쉼표 구분 문자열 ─────────────────────────────
   String _formatList(dynamic raw) {
@@ -37,13 +47,75 @@ class _AdComponentUserState extends State<AdComponentUser> {
   @override
   void initState() {
     super.initState();
+    _corpId = widget.corpId; // 우선 위젯 값 사용
     _fetchAds(); // 첫 로딩
-    _loadCorpId(); // ★
+    _loadCorpId(); // (옵션) 비어있을 때만 보강
+  }
+
+  Future<List<String>> _fetchUserImages(int userId) async {
+    // 캐시 히트
+    if (_userImages.containsKey(userId)) {
+      return _userImages[userId]!;
+    }
+    // 중복 호출 방지
+    if (_loadingUserImages.contains(userId)) {
+      return const [];
+    }
+    _loadingUserImages.add(userId);
+    try {
+      final uri = Uri.parse(
+          'http://15.165.253.125:3000/ads_user/ads/user_images?user_id=$userId');
+      final res = await http.get(uri);
+      if (res.statusCode != 200) return const [];
+      final decoded = json.decode(res.body);
+      List<String> urls = [];
+      // ① { images: [...] } 형태
+      if (decoded is Map && decoded['images'] is List) {
+        urls = (decoded['images'] as List)
+            .map((e) {
+              if (e is String) return e;
+              if (e is Map) {
+                return (e['compressed_s3_url'] ?? e['s3_url'] ?? e['url'] ?? '')
+                    as String;
+              }
+              return '';
+            })
+            .where((s) => s.isNotEmpty)
+            .cast<String>()
+            .toList();
+      }
+      // ② 리스트 루트 형태
+      else if (decoded is List) {
+        urls = decoded
+            .map((e) {
+              if (e is String) return e;
+              if (e is Map) {
+                return (e['compressed_s3_url'] ?? e['s3_url'] ?? e['url'] ?? '')
+                    as String;
+              }
+              return '';
+            })
+            .where((s) => s.isNotEmpty)
+            .cast<String>()
+            .toList();
+      }
+      _userImages[userId] = urls;
+      // 기본 페이지 0
+      _currentPage.putIfAbsent(userId, () => 0);
+      return urls;
+    } catch (_) {
+      return const [];
+    } finally {
+      _loadingUserImages.remove(userId);
+    }
   }
 
   Future<void> _loadCorpId() async {
     final prefs = await SharedPreferences.getInstance();
-    setState(() => _corpId = prefs.getString('corpId'));
+    final saved = prefs.getString('corpId');
+    if ((_corpId ?? '').isEmpty && saved != null) {
+      setState(() => _corpId = saved);
+    }
   }
 
   // yyyy-MM-dd → 나이(숫자)
@@ -79,13 +151,21 @@ class _AdComponentUserState extends State<AdComponentUser> {
 
   Future<void> _fetchAds() async {
     try {
-      // ① 각각 불러오기
-      final aAds = await _fetchByType('A');
-      final bAds = await _fetchByType('B');
-      final cAds = await _fetchByType('C');
-      final dAds = await _fetchByType('D');
-      final eAds = await _fetchByType('E');
-      final fAds = await _fetchByType('F');
+      // ① 병렬 로딩
+      final results = await Future.wait([
+        _fetchByType('A'),
+        _fetchByType('B'),
+        _fetchByType('C'),
+        _fetchByType('D'),
+        _fetchByType('E'),
+        _fetchByType('F'),
+      ]);
+      final aAds = results[0];
+      final bAds = results[1];
+      final cAds = results[2];
+      final dAds = results[3];
+      final eAds = results[4];
+      final fAds = results[5];
 
       // ② 각 리스트 안에서 activated_at 내림차순 정렬
       int _dateDesc(a, b) {
@@ -130,15 +210,14 @@ class _AdComponentUserState extends State<AdComponentUser> {
     }
   }
 
-  /// 단일 광고 카드
-  Widget _buildAdCard(Map<String, dynamic> user, int index, String adType) {
-    // ★ adType 전달
-    final adType = user['adType'] as String; // 'A'~'F'
+  Widget _buildAdCard(
+      Map<String, dynamic> user, int index, String adTypeParam) {
+    // ★ adType 전달(파라미터와 이름 충돌 방지)
+    final String adType = (user['adType'] as String?) ?? adTypeParam; // 'A'~'F'
     final userId = user['userId'];
     /* ───────── 새 카드 레이아웃 ───────── */
-    final imgUrl =
-        (user['images'] as List?)?.isNotEmpty == true ? user['images'][0] : '';
-
+    final List<String> initialImages =
+        ((user['images'] as List?) ?? []).map((e) => e.toString()).toList();
     final age = _calcAge(user['birthdate']);
     const double h = 380; // 카드 높이
 
@@ -205,17 +284,9 @@ class _AdComponentUserState extends State<AdComponentUser> {
               boxShadow: [
                 // 부드러운 베이스 그림자
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 8,
-                  spreadRadius: 1,
-                  offset: const Offset(0, 4),
-                ),
-                // 짧고 진한 코어 그림자
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.12),
-                  blurRadius: 16,
-                  spreadRadius: 0,
-                  offset: const Offset(0, 8),
+                  color: Color.fromARGB(60, 0, 0, 0),
+                  blurRadius: 15,
+                  offset: Offset(0, 0),
                 ),
               ],
             ),
@@ -228,9 +299,73 @@ class _AdComponentUserState extends State<AdComponentUser> {
                   child: SizedBox(
                     height: 250,
                     width: double.infinity,
-                    child: imgUrl.isNotEmpty
-                        ? Image.network(imgUrl, fit: BoxFit.cover)
-                        : Image.asset('assets/no_image.png', fit: BoxFit.cover),
+                    child: FutureBuilder<List<String>>(
+                      // 이미지가 1장 이하면 서버에서 전체 이미지 추가로 로딩
+                      future: initialImages.length > 1
+                          ? Future.value(initialImages)
+                          : _fetchUserImages((userId is int)
+                              ? userId
+                              : int.tryParse(userId.toString()) ?? 0),
+                      builder: (context, snap) {
+                        final urls = (snap.data ?? initialImages);
+                        if (urls.isEmpty &&
+                            snap.connectionState == ConnectionState.waiting) {
+                          return const Center(
+                            child: SizedBox(
+                              height: 24,
+                              width: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          );
+                        }
+                        if (urls.isEmpty) {
+                          return Image.asset('assets/no_image.png',
+                              fit: BoxFit.cover);
+                        }
+                        final int uid = (userId is int)
+                            ? userId
+                            : int.tryParse(userId.toString()) ?? 0;
+                        final controller = PageController(
+                          initialPage: _currentPage[uid] ?? 0,
+                        );
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Expanded(
+                              child: PageView.builder(
+                                controller: controller,
+                                itemCount: urls.length,
+                                onPageChanged: (p) =>
+                                    setState(() => _currentPage[uid] = p),
+                                itemBuilder: (_, i) =>
+                                    Image.network(urls[i], fit: BoxFit.cover),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            // 도트 인디케이터
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: List.generate(urls.length, (i) {
+                                final active = (_currentPage[uid] ?? 0) == i;
+                                return AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  margin:
+                                      const EdgeInsets.symmetric(horizontal: 3),
+                                  height: 6,
+                                  width: active ? 14 : 6,
+                                  decoration: BoxDecoration(
+                                    color: active
+                                        ? Colors.black
+                                        : const Color(0xFFBDBDBD),
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
 
@@ -338,7 +473,7 @@ class _AdComponentUserState extends State<AdComponentUser> {
 
     // 새 카드 레이아웃 사용 (1/2 크기)
     return SizedBox(
-      height: 390, // 카드 높이 = 이미지 100 + 텍스트 + 마진
+      height: 390, // 카드 높이 = 이미지 100  텍스트  마진
       width: 420,
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 8),

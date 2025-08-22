@@ -102,25 +102,50 @@ class PopupInfoMiniCorp extends StatelessWidget {
     );
   }
 
-  Widget _infoRow(String label, dynamic raw) {
-    String value;
-    if (raw == null) {
-      value = '-';
-    } else if (raw is List) {
-      value = raw.join(', ');
-    } else {
-      value = raw.toString();
-
-      // ① 양쪽 대괄호 제거  →  "[디자이너, 기획]" → "디자이너, 기획"
-      if (value.startsWith('[') && value.endsWith(']')) {
-        value = value.substring(1, value.length - 1);
-      }
-
-      // ② 양쪽 큰따옴표 제거 →  "\"서버/시스템 관리\"" → "서버/시스템 관리"
-      if (value.startsWith('"') && value.endsWith('"')) {
-        value = value.substring(1, value.length - 1);
+  /// 문자열/JSON/배열 어떤 입력이 와도 보기 좋게 "A, B"로 변환
+  String _formatListish(dynamic raw) {
+    if (raw == null) return '-';
+    if (raw is List) {
+      return raw.map((e) => e.toString()).where((e) => e.isNotEmpty).join(', ');
+    }
+    String s = raw.toString().trim();
+    if (s.isEmpty) return '-';
+    // JSON처럼 보이면 파싱 시도: ["A","B"] / {"a":"A","b":"B"}
+    if (s.startsWith('[') || s.startsWith('{')) {
+      try {
+        final decoded = jsonDecode(s);
+        if (decoded is List) {
+          return decoded
+              .map((e) => e.toString())
+              .where((e) => e.isNotEmpty)
+              .join(', ');
+        }
+        if (decoded is Map) {
+          return decoded.values
+              .map((e) => e.toString())
+              .where((e) => e.isNotEmpty)
+              .join(', ');
+        }
+      } catch (_) {
+        // fallthrough (아래 일반 문자열 처리)
       }
     }
+    // JSON이 아니면: 대괄호/따옴표 제거 후 콤마/슬래시 기준 분리
+    s = s
+        .replaceAll(RegExp(r'^\s*[\[\{]\s*'), '')
+        .replaceAll(RegExp(r'\s*[\]\}]\s*$'), '')
+        .replaceAll('"', '')
+        .replaceAll("'", '');
+    final parts = s
+        .split(RegExp(r'[,/]| {2,}|\t'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    return parts.isEmpty ? '-' : parts.join(', ');
+  }
+
+  Widget _infoRow(String label, dynamic raw) {
+    final value = _formatListish(raw);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
