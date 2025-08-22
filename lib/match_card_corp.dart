@@ -179,7 +179,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
   }
 
   List<String> _toStringList(dynamic raw) {
-    if (raw == null) return [];
+    if (raw == null) return const [];
     if (raw is List) {
       return raw
           .where((e) => e != null)
@@ -187,7 +187,36 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
           .where((s) => s.trim().isNotEmpty)
           .toList();
     }
-    return [];
+    if (raw is String) {
+      final s = raw.trim();
+      if (s.isEmpty) return const [];
+      // ["A","B"] / {"a":"A","b":"B"} 같은 JSON 문자열 처리
+      if (s.startsWith('[') || s.startsWith('{')) {
+        try {
+          final decoded = jsonDecode(s);
+          if (decoded is List) {
+            return decoded
+                .map((e) => e.toString().trim())
+                .where((e) => e.isNotEmpty)
+                .toList();
+          }
+          if (decoded is Map) {
+            return decoded.values
+                .map((e) => e.toString().trim())
+                .where((e) => e.isNotEmpty)
+                .toList();
+          }
+        } catch (_) {/* fallthrough */}
+      }
+      // 일반 문자열: 콤마/슬래시/여러 공백 기준 분리
+      return s
+          .split(RegExp(r'[,/]| {2,}|\t'))
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+    // number/bool 등은 문자열로 1개 항목 취급
+    return [raw.toString()];
   }
 
   Future<void> _fetchDetailFromServer() async {
@@ -362,7 +391,9 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     final userExp = (widget.userData['userExp'] is List)
         ? (widget.userData['userExp'] as List).join(', ')
         : widget.userData['userExp']?.toString() ?? "";
-    final userMbti = widget.userData['mbti'] ?? "";
+    // 서버 응답 키는 userMbti 이므로 우선 사용, 없으면 mbti 폴백
+    final userMbti =
+        widget.userData['userMbti'] ?? widget.userData['mbti'] ?? "";
     final userAppeal = (widget.userData['userAppeal'] is List)
         ? (widget.userData['userAppeal'] as List).join(', ')
         : widget.userData['userAppeal']?.toString() ?? "";

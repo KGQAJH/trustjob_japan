@@ -183,6 +183,8 @@ class FigmaToCodeApp extends StatelessWidget {
     return MaterialApp(
       navigatorKey: navigatorKey,
       theme: ThemeData.light().copyWith(
+        progressIndicatorTheme:
+            const ProgressIndicatorThemeData(color: Colors.black),
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
         // 입력 필드 테마 지정
         inputDecorationTheme: InputDecorationTheme(
