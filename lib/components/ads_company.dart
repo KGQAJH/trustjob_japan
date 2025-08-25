@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:trustjob/components/vip_ribbon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/match_card_user.dart';
+import 'dart:async';
 
 class AdComponent extends StatefulWidget {
   final String corpId; // 미래 확장용
@@ -21,6 +22,12 @@ class _AdComponentState extends State<AdComponent> {
   List<Map<String, dynamic>> ads = [];
   bool _loading = true;
   String? _userId; // 로그인한 유저(id)
+  // 전체 이미지 캐시: corpId -> [urls...]
+  final Map<int, List<String>> _corpImages = {};
+  // 중복 호출 방지
+  final Set<int> _loadingCorpImages = {};
+  // 슬라이드 위치: corpId -> index
+  final Map<int, int> _currentPage = {};
 
   // ── 리스트·JSON → 쉼표 구분 문자열 ─────────────────────────────
   String _formatList(dynamic raw) {
@@ -40,6 +47,35 @@ class _AdComponentState extends State<AdComponent> {
     super.initState();
     _fetchAds(); // 첫 로딩
     _loadUserId(); // ★ 추가
+  }
+
+  Future<List<String>> _fetchCompanyImages(int corpId) async {
+    // 캐시 히트
+    if (_corpImages.containsKey(corpId)) return _corpImages[corpId]!;
+    if (_loadingCorpImages.contains(corpId)) return const [];
+    _loadingCorpImages.add(corpId);
+    try {
+      final uri = Uri.parse(
+          'http://15.165.253.125:3000/ads/company_images?corp_id=$corpId');
+      final res = await http.get(uri, headers: {'Accept': 'application/json'});
+      if (res.statusCode != 200) return const [];
+      final decoded = json.decode(res.body);
+      final List images = (decoded is Map && decoded['images'] is List)
+          ? decoded['images'] as List
+          : <dynamic>[];
+      final urls = images
+          .map((e) => e?.toString() ?? '')
+          .where((s) => s.isNotEmpty)
+          .cast<String>()
+          .toList();
+      _corpImages[corpId] = urls;
+      _currentPage.putIfAbsent(corpId, () => 0);
+      return urls;
+    } catch (_) {
+      return const [];
+    } finally {
+      _loadingCorpImages.remove(corpId);
+    }
   }
 
   Future<void> _loadUserId() async {
@@ -130,7 +166,7 @@ class _AdComponentState extends State<AdComponent> {
 
     // ① 가로 전체 폭(카테고리 카드 크기)로 변경
     final cardWidth = MediaQuery.of(context).size.width - 20; // 좌우 12px 여백
-    // ─── Stack 으로 카드 + 리본 겹치기 ──────────────────
+    // ─── Stack 으로 카드  리본 겹치기 ──────────────────
     return InkWell(
       // ★ 터치 감지
       onTap: () async {
@@ -174,17 +210,9 @@ class _AdComponentState extends State<AdComponent> {
                 boxShadow: [
                   // 부드러운 베이스 그림자
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 8,
-                    spreadRadius: 1,
-                    offset: const Offset(0, 4),
-                  ),
-                  // 짧고 진한 코어 그림자
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.12),
-                    blurRadius: 16,
-                    spreadRadius: 0,
-                    offset: const Offset(0, 8),
+                    color: Color.fromARGB(60, 0, 0, 0),
+                    blurRadius: 15,
+                    offset: Offset(0, 0),
                   ),
                 ],
               ),
@@ -195,18 +223,74 @@ class _AdComponentState extends State<AdComponent> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // ② 왼쪽 큰 이미지 (높이 200)
+                      // ② 왼쪽 큰 이미지: 여러 장일 경우 슬라이드(PageView)
                       Expanded(
                         flex: 1,
-                        child: Container(
-                          height: 100,
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Colors.grey),
-                            image: DecorationImage(
-                              image: NetworkImage(
-                                images.isNotEmpty ? images[0] : '',
-                              ),
-                              fit: BoxFit.cover,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: SizedBox(
+                            height: 100,
+                            child: FutureBuilder<List<String>>(
+                              // 서버에서 최대 3장(corp_images)만 받은 경우가 많으므로
+                              // 1장 이하일 땐 전체 이미지 지연 로딩
+                              future: images.length > 1
+                                  ? Future.value(images)
+                                  : _fetchCompanyImages(
+                                      int.tryParse(corpId) ?? 0),
+                              builder: (context, snap) {
+                                final urls = (snap.data ?? images);
+                                if (urls.isEmpty) {
+                                  return Container(
+                                    color: const Color(0xFFEFEFEF),
+                                    alignment: Alignment.center,
+                                    child: const Icon(Icons.business, size: 40),
+                                  );
+                                }
+                                final id = int.tryParse(corpId) ?? 0;
+                                final controller = PageController(
+                                  initialPage: _currentPage[id] ?? 0,
+                                );
+                                return Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Expanded(
+                                      child: PageView.builder(
+                                        controller: controller,
+                                        itemCount: urls.length,
+                                        onPageChanged: (p) => setState(
+                                            () => _currentPage[id] = p),
+                                        itemBuilder: (_, i) => Image.network(
+                                            urls[i],
+                                            fit: BoxFit.cover),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: List.generate(urls.length, (i) {
+                                        final active =
+                                            (_currentPage[id] ?? 0) == i;
+                                        return AnimatedContainer(
+                                          duration:
+                                              const Duration(milliseconds: 200),
+                                          margin: const EdgeInsets.symmetric(
+                                              horizontal: 3),
+                                          height: 4,
+                                          width: active ? 12 : 4,
+                                          decoration: BoxDecoration(
+                                            color: active
+                                                ? Colors.black
+                                                : Colors.black26,
+                                            borderRadius:
+                                                BorderRadius.circular(2),
+                                          ),
+                                        );
+                                      }),
+                                    ),
+                                  ],
+                                );
+                              },
                             ),
                           ),
                         ),
@@ -286,7 +370,7 @@ class _AdComponentState extends State<AdComponent> {
 
     // 새 카드 레이아웃 사용 (1/2 크기)
     return SizedBox(
-      height: 210, // 카드 높이 = 이미지 100 + 텍스트 + 마진
+      height: 210, // 카드 높이 = 이미지 100  텍스트  마진
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 8),
         scrollDirection: Axis.horizontal,

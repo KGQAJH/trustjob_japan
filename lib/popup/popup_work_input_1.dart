@@ -39,15 +39,22 @@ class _WorkInputUnifiedWrapState extends State<WorkInputUnifiedWrap> {
               onTap: () => onTap(option),
               child: Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: isSelected ? Colors.black : Colors.grey[200],
+                  color:
+                      isSelected ? Color.fromARGB(255, 0, 0, 0) : Colors.white,
+                  border: Border.all(
+                    color:
+                        isSelected ? Color.fromARGB(255, 0, 0, 0) : Colors.grey,
+                  ),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   option,
                   style: TextStyle(
-                      color: isSelected ? Colors.white : Colors.black),
+                      color: isSelected ? Colors.white : Colors.black,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 12),
                 ),
               ),
             );

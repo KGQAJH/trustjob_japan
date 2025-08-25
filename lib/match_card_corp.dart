@@ -179,7 +179,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
   }
 
   List<String> _toStringList(dynamic raw) {
-    if (raw == null) return [];
+    if (raw == null) return const [];
     if (raw is List) {
       return raw
           .where((e) => e != null)
@@ -187,7 +187,36 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
           .where((s) => s.trim().isNotEmpty)
           .toList();
     }
-    return [];
+    if (raw is String) {
+      final s = raw.trim();
+      if (s.isEmpty) return const [];
+      // ["A","B"] / {"a":"A","b":"B"} 같은 JSON 문자열 처리
+      if (s.startsWith('[') || s.startsWith('{')) {
+        try {
+          final decoded = jsonDecode(s);
+          if (decoded is List) {
+            return decoded
+                .map((e) => e.toString().trim())
+                .where((e) => e.isNotEmpty)
+                .toList();
+          }
+          if (decoded is Map) {
+            return decoded.values
+                .map((e) => e.toString().trim())
+                .where((e) => e.isNotEmpty)
+                .toList();
+          }
+        } catch (_) {/* fallthrough */}
+      }
+      // 일반 문자열: 콤마/슬래시/여러 공백 기준 분리
+      return s
+          .split(RegExp(r'[,/]| {2,}|\t'))
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    }
+    // number/bool 등은 문자열로 1개 항목 취급
+    return [raw.toString()];
   }
 
   Future<void> _fetchDetailFromServer() async {
@@ -359,10 +388,15 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     final userIntro = widget.userData['userIntro'] ?? "";
     final userIntro2 = widget.userData['userIntro2'] ?? "";
     final userIntro3 = widget.userData['userIntro3'] ?? "";
+    final userPeriod = widget.userData['userPeriod'] ?? "";
+    final userDate = widget.userData['userDate'] ?? "";
+    final userPay = widget.userData['userPay'] ?? "";
     final userExp = (widget.userData['userExp'] is List)
         ? (widget.userData['userExp'] as List).join(', ')
         : widget.userData['userExp']?.toString() ?? "";
-    final userMbti = widget.userData['mbti'] ?? "";
+    // 서버 응답 키는 userMbti 이므로 우선 사용, 없으면 mbti 폴백
+    final userMbti =
+        widget.userData['userMbti'] ?? widget.userData['mbti'] ?? "";
     final userAppeal = (widget.userData['userAppeal'] is List)
         ? (widget.userData['userAppeal'] as List).join(', ')
         : widget.userData['userAppeal']?.toString() ?? "";
@@ -533,6 +567,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     final appealList = _toStringList(_user['userAppeal']);
     final appealStr = appealList.isNotEmpty ? appealList.join(', ') : "-";
 
+    final jobList = _toStringList(_user['userJobs']);
+    final jobStr = jobList.isNotEmpty ? jobList.join(', ') : "-";
+
+    final typeList = _toStringList(_user['userWorkTypes']);
+    final typeStr = typeList.isNotEmpty ? typeList.join(', ') : "-";
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: GestureDetector(
@@ -613,6 +653,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                           _buildTextItem("성별", genderToString(_user['gender'])),
                           _buildTextItem("나이", _user['age']?.toString()),
                           _buildTextItem("거주지", _user['address']),
+                          _buildTextItem("MBTI", mbtiStr),
+                          _buildTextItem("특기", _user['specialty']),
                         ],
                       ),
                     ),
@@ -623,7 +665,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        "유저 성향",
+                        "희망 구직",
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -635,9 +677,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          _buildTextItem("구직직종", jobStr),
+                          _buildTextItem("구직타입", typeStr),
+                          _buildTextItem("근무기간", _user['userPeriod']),
+                          _buildTextItem("근무 가능 날짜", _user['userDate']),
+                          _buildTextItem("희망연봉", _user['userPay']),
                           _buildTextItem("직무경험", expStr),
-                          _buildTextItem("MBTI", mbtiStr),
-                          _buildTextItem("어필", appealStr),
                         ],
                       ),
                     ),
@@ -660,7 +705,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("특기", _user['specialty']),
+                          _buildTextItem("어필", appealStr),
                           _buildTextItem("자기소개1", _user['userIntro']),
                           _buildTextItem("자기소개2", _user['userIntro2']),
                           _buildTextItem("자기소개3", _user['userIntro3']),

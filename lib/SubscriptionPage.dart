@@ -38,6 +38,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   bool isAPurchased = false;
   bool isBPurchased = false;
   bool isCPurchased = false;
+  bool isSearchPurchased = false; // ✅ 검색 열기 활성 여부
 
   // 🔒 이미 다른 기업이 사용 중인지
   bool isALocked = false;
@@ -113,19 +114,33 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       final resultA = await checkAPurchased(corpId);
       final resultB = await checkBPurchased(corpId); // ★ 추가
       final resultC = await checkCPurchased(corpId); // ★ 추가
+      final resultSearch = await checkSearchPurchased(corpId); // ✅
       setState(() {
         isAPurchased = resultA;
         isBPurchased = resultB; // ★ 추가
         isCPurchased = resultC; // ★ 추가
+        isSearchPurchased = resultSearch; // ✅
       });
     } catch (e) {
       print("❌ 광고 구매 여부 로딩 실패: $e");
     }
   }
 
+  Future<bool> checkSearchPurchased(String corpId) async {
+    final res = await http.get(Uri.parse(
+      'http://15.165.253.125:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=검색 열기',
+    ));
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
+      return data['purchased'] == true;
+    }
+    return false;
+  }
+
   Future<void> _initPage() async {
     await _loadCorpId(); // 반드시 먼저 corpId 가져오기
     await _fetchUserCoin(); // 그 다음 → corpId가 있으니 코인 불러오기
+
     _prepareIAP(); // 인앱결제 준비는 마지막
   }
 
@@ -201,11 +216,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       'corp_id': corpId,
       'product_id': item['product_id'],
       'use_quantity': cost,
-      'usage_type': item['product_id'] == 'corp_ad_A'
-          ? 'A광고'
-          : item['product_id'] == 'corp_ad_B'
-              ? 'B광고'
-              : 'C광고',
+      'usage_type': item['product_id'] == 'search_unlock'
+          ? '검색 열기'
+          : (item['product_id'] == 'corp_ad_A'
+              ? 'A광고'
+              : (item['product_id'] == 'corp_ad_B' ? 'B광고' : 'C광고')),
       'order_id': orderId,
       'receipt': 'manual-$orderId',
     };
@@ -335,9 +350,24 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       // 최신 코인 잔액 반영
       await _fetchUserCoin();
 
-      // 플랫폼별 소비 처리
+      // ✅ '검색 열기' 구매였다면 활성 상태 재조회
+      if (p.productID == 'search_unlock') {
+        final prefs = await SharedPreferences.getInstance();
+        final corpId = _corpId ?? prefs.getString('corpId');
+        if (corpId != null) {
+          final ok = await checkSearchPurchased(corpId);
+          if (mounted) setState(() => isSearchPurchased = ok);
+        } else {
+          debugPrint(
+              '[WARN] corpId is null; cannot refresh search unlock status.');
+        }
+      }
+
       if (p.pendingCompletePurchase) await _iap.completePurchase(p);
-      if (Platform.isAndroid && p is GooglePlayPurchaseDetails) {
+      // ✅ 소모성 상품만 consume (예: coin 계열)
+      if (Platform.isAndroid &&
+          p is GooglePlayPurchaseDetails &&
+          _isConsumable(p.productID)) {
         final androidAdd =
             _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
         await androidAdd.consumePurchase(p);
@@ -349,6 +379,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         );
       }
     }
+  }
+
+  // ✅ 소모성 판별: 코인류만 소모 처리 (필요시 목록 확장)
+  bool _isConsumable(String productId) {
+    return productId.startsWith('coin_');
   }
 
   // ───────────────────────────────────────────── A광고 후처리 ───────────────
@@ -638,14 +673,16 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     );
   }
 
-  /// 상품 구매 버튼 + 아이콘 + 설명 + 가격
+  /// 상품 구매 버튼  아이콘  설명  가격
   Widget _buildItemGridButtons(
       List<Map<String, dynamic>> items, Function(Map<String, dynamic>) onTap) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: items.map((item) {
-          final bool isDisabled = (item['product_id'] == 'corp_ad_A' &&
+          final bool isDisabled = (item['product_id'] == 'search_unlock' &&
+                  isSearchPurchased) || // ✅
+              (item['product_id'] == 'corp_ad_A' &&
                   (isAPurchased || isALocked)) ||
               (item['product_id'] == 'corp_ad_B' &&
                   (isBPurchased || isBLocked)) ||

@@ -26,6 +26,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     with SingleTickerProviderStateMixin {
   TextEditingController _searchController = TextEditingController();
   List<Map<String, dynamic>> _userList = [];
+  // 검색 전 상태 플래그
+  bool _hasSearched = false;
   // _selectedFilters: 드롭다운 및 간단한 칩에서 선택한 필터 조건을 저장 (예: {"지역": "서울", "업종": "요식업"})
   Map<String, dynamic> _selectedFilters = {};
 
@@ -49,7 +51,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
       // 숫자만 추출
 
       // ✔️ 최종: 백슬래시 하나만
-      final nums = RegExp(r'\d+')
+      final nums = RegExp(r'\d')
           .allMatches(r)
           .map((m) => int.parse(m.group(0)!))
           .toList();
@@ -65,7 +67,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     return false;
   }
 
-  // + 라벨 → PopupSort 섹션 키 매핑
+  //  라벨 → PopupSort 섹션 키 매핑
   String? _labelToSection(String label) {
     switch (label) {
       case '업종':
@@ -116,7 +118,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
   @override
   void initState() {
     super.initState();
-    _fetchCompanies(); // 초기 데이터 불러오기
+    //_fetchCompanies(); // 초기 데이터 불러오기
     _loadCorpId(); // ✅ userId 로드
   }
 
@@ -170,14 +172,23 @@ class _CategoryUserPageState extends State<CategoryUserPage>
   }
 
   void _handleSearch(String keyword) {
+    keyword = keyword.trim();
     setState(() {
-      keyword = keyword.trim();
       if (keyword.isEmpty) {
         _selectedFilters.remove('keyword'); // 공백이면 필터 제거
+        // 다른 필터가 하나도 없으면 검색 전 상태로 전환
+        _hasSearched = _selectedFilters.isNotEmpty;
+        if (!_hasSearched) {
+          _userList = []; // 빈 화면 유지
+        }
       } else {
         _selectedFilters['keyword'] = keyword; // 영문 키로 통일
+        _hasSearched = true;
       }
     });
+    if (_hasSearched) {
+      _fetchCompanies(); // 최초 검색 시점에만 서버에서 목록 로드
+    }
   }
 
   Widget _buildSortChips() {
@@ -190,7 +201,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
           children: [
             _buildDropdownChip('초기화'),
             _buildDropdownChip('업종'),
-            _buildDropdownChip('지역'), // + 파라미터 1개로 단순화
+            _buildDropdownChip('지역'), //  파라미터 1개로 단순화
             _buildDropdownChip('나이'),
             _buildDropdownChip('성별'),
             _buildDropdownChip('경력'),
@@ -218,12 +229,19 @@ class _CategoryUserPageState extends State<CategoryUserPage>
 
   Widget _buildDropdownChip(String label) {
     return ActionChip(
-      label: Text(label),
+      label: Text(
+        label,
+        style: const TextStyle(color: Colors.white),
+      ),
+      backgroundColor: Colors.black,
       onPressed: () async {
         /* ───────────── 초기화 전용 처리 ───────────── */
         if (label == '초기화') {
-          setState(() => _selectedFilters.clear()); // 모든 필터 해제
-          _fetchCompanies(); // 리스트 새로고침
+          setState(() {
+            _selectedFilters.clear(); // 모든 필터 해제
+            _hasSearched = false; // 검색 전 상태
+            _userList = []; // 빈 화면 유지
+          });
           return; // 팝업 열지 않고 종료
         }
         /* ───────────── 기본(필터) 처리 ───────────── */
@@ -303,6 +321,11 @@ class _CategoryUserPageState extends State<CategoryUserPage>
             }
           });
         });
+        // 사용자가 필터를 적용했으므로 검색 상태로 전환하고 목록 로드
+        setState(() {
+          _hasSearched = true;
+        });
+        _fetchCompanies();
 
         // 4) 필터 적용 후 리스트를 다시 불러옴
         _fetchCompanies();
@@ -312,6 +335,16 @@ class _CategoryUserPageState extends State<CategoryUserPage>
 
   /// 회사(또는 유저) 목록 출력: 선택된 필터 조건에 따라 _userList를 필터링
   Widget _buildUserList() {
+    // 검색 전: 빈 화면  안내 문구
+    if (!_hasSearched) {
+      return Center(
+        child: Text(
+          '검색을 진행해 주세요',
+          style: TextStyle(
+              color: Colors.black54, fontSize: 16, fontWeight: FontWeight.w500),
+        ),
+      );
+    }
     final List<Map<String, dynamic>> filtered = _userList.where((user) {
       bool matches = true;
 
@@ -323,7 +356,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
             : [rawVal.toString()];
 
         switch (key) {
-          case 'keyword': // ★ 이름 + jobs + job_experience(+ 소개)까지 통합 검색
+          case 'keyword': // ★ 이름  jobs  job_experience( 소개)까지 통합 검색
             final String name = (user['name'] ?? '').toString().toLowerCase();
 
             // jobs: List 또는 JSON 문자열 대응
@@ -863,13 +896,12 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         margin: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
-          boxShadow: [
+          borderRadius: BorderRadius.circular(0),
+          boxShadow: const [
             BoxShadow(
-              color: Colors.grey.shade200,
-              blurRadius: 6,
-              spreadRadius: 1,
+              color: Color.fromARGB(60, 0, 0, 0),
+              blurRadius: 15,
+              offset: Offset(0, 0),
             ),
           ],
         ),
@@ -965,11 +997,15 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                           style: TextStyle(color: Colors.black)),
                       SizedBox(width: 10),
                       Icon(Icons.category, color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Text(
-                        formatJobs(user['jobs']),
-                        style: const TextStyle(color: Colors.black),
-                      ),
+                      SizedBox(
+                        width: 230, // 원하는 최대 폭
+                        child: Text(
+                          formatJobs(user['jobs']),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.black),
+                        ),
+                      )
                     ],
                   ),
                   SizedBox(height: 8),

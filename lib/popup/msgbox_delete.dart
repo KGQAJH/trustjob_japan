@@ -4,14 +4,21 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart'; //  로그아웃용
 
 class MsgBoxDelete extends StatefulWidget {
-  final String userId; // 탈퇴하려는 유저 ID
-  final Future<void> Function()? onLogout; // 로그아웃 후 추가 행동(선택)
+  final String userId;
+  final VoidCallback? onLogout;
+  // ✅ 기업 안내 모드 (GUI 동일, 동작만 변경)
+  final bool corpGuideMode;
+  final String? guideTitle;
+  final String? guideMessage;
 
   const MsgBoxDelete({
-    super.key,
+    Key? key,
     required this.userId,
     this.onLogout,
-  });
+    this.corpGuideMode = false,
+    this.guideTitle,
+    this.guideMessage,
+  }) : super(key: key);
 
   @override
   State<MsgBoxDelete> createState() => _MsgBoxDeleteState();
@@ -22,10 +29,16 @@ class _MsgBoxDeleteState extends State<MsgBoxDelete> {
 
   @override
   Widget build(BuildContext context) {
+    // ✅ 안내 모드일 때만 타이틀/메시지 오버라이드
+
+    final String _message = widget.corpGuideMode
+        ? (widget.guideMessage ?? '기업의 경우 문의사항을 이용해 주세요')
+        : '정말 탈퇴하시겠습니까?'; // ← 기존 기본 문구 유지
+    final bool _isGuide = widget.corpGuideMode;
     return AlertDialog(
       title: const Text('회원 탈퇴', style: TextStyle(color: Colors.black)),
       content: Text(
-        '회원 탈퇴까지 7일의 유예기간을 가지게 됩니다.\n정말로 탈퇴하시겠습니까?',
+        _message, // ✅ 기업 모드면 안내 문구로 표시
         style: const TextStyle(color: Colors.black),
       ),
       actions: [
@@ -44,16 +57,35 @@ class _MsgBoxDeleteState extends State<MsgBoxDelete> {
           onPressed: _isProcessing
               ? null
               : () async {
+                  // ✅ 기업 모드: '예' → 팝업만 닫기
+                  if (_isGuide) {
+                    Navigator.pop(context);
+                    return;
+                  }
+
                   setState(() => _isProcessing = true);
 
                   try {
-                    // 1️⃣ 탈퇴 요청
-                    final res = await http.post(
-                      Uri.parse('http://15.165.253.125:3000/user_delete'),
-                      headers: {'Content-Type': 'application/json'},
-                      body: jsonEncode({'userId': widget.userId}),
+                    // 1️⃣ 탈퇴 요청 (정식 엔드포인트)
+                    final url = Uri.parse(
+                      'http://15.165.253.125:3000/user_delete/delete-request/${widget.userId}',
                     );
-                    final body = jsonDecode(res.body);
+                    final res = await http.post(
+                      url,
+                      // 서버가 JSON을 보내도록 힌트
+                      headers: {'Accept': 'application/json'},
+                    );
+                    final contentType = res.headers['content-type'] ?? '';
+                    Map<String, dynamic> body = {};
+                    // JSON인 경우에만 parse (HTML이면 파싱 시도하지 않음)
+                    if (contentType.contains('application/json')) {
+                      body = jsonDecode(res.body) as Map<String, dynamic>;
+                    } else {
+                      // 디버깅에 도움
+                      // ignore: avoid_print
+                      print('🟥 delete-request non-JSON: '
+                          'status=${res.statusCode} ct=$contentType body=${res.body}');
+                    }
                     if (!mounted) return;
 
                     // ✅ 응답 분기 처리
@@ -74,9 +106,7 @@ class _MsgBoxDeleteState extends State<MsgBoxDelete> {
                         (_) => false,
                       );
                       // 3️⃣ 추가 콜백 실행(필요 시)
-                      if (widget.onLogout != null) {
-                        await widget.onLogout!.call();
-                      }
+                      widget.onLogout?.call();
                     } else if (res.statusCode == 409 &&
                         body['code'] == 'ACTIVE_AD') {
                       // ⛔ 활성 광고가 남아 있어 탈퇴 요청 불가

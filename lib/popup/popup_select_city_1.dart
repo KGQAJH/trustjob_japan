@@ -101,7 +101,7 @@ class _CitySelectWrapState extends State<CitySelectWrap> {
             });
           },
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
               color: isSelected ? Color.fromARGB(255, 0, 0, 0) : Colors.white,
               border: Border.all(

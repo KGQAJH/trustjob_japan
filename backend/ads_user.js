@@ -103,7 +103,8 @@ router.get("/active", async (req, res) => {
                 p.locations,
                 p.period,
                 p.date,
-                p.pay
+                p.pay,
+                ua.activated_at                  AS activated_at
               FROM  user_active_ads  ua
               JOIN  users            u ON u.id = ua.user_id
               LEFT JOIN user_keywords  k ON k.user_id = u.id
@@ -182,6 +183,31 @@ router.get("/active", async (req, res) => {
     } catch (err) {
       console.error("[ERROR] 활성 광고 조회 실패:", err);
       res.status(500).json({ success: false, message: "서버 오류" });
+    }
+  });
+
+  // ✅ 유저 전체 이미지 (상세 화면 전용)
+router.get('/ads/user_images', async (req, res) => {
+    try {
+      const userId = Number.parseInt(req.query.user_id, 10);
+      if (!Number.isFinite(userId)) {
+        return res.status(400).json({ success:false, message:'user_id 필요' });
+      }
+  
+      // 업로드 순서 기준(최초→최신). 최신부터 보려면 DESC로 바꾸세요.
+      const [rows] = await pool.query(
+        `SELECT s3_key, compressed_s3_key
+           FROM uploaded_images
+          WHERE user_id = ?
+          ORDER BY upload_date ASC, id ASC`,
+        [userId]
+      );
+  
+      const images = rows.map(r => getPresignedUrl(r.compressed_s3_key || r.s3_key));
+      return res.json({ success: true, images });
+    } catch (e) {
+      console.error('[ads_user] /ads/user_images 실패', e);
+      return res.status(500).json({ success:false });
     }
   });
 

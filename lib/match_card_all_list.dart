@@ -1,6 +1,5 @@
 //유저 로그인 상태 (회사 리스트 노출)
 
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -15,6 +14,7 @@ import 'components/ads_card.dart'; // ⭐ 새로 추가
 import 'components/search_nearby_button.dart';
 import 'dart:async'; // ← Timer 사용
 import 'components/ads_company.dart';
+import 'dart:math';
 
 // 갱신시간 변경//
 const Duration kCacheDuration = Duration(minutes: 1);
@@ -42,9 +42,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   // ─── 상단에 추가된 캐시 관련 변수 ───
   DateTime? _cacheTime;
   List<Map<String, dynamic>> _cachedRecommendedList = [];
-
-  // 블라인드 해제된 카드 ID 저장
-  Set<String> _unblindedIds = {};
 
   late SharedPreferences _prefs; // 🔹 추가
 
@@ -81,11 +78,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 // _initAsync 내부 수정
   Future<void> _initAsync() async {
     _prefs = await SharedPreferences.getInstance();
-
-    final idKey = 'unblind_${widget.userId}';
-    final list = _prefs.getStringList(idKey);
-    print("[DEBUG] 불러온 unblindedIds: $list"); // ✅ 확인용 로그
-    _unblindedIds = list?.toSet() ?? {};
 
     final ts = _prefs.getInt('cache_time_${widget.userId}');
     if (ts != null) {
@@ -125,26 +117,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       ..shuffle();
     final list10 = shuffled.take(10).toList();
 
-    // 2-2) ▸ 언블라인드·블라인드 분리
-    final opened = <Map<String, dynamic>>[];
-    final closed = <Map<String, dynamic>>[];
-
-    for (final item in list10) {
-      final id = item['corpId']?.toString() ?? '';
-      if (_unblindedIds.contains(id)) {
-        opened.add(item);
-      } else {
-        closed.add(item);
-      }
-    }
-
-    // 2-3) 앞 5장 오픈 카드 보장
-    while (opened.length < 5 && closed.isNotEmpty) {
-      opened.add(closed.removeAt(0));
-    }
-
-    // 2-4) 최종 리스트 = opened(최소 5장)  나머지 closed
-    _cachedRecommendedList = [...opened, ...closed];
+    // ▸ 블라인드 분리/보장 없이 그대로 사용
+    _cachedRecommendedList = list10;
 
     // 3) 갱신된 캐시와 타임스탬프를 SharedPreferences에 저장
     _prefs.setInt(
@@ -282,7 +256,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                 // 첫 번째 탭: 추천받은 기업
                 _buildGridView(displayRecommended,
                     blind:
-                        true), // 추천(블라인드 모드)                // 두 번째 탭: 지원한 기업
+                        false), // 추천(블라인드 모드)                // 두 번째 탭: 지원한 기업
                 _gridOrEmpty(appliedList, blind: false), // 지원
               ],
             ),
@@ -318,8 +292,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
               (context, index) {
                 final item = dataList[index];
                 final id = item['corpId']?.toString() ?? index.toString();
-                final isBlind =
-                    blind && index >= 5 && !_unblindedIds.contains(id);
+                final bool isBlind = false;
 
                 return _buildCard(
                   context,
@@ -327,7 +300,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                   index,
                   isBest: false,
                   id: id,
-                  isBlind: isBlind,
                 );
               },
               childCount: min(6, dataList.length),
@@ -395,19 +367,10 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     int index, {
     required bool isBest,
     required String id,
-    required bool isBlind,
   }) {
     return GestureDetector(
       onTap: () async {
-        if (isBlind && !_unblindedIds.contains(id)) {
-          setState(() => _unblindedIds.add(id));
-          await _prefs.setStringList(
-            'unblind_${widget.userId}',
-            _unblindedIds.toList(),
-          );
-          return; // 블라인드 해제만 하고 상세 페이지 진입 안함
-        }
-
+        // 바로 상세 진입 (블라인드 해제/저장 없음)
         final result = await Navigator.push(
           context,
           MaterialPageRoute(
@@ -426,69 +389,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           _fetchDataFromServer();
         }
       },
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: isBlind ? 0 : pi, end: isBlind ? 0 : pi),
-        duration: const Duration(milliseconds: 500),
-        builder: (context, angle, _) {
-          final transform = Matrix4.rotationY(angle)..setEntry(3, 2, 0.001);
-          final display = angle < pi / 2
-              ? _buildBlindCard()
-              : Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.rotationY(pi),
-                  child: _buildActualCard(item),
-                );
-          return Transform(
-              alignment: Alignment.center,
-              transform: transform,
-              child: display);
-        },
-      ),
-    );
-  }
-
-  Widget _buildBlindCard() {
-    const gold = Color(0xFFFFD700); // 황금색
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.black, // 검은색 배경
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: gold, width: 3), // 금색 테두리
-      ),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            /* 귀여운 물음표 (텍스트로 표현) */
-            Text(
-              '?',
-              style: TextStyle(
-                fontSize: 56,
-                fontWeight: FontWeight.w900,
-                color: gold,
-                shadows: const [
-                  Shadow(
-                      offset: Offset(0, 2),
-                      blurRadius: 4,
-                      color: Colors.black54)
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            /* 안내 문구 */
-            const Text(
-              '터치하여 나의 기업을 찾아보세요!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: gold,
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: _buildActualCard(item),
     );
   }
 
@@ -694,11 +595,11 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.black12),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
+            color: Color.fromARGB(60, 0, 0, 0),
+            blurRadius: 15,
+            offset: Offset(0, 0),
           ),
         ],
       ),

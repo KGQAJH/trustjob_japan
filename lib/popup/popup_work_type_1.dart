@@ -67,7 +67,7 @@ class _WorkInputUnifiedWraptypeState extends State<WorkInputtypedWrap> {
       children: [
         _buildButtonGroup(
           title: '근무형태',
-          options: ['아르바이트', '인턴', '파견직', '계약직', '정규직'],
+          options: ['아르바이트', '인턴', '계약직', '정규직'],
           selectedValues: selectedWorkType,
           onTap: (value) {
             setState(() {

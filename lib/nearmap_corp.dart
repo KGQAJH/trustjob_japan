@@ -598,7 +598,41 @@ class _BottomCorpList extends StatelessWidget {
         itemBuilder: (context, index) {
           final user = users[index];
           final name = (user['name'] ?? user['name'] ?? '이름').toString();
-          final jobs = (user['jobs'] ?? user['jobs'] ?? '구직').toString();
+          // ✅ jobs: List 또는 JSON 문자열로 오는 경우가 있어 보기 좋게 정리
+          final String jobs = (() {
+            final raw = user['jobs'];
+            if (raw is List) {
+              return raw
+                  .whereType<String>()
+                  .map((e) => e.trim())
+                  .where((e) => e.isNotEmpty)
+                  .join(', ');
+            } else if (raw is String) {
+              final t = raw.trim();
+              if (t.startsWith('[') && t.endsWith(']')) {
+                try {
+                  final parsed = jsonDecode(t);
+                  if (parsed is List) {
+                    return parsed
+                        .whereType<String>()
+                        .map((e) => e.trim())
+                        .where((e) => e.isNotEmpty)
+                        .join(', ');
+                  }
+                } catch (_) {/* fallback 아래 처리 */}
+                return t
+                    .replaceAll('[', '')
+                    .replaceAll(']', '')
+                    .replaceAll('"', '')
+                    .split(',')
+                    .map((e) => e.trim())
+                    .where((e) => e.isNotEmpty)
+                    .join(', ');
+              }
+              return t;
+            }
+            return '구직';
+          })();
           final img =
               (user['images'] is List && (user['images'] as List).isNotEmpty)
                   ? (user['images'] as List).first.toString()

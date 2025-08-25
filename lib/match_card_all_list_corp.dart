@@ -13,7 +13,6 @@ import 'components/big_ads.dart'; // AdSlider import
 import 'components/community_posts_corp.dart'; // ⭐ 새로 추가
 import 'components/ads_card.dart'; // ⭐ 새로 추가
 import 'components/search_nearby_button_corp.dart';
-import 'popup/popup_coin_confirm.dart';
 import 'components/ads_user.dart';
 
 // 갱신시간 변경//
@@ -38,13 +37,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
   // ─── 상단에 추가된 캐시 관련 변수 ───
   DateTime? _cacheTime;
   List<Map<String, dynamic>> _cachedRecommendedList = [];
-  // 블라인드 해제된 카드 ID 저장
-  Set<String> _unblindedIds = {};
-  late SharedPreferences _prefs; // 🔹 추가
-
+  late SharedPreferences _prefs;
   late TabController _tabController;
-  static const _coinCost = 200; // 카드 1장 오픈 시 소모 코인
-  static const _productId = 'coin_2000'; // 코인 종류
   late final String _corpId; // 타입 변경
   bool _busy = false; // 연타 방지 플래그 추가
 
@@ -78,8 +72,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
 
   Future<void> _initialize() async {
     _prefs = await SharedPreferences.getInstance();
-    _unblindedIds =
-        _prefs.getStringList('unblind_${widget.corpId}')?.toSet() ?? {};
 
     // 이전에 저장된 캐시 정보 불러오기
     final ts = _prefs.getInt('cache_time_${widget.corpId}');
@@ -131,26 +123,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       ..shuffle();
     final list10 = shuffled.take(10).toList();
 
-    // 2-2) ▸ 언블라인드·블라인드 분리
-    final opened = <Map<String, dynamic>>[];
-    final closed = <Map<String, dynamic>>[];
-
-    for (final item in list10) {
-      final id = item['corpId']?.toString() ?? '';
-      if (_unblindedIds.contains(id)) {
-        opened.add(item);
-      } else {
-        closed.add(item);
-      }
-    }
-
-    // 2-3) 앞 5장 오픈 카드 보장
-    while (opened.length < 5 && closed.isNotEmpty) {
-      opened.add(closed.removeAt(0));
-    }
-
-    // 2-4) 최종 리스트 = opened(최소 5장)  나머지 closed
-    _cachedRecommendedList = [...opened, ...closed];
+    // ▸ 블라인드 없이 그대로 사용
+    _cachedRecommendedList = list10;
 
     // 3) 갱신된 캐시와 타임스탬프를 SharedPreferences에 저장
     _prefs.setInt(
@@ -203,50 +177,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       return matchScore['total'] ?? 0;
     }
     return 0;
-  }
-
-  Future<bool> _consumeCoinAndUnblind() async {
-    try {
-      // 1) 현재 잔액 확인
-      final balRes = await http.get(Uri.parse(
-          'http://15.165.253.125:3000/purchase/corp/total_balance?corp_id=$_corpId'));
-      final balJson = json.decode(balRes.body);
-      final balance =
-          int.tryParse(balJson['balance'].toString()) ?? 0; // ✅ 안전 변환
-
-      if (balance < _coinCost) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('보유 코인이 부족합니다.')),
-          );
-        }
-        return false;
-      }
-
-      // 2) 코인 차감 요청
-      final res = await http.post(
-        Uri.parse('http://15.165.253.125:3000/purchase/corp/use'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'corp_id': int.tryParse(_corpId) ?? _corpId, // 문자열이면 int 로 변환
-          'product_id': _productId,
-          'use_quantity': _coinCost,
-          'usage_type': 'blind_open'
-        }),
-      );
-
-      final jsonBody = json.decode(res.body);
-      if (jsonBody['success'] == true) return true;
-    } catch (e) {
-      debugPrint('❌ coin consume error $e');
-    }
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('코인 처리에 실패했습니다.')),
-      );
-    }
-    return false;
   }
 
   void _showError(String msg) {
@@ -326,7 +256,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
             child: TabBarView(
               controller: _tabController,
               children: [
-                _buildGridView(displayRecommended, blind: true), // 추천
+                _buildGridView(displayRecommended, blind: false), // 추천
                 _gridOrEmpty(appliedList, blind: false), // 지원
                 _gridOrEmpty2(likedList, blind: false), // 찜
               ],
@@ -377,8 +307,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                 final item = dataList[index];
                 final id = item['userId']?.toString() ?? index.toString();
 
-                final isBlind =
-                    blind && index >= 5 && !_unblindedIds.contains(id);
+                final isBlind = false;
 
                 /* birthdate → age 계산 */
                 final birthdate = item['birthdate'] as String?;
@@ -395,7 +324,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                   }
                 }
 
-                return _buildCard(context, item, index, id, isBlind);
+                return _buildCard(context, item, index, id);
               },
               // ✅ 최대 6개까지만
               childCount: min(6, dataList.length),
@@ -463,117 +392,34 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     Map<String, dynamic> item,
     int index,
     String id,
-    bool isBlind,
   ) {
-    final isUnblinded = _unblindedIds.contains(id);
-
     return GestureDetector(
       onTap: () async {
-        if (isBlind && !_unblindedIds.contains(id)) {
-          // ① 팝업 먼저 띄우기
-          if (!mounted) return;
-          showDialog(
-            context: context,
-            builder: (_) => CoinConfirmDialog(
-              cost: _coinCost, // 200
-              onConfirm: () async {
-                // ② 확인 눌렀을 때만 코인 차감 & 오픈
-                final ok = await _consumeCoinAndUnblind();
-                if (!ok || !mounted) return;
-                setState(() => _unblindedIds.add(id));
-                _prefs.setStringList(
-                    'unblind_${widget.corpId}', _unblindedIds.toList());
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => MatchUserCardFromCorp(
+              userId: item['userId'].toString(),
+              corpId: widget.corpId,
+              userData: item,
+              matchScore: item['matchScore'],
+              isLiked: item['isLiked'] ?? false,
+              summaryText: item['summary'] ?? 'AI 요약 없음',
+              allUsers: _allData,
+              currentIndex: index,
+              item: {},
+              corpShortformUrl: item['corpShortformUrl'],
+              onLike: (bool liked) {
+                _onLikeChanged(item['userId'].toString(), liked);
               },
+              adType: '',
+              viewerId: '',
             ),
-          );
-        } else {
-          await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => MatchUserCardFromCorp(
-                userId: item['userId'].toString(),
-                corpId: widget.corpId,
-                userData: item,
-                matchScore: item['matchScore'],
-                isLiked: item['isLiked'] ?? false,
-                summaryText: item['summary'] ?? 'AI 요약 없음',
-                allUsers: _allData,
-                currentIndex: index,
-                item: {},
-                corpShortformUrl: item['corpShortformUrl'], // ★ 이 줄만 추가
-
-                onLike: (bool liked) {
-                  _onLikeChanged(item['userId'].toString(), liked);
-                },
-                adType: '', viewerId: '',
-              ),
-            ),
-          );
-        }
+          ),
+        );
       },
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: isBlind ? 0 : pi, end: isBlind ? 0 : pi),
-        duration: const Duration(milliseconds: 500),
-        builder: (context, angle, _) {
-          final transform = Matrix4.rotationY(angle)..setEntry(3, 2, 0.001);
-          final display = angle < pi / 2
-              ? _buildBlindCard()
-              : Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.rotationY(pi),
-                  child: _buildActualCard(item),
-                );
-          return Transform(
-              alignment: Alignment.center,
-              transform: transform,
-              child: display);
-        },
-      ),
-    );
-  }
-
-  Widget _buildBlindCard() {
-    const gold = Color(0xFFFFD700); // 황금색
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.black, // 검은색 배경
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: gold, width: 3), // 금색 테두리
-      ),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            /* 귀여운 물음표 (텍스트로 표현) */
-            Text(
-              '?',
-              style: TextStyle(
-                fontSize: 56,
-                fontWeight: FontWeight.w900,
-                color: gold,
-                shadows: const [
-                  Shadow(
-                      offset: Offset(0, 2),
-                      blurRadius: 4,
-                      color: Colors.black54)
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            /* 안내 문구 */
-            const Text(
-              '터치하여 나의 직원을 찾아보세요!',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: gold,
-              ),
-            ),
-          ],
-        ),
-      ),
+      // 블라인드/뒤집기 애니 없이 실제 카드 바로 노출
+      child: _buildActualCard(item),
     );
   }
 
@@ -775,11 +621,11 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.black12),
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
+            color: Color.fromARGB(60, 0, 0, 0),
+            blurRadius: 15,
+            offset: Offset(0, 0),
           ),
         ],
       ),
@@ -868,7 +714,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                       else
                         _kv('MBTI:', '—'),
                       const SizedBox(height: 10),
-                      // 특기: 라벨 왼쪽, 해시태그 칩 오른쪽(가로 배치)
                       // 특기: 라벨 왼쪽  칩 오른쪽(최대 2줄, 초과 시 '…' 칩)
                       if (specialty.isNotEmpty)
                         Row(
@@ -970,7 +815,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                 const SizedBox(width: 12),
                 Expanded(child: _kv('근로타입:', userWorkTypes)),
                 const SizedBox(width: 12),
-                Expanded(child: _kv('연봉:', userPay)),
+                Expanded(child: _kv('희망연봉:', userPay)),
               ],
             ),
           ),

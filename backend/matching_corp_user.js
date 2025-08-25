@@ -65,6 +65,32 @@ function toStringArray(value) {
   }
 }
 
+// 배열/객체/문자열을 보기 좋은 "A, B" 문자열로 통일
+function toPlainString(val) {
+  if (val == null) return null;
+  if (Array.isArray(val)) {
+    return val.filter(Boolean).map(String).join(", ");
+  }
+  if (typeof val === "string") {
+    const s = val.trim();
+    if (!s) return null;
+    // JSON 문자열이면 파싱 시도 후 다시 조인
+    if (s.startsWith("[") || s.startsWith("{")) {
+      try {
+        const parsed = JSON.parse(s);
+        if (Array.isArray(parsed)) return parsed.filter(Boolean).map(String).join(", ");
+        if (parsed && typeof parsed === "object") return Object.values(parsed).filter(Boolean).map(String).join(", ");
+      } catch (_) {}
+    }
+    // 일반 문자열
+    return s;
+  }
+  if (typeof val === "object") {
+    return Object.values(val).filter(Boolean).map(String).join(", ");
+  }
+  return String(val);
+}
+
 /**
  * 위치 파싱 함수 (예: "서울특별시 강남구" → { sido: "서울특별시", sgg: "강남구" })
  */
@@ -535,7 +561,10 @@ router.get("/company", async (req, res) => {
           userSchoolLevel: userEdu.level,
           userSchoolState: userEdu.state,
           userJobs: userPref.jobs || null,   
-          userWorkTypes: userPref.work_types || null,       
+          userWorkTypes: userPref.work_types || null,  
+          userPay:    toPlainString(userPref.pay)    || null,
+          userPeriod: toPlainString(userPref.period) || null,
+          userDate:   toPlainString(userPref.date)   || null,     
           hasApplied,  // <--- 추가: 지원 여부
           isLiked, // ✅ 찜 여부 추가
           address: user.address || "지역 정보 없음",  // <-- 여기서 추가

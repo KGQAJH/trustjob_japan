@@ -183,6 +183,8 @@ class FigmaToCodeApp extends StatelessWidget {
     return MaterialApp(
       navigatorKey: navigatorKey,
       theme: ThemeData.light().copyWith(
+        progressIndicatorTheme:
+            const ProgressIndicatorThemeData(color: Colors.black),
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
         // 입력 필드 테마 지정
         inputDecorationTheme: InputDecorationTheme(
@@ -440,33 +442,47 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
   }
 
   Future<void> showPermissionPopups() async {
-    await showDialog(
+    await _showConstrainedDialog(
       context: context,
-      builder: (context) => PopupAccess(
-        onConfirm: () {
-          Navigator.of(context).pop();
-        },
+      child: PopupAccess(
+        onConfirm: () => Navigator.of(context).pop(),
       ),
     );
 
-    await showDialog(
+    //최초 실행 시 마케팅 동의 (필요할 때 주석 해제)
+    await _showConstrainedDialog(
       context: context,
-      builder: (context) => MarketingConsentPopup(
-        onAccept: () {
-          Navigator.of(context).pop();
-        },
-        onDecline: () {
-          Navigator.of(context).pop();
-        },
+      child: MarketingConsentPopup(
+        onAccept: () => Navigator.of(context).pop(),
+        onDecline: () => Navigator.of(context).pop(),
       ),
     );
 
-    await showDialog(
+    await _showConstrainedDialog(
       context: context,
-      builder: (context) => LoginPopup(
-        onConfirm: () {
-          Navigator.of(context).pop();
-        },
+      child: LoginPopup(
+        onConfirm: () => Navigator.of(context).pop(),
+      ),
+    );
+  }
+
+  /// 공통 팝업 래퍼: 크기 제한 + 라운드 + 여백
+  Future<T?> _showConstrainedDialog<T>({
+    required BuildContext context,
+    required Widget child,
+    double maxWidth = 360, // ✅ 원하는 팝업 최대 너비
+  }) {
+    return showDialog<T>(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: child,
+        ),
       ),
     );
   }
