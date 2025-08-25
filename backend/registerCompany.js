@@ -31,39 +31,37 @@ router.get("/check-username", async (req, res) => {
 // ✅ 임시 저장
 router.post("/", async (req, res) => {
   try {
-    // 1) 들어오는 키를 스키마에 맞춰 매핑 (과거 키도 fallback 처리)
-    const body = req.body || {};
+    const b = req.body || {};
     const payload = {
-      username: body.username,
-      password: body.password,
+      username: (b.username || "").trim().toLowerCase(),
+      password: b.password, // TODO: hash 권장 (bcrypt 등)
 
-      service_terms: body.service_terms ? 1 : 0,
-      information_terms: body.information_terms ? 1 : 0,
-      gps_terms: body.gps_terms ? 1 : 0,
-      marketing_terms: body.marketing_terms ? 1 : 0,
+      service_terms: b.service_terms ? 1 : 0,
+      information_terms: b.information_terms ? 1 : 0,
+      gps_terms: b.gps_terms ? 1 : 0,
+      marketing_terms: b.marketing_terms ? 1 : 0,
       terms_agree_time: toMySQLDateTime(
-        body.terms_agree_time ? new Date(body.terms_agree_time) : new Date()
+        b.terms_agree_time ? new Date(b.terms_agree_time) : new Date()
       ),
 
-      // ⚠️ company_temp 스키마 이름으로 맞춤
-      corp_name: body.corp_name ?? body.businessName ?? null,
-      business_number: body.business_number ?? body.businessNumber ?? null,
-      ceo_name: body.ceo_name ?? body.representativeName ?? null,
-      corp_phone: body.corp_phone ?? body.companyphonenumber ?? null,
-      corp_email: body.corp_email ?? body.email ?? null,
+      // ✅ company_temp 스키마(= company 기준)로 정규화
+      business_name: b.business_name ?? b.corp_name ?? b.businessName ?? null,
+      business_number: b.business_number ?? b.businessNumber ?? null,
+      representative_name: b.representative_name ?? b.ceo_name ?? b.representativeName ?? null,
+      companyphonenumber: b.companyphonenumber ?? b.corp_phone ?? null,
+      corp_email: b.corp_email ?? b.email ?? null,
 
-      address: body.address ?? null,
-      detailed_address: body.detailed_address ?? body.detailedAddress ?? null,
-      proof_file: body.proof_file ?? body.proofFile ?? null,
+      address: b.address ?? null,
+      detailed_address: b.detailed_address ?? b.detailedAddress ?? null,
+      proof_file: b.proof_file ?? b.proofFile ?? null,
     };
 
-    // 2) 필수값 검증 (NOT NULL)
+    // ✅ 필수값 체크
     const missing = [];
     if (!payload.username) missing.push("username");
     if (!payload.password) missing.push("password");
-    if (!payload.corp_name) missing.push("corp_name");
+    if (!payload.business_name) missing.push("business_name");
     if (!payload.business_number) missing.push("business_number");
-    if (!payload.terms_agree_time) missing.push("terms_agree_time");
     if (missing.length) {
       return res.status(400).json({
         success: false,
@@ -72,12 +70,23 @@ router.post("/", async (req, res) => {
       });
     }
 
-    // 3) INSERT (스키마와 1:1 일치)
+    // ✅ username 중복(company + company_temp) 방지
+    const [[dup]] = await db.query(
+      `SELECT 
+         (SELECT COUNT(*) FROM company WHERE username = ?) +
+         (SELECT COUNT(*) FROM company_temp WHERE username = ?) AS cnt`,
+      [payload.username, payload.username]
+    );
+    if (dup.cnt > 0) {
+      return res.status(409).json({ success: false, message: "이미 사용 중인 아이디입니다." });
+    }
+
+    // ✅ INSERT (스키마와 1:1 일치)
     const sql = `
       INSERT INTO company_temp (
         username, password,
         service_terms, information_terms, gps_terms, marketing_terms, terms_agree_time,
-        corp_name, business_number, ceo_name, corp_phone, corp_email,
+        business_name, business_number, representative_name, companyphonenumber, corp_email,
         address, detailed_address, proof_file
       )
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -85,7 +94,7 @@ router.post("/", async (req, res) => {
     const values = [
       payload.username, payload.password,
       payload.service_terms, payload.information_terms, payload.gps_terms, payload.marketing_terms, payload.terms_agree_time,
-      payload.corp_name, payload.business_number, payload.ceo_name, payload.corp_phone, payload.corp_email,
+      payload.business_name, payload.business_number, payload.representative_name, payload.companyphonenumber, payload.corp_email,
       payload.address, payload.detailed_address, payload.proof_file,
     ];
 
@@ -108,10 +117,11 @@ function toMySQLDateTime(d) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
+
 // ✅ temp → company 승격: GET /company/migrate/:username
 router.get("/migrate/:username", async (req, res) => {
   const username = (req.params.username || "").trim();
-  console.log("[COMPANY MIGRATE] HIT:", req.originalUrl);
+  console.log("[COMPANY MIGRATE] HIT:", req.originalUrl, "username=", username);
 
   if (!username) {
     return res.status(400).json({ success: false, message: "username 파라미터가 필요합니다." });
@@ -122,18 +132,13 @@ router.get("/migrate/:username", async (req, res) => {
     conn = await db.getConnection();
     await conn.beginTransaction();
 
-    // 1) 스키마 점검: company_temp에 username 컬럼이 있는지 확인
+    // 0) temp/target 컬럼 목록
     const [tempColsRaw] = await conn.query("SHOW COLUMNS FROM company_temp");
-    const tempCols = tempColsRaw.map(r => r.Field);
-    if (!tempCols.includes("username")) {
-      await conn.rollback();
-      return res.status(400).json({
-        success: false,
-        message: "company_temp 테이블에 username 컬럼이 없습니다. username 기준으로 이동하려면 username 컬럼이 필요합니다."
-      });
-    }
+    const [companyColsRaw] = await conn.query("SHOW COLUMNS FROM company");
+    const tempCols = new Set(tempColsRaw.map(r => r.Field));
+    const companyCols = new Set(companyColsRaw.map(r => r.Field));
 
-    // 2) 이동할 대상 row id 선별 (가장 최근 1건)
+    // 1) 이동 대상(가장 최근 1건) 찾기
     const [targetRows] = await conn.query(
       "SELECT id FROM company_temp WHERE username = ? ORDER BY id DESC LIMIT 1",
       [username]
@@ -144,61 +149,94 @@ router.get("/migrate/:username", async (req, res) => {
     }
     const tempId = targetRows[0].id;
 
-    // 3) company에 동일 username이 이미 있는지 확인 (중복 방지)
-    const [dupRows] = await conn.query(
+    // 2) 승인 테이블 중복 username 방지
+    const [[dup]] = await conn.query(
       "SELECT COUNT(*) AS cnt FROM company WHERE username = ?",
       [username]
     );
-    if (dupRows[0].cnt > 0) {
+    if (dup.cnt > 0) {
       await conn.rollback();
       return res.status(409).json({ success: false, message: "이미 승인 테이블(company)에 존재하는 username 입니다." });
     }
 
-    // 4) 두 테이블의 공통 컬럼만 골라서 INSERT … SELECT 구성 (id 제외)
-    const [companyColsRaw] = await conn.query("SHOW COLUMNS FROM company");
-    const companyCols = companyColsRaw.map(r => r.Field);
+    // 3) 컬럼 매핑 정의 (tempCol -> companyCol)
+    //    같은 이름은 자동으로 매핑되고, 아래는 '이름이 다른' 대표 매핑들
+    const renamePairs = [
+      // 상호명
+      ["corp_name", "business_name"],
+      ["business_name", "corp_name"], // DB 상황에 따라 반대도 지원
+      // 대표자
+      ["ceo_name", "representative_name"],
+      ["representative_name", "ceo_name"],
+      // 회사 전화
+      ["corp_phone", "companyphonenumber"],
+      ["companyphonenumber", "corp_phone"],
+    ];
 
-    // 공통 컬럼 교집합
-    let overlap = companyCols.filter(c => tempCols.includes(c));
-    // 자동증가 키 등 제외
-    overlap = overlap.filter(c => c !== "id");
+    // 3-1) 우선 ‘동명이(같은 이름)’ 컬럼들은 자동 매핑
+    const toCols = [];
+    const selectExprs = [];
+    for (const col of companyCols) {
+      if (col === "id") continue; // AI PK 제외
+      // 같은 이름이 temp에도 있으면 그대로 사용
+      if (tempCols.has(col)) {
+        toCols.push(col);
+        selectExprs.push("`" + col + "`");
+      }
+    }
 
-    if (overlap.length === 0) {
+    // 3-2) 이름이 다른 컬럼들 보강 매핑
+    for (const [fromTemp, toCompany] of renamePairs) {
+      if (!companyCols.has(toCompany)) continue;      // 타겟 컬럼 없으면 스킵
+      if (!tempCols.has(fromTemp)) continue;          // 소스 컬럼 없으면 스킵
+      if (toCols.includes(toCompany)) continue;       // 이미 같은 이름으로 매핑된 경우 스킵
+      toCols.push(toCompany);
+      selectExprs.push("`" + fromTemp + "`");
+    }
+
+    // 3-3) 기본값(상수)로 채울 컬럼 (존재하지만 temp에 없을 때)
+    // created_at: company에서 DEFAULT CURRENT_TIMESTAMP면 굳이 넣지 않아도 됨
+    // status: 기본값이 없다면 pending으로 강제 주입 (기본값이 있으면 생략 가능)
+    if (companyCols.has("status") && !toCols.includes("status")) {
+      toCols.push("status");
+      selectExprs.push("'pending'"); // 필요 시 'approved' 등으로 조정
+    }
+
+    if (toCols.length === 0) {
       await conn.rollback();
       return res.status(500).json({
         success: false,
-        message: "두 테이블 간 공통 컬럼이 없습니다. 스키마를 확인해주세요."
+        message: "이동할 매핑 컬럼이 없습니다. 두 테이블 스키마를 확인해주세요."
       });
     }
 
-    const colList = overlap.map(c => `\`${c}\``).join(", ");
     const insertSql = `
-      INSERT INTO company (${colList})
-      SELECT ${colList}
+      INSERT INTO company (${toCols.map(c => `\`${c}\``).join(", ")})
+      SELECT ${selectExprs.join(", ")}
       FROM company_temp
-      WHERE id = ? 
+      WHERE id = ?
       LIMIT 1
     `;
+
+    console.log("[MIGRATE] toCols =", toCols);
+    console.log("[MIGRATE] selectExprs =", selectExprs);
     const [insertResult] = await conn.query(insertSql, [tempId]);
 
-    // 5) 원본 삭제
+    // 4) 원본 삭제
     await conn.query("DELETE FROM company_temp WHERE id = ?", [tempId]);
 
     await conn.commit();
-
-    console.log(`[COMPANY MIGRATE] username=${username} → company id=${insertResult.insertId}`);
     return res.json({
       success: true,
       message: "이동 완료",
       new_company_id: insertResult.insertId,
-      moved_columns: overlap
+      mapped_columns: toCols
     });
   } catch (err) {
     console.error("[COMPANY MIGRATE] ERROR:", err);
     if (conn) {
       try { await conn.rollback(); } catch (_) {}
     }
-    // 중복키 등 DB 에러를 409로 매핑
     if (err && err.code === "ER_DUP_ENTRY") {
       return res.status(409).json({ success: false, message: "중복 키로 인해 이동 실패(이미 존재)." });
     }
@@ -207,6 +245,7 @@ router.get("/migrate/:username", async (req, res) => {
     if (conn) conn.release();
   }
 });
+
 
 
 module.exports = router;

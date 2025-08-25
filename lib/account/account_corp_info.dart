@@ -184,7 +184,7 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
 
     final prefs = await SharedPreferences.getInstance();
     final uri = Uri.parse("http://15.165.253.125:3000/company");
-
+    
     final data = {
       "username": idController.text.trim(),
       "password": pwController.text,
@@ -193,19 +193,20 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
       "information_terms": prefs.getBool("information_terms") ?? false,
       "gps_terms": prefs.getBool("gps_terms") ?? false,
       "marketing_terms": prefs.getBool("marketing_terms") ?? false,
-      "terms_agree_time": prefs.getString("terms_agree_time"),
+      "terms_agree_time": prefs.getString("terms_agree_time") ?? DateTime.now().toIso8601String(),
 
-      // ✅ company_temp 스키마에 맞춘 키
-      "corp_name": prefs.getString("corp_name"),
-      "business_number": prefs.getString("business_number"),
-      "ceo_name": prefs.getString("ceo_name"),
-      "corp_phone": prefs.getString("corp_phone"),
-      "corp_email": prefs.getString("corp_email"),
+      // ✅ 값이 null이면 서버에서 에러 → 기본값 보정
+      "corp_name": prefs.getString("corp_name") ?? "",
+      "business_number": prefs.getString("business_number") ?? "",
+      "ceo_name": prefs.getString("ceo_name") ?? "",
+      "corp_phone": prefs.getString("corp_phone") ?? "",
+      "corp_email": prefs.getString("corp_email") ?? "",
 
       "address": addressController.text.trim(),
       "detailed_address": detailaddressController.text.trim(),
-      "proof_file": prefs.getString("proof_file"),
+      "proof_file": prefs.getString("proof_file") ?? "",
     };
+
 
 
 
