@@ -80,7 +80,10 @@ class ServerMonitor {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.black,
                     ),
-                    child: const Text("확인"),
+                    child: const Text(
+                      "확인",
+                      style: TextStyle(fontSize: 16, color: Colors.white),
+                    ),
                   ),
                 ],
               ),
