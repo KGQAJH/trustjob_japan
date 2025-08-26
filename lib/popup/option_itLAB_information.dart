@@ -71,6 +71,16 @@ class OpenSourceSheet extends StatelessWidget {
           top: false,
           child: Column(
             children: [
+              // 닫기 버튼
+              Align(
+                alignment: Alignment.topRight,
+                child: IconButton(
+                  icon: const Icon(Icons.close, color: Colors.black),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ),
+              const SizedBox(height: 4),
+
               // 스크롤 가능한 약관 내용
               Expanded(
                 child: Scrollbar(
