@@ -753,8 +753,9 @@ class _HrmPageState extends State<HrmPage>
 
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
-        backgroundColor:
-            isDisabled ? Colors.grey.shade300 : const Color(0xFF9B59B6),
+        backgroundColor: isDisabled
+            ? Colors.grey.shade300
+            : const Color.fromARGB(255, 0, 0, 0),
         foregroundColor: isDisabled ? Colors.grey.shade600 : Colors.white,
         disabledBackgroundColor: Colors.grey.shade300,
         disabledForegroundColor: Colors.grey.shade600,
@@ -974,7 +975,7 @@ class _HrmPageState extends State<HrmPage>
                                   height: 28,
                                   margin: const EdgeInsets.only(right: 6),
                                   decoration: const BoxDecoration(
-                                    color: Color(0xFF9B59B6),
+                                    color: Color.fromARGB(255, 0, 0, 0),
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Center(
@@ -1006,7 +1007,7 @@ class _HrmPageState extends State<HrmPage>
                                   width: 28,
                                   height: 28,
                                   decoration: const BoxDecoration(
-                                    color: Color(0xFF9B59B6),
+                                    color: Color.fromARGB(255, 0, 0, 0),
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Center(
@@ -1040,7 +1041,7 @@ class _HrmPageState extends State<HrmPage>
                                       width: 28,
                                       height: 28,
                                       decoration: const BoxDecoration(
-                                        color: Color(0xFF9B59B6),
+                                        color: Color.fromARGB(255, 0, 0, 0),
                                         shape: BoxShape.circle,
                                       ),
                                       child: const Center(

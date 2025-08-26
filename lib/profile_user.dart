@@ -371,7 +371,7 @@ class _UserProfileState extends State<UserProfile>
                 begin: Alignment.bottomCenter,
                 end: Alignment.topCenter,
                 colors: [
-                  const Color(0xFF9B59B6).withOpacity(0.5),
+                  const Color.fromARGB(255, 0, 0, 0).withOpacity(0.5),
                   Colors.transparent,
                 ],
               ),
@@ -577,7 +577,7 @@ class _UserProfileState extends State<UserProfile>
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: const Color(0xFF9B59B6), width: 1),
+        border: Border.all(color: const Color.fromARGB(255, 0, 0, 0), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -587,7 +587,7 @@ class _UserProfileState extends State<UserProfile>
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
             decoration: const BoxDecoration(
-              color: Color(0xFF9B59B6),
+              color: Color.fromARGB(255, 0, 0, 0),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -608,7 +608,7 @@ class _UserProfileState extends State<UserProfile>
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.edit,
-                        color: Color(0xFF9B59B6), size: 18),
+                        color: Color.fromARGB(255, 0, 0, 0), size: 18),
                   ),
                 ),
               ],
@@ -627,7 +627,7 @@ class _UserProfileState extends State<UserProfile>
   Widget _buildDivider() {
     return const Padding(
       padding: EdgeInsets.symmetric(vertical: 4),
-      child: Divider(color: Color(0xFF9B59B6), thickness: 0.5),
+      child: Divider(color: Color.fromARGB(255, 0, 0, 0), thickness: 0.5),
     );
   }
 
@@ -642,7 +642,7 @@ class _UserProfileState extends State<UserProfile>
             color: Color(0xFFF5E1FF),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: Color(0xFF9B59B6), size: 22),
+          child: Icon(icon, color: Color.fromARGB(255, 0, 0, 0), size: 22),
         ),
         const SizedBox(width: 14),
         Expanded(

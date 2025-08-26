@@ -637,7 +637,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        "유저 기본 정보",
+                        "💁🏻기본 정보",
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -653,8 +653,6 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                           _buildTextItem("성별", genderToString(_user['gender'])),
                           _buildTextItem("나이", _user['age']?.toString()),
                           _buildTextItem("거주지", _user['address']),
-                          _buildTextItem("MBTI", mbtiStr),
-                          _buildTextItem("특기", _user['specialty']),
                         ],
                       ),
                     ),
@@ -665,7 +663,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        "희망 구직",
+                        "🤞🏻희망 구직",
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -693,7 +691,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        "유저 소개",
+                        "👍🏻내 소개",
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -705,10 +703,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          _buildTextItem("MBTI", mbtiStr),
+                          _buildTextItem("특기", _user['specialty']),
                           _buildTextItem("어필", appealStr),
-                          _buildTextItem("자기소개1", _user['userIntro']),
-                          _buildTextItem("자기소개2", _user['userIntro2']),
-                          _buildTextItem("자기소개3", _user['userIntro3']),
+                          _buildTextItem("흡연여부", _user['smoke']),
+                          _buildTextItem("음주여부", _user['drunk']),
+                          _buildTextItem("종교", _user['religion']),
                         ],
                       ),
                     ),
@@ -719,7 +719,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        "유저 추가 정보",
+                        "🎓내 학력",
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -731,9 +731,9 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("졸업 학교명", _user['userSchool']),
+                          _buildTextItem("졸업학교", _user['userSchool']),
                           _buildTextItem("최종학력", _user['userSchoolLevel']),
-                          _buildTextItem("최종학력", _user['userSchoolState']),
+                          _buildTextItem("학력상태", _user['userSchoolState']),
                         ],
                       ),
                     ),
@@ -745,7 +745,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        "유저 추가 정보2",
+                        "🎤나는...",
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -757,9 +757,9 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("흡연여부", _user['smoke']),
-                          _buildTextItem("음주여부", _user['drunk']),
-                          _buildTextItem("종교", _user['religion']),
+                          _buildTextItem("자기소개1", _user['userIntro']),
+                          _buildTextItem("자기소개2", _user['userIntro2']),
+                          _buildTextItem("자기소개3", _user['userIntro3']),
                         ],
                       ),
                     ),
@@ -859,29 +859,6 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // 총점 칩
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text("매칭 점수 요약",
-                                    style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600)),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF111111),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text("총합 $total",
-                                      style: const TextStyle(
-                                          color: Colors.white, fontSize: 12)),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-
                             // Top3
                             const Text("상위 항목 Top 3",
                                 style: TextStyle(
@@ -1114,8 +1091,10 @@ class SectionCard extends StatelessWidget {
 class _RadarPainter extends CustomPainter {
   final List<String> labels;
   final List<double> values;
+  final Color seriesColor;
 
-  _RadarPainter(this.labels, this.values);
+  _RadarPainter(this.labels, this.values,
+      {this.seriesColor = const Color(0xFF4E79A7)});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1160,12 +1139,12 @@ class _RadarPainter extends CustomPainter {
     dataPath.close();
 
     final fillPaint = Paint()
-      ..color = Colors.black.withOpacity(0.4)
+      ..color = seriesColor.withOpacity(0.32)
       ..style = PaintingStyle.fill;
     canvas.drawPath(dataPath, fillPaint);
 
     final outlinePaint = Paint()
-      ..color = Colors.black
+      ..color = seriesColor
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
     canvas.drawPath(dataPath, outlinePaint);

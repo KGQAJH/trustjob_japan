@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'popup/option_tcu.dart';
 import 'popup/option_open_source.dart';
+import 'popup/option_itLAB_information.dart';
 import 'change_password_page.dart'; // ★ 추가
 import 'popup/msgbox_delete.dart';
 import 'popup/msgbox_cardhide.dart';
@@ -174,19 +175,11 @@ class _OptionPageState extends State<OptionPage> {
                   buildDivider(),
                   _buildMenuItem(
                     context,
-                    '비밀번호 변경',
-                    '6개월 주기로 변경하는걸 추천드려요!',
+                    '기업정보',
+                    'itLAB 기업정보',
                     titleColor: Colors.black, // 원하는 색상 지정
-
-                    onTap: () async {
-                      final prefs = await SharedPreferences.getInstance();
-                      final uid = prefs.getString('userId') ?? widget.userId;
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ChangePasswordPage(userId: uid),
-                        ),
-                      );
+                    onTap: () {
+                      itLABInformation(context);
                     },
                   ),
                   buildDivider(),
@@ -226,6 +219,24 @@ class _OptionPageState extends State<OptionPage> {
                               });
                             }
                           },
+                  ),
+                  buildDivider(),
+                  _buildMenuItem(
+                    context,
+                    '비밀번호 변경',
+                    '6개월 주기로 변경하는걸 추천드려요!',
+                    titleColor: Colors.black, // 원하는 색상 지정
+
+                    onTap: () async {
+                      final prefs = await SharedPreferences.getInstance();
+                      final uid = prefs.getString('userId') ?? widget.userId;
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ChangePasswordPage(userId: uid),
+                        ),
+                      );
+                    },
                   ),
                   buildDivider(),
                   _buildMenuItem(

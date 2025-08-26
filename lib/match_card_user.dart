@@ -434,7 +434,8 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     final values = scores.values.map((v) => (v as num).toDouble()).toList();
     return CustomPaint(
       size: Size(300, 300),
-      painter: _RadarPainter(keys, values),
+      painter: _RadarPainter(keys, values,
+          seriesColor: const Color.fromARGB(255, 35, 147, 245)),
     );
   }
 
@@ -548,7 +549,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        "기업 기본 정보",
+                        "🏢기업 기본 정보",
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -576,7 +577,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        "우리 기업에 필요한 인재는!?",
+                        "💁🏻모집 집종",
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -588,6 +589,18 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          _buildTextItem("모집 직종",
+                              formatDynamicList(companyData?['corpJobs'])),
+                          _buildTextItem("근무 형태",
+                              formatDynamicList(companyData?['corpWorkTypes'])),
+                          _buildTextItem("근무 위치",
+                              formatDynamicList(companyData?['corpLocations'])),
+                          _buildTextItem(
+                              "급여", companyData?['workPay']?.toString()),
+                          _buildTextItem(
+                            "경력 무관 여부",
+                            companyData?['careerNoPref'],
+                          ),
                           _buildTextItem("희망 나이대",
                               formatDynamicList(companyData?['workerAge'])),
                           _buildTextItem("희망 성별",
@@ -596,18 +609,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                               "희망 국적",
                               formatDynamicList(
                                   companyData?['nationalityNoPref'])),
-                          _buildTextItem(
-                            "경력 무관 여부",
-                            companyData?['careerNoPref'],
-                          ),
-                          _buildTextItem("근무 형태",
-                              formatDynamicList(companyData?['corpWorkTypes'])),
-                          _buildTextItem("근무 위치",
-                              formatDynamicList(companyData?['corpLocations'])),
-                          _buildTextItem("모집 직종",
-                              formatDynamicList(companyData?['corpJobs'])),
-                          _buildTextItem(
-                              "급여", companyData?['workPay']?.toString()),
                         ],
                       ),
                     ),
@@ -617,7 +618,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        "우리 기업은!?",
+                        "👍🏻우리 회사 자랑!",
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -642,8 +643,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                           _buildTextItem("기업 복지",
                               formatDynamicList(companyData?['workbenefits'])),
                           _buildTextItem("기업 소개", companyData?['corpIntro']),
-                          _buildTextItem(
-                              "기업 차별점", companyData?['corpDifferent']),
                         ],
                       ),
                     ),
@@ -653,7 +652,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        "지원자 추가 인적사항은!?",
+                        "🎤우리 회사는...",
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -665,10 +664,14 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("흡연여부", companyData?['corpSmoke']),
-                          _buildTextItem("음주여부", companyData?['corpDrunk']),
                           _buildTextItem(
-                              "지원자 종교", companyData?['corpReligion']),
+                              "기업 차별점", companyData?['corpDifferent']),
+                          _buildTextItem(
+                              "기업 셀프소개", companyData?['corpSelfIntro']),
+                          _buildTextItem(
+                              "기업 셀프소개2", companyData?['corpSelfIntro2']),
+                          _buildTextItem(
+                              "기업 셀프소개3", companyData?['corpSelfIntro3']),
                         ],
                       ),
                     ),
@@ -745,29 +748,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // 총점 칩
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text("매칭 점수 요약",
-                                    style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600)),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF111111),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text("총합 $total",
-                                      style: const TextStyle(
-                                          color: Colors.white, fontSize: 12)),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-
                             // Top3
                             const Text("상위 항목 Top 3",
                                 style: TextStyle(
@@ -911,8 +891,10 @@ class SectionCard extends StatelessWidget {
 class _RadarPainter extends CustomPainter {
   final List<String> labels;
   final List<double> values;
+  final Color seriesColor;
 
-  _RadarPainter(this.labels, this.values);
+  _RadarPainter(this.labels, this.values,
+      {this.seriesColor = const Color.fromARGB(255, 35, 147, 245)});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -973,12 +955,12 @@ class _RadarPainter extends CustomPainter {
     dataPath.close();
 
     final fillPaint = Paint()
-      ..color = Colors.black.withOpacity(0.4)
+      ..color = seriesColor.withOpacity(0.32)
       ..style = PaintingStyle.fill;
     canvas.drawPath(dataPath, fillPaint);
 
     final outlinePaint = Paint()
-      ..color = Colors.black
+      ..color = seriesColor
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
     canvas.drawPath(dataPath, outlinePaint);
