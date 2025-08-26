@@ -247,16 +247,21 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
             final result = await showPopupComboBox(
               context: context,
               title: '국적',
-              items: ['대한민국', '아니오'],
+              items: ['대한민국', '아니에요'],
             );
             if (result != null) {
-              setState(() {
-                selectedNationality = result;
-                stepIndex++;
-              });
+              if (result == '아니에요') {
+                Navigator.pushNamed(context, '/account_country');
+              } else {
+                setState(() {
+                  selectedNationality = result;
+                  stepIndex++;
+                });
+              }
             }
           });
         }
+
 
         return _buildPopup(
           label: '국적',

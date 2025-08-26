@@ -125,6 +125,7 @@ flutter:
     - assets/icon_img/account/edit_profile.svg
     - assets/icon_img/account/move_home.svg
     - assets/icon_img/account/withdrawal.svg
+    - assets/icon_img/account/passport.svg
     - assets/icon_img/lotto/lotto_sc_1.svg
     - assets/icon_img/lotto/lotto_sc_2.svg
     - assets/icon_img/lotto/lotto_sc_3.svg

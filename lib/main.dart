@@ -93,6 +93,7 @@ import 'package:screen_protector/screen_protector.dart'; // ✅ 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // + ScreenUtilInit (LoginScreen 오류 방지)
 import 'package:hive_flutter/hive_flutter.dart'; // main.dart & summary_cache.dart
 import 'package:path_provider/path_provider.dart'; // iOS 파일 경로 문제 예방(선택)
+import 'account/account_country.dart';
 
 // Create a RouteObserver instance
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -228,6 +229,7 @@ class FigmaToCodeApp extends StatelessWidget {
         // ✅ 회원가입
         '/account_type': (context) => AccountType(),
         '/account_tcu': (context) => AccountTcu(),
+        '/account_country': (context) => AccountCountry(),
         '/account_user_certification': (context) => AccountUserCertification(),
         '/account_user_info': (context) => AccountUserInfo(),
         '/account_corp_certification': (context) => AccountCorpCertification(),
