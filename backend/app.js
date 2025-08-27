@@ -74,9 +74,10 @@ const userDelete = require('./user_delete');
 const Questions = require('./questions');
 const Ai = require('./ai');
 const CardHide = require('./cardhide');
+const overlayAdsRouter = require('./full_overlay_ads');
+
 
 require('./chat_cleanup_cron');
-
 
 
 
@@ -100,6 +101,7 @@ app.use(cors());
 app.use(bodyParser.json());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public"))); // 정적 파일 제공
+app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '6h' }));
 app.use(express.urlencoded({ extended: true }));
 
 io.on("connection", (socket) => {
@@ -383,6 +385,10 @@ console.log("[DEBUG] /ai 라우트 마운트 완료.");
 
 app.use('/cardhide', CardHide);
 console.log("[DEBUG] /cardhide 라우트 마운트 완료.");
+
+// ⬇️ 추가 (Flutter가 GET /app/overlay-ad 호출)
+app.use('/overlay-ad', overlayAdsRouter);
+console.log("[DEBUG] /overlay-ad 라우트 마운트 완료.");
 
 
 // 기본 라우트

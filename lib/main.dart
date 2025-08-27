@@ -91,6 +91,7 @@ import 'account/account_user_complete.dart';
 import 'account/account_corp_complete.dart';
 import 'package:screen_protector/screen_protector.dart'; // ✅ 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // + ScreenUtilInit (LoginScreen 오류 방지)
+import 'ads/full_overlay_ads.dart'; // ⬅️ 추가: Loader + View (한 파일에 합쳐둔 버전)
 import 'package:hive_flutter/hive_flutter.dart'; // main.dart & summary_cache.dart
 import 'package:path_provider/path_provider.dart'; // iOS 파일 경로 문제 예방(선택)
 import 'account/account_country.dart';
@@ -426,12 +427,49 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       await prefs.setBool('event_popup_active', false);
       debugPrint("✅ 앱 시작 시 event_popup_active 초기화 완료");
 
-      // ✅ 그 다음에 로그인 상태 확인
-      await checkFirstRun(); // 권한/마케팅 팝업 등
-      await checkLoginStatus(); // 로그인 상태에 따라 화면 이동
+      // 1) 최초 실행 팝업들 먼저
+      await checkFirstRun();
+
+      // 2) 🔥 DB 광고 로더(스켈레톤/시간검증 포함) 노출 시도
+      await _maybeShowOverlayAds(context);
+
+      // 3) 광고가 끝난 뒤 라우팅 진행
+      await checkLoginStatus();
       ServerMonitor().startMonitoring(context: context);
     });
   }
+
+  Future<void> _maybeShowOverlayAds(BuildContext context) async {
+    // “오늘 하루 안보기”로 숨김 중이면 스킵
+    final needShow = await OverlayFullAds.shouldShow();
+    if (!needShow) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('event_popup_active', true); // 자동 이동 잠시 정지
+
+    // Loader가 내부에서:
+    //  - DB 호출
+    //  - 로컬시간 비교(start_at ≤ now ≤ end_at일 때만 표시)
+    //  - 로딩 중 스켈레톤 UI 노출
+    //  - 시간 미포함/에러 시 즉시 닫기
+    await showGeneralDialog(
+      context: context,
+      barrierLabel: 'overlay_ads',
+      barrierDismissible: true,
+      barrierColor: Colors.transparent,
+      pageBuilder: (ctx, _, __) {
+        return const OverlayFullAdsLoader(
+          endpoint: 'http://15.165.253.125:3000/overlay-ad',
+        );
+      },
+      transitionDuration: const Duration(milliseconds: 180),
+      transitionBuilder: (ctx, anim, _, child) =>
+          FadeTransition(opacity: anim, child: child),
+    );
+
+  await prefs.setBool('event_popup_active', false); // 라우팅 재개
+}
+
 
   Future<void> checkFirstRun() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
