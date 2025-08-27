@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+
 
 typedef VoidCb = void Function();
 
@@ -391,16 +393,24 @@ class OverlayFullAds extends StatelessWidget {
   }
 
   // ⬇️ OverlayFullAds._buildImage()만 교체
-  Widget _buildImage() {
+  Widget _buildImage(BuildContext context) {
     final url = imageUrl?.trim();
-    if (url != null && url.isNotEmpty) {
-      return _NetImageWithSingleSpinner(
-        url: url,
-        assetFallback: assetFallback,
-      );
+    if (url == null || url.isEmpty) {
+      return Image.asset(assetFallback, fit: BoxFit.cover);
     }
-    // 서버 URL이 없으면 에셋 사용(스피너 불필요)
-    return Image.asset(assetFallback, fit: BoxFit.cover);
+
+    // 단말 해상도에 맞게 디코딩 크기 제한(성능 ↑, 메모리 ↓)
+    final logicalW = MediaQuery.of(context).size.width;
+    final dpr = MediaQuery.of(context).devicePixelRatio;
+    final memCacheWidth = (logicalW * dpr).round();
+
+    return CachedNetworkImage(
+      imageUrl: url,
+      fit: BoxFit.cover,
+      memCacheWidth: memCacheWidth,
+      placeholder: (_, __) => const Center(child: CircularProgressIndicator()),
+      errorWidget: (_, __, ___) => Image.asset(assetFallback, fit: BoxFit.cover),
+    );
   }
 
 
@@ -457,7 +467,7 @@ class OverlayFullAds extends StatelessWidget {
           Container(color: Colors.black.withOpacity(0.6)),
 
           // 2) 메인 이미지
-          Positioned.fill(child: _buildImage()),
+          Positioned.fill(child: _buildImage(context)),
 
           // 3) 텍스트 패널(하단)
           Positioned.fill(child: _buildTextPanel()),
