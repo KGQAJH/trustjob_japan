@@ -103,7 +103,15 @@ final RouteObserver<ModalRoute<void>> routeObserver =
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await NaverMapSdk.instance.initialize(clientId: 'uuywra4cwo');
+  await NaverMapSdk.instance.initialize(clientId: '4drt838rto');
+  final info = await PackageInfo.fromPlatform();
+  // iOS: bundle identifier, Android: package name
+  // 이 값이 콘솔에 "앱 등록"으로 들어가 있어야 합니다.
+  // (예: com.itlab.saeet)
+  // ANDROID: SHA-1 fingerprint도 필요할 수 있음(아래 3번 참조)
+  // 이 로그 캡처 후 콘솔과 비교하세요.
+  // ─────────────────────────────────────────────
+  print('📦 PackageName/BundleId = ${info.packageName}');
   await initializeDateFormatting('ko', null);
 
   final prefs = await SharedPreferences.getInstance();
@@ -467,9 +475,8 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           FadeTransition(opacity: anim, child: child),
     );
 
-  await prefs.setBool('event_popup_active', false); // 라우팅 재개
-}
-
+    await prefs.setBool('event_popup_active', false); // 라우팅 재개
+  }
 
   Future<void> checkFirstRun() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();

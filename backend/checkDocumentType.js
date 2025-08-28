@@ -7,8 +7,8 @@ const FormData = require('form-data');
 const router = express.Router();
 const upload = multer({ dest: 'uploads/' });
 
-const NAVER_OCR_URL = 'https://lt9yli86wx.apigw.ntruss.com/custom/v1/40547/92b5d18e7343c0d04652226acc360176a1af69099e7e06a30fbcb316e5ac0078/general';  // 실제 URL 입력
-const NAVER_OCR_SECRET = 'ell5V0JWV1dRb3hJVlVVVUNKYmd4Qm9qTmp0dG5EQVY=';  // 실제 SECRET 입력
+const NAVER_OCR_URL = 'https://q7un7ok3mn.apigw.ntruss.com/custom/v1/45584/4d26c632f16e46b1aa5c4bd8ab64d963c48cb27cbe3bcbf6b2933fb4cacc0cde/general';  // 실제 URL 입력
+const NAVER_OCR_SECRET = 'RWVoUmdqUFVTdEtGVHhxbGxnVGhkVkl4ZHFWT1ZoSk8=';  // 실제 SECRET 입력
 
 router.post('/', upload.single('file'), async (req, res) => {
   const filePath = req.file.path;

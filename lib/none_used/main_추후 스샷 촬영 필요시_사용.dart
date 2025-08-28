@@ -94,7 +94,7 @@ final RouteObserver<ModalRoute<void>> routeObserver =
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await NaverMapSdk.instance.initialize(clientId: 'uuywra4cwo');
+  await NaverMapSdk.instance.initialize(clientId: '4drt838rto');
   await initializeDateFormatting('ko', null);
 
   final prefs = await SharedPreferences.getInstance();

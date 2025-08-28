@@ -290,8 +290,8 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
         Uri.parse(
             'https://naveropenapi.apigw.ntruss.com/map-geocode/v2/geocode?query=${Uri.encodeComponent(address)}'),
         headers: {
-          'X-NCP-APIGW-API-KEY-ID': 'uuywra4cwo',
-          'X-NCP-APIGW-API-KEY': 'Y8NzvHYvrKfzUnZse3Moj5pVlkxeyvHrH0j49ayz',
+          'X-NCP-APIGW-API-KEY-ID': '4drt838rto',
+          'X-NCP-APIGW-API-KEY': 'TbJLIxikmIPWSlM8amgggL8Y99WhPaOuxAMz5rGY',
         },
       );
       debugPrint('📦 지오코딩 요청: $address');
@@ -320,8 +320,8 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
       );
 
       final response = await http.get(url, headers: {
-        'X-NCP-APIGW-API-KEY-ID': 'uuywra4cwo',
-        'X-NCP-APIGW-API-KEY': 'Y8NzvHYvrKfzUnZse3Moj5pVlkxeyvHrH0j49ayz',
+        'X-NCP-APIGW-API-KEY-ID': '4drt838rto',
+        'X-NCP-APIGW-API-KEY': 'TbJLIxikmIPWSlM8amgggL8Y99WhPaOuxAMz5rGY',
       });
 
       final json = jsonDecode(response.body);
