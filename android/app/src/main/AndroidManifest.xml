@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     package="com.itlab.saeet">
 
-    <!-- 필수 권한 -->
+    <!-- 권한들 그대로 유지 -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -13,7 +13,7 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
 
     <application
-        android:label="trustjob_real"
+        android:label="사-잇"
         android:icon="@mipmap/ic_launcher"
         android:requestLegacyExternalStorage="true"
         android:usesCleartextTraffic="true">
@@ -23,7 +23,6 @@
             android:name="com.naver.maps.map.CLIENT_ID"
             android:value="${naverMapClientId}" />
 
-        <!-- MainActivity: FlutterFragmentActivity 상속 필요 -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -33,18 +32,23 @@
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">
 
-            <!-- 기본 런처 -->
+            <!-- ✅ 런처용: MAIN/LAUNCHER만 남김 -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- ✅ 네이버 로그인 (Redirect 1: 개발자 콘솔 redirect URI와 동일하게) -->
+            <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <!-- 반드시 네이버 개발자 콘솔 redirect URI와 동일 -->
-                <data android:scheme="naverJJjfegBLcVPMvxweQrNG" android:host="oauth"/>
+                <data
+                    android:scheme="naverJJjfegBLcVPMvxweQrNG"
+                    android:host="oauth"/>
             </intent-filter>
 
-            <!-- 네이버 로그인 (OAuth redirect URI 구성에 따라 scheme 조정 필요) -->
+            <!-- ✅ 네이버 로그인 (Redirect 2: SDK 기본 스킴) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -53,14 +57,13 @@
             </intent-filter>
         </activity>
 
-        <!-- 네이버 로그인 OAuth 관련 액티비티 -->
+        <!-- 네이버 OAuth 액티비티들 (exported 불필요: intent-filter 없음) -->
         <activity
             android:name="com.navercorp.nid.oauth.NidOAuthBridgeActivity"
             android:launchMode="singleTask"
             android:noHistory="true"
             android:configChanges="orientation|keyboardHidden|screenSize"
-            tools:replace="android:configChanges" /> <!-- ✅ 이 줄 추가 -->
-
+            tools:replace="android:configChanges" />
 
         <activity
             android:name="com.navercorp.nid.oauth.NidOAuthWebViewActivity"

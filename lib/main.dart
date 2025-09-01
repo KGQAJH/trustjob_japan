@@ -407,7 +407,8 @@ class FigmaToCodeApp extends StatelessWidget {
 }
 
 class AppEntryScreen extends StatefulWidget {
-  const AppEntryScreen({super.key});
+  final bool showAdOnEnter;            // ✅ 추가
+  const AppEntryScreen({super.key, this.showAdOnEnter = false});
 
   @override
   _AppEntryScreenState createState() => _AppEntryScreenState();
@@ -426,49 +427,29 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       final prefs = await SharedPreferences.getInstance(); // ✅
       await prefs.setBool('event_popup_active', false);
       debugPrint("✅ 앱 시작 시 event_popup_active 초기화 완료");
-
-      // 1) 최초 실행 팝업들 먼저
+      if (widget.showAdOnEnter && await OverlayFullAds.shouldShow()) {
+       if (!mounted) return;
+       await showGeneralDialog(
+         context: context,
+         barrierLabel: 'overlay_ads',
+         barrierDismissible: true,
+         barrierColor: Colors.transparent,
+         pageBuilder: (ctx, _, __) {
+           return const OverlayFullAdsLoader(
+             endpoint: 'http://15.165.253.125:3000/post-ads/overlay',
+           );
+         },
+         transitionDuration: const Duration(milliseconds: 180),
+         transitionBuilder: (ctx, anim, _, child) =>
+             FadeTransition(opacity: anim, child: child),
+       );
+     }
       await checkFirstRun();
-
-      // 2) 🔥 DB 광고 로더(스켈레톤/시간검증 포함) 노출 시도
-      await _maybeShowOverlayAds(context);
-
-      // 3) 광고가 끝난 뒤 라우팅 진행
       await checkLoginStatus();
       ServerMonitor().startMonitoring(context: context);
     });
   }
 
-  Future<void> _maybeShowOverlayAds(BuildContext context) async {
-    // “오늘 하루 안보기”로 숨김 중이면 스킵
-    final needShow = await OverlayFullAds.shouldShow();
-    if (!needShow) return;
-
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('event_popup_active', true); // 자동 이동 잠시 정지
-
-    // Loader가 내부에서:
-    //  - DB 호출
-    //  - 로컬시간 비교(start_at ≤ now ≤ end_at일 때만 표시)
-    //  - 로딩 중 스켈레톤 UI 노출
-    //  - 시간 미포함/에러 시 즉시 닫기
-    await showGeneralDialog(
-      context: context,
-      barrierLabel: 'overlay_ads',
-      barrierDismissible: true,
-      barrierColor: Colors.transparent,
-      pageBuilder: (ctx, _, __) {
-        return const OverlayFullAdsLoader(
-          endpoint: 'http://15.165.253.125:3000/overlay-ad',
-        );
-      },
-      transitionDuration: const Duration(milliseconds: 180),
-      transitionBuilder: (ctx, anim, _, child) =>
-          FadeTransition(opacity: anim, child: child),
-    );
-
-  await prefs.setBool('event_popup_active', false); // 라우팅 재개
-}
 
 
   Future<void> checkFirstRun() async {

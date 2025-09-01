@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:async';
 import 'main.dart';
+import 'ads/full_overlay_ads.dart';           // DB 광고 다이얼로그
+import 'package:http/http.dart' as http;      // 프리페치용
+import 'dart:convert';                         // 프리페치용
+
 
 class SplashStoryPage extends StatefulWidget {
   @override
@@ -13,22 +17,62 @@ class _SplashStoryPageState extends State<SplashStoryPage>
   late AnimationController _controller;
   late Animation<double> _progress;
 
+  // 스플래시 진행 중 이미지 미리 받아서 캐시에 넣기(빠른 표시)
+  Future<void> _prefetchOverlayImage() async {
+    try {
+      final res = await http
+          .get(Uri.parse('http://15.165.253.125:3000/post-ads/overlay'))
+          .timeout(const Duration(seconds: 4));
+      if (res.statusCode != 200) return;
+      final data = jsonDecode(res.body);
+      final url = data?['ad']?['image_url'];
+      if (data?['enabled'] == true && url is String && url.isNotEmpty) {
+        await precacheImage(NetworkImage(url), context);
+      }
+    } catch (_) {/* 네트워크 실패 무시 */}
+  }
+
+
+  // 네비게이션 한 군데로 모으기: 광고 끝나면 다음 화면으로 이동
+  Future<void> _onSplashEnd() async {
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => const AppEntryScreen(
+          showAdOnEnter: true, // ✅ 다음 화면에서 광고 띄우기
+        ),
+      ),
+    );
+  }
+
+
   @override
   void initState() {
     super.initState();
+
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
-    )..forward().whenComplete(() {
-        Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const AppEntryScreen()));
-      });
+    )..forward();
+
+    // 애니메이션이 완료되면 광고 → 다음 화면
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _onSplashEnd();
+      }
+    });
+
+    // 첫 프레임 이후 광고 이미지 미리 받기(표시 가속)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _prefetchOverlayImage();
+    });
 
     _progress = CurvedAnimation(
       parent: _controller,
       curve: Curves.easeInOut,
     );
   }
+
 
   @override
   void dispose() {

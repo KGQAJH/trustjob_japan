@@ -74,7 +74,7 @@ const userDelete = require('./user_delete');
 const Questions = require('./questions');
 const Ai = require('./ai');
 const CardHide = require('./cardhide');
-const overlayAdsRouter = require('./full_overlay_ads');
+const overlayAdsRouter = require('./post_ads');
 
 
 require('./chat_cleanup_cron');
@@ -387,8 +387,8 @@ app.use('/cardhide', CardHide);
 console.log("[DEBUG] /cardhide 라우트 마운트 완료.");
 
 // ⬇️ 추가 (Flutter가 GET /app/overlay-ad 호출)
-app.use('/overlay-ad', overlayAdsRouter);
-console.log("[DEBUG] /overlay-ad 라우트 마운트 완료.");
+app.use('/post-ads', overlayAdsRouter);
+console.log("[DEBUG] /post-ads 라우트 마운트 완료.");
 
 
 // 기본 라우트
