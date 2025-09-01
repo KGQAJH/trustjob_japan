@@ -32,7 +32,7 @@
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">
 
-            <!-- ✅ 런처용: MAIN/LAUNCHER만 남김 -->
+            <!-- ✅ 런처 전용 인텐트 필터 -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -47,6 +47,7 @@
                     android:scheme="naverJJjfegBLcVPMvxweQrNG"
                     android:host="oauth"/>
             </intent-filter>
+
 
             <!-- ✅ 네이버 로그인 (Redirect 2: SDK 기본 스킴) -->
             <intent-filter>

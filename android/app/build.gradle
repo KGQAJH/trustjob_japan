@@ -16,7 +16,7 @@ android {
         versionName "1.0.0"
 
         manifestPlaceholders = [
-            naverMapClientId: "uuywra4cwo"
+            naverMapClientId: "4drt838rto"
         ]
         missingDimensionStrategy 'store', 'play'
     }

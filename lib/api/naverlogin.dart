@@ -10,12 +10,14 @@ import 'package:trustjob/match_card_all_list.dart';
 
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform, kIsWeb;
+import 'package:flutter/services.dart' show MissingPluginException;
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 
 class NaverLoginService {
+  bool _busy = false; // ✅ 이중 클릭/중복 호출 방지
   /// 네이버 로그인
   Future<String?> loginWithNaver(BuildContext context) async {
     /* ───────── 지원 플랫폼 확인 ───────── */
@@ -25,6 +27,11 @@ class NaverLoginService {
       _showSnackBar(context, '네이버 로그인은 모바일(Android/iOS)에서만 지원됩니다.');
       return null;
     }
+    if (_busy) {
+      _showSnackBar(context, '처리 중입니다… 잠시만 기다려주세요.');
+      return null;
+    }
+    _busy = true;
     try {
       final NaverLoginResult loginResult = await FlutterNaverLogin.logIn();
       debugPrint('[NAVER] loginResult.status=${loginResult.status}, '
@@ -124,11 +131,26 @@ class NaverLoginService {
           const SnackBar(content: Text('네이버 로그아웃 성공')),
         );
       }
-    } catch (error) {
-      debugPrint('네이버 로그아웃 오류: $error');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('네이버 로그아웃 실패: $error')),
+    } on MissingPluginException catch (e, s) {
+      // ✅ 플러그인 미등록 시 명확한 안내
+      debugPrint('네이버 로그인 MissingPluginException: $e');
+      debugPrintStack(stackTrace: s);
+      _showSnackBar(
+        context,
+        '플러그인이 앱에 등록되지 않았습니다.\n'
+        '① 앱을 완전 종료 후 재실행(핫리로드 X)\n'
+        '② iOS: pod install 재실행\n'
+        '③ Android: gradle clean 후 재빌드\n'
+        '④ 웹/데스크톱이 아닌 실제 iOS/Android에서 실행',
       );
+      return null;
+    } catch (error, s) {
+      debugPrint('네이버 로그인 오류: $error');
+      debugPrintStack(stackTrace: s);
+      _showSnackBar(context, '네이버 로그인 실패: $error');
+      return null;
+    } finally {
+      _busy = false;
     }
   }
 
