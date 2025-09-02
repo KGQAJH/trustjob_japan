@@ -12,8 +12,8 @@ android {
         applicationId "com.itlab.saeet"
         minSdkVersion 23
         targetSdkVersion 35
-        versionCode 1
-        versionName "1.0.0"
+        versionCode flutterVersionCode.toInteger()
+        versionName flutterVersionName
 
         manifestPlaceholders = [
             naverMapClientId: "4drt838rto"
