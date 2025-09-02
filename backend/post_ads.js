@@ -111,7 +111,7 @@ router.get('/overlay', async (_req, res) => {
   try {
     const [rows] = await db.query(`
       SELECT
-        id, ads_type, image_url, title,
+        id, ads_type, image_url, title, summary,
         title_color, title_font_size,
         summary_color, summary_font_size,
         font_bg_color, font_bg_opacity,

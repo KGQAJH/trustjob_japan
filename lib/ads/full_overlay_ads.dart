@@ -148,7 +148,29 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
       // ✨ 상대경로 → 절대경로 보정
       final rawImg = ad['image_url'] as String?;
       final fixedImg = _toAbsoluteUrl(widget.endpoint, rawImg);
-      final fixedAd  = {...ad, 'image_url': fixedImg};
+      String? _pickSummary(Map<String, dynamic> j) {
+      String? getStr(dynamic v) {
+        if (v == null) return null;
+        final s = '$v'.trim();
+        if (s.isEmpty || s.toLowerCase() == 'null') return null;
+        return s;
+      }
+      return getStr(j['summary']) ??
+            getStr(j['desc']) ??
+            getStr(j['description']) ??
+            getStr(j['content']) ??
+            getStr(j['sub_title']) ??
+            getStr(j['subTitle']);
+    }
+
+    final mergedSummary =
+        _pickSummary(ad) ?? _pickSummary(map); // ad에 없으면 top-level에서 찾아옴
+
+    final fixedAd = {
+      ...ad,
+      'image_url': fixedImg,
+      if (mergedSummary != null) 'summary': mergedSummary, // ⬅️ 중요
+    };
 
       // ✅ 로컬 시간 기준으로 start_at ~ end_at 포함 여부 확인
       final now = DateTime.now();
@@ -385,20 +407,39 @@ class OverlayFullAds extends StatelessWidget {
       return double.tryParse('$x') ?? dft;
     }
 
+    // ✅ 요약 텍스트를 여러 후보 키에서 안전하게 추출
+    String? pickSummary(Map<String, dynamic> j) {
+      String? norm(dynamic v) {
+        if (v == null) return null;
+        final s = '$v'.trim();
+        if (s.isEmpty || s.toLowerCase() == 'null') return null;
+        return s;
+      }
+      return norm(j['summary']) ??
+            norm(j['desc']) ??
+            norm(j['description']) ??
+            norm(j['content']) ??
+            norm(j['sub_title']) ??
+            norm(j['subTitle']);
+    }
+
+    final String? summaryValue = pickSummary(json);
+
     return OverlayFullAds(
       onClose: onClose,
       imageUrl: (json['image_url'] ?? json['imageUrl']) as String?,
       assetFallback: assetFallback,
       title: (json['title'] ?? '') as String,
-      summary: (json['summary'] ?? '') as String?,
+      summary: summaryValue, // ✅ 여기로 들어감
       titleColor: parseHex(json['title_color'] as String?, fallback: Colors.white),
       titleFontSize: toDouble(json['title_font_size'], 18),
       summaryColor: parseHex(json['summary_color'] as String?, fallback: Colors.white),
       summaryFontSize: toDouble(json['summary_font_size'], 14),
       fontBgColor: parseHex(json['font_bg_color'] as String?, fallback: Colors.black),
-      fontBgOpacity: toDouble(json['font_bg_opacity'], 0.2).clamp(0.0, 1.0),
+      fontBgOpacity: (toDouble(json['font_bg_opacity'], 0.2).clamp(0.0, 1.0) as double),
     );
   }
+
 
   static const _prefKeyHiddenUntil = 'overlay_ads_hidden_until';
 

@@ -318,7 +318,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
-            child: AdSlider(), // ← 광고 위젯
+            child: AdSliderDb(), // ← 광고 위젯
           ),
         ),
 

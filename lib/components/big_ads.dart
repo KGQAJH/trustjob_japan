@@ -1,47 +1,45 @@
+// lib/ads/ad_slider_db.dart
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:http/http.dart' as http;
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-class AdSlider extends StatefulWidget {
+const String _kBase = 'http://15.165.253.125:3000';
+const String _kEndpoint =
+    '$_kBase/post-ads?type=big&active=1&order=recent&limit=10';
+
+class AdSliderDb extends StatefulWidget {
+  const AdSliderDb({
+    super.key,
+    this.endpoint = _kEndpoint,
+    this.height = 130,
+    this.interval = const Duration(seconds: 5),
+  });
+
+  final String endpoint;
+  final double height;
+  final Duration interval;
+
   @override
-  _AdSliderState createState() => _AdSliderState();
+  State<AdSliderDb> createState() => _AdSliderDbState();
 }
 
-class _AdSliderState extends State<AdSlider> {
+class _AdSliderDbState extends State<AdSliderDb> {
+  final PageController _pageController = PageController();
   Timer? _timer;
-  int _currentIndex = 0;
-  late PageController _pageController;
+  int _index = 0;
 
-  // 이미지 경로 리스트
-  final List<String> _adImages = [
-    'assets/ads/big/ads_1.svg', // 첫 번째 이미지
-    'assets/ads/big/ads_2.svg', // 두 번째 이미지
-  ];
+  bool _loading = true;
+  List<_AdItem> _ads = const [];
 
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(initialPage: _currentIndex);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _pageController.jumpToPage(0);
-      _startTimer();
-    });
-  }
-
-  void _startTimer() {
-    if (_adImages.isNotEmpty) {
-      _timer = Timer.periodic(Duration(seconds: 5), (timer) {
-        int nextIndex = (_currentIndex + 1) % _adImages.length;
-        _pageController.animateToPage(
-          nextIndex,
-          duration: Duration(milliseconds: 500), // 애니메이션 지속 시간 설정
-          curve: Curves.easeInOut, // 애니메이션 커브 설정
-        );
-        setState(() {
-          _currentIndex = nextIndex;
-        });
-      });
-    }
+    _fetch();
   }
 
   @override
@@ -51,57 +49,96 @@ class _AdSliderState extends State<AdSlider> {
     super.dispose();
   }
 
+  Future<void> _fetch() async {
+    setState(() => _loading = true);
+    try {
+      final res = await http
+          .get(Uri.parse(widget.endpoint))
+          .timeout(const Duration(seconds: 6));
+
+      if (res.statusCode != 200) {
+        setState(() {
+          _loading = false;
+          _ads = const [];
+        });
+        return;
+      }
+
+      final body = jsonDecode(res.body);
+      final List items =
+          (body is Map && body['items'] is List) ? body['items'] : const [];
+
+      final ads = items
+          .where((e) => (e['ads_type'] ?? e['adsType']) == 'big')
+          .map<_AdItem>((e) => _AdItem.fromJson(e as Map<String, dynamic>))
+          .where((e) => e.imageUrl.isNotEmpty)
+          .toList(growable: false);
+
+      setState(() {
+        _ads = ads;
+        _loading = false;
+        _index = 0;
+      });
+
+      _timer?.cancel();
+      if (ads.length > 1) {
+        _timer = Timer.periodic(widget.interval, (_) {
+          if (!mounted || _ads.isEmpty) return;
+          final next = (_index + 1) % _ads.length;
+          _pageController.animateToPage(
+            next,
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.easeInOut,
+          );
+          setState(() => _index = next);
+        });
+      }
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pageController.jumpToPage(0);
+      });
+    } catch (_) {
+      setState(() {
+        _loading = false;
+        _ads = const [];
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (_adImages.isEmpty) {
-      return Container(
-        width: 360,
-        height: 130,
-        color: Colors.grey,
-        child: Center(child: Text('광고를 불러오는 중...')),
-      );
-    }
+    final h = widget.height.h;
+
+    if (_loading) return _SliderSkeleton(height: h);
+    if (_ads.isEmpty) return _EmptyBanner(height: h);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20), // 좌우에 20px 간격 추가
+      padding: EdgeInsets.symmetric(horizontal: 20.w),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(10), // 전체 컨테이너를 둥글게
-        child: Container(
-          height: 130, // 명시적 높이 설정
+        borderRadius: BorderRadius.circular(10.r),
+        child: SizedBox(
+          height: h,
           child: Stack(
             children: [
               PageView.builder(
                 controller: _pageController,
-                onPageChanged: (index) {
-                  setState(() {
-                    _currentIndex = index;
-                  });
-                },
-                itemCount: _adImages.length,
-                itemBuilder: (context, index) {
-                  final adImagePath = _adImages[index];
-                  return SvgPicture.asset(
-                    adImagePath,
-                    key: ValueKey(adImagePath), // 이미지 변경을 강제하기 위한 키 추가
-                    width:
-                        MediaQuery.of(context).size.width - 40, // 좌우 간격에 맞춘 너비
-                    height: 130,
-                    fit: BoxFit.cover, // 이미지를 꽉 채움
-                  );
-                },
+                onPageChanged: (i) => setState(() => _index = i),
+                itemCount: _ads.length,
+                itemBuilder: (_, i) => _AdPage(item: _ads[i], height: h),
               ),
               Positioned(
-                bottom: 8,
-                right: 8,
+                right: 8.w,
+                bottom: 8.h,
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                   decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.6), // 반투명한 검은색 배경
-                    borderRadius: BorderRadius.circular(10),
+                    color: Colors.black.withOpacity(0.6),
+                    borderRadius: BorderRadius.circular(10.r),
                   ),
                   child: Text(
-                    '${_currentIndex + 1} / ${_adImages.length}', // 현재 이미지 번호와 총 이미지 개수
-                    style: TextStyle(color: Colors.white, fontSize: 14),
+                    '${_index + 1} / ${_ads.length}',
+                    style: TextStyle(color: Colors.white, fontSize: 14.sp),
                   ),
                 ),
               ),
@@ -111,4 +148,287 @@ class _AdSliderState extends State<AdSlider> {
       ),
     );
   }
+}
+
+/// 단일 페이지(이미지 + 하단 텍스트 패널 + 탭 액션)
+class _AdPage extends StatelessWidget {
+  const _AdPage({required this.item, required this.height});
+  final _AdItem item;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final isSvg = item.imageUrl.toLowerCase().endsWith('.svg');
+
+    Widget image;
+    if (isSvg) {
+      image = Stack(
+        fit: StackFit.expand,
+        children: [
+          _CardSkeleton(),
+          SvgPicture.network(
+            item.imageUrl,
+            width: MediaQuery.of(context).size.width,
+            height: height,
+            fit: BoxFit.cover,
+            placeholderBuilder: (_) => _CardSkeleton(),
+          ),
+        ],
+      );
+    } else {
+      final logicalW = MediaQuery.of(context).size.width;
+      final dpr = MediaQuery.of(context).devicePixelRatio;
+      final memCacheWidth = (logicalW * dpr).round();
+
+      image = CachedNetworkImage(
+        imageUrl: item.imageUrl,
+        fit: BoxFit.cover,
+        memCacheWidth: memCacheWidth,
+        placeholder: (_, __) => _CardSkeleton(),
+        errorWidget: (_, __, ___) => _CardError(),
+      );
+    }
+
+    final hasSummary =
+        item.summary != null && item.summary!.trim().isNotEmpty;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        image,
+
+        // 하단 텍스트 패널 (title/summary, 색상/폰트/배경 적용)
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: Container(
+            width: double.infinity,
+            margin: EdgeInsets.all(10.w),
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+            decoration: BoxDecoration(
+              color: item.fontBgColor.withOpacity(item.fontBgOpacity),
+              borderRadius: BorderRadius.circular(10.r),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: item.titleColor,
+                    fontSize: item.titleFontSize.sp,
+                    fontWeight: FontWeight.w800,
+                    height: 1.2,
+                  ),
+                ),
+                if (hasSummary) SizedBox(height: 4.h),
+                if (hasSummary)
+                  Text(
+                    item.summary!,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: item.summaryColor,
+                      fontSize: item.summaryFontSize.sp,
+                      fontWeight: FontWeight.w500,
+                      height: 1.35,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+
+        // 탭 액션
+        Positioned.fill(
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => _runAdAction(context, item),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 서버 응답 모델 (색상/폰트/요약/배경까지 포함)
+class _AdItem {
+  final int id;
+  final String imageUrl;
+  final String title;
+  final String? summary;
+
+  final Color titleColor;
+  final double titleFontSize;
+
+  final Color summaryColor;
+  final double summaryFontSize;
+
+  final Color fontBgColor;
+  final double fontBgOpacity;
+
+  final String? actType; // 'url' | 'route' | null
+  final String? action;  // 링크 또는 라우트
+
+  _AdItem({
+    required this.id,
+    required this.imageUrl,
+    required this.title,
+    required this.summary,
+    required this.titleColor,
+    required this.titleFontSize,
+    required this.summaryColor,
+    required this.summaryFontSize,
+    required this.fontBgColor,
+    required this.fontBgOpacity,
+    this.actType,
+    this.action,
+  });
+
+  static Color _parseHex(String? hex, {Color fallback = Colors.white}) {
+    if (hex == null || hex.isEmpty) return fallback;
+    var v = hex.trim();
+    if (!v.startsWith('#')) v = '#$v';
+    if (v.length == 4) {
+      final r = v[1], g = v[2], b = v[3];
+      v = '#$r$r$g$g$b$b';
+    }
+    try {
+      return Color(int.parse(v.substring(1), radix: 16) + 0xFF000000);
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  static double _toDouble(dynamic x, double dft) {
+    if (x == null) return dft;
+    if (x is num) return x.toDouble();
+    return double.tryParse('$x') ?? dft;
+  }
+
+  static String? _pickSummary(Map<String, dynamic> j) {
+    String? norm(dynamic v) {
+      if (v == null) return null;
+      final s = '$v'.trim();
+      if (s.isEmpty || s.toLowerCase() == 'null') return null;
+      return s;
+    }
+    return norm(j['summary']) ??
+        norm(j['desc']) ??
+        norm(j['description']) ??
+        norm(j['content']) ??
+        norm(j['sub_title']) ??
+        norm(j['subTitle']);
+  }
+
+  factory _AdItem.fromJson(Map<String, dynamic> j) {
+    return _AdItem(
+      id: (j['id'] ?? 0) as int,
+      imageUrl: (j['image_url'] ?? j['imageUrl'] ?? '').toString(),
+      title: (j['title'] ?? '').toString(),
+      summary: _pickSummary(j),
+
+      titleColor: _parseHex(j['title_color'] as String?, fallback: Colors.white),
+      titleFontSize: _toDouble(j['title_font_size'], 18),
+
+      summaryColor: _parseHex(j['summary_color'] as String?, fallback: Colors.white),
+      summaryFontSize: _toDouble(j['summary_font_size'], 14),
+
+      fontBgColor: _parseHex(j['font_bg_color'] as String?, fallback: Colors.black),
+      fontBgOpacity: _toDouble(j['font_bg_opacity'], 0.2).clamp(0.0, 1.0),
+
+      actType: (j['act_type'] ?? j['actType'])?.toString(),
+      action: (j['action'])?.toString(),
+    );
+  }
+}
+
+/// act_type/action 실행기
+Future<void> _runAdAction(BuildContext context, _AdItem item) async {
+  final t = item.actType?.toLowerCase();
+  final a = item.action?.trim();
+  if (t == null || a == null || a.isEmpty) return;
+
+  switch (t) {
+    case 'url':
+      final uri = Uri.tryParse(a);
+      if (uri != null && await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+      break;
+    case 'route':
+      Navigator.of(context).pushNamed(a);
+      break;
+    default:
+      break;
+  }
+}
+
+/// UI 보조들
+class _SliderSkeleton extends StatelessWidget {
+  const _SliderSkeleton({required this.height});
+  final double height;
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 20.w),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10.r),
+        child: Container(
+          height: height,
+          color: Colors.grey.shade300,
+          alignment: Alignment.center,
+          child: _CardSkeleton(),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyBanner extends StatelessWidget {
+  const _EmptyBanner({required this.height});
+  final double height;
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 20.w),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10.r),
+        child: Container(
+          height: height,
+          color: Colors.grey.shade300,
+          alignment: Alignment.center,
+          child: Text('광고가 없습니다', style: TextStyle(fontSize: 14.sp)),
+        ),
+      ),
+    );
+  }
+}
+
+class _CardSkeleton extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Container(color: Colors.grey.shade300);
+}
+
+class _CardError extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Container(
+        color: Colors.grey.shade300,
+        alignment: Alignment.center,
+        child: const Icon(Icons.image_not_supported, size: 40),
+      );
+}
+
+// ====== 호환용: 기존 AdSlider 이름 유지 ======
+class AdSlider extends AdSliderDb {
+  const AdSlider({
+    super.key,
+    double height = 130,
+    Duration interval = const Duration(seconds: 5),
+    String endpoint = _kEndpoint,
+  }) : super(height: height, interval: interval, endpoint: endpoint);
 }
