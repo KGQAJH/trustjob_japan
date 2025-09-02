@@ -1,7 +1,9 @@
+// lib/server_monitor.dart
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart'; // 이벤트/광고 플래그 확인
 import 'network_service.dart';
-import 'main.dart'; // navigatorKey가 정의된 파일
+import 'app_navigator.dart'; // 전역 루트 navigatorKey (AppNavigator.key)
 
 class ServerMonitor {
   static final ServerMonitor _instance = ServerMonitor._internal();
@@ -11,23 +13,61 @@ class ServerMonitor {
   Timer? _timer;
   bool _isShowingMaintenancePopup = false;
 
+  BuildContext? _safeDialogContext() {
+    // 항상 루트 네비게이터 기준으로 overlay → context를 우선 사용
+    final nav = AppNavigator.key.currentState;
+    return nav?.overlay?.context ?? nav?.context ?? AppNavigator.context;
+  }
+
+  bool _isOverlayDialogActive() {
+    final nav = AppNavigator.key.currentState;
+    final overlayCtx = nav?.overlay?.context;
+    if (overlayCtx == null) return false;
+
+    final route = ModalRoute.of(overlayCtx);
+    return route?.barrierLabel == 'overlay_ads';
+  }
+
+  /// 서버 상태를 주기적으로 확인하고, 실패 시 점검 팝업을 띄운다.
   void startMonitoring({
-    required BuildContext context,
+    BuildContext? context, // ✅ 받아도 무시(하위 호환용)
     Duration interval = const Duration(seconds: 30),
   }) {
     _timer?.cancel();
     _timer = Timer.periodic(interval, (timer) async {
-      final response = await NetworkService().getRequest(
-        url: "http://15.165.253.125:3000/ping",
-        context: context,
-        timeout: const Duration(seconds: 3),
-      );
-      if (response == null && !_isShowingMaintenancePopup) {
-        print("서버 응답 없음. 점검 중으로 간주합니다.");
-        _isShowingMaintenancePopup = true;
-        // 여기서 global navigatorKey를 사용하여 최신 context를 전달합니다.
-        await _showMaintenancePopup(navigatorKey.currentContext);
-        _isShowingMaintenancePopup = false;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final isEventPopupActive = prefs.getBool('event_popup_active') ?? false;
+        if (isEventPopupActive) return;
+        if (_isOverlayDialogActive()) return;
+
+        // ✅ 안전 컨텍스트 확보(네트워크 서비스에서 토스트/팝업 등에 쓰일 수 있음)
+        final safeCtx = _safeDialogContext();
+
+        final response = await NetworkService().getRequest(
+          url: "http://15.165.253.125:3000/ping",
+          context: safeCtx, // ✅ null 허용 가능하면 null도 OK
+          timeout: const Duration(seconds: 5),
+        );
+
+        if (response == null && !_isShowingMaintenancePopup) {
+          final retry = await NetworkService().getRequest(
+            url: "http://15.165.253.125:3000/ping",
+            context: safeCtx,
+            timeout: const Duration(seconds: 5),
+          );
+
+          if (retry == null) {
+            final ctx = _safeDialogContext();
+            if (ctx != null) {
+              _isShowingMaintenancePopup = true;
+              await _showMaintenancePopup(ctx);
+              _isShowingMaintenancePopup = false;
+            }
+          }
+        }
+      } catch (_) {
+        // 무시하고 다음 주기 재시도
       }
     });
   }
@@ -37,60 +77,67 @@ class ServerMonitor {
     _timer = null;
   }
 
-  Future<void> _showMaintenancePopup(BuildContext? context) async {
-    // context가 null이 아니어야 합니다.
-    if (context == null) return;
+  Future<void> _showMaintenancePopup(BuildContext context) async {
+    final prefs = await SharedPreferences.getInstance();
+    final isEventPopupActive = prefs.getBool('event_popup_active') ?? false;
+    if (isEventPopupActive) return;
+    if (_isOverlayDialogActive()) return;
 
-    return showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext innerContext) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          child: Center(
-            child: Container(
-              width: MediaQuery.of(innerContext).size.width * 0.8,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    "서버 점검중",
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
+    // 다음 프레임에서 루트 네비게이터로 안전하게 표출
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
+
+      // ⭐ showGeneralDialog + useRootNavigator: true
+      showGeneralDialog(
+        context: context,
+        useRootNavigator: true,
+        barrierDismissible: false,
+        barrierColor: Colors.black45,
+        pageBuilder: (dialogCtx, anim, secondaryAnim) {
+          final rootCtx = dialogCtx; // pop 시 rootNavigator 사용
+          return Center(
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                width: MediaQuery.of(dialogCtx).size.width * 0.8,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      "서버 점검중",
+                      style: TextStyle(
+                        fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    "현재 서버가 점검 중입니다.\n잠시 후 다시 시도해 주세요.",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 16, color: Colors.black),
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(innerContext).pop();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.black,
+                    const SizedBox(height: 16),
+                    const Text(
+                      "현재 서버가 점검 중입니다.\n잠시 후 다시 시도해 주세요.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 16, color: Colors.black),
                     ),
-                    child: const Text(
-                      "확인",
-                      style: TextStyle(fontSize: 16, color: Colors.white),
+                    const SizedBox(height: 24),
+                    ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(rootCtx, rootNavigator: true).pop(); // ✅ 루트 팝
+                      },
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.black),
+                      child: const Text("확인",
+                        style: TextStyle(fontSize: 16, color: Colors.white)),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
-    );
+          );
+        },
+        transitionDuration: const Duration(milliseconds: 160),
+        transitionBuilder: (ctx, a, _, child) =>
+            FadeTransition(opacity: a, child: child),
+      );
+    });
   }
 }

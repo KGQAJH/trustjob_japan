@@ -11,10 +11,6 @@ import 'package:trustjob/components/infomation_check.dart';
 import 'package:url_launcher/link.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:trustjob/account/account_corp_certification.dart';
-import 'package:trustjob/account/account_type.dart';
-import 'package:trustjob/account/account_tcu.dart';
-import 'package:trustjob/account/account_user_certification.dart';
 import 'package:trustjob/server_monitor.dart';
 import 'package:trustjob/user_career_input_add.dart';
 import 'corp_career_input_4_2.dart';
@@ -59,20 +55,16 @@ import 'nearmap.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'nearmap_corp.dart';
 import 'package:intl/date_symbol_data_local.dart'; // ✅ 추가
-import 'package:http/http.dart' as http;
-import 'dart:convert';
 import 'SubscriptionPage.dart';
 import 'SubscriptionPageUser.dart';
 import 'chat_detail_page.dart';
 import 'chat_main_page.dart';
 import 'noti_page.dart';
 import 'communication_tab_page.dart';
-import 'user_career_input_0.dart';
 import 'user_career_input_1_2.dart';
 import 'user_career_input_2_2.dart';
 import 'user_career_input_add_2.dart';
 import 'user_career_input_3_2.dart';
-import 'user_career_input_add_2.dart';
 import 'user_career_input_4_1.dart';
 import 'corp_career_input_0.dart';
 import 'corp_career_input_3_2.dart';
@@ -82,22 +74,24 @@ import 'my_info_page.dart';
 import 'hrm_page.dart';
 import 'option_page.dart';
 import 'in_app_notic_and_event.dart';
-import 'account/account_type.dart';
-import 'account/account_tcu.dart';
-import 'account/account_user_info.dart';
-import 'account/account_corp_info.dart';
-import 'account/account_user_certification.dart';
-import 'account/account_user_complete.dart';
-import 'account/account_corp_complete.dart';
+import 'package:trustjob/account/account_type.dart';
+import 'package:trustjob/account/account_tcu.dart';
+import 'package:trustjob/account/account_user_info.dart';
+import 'package:trustjob/account/account_corp_info.dart';
+import 'package:trustjob/account/account_corp_certification.dart';
+import 'package:trustjob/account/account_user_complete.dart';
+import 'package:trustjob/account/account_corp_complete.dart';
 import 'package:screen_protector/screen_protector.dart'; // ✅ 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // + ScreenUtilInit (LoginScreen 오류 방지)
 import 'ads/full_overlay_ads.dart'; // ⬅️ 추가: Loader + View (한 파일에 합쳐둔 버전)
 import 'package:hive_flutter/hive_flutter.dart'; // main.dart & summary_cache.dart
 import 'package:path_provider/path_provider.dart'; // iOS 파일 경로 문제 예방(선택)
-import 'account/account_country.dart';
+import 'package:trustjob/account/account_country.dart';
+import 'app_navigator.dart';
+import 'package:trustjob/app_entry_screen.dart';
+
 
 // Create a RouteObserver instance
-final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 final RouteObserver<ModalRoute<void>> routeObserver =
     RouteObserver<ModalRoute<void>>();
 
@@ -191,7 +185,8 @@ class FigmaToCodeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      navigatorKey: navigatorKey,
+      useInheritedMediaQuery: true,
+      navigatorKey: AppNavigator.key, // ✅ 전역 루트 네비게이터 키로 통일
       theme: ThemeData.light().copyWith(
         progressIndicatorTheme:
             const ProgressIndicatorThemeData(color: Colors.black),
@@ -230,7 +225,6 @@ class FigmaToCodeApp extends StatelessWidget {
       initialRoute: '/splash',
       routes: {
         '/splash': (context) => SplashStoryPage(), // ← run_app.dart의 초기 애니메이션
-        //'/loading': (context) => const AppEntryScreen(),
         '/nearmap': (context) => NearbyCorpsScreen(currentUserType: 'user'),
         '/nearmap_corp': (context) => NearbyUserScreen(currentUserType: 'corp'),
         '/popup_sort': (context) => PopupSort(),
@@ -414,86 +408,6 @@ class FigmaToCodeApp extends StatelessWidget {
   }
 }
 
-class AppEntryScreen extends StatefulWidget {
-  final bool showAdOnEnter;            // ✅ 추가
-  const AppEntryScreen({super.key, this.showAdOnEnter = false});
-
-  @override
-  _AppEntryScreenState createState() => _AppEntryScreenState();
-}
-
-class _AppEntryScreenState extends State<AppEntryScreen> {
-  bool? isLoggedIn;
-  bool? isFirstRun;
-
-  @override
-  void initState() {
-    super.initState();
-    //_checkVersion(); // 앱 실행 시 버전 체크
-
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final prefs = await SharedPreferences.getInstance(); // ✅
-      await prefs.setBool('event_popup_active', false);
-      debugPrint("✅ 앱 시작 시 event_popup_active 초기화 완료");
-      if (widget.showAdOnEnter && await OverlayFullAds.shouldShow()) {
-       if (!mounted) return;
-       await showGeneralDialog(
-         context: context,
-         barrierLabel: 'overlay_ads',
-         barrierDismissible: true,
-         barrierColor: Colors.transparent,
-         pageBuilder: (ctx, _, __) {
-           return const OverlayFullAdsLoader(
-             endpoint: 'http://15.165.253.125:3000/post-ads/overlay',
-           );
-         },
-         transitionDuration: const Duration(milliseconds: 180),
-         transitionBuilder: (ctx, anim, _, child) =>
-             FadeTransition(opacity: anim, child: child),
-       );
-     }
-      await checkFirstRun();
-      await checkLoginStatus();
-      ServerMonitor().startMonitoring(context: context);
-    });
-  }
-
-
-
-  Future<void> checkFirstRun() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    bool firstRun = prefs.getBool('first_run') ?? true;
-
-    if (firstRun) {
-      await showPermissionPopups();
-      await prefs.setBool('first_run', false);
-    }
-  }
-
-  Future<void> showPermissionPopups() async {
-    await _showConstrainedDialog(
-      context: context,
-      child: PopupAccess(
-        onConfirm: () => Navigator.of(context).pop(),
-      ),
-    );
-
-    //최초 실행 시 마케팅 동의 (필요할 때 주석 해제)
-    await _showConstrainedDialog(
-      context: context,
-      child: MarketingConsentPopup(
-        onAccept: () => Navigator.of(context).pop(),
-        onDecline: () => Navigator.of(context).pop(),
-      ),
-    );
-
-    await _showConstrainedDialog(
-      context: context,
-      child: LoginPopup(
-        onConfirm: () => Navigator.of(context).pop(),
-      ),
-    );
-  }
 
   /// 공통 팝업 래퍼: 크기 제한 + 라운드 + 여백
   Future<T?> _showConstrainedDialog<T>({
@@ -516,163 +430,8 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     );
   }
 
-  Future<void> _checkVersion() async {
-    // ① 현재 앱 버전
-    final info = await PackageInfo.fromPlatform();
-    final current = info.version; // ex) '1.2.0'
-    debugPrint('📦 PackageInfo.version = ${info.version}'); // ex) 1.2.0+2 ?
-    debugPrint('    buildNumber        = ${info.buildNumber}'); // ex) 2
-
-    // ② 서버(또는 GitHub raw/json)에서 최신 버전 문자열 가져오기
-    final url =
-        Uri.parse('https://dj28w9sb1co2m.cloudfront.net/app/latest_ios.json');
-    try {
-      final res = await http.get(url).timeout(const Duration(seconds: 5));
-      if (res.statusCode != 200) return;
-      final latest = jsonDecode(res.body)['ios']; // ex) '1.3.0'
-
-      if (_isLower(current, latest)) {
-        if (!mounted) return;
-        _showForceUpdateDialog(latest);
-      }
-    } catch (_) {/* 네트워크 오류 시 무시 */}
-  }
-
-  /// '1.2.0' < '1.3.0' 여부
-  bool _isLower(String cur, String latest) {
-    List<int> a = cur.split('.').map(int.parse).toList();
-    List<int> b = latest.split('.').map(int.parse).toList();
-    for (int i = 0; i < a.length; i++) {
-      if (i >= b.length) return false;
-      if (a[i] < b[i]) return true;
-      if (a[i] > b[i]) return false;
-    }
-    return false;
-  }
-
-  void _showForceUpdateDialog(String latest) {
-    showDialog(
-      context: context,
-      barrierDismissible: false, // 반드시 업데이트
-      builder: (_) => AlertDialog(
-        title: const Text('업데이트 필요'),
-        content: Text('새 버전 $latest 가 출시되었습니다.\n업데이트 후 계속 이용해 주세요.'),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              const storeUrl =
-                  'https://apps.apple.com/app/id6745532924'; // App Store 주소
-              final uri = Uri.parse(storeUrl);
-              if (await canLaunchUrl(uri)) {
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              }
-            },
-            child: const Text('업데이트'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> checkLoginStatus() async {
-    final prefs = await SharedPreferences.getInstance();
-    final bool loggedIn = prefs.getBool('isLoggedIn') ?? false;
-    final bool eventPopupActive = prefs.getBool('event_popup_active') ?? false;
-
-    if (eventPopupActive) {
-      debugPrint("⛔ 이벤트 팝업 중이므로 자동 이동 중지");
-      return; // ✅ 자동 이동 중단
-    }
-
-    setState(() {
-      isLoggedIn = loggedIn;
-    });
-
-    if (!loggedIn) {
-      navigateToMainBeLoginScreen();
-    } else {
-      navigateToHomeScreen();
-    }
-  }
-
-  Future<void> navigateToMainBeLoginScreen() async {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (context) => LoginScreen()),
-    );
-  }
-
-  Future<void> navigateToHomeScreen() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId');
-    final corpId = prefs.getString('corpId');
-
-    // ✅ 로그인 타입 저장
-    if (corpId != null && corpId != "-1") {
-      await prefs.setString('currentUserType', 'corp');
-      debugPrint('🎯 currentUserType 저장됨: corp');
-    } else if (userId != null && userId != "-1") {
-      await prefs.setString('currentUserType', 'user');
-      debugPrint('🎯 currentUserType 저장됨: user');
-    }
-
-    if (userId != null && userId != "-1") {
-      // ✅ 개인회원일 경우 서버에서 경력/학력 확인
-      final response = await http.get(
-        Uri.parse('http://15.165.253.125:3000/user-data?userId=$userId'),
-      );
-
-      if (response.statusCode == 200) {
-        final userData = jsonDecode(response.body);
-        final hasCareer = userData['hasCareer'] == true;
-        final hasEducation = userData['hasEducation'] == true;
-
-        if (!hasCareer && !hasEducation) {
-          // 경력/학력 없음 → 입력 페이지로 이동
-          Navigator.of(context).pushReplacementNamed('/login');
-          return;
-        }
-      }
-
-      // 경력/학력 있음 → 매칭 페이지로 이동
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => MatchCardAllList(
-              title: "데일리", userId: userId, currentUserType: 'user'),
-        ),
-      );
-    } else if (corpId != null && corpId != "-1") {
-      // ✅ 기업회원일 경우 서버에서 기업 정보 확인
-      final response = await http.get(
-        Uri.parse('http://15.165.253.125:3000/corp-data?corpId=$corpId'),
-      );
-
-      if (response.statusCode == 200) {
-        final corpData = jsonDecode(response.body);
-        final hasCorpInfo = corpData['hasCorpinformation'] == true;
-
-        if (!hasCorpInfo) {
-          Navigator.of(context).pushReplacementNamed('/corp_career_input_all');
-          return;
-        }
-      }
-
-      // 기업정보 있음 → 매칭 페이지로 이동
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => MatchCardAllListCorp(
-            title: "데일리",
-            corpId: corpId,
-          ),
-        ),
-      );
-    } else {
-      // 자동 로그인 정보 없으면 로그인 화면으로
-      Navigator.of(context).pushReplacementNamed('/login');
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink(); // 또는 return Container();
-  }
+  return const SizedBox.shrink(); // 또는 return Container();
 }

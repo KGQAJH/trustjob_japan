@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:async';
-import 'main.dart';
+import 'app_entry_screen.dart';
 import 'ads/full_overlay_ads.dart';           // DB 광고 다이얼로그
 import 'package:http/http.dart' as http;      // 프리페치용
 import 'dart:convert';                         // 프리페치용
@@ -18,19 +18,50 @@ class _SplashStoryPageState extends State<SplashStoryPage>
   late Animation<double> _progress;
 
   // 스플래시 진행 중 이미지 미리 받아서 캐시에 넣기(빠른 표시)
+// 1) 베이스 URL은 서버에 맞게 한 군데에서 관리
+static const String _adsBase = 'http://15.165.253.125:3000';
+
+// 2) 상대경로를 절대경로로 바꿔주는 도우미
+String? _resolveUrl(String? url) {
+  if (url == null || url.isEmpty) return null;
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  // '/static/...' 또는 'static/...' 모두 대응
+  final path = url.startsWith('/') ? url : '/$url';
+  return '$_adsBase$path';
+}
+
   Future<void> _prefetchOverlayImage() async {
     try {
       final res = await http
           .get(Uri.parse('http://15.165.253.125:3000/post-ads/overlay'))
-          .timeout(const Duration(seconds: 4));
-      if (res.statusCode != 200) return;
-      final data = jsonDecode(res.body);
-      final url = data?['ad']?['image_url'];
-      if (data?['enabled'] == true && url is String && url.isNotEmpty) {
-        await precacheImage(NetworkImage(url), context);
+          .timeout(const Duration(seconds: 5));
+      if (res.statusCode != 200) {
+        debugPrint('[Splash Prefetch] HTTP ${res.statusCode}');
+        return;
       }
-    } catch (_) {/* 네트워크 실패 무시 */}
+
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final enabled = data['enabled'] == true;
+      final ad = (data['ad'] as Map?)?.cast<String, dynamic>();
+
+      final adUrl = _resolveUrl(ad?['image_url'] as String?);
+      final fbUrl = _resolveUrl(data['fallbackImageUrl'] as String?);
+      final url = enabled ? adUrl : fbUrl;
+
+      if (url == null || url.isEmpty) {
+        debugPrint('[Splash Prefetch] no url (enabled=$enabled)');
+        return;
+      }
+
+      debugPrint('[Splash Prefetch] precache: $url');
+      await precacheImage(NetworkImage(url), context);
+    } catch (e) {
+      debugPrint('[Splash Prefetch] error: $e');
+    }
   }
+
+
+
 
 
   // 네비게이션 한 군데로 모으기: 광고 끝나면 다음 화면으로 이동

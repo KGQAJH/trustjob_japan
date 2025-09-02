@@ -87,12 +87,32 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
   Map<String, dynamic>? _adJson; // 서버에서 받은 ad object
   bool _enabled = false;
   bool _loading = true;
+  
 
   @override
   void initState() {
     super.initState();
-    _fetch();
+    // 광고 중 플래그 ON
+    SharedPreferences.getInstance().then(
+      (p) => p.setBool('event_popup_active', true),
+    );
+
+    // ✅ 실제로 광고 JSON을 가져오도록 호출
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fetch();
+    });
   }
+
+  @override
+  void dispose() {
+    // 혹시 닫기 경로에서 플래그가 못 내려갔을 때를 대비
+    SharedPreferences.getInstance().then(
+      (p) => p.setBool('event_popup_active', false),
+    );
+    super.dispose();
+  }
+
+  
 
   Future<void> _fetch() async {
     setState(() => _loading = true);
@@ -105,6 +125,7 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
     }
 
     try {
+      // ✨ HTTPS 강제 금지: 서버 TLS 이슈가 있으면 요청이 실패해서 바로 닫힙니다.
       final res = await http
           .get(Uri.parse(widget.endpoint))
           .timeout(const Duration(seconds: 6));
@@ -122,11 +143,12 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
 
       final enabled = (map['enabled'] as bool?) ?? false;
       final ad = (map['ad'] as Map?)?.cast<String, dynamic>();
+      if (!enabled || ad == null) { _close(); return; }
 
-      if (!enabled || ad == null) {
-        _close();
-        return;
-      }
+      // ✨ 상대경로 → 절대경로 보정
+      final rawImg = ad['image_url'] as String?;
+      final fixedImg = _toAbsoluteUrl(widget.endpoint, rawImg);
+      final fixedAd  = {...ad, 'image_url': fixedImg};
 
       // ✅ 로컬 시간 기준으로 start_at ~ end_at 포함 여부 확인
       final now = DateTime.now();
@@ -151,7 +173,7 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
 
       setState(() {
         _enabled = true;
-        _adJson = ad;
+        _adJson = fixedAd;
         _loading = false;
       });
     } catch (_) {
@@ -178,11 +200,15 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
   }
 
 
-  void _close() {
+  Future<void> _close() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('event_popup_active', false); // ✅ 광고 종료
+
     if (mounted) {
       Navigator.of(context).pop();
     }
   }
+
 
   // 스켈레톤 UI
   Widget _skeleton() {
@@ -537,4 +563,17 @@ class OverlayFullAds extends StatelessWidget {
       ),
     );
   }
+}
+
+
+// endpoint에서 scheme/host/port를 뽑아 상대경로를 절대경로로 바꿔줍니다.
+String _toAbsoluteUrl(String baseEndpoint, String? maybePath) {
+  if (maybePath == null || maybePath.isEmpty) return '';
+  if (maybePath.startsWith('http://') || maybePath.startsWith('https://')) {
+    return maybePath;
+  }
+  final base = Uri.parse(baseEndpoint);
+  final path = maybePath.startsWith('/') ? maybePath : '/$maybePath';
+  final hostPort = base.hasPort ? '${base.host}:${base.port}' : base.host;
+  return '${base.scheme}://$hostPort$path';
 }
