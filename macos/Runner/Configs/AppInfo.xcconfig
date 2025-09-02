@@ -8,7 +8,7 @@
 PRODUCT_NAME = trustjob
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.itlab.saeet
+PRODUCT_BUNDLE_IDENTIFIER = com.itlab.saet
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2024 itLAB. All rights reserved.

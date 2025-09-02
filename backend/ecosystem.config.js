@@ -19,7 +19,10 @@ module.exports = {
           S3_BUCKET_NAME2: "trustjob-user-file",
           S3_BUCKET_NAME3: "trustjob-company-image",
          // ✅ OpenAI 키는 서버 환경변수로만 보관
-        OPENAI_API_KEY: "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"
+        OPENAI_API_KEY: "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",
+          // ✅ 여기에 추가
+        NCP_KEY_ID: "n4h519f0s7",
+        NCP_KEY: "HN1ItnTV9NbRh6d2mOLsYzfDY77jMRpl9EJlOOFo"
 
         },
         env_production: {
@@ -32,7 +35,9 @@ module.exports = {
           S3_BUCKET_NAME2: "trustjob-user-file",
           S3_BUCKET_NAME3: "trustjob-company-image",
          // ✅ OpenAI 키는 서버 환경변수로만 보관
-        OPENAI_API_KEY: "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"
+        OPENAI_API_KEY: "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",
+        NCP_KEY_ID: "n4h519f0s7",
+        NCP_KEY: "HN1ItnTV9NbRh6d2mOLsYzfDY77jMRpl9EJlOOFo"
 
         },
       },

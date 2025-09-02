@@ -63,6 +63,6 @@ class DefaultFirebaseOptions {
     messagingSenderId: '72607886566',
     projectId: 'need4u-61f20',
     storageBucket: 'need4u-61f20.firebasestorage.app',
-    iosBundleId: 'com.itlab.saeet',
+    iosBundleId: 'com.itlab.saet',
   );
 }

@@ -15,7 +15,7 @@
 				<string>app-1-72607886566-ios-b7eb8ce3e1c4918d8cdf27</string>
 				<string>naver</string>
 				<string>ed69126b87625ccd6f432cbc1635c95f</string>
-				<string>com.itlab.saeet</string>
+				<string>com.itlab.saet</string>
 				<!-- 규칙: 'naver' + Client ID -->
 				<string>navers_yh31NZAbQft8OWWaDg</string>
 			</array>
@@ -56,7 +56,7 @@
 				<string>app-1-72607886566-ios-b7eb8ce3e1c4918d8cdf27</string>
 				<string>naver</string>
 				<string>ed69126b87625ccd6f432cbc1635c95f</string>
-				<string>com.itlab.saeet</string>
+				<string>com.itlab.saet</string>
 			</array>
 		</dict>
 	</array>
@@ -77,8 +77,8 @@
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NMFClientId</key>
-	<string>4drt838rto</string>
+	<key>NMFNcpKeyId</key>
+	<string>n4h519f0s7</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
@@ -120,7 +120,7 @@
 	<key>NAVER_CONSUMER_SECRET</key>
 	<string>47nJRZVhF4</string>
 	<key>NidAppName</key>
-	<string>com.itlab.saeet</string>
+	<string>com.itlab.saet</string>
 	<key>NAVER_URL_SCHEME</key>
 	<string>navers_yh31NZAbQft8OWWaDg</string>
 </dict>
