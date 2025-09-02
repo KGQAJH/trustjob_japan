@@ -13,6 +13,8 @@ import 'function/searching_radar_loader.dart';
 import 'dart:async';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 
+const String kApiBase = 'http://15.165.253.125:3000'; // ← 서버 주소
+
 class NearbyCorpsScreen extends StatefulWidget {
   final String currentUserType; // ✅ 추가
 
@@ -286,20 +288,14 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
 
   Future<LatLng?> _addressToLatLng(String address) async {
     try {
-      final res = await http.get(
-        Uri.parse(
-            'https://naveropenapi.apigw.ntruss.com/map-geocode/v2/geocode?query=${Uri.encodeComponent(address)}'),
-        headers: {
-          'X-NCP-APIGW-API-KEY-ID': '4drt838rto',
-          'X-NCP-APIGW-API-KEY': 'TbJLIxikmIPWSlM8amgggL8Y99WhPaOuxAMz5rGY',
-        },
-      );
-      debugPrint('📦 지오코딩 요청: $address');
-
+      final uri =
+          Uri.parse('$kApiBase/geo/geocode?q=${Uri.encodeComponent(address)}');
+      final res = await http.get(uri);
+      debugPrint('🔎 geocode status=${res.statusCode} | 요청: $address');
       debugPrint('📦 geocode raw = ${res.body}');
 
       final json = jsonDecode(res.body);
-      final items = json['addresses'];
+      final items = json['data']?['addresses'];
       if (items == null || items.isEmpty) return null;
 
       final lat = double.tryParse(items[0]['y'] ?? '');
@@ -315,17 +311,13 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
 
   Future<String?> _getAddressFromLatLng(LatLng latLng) async {
     try {
-      final url = Uri.parse(
-        'https://naveropenapi.apigw.ntruss.com/map-reversegeocode/v2/gc?coords=${latLng.longitude},${latLng.latitude}&orders=addr&output=json',
-      );
-
-      final response = await http.get(url, headers: {
-        'X-NCP-APIGW-API-KEY-ID': '4drt838rto',
-        'X-NCP-APIGW-API-KEY': 'TbJLIxikmIPWSlM8amgggL8Y99WhPaOuxAMz5rGY',
-      });
+      final uri = Uri.parse(
+          '$kApiBase/geo/reverse?lon=${latLng.longitude}&lat=${latLng.latitude}');
+      final response = await http.get(uri);
+      debugPrint('🔎 reversegeocode status=${response.statusCode}');
 
       final json = jsonDecode(response.body);
-      final results = json['results'];
+      final results = json['data']?['results'];
       if (results != null && results.isNotEmpty) {
         return results[0]['region']['area1']['name'] +
             ' ' +
