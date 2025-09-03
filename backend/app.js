@@ -75,6 +75,7 @@ const Questions = require('./questions');
 const Ai = require('./ai');
 const CardHide = require('./cardhide');
 const overlayAdsRouter = require('./post_ads');
+const Map = require('./map');
 
 
 require('./chat_cleanup_cron');
@@ -390,6 +391,8 @@ console.log("[DEBUG] /cardhide 라우트 마운트 완료.");
 app.use('/post-ads', overlayAdsRouter);
 console.log("[DEBUG] /post-ads 라우트 마운트 완료.");
 
+app.use('/map', Map);
+console.log("[DEBUG] /map 라우트 마운트 완료.");
 
 // 기본 라우트
 app.get("/", (req, res) => {

@@ -286,7 +286,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
     try {
       final res = await http.get(
         Uri.parse(
-            'https://naveropenapi.apigw.ntruss.com/map-geocode/v2/geocode?query=${Uri.encodeComponent(address)}'),
+            'https://maps.apigw.ntruss.com/map-geocode/v2/geocode?query=${Uri.encodeComponent(address)}'),
         headers: {
           'X-NCP-APIGW-API-KEY-ID': 'n4h519f0s7',
           'X-NCP-APIGW-API-KEY': 'HN1ItnTV9NbRh6d2mOLsYzfDY77jMRpl9EJlOOFo',
@@ -314,7 +314,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   Future<String?> _getAddressFromLatLng(LatLng latLng) async {
     try {
       final url = Uri.parse(
-        'https://naveropenapi.apigw.ntruss.com/map-reversegeocode/v2/gc?coords=${latLng.longitude},${latLng.latitude}&orders=addr&output=json',
+        'https://maps.apigw.ntruss.com/map-reversegeocode/v2/gc?coords=${latLng.longitude},${latLng.latitude}&orders=addr&output=json',
       );
 
       final response = await http.get(url, headers: {

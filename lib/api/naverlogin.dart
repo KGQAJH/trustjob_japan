@@ -115,8 +115,24 @@ class NaverLoginService {
         return null;
       }
     } catch (e) {
-      debugPrint('네이버 로그인 오류: $e');
-      _showSnackBar(context, '네이버 로그인 실패: $e');
+    } on MissingPluginException catch (e, s) {
+      debugPrint('네이버 로그인 MissingPluginException: $e');
+      debugPrintStack(stackTrace: s);
+      _showSnackBar(
+        context,
+        '네이버 로그인 플러그인 설정 오류\n\n해결 방법:\n'
+        '1. 앱 완전 종료 후 재실행\n'
+        '2. flutter clean && flutter pub get\n'
+        '3. iOS: cd ios && pod install\n'
+        '4. Android: cd android && ./gradlew clean\n'
+        '5. Info.plist 설정 확인\n'
+        '6. 실제 디바이스에서 테스트',
+      );
+      return null;
+    } catch (error, s) {
+      debugPrint('네이버 로그인 일반 오류: $error');
+      debugPrintStack(stackTrace: s);
+      _showSnackBar(context, '네이버 로그인 실패: $error');
       return null;
     }
   }

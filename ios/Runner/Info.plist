@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- ✅ 중복 없이 하나의 URL 스킴 배열로 정리 (Google/네이버/기타 모두 포함) -->
+	<!-- ✅ 하나의 CFBundleURLTypes만 유지 -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -14,10 +14,9 @@
 				<string>com.googleusercontent.apps.72607886566-b7eb8ce3e1c4918d8cdf27</string>
 				<string>app-1-72607886566-ios-b7eb8ce3e1c4918d8cdf27</string>
 				<string>naver</string>
+				<string>navers_yh31NZAbQft8OWWaDg</string>
 				<string>ed69126b87625ccd6f432cbc1635c95f</string>
 				<string>com.itlab.saet</string>
-				<!-- 규칙: 'naver' + Client ID -->
-				<string>navers_yh31NZAbQft8OWWaDg</string>
 			</array>
 		</dict>
 	</array>
@@ -44,22 +43,6 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>com.googleusercontent.apps.520612497294-qs370dpsillaj11m3faec3o2mhm9a0ph</string>
-				<string>com.googleusercontent.apps.72607886566-b7eb8ce3e1c4918d8cdf27</string>
-				<string>app-1-72607886566-ios-b7eb8ce3e1c4918d8cdf27</string>
-				<string>naver</string>
-				<string>ed69126b87625ccd6f432cbc1635c95f</string>
-				<string>com.itlab.saet</string>
-			</array>
-		</dict>
-	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>FirebaseAppDelegateProxyEnabled</key>
@@ -115,13 +98,13 @@
 	</array>
 	<key>io.flutter.embedded_views_preview</key>
 	<true/>
-	<key>NAVER_CONSUMER_KEY</key>
+	<key>NidUrlScheme</key>
+	<string>navers_yh31NZAbQft8OWWaDg</string>
+	<key>NidClientID</key>
 	<string>s_yh31NZAbQft8OWWaDg</string>
-	<key>NAVER_CONSUMER_SECRET</key>
+	<key>NidClientSecret</key>
 	<string>47nJRZVhF4</string>
 	<key>NidAppName</key>
-	<string>com.itlab.saet</string>
-	<key>NAVER_URL_SCHEME</key>
-	<string>navers_yh31NZAbQft8OWWaDg</string>
+	<string>사잇</string>
 </dict>
 </plist>

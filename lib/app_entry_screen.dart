@@ -16,11 +16,6 @@ import 'popup/popup_access.dart';
 import 'popup/popup_login.dart';
 import 'popup/popup_noti.dart'; // MarketingConsentPopup 들어있으면 사용
 
-
-
-
-
-
 class AppEntryScreen extends StatefulWidget {
   final bool showAdOnEnter;
   const AppEntryScreen({super.key, this.showAdOnEnter = false});
@@ -73,7 +68,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     });
   }
 
-
   Future<void> _checkLoginStatus() async {
     final prefs = await SharedPreferences.getInstance();
     final loggedIn = prefs.getBool('isLoggedIn') ?? false;
@@ -122,14 +116,15 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     }
   }
 
-    Future<void> _checkVersion() async {
+  Future<void> _checkVersion() async {
     try {
       final info = await PackageInfo.fromPlatform();
       final current = info.version; // e.g. '1.2.0'
       debugPrint('📦 PackageInfo.version = ${info.version}'); // ex) 1.2.0+2 ?
       debugPrint('    buildNumber        = ${info.buildNumber}'); // ex) 2
 
-      final url = Uri.parse('http://dj28w9sb1co2m.cloudfront.net/app/latest_ios.json');
+      final url =
+          Uri.parse('http://dj28w9sb1co2m.cloudfront.net/app/latest_ios.json');
       final res = await http.get(url).timeout(const Duration(seconds: 5));
       if (res.statusCode != 200) return;
 
@@ -170,7 +165,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
         actions: [
           TextButton(
             onPressed: () async {
-              const storeUrl = 'https://apps.apple.com/app/id6745532924';
+              const storeUrl = 'https://apps.apple.com/app/id6751824018';
               final uri = Uri.parse(storeUrl);
               if (await canLaunchUrl(uri)) {
                 await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -231,7 +226,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       ),
     );
   }
-
 
   @override
   Widget build(BuildContext context) {
