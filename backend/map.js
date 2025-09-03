@@ -1,64 +1,147 @@
-// routes/geo.js
+// map.js - Enhanced version with better error handling
+require('dotenv').config();
+
 const express = require('express');
-const fetch = require('node-fetch');
-
 const router = express.Router();
+const fetch = (...args) => import('node-fetch').then(({ default: f }) => f(...args));
 
-// ⛔️ 서버 환경변수로 관리하세요 (process.env.NCP_KEY_ID / NCP_KEY)
-const NCP_KEY_ID = process.env.NCP_KEY_ID;
-const NCP_KEY    = process.env.NCP_KEY;
+const NCP_HOST = 'https://maps.apigw.ntruss.com';
 
-const NCP_HOST = 'https://naveropenapi.apigw.ntruss.com';
+// --- env 검증 & 정규화 ---
+function getNcpCreds() {
+  const id = (process.env.NCP_KEY_ID || '').trim();
+  const key = (process.env.NCP_KEY || '').trim();
+  
+  console.log(`[DEBUG] NCP_KEY_ID exists: ${!!id}, length: ${id.length}`);
+  console.log(`[DEBUG] NCP_KEY exists: ${!!key}, length: ${key.length}`);
+  
+  if (!id || !key) {
+    throw new Error('NCP_KEY_ID / NCP_KEY is required (check PM2 env or .env)');
+  }
+  return { id, key };
+}
 
-// 간단 메모리 캐시 (주소→좌표), 필요시 Redis 권장
-const cache = new Map();
-
-router.get('/geocode', async (req, res) => {
-  const q = req.query.q;
-  if (!q) return res.status(400).json({ ok:false, message:'q required' });
-
-  const key = `g:${q}`;
-  if (cache.has(key)) return res.json({ ok:true, fromCache:true, data: cache.get(key) });
-
-  const url = `${NCP_HOST}/map-geocode/v2/geocode?query=${encodeURIComponent(q)}`;
-  const r = await fetch(url, {
-    headers: {
-      'X-NCP-APIGW-API-KEY-ID': NCP_KEY_ID,
-      'X-NCP-APIGW-API-KEY':    NCP_KEY,
-      'Accept': 'application/json',
-    }
+// --- 공통 fetch 유틸 (로깅 포함) ---
+async function passthrough(res, url, headers) {
+  console.log(`[DEBUG] Request URL: ${url}`);
+  console.log(`[DEBUG] Request Headers:`, JSON.stringify(headers, null, 2));
+  
+  const r = await fetch(url, { 
+    headers: { 
+      Accept: 'application/json', 
+      ...headers 
+    } 
   });
-
+  
   const raw = await r.text();
-  if (!r.ok) return res.status(r.status).json({ ok:false, raw });
 
-  const json = JSON.parse(raw);
-  cache.set(key, json);
-  res.json({ ok:true, data: json });
+  // 상세한 디버그용 로깅
+  console.log(`[map] ${url}`);
+  console.log(`[map] Status: ${r.status}`);
+  console.log(`[map] Content-Type: ${r.headers.get('content-type')}`);
+  console.log(`[map] Trace-ID: ${r.headers.get('x-ncp-trace-id')}`);
+  console.log(`[map] Raw Response: ${raw}`);
+
+  // 에러 응답인 경우 추가 로깅
+  if (r.status >= 400) {
+    console.error(`[ERROR] NCP API Error - Status: ${r.status}`);
+    console.error(`[ERROR] Response Body: ${raw}`);
+    
+    try {
+      const errorObj = JSON.parse(raw);
+      console.error(`[ERROR] Parsed Error:`, JSON.stringify(errorObj, null, 2));
+    } catch (parseErr) {
+      console.error(`[ERROR] Could not parse error response as JSON`);
+    }
+  }
+
+  // NCP 응답을 그대로 전달 (래핑 X)
+  res
+    .status(r.status)
+    .type(r.headers.get('content-type') || 'application/json')
+    .send(raw);
+}
+
+// API 키 테스트 엔드포인트 추가
+router.get('/test-credentials', async (req, res) => {
+  try {
+    const { id, key } = getNcpCreds();
+    
+    // 간단한 테스트 요청으로 API 키 유효성 확인
+    const testUrl = `${NCP_HOST}/map-geocode/v2/geocode?query=서울시청`;
+    const testHeaders = {
+      'X-NCP-APIGW-API-KEY-ID': id,
+      'X-NCP-APIGW-API-KEY': key,
+    };
+    
+    console.log(`[TEST] Testing credentials with URL: ${testUrl}`);
+    
+    const r = await fetch(testUrl, { 
+      headers: { 
+        Accept: 'application/json', 
+        ...testHeaders 
+      } 
+    });
+    
+    const responseText = await r.text();
+    
+    res.json({
+      status: r.status,
+      statusText: r.statusText,
+      headers: {
+        contentType: r.headers.get('content-type'),
+        traceId: r.headers.get('x-ncp-trace-id')
+      },
+      body: responseText,
+      credentials: {
+        keyIdLength: id.length,
+        keyLength: key.length,
+        keyIdPrefix: id.substring(0, 3) + '***'
+      }
+    });
+    
+  } catch (e) {
+    console.error('[map/test-credentials] error:', e);
+    res.status(500).json({ error: String(e) });
+  }
 });
 
+// 주소 → 좌표
+router.get('/geocode', async (req, res) => {
+  try {
+    const q = (req.query.q || '').toString();
+    if (!q) return res.status(400).json({ error: 'q required' });
+
+    const { id, key } = getNcpCreds();
+    const url = `${NCP_HOST}/map-geocode/v2/geocode?query=${encodeURIComponent(q)}`;
+
+    await passthrough(res, url, {
+      'X-NCP-APIGW-API-KEY-ID': id,
+      'X-NCP-APIGW-API-KEY': key,
+    });
+  } catch (e) {
+    console.error('[map/geocode] error:', e);
+    res.status(500).json({ error: String(e) });
+  }
+});
+
+// 좌표 → 주소 (경도,위도)
 router.get('/reverse', async (req, res) => {
-  const { lon, lat } = req.query;
-  if (!lon || !lat) return res.status(400).json({ ok:false, message:'lon,lat required' });
+  try {
+    const lon = (req.query.lon || '').toString();
+    const lat = (req.query.lat || '').toString();
+    if (!lon || !lat) return res.status(400).json({ error: 'lon,lat required' });
 
-  const key = `r:${lon},${lat}`;
-  if (cache.has(key)) return res.json({ ok:true, fromCache:true, data: cache.get(key) });
-
-  const url = `${NCP_HOST}/map-reversegeocode/v2/gc?coords=${lon},${lat}&orders=addr,roadaddr&output=json`;
-  const r = await fetch(url, {
-    headers: {
-      'X-NCP-APIGW-API-KEY-ID': NCP_KEY_ID,
-      'X-NCP-APIGW-API-KEY':    NCP_KEY,
-      'Accept': 'application/json',
-    }
-  });
-
-  const raw = await r.text();
-  if (!r.ok) return res.status(r.status).json({ ok:false, raw });
-
-  const json = JSON.parse(raw);
-  cache.set(key, json);
-  res.json({ ok:true, data: json });
+    const { id, key } = getNcpCreds();
+    const url = `https://naveropenapi.apigw.ntruss.com/map-reversegeocode/v2/gc?coords=${lon},${lat}&orders=addr,roadaddr&output=json`;
+    await passthrough(res, url, {
+      'X-NCP-APIGW-API-KEY-ID': id,
+      'X-NCP-APIGW-API-KEY': key,
+    });
+  } catch (e) {
+    console.error('[map/reverse] error:', e);
+    res.status(500).json({ error: String(e) });
+  }
 });
 
 module.exports = router;

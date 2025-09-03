@@ -1,6 +1,8 @@
 import UIKit
 import Flutter
 import NMapsMap   // 디버그용: SDK의 clientId 읽기 (없어도 빌드는 됨)
+import NidThirdPartyLogin   // 네이버 로그인 플러그인
+
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -41,5 +43,12 @@ import NMapsMap   // 디버그용: SDK의 clientId 읽기 (없어도 빌드는 �
 
     GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+    // ✅ 네이버 로그인 URL 스킴 처리 추가
+  override func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey : Any] = [:]) -> Bool {
+    if (NidOAuth.shared.handleURL(url) == true) {
+      return true
+    }
+    return super.application(app, open: url, options: options)
   }
 }

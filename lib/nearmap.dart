@@ -289,20 +289,28 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
   Future<LatLng?> _addressToLatLng(String address) async {
     try {
       final uri =
-          Uri.parse('$kApiBase/geo/geocode?q=${Uri.encodeComponent(address)}');
+          Uri.parse('$kApiBase/map/geocode?q=${Uri.encodeComponent(address)}');
       final res = await http.get(uri);
       debugPrint('🔎 geocode status=${res.statusCode} | 요청: $address');
       debugPrint('📦 geocode raw = ${res.body}');
 
       final json = jsonDecode(res.body);
-      final items = json['data']?['addresses'];
-      if (items == null || items.isEmpty) return null;
+      // ✅ NCP 공식 문서에 맞춘 응답 구조 처리
+      final addresses = json['addresses'];
+      if (addresses == null || addresses.isEmpty) {
+        debugPrint('❌ geocode 결과 없음');
+        return null;
+      }
+      // ✅ 공식 문서: x(경도), y(위도) 형태
+      final x = double.tryParse(addresses[0]['x'] ?? ''); // 경도
+      final y = double.tryParse(addresses[0]['y'] ?? ''); // 위도
+      if (x == null || y == null) {
+        debugPrint('❌ 좌표 파싱 실패: x=$x, y=$y');
+        return null;
+      }
 
-      final lat = double.tryParse(items[0]['y'] ?? '');
-      final lng = double.tryParse(items[0]['x'] ?? '');
-      if (lat == null || lng == null) return null;
-
-      return LatLng(lat, lng);
+      debugPrint('✅ geocode 성공: lat=$y, lng=$x');
+      return LatLng(y, x); // LatLng(위도, 경도) 순서
     } catch (e) {
       debugPrint('❗ 지오코딩 예외: $e');
       return null;
@@ -312,12 +320,13 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
   Future<String?> _getAddressFromLatLng(LatLng latLng) async {
     try {
       final uri = Uri.parse(
-          '$kApiBase/geo/reverse?lon=${latLng.longitude}&lat=${latLng.latitude}');
+          '$kApiBase/map/reverse?lon=${latLng.longitude}&lat=${latLng.latitude}');
       final response = await http.get(uri);
       debugPrint('🔎 reversegeocode status=${response.statusCode}');
 
       final json = jsonDecode(response.body);
-      final results = json['data']?['results'];
+      // ✅ 응답 구조에 따라 처리 (실제 응답 확인 후 수정)
+      final results = json['results']; // 또는 json['data']?['results']
       if (results != null && results.isNotEmpty) {
         return results[0]['region']['area1']['name'] +
             ' ' +
