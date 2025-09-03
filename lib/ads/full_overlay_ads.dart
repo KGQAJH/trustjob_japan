@@ -362,6 +362,7 @@ class OverlayFullAds extends StatelessWidget {
   final double summaryFontSize;
   final Color fontBgColor;                // 텍스트 영역 배경색
   final double fontBgOpacity;             // 배경 투명도(0~1)
+  final bool textShadow;
 
   const OverlayFullAds({
     super.key,
@@ -378,6 +379,7 @@ class OverlayFullAds extends StatelessWidget {
     required this.summaryFontSize,
     required this.fontBgColor,
     required this.fontBgOpacity,
+    this.textShadow = false, // 기본 OFF
   });
 
   // API JSON → 위젯 생성 도우미
@@ -406,6 +408,17 @@ class OverlayFullAds extends StatelessWidget {
       if (x is num) return x.toDouble();
       return double.tryParse('$x') ?? dft;
     }
+
+     bool toBool(dynamic v, {bool dft = false}) {
+      if (v is bool) return v;
+      if (v is num) return v != 0;
+      if (v is String) {
+        final s = v.trim().toLowerCase();
+        return s == '1' || s == 'true' || s == 'y' || s == 'yes';
+      }
+      return dft;
+    }
+
 
     // ✅ 요약 텍스트를 여러 후보 키에서 안전하게 추출
     String? pickSummary(Map<String, dynamic> j) {
@@ -437,9 +450,14 @@ class OverlayFullAds extends StatelessWidget {
       summaryFontSize: toDouble(json['summary_font_size'], 14),
       fontBgColor: parseHex(json['font_bg_color'] as String?, fallback: Colors.black),
       fontBgOpacity: (toDouble(json['font_bg_opacity'], 0.2).clamp(0.0, 1.0) as double),
+      textShadow: toBool(json['shadow'], dft: false),
     );
   }
 
+  static List<Shadow> _kTextShadows(Color base) => [
+    Shadow(offset: const Offset(0, 1.5), blurRadius: 6, color: base.withOpacity(0.55)),
+    Shadow(offset: const Offset(0, 0),   blurRadius: 1, color: base.withOpacity(0.25)),
+  ];
 
   static const _prefKeyHiddenUntil = 'overlay_ads_hidden_until';
 
@@ -466,19 +484,25 @@ class OverlayFullAds extends StatelessWidget {
       return Image.asset(assetFallback, fit: BoxFit.cover);
     }
 
-    // 단말 해상도에 맞게 디코딩 크기 제한(성능 ↑, 메모리 ↓)
-    final logicalW = MediaQuery.of(context).size.width;
-    final dpr = MediaQuery.of(context).devicePixelRatio;
-    final memCacheWidth = (logicalW * dpr).round();
+    // 화면에 실제로 그릴 크기 계산 (여기선 가득 채우는 풀스크린 이미지)
+    final size = MediaQuery.of(context).size;
+    final dpr  = MediaQuery.of(context).devicePixelRatio;
+    final memW = (size.width  * dpr).round();
+    final memH = (size.height * dpr).round();
 
     return CachedNetworkImage(
       imageUrl: url,
-      fit: BoxFit.cover,
-      memCacheWidth: memCacheWidth,
+      width: size.width,
+      height: size.height,
+      fit: BoxFit.cover,                 // 꽉 채우되 넘치는 부분은 크롭
+      memCacheWidth: memW,               // ← 디코딩 해상도 제한(중요)
+      memCacheHeight: memH,              // ← 높이도 제한하면 더 안정적
+      filterQuality: FilterQuality.low,  // GPU 비용 절약
       placeholder: (_, __) => const Center(child: CircularProgressIndicator()),
       errorWidget: (_, __, ___) => Image.asset(assetFallback, fit: BoxFit.cover),
     );
   }
+
 
 
   Widget _buildTextPanel() {
@@ -504,7 +528,10 @@ class OverlayFullAds extends StatelessWidget {
                 fontSize: titleFontSize.sp,
                 fontWeight: FontWeight.w800,
                 height: 1.2,
+                shadows: textShadow ? _kTextShadows(Colors.black) : null,
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
             if (hasSummary) SizedBox(height: 6.h),
             if (hasSummary)
@@ -515,7 +542,10 @@ class OverlayFullAds extends StatelessWidget {
                   fontSize: summaryFontSize.sp,
                   fontWeight: FontWeight.w500,
                   height: 1.35,
+                  shadows: textShadow ? _kTextShadows(Colors.black) : null,
                 ),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
               ),
           ],
         ),

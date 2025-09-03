@@ -36,6 +36,7 @@ const rowToPayload = (row) => ({
   end_at: row.end_at,
   act_type: row.act_type ?? null,         // url | route | null
   action: row.action ?? null,             // 링크 또는 라우트(또는 null)
+  shadow: !!row.shadow,
 });
 
 /**
@@ -78,7 +79,8 @@ router.get('/', async (req, res) => {
         summary_color, summary_font_size,
         font_bg_color, font_bg_opacity,
         start_at, end_at,
-        act_type, action
+        act_type, action,
+        shadow
       FROM post_ads
       ${whereSql}
       ORDER BY ${orderBy}
@@ -116,7 +118,8 @@ router.get('/overlay', async (_req, res) => {
         summary_color, summary_font_size,
         font_bg_color, font_bg_opacity,
         start_at, end_at,
-        act_type, action
+        act_type, action,
+        shadow
       FROM post_ads
       WHERE ads_type = 'overlay' AND ${NOW_EXPR} BETWEEN start_at AND end_at
       ORDER BY start_at DESC

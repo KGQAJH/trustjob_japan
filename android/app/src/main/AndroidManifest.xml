@@ -1,7 +1,6 @@
 <manifest 
     xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    package="com.itlab.saet">
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- 권한들 그대로 유지 -->
     <uses-permission android:name="android.permission.INTERNET" />

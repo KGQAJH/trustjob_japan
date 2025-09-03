@@ -158,102 +158,105 @@ class _AdPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 카드 실제 사이즈
+    final w   = MediaQuery.of(context).size.width - 40.w; // 좌우 20.w 패딩
+    final h   = height.h;
+    final dpr = MediaQuery.of(context).devicePixelRatio;
+    final memW = (w * dpr).round();
+    final memH = (h * dpr).round();
+
     final isSvg = item.imageUrl.toLowerCase().endsWith('.svg');
 
-    Widget image;
-    if (isSvg) {
-      image = Stack(
+    Widget image = isSvg
+        ? Stack(
+            fit: StackFit.expand,
+            children: [
+              _CardSkeleton(),
+              SvgPicture.network(
+                item.imageUrl,
+                width: w, height: h,
+                fit: BoxFit.cover,
+                placeholderBuilder: (_) => _CardSkeleton(),
+              ),
+            ],
+          )
+        : CachedNetworkImage(
+            imageUrl: item.imageUrl,
+            width: w, height: h,
+            fit: BoxFit.cover,
+            memCacheWidth:  memW,     // ← 폭 제한
+            memCacheHeight: memH,     // ← 높이 제한 (추가)
+            filterQuality: FilterQuality.low,
+            placeholder: (_, __) => _CardSkeleton(),
+            errorWidget:  (_, __, ___) => _CardError(),
+          );
+
+    final hasSummary = item.summary != null && item.summary!.trim().isNotEmpty;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10.r),
+      child: Stack(
         fit: StackFit.expand,
         children: [
-          _CardSkeleton(),
-          SvgPicture.network(
-            item.imageUrl,
-            width: MediaQuery.of(context).size.width,
-            height: height,
-            fit: BoxFit.cover,
-            placeholderBuilder: (_) => _CardSkeleton(),
-          ),
-        ],
-      );
-    } else {
-      final logicalW = MediaQuery.of(context).size.width;
-      final dpr = MediaQuery.of(context).devicePixelRatio;
-      final memCacheWidth = (logicalW * dpr).round();
-
-      image = CachedNetworkImage(
-        imageUrl: item.imageUrl,
-        fit: BoxFit.cover,
-        memCacheWidth: memCacheWidth,
-        placeholder: (_, __) => _CardSkeleton(),
-        errorWidget: (_, __, ___) => _CardError(),
-      );
-    }
-
-    final hasSummary =
-        item.summary != null && item.summary!.trim().isNotEmpty;
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        image,
-
-        // 하단 텍스트 패널 (title/summary, 색상/폰트/배경 적용)
-        Align(
-          alignment: Alignment.bottomCenter,
-          child: Container(
-            width: double.infinity,
-            margin: EdgeInsets.all(10.w),
-            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-            decoration: BoxDecoration(
-              color: item.fontBgColor.withOpacity(item.fontBgOpacity),
-              borderRadius: BorderRadius.circular(10.r),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: item.titleColor,
-                    fontSize: item.titleFontSize.sp,
-                    fontWeight: FontWeight.w800,
-                    height: 1.2,
-                  ),
-                ),
-                if (hasSummary) SizedBox(height: 4.h),
-                if (hasSummary)
+          image,
+          // 하단 텍스트 패널
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              width: double.infinity,
+              margin: EdgeInsets.all(10.w),
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+              decoration: BoxDecoration(
+                color: item.fontBgColor.withOpacity(item.fontBgOpacity),
+                borderRadius: BorderRadius.circular(10.r),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    item.summary!,
-                    maxLines: 2,
+                    item.title,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: item.summaryColor,
-                      fontSize: item.summaryFontSize.sp,
-                      fontWeight: FontWeight.w500,
-                      height: 1.35,
+                      color: item.titleColor,
+                      fontSize: item.titleFontSize.sp,
+                      fontWeight: FontWeight.w800,
+                      height: 1.2,
+                      shadows: item.textShadow ? _kTextShadows(Colors.black) : null, // ★
                     ),
                   ),
-              ],
+                  if (hasSummary) SizedBox(height: 4.h),
+                  if (hasSummary)
+                    Text(
+                      item.summary!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: item.summaryColor,
+                        fontSize: item.summaryFontSize.sp,
+                        fontWeight: FontWeight.w500,
+                        height: 1.35,
+                        shadows: item.textShadow ? _kTextShadows(Colors.black) : null, // ★
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
-
-        // 탭 액션
-        Positioned.fill(
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => _runAdAction(context, item),
+          // 탭 액션
+          Positioned.fill(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(onTap: () => _runAdAction(context, item)),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
+
 
 /// 서버 응답 모델 (색상/폰트/요약/배경까지 포함)
 class _AdItem {
@@ -271,6 +274,7 @@ class _AdItem {
   final Color fontBgColor;
   final double fontBgOpacity;
 
+  final bool textShadow;   // ★ 추가
   final String? actType; // 'url' | 'route' | null
   final String? action;  // 링크 또는 라우트
 
@@ -287,7 +291,18 @@ class _AdItem {
     required this.fontBgOpacity,
     this.actType,
     this.action,
+    required this.textShadow,  // ★ 추가
   });
+
+  static bool _toBool(dynamic v, {bool dft = false}) {
+    if (v is bool) return v;
+    if (v is num) return v != 0;
+    if (v is String) {
+      final s = v.trim().toLowerCase();
+      return s == '1' || s == 'true' || s == 'y' || s == 'yes';
+    }
+    return dft;
+  }
 
   static Color _parseHex(String? hex, {Color fallback = Colors.white}) {
     if (hex == null || hex.isEmpty) return fallback;
@@ -339,13 +354,20 @@ class _AdItem {
       summaryFontSize: _toDouble(j['summary_font_size'], 14),
 
       fontBgColor: _parseHex(j['font_bg_color'] as String?, fallback: Colors.black),
-      fontBgOpacity: _toDouble(j['font_bg_opacity'], 0.2).clamp(0.0, 1.0),
+      fontBgOpacity: _toDouble(j['font_bg_opacity'], 0.2).clamp(0.0, 1.0).toDouble(), // ← 여기가 포인트
+      textShadow: _toBool(j['shadow'], dft: false),   // ★ 추가
 
       actType: (j['act_type'] ?? j['actType'])?.toString(),
       action: (j['action'])?.toString(),
     );
   }
 }
+
+// 공통 그림자 프리셋
+List<Shadow> _kTextShadows(Color base) => [
+  Shadow(offset: const Offset(0, 1.5), blurRadius: 6, color: base.withOpacity(0.55)),
+  Shadow(offset: const Offset(0, 0),   blurRadius: 1, color: base.withOpacity(0.25)),
+];
 
 /// act_type/action 실행기
 Future<void> _runAdAction(BuildContext context, _AdItem item) async {

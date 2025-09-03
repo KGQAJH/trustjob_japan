@@ -5,18 +5,18 @@ plugins {
 }
 
 android {
-    namespace "com.itlab.saet"
+    namespace "com.itlab.saeet"
     compileSdk 35
 
     defaultConfig {
-        applicationId "com.itlab.saet"
+        applicationId "com.itlab.saeet"
         minSdkVersion 23
         targetSdkVersion 35
-        versionCode flutterVersionCode.toInteger()
-        versionName flutterVersionName
+        versionCode flutter.versionCode
+        versionName flutter.versionName
 
         manifestPlaceholders = [
-            naverMapClientId: "n4h519f0s7"
+            naverMapClientId: "4drt838rto"
         ]
         missingDimensionStrategy 'store', 'play'
     }
