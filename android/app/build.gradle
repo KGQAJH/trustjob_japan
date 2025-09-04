@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace "com.itlab.saeet"
+    namespace "com.itlab.saet"
     compileSdk 35
 
     defaultConfig {
-        applicationId "com.itlab.saeet"
+        applicationId "com.itlab.saet"
         minSdkVersion 23
         targetSdkVersion 35
         versionCode flutter.versionCode
@@ -42,4 +42,6 @@ dependencies {
 
     // 네이버 OAuth SDK (JDK 11 이상)
     implementation 'com.navercorp.nid:oauth:5.10.0'
+    // 구글로그인 플러그인
+    apply plugin: 'com.google.gms.google-services'
 }

@@ -90,7 +90,6 @@ import 'package:trustjob/account/account_country.dart';
 import 'app_navigator.dart';
 import 'package:trustjob/app_entry_screen.dart';
 
-
 // Create a RouteObserver instance
 final RouteObserver<ModalRoute<void>> routeObserver =
     RouteObserver<ModalRoute<void>>();
@@ -101,7 +100,7 @@ void main() async {
   final info = await PackageInfo.fromPlatform();
   // iOS: bundle identifier, Android: package name
   // 이 값이 콘솔에 "앱 등록"으로 들어가 있어야 합니다.
-  // (예: com.itlab.saeet)
+  // (예: com.itlab.saet)
   // ANDROID: SHA-1 fingerprint도 필요할 수 있음(아래 3번 참조)
   // 이 로그 캡처 후 콘솔과 비교하세요.
   // ─────────────────────────────────────────────
@@ -123,7 +122,7 @@ void main() async {
 
   // Kakao SDK 초기화
   KakaoSdk.init(
-    nativeAppKey: 'ed69126b87625ccd6f432cbc1635c95f', // 카카오 네이티브 앱 키로 교체
+    nativeAppKey: '602cc271e58cd684027eae8f220d8b14', // 카카오 네이티브 앱 키로 교체
   );
 
   // 🔒 화면 캡처/녹화 보호 (Android: 차단, iOS: 녹화/미러링/앱 스위처 마스킹)
@@ -408,30 +407,28 @@ class FigmaToCodeApp extends StatelessWidget {
   }
 }
 
-
-  /// 공통 팝업 래퍼: 크기 제한 + 라운드 + 여백
-  Future<T?> _showConstrainedDialog<T>({
-    required BuildContext context,
-    required Widget child,
-    double maxWidth = 360, // ✅ 원하는 팝업 최대 너비
-  }) {
-    return showDialog<T>(
-      context: context,
-      barrierDismissible: true,
-      builder: (_) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxWidth),
-          child: child,
-        ),
+/// 공통 팝업 래퍼: 크기 제한 + 라운드 + 여백
+Future<T?> _showConstrainedDialog<T>({
+  required BuildContext context,
+  required Widget child,
+  double maxWidth = 360, // ✅ 원하는 팝업 최대 너비
+}) {
+  return showDialog<T>(
+    context: context,
+    barrierDismissible: true,
+    builder: (_) => Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: child,
       ),
-    );
-  }
+    ),
+  );
+}
 
-
-  @override
-  Widget build(BuildContext context) {
+@override
+Widget build(BuildContext context) {
   return const SizedBox.shrink(); // 또는 return Container();
 }
