@@ -10,13 +10,13 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.520612497294-qs370dpsillaj11m3faec3o2mhm9a0ph</string>
-				<string>com.googleusercontent.apps.72607886566-b7eb8ce3e1c4918d8cdf27</string>
-				<string>app-1-72607886566-ios-b7eb8ce3e1c4918d8cdf27</string>
+				<string>com.googleusercontent.apps.1025029412593-2aquefmg1a5ilc1ii6hgnahb5psl9jbu</string>
 				<string>naver</string>
 				<string>navers_yh31NZAbQft8OWWaDg</string>
 				<string>ed69126b87625ccd6f432cbc1635c95f</string>
 				<string>com.itlab.saet</string>
+				<string>602cc271e58cd684027eae8f220d8b14</string>
+				<string>kakao602cc271e58cd684027eae8f220d8b14</string>
 			</array>
 		</dict>
 	</array>
@@ -36,7 +36,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>saeet</string>
+	<string>saet</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -48,7 +48,7 @@
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<true/>
 	<key>GIDClientID</key>
-	<string>520612497294-qs370dpsillaj11m3faec3o2mhm9a0ph.apps.googleusercontent.com</string>
+	<string>1025029412593-2aquefmg1a5ilc1ii6hgnahb5psl9jbu.apps.googleusercontent.com</string>
 	<!-- ✅ 쿼리 스킴도 하나로 합치고 네이버/카카오 모두 포함 -->
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
@@ -106,5 +106,7 @@
 	<string>47nJRZVhF4</string>
 	<key>NidAppName</key>
 	<string>사잇</string>
+	<key>KAKAO_APP_KEY</key>
+	<string>602cc271e58cd684027eae8f220d8b14</string>
 </dict>
 </plist>

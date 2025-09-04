@@ -10,11 +10,13 @@ const pool = require("./db");
 router.post("/register_kakao_user", async (req, res) => {
     const {
         nickname,              // 카카오 닉네임(필수)
+        name,
+        gender,
+        birthyear,
         kakaoId,               // Flutter 쪽에서 보내면 사용
         snsId,                 // (호환) 혹시 다른 키로 올 때 대비
         birthdate,
         phone,
-        gender,
         nationality,
         address,
         detailedAddress
@@ -23,6 +25,9 @@ router.post("/register_kakao_user", async (req, res) => {
       /* 필수값 매핑 */
       const kakaoUid      = (kakaoId || snsId || "").toString();
       const kakaoNickname = nickname || "";
+      const kakaoName = name || kakaoNickname;
+      const kakaoGender = gender === 'female' ? 2 : gender === 'male' ? 1 : null;
+      const kakaoBirthyear = birthyear || null;
     
       if (!kakaoUid) {
         return res.status(400).json({ message: "kakaoId 누락" });
@@ -49,21 +54,23 @@ router.post("/register_kakao_user", async (req, res) => {
         const insertQuery = `
           INSERT INTO users
           (username, password, name, gender, nationality, birthdate,
-           phone, address, detailed_address, kakao_uid, kakao_nickname)
+           phone, address, detailed_address, kakao_uid, kakao_nickname, birthyear)
           VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `;
   
         const [result] = await pool.query(insertQuery, [
-          username,
-          kakaoNickname,                        // name 컬럼에도 닉네임
-      gender !== undefined && gender !== '' ? parseInt(gender, 10) : null,
+      username,
+      kakaoNickname,                        // name 컬럼에도 닉네임
+      kakaoName,
+      kakaoGender,
       nationality !== undefined && nationality !== '' ? parseInt(nationality, 10) : null,
       safeBirth,
       phone || '',
       address || '',
       detailedAddress || '',
       kakaoUid,
-      kakaoNickname
+      kakaoNickname,
+      kakaoBirthyear
     ]);
 
         console.log("✅ 카카오 회원가입 성공, user ID:", result.insertId);
@@ -88,12 +95,20 @@ router.post("/register_kakao_user", async (req, res) => {
  */
 router.post("/check_kakao_account", async (req, res) => {
       // kakaoId 우선 ➜ 하위 호환으로 snsId 도 허용
-      const kakaoUid = (
-        req.body.kakaoId ||     // ✅ Flutter 에서 보내는 키
-        req.body.nickname  ||      // (옵션) 이전 버전
-        ""
-      ).toString();
-    console.log("카카오 UID 확인 요청:", kakaoUid);
+     const kakaoUid = (
+       req.body.kakaoId ||     // ✅ Flutter 에서 보내는 키
+       req.body.snsId ||       // 하위 호환
+       ""
+     ).toString();
+
+     const { nickname, name, gender, birthyear } = req.body;
+   console.log("카카오 로그인 정보:", { 
+     kakaoUid, 
+     nickname, 
+     name, 
+     gender, 
+     birthyear 
+   });
 
   if (!kakaoUid) {
     return res.status(400).json({
@@ -105,7 +120,7 @@ router.post("/check_kakao_account", async (req, res) => {
   try {
         /* kakao_uid 로 가입 여부 조회 */
         const [rows] = await pool.query(
-          `SELECT id, kakao_nickname, gender, nationality 
+          `SELECT id, name, kakao_nickname, gender, nationality, birthyear
              FROM users WHERE kakao_uid = ?`,
           [kakaoUid]
         );
@@ -133,9 +148,11 @@ router.post("/check_kakao_account", async (req, res) => {
       isRegistered: true,
       user: {
         userId,
+        name: user.name,
         kakaoNickname: user.kakao_nickname,
         gender: user.gender,
         nationality: user.nationality,
+        birthyear: user.birthyear,
         hasEducation: eduCount > 0,
         hasCareer: careerCount > 0,
       },

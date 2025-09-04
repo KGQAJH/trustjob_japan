@@ -19,12 +19,18 @@ class KakaoLoginService {
       // 2. 사용자 정보 가져오기
       User user = await UserApi.instance.me();
       final String? nickname = user.kakaoAccount?.profile?.nickname;
+      final String? name = user.kakaoAccount?.name;
+      final String? gender = user.kakaoAccount?.gender?.name;
+      final String? birthyear = user.kakaoAccount?.birthyear;
       final String kakaoId = user.id.toString(); // 항상 제공됨
       final String kakaoAccessToken = token.accessToken;
 
-      // 현재는 nickname만 사용 가능
+      // 카카오 정보 가져오기
       print("카카오 로그인 성공:");
       print("닉네임: $nickname");
+      print("이름: $name");
+      print("성별: $gender");
+      print("출생연도: $birthyear");
       print("카카오 ID: $kakaoId");
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -41,6 +47,9 @@ class KakaoLoginService {
         body: jsonEncode({
           'nickname': nickname, // 꼭 포함
           'kakaoId': kakaoId, // 꼭 포함
+          'name': name,
+          'gender': gender,
+          'birthyear': birthyear,
         }),
       );
 
