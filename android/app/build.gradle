@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace "com.itlab.saeet"
+    namespace "com.itlab.saet"
     compileSdk 35
 
     defaultConfig {
-        applicationId "com.itlab.saeet"
+        applicationId "com.itlab.saet"
         minSdkVersion 23
         targetSdkVersion 35
         versionCode flutter.versionCode

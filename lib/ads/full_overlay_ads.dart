@@ -222,13 +222,16 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
   }
 
 
-  Future<void> _close() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('event_popup_active', false); // ✅ 광고 종료
-
+  void _close() {
+    // 1) 먼저 즉시 닫기 (루트 네비게이터에서)
     if (mounted) {
-      Navigator.of(context).pop();
+      Navigator.of(context, rootNavigator: true).pop();
     }
+
+    // 2) 설정 저장은 논블로킹으로 뒤에서 처리
+    SharedPreferences.getInstance().then(
+      (p) => p.setBool('event_popup_active', false),
+    );
   }
 
 
@@ -239,63 +242,24 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Container(color: Colors.black.withOpacity(0.6)),
-          // 상단 이미지 영역 자리
+          // ✅ 배경: 검은 딤 대신 스플래시 이미지를 전체 화면으로
           Positioned.fill(
-            child: Container(color: Colors.black.withOpacity(0.4)),
-          ),
-          // 하단 텍스트 패널 자리
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              width: double.infinity,
-              margin: EdgeInsets.all(16.w),
-              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _skeletonBox(width: 220.w, height: 20.h),
-                  SizedBox(height: 8.h),
-                  _skeletonBox(width: 280.w, height: 14.h),
-                  SizedBox(height: 6.h),
-                  _skeletonBox(width: 180.w, height: 14.h),
-                ],
-              ),
+            child: Image.asset(
+              'assets/app_splash.png',
+              fit: BoxFit.cover,
             ),
           ),
-          // 좌상단 "오늘 하루 안보기" 자리(비활성)
-          Positioned(
-            left: 16.w,
-            top: 31.h,
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-              decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(8.r),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 20.w,
-                    height: 20.w,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white38,
-                    ),
-                  ),
-                  SizedBox(width: 8.w),
-                  Container(width: 88.w, height: 14.h, color: Colors.white24),
-                ],
-              ),
-            ),
-          ),
-          // 우상단 X 버튼(스켈레톤에서도 닫기 가능)
+
+          // ✅ 아주 약한 투명 오버레이(브랜드 대비 필요 없으면 제거)
+          // Positioned.fill(
+          //   child: Container(color: Colors.black.withOpacity(0.0)),
+          // ),
+
+          // ✅ 하단 텍스트 자리 플레이스홀더는 제거(배경만 유지)
+          // 필요시 로딩 스피너만 중앙에 표시
+          const Center(child: CircularProgressIndicator()),
+
+          // 닫기 버튼(스켈레톤에서도 동작)
           Positioned(
             right: 12.w,
             top: 31.h,
@@ -317,6 +281,7 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
       ),
     );
   }
+
 
   Widget _skeletonBox({required double width, required double height}) {
     return Container(

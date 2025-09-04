@@ -1,6 +1,6 @@
- <?xml version="1.0" encoding="utf-8"?>
- <resources>
-     <string name="client_id">s_yh31NZAbQft8OWWaDg</string>
-     <string name="client_secret">47nJRZVhF4</string>
-     <string name="client_name">사잇</string>
- </resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="client_id">s_yh31NZAbQft8OWWaDg</string>
+    <string name="client_secret">47nJRZVhF4</string>
+    <string name="client_name">사잇</string>
+</resources>

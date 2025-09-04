@@ -4,7 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-
+import 'dart:async';
 import 'login.dart';
 import 'match_card_all_list.dart';
 import 'match_card_all_list_corp.dart';
@@ -15,6 +15,9 @@ import 'server_monitor.dart';
 import 'popup/popup_access.dart';
 import 'popup/popup_login.dart';
 import 'popup/popup_noti.dart'; // MarketingConsentPopup 들어있으면 사용
+import 'ads/ads_repository.dart';
+
+
 
 class AppEntryScreen extends StatefulWidget {
   final bool showAdOnEnter;
@@ -27,6 +30,7 @@ class AppEntryScreen extends StatefulWidget {
 class _AppEntryScreenState extends State<AppEntryScreen> {
   bool? isLoggedIn;
 
+
   @override
   void initState() {
     super.initState();
@@ -37,6 +41,10 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('event_popup_active', false);
+
+      // ① 패널 광고 이미지 프리패치 (SVG/PNG 모두)
+      //    화면 전환/레이아웃 준비와 병렬로 미리 다운로드 → 그리드 렌더링 속도 ↑
+      await AdsRepository.I.prefetchOnAppStart(context);
 
       // ✅ 최초 실행 시 권한/로그인 안내 팝업
       await _checkFirstRunAndShowPermissionPopups();
@@ -67,6 +75,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       await _checkLoginStatus();
     });
   }
+
 
   Future<void> _checkLoginStatus() async {
     final prefs = await SharedPreferences.getInstance();
@@ -229,6 +238,16 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox.shrink();
+    return Scaffold(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned.fill(
+            child: Image.asset('assets/app_splash.png', fit: BoxFit.cover),
+          ),
+          // 필요시 위에 초기 UI 위젯을 쌓습니다.
+        ],
+      ),
+    );
   }
 }

@@ -153,6 +153,7 @@ flutter:
     - assets/badges/addinfo2.svg
     - assets/badges/shortform.svg
     - assets/no_image.png
+    - assets/app_splash.png
     - assets/icon_img/pin.png
     - assets/icon_img/fallback_logo.svg
     - assets/icon_img/nearme.png

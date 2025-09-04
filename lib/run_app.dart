@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:async';
 import 'app_entry_screen.dart';
-import 'ads/full_overlay_ads.dart';           // DB 광고 다이얼로그
 import 'package:http/http.dart' as http;      // 프리페치용
 import 'dart:convert';                         // 프리페치용
+import 'ads/full_overlay_ads.dart';           // 광고
 
 
 class SplashStoryPage extends StatefulWidget {
@@ -65,16 +65,46 @@ String? _resolveUrl(String? url) {
 
 
   // 네비게이션 한 군데로 모으기: 광고 끝나면 다음 화면으로 이동
-  Future<void> _onSplashEnd() async {
+  Future<void> _showOverlayThenGo() async {
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => const AppEntryScreen(
-          showAdOnEnter: true, // ✅ 다음 화면에서 광고 띄우기
+
+    // 스플래시 이미지가 계속 깔려있는 상태에서 광고 로더를 호출
+    final shouldShow = await OverlayFullAds.shouldShow();
+    if (shouldShow) {
+      await showGeneralDialog(
+        context: context,
+        useRootNavigator: true,   
+        barrierLabel: 'overlay_ads',
+        barrierDismissible: true,
+        barrierColor: Colors.transparent, // 배경 그대로 보이게
+        pageBuilder: (_, __, ___) {
+          return const OverlayFullAdsLoader(
+            endpoint: 'http://15.165.253.125:3000/post-ads/overlay',
+          );
+        },
+        transitionDuration: const Duration(milliseconds: 180),
+        transitionBuilder: (ctx, anim, _, child) =>
+            FadeTransition(opacity: anim, child: child),
+      );
+    }
+
+    // 광고 종료 후 다음 화면으로 이동 (이때는 광고 다시 띄우지 않음)
+    if (!mounted) return;
+
+  // 팝 직후 같은 프레임에서 pushReplacement를 호출하면 빈 프레임이 보일 수 있습니다.
+  // 다음 프레임에 이동하여 깜빡임 제거
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => const AppEntryScreen(
+            showAdOnEnter: false, // 스플래시에서 이미 광고 처리
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
+
 
 
   @override
@@ -86,10 +116,9 @@ String? _resolveUrl(String? url) {
       duration: const Duration(seconds: 2),
     )..forward();
 
-    // 애니메이션이 완료되면 광고 → 다음 화면
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
-        _onSplashEnd();
+        _showOverlayThenGo();  // ← 스플래시 위에서 광고 먼저
       }
     });
 
@@ -118,83 +147,24 @@ String? _resolveUrl(String? url) {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: mainColor,
-      body: Center(
-        child: AnimatedBuilder(
-          animation: _progress,
-          builder: (context, child) {
-            double t = _progress.value;
+      body: FadeTransition(
+        opacity: _progress, // 0→1 페이드인 유지
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // ① 전체 화면을 이미지로 채움
+            Positioned.fill(
+              child: Image.asset(
+                'assets/app_splash.png',
+                fit: BoxFit.cover, // 화면 가득 채우기 (잘림 허용)
+              ),
+            ),
 
-            double offset = 30.w * t; // 사/잇 벌어짐
-            double fadeOpacity = (t * 2 - 1).clamp(0.0, 1.0);
-            double slideOffset = (1 - fadeOpacity) * 40.w;
-
-            double centerX = MediaQuery.of(context).size.width / 2;
-
-            return Stack(
-              alignment: Alignment.center,
-              children: [
-                // '사' - 기준을 왼쪽으로 더 벌림
-                Positioned(
-                  left: centerX - 70.w - offset,
-                  child: Text(
-                    '사',
-                    style: TextStyle(
-                      fontSize: 64.sp,
-                      fontWeight: FontWeight.bold,
-                      color: textColor,
-                    ),
-                  ),
-                ),
-
-                // '잇'
-                Positioned(
-                  left: centerX + 10.w + offset,
-                  child: Text(
-                    '잇',
-                    style: TextStyle(
-                      fontSize: 64.sp,
-                      fontWeight: FontWeight.bold,
-                      color: textColor,
-                    ),
-                  ),
-                ),
-
-                // '람을' → 사 오른쪽
-                Positioned(
-                  left: centerX - 70.w - offset + 60.w - slideOffset,
-                  top: MediaQuery.of(context).size.height / 2.h,
-                  child: Opacity(
-                    opacity: fadeOpacity,
-                    child: Text(
-                      '람을',
-                      style: TextStyle(
-                        fontSize: 25.sp,
-                        fontWeight: FontWeight.w400,
-                        color: textColor,
-                      ),
-                    ),
-                  ),
-                ),
-
-                // '다' → 잇 오른쪽
-                Positioned(
-                  left: centerX + 10.w + offset + 60.w - slideOffset,
-                  top: MediaQuery.of(context).size.height / 2.h,
-                  child: Opacity(
-                    opacity: fadeOpacity,
-                    child: Text(
-                      '다.',
-                      style: TextStyle(
-                        fontSize: 25.sp,
-                        fontWeight: FontWeight.w400,
-                        color: textColor,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
+            // ② 필요하면 아주 옅은 딤을 추가해서 브랜드/가독성 보정 (선택)
+            // Positioned.fill(
+            //   child: Container(color: Colors.black.withOpacity(0.0)),
+            // ),
+          ],
         ),
       ),
     );

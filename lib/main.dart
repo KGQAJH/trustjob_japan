@@ -433,5 +433,21 @@ class FigmaToCodeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-  return const SizedBox.shrink(); // 또는 return Container();
-}
+    return Scaffold(
+      // 테마색이 비치지 않도록 배경 투명 X, 이미지를 덮어 씌움
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // ① 앱 스플래시 이미지를 전체 배경으로
+          Positioned.fill(
+            child: Image.asset(
+              'assets/app_splash.png',
+              fit: BoxFit.cover,
+            ),
+          ),
+          // ② 추가 UI가 있다면 여기에 쌓이도록 (현재는 비워둠)
+        ],
+      ),
+    );
+  }
+
