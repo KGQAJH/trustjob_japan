@@ -6,7 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 
 const String googleVisionApiKey =
-    'AIzaSyB9GihMQgINm0wuVjya0pQe5akWPUQCUus'; // 🔑 API 키 입력
+    'AIzaSyCVzwA0bySXISbv619olYUd78IdPaJptbw'; // 🔑 API 키 입력
 
 class UploadImg extends StatefulWidget {
   final String main; // 예: 증명사진

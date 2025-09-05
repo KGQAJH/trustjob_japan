@@ -11,6 +11,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>com.googleusercontent.apps.1025029412593-2aquefmg1a5ilc1ii6hgnahb5psl9jbu</string>
+				<string>app-1-72607886566-ios-b7eb8ce3e1c4918d8cdf27</string>  <!-- 에러에서 요구하는 스킴 -->
 				<string>naver</string>
 				<string>navers_yh31NZAbQft8OWWaDg</string>
 				<string>ed69126b87625ccd6f432cbc1635c95f</string>
