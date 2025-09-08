@@ -216,7 +216,12 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        debugPrint('❌ 위치 서비스 비활성화됨');
+        debugPrint('위치 서비스 비활성화됨');
+        // 에뮬레이터용 기본 위치 (서울시청)
+        if (kDebugMode) {
+          debugPrint('에뮬레이터 감지: 기본 위치 사용');
+          return LatLng(37.5665, 126.9780);
+        }
         return null;
       }
 
@@ -224,23 +229,37 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
-          debugPrint('❌ 위치 권한 거부됨');
+          debugPrint('위치 권한 거부됨');
+          // 에뮬레이터용 기본 위치
+          if (kDebugMode) {
+            return LatLng(37.5665, 126.9780);
+          }
           return null;
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
-        debugPrint('❌ 위치 권한 영구 거부됨');
+        debugPrint('위치 권한 영구 거부됨');
+        if (kDebugMode) {
+          return LatLng(37.5665, 126.9780);
+        }
         return null;
       }
 
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
+        timeLimit: const Duration(seconds: 10), // 타임아웃 추가
       );
 
+      debugPrint('실제 위치 획득: ${position.latitude}, ${position.longitude}');
       return LatLng(position.latitude, position.longitude);
     } catch (e) {
-      debugPrint('❌ 현재 위치 가져오기 실패: $e');
+      debugPrint('현재 위치 가져오기 실패: $e');
+      // 에뮬레이터나 오류 발생 시 기본 위치
+      if (kDebugMode) {
+        debugPrint('오류로 인한 기본 위치 사용');
+        return LatLng(37.5665, 126.9780);
+      }
       return null;
     }
   }
