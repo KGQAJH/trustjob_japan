@@ -111,10 +111,17 @@ void main() async {
   String? savedUserId = prefs.getString('userId'); // ✅ 저장된 userId 가져오기
   String? savedCorpId = prefs.getString('corpId'); // ✅ 저장된 userId 가져오기
 
-  // Firebase 초기화
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  // Firebase 초기화 (네이티브 기본앱을 재사용)
+  if (Firebase.apps.isEmpty) {
+    await Firebase.initializeApp(); // ← 옵션 없이
+  } else {
+    Firebase.app(); // 이미 있으면 가져오기
+  }
+
+  // (선택) 상태 확인용 로그
+  for (final app in Firebase.apps) {
+    debugPrint('🔥 Firebase app: ${app.name}, projectId=${app.options.projectId}, bucket=${app.options.storageBucket}');
+  }
 
   // Hive 초기화
   await Hive.initFlutter();
