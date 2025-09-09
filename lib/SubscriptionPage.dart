@@ -49,37 +49,40 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   final userId = "123"; // 예제 user_id
 
   final coinProducts = [
-    {'name': '2000코인', 'productId': 'coin_2000'},
-    {'name': '4000코인', 'productId': 'coin_4000'},
-    {'name': '6000코인', 'productId': 'coin_6000'},
+    {'name': '2,000코인', 'productId': 'coin_2000'},
+    {'name': '4,000코인', 'productId': 'coin_2000'},
+    {'name': '6,000코인', 'productId': 'coin_4000'},
+    {'name': '10,000코인', 'productId': 'coin_4000'},
+    {'name': '30,000코인', 'productId': 'coin_6000'},
+    {'name': '60,000코인', 'productId': 'coin_6000'},
   ];
   final purchasableItems = [
     {
       'name': '검색 열기',
       'icon': Icons.lock_open,
       'desc': '잠긴 콘텐츠 열기',
-      'cost': 300,
+      'cost': 3000,
       'product_id': 'search_unlock',
     },
     {
       'name': 'A광고',
       'icon': Icons.star,
       'desc': '기업 광고 등록하기',
-      'cost': 200,
+      'cost': 3600,
       'product_id': 'corp_ad_A',
     },
     {
       'name': 'B광고',
       'icon': Icons.star,
       'desc': '기업 광고 등록하기2',
-      'cost': 150,
+      'cost': 2400,
       'product_id': 'corp_ad_B',
     },
     {
       'name': 'C광고',
       'icon': Icons.star,
       'desc': '기업 광고 등록하기3',
-      'cost': 100,
+      'cost': 1500,
       'product_id': 'corp_ad_C',
     },
   ];
@@ -89,7 +92,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     'coin_4000': 4000,
     'coin_6000': 6000,
     'coin_10000': 10000,
-    'coin_20000': 20000,
     'coin_30000': 30000,
     'coin_60000': 60000,
   };
@@ -577,8 +579,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           // productId → 파일명 매핑
           final pngMap = {
             'coin_2000': 'assets/icon_img/2000coin.png',
-            'coin_4000': 'assets/icon_img/4000coin.png',
-            'coin_6000': 'assets/icon_img/6000coin.png',
+            'coin_4000': 'assets/icon_img/2000coin.png',
+            'coin_6000': 'assets/icon_img/4000coin.png',
+            'coin_10000': 'assets/icon_img/4000coin.png',
+            'coin_30000': 'assets/icon_img/6000coin.png',
+            'coin_60000': 'assets/icon_img/6000coin.png',
           };
 
           final imagePath = pngMap[productId] ?? 'assets/images/default.png';

@@ -55,63 +55,59 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   final userId = "123"; // 예제 user_id
 
   final coinProducts = [
-    {'name': '2,000코인', 'productId': 'coin_2000'},
-    {'name': '4,000코인', 'productId': 'coin_4000'},
-    {'name': '6,000코인', 'productId': 'coin_6000'},
+    {'name': '300코인', 'productId': 'coin_300'},
+    {'name': '600코인', 'productId': 'coin_600'},
+    {'name': '1,200코인', 'productId': 'coin_1200'},
   ];
   final purchasableItems = [
     {
       'name': 'A광고',
       'icon': Icons.star,
       'desc': '개인 광고 등록하기',
-      'cost': 200,
+      'cost': 300,
       'product_id': 'user_ad_A',
     },
     {
       'name': 'B광고',
       'icon': Icons.star,
       'desc': '개인 광고 등록하기2',
-      'cost': 200,
+      'cost': 300,
       'product_id': 'user_ad_B',
     },
     {
       'name': 'C광고',
       'icon': Icons.star,
       'desc': '개인 광고 등록하기3',
-      'cost': 150,
+      'cost': 180,
       'product_id': 'user_ad_C',
     },
     {
       'name': 'D광고',
       'icon': Icons.star,
       'desc': '기업 광고 등록하기3',
-      'cost': 150,
+      'cost': 180,
       'product_id': 'user_ad_D',
     },
     {
       'name': 'E광고',
       'icon': Icons.star,
       'desc': '개인 광고 등록하기3',
-      'cost': 150,
+      'cost': 100,
       'product_id': 'user_ad_E',
     },
     {
       'name': 'F광고',
       'icon': Icons.star,
       'desc': '개인 광고 등록하기3',
-      'cost': 150,
+      'cost': 100,
       'product_id': 'user_ad_F',
     },
   ];
 
   final Map<String, int> productCoinMap = {
-    'coin_2000': 2000,
-    'coin_4000': 4000,
-    'coin_6000': 6000,
-    'coin_10000': 10000,
-    'coin_20000': 20000,
-    'coin_30000': 30000,
-    'coin_60000': 60000,
+    'coin_300': 300,
+    'coin_600': 600,
+    'coin_1200': 1200,
   };
 
   // ────────────────────────────────────────────────────────────────────────────
@@ -349,7 +345,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   Future<void> _loadProducts() async {
     debugPrint('[05] _loadProducts 호출');
 
-    final ids = {'coin_2000'};
+    final ids = {'coin_300'};
     final response = await _iap.queryProductDetails(ids);
 
     debugPrint('[06] queryProductDetails 결과'
@@ -614,9 +610,9 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
           // productId → 파일명 매핑
           final pngMap = {
-            'coin_2000': 'assets/icon_img/2000coin.png',
-            'coin_4000': 'assets/icon_img/4000coin.png',
-            'coin_6000': 'assets/icon_img/6000coin.png',
+            'coin_300': 'assets/icon_img/2000coin.png',
+            'coin_600': 'assets/icon_img/4000coin.png',
+            'coin_1200': 'assets/icon_img/6000coin.png',
           };
 
           final imagePath = pngMap[productId] ?? 'assets/images/default.png';
