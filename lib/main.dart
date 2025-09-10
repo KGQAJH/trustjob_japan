@@ -102,12 +102,10 @@ void main() async {
     print("✅ WidgetsFlutterBinding 초기화 완료");
 
     // 네이버 지도 초기화 (에러 처리 추가)
-    try {
-      await NaverMapSdk.instance.initialize(clientId: 'n4h519f0s7');
-      print("✅ 네이버 지도 초기화 완료");
-    } catch (e) {
-      print("❌ 네이버 지도 초기화 실패: $e");
-    }
+    await FlutterNaverMap().init(
+      clientId: 'dh0dodl8y9',
+      onAuthFailed: (e) => debugPrint('❌ NaverMap auth failed: $e'),
+    );
 
     // PackageInfo
     try {

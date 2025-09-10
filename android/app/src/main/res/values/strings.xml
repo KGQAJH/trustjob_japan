@@ -4,4 +4,5 @@
     <string name="client_secret">47nJRZVhF4</string>
     <string name="client_name">사잇</string>
     <string name="kakao_app_key">602cc271e58cd684027eae8f220d8b14</string>
+    <string name="ncp_map_client_id">dh0dodl8y9</string>
 </resources>

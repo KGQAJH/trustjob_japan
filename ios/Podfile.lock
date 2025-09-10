@@ -106,9 +106,9 @@ PODS:
   - flutter_naver_login (0.0.1):
     - Flutter
     - NidThirdPartyLogin (~> 5.0.0)
-  - flutter_naver_map (1.3.1):
+  - flutter_naver_map (1.4.0):
     - Flutter
-    - NMapsMap (= 3.21.0)
+    - NMapsMap (= 3.22.1)
   - geocoding_ios (1.0.5):
     - Flutter
   - geolocator_apple (1.2.0):
@@ -243,7 +243,7 @@ PODS:
   - nanopb/encode (3.30910.0)
   - NidThirdPartyLogin (5.0.1)
   - NMapsGeometry (1.0.2)
-  - NMapsMap (3.21.0):
+  - NMapsMap (3.22.1):
     - NMapsGeometry
   - package_info_plus (0.4.5):
     - Flutter
@@ -425,7 +425,7 @@ SPEC CHECKSUMS:
   Flutter: e0871f40cf51350855a761d2e70bf5af5b9b5de7
   flutter_keyboard_visibility: 0339d06371254c3eb25eeb90ba8d17dca8f9c069
   flutter_naver_login: 6e80dabbf52e2715e734c2606734654fd385a111
-  flutter_naver_map: efcc30f2bb0eaacdb14f41b5a26696b3ca1e3319
+  flutter_naver_map: 8936ea216d66ead633d52950fc542dfb5bbcd7e0
   geocoding_ios: d7460f56e80e118d57678efe5c2cdc888739ff18
   geolocator_apple: 66b711889fd333205763b83c9dcf0a57a28c7afd
   google_mlkit_commons: 2544377e5503bf78ee7412ccfce0394c2dcb8a6b
@@ -450,7 +450,7 @@ SPEC CHECKSUMS:
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
   NidThirdPartyLogin: ed291a543cc60a433bcad522b6bf7d3126ad4fdc
   NMapsGeometry: 4e02554fa9880ef02ed96b075dc84355d6352479
-  NMapsMap: 8e7e35c2446e7c4a88d6dd0d64aa0d1de903e4f0
+  NMapsMap: 09552eb050059e13b4c8fc294055760713cfdad8
   package_info_plus: c0502532a26c7662a62a356cebe2692ec5fe4ec4
   path_provider_foundation: 2b6b4c569c0fb62ec74538f866245ac84301af46
   permission_handler_apple: 9878588469a2b0d0fc1e048d9f43605f92e6cec2

@@ -28,10 +28,7 @@ dependencies:
   #naver_login_sdk: ^1.0.2
   google_mlkit_face_detection: ^0.13.1
   path_provider: ^2.1.5
-  flutter_naver_map:
-    git:
-      url: https://github.com/note11g/flutter_naver_map.git
-      ref: main
+  flutter_naver_map: ^1.4.1
   geocoding: ^3.0.0 
   latlng: ^2.0.7
   permission_handler: ^11.4.0
