@@ -214,52 +214,61 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
 
   Future<LatLng?> _getCurrentPosition() async {
     try {
+      debugPrint('🔍 위치 서비스 확인 중...');
+
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        debugPrint('위치 서비스 비활성화됨');
-        // 에뮬레이터용 기본 위치 (서울시청)
-        if (kDebugMode) {
-          debugPrint('에뮬레이터 감지: 기본 위치 사용');
-          return LatLng(37.5665, 126.9780);
-        }
+        debugPrint('❌ 위치 서비스 비활성화됨');
         return null;
       }
 
+      debugPrint('✅ 위치 서비스 활성화됨, 권한 확인 중...');
+
       LocationPermission permission = await Geolocator.checkPermission();
+      debugPrint('📋 현재 권한 상태: $permission');
+
       if (permission == LocationPermission.denied) {
+        debugPrint('🔒 권한 요청 중...');
         permission = await Geolocator.requestPermission();
+        debugPrint('📋 권한 요청 결과: $permission');
+
         if (permission == LocationPermission.denied) {
-          debugPrint('위치 권한 거부됨');
-          // 에뮬레이터용 기본 위치
-          if (kDebugMode) {
-            return LatLng(37.5665, 126.9780);
-          }
+          debugPrint('❌ 위치 권한 거부됨');
           return null;
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
-        debugPrint('위치 권한 영구 거부됨');
-        if (kDebugMode) {
-          return LatLng(37.5665, 126.9780);
-        }
+        debugPrint('❌ 위치 권한 영구 거부됨');
         return null;
       }
 
+      debugPrint('📍 현재 위치 획득 중...');
+
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
-        timeLimit: const Duration(seconds: 10), // 타임아웃 추가
+        timeLimit: const Duration(seconds: 15),
       );
 
-      debugPrint('실제 위치 획득: ${position.latitude}, ${position.longitude}');
+      debugPrint(
+          '✅ 위치 획득 성공: lat=${position.latitude}, lng=${position.longitude}');
       return LatLng(position.latitude, position.longitude);
     } catch (e) {
-      debugPrint('현재 위치 가져오기 실패: $e');
-      // 에뮬레이터나 오류 발생 시 기본 위치
-      if (kDebugMode) {
-        debugPrint('오류로 인한 기본 위치 사용');
-        return LatLng(37.5665, 126.9780);
+      debugPrint('❌ 현재 위치 가져오기 실패: $e');
+
+      // 마지막 알려진 위치 시도
+      try {
+        debugPrint('🔄 마지막 알려진 위치 확인 중...');
+        final lastPosition = await Geolocator.getLastKnownPosition();
+        if (lastPosition != null) {
+          debugPrint(
+              '📍 마지막 위치 사용: lat=${lastPosition.latitude}, lng=${lastPosition.longitude}');
+          return LatLng(lastPosition.latitude, lastPosition.longitude);
+        }
+      } catch (e2) {
+        debugPrint('❌ 마지막 위치도 실패: $e2');
       }
+
       return null;
     }
   }

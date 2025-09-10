@@ -36,6 +36,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   LatLng? _corpLatLng;
   List<Map<String, dynamic>> _pickedUsers = [];
   int _visibleMarkerCount = 0;
+
   Timer? _markerTimer;
   NaverMapController? _mapController;
 
@@ -70,61 +71,104 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   }
 
   Future<void> _init() async {
+    print('==================== _init 시작 ====================');
+
     setState(() {
       _loading = true;
-      _visibleMarkerCount = 0; // 💡 초기화
+      _visibleMarkerCount = 0;
     });
+    print('🔄 loading = true, visibleMarkerCount = 0 설정 완료');
 
     try {
-      // 1) 현재 위치
+      print('📍 STEP 1: 현재 위치 획득 시작');
+      print('🕐 시간: ${DateTime.now()}');
+
       _corpLatLng = await _getCurrentPosition();
+
+      print('📍 STEP 1 결과: _corpLatLng = $_corpLatLng');
+      print('📍 위도: ${_corpLatLng?.latitude}');
+      print('📍 경도: ${_corpLatLng?.longitude}');
+
       if (_corpLatLng == null) {
-        if (mounted) setState(() => _loading = false);
-        return; // 위치 권한 거부/실패
+        print('❌ STEP 1 실패: 위치 정보 없음 - 초기화 중단');
+        print('==================== _init 종료 (실패) ====================');
+        return;
       }
 
-      // 2) 주소/주변 업체 불러오기 (현재 위치 기반)
+      print('✅ STEP 1 성공: 위치 획득 완료');
+      print('📍 STEP 2: 주소 변환 시작');
+
       final addr = await _getAddressFromLatLng(_corpLatLng!);
+
+      print('📍 STEP 2 결과: addr = $addr');
+
+      print('👥 STEP 3: 주변 유저 검색 시작');
+      print('🕐 시간: ${DateTime.now()}');
+
       final users = await _fetchNearbyUsers();
 
-      // 3) 상태 반영
+      print('👥 STEP 3 결과: users.length = ${users.length}');
+      if (users.isNotEmpty) {
+        print('👥 첫 번째 유저 샘플: ${users.first}');
+      }
+
+      print('🔄 STEP 4: 상태 업데이트 시작');
+
       if (mounted) {
         setState(() {
           _currentAddress = addr;
           _pickedUsers = users;
-          _users = users; // 🔗 지도 마커 로직과 데이터 소스 통일
+          _users = users;
           _visibleMarkerCount = users.length;
         });
+        print('✅ STEP 4 완료: 상태 업데이트 완료');
+        print('🏠 _currentAddress = $_currentAddress');
+        print('👥 _pickedUsers.length = ${_pickedUsers.length}');
+      } else {
+        print('❌ STEP 4 실패: widget이 mounted되지 않음');
       }
 
-      // 4) 지도에 마커 반영 + 카메라 맞춤
-      //    (NaverMapController가 준비된 뒤에도 다시 호출됨)
-      await _syncMapMarkers(); // _pickedCorps → NMarker
-      await _fitToAllMarkers(); // 모든 마커가 보이도록 카메라
+      print('🗺️ STEP 5: 지도 마커 동기화 시작');
+      await _syncMapMarkers();
+      print('✅ STEP 5 완료: 지도 마커 동기화 완료');
+
+      print('📷 STEP 6: 카메라 피팅 시작');
+      await _fitToAllMarkers();
+      print('✅ STEP 6 완료: 카메라 피팅 완료');
+
+      print('⏰ STEP 7: 타이머 설정 시작');
+      if (_pickedUsers.isNotEmpty) {
+        _markerTimer =
+            Timer.periodic(const Duration(milliseconds: 300), (timer) {
+          if (_visibleMarkerCount < _pickedUsers.length) {
+            setState(() {
+              _visibleMarkerCount++;
+            });
+            print('⏰ 타이머: visibleMarkerCount = $_visibleMarkerCount');
+          } else {
+            print('⏰ 타이머 완료: 모든 마커 표시됨');
+            _markerTimer?.cancel();
+          }
+        });
+        print('✅ STEP 7 완료: 타이머 설정 완료');
+      } else {
+        print('⚠️ STEP 7 생략: pickedUsers가 비어있음');
+      }
     } catch (e, st) {
-      debugPrint('[_init] error: $e\n$st');
-      if (mounted) {
-        // 에러 메시지 노출이 필요하면 상태에 저장하세요.
-        // _errorMessage = '위치 초기화에 실패했습니다.';
-      }
+      print('❌❌❌ [_init] 예외 발생 ❌❌❌');
+      print('에러: $e');
+      print('스택트레이스: $st');
     } finally {
-      if (mounted) setState(() => _loading = false);
+      print('🔄 STEP FINAL: loading = false 설정');
+      if (mounted) {
+        setState(() => _loading = false);
+        print('✅ STEP FINAL 완료: loading = false');
+      } else {
+        print('❌ STEP FINAL 실패: widget이 mounted되지 않음');
+      }
     }
 
-    setState(() => _loading = false);
-
-    // ✅ _pickedCorps 세팅 후에 타이머 시작!
-    if (_pickedUsers.isNotEmpty) {
-      _markerTimer = Timer.periodic(const Duration(milliseconds: 300), (timer) {
-        if (_visibleMarkerCount < _pickedUsers.length) {
-          setState(() {
-            _visibleMarkerCount++;
-          });
-        } else {
-          _markerTimer?.cancel();
-        }
-      });
-    }
+    print('==================== _init 완료 ====================');
   }
 
   Future<void> _syncMapMarkers() async {
@@ -211,34 +255,87 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   }
 
   Future<LatLng?> _getCurrentPosition() async {
+    print('┌─ _getCurrentPosition 시작 ─┐');
+
     try {
+      print('│ 1️⃣ 위치 서비스 활성화 확인 중...');
+
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      print('│ 위치 서비스 활성화 여부: $serviceEnabled');
+
       if (!serviceEnabled) {
-        debugPrint('❌ 위치 서비스 비활성화됨');
+        print('│ ❌ 위치 서비스가 비활성화되어 있음');
+        print('└─ _getCurrentPosition 종료 (서비스 비활성화) ─┘');
         return null;
       }
 
+      print('│ 2️⃣ 권한 상태 확인 중...');
+
       LocationPermission permission = await Geolocator.checkPermission();
+      print('│ 현재 권한 상태: $permission');
+
       if (permission == LocationPermission.denied) {
+        print('│ 🔒 권한이 거부됨. 권한 요청 중...');
         permission = await Geolocator.requestPermission();
+        print('│ 권한 요청 결과: $permission');
+
         if (permission == LocationPermission.denied) {
-          debugPrint('❌ 위치 권한 거부됨');
+          print('│ ❌ 사용자가 권한을 거부함');
+          print('└─ _getCurrentPosition 종료 (권한 거부) ─┘');
           return null;
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
-        debugPrint('❌ 위치 권한 영구 거부됨');
+        print('│ ❌ 권한이 영구적으로 거부됨');
+        print('└─ _getCurrentPosition 종료 (권한 영구 거부) ─┘');
         return null;
       }
 
+      print('│ 3️⃣ 현재 위치 획득 시도 중...');
+      print('│ 정확도: LocationAccuracy.high');
+      print('│ 타임아웃: 15초');
+
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
+        timeLimit: const Duration(seconds: 15),
       );
 
-      return LatLng(position.latitude, position.longitude);
+      print('│ ✅ 위치 획득 성공!');
+      print('│ 위도: ${position.latitude}');
+      print('│ 경도: ${position.longitude}');
+      print('│ 정확도: ${position.accuracy}m');
+      print('│ 고도: ${position.altitude}m');
+      print('│ 시간: ${position.timestamp}');
+
+      final result = LatLng(position.latitude, position.longitude);
+      print('└─ _getCurrentPosition 성공 완료 ─┘');
+      return result;
     } catch (e) {
-      debugPrint('❌ 현재 위치 가져오기 실패: $e');
+      print('│ ❌ 위치 획득 중 예외 발생: $e');
+      print('│ 예외 타입: ${e.runtimeType}');
+
+      try {
+        print('│ 4️⃣ 마지막 알려진 위치 확인 시도...');
+        final lastPosition = await Geolocator.getLastKnownPosition();
+
+        if (lastPosition != null) {
+          print('│ ✅ 마지막 위치 발견!');
+          print('│ 위도: ${lastPosition.latitude}');
+          print('│ 경도: ${lastPosition.longitude}');
+          print('│ 시간: ${lastPosition.timestamp}');
+
+          final result = LatLng(lastPosition.latitude, lastPosition.longitude);
+          print('└─ _getCurrentPosition 완료 (마지막 위치 사용) ─┘');
+          return result;
+        } else {
+          print('│ ❌ 마지막 위치도 없음');
+        }
+      } catch (e2) {
+        print('│ ❌ 마지막 위치 확인 중 예외: $e2');
+      }
+
+      print('└─ _getCurrentPosition 실패 완료 ─┘');
       return null;
     }
   }
@@ -339,49 +436,99 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   }
 
   Future<List<Map<String, dynamic>>> _fetchNearbyUsers() async {
-    final res = await http.get(Uri.parse('http://15.165.253.125:3000/alluser'));
-    if (res.statusCode != 200) return [];
+    print('┌─ _fetchNearbyUsers 시작 ─┐');
 
-    final List data = json.decode(res.body)['data'] ?? [];
-    final result = <Map<String, dynamic>>[];
-    final addedUserIds = <int>{};
+    try {
+      print('│ 1️⃣ 서버 요청 시작...');
+      print('│ URL: http://15.165.253.125:3000/alluser');
 
-    for (final user in data) {
-      final addr = user['address'];
-      final userId = user['id'] ?? -1;
-      debugPrint('📦 userId = $userId, addr = $addr');
-      if (userId == null) {
-        debugPrint('❗ userId 없음: ${user['name']}');
-        continue;
+      final res =
+          await http.get(Uri.parse('http://15.165.253.125:3000/alluser'));
+
+      print('│ 응답 상태 코드: ${res.statusCode}');
+      print('│ 응답 길이: ${res.body.length} 문자');
+
+      if (res.statusCode != 200) {
+        print('│ ❌ 서버 응답 실패');
+        print('└─ _fetchNearbyUsers 실패 완료 ─┘');
+        return [];
       }
 
-      if (addr == null || userId == null || addedUserIds.contains(userId))
-        continue;
+      print('│ 2️⃣ JSON 파싱 시작...');
+      final jsonData = json.decode(res.body);
+      final List data = jsonData['data'] ?? [];
 
-      final userLatLng = await _addressToLatLng(addr);
-      if (userLatLng == null) continue;
+      print('│ 전체 유저 수: ${data.length}');
 
-      final dist = Geolocator.distanceBetween(
-        _corpLatLng!.latitude,
-        _corpLatLng!.longitude,
-        userLatLng.latitude,
-        userLatLng.longitude,
-      );
+      final result = <Map<String, dynamic>>[];
+      final addedUserIds = <int>{};
 
-      // 🔍 10km 이내
-      if (dist <= 10 * 1000) {
-        addedUserIds.add(userId);
-        result.add({...user, 'latLng': userLatLng, 'userId': userId});
+      print('│ 3️⃣ 유저별 위치 처리 시작...');
+
+      for (int i = 0; i < data.length; i++) {
+        final user = data[i];
+        final addr = user['address'];
+        final userId = user['id'] ?? -1;
+
+        print('│ [$i/${data.length}] userId: $userId, 주소: $addr');
+
+        if (userId == null) {
+          print('│   ⚠️ userId 없음, 건너뛰기');
+          continue;
+        }
+
+        if (addr == null || userId == null || addedUserIds.contains(userId)) {
+          print(
+              '│   ⚠️ 조건 불충족, 건너뛰기 (addr: $addr, 중복: ${addedUserIds.contains(userId)})');
+          continue;
+        }
+
+        print('│   🌍 주소 → 좌표 변환 시작: $addr');
+        final userLatLng = await _addressToLatLng(addr);
+
+        if (userLatLng == null) {
+          print('│   ❌ 좌표 변환 실패');
+          continue;
+        }
+
+        print(
+            '│   ✅ 좌표 변환 성공: ${userLatLng.latitude}, ${userLatLng.longitude}');
+
+        final dist = Geolocator.distanceBetween(
+          _corpLatLng!.latitude,
+          _corpLatLng!.longitude,
+          userLatLng.latitude,
+          userLatLng.longitude,
+        );
+
+        print('│   📏 거리: ${(dist / 1000).toStringAsFixed(2)}km');
+
+        if (dist <= 10 * 1000) {
+          addedUserIds.add(userId);
+          result.add({...user, 'latLng': userLatLng, 'userId': userId});
+          print('│   ✅ 반경 내 유저 추가 (총 ${result.length}개)');
+        } else {
+          print('│   ❌ 반경 초과, 제외');
+        }
       }
+
+      print('│ 4️⃣ 최종 결과 처리...');
+      print('│ 반경 10km 내 유저 수: ${result.length}');
+
+      result.shuffle();
+      final picked = result.take(5).toList();
+
+      print('│ 최종 선택된 유저 수: ${picked.length}');
+      print('└─ _fetchNearbyUsers 완료 ─┘');
+
+      return picked;
+    } catch (e, st) {
+      print('│ ❌ _fetchNearbyUsers 예외 발생');
+      print('│ 에러: $e');
+      print('│ 스택: $st');
+      print('└─ _fetchNearbyUsers 실패 완료 ─┘');
+      return [];
     }
-
-    debugPrint('✅ 반경 10km 유저 수: ${result.length}');
-
-    // 🎯 중복 없이 랜덤하게 최대 5개 선택
-    result.shuffle();
-    final picked = result.take(5).toList();
-
-    return picked;
   }
 
   List<Widget> _buildMarkers(Size size) {

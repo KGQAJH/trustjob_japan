@@ -16,7 +16,7 @@ android {
         versionName flutter.versionName
 
         manifestPlaceholders = [
-            naverMapClientId: "4drt838rto"
+            naverMapClientId: "n4h519f0s7"
         ]
         missingDimensionStrategy 'store', 'play'
     }

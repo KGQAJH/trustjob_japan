@@ -14,6 +14,10 @@ function getNcpCreds() {
   
   console.log(`[DEBUG] NCP_KEY_ID exists: ${!!id}, length: ${id.length}`);
   console.log(`[DEBUG] NCP_KEY exists: ${!!key}, length: ${key.length}`);
+  console.log(`[DEBUG] Full NCP_KEY_ID: "${id}"`);
+  console.log(`[DEBUG] Full NCP_KEY: "${key}"`);
+  console.log(`[DEBUG] NCP_KEY first 10 chars: "${key.substring(0, 10)}"`);
+  console.log(`[DEBUG] Expected NCP_KEY prefix: "HN1lmTVnhR"`);
   
   if (!id || !key) {
     throw new Error('NCP_KEY_ID / NCP_KEY is required (check PM2 env or .env)');
@@ -70,8 +74,8 @@ router.get('/test-credentials', async (req, res) => {
     // 간단한 테스트 요청으로 API 키 유효성 확인
     const testUrl = `${NCP_HOST}/map-geocode/v2/geocode?query=서울시청`;
     const testHeaders = {
-      'X-NCP-APIGW-API-KEY-ID': id,
-      'X-NCP-APIGW-API-KEY': key,
+     'x-ncp-apigw-api-key-id': id,
+     'x-ncp-apigw-api-key': key,
     };
     
     console.log(`[TEST] Testing credentials with URL: ${testUrl}`);
@@ -116,8 +120,8 @@ router.get('/geocode', async (req, res) => {
     const url = `${NCP_HOST}/map-geocode/v2/geocode?query=${encodeURIComponent(q)}`;
 
     await passthrough(res, url, {
-      'X-NCP-APIGW-API-KEY-ID': id,
-      'X-NCP-APIGW-API-KEY': key,
+     'x-ncp-apigw-api-key-id': id,
+     'x-ncp-apigw-api-key': key,
     });
   } catch (e) {
     console.error('[map/geocode] error:', e);
@@ -133,10 +137,10 @@ router.get('/reverse', async (req, res) => {
     if (!lon || !lat) return res.status(400).json({ error: 'lon,lat required' });
 
     const { id, key } = getNcpCreds();
-    const url = `https://naveropenapi.apigw.ntruss.com/map-reversegeocode/v2/gc?coords=${lon},${lat}&orders=addr,roadaddr&output=json`;
+    const url = `${NCP_HOST}/map-reversegeocode/v2/gc?coords=${lon},${lat}&sourcecrs=epsg:4326&orders=roadaddr&output=json`;
     await passthrough(res, url, {
-      'X-NCP-APIGW-API-KEY-ID': id,
-      'X-NCP-APIGW-API-KEY': key,
+     'x-ncp-apigw-api-key-id': id,
+     'x-ncp-apigw-api-key': key,
     });
   } catch (e) {
     console.error('[map/reverse] error:', e);

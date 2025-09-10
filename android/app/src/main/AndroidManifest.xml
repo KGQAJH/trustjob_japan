@@ -21,7 +21,7 @@
         <!-- 네이버 지도 API -->
         <meta-data
             android:name="com.naver.maps.map.CLIENT_ID"
-            android:value="$n4h519f0s7" />
+            android:value="${naverMapClientId}" />
 
         <activity
             android:name=".MainActivity"

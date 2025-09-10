@@ -95,61 +95,111 @@ final RouteObserver<ModalRoute<void>> routeObserver =
     RouteObserver<ModalRoute<void>>();
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await NaverMapSdk.instance.initialize(clientId: '4drt838rto');
-  final info = await PackageInfo.fromPlatform();
-  // iOS: bundle identifier, Android: package name
-  // 이 값이 콘솔에 "앱 등록"으로 들어가 있어야 합니다.
-  // (예: com.itlab.saet)
-  // ANDROID: SHA-1 fingerprint도 필요할 수 있음(아래 3번 참조)
-  // 이 로그 캡처 후 콘솔과 비교하세요.
-  // ─────────────────────────────────────────────
-  print('📦 PackageName/BundleId = ${info.packageName}');
-  await initializeDateFormatting('ko', null);
+  print("===== 앱 시작 =====");
 
-  final prefs = await SharedPreferences.getInstance();
-  String? savedUserId = prefs.getString('userId'); // ✅ 저장된 userId 가져오기
-  String? savedCorpId = prefs.getString('corpId'); // ✅ 저장된 userId 가져오기
-
-  // Firebase 초기화 (네이티브 기본앱을 재사용)
-  if (Firebase.apps.isEmpty) {
-    await Firebase.initializeApp(); // ← 옵션 없이
-  } else {
-    Firebase.app(); // 이미 있으면 가져오기
-  }
-
-  // (선택) 상태 확인용 로그
-  for (final app in Firebase.apps) {
-    debugPrint('🔥 Firebase app: ${app.name}, projectId=${app.options.projectId}, bucket=${app.options.storageBucket}');
-  }
-
-  // Hive 초기화
-  await Hive.initFlutter();
-  await Hive.openBox('aiSummary'); // ✅ 선-오픈 (기존 유지)
-
-  // Kakao SDK 초기화
-  KakaoSdk.init(
-    nativeAppKey: '602cc271e58cd684027eae8f220d8b14', // 카카오 네이티브 앱 키로 교체
-  );
-
-  // 🔒 화면 캡처/녹화 보호 (Android: 차단, iOS: 녹화/미러링/앱 스위처 마스킹)
   try {
-    await ScreenProtector.preventScreenshotOn();
-    await ScreenProtector.protectDataLeakageOn();
-  } catch (e) {
-    debugPrint('[ScreenProtector] init error: $e');
-  }
+    WidgetsFlutterBinding.ensureInitialized();
+    print("✅ WidgetsFlutterBinding 초기화 완료");
 
-  runApp(
-    SecureGuard(
-      child: ScreenUtilInit(
-        designSize: const Size(390, 844), // ← 프로젝트에서 쓰던 값으로 맞추세요
-        minTextAdapt: true,
-        splitScreenMode: true,
-        builder: (context, child) => const FigmaToCodeApp(),
+    // 네이버 지도 초기화 (에러 처리 추가)
+    try {
+      await NaverMapSdk.instance.initialize(clientId: 'n4h519f0s7');
+      print("✅ 네이버 지도 초기화 완료");
+    } catch (e) {
+      print("❌ 네이버 지도 초기화 실패: $e");
+    }
+
+    // PackageInfo
+    try {
+      final info = await PackageInfo.fromPlatform();
+      print('📦 PackageName/BundleId = ${info.packageName}');
+    } catch (e) {
+      print("❌ PackageInfo 실패: $e");
+    }
+
+    // 날짜 초기화
+    try {
+      await initializeDateFormatting('ko', null);
+      print("✅ 날짜 포맷 초기화 완료");
+    } catch (e) {
+      print("❌ 날짜 포맷 초기화 실패: $e");
+    }
+
+    // SharedPreferences
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      String? savedUserId = prefs.getString('userId'); // ✅ 저장된 userId 가져오기
+      String? savedCorpId = prefs.getString('corpId'); // ✅ 저장된 userId 가져오기
+      print("✅ SharedPreferences 초기화 완료");
+    } catch (e) {
+      print("❌ SharedPreferences 실패: $e");
+    }
+
+    // Firebase 초기화 (에러 처리 강화)
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+      print("✅ Firebase 초기화 완료");
+
+      // Firebase 앱 상태 확인
+      for (final app in Firebase.apps) {
+        print(
+            '🔥 Firebase app: ${app.name}, projectId=${app.options.projectId}');
+      }
+    } catch (e) {
+      print("❌ Firebase 초기화 실패: $e");
+      // Firebase 없이도 앱이 실행되도록 처리
+    }
+
+    // Hive 초기화
+    try {
+      await Hive.initFlutter();
+      await Hive.openBox('aiSummary');
+      print("✅ Hive 초기화 완료");
+    } catch (e) {
+      print("❌ Hive 초기화 실패: $e");
+    }
+
+    try {
+      // Kakao SDK 초기화
+      KakaoSdk.init(
+        nativeAppKey: '602cc271e58cd684027eae8f220d8b14', // 카카오 네이티브 앱 키로 교체
+      );
+      print("✅ Kakao SDK 초기화 완료");
+    } catch (e) {
+      print("❌ Kakao SDK 초기화 실패: $e");
+    }
+
+    // Screen Protector (에러 처리 강화)
+    try {
+      // 🔒 화면 캡처/녹화 보호 (Android: 차단, iOS: 녹화/미러링/앱 스위처 마스킹)
+
+      await ScreenProtector.preventScreenshotOn();
+      await ScreenProtector.protectDataLeakageOn();
+
+      print("✅ Screen Protector 초기화 완료");
+    } catch (e) {
+      print("❌ Screen Protector 초기화 실패: $e");
+    }
+
+    print("===== 앱 실행 준비 완료 =====");
+
+    runApp(
+      SecureGuard(
+        child: ScreenUtilInit(
+          designSize: const Size(390, 844), // ← 프로젝트에서 쓰던 값으로 맞추세요
+          minTextAdapt: true,
+          splitScreenMode: true,
+          builder: (context, child) => const FigmaToCodeApp(),
+        ),
       ),
-    ),
-  );
+    );
+  } catch (e, stackTrace) {
+    print("===== main() 함수에서 오류 발생 =====");
+    print("Error: $e");
+    print("StackTrace: $stackTrace");
+  }
 }
 
 /// 앱 라이프사이클 가드: 재개 시 보호 재적용 (일부 단말/OS 대응)
