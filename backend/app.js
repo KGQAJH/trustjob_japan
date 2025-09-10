@@ -76,6 +76,9 @@ const Ai = require('./ai');
 const CardHide = require('./cardhide');
 const overlayAdsRouter = require('./post_ads');
 const Map = require('./map');
+require('dotenv').config();  
+const fileUpload = require('express-fileupload');    // ✅ 파일 업로드 미들웨어
+const ocrRouter = require('./ocr');                  // ✅ OCR 라우트 (파일명: ocr.js)
 
 
 require('./chat_cleanup_cron');
@@ -104,6 +107,8 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, "public"))); // 정적 파일 제공
 app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '6h' }));
 app.use(express.urlencoded({ extended: true }));
+app.use(fileUpload({ limits: { fileSize: 8 * 1024 * 1024 } })); // ✅ 8MB 예시
+
 
 io.on("connection", (socket) => {
   console.log("🟢 WebSocket 연결됨:", socket.id);
@@ -393,6 +398,9 @@ console.log("[DEBUG] /post-ads 라우트 마운트 완료.");
 
 app.use('/map', Map);
 console.log("[DEBUG] /map 라우트 마운트 완료.");
+
+app.use('/ocr', ocrRouter); // ✅ POST /ocr/infer
+console.log("[DEBUG] /ocr 라우트 마운트 완료.");
 
 // 기본 라우트
 app.get("/", (req, res) => {
