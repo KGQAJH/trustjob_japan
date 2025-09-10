@@ -172,15 +172,10 @@ flutter:
 # ⬇️ 설정 블록은 루트 레벨(들여쓰기 없음)
 flutter_launcher_icons:
   android: true
-  ios: false
+  ios: true
   min_sdk_android: 21
   android_launcher_name: "사-잇"
 
   # 하나만 쓰면 간단: 단일 아이콘 파일 경로(권장 1024x1024)
   image_path: assets/app_icon/app_icon.png
-
-  # 또는 적응형 아이콘(선택): 둘 다 넣으면 적응형 + 레거시 모두 생성
-  adaptive_icon_foreground: assets/app_icon/fg.png
-  adaptive_icon_background: assets/app_icon/bg.png
-  adaptive_icon_monochrome: assets/app_icon/mono.png
 
