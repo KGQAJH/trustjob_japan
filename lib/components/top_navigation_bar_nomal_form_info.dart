@@ -45,46 +45,94 @@ class _TopNavigationBarNomalFormState
       _corpId = prefs.getString('corpId') ?? '';
     });
 
+    // 기존 개별 함수 대신 통합 함수 호출
+    await _checkAlarm();
+  }
+
+  Future<void> _checkAlarm() async {
     if (widget.currentUserType == 'corp' && _corpId!.isNotEmpty) {
-      _checkCorpAlarm(_corpId!);
+      await _checkIntegratedAlarm('corp', _corpId!);
     } else if (widget.currentUserType == 'user' && _userId!.isNotEmpty) {
-      _checkUserAlarm(_userId!);
+      await _checkIntegratedAlarm('user', _userId!);
     }
   }
 
-  Future<void> _checkCorpAlarm(String corpId) async {
-    final url =
-        Uri.parse("http://15.165.253.125:3000/user_alarm/corp?corp_id=$corpId");
+  Future<void> _checkIntegratedAlarm(String userType, String userId) async {
     try {
-      final response = await http.get(url);
-      if (response.statusCode == 200) {
-        final jsonResult = jsonDecode(response.body);
-        final hasAlarm = jsonResult['hasNewAlarm'] == true;
-        final List<dynamic> favList = jsonResult['favorites'] ?? [];
-        setState(() {
-          _hasNewAlarm = hasAlarm;
-        });
-      }
-    } catch (e) {
-      print("[corp alarm] error: $e");
-    }
-  }
+      // 1. 알람 설정 확인
+      final settingsParam =
+          userType == 'user' ? 'user_id=$userId' : 'corp_id=$userId';
+      final settingsUrl =
+          Uri.parse("http://15.165.253.125:3000/alarm_settings?$settingsParam");
+      final settingsResponse = await http.get(settingsUrl);
 
-  Future<void> _checkUserAlarm(String userId) async {
-    final url =
-        Uri.parse("http://15.165.253.125:3000/corp_alarm/user?user_id=$userId");
-    try {
-      final response = await http.get(url);
-      if (response.statusCode == 200) {
-        final jsonResult = jsonDecode(response.body);
-        final hasAlarm = jsonResult['hasNewAlarm'] == true;
-        final List<dynamic> corpList = jsonResult['favorites'] ?? [];
-        setState(() {
-          _hasNewAlarm = hasAlarm;
-        });
+      bool notificationEnabled = true;
+      bool chatEnabled = true;
+      if (settingsResponse.statusCode == 200) {
+        final settingsData = jsonDecode(settingsResponse.body);
+        if (settingsData['success'] && settingsData['settings'] != null) {
+          notificationEnabled =
+              settingsData['settings']['notification_alarm_enabled'] ?? true;
+          chatEnabled = settingsData['settings']['chat_alarm_enabled'] ?? true;
+        }
       }
+      // 2. 모든 알람이 꺼져있으면 빨간점 숨김
+      if (!notificationEnabled && !chatEnabled) {
+        setState(() {
+          _hasNewAlarm = false;
+        });
+        return;
+      }
+
+      bool hasUnreadNotifications = false;
+      bool hasUnreadChats = false;
+
+      // 3. 읽지 않은 알림 수 체크 (알림이 켜져있을 때만)
+      if (notificationEnabled) {
+        final notifParam =
+            userType == 'user' ? 'user_id=$userId' : 'corp_id=$userId';
+        final notifUrl =
+            Uri.parse("http://15.165.253.125:3000/notifications?$notifParam");
+        final notifResponse = await http.get(notifUrl);
+
+        if (notifResponse.statusCode == 200) {
+          final notifData = jsonDecode(notifResponse.body);
+          if (notifData['success']) {
+            final notifications = notifData['notifications'] as List;
+            final unreadCount =
+                notifications.where((n) => n['is_read'] == 0).length;
+
+            hasUnreadNotifications = unreadCount > 0;
+          }
+        }
+      }
+      // 4. 읽지 않은 채팅 수 체크 (채팅 알람이 켜져있을 때만)
+      if (chatEnabled) {
+        final chatUrl = userType == 'user'
+            ? Uri.parse(
+                'http://15.165.253.125:3000/chat_rooms/user?userId=$userId')
+            : Uri.parse('http://15.165.253.125:3000/chat_rooms?corpId=$userId');
+
+        final chatResponse = await http.get(chatUrl);
+        if (chatResponse.statusCode == 200) {
+          final chatData = jsonDecode(chatResponse.body);
+          if (chatData['success']) {
+            final chatRooms = chatData['chatRooms'] as List;
+            final totalUnreadChats = chatRooms.fold<int>(
+                0,
+                (int sum, dynamic room) =>
+                    sum + (room['unread_count'] ?? 0) as int);
+            hasUnreadChats = totalUnreadChats > 0;
+          }
+        }
+      }
+
+      // 5. 알림 또는 채팅에 읽지 않은 것이 있으면 빨간점 표시
+      setState(() {
+        _hasNewAlarm = hasUnreadNotifications || hasUnreadChats;
+      });
     } catch (e) {
-      print("[user alarm] error: $e");
+      print("[통합 알람 체크] error: $e");
     }
   }
 
