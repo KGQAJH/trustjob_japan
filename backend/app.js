@@ -79,6 +79,7 @@ const Map = require('./map');
 require('dotenv').config();  
 const fileUpload = require('express-fileupload');    // ✅ 파일 업로드 미들웨어
 const ocrRouter = require('./ocr');                  // ✅ OCR 라우트 (파일명: ocr.js)
+const Alarm_Setting = require('./alarm_settings');
 
 
 require('./chat_cleanup_cron');
@@ -401,6 +402,9 @@ console.log("[DEBUG] /map 라우트 마운트 완료.");
 
 app.use('/ocr', ocrRouter); // ✅ POST /ocr/infer
 console.log("[DEBUG] /ocr 라우트 마운트 완료.");
+
+app.use('/alarm_settings', Alarm_Setting); 
+console.log("[DEBUG] /alarm_settings 라우트 마운트 완료.");
 
 // 기본 라우트
 app.get("/", (req, res) => {

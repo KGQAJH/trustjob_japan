@@ -13,6 +13,7 @@ import 'change_password_page.dart'; // ★ 추가
 import 'popup/msgbox_delete.dart';
 import 'popup/msgbox_cardhide.dart';
 import 'questions_page.dart';
+import 'alarm_onoff.dart';
 import 'package:http/http.dart' as http;
 
 class OptionPage extends StatefulWidget {
@@ -132,7 +133,18 @@ class _OptionPageState extends State<OptionPage> {
                     '알림',
                     '사-잇의 모든 알림 수신을 허용/거부할 수 있어요!',
                     titleColor: Colors.black, // 원하는 색상 지정
-                    onTap: () {},
+                    onTap: () {
+                      // ➡ 문의하기 페이지로 이동
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AlarmOnoff(
+                            userId: widget.userId,
+                            currentUserType: '',
+                          ),
+                        ),
+                      );
+                    },
                   ),
                   buildDivider(),
                   _buildMenuItem(

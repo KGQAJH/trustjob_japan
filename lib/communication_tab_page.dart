@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'noti_page.dart';
 import 'chat_main_page.dart';
+import 'alarm_onoff.dart'; // ✅ 추가
 import 'components/bottom_nv.dart' as user_nav;
 import 'components/bottom_nv.dart' as corp_nav;
 import 'letterbox_main_page.dart';
@@ -33,17 +34,17 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
   final List<String> _tabLabels = ['알림', '채팅', '쪽지'];
   final PageController _pageController = PageController();
   bool _hasUnreadMessages = false;
-  bool _hasUnreadNotis = false; // ✅ 알림 레드닷 상태
+  bool _hasUnreadNotis = false;
 
   @override
   void initState() {
     super.initState();
     _checkUnreadChats();
-    _checkUnreadNotis(); // ✅ 알림 체크 추가
+    _checkUnreadNotis();
 
     print(
         '📌 전달된 값: userId=${widget.userId}, corpId=${widget.corpId}, type=${widget.currentUserType}');
-    // ✅ 퇴장 후 진입 시 알림/채팅 재조회
+
     if (widget.fromChatExit) {
       _checkUnreadChats();
       _checkUnreadNotis();
@@ -226,6 +227,24 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
     }
   }
 
+  // ✅ 알람 설정 페이지로 이동하는 함수
+  void _navigateToAlarmSettings() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AlarmOnoff(
+          userId: widget.userId,
+          corpId: widget.corpId,
+          currentUserType: widget.currentUserType,
+        ),
+      ),
+    ).then((_) {
+      // 설정 페이지에서 돌아온 후 알림 상태 다시 체크
+      _checkUnreadChats();
+      _checkUnreadNotis();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -233,9 +252,24 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
       body: Column(
         children: [
           const FixedBar(),
-          TopNavigationBarNomalForm(
-            title: '잇톡',
-            onBack: () => Navigator.pop(context),
+          // ✅ 기존 TopNavigationBarNomalForm 사용하되 AppBar로 감싸서 actions 추가
+          Container(
+            height: 56,
+            child: AppBar(
+              title: const Text('잇톡', style: TextStyle(color: Colors.black)),
+              backgroundColor: Colors.white,
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.black),
+                onPressed: () => Navigator.pop(context),
+              ),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.settings, color: Colors.black),
+                  onPressed: _navigateToAlarmSettings,
+                ),
+              ],
+            ),
           ),
           _buildTabBarFrame(),
           const Divider(height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
