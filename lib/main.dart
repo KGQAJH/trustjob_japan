@@ -89,6 +89,7 @@ import 'package:path_provider/path_provider.dart'; // iOS 파일 경로 문제 �
 import 'package:trustjob/account/account_country.dart';
 import 'app_navigator.dart';
 import 'package:trustjob/app_entry_screen.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 // Create a RouteObserver instance
 final RouteObserver<ModalRoute<void>> routeObserver =
@@ -139,6 +140,9 @@ void main() async {
         options: DefaultFirebaseOptions.currentPlatform,
       );
       print("✅ Firebase 초기화 완료");
+
+      // ✅ FCM 초기화 추가
+      await _initializeFCM();
 
       // Firebase 앱 상태 확인
       for (final app in Firebase.apps) {
@@ -197,6 +201,66 @@ void main() async {
     print("===== main() 함수에서 오류 발생 =====");
     print("Error: $e");
     print("StackTrace: $stackTrace");
+  }
+}
+
+// ✅ FCM 초기화 함수 추가
+Future<void> _initializeFCM() async {
+  try {
+    // 알림 권한 요청
+    NotificationSettings settings =
+        await FirebaseMessaging.instance.requestPermission(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+
+    if (settings.authorizationStatus == AuthorizationStatus.authorized) {
+      print('✅ FCM 알림 권한 승인됨');
+
+      // FCM 토큰 가져오기
+      String? token = await FirebaseMessaging.instance.getToken();
+      print('📱 FCM Token: $token');
+
+      // 토큰을 SharedPreferences에 임시 저장
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('fcm_token', token ?? '');
+
+      // 토큰 갱신 리스너 등록
+      FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
+        print('🔄 FCM 토큰 갱신: $newToken');
+        await prefs.setString('fcm_token', newToken);
+        // 로그인된 상태라면 서버에 새 토큰 전송
+        await _updateTokenOnServer(newToken);
+      });
+    } else {
+      print('❌ FCM 알림 권한 거부됨');
+    }
+  } catch (e) {
+    print('❌ FCM 초기화 실패: $e');
+  }
+}
+
+// ✅ 서버에 토큰 업데이트 함수
+Future<void> _updateTokenOnServer(String token) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    final corpId = prefs.getString('corpId');
+
+    if (userId != null || corpId != null) {
+      await http.post(
+        Uri.parse('http://15.165.253.125:3000/fcm_token/update'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'fcm_token': token,
+          'user_id': userId,
+          'corp_id': corpId,
+        }),
+      );
+    }
+  } catch (e) {
+    print('❌ FCM 토큰 서버 업데이트 실패: $e');
   }
 }
 

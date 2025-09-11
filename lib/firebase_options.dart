@@ -50,19 +50,19 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyBvgwX4jGb3HdTFdipBwN_b18BWztu6DQE',
-    appId: '1:72607886566:android:42484f01d03767458cdf27',
-    messagingSenderId: '72607886566',
-    projectId: 'need4u-61f20',
-    storageBucket: 'need4u-61f20.firebasestorage.app',
+    apiKey: 'AIzaSyBwM8JGTnOGCb_jpQjSZRw0mFdIlSOYS_M',
+    appId: '1:1025029412593:android:fcab35322039b1d6177b50',
+    messagingSenderId: '1025029412593',
+    projectId: 'saet-58e24',
+    storageBucket: 'saet-58e24.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyDnEQ01zUizZKbRH7EYzvI5haDyvRKhH0M',
-    appId: '1:72607886566:ios:b7eb8ce3e1c4918d8cdf27',
-    messagingSenderId: '72607886566',
-    projectId: 'need4u-61f20',
-    storageBucket: 'need4u-61f20.firebasestorage.app',
+    apiKey: 'AIzaSyDpNiD44QUU5WrocqoRj2xSRWX8ZTE7XqE',
+    appId: '1:1025029412593:ios:e3a3a0388450c8ec177b50',
+    messagingSenderId: '1025029412593',
+    projectId: 'saet-58e24',
+    storageBucket: 'saet-58e24.firebasestorage.app',
     iosBundleId: 'com.itlab.saet',
   );
 }

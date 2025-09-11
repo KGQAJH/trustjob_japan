@@ -46,7 +46,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>FirebaseAppDelegateProxyEnabled</key>
-	<true/>
+	<false/>
 	<key>GIDClientID</key>
 	<string>1025029412593-2aquefmg1a5ilc1ii6hgnahb5psl9jbu.apps.googleusercontent.com</string>
 	<!-- ✅ 쿼리 스킴도 하나로 합치고 네이버/카카오 모두 포함 -->

@@ -138,68 +138,152 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
   }
 
   Future<void> _checkUnreadNotis() async {
-    final queryParam = (widget.userId.isNotEmpty)
-        ? 'user_id=${widget.userId}'
-        : (widget.corpId.isNotEmpty)
-            ? 'corp_id=${widget.corpId}'
-            : null;
-
-    if (queryParam == null) return;
-
-    final url =
-        Uri.parse("http://15.165.253.125:3000/notifications?$queryParam");
-
     try {
-      final res = await http.get(url);
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body);
-        final notis = (data['notifications'] is List)
-            ? data['notifications']
-                .where((e) => e is Map && (e['is_read'] ?? 0) == 0)
-                .toList()
-            : [];
+      // 1. 먼저 알람 설정 확인
+      final settingsParam = (widget.userId.isNotEmpty)
+          ? 'user_id=${widget.userId}'
+          : (widget.corpId.isNotEmpty)
+              ? 'corp_id=${widget.corpId}'
+              : null;
 
-        setState(() {
-          _hasUnreadNotis = notis.isNotEmpty;
-        });
+      if (settingsParam != null) {
+        final settingsUrl = Uri.parse(
+            "http://15.165.253.125:3000/alarm_settings?$settingsParam");
+        final settingsRes = await http.get(settingsUrl);
+
+        if (settingsRes.statusCode == 200) {
+          final settingsData = jsonDecode(settingsRes.body);
+          if (settingsData['success'] && settingsData['settings'] != null) {
+            final notifSetting =
+                settingsData['settings']['notification_alarm_enabled'];
+            final notificationEnabled = notifSetting is bool
+                ? notifSetting
+                : (notifSetting == 1 || notifSetting == true);
+
+            if (!notificationEnabled) {
+              setState(() {
+                _hasUnreadNotis = false;
+              });
+              return;
+            }
+          }
+        }
+      }
+
+      // 2. 읽지 않은 알림 확인
+      final notifParam = (widget.userId.isNotEmpty)
+          ? 'user_id=${widget.userId}'
+          : (widget.corpId.isNotEmpty)
+              ? 'corp_id=${widget.corpId}'
+              : null;
+
+      if (notifParam != null) {
+        final notifUrl =
+            Uri.parse("http://15.165.253.125:3000/notifications?$notifParam");
+        final notifResponse = await http.get(notifUrl);
+
+        if (notifResponse.statusCode == 200) {
+          final notifData = jsonDecode(notifResponse.body);
+          if (notifData['success']) {
+            final notifications = notifData['notifications'] as List;
+            final unreadCount = notifications.where((n) {
+              final isRead = n['is_read'];
+              return isRead == 0 || isRead == false;
+            }).length;
+
+            setState(() {
+              _hasUnreadNotis = unreadCount > 0;
+            });
+          }
+        }
       }
     } catch (e) {
-      debugPrint('[알림 조회 실패] $e');
+      print('[알람 설정 체크 실패] $e');
     }
   }
 
   Future<void> _checkUnreadChats() async {
-    final userId = widget.userId.trim();
-    final corpId = widget.corpId.trim();
-
-    Uri? url;
-    if (widget.currentUserType == 'corp' && corpId.isNotEmpty) {
-      url = Uri.parse('http://15.165.253.125:3000/chat_rooms?corpId=$corpId');
-    } else if (widget.currentUserType == 'user' && userId.isNotEmpty) {
-      url = Uri.parse(
-          'http://15.165.253.125:3000/chat_rooms/user?userId=$userId');
-    } else {
-      print('[오류] currentUserType에 따른 ID가 없습니다.');
-      return;
-    }
-
     try {
+      print('🔍 DEBUG: currentUserType = "${widget.currentUserType}"');
+      print('🔍 DEBUG: userId = "${widget.userId}"');
+      print('🔍 DEBUG: corpId = "${widget.corpId}"');
+
+      final userId = widget.userId.trim();
+      final corpId = widget.corpId.trim();
+
+      // 1. 먼저 채팅 알람 설정 확인
+      final settingsParam = (userId.isNotEmpty)
+          ? 'user_id=$userId'
+          : (corpId.isNotEmpty)
+              ? 'corp_id=$corpId'
+              : null;
+
+      if (settingsParam != null) {
+        final settingsUrl = Uri.parse(
+            "http://15.165.253.125:3000/alarm_settings?$settingsParam");
+        final settingsRes = await http.get(settingsUrl);
+
+        if (settingsRes.statusCode == 200) {
+          final settingsData = jsonDecode(settingsRes.body);
+          if (settingsData['success'] && settingsData['settings'] != null) {
+            final chatSetting = settingsData['settings']['chat_alarm_enabled'];
+            final chatEnabled = chatSetting is bool
+                ? chatSetting
+                : (chatSetting == 1 || chatSetting == true);
+
+            if (!chatEnabled) {
+              setState(() {
+                _hasUnreadMessages = false;
+              });
+              return;
+            }
+          }
+        }
+      }
+
+      // 2. 채팅방 목록 및 읽지 않은 메시지 확인
+      Uri? url;
+      if (widget.currentUserType == 'corp' && corpId.isNotEmpty) {
+        url = Uri.parse('http://15.165.253.125:3000/chat_rooms?corpId=$corpId');
+      } else if (widget.currentUserType == 'user' && userId.isNotEmpty) {
+        url = Uri.parse(
+            'http://15.165.253.125:3000/chat_rooms/user?userId=$userId');
+      } else {
+        print('[오류] currentUserType에 따른 ID가 없습니다.');
+        return;
+      }
+
+      print('🔍 DEBUG: API URL = $url');
+
       final res = await http.get(url);
-      final data = jsonDecode(res.body);
+      print('🔍 DEBUG: Response status = ${res.statusCode}');
+      print('🔍 DEBUG: Response body = ${res.body}');
 
-      final chatRooms = (data is Map && data['chatRooms'] is List)
-          ? (data['chatRooms'] as List)
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (data['success']) {
+          final chatRooms = (data['chatRooms'] as List? ?? [])
               .where((e) => e is Map<String, dynamic>)
-              .toList()
-          : [];
+              .toList();
 
-      final hasUnread = chatRooms.any(
-        (room) => (room['unread_count'] ?? 0) > 0,
-      );
+          print('🔍 DEBUG: chatRooms count = ${chatRooms.length}');
 
-      setState(() {
-        _hasUnreadMessages = hasUnread;
-      });
+          // ✅ 읽지 않은 메시지 수 계산
+          final totalUnreadCount =
+              chatRooms.fold<int>(0, (int sum, dynamic room) {
+            final unreadCount = room['unread_count'];
+            final count = unreadCount is int ? unreadCount : 0;
+            print('🔍 DEBUG: Room ${room['id']} unread_count = $count');
+            return sum + count;
+          });
+
+          print('🔍 DEBUG: Total unread count = $totalUnreadCount');
+
+          setState(() {
+            _hasUnreadMessages = totalUnreadCount > 0;
+          });
+        }
+      }
     } catch (e) {
       print('[오류] 채팅방 목록 조회 실패: $e');
     }
@@ -216,6 +300,8 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
           onUnreadNotiChanged: _checkUnreadNotis,
         );
       case 1:
+        print(
+            'Building ChatMainPage with userId: ${widget.userId}, corpId: ${widget.corpId}, currentUserType: ${widget.currentUserType}');
         return ChatMainPage(
           userId: widget.userId,
           corpId: widget.corpId,
