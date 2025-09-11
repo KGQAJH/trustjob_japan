@@ -274,4 +274,91 @@ router.post('/uploadProof', async (req, res) => {
   }
 });
 
+router.post("/ensure", async (req, res) => {
+  try {
+    const b = req.body || {};
+    const userId = b.userId || null;   // 로그인 사용자 id (있으면 매핑)
+    const name   = (b.name || "").trim();
+    const owner  = (b.owner || "").trim();
+    const addr   = (b.address || "").trim();
+    const addr2  = (b.addressDetail || "").trim();
+    const bizNo  = (b.bizNo || "").replace(/\D/g, "");
+
+    if (!userId && !bizNo && !name) {
+      return res.status(400).json({ ok: false, msg: "userId 또는 bizNo 또는 name 중 하나는 필요합니다." });
+    }
+
+    // 0) company 스키마 확인
+    const [cols] = await db.query("SHOW COLUMNS FROM company");
+    const has = (c) => cols.some((x) => x.Field === c);
+
+    // 스키마별 컬럼명 정리
+    const nameCol = has("corp_name") ? "corp_name" : (has("business_name") ? "business_name" : null);
+    const userIdCol = has("user_id") ? "user_id" : null; // 있을 때만 사용
+    const repCol = has("representative_name") ? "representative_name" : (has("ceo_name") ? "ceo_name" : null);
+    const bizNoCol = has("business_number") ? "business_number" : null;
+    const addrCol = has("address") ? "address" : null;
+    const addr2Col = has("detailed_address") ? "detailed_address" : null;
+    const statusCol = has("status") ? "status" : null;
+
+    // 1) 기존 회사 찾기: user 매핑 컬럼이 있을 때만 user_id로 조회
+    if (userId && userIdCol) {
+      const [rowsByUser] = await db.query(
+        `SELECT id FROM company WHERE ${userIdCol} = ? LIMIT 1`,
+        [userId]
+      );
+      if (rowsByUser.length > 0) {
+        return res.json({ ok: true, corpId: rowsByUser[0].id });
+      }
+    }
+
+    // 2) 사업자번호로 중복 확인
+    if (bizNo && bizNoCol) {
+      const [rowsByBiz] = await db.query(
+        `SELECT id FROM company WHERE ${bizNoCol} = ? LIMIT 1`,
+        [bizNo]
+      );
+      if (rowsByBiz.length > 0) {
+        // userId 매핑 보강 (user_id 컬럼이 있을 때만)
+        if (userId && userIdCol) {
+          await db.query(
+            `UPDATE company SET ${userIdCol} = ? WHERE id = ? AND (${userIdCol} IS NULL OR ${userIdCol} = 0)`,
+            [userId, rowsByBiz[0].id]
+          );
+        }
+        return res.json({ ok: true, corpId: rowsByBiz[0].id });
+      }
+    }
+
+    // 3) 신규 생성 (AUTO_INCREMENT id 사용 권장: id 직접 세팅 X)
+    const insertCols = [];
+    const insertVals = [];
+    const placeholders = [];
+
+    if (userIdCol && userId != null) { insertCols.push(userIdCol); insertVals.push(userId); placeholders.push("?"); }
+    if (nameCol) { insertCols.push(nameCol); insertVals.push(name || null); placeholders.push("?"); }
+    if (repCol) { insertCols.push(repCol); insertVals.push(owner || null); placeholders.push("?"); }
+    if (bizNoCol) { insertCols.push(bizNoCol); insertVals.push(bizNo || null); placeholders.push("?"); }
+    if (addrCol) { insertCols.push(addrCol); insertVals.push(addr || null); placeholders.push("?"); }
+    if (addr2Col) { insertCols.push(addr2Col); insertVals.push(addr2 || null); placeholders.push("?"); }
+    if (statusCol) { insertCols.push(statusCol); insertVals.push("pending"); placeholders.push("?"); }
+
+    if (insertCols.length === 0) {
+      return res.status(500).json({ ok: false, msg: "company 스키마 확인 필요(매핑할 컬럼이 없습니다)." });
+    }
+
+    const sql = `
+      INSERT INTO company (${insertCols.map(c => `\`${c}\``).join(", ")})
+      VALUES (${placeholders.join(", ")})
+    `;
+    const [ins] = await db.query(sql, insertVals);
+
+    return res.json({ ok: true, corpId: ins.insertId });
+  } catch (e) {
+    console.error("[company/ensure ERROR]", e);
+    return res.status(500).json({ ok: false, msg: "server error" });
+  }
+});
+
+
 module.exports = router;

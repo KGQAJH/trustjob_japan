@@ -1,3 +1,4 @@
+require('dotenv').config({ path: '/home/ubuntu/.env' }); // 경로 맞게
 const http = require("http");
 const socketIo = require("socket.io");
 const express = require("express");
@@ -76,14 +77,12 @@ const Ai = require('./ai');
 const CardHide = require('./cardhide');
 const overlayAdsRouter = require('./post_ads');
 const Map = require('./map');
-require('dotenv').config();  
 const fileUpload = require('express-fileupload');    // ✅ 파일 업로드 미들웨어
 const ocrRouter = require('./ocr');                  // ✅ OCR 라우트 (파일명: ocr.js)
 const Alarm_Setting = require('./alarm_settings');
 
 
 require('./chat_cleanup_cron');
-
 
 
 
@@ -184,8 +183,9 @@ io.on("connection", (socket) => {
 // 라우터 마운트 시점에 로그 추가
 
 console.log("[DEBUG] 실제 S3_BUCKET_NAME:", process.env.S3_BUCKET_NAME);
-console.log("[DEBUG] 실제 S3_BUCKET_NAME2:", process.env.S3_BUCKET_NAME2);
-console.log("[DEBUG] 실제 S3_BUCKET_NAME3:", process.env.S3_BUCKET_NAME3);
+console.log("[DEBUG] OCR URL 존재 여부:", !!(process.env.NCP_INVOKE_URL && process.env.NCP_INVOKE_URL.trim()));
+console.log("[DEBUG] OCR SECRET 존재 여부:", !!(process.env.NCP_OCR_SECRET && process.env.NCP_OCR_SECRET.trim()));
+
 
 
 
@@ -410,6 +410,15 @@ console.log("[DEBUG] /alarm_settings 라우트 마운트 완료.");
 app.get("/", (req, res) => {
     res.send("Node.js 서버가 정상적으로 작동하고 있습니다.");
 });
+
+app.get('/ocr/env-check', (req, res) => {
+  res.json({
+    ok: true,
+    NCP_INVOKE_URL: !!(process.env.NCP_INVOKE_URL && process.env.NCP_INVOKE_URL.trim()),
+    NCP_OCR_SECRET: !!(process.env.NCP_OCR_SECRET && process.env.NCP_OCR_SECRET.trim()),
+  });
+});
+
 
 // 서버 실행
 server.listen(PORT, () => {

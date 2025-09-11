@@ -236,10 +236,16 @@ Widget _buildStepContent() {
             focusNode: detailaddressFocusNode,
             style: TextStyle(fontSize: 20.sp),
             decoration: const InputDecoration(labelText: '상세 주소'),
+            onChanged: (_) => setState(() {}), // ← 추가
             textInputAction: TextInputAction.done,
-            onSubmitted: (_) {
+            onSubmitted: (_) async {
               if (detailaddressController.text.trim().isNotEmpty) {
-                setState(() => stepIndex++);
+                try {
+                  await _ensureCorpId();          // ← corpId 확보
+                  setState(() => stepIndex++);
+                } catch (e) {
+                  await _showError('업체 임시 저장 중 오류가 발생했어요.\n$e');
+                }
               }
             },
           ),
@@ -409,14 +415,15 @@ Widget _buildStepContent() {
     try {
       // 1) career_input0 방식 업로드: /company/uploadProof
       final prefs = await SharedPreferences.getInstance();
-      final corpId = prefs.getString('corpId') ?? '0';
-      if (corpId == '0') {
-        throw Exception('corpId(=company.id)가 없습니다.');
+      var corpId = prefs.getString('corpId');
+
+      if (corpId == null || corpId.isEmpty || corpId == '0') {
+        corpId = await _ensureCorpId();     // ← 이 줄 추가/활성화
       }
 
       final uploadReq = http.MultipartRequest(
         'POST',
-        Uri.parse('http://15.165.253.125:3000/company/uploadProof'),
+        Uri.parse('http://15.165.253.125:3000/ocr/uploadProof'),
       );
       uploadReq.fields['corpId'] = corpId;
       uploadReq.fields['fileType'] = 'proof'; // 필요 시 구분자
@@ -491,6 +498,71 @@ Widget _buildStepContent() {
       setState(() { _ocrRunning = false; });
     }
   }
+
+  Future<String?> ensureCompany() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId'); // 로그인 시 저장된 값
+    if (userId == null || userId.isEmpty) return null;
+
+    final res = await http.post(
+      Uri.parse('http://15.165.253.125:3000/company/ensure'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({
+        'userId': userId,
+        'name': corpnameController.text.trim(),
+        'owner': ownerNameController.text.trim(),
+        'address': addressController.text.trim(),
+        'addressDetail': detailaddressController.text.trim(),
+        'bizNo': corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), ''),
+      }),
+    );
+
+    if (res.statusCode == 200) {
+      final j = json.decode(res.body);
+      if (j['ok'] == true && j['corpId'] != null) {
+        await prefs.setString('corpId', j['corpId'].toString());
+        return j['corpId'].toString();
+      }
+    }
+    return null;
+  }
+
+
+  Future<String> _ensureCorpId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final existing = prefs.getString('corpId');
+    if (existing != null && existing.isNotEmpty && existing != '0') {
+      return existing;
+    }
+
+    // 서버에 ensure 호출 (userId는 로그인 시 확보한 값 사용)
+    final userId = prefs.getString('userId'); // 로그인 시 저장돼 있어야 합니다.
+    final resp = await http.post(
+      Uri.parse('http://15.165.253.125:3000/company/ensure'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'userId': userId,
+        'name': corpnameController.text.trim(),
+        'owner': ownerNameController.text.trim(),
+        'address': addressController.text.trim(),
+        'addressDetail': detailaddressController.text.trim(),
+        'bizNo': corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), ''),
+      }),
+    );
+
+    if (resp.statusCode != 200) {
+      throw Exception('company/ensure 실패: ${resp.statusCode} / ${resp.body}');
+    }
+    final json = jsonDecode(resp.body);
+    if (json['ok'] != true) {
+      throw Exception('company/ensure 실패: ${json['msg']}');
+    }
+
+    final corpId = json['corpId']?.toString() ?? '0';
+    await prefs.setString('corpId', corpId);
+    return corpId;
+  }
+
 
 
   Future<void> _showOcrCheckDialog(Map<String, dynamic> o, bool passed) async {
