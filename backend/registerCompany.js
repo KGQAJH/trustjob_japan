@@ -246,6 +246,32 @@ router.get("/migrate/:username", async (req, res) => {
   }
 });
 
+router.post('/uploadProof', async (req, res) => {
+  try {
+    if (!req.files || !req.files.file) {
+      return res.status(400).json({ success: false, message: 'file 필수' });
+    }
+    const file = req.files.file;
+    const corpId = (req.body.corpId || '').toString();
+    if (!corpId) {
+      return res.status(400).json({ success: false, message: 'corpId 필수' });
+    }
 
+    const ts = Date.now();
+    const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
+    const base = file.name.replace(/[^\w.\-()]/g, '_').replace(/\.[^.]+$/, '');
+    const key  = `${corpId}-${ts}-${uuidv4()}-${base}-original.${ext}`;
+
+    const url = await uploadBufferToS3(file.data, key, file.mimetype || 'application/octet-stream');
+
+    // ✅ 요구사항: company.proof_file 에만 저장 (company_temp 절대 X)
+    await db.query('UPDATE company SET proof_file = ? WHERE id = ?', [url, corpId]);
+
+    return res.json({ success: true, url });
+  } catch (e) {
+    console.error('[uploadProof ERROR]', e);
+    return res.status(500).json({ success: false, message: '서버 오류(uploadProof)' });
+  }
+});
 
 module.exports = router;

@@ -107,7 +107,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, "public"))); // 정적 파일 제공
 app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '6h' }));
 app.use(express.urlencoded({ extended: true }));
-app.use(fileUpload({ limits: { fileSize: 8 * 1024 * 1024 } })); // ✅ 8MB 예시
+app.use(fileUpload({ limits: { fileSize: 20 * 1024 * 1024 } })); // ✅ 8MB 예시
 
 
 io.on("connection", (socket) => {
@@ -184,7 +184,7 @@ io.on("connection", (socket) => {
 
 console.log("[DEBUG] 실제 S3_BUCKET_NAME:", process.env.S3_BUCKET_NAME);
 console.log("[DEBUG] 실제 S3_BUCKET_NAME2:", process.env.S3_BUCKET_NAME2);
-console.log("[DEBUG] 실제 S3_BUCKET_NAME2:", process.env.S3_BUCKET_NAME3);
+console.log("[DEBUG] 실제 S3_BUCKET_NAME3:", process.env.S3_BUCKET_NAME3);
 
 
 

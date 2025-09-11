@@ -9,6 +9,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
 import '../popup/popup_address.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import '../widget/blur_effect_loading.dart';
+import '../api/services/ocr_service.dart';
+import '../api/services/ocr_result.dart';
+
 
 
 
@@ -48,11 +54,24 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   bool _popupIsOpen = false;
   DateTime? uploadedAt; // 업로드 시간 저장 변수
 
+  bool _ocrRunning = false;
+  bool _ocrPassed  = false;
+  OcrResult? _ocrResult;
 
+  final _ocrService = OcrService(serverBase: 'http://15.165.253.125:3000');
+
+  // ✅ 비교/정규화 헬퍼
+  String _norm(String? s) => (s ?? '').trim();
+  String _digits(String? s) => (s ?? '').replaceAll(RegExp(r'\D'), '');
+  String? _normDate8(String? s) {
+    if (s == null) return null;
+    final d = s.replaceAll(RegExp(r'[^0-9]'), '');
+    return d.length == 8 ? d : null;
+  }
 
   Timer? _timer;
-
   final ValueNotifier<String> focusLabel = ValueNotifier('업체정보를 입력해주세요.');
+
 
   @override
   void initState() {
@@ -89,41 +108,63 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, // ✅ 필수
+      body: Stack(
         children: [
-          TopNavigationAccount(
-            title: "업체정보",
-            highlightedStep: 3,   // 현재 2단계 (0~totalSteps)
-            totalSteps: 6,        // 전체 5단계
-            showBackButton: true, // 백 버튼 보이게
-            onBack: () {
-              Navigator.pop(context);
-            },
-          ),
-          SizedBox(height: 20.h),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
-            child: ValueListenableBuilder<String>(
-              valueListenable: focusLabel,
-              builder: (context, value, _) => AnimatedTextLines(
-                key: ValueKey(value),
-                lines: [value],
-                fontSize: 26.sp,
-                color: Colors.black,
-                fontWeight: FontWeight.bold,
-                textAlign: TextAlign.left,
+          // 본문
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TopNavigationAccount(
+                title: "업체정보",
+                highlightedStep: 3,
+                totalSteps: 6,
+                showBackButton: true,
+                onBack: () => Navigator.pop(context),
               ),
+              SizedBox(height: 20.h),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 32.h),
+                child: ValueListenableBuilder<String>(
+                  valueListenable: focusLabel,
+                  builder: (context, value, _) => AnimatedTextLines(
+                    key: ValueKey(value),
+                    lines: [value],
+                    fontSize: 26.sp,
+                    color: Colors.black,
+                    fontWeight: FontWeight.bold,
+                    textAlign: TextAlign.left,
+                  ),
+                ),
+              ),
+              SizedBox(height: 20.h),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 24.w),
+                  child: _buildStepContent(),
+                ),
+              ),
+              _buildBottomButtons(),
+            ],
+          ),
+
+          // ✅ OCR 중 로딩 오버레이
+          if (_ocrRunning) Positioned.fill(
+            child: Stack(
+              children: [
+                const AnimatedBlurBlobs(),
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: const [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 12),
+                      Text('사업자등록증에서 정보를 추출하고 있어요...'),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-          SizedBox(height: 20.h),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24.w),
-              child: _buildStepContent(),
-            ),
-          ),
-          _buildBottomButtons(),
         ],
       ),
     );
@@ -328,9 +369,10 @@ Widget _buildStepContent() {
                     pickedFile = result.files.first;
                     uploadedAt = DateTime.now().toLocal();
                   });
-                  // ✅ 선택 직후 캐시 저장
                   await saveCertificationCache();
-                  print('선택한 파일 경로: ${pickedFile!.path}');
+
+                  // ✅ 업로드 + OCR + 대조 + blur 표시/해제
+                  await _uploadAndOcr();
                 }
               },
               icon: const Icon(Icons.attach_file, color: Colors.white),
@@ -360,95 +402,146 @@ Widget _buildStepContent() {
   }
 }
 
-
-  void verifyPhoneNumber() async {
-    // ✅ 테스트 중: 아무 것도 하지 않음
-    debugPrint('[TEST MODE] verifyPhoneNumber() skipped');
-    
-    // 실제 기능은 아래 주석 처리
-    /*
-    final rawPhone = phoneController.text.replaceAll('-', '').trim();
-    final formattedPhone = '+82${rawPhone.substring(1)}';
+  Future<void> _uploadAndOcr() async {
+    if (pickedFile?.path == null) return;
+    setState(() { _ocrRunning = true; _ocrPassed = false; _ocrResult = null; });
 
     try {
-      await _auth.verifyPhoneNumber(
-        phoneNumber: formattedPhone,
-        timeout: const Duration(seconds: 60),
-        verificationCompleted: (credential) {
-          setState(() {
-            errorMessage = '자동 인증: ${credential.smsCode}';
-          });
-        },
-        verificationFailed: (e) {
-          setState(() {
-            errorMessage = '인증 실패: ${e.message}';
-          });
-        },
-        codeSent: (verificationId, _) {
-          setState(() {
-            _smsVerificationId = verificationId;
-            errorMessage = null;
-          });
-        },
-        codeAutoRetrievalTimeout: (verificationId) {
-          _smsVerificationId = verificationId;
-        },
+      // 1) career_input0 방식 업로드: /company/uploadProof
+      final prefs = await SharedPreferences.getInstance();
+      final corpId = prefs.getString('corpId') ?? '0';
+      if (corpId == '0') {
+        throw Exception('corpId(=company.id)가 없습니다.');
+      }
+
+      final uploadReq = http.MultipartRequest(
+        'POST',
+        Uri.parse('http://15.165.253.125:3000/company/uploadProof'),
       );
+      uploadReq.fields['corpId'] = corpId;
+      uploadReq.fields['fileType'] = 'proof'; // 필요 시 구분자
+      uploadReq.files.add(await http.MultipartFile.fromPath(
+        'file',
+        pickedFile!.path!,
+        filename: pickedFile!.name,
+      ));
+
+      final uploadRes = await uploadReq.send();
+      final uploadBody = await uploadRes.stream.bytesToString();
+      if (uploadRes.statusCode != 200) {
+        throw Exception('증빙 업로드 실패: ${uploadRes.statusCode} / $uploadBody');
+      }
+      final uploadJson = json.decode(uploadBody) as Map<String, dynamic>;
+      final fileUrl = (uploadJson['url'] ?? uploadJson['fileUrl']) as String?;
+      if (fileUrl == null || fileUrl.isEmpty) {
+        // 서버가 URL을 안 주는 경우도 대비(필요 시 생략 가능)
+        // 업로드는 성공했고 company.proof_file은 이미 서버에서 업데이트됨
+      }
+
+      // 2) OCR: /ocr/inferByUrl (fileUrl만 전달)
+      final ocrRes = await http.post(
+        Uri.parse('http://15.165.253.125:3000/ocr/inferByUrl'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'corpId': corpId,
+          'fileUrl': fileUrl, // 서버가 받아서 원격 이미지로 OCR
+        }),
+      );
+      if (ocrRes.statusCode != 200) {
+        throw Exception('OCR 서버 오류: ${ocrRes.statusCode} / ${ocrRes.body}');
+      }
+      final ocrJson = json.decode(ocrRes.body) as Map<String, dynamic>;
+      if (ocrJson['success'] != true) {
+        throw Exception('OCR 실패: ${ocrJson['message'] ?? 'unknown'}');
+      }
+
+      final data = (ocrJson['data'] ?? {}) as Map<String, dynamic>;
+      setState(() {
+        _ocrResult = OcrResult(
+          name: data['name'],
+          owner: data['owner'],
+          bizNo: data['bizNo'],
+          address: data['address'],
+          openDate: data['openDate'],
+          fileUrl: fileUrl,
+        );
+      });
+
+      final passed = _ocrService.compare(
+        ocr: _ocrResult!,
+        inputName: corpnameController.text,
+        inputOwner: ownerNameController.text,
+        inputAddress: addressController.text,
+        inputBizNo: corpCodeController.text,
+      );
+      setState(() { _ocrPassed = passed; });
+
+      await _showOcrCheckDialog({
+        'name': _ocrResult!.name,
+        'owner': _ocrResult!.owner,
+        'bizNo': _ocrResult!.bizNo,
+        'address': _ocrResult!.address,
+        'openDate': _ocrResult!.openDate,
+      }, passed);
+
     } catch (e) {
-      errorMessage = '오류 발생: $e';
+      setState(() { _ocrPassed = false; });
+      await _showError('증빙 업로드/OCR 처리 중 오류가 발생했어요.\n$e');
+    } finally {
+      setState(() { _ocrRunning = false; });
     }
-    */
   }
 
 
+  Future<void> _showOcrCheckDialog(Map<String, dynamic> o, bool passed) async {
+    final name    = (o['name'] ?? '-') as String;
+    final owner   = (o['owner'] ?? '-') as String;
+    final bizNo   = (o['bizNo'] ?? '-') as String;
+    final address = (o['address'] ?? '-') as String;
+    final open    = (o['openDate'] ?? '-') as String;
 
-  Future<bool> verifyAuthCode() async {
-    final code = corpCodeController.text.trim();
-
-    // ✅ 테스트용 코드: 123456 입력 시 무조건 성공
-    if (code == '0000000000000') {
-      setState(() {
-        errorMessage = null;
-      });
-      return true;
-    }
-
-    // 🔻 아래는 실제 Firebase 인증이 필요한 상황에서만 사용됨 (실기기에서만 유효)
-    /*
-    if (_smsVerificationId == null || code.isEmpty) {
-      setState(() {
-        errorMessage = '인증번호를 입력해주세요.';
-      });
-      return false;
-    }
-
-    try {
-      final credential = PhoneAuthProvider.credential(
-        verificationId: _smsVerificationId!,
-        smsCode: code,
-      );
-      await _auth.signInWithCredential(credential);
-      setState(() {
-        errorMessage = null;
-      });
-      return true;
-    } catch (e) {
-      setState(() {
-        errorMessage = '⚠️ 전달드린 인증번호가 아니에요!';
-      });
-      return false;
-    }
-    */
-
-    // ✅ 기본 실패 처리
-    setState(() {
-      errorMessage = '⚠️ 전달드린 인증번호가 아니에요!';
-    });
-    return false;
+    await showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(
+          passed ? '✅ 대조 완료' : '⚠️ 대조 결과 확인',
+          style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w700),
+        ),
+        content: SingleChildScrollView(
+          child: Text(
+            '상호: $name\n'
+            '대표자: $owner\n'
+            '사업자번호: $bizNo\n'
+            '주소: $address\n'
+            '개업일: $open',
+            style: TextStyle(fontSize: 14.sp),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('확인', style: TextStyle(fontSize: 14.sp)),
+          ),
+        ],
+      ),
+    );
   }
 
-
-
+  Future<void> _showError(String msg) async {
+    await showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text('오류', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w700)),
+        content: Text(msg, style: TextStyle(fontSize: 14.sp)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('닫기', style: TextStyle(fontSize: 14.sp)),
+          ),
+        ],
+      ),
+    );
+  }
 
 
 
@@ -542,15 +635,11 @@ Widget _buildStepContent() {
               onPressed: isSubmitEnabled
                 ? () async {
                     await saveCertificationCache();
-
                     if (isLastStep) {
-                      // ✅ 마지막 단계 처리
-                      if (pickedFile != null) {
-                        print("파일 제출: ${pickedFile!.path}");
-                        // TODO: 파일 업로드 & DB 저장
-                      } else {
-                        print("파일 미제출: DB에 '없음' 상태 저장");
-                        // TODO: DB에 없음 상태 저장
+                      if (!_ocrPassed) {
+                        // 미통과 안내
+                        await _showError('OCR 대조가 아직 완료되지 않았어요.\n파일을 첨부하고 결과 대조를 통과해 주세요.');
+                        return;
                       }
                       Navigator.pushNamed(context, '/account_corp_certification');
                     } else {
