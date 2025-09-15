@@ -10,6 +10,7 @@ import 'package:trustjob/profile_user.dart';
 import 'package:trustjob/profile_corp.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'dart:async'; // 상단에 추가
 
 class TopNavigationBarNomalFormInfo extends StatefulWidget {
   final String title;
@@ -31,11 +32,22 @@ class _TopNavigationBarNomalFormState
   String? _userId;
   String? _corpId;
   bool _hasNewAlarm = false;
+  Timer? _alarmCheckTimer;
 
   @override
   void initState() {
     super.initState();
     _loadUserInfo();
+
+    _alarmCheckTimer = Timer.periodic(Duration(seconds: 15), (timer) {
+      _checkAlarm();
+    });
+  }
+
+  @override
+  void dispose() {
+    _alarmCheckTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadUserInfo() async {
@@ -71,11 +83,20 @@ class _TopNavigationBarNomalFormState
       if (settingsResponse.statusCode == 200) {
         final settingsData = jsonDecode(settingsResponse.body);
         if (settingsData['success'] && settingsData['settings'] != null) {
-          notificationEnabled =
-              settingsData['settings']['notification_alarm_enabled'] ?? true;
-          chatEnabled = settingsData['settings']['chat_alarm_enabled'] ?? true;
+          // ✅ 타입 안전하게 변환
+          final notifSetting =
+              settingsData['settings']['notification_alarm_enabled'];
+          final chatSetting = settingsData['settings']['chat_alarm_enabled'];
+
+          notificationEnabled = notifSetting is bool
+              ? notifSetting
+              : (notifSetting == 1 || notifSetting == true);
+          chatEnabled = chatSetting is bool
+              ? chatSetting
+              : (chatSetting == 1 || chatSetting == true);
         }
       }
+
       // 2. 모든 알람이 꺼져있으면 빨간점 숨김
       if (!notificationEnabled && !chatEnabled) {
         setState(() {
@@ -99,13 +120,17 @@ class _TopNavigationBarNomalFormState
           final notifData = jsonDecode(notifResponse.body);
           if (notifData['success']) {
             final notifications = notifData['notifications'] as List;
-            final unreadCount =
-                notifications.where((n) => n['is_read'] == 0).length;
+            // ✅ is_read 값을 안전하게 비교
+            final unreadCount = notifications.where((n) {
+              final isRead = n['is_read'];
+              return isRead == 0 || isRead == false;
+            }).length;
 
             hasUnreadNotifications = unreadCount > 0;
           }
         }
       }
+
       // 4. 읽지 않은 채팅 수 체크 (채팅 알람이 켜져있을 때만)
       if (chatEnabled) {
         final chatUrl = userType == 'user'
@@ -118,10 +143,12 @@ class _TopNavigationBarNomalFormState
           final chatData = jsonDecode(chatResponse.body);
           if (chatData['success']) {
             final chatRooms = chatData['chatRooms'] as List;
-            final totalUnreadChats = chatRooms.fold<int>(
-                0,
-                (int sum, dynamic room) =>
-                    sum + (room['unread_count'] ?? 0) as int);
+            final totalUnreadChats =
+                chatRooms.fold<int>(0, (int sum, dynamic room) {
+              final unreadCount = room['unread_count'];
+              // ✅ null 체크와 타입 안전성 보장
+              return sum + (unreadCount is int ? unreadCount : 0);
+            });
             hasUnreadChats = totalUnreadChats > 0;
           }
         }

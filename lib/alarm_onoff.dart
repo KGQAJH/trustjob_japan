@@ -69,10 +69,27 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
         final data = jsonDecode(response.body);
         if (data['success'] && data['settings'] != null) {
           final settings = data['settings'];
-          _chatAlarmEnabled = settings['chat_alarm_enabled'] ?? true;
-          _pushAlarmEnabled = settings['push_alarm_enabled'] ?? true;
-          _notificationAlarmEnabled =
-              settings['notification_alarm_enabled'] ?? true;
+
+          // ✅ 타입 안전하게 변환
+          final chatSetting = settings['chat_alarm_enabled'];
+          final pushSetting = settings['push_alarm_enabled'];
+          final notifSetting = settings['notification_alarm_enabled'];
+
+          _chatAlarmEnabled = chatSetting is bool
+              ? chatSetting
+              : (chatSetting == 1 || chatSetting == true);
+          _pushAlarmEnabled = pushSetting is bool
+              ? pushSetting
+              : (pushSetting == 1 || pushSetting == true);
+          _notificationAlarmEnabled = notifSetting is bool
+              ? notifSetting
+              : (notifSetting == 1 || notifSetting == true);
+
+          print('🔍 서버에서 로드된 설정값:');
+          print('  - chat_alarm_enabled: $chatSetting → $_chatAlarmEnabled');
+          print('  - push_alarm_enabled: $pushSetting → $_pushAlarmEnabled');
+          print(
+              '  - notification_alarm_enabled: $notifSetting → $_notificationAlarmEnabled');
         }
       }
     } catch (e) {

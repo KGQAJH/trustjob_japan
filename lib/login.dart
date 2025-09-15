@@ -193,6 +193,7 @@ class _LoginFormState extends State<LoginForm> {
             await prefs.setString('userId', userId);
             await prefs.setString('username', responseData['user']['username']);
             await checkSubscription(userId); // ← ✅ 여기에 호출
+            await _sendFCMTokenToServer('user', userId, '');
           } else {
             // 서버 응답은 "user" 키에 기업회원 데이터가 담겨 있음
             final corpId = responseData['user']['id']?.toString() ?? "-1";
@@ -206,6 +207,7 @@ class _LoginFormState extends State<LoginForm> {
                 'address', responseData['user']['address'] ?? "");
             await prefs.setString('detailedAddress',
                 responseData['user']['detailed_address'] ?? "");
+            await _sendFCMTokenToServer('corp', '', corpId);
           }
 
           // 자동 로그인 플래그를 저장 (추가된 부분)
@@ -235,6 +237,52 @@ class _LoginFormState extends State<LoginForm> {
       print('❌ 예외 발생: $e');
       print('📌 Stack trace:\n$stackTrace');
       _showErrorDialog('로그인 요청 중 오류 발생');
+    }
+  }
+
+  // ✅ FCM 토큰을 서버에 전송하는 함수 추가
+  Future<void> _sendFCMTokenToServer(
+      String userType, String userId, String corpId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final fcmToken = prefs.getString('fcm_token');
+
+      print('🔍 FCM 토큰: ${fcmToken?.substring(0, 20)}...');
+      print('🔍 User Type: $userType');
+      print('🔍 User ID: $userId');
+      print('🔍 Corp ID: $corpId');
+
+      if (fcmToken != null && fcmToken.isNotEmpty) {
+        final url = 'http://15.165.253.125:3000/fcm_token/register';
+        print('🔍 요청 URL: $url');
+
+        final requestBody = {
+          'fcm_token': fcmToken,
+          'user_type': userType,
+          'user_id': userId.isNotEmpty ? userId : null,
+          'corp_id': corpId.isNotEmpty ? corpId : null,
+        };
+        print('🔍 요청 본문: ${jsonEncode(requestBody)}');
+
+        final response = await http.post(
+          Uri.parse(url),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(requestBody),
+        );
+
+        print('🔍 응답 상태: ${response.statusCode}');
+        print('🔍 응답 내용: ${response.body}');
+
+        if (response.statusCode == 200) {
+          print('✅ FCM 토큰 서버 등록 성공');
+        } else {
+          print('❌ FCM 토큰 서버 등록 실패: ${response.statusCode}');
+        }
+      } else {
+        print('❌ FCM 토큰이 없음');
+      }
+    } catch (e) {
+      print('❌ FCM 토큰 전송 실패: $e');
     }
   }
 
