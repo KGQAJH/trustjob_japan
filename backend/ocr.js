@@ -29,6 +29,18 @@ const s3 = new AWS.S3();
 console.log('[S3] region=', AWS_REGION, ' bucket=', S3_BUCKET_NAME3);
 
 // ---------- 공용 헬퍼 ----------
+function stripLeadingLabel(s) {
+  if (!s) return '';
+  // 1) 모든 공백(전각 포함) 제거
+  let t = String(s).trim().replace(/[\s\u3000]+/g, '');
+  // 2) 선두 라벨 + 구분자 제거
+  t = t.replace(/^(상호|법인명(?:\(단체명\))?|업체명|대표자|대표자명|사업자등록번호|사업자번호|사업장소재지|소재지|주소|개업연월일|개업일)[:：·•-]*/iu, '');
+  return t;
+}
+
+
+
+// ---------- 공용 헬퍼 ----------
 function buildProofKey(corpId, originalName) {
   const ts = Date.now();
   const safeBase = String(originalName || 'proof')
@@ -60,18 +72,26 @@ function normalizeDate(s) {
   return `${y}${mo.padStart(2,'0')}${d.padStart(2,'0')}`;
 }
 
-// ---------- 라우트: 파일 업로드(기존 career_input0 스타일과 동일 버킷) ----------
+// ⛔️ 같은 IP의 연속 OCR 요청 방어 (예: 8초)
+const lastOcrCallByIp = new Map();
+function isThrottled(ip, ms = 8000) {
+  const now = Date.now();
+  const last = lastOcrCallByIp.get(ip) || 0;
+  const ok = (now - last) >= ms;
+  if (ok) lastOcrCallByIp.set(ip, now);
+  return !ok;
+}
+
+// ---------- 라우트: 파일 업로드 (DB에 즉시 반영하지 않음) ----------
 router.post('/uploadProof', async (req, res) => {
   try {
     if (!req.files || !req.files.file) {
       return res.status(400).json({ success:false, message:'file 필수' });
     }
-    const file = req.files.file; // express-fileupload가 제공
-    const corpId = (req.body.corpId || '').toString();
-    if (!corpId) return res.status(400).json({ success:false, message:'corpId 필수' });
-    if (!S3_BUCKET_NAME3) return res.status(500).json({ success:false, message:'S3_BUCKET_NAME3 미설정' });
+    const file = req.files.file;
+    const corpId = (req.body.corpId || '').toString(); // (옵션) 추후 검증용으로만 사용
 
-    const s3Key = buildProofKey(corpId, file.name);
+    const s3Key = buildProofKey(corpId || 'anon', file.name);
 
     await s3.upload({
       Bucket: S3_BUCKET_NAME3,
@@ -80,10 +100,8 @@ router.post('/uploadProof', async (req, res) => {
       ContentType: file.mimetype || 'application/octet-stream',
     }).promise();
 
-    // 요구사항: company 테이블에만 경로 저장
-    await db.query('UPDATE company SET proof_file = ? WHERE id = ?', [s3Key, corpId]);
-
-    const url = getPresignedUrl_corp(s3Key); // 미리보기용 선택
+    // ✅ 변경점: 여기서는 DB에 쓰지 않음. (최종 가입 단계에서 기록)
+    const url = getPresignedUrl_corp(s3Key);
     return res.json({ success:true, s3Key, url });
   } catch (err) {
     console.error('[uploadProof ERROR]', err);
@@ -91,9 +109,17 @@ router.post('/uploadProof', async (req, res) => {
   }
 });
 
+
 // ---------- 라우트: 원격 URL로 CLOVA OCR ----------
 router.post('/inferByUrl', async (req, res) => {
   try {
+    // ✅ 실 IP + Throttle
+    const realIp = (req.headers['x-forwarded-for'] || req.ip || '')
+      .toString().split(',')[0].trim();
+    if (isThrottled(realIp, 8000)) {
+      return res.status(429).json({ success:false, message:'요청이 너무 빠릅니다. 잠시 후 다시 시도해주세요.' });
+    }
+
     const { corpId, fileUrl } = req.body || {};
     if (!corpId || !fileUrl) {
       return res.status(400).json({ success:false, message:'corpId, fileUrl 필수' });
@@ -105,13 +131,11 @@ router.post('/inferByUrl', async (req, res) => {
     // 1) 원격 파일 바이트
     const fileResp = await axios.get(fileUrl, { responseType: 'arraybuffer' });
     const buffer = Buffer.from(fileResp.data);
-    const contentType = fileResp.headers['content-type'] || 'application/octet-stream';
 
-    // 🔸 env 값 트리밍 + 템플릿ID 입력(권장: .env에 NCP_TEMPLATE_ID 넣기)
+    // 2) CLOVA 템플릿 OCR 호출
     const OCR_URL    = (process.env.NCP_INVOKE_URL  || '').trim();
     const OCR_SECRET = (process.env.NCP_OCR_SECRET || '').trim();
     const TEMPLATE_ID = (process.env.NCP_TEMPLATE_ID || req.body.templateId || '').trim();
-
     if (!OCR_URL || !OCR_SECRET) {
       return res.status(500).json({ success:false, message:'OCR 환경변수 미설정' });
     }
@@ -119,60 +143,70 @@ router.post('/inferByUrl', async (req, res) => {
       return res.status(400).json({ success:false, message:'templateId 미설정(.env NCP_TEMPLATE_ID 또는 body.templateId)' });
     }
 
-    // 2) CLOVA 템플릿 OCR 호출(JSON Base64)
-    const ts = Date.now();
-    const base64 = buffer.toString('base64');
-
     const ct = (fileResp.headers['content-type'] || '').toLowerCase();
     let format = 'jpg';
     if (ct.includes('pdf') || /\.pdf($|\?)/i.test(fileUrl)) format = 'pdf';
     else if (ct.includes('png') || /\.png($|\?)/i.test(fileUrl)) format = 'png';
 
+    const ts = Date.now();
     const payload = {
       version: 'V2',
       requestId: String(ts),
       timestamp: ts,
-      templateIds: [TEMPLATE_ID],                 // ✅ 템플릿 OCR 핵심
-      images: [{
-        format,
-        name: 'bizcert',
-        data: base64
-      }]
+      templateIds: [TEMPLATE_ID],
+      images: [{ format, name: 'bizcert', data: buffer.toString('base64') }]
     };
 
-    // (선택) 진단 로그: host/path/secret 마스킹
     try {
       const u = new URL(OCR_URL);
       console.log('[OCR CALL]', 'host=', u.host, 'path=', u.pathname,
-                  'secret.mask=', OCR_SECRET.slice(0,4)+'•••'+OCR_SECRET.slice(-4),
-                  'templateId=', TEMPLATE_ID);
+        'secret.mask=', OCR_SECRET.slice(0,4)+'•••'+OCR_SECRET.slice(-4),
+        'templateId=', TEMPLATE_ID);
     } catch (_) {}
 
     const ocrResp = await axios.post(OCR_URL, payload, {
-      headers: {
-        'Content-Type': 'application/json',
-        'X-OCR-SECRET': OCR_SECRET,               // ✅ 정확한 헤더 키
-      },
+      headers: { 'Content-Type': 'application/json', 'X-OCR-SECRET': OCR_SECRET },
       timeout: 15000
     });
 
     const json = ocrResp.data;
     const fields = json?.images?.[0]?.fields || [];
-
     const get = (label) => fields.find(f => (f.name || '').trim() === label)?.inferText || null;
 
-    const name    = get('상호') || get('법인명') || get('업체명') || null;
-    const owner   = get('대표자') || get('대표자명') || null;
-    const rawBiz  = (get('사업자등록번호') || get('사업자 번호') || '').replace(/\D/g,'');
-    const address = get('소재지') || get('사업장 소재지') || get('주소') || null;
-    const openRaw = get('개업연월일') || get('개업일') || null;
+    const name  = get('상호') || get('법인명') || get('업체명') || null;
+    const owner = get('대표자') || get('대표자명') || null;
 
-    const bizNo   = rawBiz && rawBiz.length === 10 ? rawBiz : null;
-    const openDate= normalizeDate(openRaw);
+    // 사업자번호
+    let bizNoRawStr = stripLeadingLabel(get('사업자등록번호') || get('사업자 번호') || '');
+    if (!bizNoRawStr) {
+      const joinedText = (fields.map(f => f.inferText).join(' ') || '').trim();
+      const m = joinedText.match(/(\d{3})[^\d]?(\d{2})[^\d]?(\d{5})/);
+      if (m) bizNoRawStr = `${m[1]}-${m[2]}-${m[3]}`;
+    }
+    const bizOnlyDigits = (bizNoRawStr || '').replace(/\D/g, '');
+    const bizNo = bizOnlyDigits.length === 10 ? bizOnlyDigits : null;
+
+    // 주소
+    const address = get('소재지') || get('사업장 소재지') || get('주소') || null;
+
+    // ✅ 라인 정렬 + 라벨 제거
+    function _v(f) {
+      const v = f?.boundingPoly?.vertices?.[0] || {};
+      return { x: Number(v.x || 0), y: Number(v.y || 0) };
+    }
+    const orderedLines = (fields || [])
+      .map(f => {
+        const t = String(f?.inferText || '').trim();
+        const { x, y } = _v(f);
+        return { t, x, y };
+      })
+      .filter(o => o.t)
+      .sort((a, b) => (a.y - b.y) || (a.x - b.x))
+      .map(o => stripLeadingLabel(o.t));
 
     return res.json({
-      success:true,
-      data:{ name, owner, bizNo, address, openDate, fileUrl }
+      success: true,
+      data: { name, owner, bizNo, bizNoRaw: bizNoRawStr, address, lines: orderedLines, fileUrl }
     });
   } catch (err) {
     console.error('[inferByUrl ERROR]', err);

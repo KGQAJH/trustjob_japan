@@ -14,6 +14,7 @@ import 'dart:convert';
 import '../widget/blur_effect_loading.dart';
 import '../api/services/ocr_service.dart';
 import '../api/services/ocr_result.dart';
+import 'package:trustjob/popup/msgbox_ocr.dart';
 
 
 
@@ -57,8 +58,31 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   bool _ocrRunning = false;
   bool _ocrPassed  = false;
   OcrResult? _ocrResult;
+  List<String> _ocrLines = [];             // ✅ 추출 라인
+  String _attachBtnText = '파일 찾기';       // ✅ 상태별 라벨
 
   final _ocrService = OcrService(serverBase: 'http://15.165.253.125:3000');
+
+  // 전각 공백(\u3000)까지 모두 제거한 "붙인문자열" 기준으로 선두 라벨 제거
+  String _stripLeadingLabel(String? s) {
+    // 1) 트림 + 모든 공백(스페이스/탭/줄바꿈/전각공백) 제거
+    var noSpaces = (s ?? '').trim().replaceAll(RegExp(r'[\s\u3000]+'), '');
+
+    // 2) 선두 라벨 + 구분자(:：·•-) 제거
+    final reHead = RegExp(
+      r'^(?:상호|법인명(?:\(단체명\))?|업체명|대표자|대표자명|사업자등록번호|사업자번호|사업장소재지|소재지|주소|개업연월일|개업일)[:：·•-]*',
+      caseSensitive: false,
+      unicode: true,
+    );
+    noSpaces = noSpaces.replaceFirst(reHead, '');
+
+    // 3) 최종: 라벨 제거, 공백 모두 제거된 “순수 값” 반환
+    return noSpaces;
+  }
+
+  // 필요시 원문을 표시용으로만 쓰고 싶으면 여전히:
+  String _noSpaces(String? s) => (s ?? '').replaceAll(RegExp(r'[\s\u3000]+'), '');
+  String _pretty(String? s) => _stripLeadingLabel(s);
 
   // ✅ 비교/정규화 헬퍼
   String _norm(String? s) => (s ?? '').trim();
@@ -68,6 +92,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
     final d = s.replaceAll(RegExp(r'[^0-9]'), '');
     return d.length == 8 ? d : null;
   }
+  String _onlyDigits(String? s) => (s ?? '').replaceAll(RegExp(r'\D'), '');
 
   Timer? _timer;
   final ValueNotifier<String> focusLabel = ValueNotifier('업체정보를 입력해주세요.');
@@ -145,25 +170,6 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
               ),
               _buildBottomButtons(),
             ],
-          ),
-
-          // ✅ OCR 중 로딩 오버레이
-          if (_ocrRunning) Positioned.fill(
-            child: Stack(
-              children: [
-                const AnimatedBlurBlobs(),
-                Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 12),
-                      Text('사업자등록증에서 정보를 추출하고 있어요...'),
-                    ],
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),
@@ -365,7 +371,7 @@ Widget _buildStepContent() {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: () async {
+              onPressed: _ocrPassed ? null : () async {
                 final result = await FilePicker.platform.pickFiles(
                   type: FileType.custom,
                   allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
@@ -377,18 +383,22 @@ Widget _buildStepContent() {
                   });
                   await saveCertificationCache();
 
-                  // ✅ 업로드 + OCR + 대조 + blur 표시/해제
-                  await _uploadAndOcr();
+                  // ✅ 다이얼로그 먼저 띄우고(로딩 상태)
+                  final state = ValueNotifier<OcrJudgeState>(const OcrJudgeState.loading());
+                  // 다이얼로그는 대기하지 않고 떠 있게 둔 채로 OCR 진행
+                  // (await 생략 가능하지만, Future 경고 피하려면 아래처럼 unawaited 느낌으로 실행)
+                  // ignore: unawaited_futures
+                  showOcrJudgeDialogProgressAware(context, state: state);
+
+                  // 이후 업로드+OCR 수행 → 완료되면 같은 다이얼로그에 결과 주입
+                  await _uploadAndOcrWithDialog(state);
                 }
               },
               icon: const Icon(Icons.attach_file, color: Colors.white),
-              label: Text(
-                pickedFile == null ? '파일 찾기' : '다시 선택',
-                style: const TextStyle(color: Colors.white),
-              ),
+              label: Text(_attachBtnText, style: const TextStyle(color: Colors.white)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.black,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                 padding: EdgeInsets.symmetric(vertical: 14.h),
               ),
             ),
@@ -408,30 +418,22 @@ Widget _buildStepContent() {
   }
 }
 
-  Future<void> _uploadAndOcr() async {
-    if (pickedFile?.path == null) return;
-    setState(() { _ocrRunning = true; _ocrPassed = false; _ocrResult = null; });
+  // 4) 새 함수 추가: 다이얼로그 상태를 전달받아 내부에서 업데이트
+  Future<void> _uploadAndOcrWithDialog(ValueNotifier<OcrJudgeState> dialogState) async {
+    if (pickedFile?.path == null || _ocrPassed) return;
+
+    // 화면 오버레이 제거 로직으로 변경했으므로 _ocrRunning 플래그 불필요
+    setState(() { _ocrPassed = false; _ocrResult = null; });
 
     try {
-      // 1) career_input0 방식 업로드: /company/uploadProof
-      final prefs = await SharedPreferences.getInstance();
-      var corpId = prefs.getString('corpId');
-
-      if (corpId == null || corpId.isEmpty || corpId == '0') {
-        corpId = await _ensureCorpId();     // ← 이 줄 추가/활성화
-      }
-
+      // (기존 업로드 로직 동일)
       final uploadReq = http.MultipartRequest(
-        'POST',
-        Uri.parse('http://15.165.253.125:3000/ocr/uploadProof'),
+        'POST', Uri.parse('http://15.165.253.125:3000/ocr/uploadProof'),
       );
+      final prefs = await SharedPreferences.getInstance();
+      final corpId = (prefs.getString('corpId') ?? '0');
       uploadReq.fields['corpId'] = corpId;
-      uploadReq.fields['fileType'] = 'proof'; // 필요 시 구분자
-      uploadReq.files.add(await http.MultipartFile.fromPath(
-        'file',
-        pickedFile!.path!,
-        filename: pickedFile!.name,
-      ));
+      uploadReq.files.add(await http.MultipartFile.fromPath('file', pickedFile!.path!, filename: pickedFile!.name));
 
       final uploadRes = await uploadReq.send();
       final uploadBody = await uploadRes.stream.bytesToString();
@@ -440,19 +442,16 @@ Widget _buildStepContent() {
       }
       final uploadJson = json.decode(uploadBody) as Map<String, dynamic>;
       final fileUrl = (uploadJson['url'] ?? uploadJson['fileUrl']) as String?;
-      if (fileUrl == null || fileUrl.isEmpty) {
-        // 서버가 URL을 안 주는 경우도 대비(필요 시 생략 가능)
-        // 업로드는 성공했고 company.proof_file은 이미 서버에서 업데이트됨
-      }
+      final s3Key   = uploadJson['s3Key'] as String?;
 
-      // 2) OCR: /ocr/inferByUrl (fileUrl만 전달)
+      if (fileUrl != null) await prefs.setString('proof_file_url', fileUrl);
+      if (s3Key  != null) await prefs.setString('proof_file_s3key', s3Key);
+
+      // OCR
       final ocrRes = await http.post(
         Uri.parse('http://15.165.253.125:3000/ocr/inferByUrl'),
         headers: {'Content-Type': 'application/json'},
-        body: json.encode({
-          'corpId': corpId,
-          'fileUrl': fileUrl, // 서버가 받아서 원격 이미지로 OCR
-        }),
+        body: json.encode({'corpId': corpId, 'fileUrl': fileUrl}),
       );
       if (ocrRes.statusCode != 200) {
         throw Exception('OCR 서버 오류: ${ocrRes.statusCode} / ${ocrRes.body}');
@@ -463,39 +462,69 @@ Widget _buildStepContent() {
       }
 
       final data = (ocrJson['data'] ?? {}) as Map<String, dynamic>;
-      setState(() {
-        _ocrResult = OcrResult(
-          name: data['name'],
-          owner: data['owner'],
-          bizNo: data['bizNo'],
-          address: data['address'],
-          openDate: data['openDate'],
-          fileUrl: fileUrl,
-        );
-      });
+      _ocrResult = OcrResult(
+        name:    data['name'],
+        owner:   data['owner'],
+        bizNo:   data['bizNo'],
+        bizNoRaw:data['bizNoRaw'],
+        address: data['address'],
+        openDate: null,
+        fileUrl: fileUrl,
+      );
 
-      final passed = _ocrService.compare(
+      // 비교 로직(기존과 동일)
+      String _collapse(String? s) => (s ?? '').replaceAll(RegExp(r'\s+'), '');
+      String _digits(String? s) => (s ?? '').replaceAll(RegExp(r'\D'), '');
+      String _stripCorpPrefix(String? s) {
+        final noSpace = _collapse(s);
+        return noSpace.replaceFirst(RegExp(r'^(주식회사|㈜|\(주\))'), '');
+      }
+
+      // 1) 상세 비교 결과
+      final detail = _ocrService.compareDetail(
         ocr: _ocrResult!,
-        inputName: corpnameController.text,
+        inputName:  corpnameController.text,
         inputOwner: ownerNameController.text,
         inputAddress: addressController.text,
-        inputBizNo: corpCodeController.text,
+        inputBizNo:  corpCodeController.text,
+        inputOpenDate8: null,
       );
-      setState(() { _ocrPassed = passed; });
 
-      await _showOcrCheckDialog({
-        'name': _ocrResult!.name,
-        'owner': _ocrResult!.owner,
-        'bizNo': _ocrResult!.bizNo,
-        'address': _ocrResult!.address,
-        'openDate': _ocrResult!.openDate,
-      }, passed);
+      // 2) 핵심 3항목
+      final bool bizOk   = detail.bizOk;
+      final bool nameOk  = detail.nameOk;
+      final bool ownerOk = detail.ownerOk;
+      final bool coreAllOk = detail.allOkCore;
 
+      // 3) 버튼/플래그 갱신 (✅ 이것만 남김)
+      setState(() {
+        _ocrPassed = coreAllOk;
+        _attachBtnText = coreAllOk ? '✓ 인증 완료' : (pickedFile == null ? '파일 찾기' : '다시 선택');
+      });
+
+      // 4) 메시지박스 갱신
+      dialogState.value = OcrJudgeState.result(
+        bizOk: bizOk,
+        nameOk: nameOk,
+        ownerOk: ownerOk,
+      );
+
+      // (선택) 로그
+      debugPrint('[CMP] name: "${detail.inName}" vs "${detail.ocrName}" => $nameOk');
+      debugPrint('[CMP] owner: "${detail.inOwner}" vs "${detail.ocrOwner}" => $ownerOk');
+      debugPrint('[CMP] biz : "${detail.inBiz}"   vs "${detail.ocrBiz}"   => $bizOk');
+
+
+      // ✅ 다이얼로그를 결과 상태로 전환 (로딩 문구/스피너 → 라벨/결과 + 확인 버튼)
+      dialogState.value = OcrJudgeState.result(bizOk: bizOk, nameOk: nameOk, ownerOk: ownerOk);
     } catch (e) {
-      setState(() { _ocrPassed = false; });
+      setState(() { _ocrPassed = false; _attachBtnText = (pickedFile == null ? '파일 찾기' : '다시 선택'); });
+      // 다이얼로그가 이미 떠있다면 결과로 전환하여 불일치 느낌을 주되,
+      // 실제 실패는 메시지 박스로 안내
+      if (dialogState.value.loading) {
+        dialogState.value = const OcrJudgeState.result(bizOk: false, nameOk: false, ownerOk: false);
+      }
       await _showError('증빙 업로드/OCR 처리 중 오류가 발생했어요.\n$e');
-    } finally {
-      setState(() { _ocrRunning = false; });
     }
   }
 
@@ -563,14 +592,16 @@ Widget _buildStepContent() {
     return corpId;
   }
 
-
+  
 
   Future<void> _showOcrCheckDialog(Map<String, dynamic> o, bool passed) async {
-    final name    = (o['name'] ?? '-') as String;
-    final owner   = (o['owner'] ?? '-') as String;
-    final bizNo   = (o['bizNo'] ?? '-') as String;
-    final address = (o['address'] ?? '-') as String;
-    final open    = (o['openDate'] ?? '-') as String;
+    final name    = _pretty(o['name'] as String?);
+    final owner   = _pretty(o['owner'] as String?);
+    final bizNoRaw = _pretty(o['bizNoRaw'] as String?); // 서버 원본(있으면 사용)
+    final address = _pretty(o['address'] as String?);
+    final bizNo    = _onlyDigits(_pretty(o['bizNo'] as String?)).isNotEmpty
+    ? _onlyDigits(_pretty(o['bizNo'] as String?))
+    : _onlyDigits(bizNoRaw); // bizNo 없으면 bizNoRaw에서 숫자만 추출
 
     await showDialog(
       context: context,
@@ -583,9 +614,8 @@ Widget _buildStepContent() {
           child: Text(
             '상호: $name\n'
             '대표자: $owner\n'
-            '사업자번호: $bizNo\n'
-            '주소: $address\n'
-            '개업일: $open',
+            '사업자번호: $bizNo\n' // ← 하이픈 제거된 숫자만 노출
+            '주소: $address\n',
             style: TextStyle(fontSize: 14.sp),
           ),
         ),
@@ -671,7 +701,7 @@ Widget _buildStepContent() {
         case 4: // 사업자등록번호
           return isAuthCodeValid;
         case 5: // 파일 첨부 (선택 제출 허용)
-          return true;
+          return _ocrPassed; // ✅ pass 일 때만 다음 버튼 활성화
         default:
           return false;
       }
