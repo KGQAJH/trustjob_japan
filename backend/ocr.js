@@ -1,8 +1,8 @@
 // ocr.js
 const express = require('express');
-const router = express.Router();              // ✅ 먼저 선언해야 합니다!
+const router = express.Router();              // ✅ 먼저 선언
 
-const fetch = require('node-fetch');          // Node18 이상이면 글로벌 fetch 써도 됨 (v2 권장)
+const fetch = require('node-fetch');          // (선택) Node18 이상은 글로벌 fetch 가능
 const FormData = require('form-data');
 const axios = require('axios');
 const AWS = require('aws-sdk');
@@ -18,7 +18,7 @@ const {
   NCP_OCR_SECRET,
 } = process.env;
 
-// (경고는 무시 가능) v2 클라이언트 설정
+// ---------- AWS S3 기본 설정 ----------
 AWS.config.update({
   accessKeyId: AWS_ACCESS_KEY_ID,
   secretAccessKey: AWS_SECRET_ACCESS_KEY,
@@ -38,9 +38,6 @@ function stripLeadingLabel(s) {
   return t;
 }
 
-
-
-// ---------- 공용 헬퍼 ----------
 function buildProofKey(corpId, originalName) {
   const ts = Date.now();
   const safeBase = String(originalName || 'proof')
@@ -82,35 +79,105 @@ function isThrottled(ip, ms = 8000) {
   return !ok;
 }
 
-// ---------- 라우트: 파일 업로드 (DB에 즉시 반영하지 않음) ----------
+// ======================================================================
+// 업로드: 임시(temp) 경로에 저장만 수행 (DB 반영 X)
+// - 프론트는 응답으로 받은 tempId/tempKey를 캐시에 모아두고,
+//   "최종 제출" 시 한 번에 서버에 전달하여 승격/DB 반영.
+// ======================================================================
 router.post('/uploadProof', async (req, res) => {
   try {
+    // express-fileupload 기준 (req.files.file)
     if (!req.files || !req.files.file) {
       return res.status(400).json({ success:false, message:'file 필수' });
     }
     const file = req.files.file;
-    const corpId = (req.body.corpId || '').toString(); // (옵션) 추후 검증용으로만 사용
 
-    const s3Key = buildProofKey(corpId || 'anon', file.name);
+    // 멀티파트에서 meta가 문자열 JSON일 수 있음
+    let meta = {};
+    if (typeof req.body?.meta === 'string') {
+      try { meta = JSON.parse(req.body.meta); } catch (e) {}
+    }
+
+    // 1) tempId 확보 (없으면 생성)
+    let tempId = meta.tempId || req.body?.tempId;
+    if (!tempId) tempId = uuidv4();
+
+    // 2) corpId는 여기서 사용하지 않음 (최종 단계에서만 필요)
+    //    하위호환 위해 body.corpId 수신은 허용하되 무시함.
+    // const corpId = (req.body.corpId || '').toString();
+
+    // 3) 임시 키로 저장 (DB 저장 금지)
+    const ext = (file.name.split('.').pop() || 'bin').toLowerCase();
+    const uuidName = `${uuidv4()}.${ext}`;
+    const tempKey = `temp/proof/${tempId}/${uuidName}`;   // ✅ 임시 경로 (나중 승격)
 
     await s3.upload({
       Bucket: S3_BUCKET_NAME3,
-      Key: s3Key,
-      Body: file.data,
+      Key: tempKey,
+      Body: file.data, // express-fileupload는 buffer가 file.data
       ContentType: file.mimetype || 'application/octet-stream',
+      ACL: 'private',  // presigned로만 접근하게; 정책에 맞게 조정 가능
     }).promise();
 
-    // ✅ 변경점: 여기서는 DB에 쓰지 않음. (최종 가입 단계에서 기록)
-    const url = getPresignedUrl_corp(s3Key);
-    return res.json({ success:true, s3Key, url });
+    // 4) (선택) 여기서 OCR을 바로 실행하고 싶다면 아래처럼 수행 가능
+    //    현재는 업로드만 하고, OCR은 inferByUrl 등 별도 라우트로 호출하도록 유지
+    //    const ocrResult = await runOcrOnS3Key(tempKey);
+
+    // 편의상 presigned URL도 함께 반환 (미리보기 용도)
+    const url = s3.getSignedUrl('getObject', {
+      Bucket: S3_BUCKET_NAME3,
+      Key: tempKey,
+      Expires: 60 * 60 // 1시간
+    });
+
+    return res.json({
+      success: true,
+      tempId,
+      tempKey,    // 👉 최종 단계에서 승격 대상
+      url,        // 👉 미리보기 편의
+      // ocr: ocrResult, // OCR을 이 단계에서 했다면 포함
+    });
   } catch (err) {
     console.error('[uploadProof ERROR]', err);
     return res.status(500).json({ success:false, message:'서버 오류(uploadProof)' });
   }
 });
 
+// ======================================================================
+// presigned URL 발급 (corpId로 검색해 company.proof_file의 실제 접근 URL 발급)
+// ======================================================================
+router.get('/:id/proof-url', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const [[row]] = await db.query('SELECT proof_file FROM company WHERE id = ? LIMIT 1', [id]);
 
-// ---------- 라우트: 원격 URL로 CLOVA OCR ----------
+    if (!row || !row.proof_file) {
+      return res.status(404).json({ success:false, message:'proof_file 없음' });
+    }
+
+    const v = String(row.proof_file);
+
+    // 과거 URL 저장 데이터 호환 (이미 URL이면 그대로 반환)
+    if (/^https?:\/\//i.test(v)) {
+      return res.json({ success:true, url: v, type: 'url-direct' });
+    }
+
+    // s3Key일 경우 presigned 발급
+    const url = s3.getSignedUrl('getObject', {
+      Bucket: S3_BUCKET_NAME3,
+      Key: v,
+      Expires: 60 * 60, // 1시간
+    });
+    return res.json({ success:true, url, type: 'presigned' });
+  } catch (e) {
+    console.error('[GET /company/:id/proof-url ERROR]', e);
+    return res.status(500).json({ success:false, message:'server error' });
+  }
+});
+
+// ======================================================================
+// 원격 URL로 CLOVA OCR (템플릿 기반)
+// ======================================================================
 router.post('/inferByUrl', async (req, res) => {
   try {
     // ✅ 실 IP + Throttle
@@ -120,22 +187,15 @@ router.post('/inferByUrl', async (req, res) => {
       return res.status(429).json({ success:false, message:'요청이 너무 빠릅니다. 잠시 후 다시 시도해주세요.' });
     }
 
-    const { corpId, fileUrl } = req.body || {};
-    if (!corpId || !fileUrl) {
-      return res.status(400).json({ success:false, message:'corpId, fileUrl 필수' });
-    }
-    if (!NCP_INVOKE_URL || !NCP_OCR_SECRET) {
-      return res.status(500).json({ success:false, message:'OCR 환경변수 미설정' });
+    const { fileUrl } = req.body || {};
+    if (!fileUrl) {
+      return res.status(400).json({ success:false, message:'fileUrl 필수' });
     }
 
-    // 1) 원격 파일 바이트
-    const fileResp = await axios.get(fileUrl, { responseType: 'arraybuffer' });
-    const buffer = Buffer.from(fileResp.data);
-
-    // 2) CLOVA 템플릿 OCR 호출
-    const OCR_URL    = (process.env.NCP_INVOKE_URL  || '').trim();
-    const OCR_SECRET = (process.env.NCP_OCR_SECRET || '').trim();
+    const OCR_URL    = (process.env.NCP_INVOKE_URL  || NCP_INVOKE_URL  || '').trim();
+    const OCR_SECRET = (process.env.NCP_OCR_SECRET || NCP_OCR_SECRET || '').trim();
     const TEMPLATE_ID = (process.env.NCP_TEMPLATE_ID || req.body.templateId || '').trim();
+
     if (!OCR_URL || !OCR_SECRET) {
       return res.status(500).json({ success:false, message:'OCR 환경변수 미설정' });
     }
@@ -143,11 +203,17 @@ router.post('/inferByUrl', async (req, res) => {
       return res.status(400).json({ success:false, message:'templateId 미설정(.env NCP_TEMPLATE_ID 또는 body.templateId)' });
     }
 
+    // 1) 원격 파일 바이트
+    const fileResp = await axios.get(fileUrl, { responseType: 'arraybuffer' });
+    const buffer = Buffer.from(fileResp.data);
+
+    // 2) 포맷 추정
     const ct = (fileResp.headers['content-type'] || '').toLowerCase();
     let format = 'jpg';
     if (ct.includes('pdf') || /\.pdf($|\?)/i.test(fileUrl)) format = 'pdf';
     else if (ct.includes('png') || /\.png($|\?)/i.test(fileUrl)) format = 'png';
 
+    // 3) CLOVA 템플릿 OCR 호출
     const ts = Date.now();
     const payload = {
       version: 'V2',
@@ -214,4 +280,4 @@ router.post('/inferByUrl', async (req, res) => {
   }
 });
 
-module.exports = router;                 // ✅ 꼭 필요!
+module.exports = router; // ✅ 꼭 필요!

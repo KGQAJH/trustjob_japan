@@ -10,6 +10,8 @@ import 'dart:async'; // ✅ Timer 클래스가 여기 정의됨
 import 'package:http/http.dart' as http;
 import '../popup/msgbox.dart';
 
+const String kApiBase = 'http://15.165.253.125:3000';
+
 class AccountCorpInfo extends StatefulWidget {
   const AccountCorpInfo({super.key});
 
@@ -64,19 +66,29 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
         _checkUsernameDuplicate(input);
       });
     });
-
-    detailaddressController.addListener(() {
-      if (stepIndex == 4) {
-        setState(() {});
-      }
-    });
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
+
     idController.dispose();
+    pwController.dispose();
+    repwController.dispose();
+    addressController.dispose();
+    detailaddressController.dispose();
+    nameController.dispose();
+    phoneController.dispose();
+
+    idFocusNode.dispose();
+    pwFocusNode.dispose();
+    repwFocusNode.dispose();
+    addressFocusNode.dispose();
+    detailaddressFocusNode.dispose();
+
     super.dispose();
   }
+
 
   late Map<String, dynamic> userInfoData;
 
@@ -157,7 +169,7 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
   Future<void> _checkUsernameDuplicate(String username) async {
     try {
       final uri = Uri.parse(
-          'http://15.165.253.125:3000/company/check-username?username=$username');
+          '$kApiBase/company/check-username?username=$username');
       final response = await http.get(uri); // ✅ 수정된 부분
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -174,70 +186,89 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
     } catch (e) {
       setState(() {
         isIdDuplicate = null;
-        duplicateCheckMessage = '중복 확인 실패 (네트워크 오류)';
+        duplicateCheckMessage = '중복 확인 실패 (네트워크/서버 오류)';
       });
     }
   }
 
-  Future<Map<String, dynamic>> registerUser() async {
-    print('[DEBUG] ✅ registerUser() 진입');
-
+  Future<Map<String, dynamic>> registerCorp() async {
     final prefs = await SharedPreferences.getInstance();
-    final uri = Uri.parse("http://15.165.253.125:3000/company");
-    
-    final data = {
-      "username": idController.text.trim(),
-      "password": pwController.text,
+    final uri = Uri.parse("$kApiBase/company");
 
+
+    final body = {
+      // 약관
       "service_terms": prefs.getBool("service_terms") ?? false,
-      "information_terms": prefs.getBool("information_terms") ?? false,
+      "information_terms": prefs.getBool("information_terms") 
+                            ?? prefs.getBool("infomation_terms") ?? false,
       "gps_terms": prefs.getBool("gps_terms") ?? false,
-      "marketing_terms": prefs.getBool("marketing_terms") ?? false,
-      "terms_agree_time": prefs.getString("terms_agree_time") ?? DateTime.now().toIso8601String(),
+      "terms_agree_time": prefs.getString("terms_agree_time") 
+                          ?? DateTime.now().toIso8601String(),
 
-      // ✅ 값이 null이면 서버에서 에러 → 기본값 보정
+      // 업체
       "corp_name": prefs.getString("corp_name") ?? "",
+      "representative_name": prefs.getString("representative_name") 
+                              ?? prefs.getString("owner_name") ?? "",
       "business_number": prefs.getString("business_number") ?? "",
-      "ceo_name": prefs.getString("ceo_name") ?? "",
-      "corp_phone": prefs.getString("corp_phone") ?? "",
-      "corp_email": prefs.getString("corp_email") ?? "",
+      "address": prefs.getString("corp_address") ?? "",
+      "detailed_address": prefs.getString("corp_address_detail") ?? "",
 
-      "address": addressController.text.trim(),
-      "detailed_address": detailaddressController.text.trim(),
-      "proof_file": prefs.getString("proof_file") ?? "",
+      // OCR 파일 (※ s3Key를 넣습니다!)
+      "proof_file": prefs.getString("proof_file_s3key") ?? "",
+
+      // 담당자
+      "contact_name": prefs.getString("contact_name") 
+                      ?? prefs.getString("name") ?? "",
+      "contact_phone": (prefs.getString("phone") ?? "").replaceAll(RegExp(r'\D'), ""),
+      "contact_birthdate": prefs.getString("birthdate") ?? "",
+
+      // 계정
+      "username": idController.text.trim().toLowerCase(),
+      "password": pwController.text, // 실제 서비스는 반드시 해시하세요
     };
 
-
-
-
-    print('[DEBUG] 🔍 요청 데이터: $data');
-
     try {
-      final response = await http.post(
-        uri,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(data),
-      );
+      // 디버깅 로그
+      // ignore: avoid_print
+      print('[DEBUG] 🔍 registerCorp payload: $body');
 
-      print('[DEBUG] 📬 응답 상태코드: ${response.statusCode}');
-      print('[DEBUG] 📬 응답 바디: ${response.body}');
+      final response = await http
+        .post(
+          uri,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json', // 서버 404/500도 JSON이면 파싱이 쉬움
+          },
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 15));
 
-      final body = jsonDecode(response.body);
+      // ignore: avoid_print
+      print('[DEBUG] 📬 status: ${response.statusCode} body: ${response.body}');
 
-      if (response.statusCode == 201) {
-        print('[DEBUG] ✅ 회원가입 성공');
-        return {"success": true};
+      // 200(업데이트) 또는 201(신규) 모두 성공 처리
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        Map<String, dynamic>? data;
+        try { data = jsonDecode(response.body) as Map<String, dynamic>; } catch (_) {}
+        return {"success": true, "data": data};
       } else {
+        // HTML 등 비-JSON 에러 응답 방어
+        Map<String, dynamic>? err;
+        try { err = jsonDecode(response.body) as Map<String, dynamic>; } catch (_) {}
         return {
           "success": false,
-          "phoneDuplicate": body['phoneDuplicate'] ?? false,
+          "phoneDuplicate": err?['phoneDuplicate'] ?? false,
+          "message": (err?['message'] as String?) ?? '등록 실패 (${response.statusCode})',
+          "raw": response.body,
         };
       }
     } catch (e) {
-      print('❌ 네트워크 오류: $e');
-      return {"success": false};
+      // ignore: avoid_print
+      print('❌ 네트워크/파싱 오류: $e');
+      return {"success": false, "message": '네트워크 오류 또는 응답 파싱 실패: $e'};
     }
   }
+
 
 
   @override
@@ -407,7 +438,7 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
               ),
               textInputAction: TextInputAction.done,
               onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => setState(() => stepIndex++),
+              onSubmitted: (_){},
             ),
             SizedBox(height: 8.h),
             Text(
@@ -423,69 +454,35 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
             ),
           ],
         );
-
-      case 3:
-        focusLabel.value = '매칭에 활용되는\n주소를 입력해주세요!';
-        return TextFormField(
-          controller: addressController,
-          readOnly: true,
-          style: TextStyle(fontSize: 20.sp),
-          decoration: const InputDecoration(labelText: '주소'),
-          onTap: () async {
-            final result = await showPopupAddressSearch(context);
-            if (result != null && result.isNotEmpty) {
-              setState(() {
-                addressController.text = result;
-                stepIndex++;
-              });
-            }
-          },
-        );
-
-      case 4:
-        focusLabel.value = '상세 주소를\n입력해주세요!';
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: detailaddressController,
-              focusNode: detailaddressFocusNode,
-              style: TextStyle(fontSize: 20.sp),
-              decoration: const InputDecoration(labelText: '상세 주소'),
-              textInputAction: TextInputAction.done,
-            ),
-            Padding(
-              padding: EdgeInsets.only(top: 8.h),
-              child: Text(
-                '아파트/빌라 동, 호까지 입력해주세요!',
-                style: TextStyle(color: Colors.grey, fontSize: 16.sp),
-              ),
-            ),
-          ],
-        );
-
       default:
         return const SizedBox.shrink();
     }
   }
 
-  Widget _buildBottomButtons() {
-    final isLastStep = stepIndex == 4;
+  Future<void> debugDumpCache(List<String> keys) async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final k in keys) {
+      debugPrint('[CACHE] $k = ${prefs.get(k)}');
+    }
+  }
+
+
+    Widget _buildBottomButtons() {
+    final isLastStep = stepIndex == 2;
+
     final isPasswordValid = _isValidPassword(pwController.text);
-    final isRepasswordValid = repwController.text == pwController.text &&
-        repwController.text.isNotEmpty;
+    final isRepasswordValid =
+        repwController.text == pwController.text && repwController.text.isNotEmpty;
     final idText = idController.text.trim();
     final isIdValid = RegExp(r'^(?=.*[a-z0-9])[a-z0-9]{6,}$').hasMatch(idText);
 
     final isSubmitEnabled = (stepIndex == 0)
-        ? isIdValid && isIdDuplicate == false // ✅ 중복이 아니어야 다음 가능
+        ? isIdValid && isIdDuplicate == false
         : (stepIndex == 1)
             ? isPasswordValid
             : (stepIndex == 2)
                 ? isRepasswordValid
-                : (stepIndex == 3)
-                    ? addressController.text.trim().isNotEmpty
-                    : detailaddressController.text.trim().isNotEmpty;
+                : false;
 
     final buttonText = isLastStep ? '완료' : '다음';
 
@@ -495,104 +492,58 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
         children: [
           Expanded(
             child: ElevatedButton(
-              onPressed:
-                stepIndex > 0 ? () => setState(() => stepIndex--) : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.grey.shade300,
-                  foregroundColor: Colors.black,
-                  elevation: 0,
-                  shadowColor: Colors.transparent,       // 그림자 제거
-                  surfaceTintColor: Colors.transparent,  // Material 틴트 제거
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-                  padding: EdgeInsets.symmetric(vertical: 16.h),
-                ),
-              child: Text(
-                '이전',
-                style: TextStyle(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.bold, // 이전 버튼도 bold 적용
-                  color: Colors.black, // 이전 버튼
-                ),
+              onPressed: stepIndex > 0 ? () => setState(() => stepIndex--) : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.grey.shade300,
+                foregroundColor: Colors.black,
+                elevation: 0,
+                shadowColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                padding: EdgeInsets.symmetric(vertical: 16.h),
               ),
+              child: Text('이전', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.black)),
             ),
           ),
           Expanded(
             child: ElevatedButton(
               onPressed: isSubmitEnabled
-                ? () async {
-                    if (isLastStep) {
-                      print('[DEBUG] 🔁 가입 완료 버튼 클릭됨');
+                  ? () async {
+                      if (isLastStep) {
+                        // 최종 제출
+                        final result = await registerCorp();
+                        final success = result["success"] == true;
+                        if (success) {
+                          if (!mounted) return;
+                          await Future.delayed(const Duration(milliseconds: 100));
+                          await debugDumpCache([
+                            'service_terms','information_terms','gps_terms','terms_agree_time',
+                            'corp_name','owner_name','corp_address','corp_address_detail',
+                            'business_number','proof_file_url','name','phone'
+                          ]);
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            Navigator.pushNamed(context, '/account_corp_complete');
+                          });
+                        } else {
+                          final isPhoneDup = result["phoneDuplicate"] == true;
+                          String dupMessage = '';
+                          if (isPhoneDup) dupMessage += '휴대폰 번호가 이미 사용 중입니다.\n';
+                          if (dupMessage.isEmpty) {
+                            dupMessage = result["message"]?.toString() ?? '회원가입 중 문제가 발생했습니다.\n다시 시도해주세요.';
+                          }
+                          // raw HTML/본문의 앞부분만 스니펫으로 참고하고 싶다면:
+                          // if (result["raw"] is String) dupMessage += '\n\n[서버 응답]\n${(result["raw"] as String).substring(0, 200)}';
 
-                      final result = await registerUser(); // Map<String, dynamic>
-                      print('[DEBUG] 📬 registerUser 결과: $result');
-
-                      final success = result["success"] == true;
-
-                      if (success) {
-                        if (!mounted) return;
-                        await Future.delayed(const Duration(milliseconds: 100));
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          Navigator.pushNamed(context, '/account_corp_complete');
-                        });
-                      } else {
-                        final isPhoneDup = result["phoneDuplicate"] == true;
-
-                        String dupMessage = '';
-                        if (isPhoneDup) dupMessage += '휴대폰 번호가 이미 사용 중입니다.\n';
-
-                        if (dupMessage.isEmpty) {
-                          dupMessage = '회원가입 중 문제가 발생했습니다.\n다시 시도해주세요.';
+                          await msgbox(context, '가입 실패', dupMessage.trim(), true, () async {});
                         }
-
-                        await msgbox(
-                          context,
-                          '가입 실패',
-                          dupMessage.trim(),
-                          true,
-                          () async {
-                            final prefs = await SharedPreferences.getInstance();
-
-                            if (isPhoneDup) {
-                              Navigator.pushNamed(
-                                context,
-                                '/account_corp_certification',
-                                arguments: {
-                                  'targetStep': 3,
-                                  'preFilledPhone': prefs.getString('phone') ?? '',
-                                },
-                              );
-                            }
-                          },
-                        );
-                      }
                       } else {
-                        setState(() {
-                          stepIndex++;
-                        });
-
+                        setState(() => stepIndex++);
+                        // 다음 포커스만 처리
                         WidgetsBinding.instance.addPostFrameCallback((_) {
                           if (stepIndex == 1) {
                             pwFocusNode.requestFocus();
                           } else if (stepIndex == 2) {
                             repwFocusNode.requestFocus();
-                          } else if (stepIndex == 3) {
-                            Future.delayed(const Duration(milliseconds: 300),
-                                () async {
-                              final result =
-                                  await showPopupAddressSearch(context);
-                              if (result != null && result.isNotEmpty) {
-                                setState(() {
-                                  addressController.text = result;
-                                  stepIndex = 4;
-                                });
-                                WidgetsBinding.instance
-                                    .addPostFrameCallback((_) {
-                                  detailaddressFocusNode.requestFocus();
-                                });
-                              }
-                            });
-                          } else if (stepIndex == 4) {
-                            detailaddressFocusNode.requestFocus();
                           }
                         });
                       }
@@ -600,29 +551,18 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
                   : null,
               style: ButtonStyle(
                 backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
-                  if (states.contains(MaterialState.disabled)) {
-                    return Colors.grey.shade500;
-                  }
+                  if (states.contains(MaterialState.disabled)) return Colors.grey.shade500;
                   return Colors.black;
                 }),
-                elevation: MaterialStateProperty.all(0), // ← 그림자 높이 제거
-                shadowColor: MaterialStateProperty.all(Colors.transparent), // ← 그림자 색 제거
-                surfaceTintColor: MaterialStateProperty.all(Colors.transparent), // ← Material 틴트 제거
+                elevation: MaterialStateProperty.all(0),
+                shadowColor: MaterialStateProperty.all(Colors.transparent),
+                surfaceTintColor: MaterialStateProperty.all(Colors.transparent),
                 shape: MaterialStateProperty.all(
                   RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                 ),
-                padding: MaterialStateProperty.all(
-                  EdgeInsets.symmetric(vertical: 16.h),
-                ),
+                padding: MaterialStateProperty.all(EdgeInsets.symmetric(vertical: 16.h)),
               ),
-              child: Text(
-                buttonText,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18.sp,
-                ),
-              ),
+              child: Text(buttonText, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18.sp)),
             ),
           ),
         ],

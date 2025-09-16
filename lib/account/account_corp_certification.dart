@@ -63,7 +63,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
   void initState() {
     super.initState();
     nameFocusNode.requestFocus();
-
+    debugDumpCache(['name','birthdate','news_agency','phone','certified_date']);
     authCodeController.addListener(() {
       setState(() {}); // 조건 없이 무조건 갱신
     });
@@ -332,6 +332,14 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
           return const SizedBox.shrink();
       }
     }
+
+  Future<void> debugDumpCache(List<String> keys) async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final k in keys) {
+      debugPrint('[CACHE] $k = ${prefs.get(k)}');
+    }
+  }
+
 
   void verifyPhoneNumber() async {
     // ✅ 테스트 중: 아무 것도 하지 않음

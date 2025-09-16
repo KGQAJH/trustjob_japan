@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../components/top_nv_account.dart';
-import 'package:flutter/cupertino.dart';
 import 'dart:async';
 import '../components/animated_text_lines.dart';
 import 'package:flutter/services.dart'; // ✅ 이 줄 추가
@@ -47,19 +46,14 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   final detailaddressController = TextEditingController(); // ✅ 상세주소
   final FocusNode detailaddressFocusNode = FocusNode();
 
-  String? errorMessage;
-  PlatformFile? pickedFile;
-  bool isTimerRunning = false;
-  int timerSeconds = 180;
-  String? _smsVerificationId;
-  bool _popupIsOpen = false;
-  DateTime? uploadedAt; // 업로드 시간 저장 변수
 
-  bool _ocrRunning = false;
+  PlatformFile? pickedFile;
+  DateTime? uploadedAt; // 업로드 시간 저장 변수
   bool _ocrPassed  = false;
   OcrResult? _ocrResult;
-  List<String> _ocrLines = [];             // ✅ 추출 라인
   String _attachBtnText = '파일 찾기';       // ✅ 상태별 라벨
+  bool _addressAutoLaunched = false; // 클래스 필드에 추가
+
 
   final _ocrService = OcrService(serverBase: 'http://15.165.253.125:3000');
 
@@ -81,21 +75,13 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   }
 
   // 필요시 원문을 표시용으로만 쓰고 싶으면 여전히:
-  String _noSpaces(String? s) => (s ?? '').replaceAll(RegExp(r'[\s\u3000]+'), '');
   String _pretty(String? s) => _stripLeadingLabel(s);
-
-  // ✅ 비교/정규화 헬퍼
-  String _norm(String? s) => (s ?? '').trim();
-  String _digits(String? s) => (s ?? '').replaceAll(RegExp(r'\D'), '');
-  String? _normDate8(String? s) {
-    if (s == null) return null;
-    final d = s.replaceAll(RegExp(r'[^0-9]'), '');
-    return d.length == 8 ? d : null;
-  }
   String _onlyDigits(String? s) => (s ?? '').replaceAll(RegExp(r'\D'), '');
-
-  Timer? _timer;
   final ValueNotifier<String> focusLabel = ValueNotifier('업체정보를 입력해주세요.');
+  bool _bizNoDuplicate = false;     // ✅ 중복 여부
+  Timer? _bizNoDebounce;            // ✅ 입력 디바운스
+  bool _bizChecking = false; // ✅ 중복 조회 진행 상태
+  bool _bizChecked = false;
 
 
   @override
@@ -110,12 +96,17 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
 
   @override
   void dispose() {
+    _bizNoDebounce?.cancel(); // ✅ 디바운스 해제
     corpnameController.dispose();
-    ownerNameController.dispose();   // ✅ 추가
-    addressController.dispose();     // ✅ 추가
+    ownerNameController.dispose();
+    addressController.dispose();
     detailaddressController.dispose();
     corpCodeController.dispose();
-    _timer?.cancel();
+    corpnameFocusNode.dispose();
+    ownerNameFocusNode.dispose();
+    addressFocusNode.dispose();
+    corpCodeFocusNode.dispose();
+    detailaddressFocusNode.dispose();
     super.dispose();
   }
 
@@ -126,6 +117,27 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
 
     final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
   }
+
+  // 기존 _bizNoHelperText 대체
+  Widget _bizNoHelperText(String digits) {
+    const hint = '사업자 등록 번호 숫자 10자리 (- 제외)';
+    final base = TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500);
+
+    if (digits.isEmpty) {
+      return Text(hint, style: base.copyWith(color: Colors.grey));   // 입력 전: 회색
+    }
+    if (digits.length < 10) {
+      return Text(hint, style: base.copyWith(color: Colors.red));     // 10자리 미만: 빨강
+    }
+    // 여기 오면 길이 10
+    if (_bizNoDuplicate) {
+      return Text('이미 등록된 사업자 등록 번호입니다.',                       // 중복: 빨강
+          style: base.copyWith(color: Colors.red));
+    }
+    // 형식 OK(10자리) 이고 중복 아님 → 초록
+    return Text(hint, style: base.copyWith(color: Colors.green));
+  }
+
 
 
 
@@ -179,60 +191,88 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
 Widget _buildStepContent() {
   switch (stepIndex) {
     case 0:
-      focusLabel.value = '업체명을\n알려주세요! 🤗';
-      return TextField(
-        controller: corpnameController,
-        focusNode: corpnameFocusNode,
-        style: TextStyle(fontSize: 20.sp),
-        decoration: const InputDecoration(labelText: '업체 이름'),
-        textInputAction: TextInputAction.done,
-        onChanged: (_) => setState(() {}),
-        onSubmitted: (_) {
-          if (corpnameController.text.trim().isNotEmpty) {
-            setState(() {
-              stepIndex++;
-            });
-          }
-        },
-      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) FocusScope.of(context).requestFocus(corpnameFocusNode);
+      });
+        focusLabel.value = '업체명을\n알려주세요! 🤗';
+        return TextField(
+          controller: corpnameController,
+          focusNode: corpnameFocusNode,
+          autofocus: true,
+          style: TextStyle(fontSize: 20.sp),
+          decoration: const InputDecoration(labelText: '업체 이름'),
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) async {
+            if (corpnameController.text.trim().isNotEmpty) {
+              await saveCertificationCache(); // ✅ 입력 즉시 캐시
+              setState(() => stepIndex++);
+            }
+          },
+        );
 
     case 1:
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) FocusScope.of(context).requestFocus(ownerNameFocusNode);
+      });
       focusLabel.value = '대표자 성함을\n알려주세요! 😝';
       return TextField(
         controller: ownerNameController,
         focusNode: ownerNameFocusNode,
+        autofocus: true,
         style: TextStyle(fontSize: 20.sp),
         decoration: const InputDecoration(labelText: '대표자 성함'),
         textInputAction: TextInputAction.done,
         onChanged: (_) => setState(() {}),
-        onSubmitted: (_) {
+        onSubmitted: (_) async {
           if (ownerNameController.text.trim().isNotEmpty) {
-            setState(() {
-              stepIndex++;
-            });
+            await saveCertificationCache(); // ✅
+            setState(() => stepIndex++);
           }
         },
       );
 
     case 2:
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) FocusScope.of(context).requestFocus(addressFocusNode);
+      });
       focusLabel.value = '매칭에 활용되는\n주소를 입력해주세요!';
-      return TextFormField(
+      final widget = TextFormField(
         controller: addressController,
+        focusNode: addressFocusNode,
         readOnly: true,
         style: TextStyle(fontSize: 20.sp),
         decoration: const InputDecoration(labelText: '주소'),
         onTap: () async {
           final result = await showPopupAddressSearch(context);
           if (result != null && result.isNotEmpty) {
-            setState(() {
-              addressController.text = result;
-              stepIndex++;
-            });
+            setState(() { addressController.text = result; });
+            await saveCertificationCache();
+            setState(() { stepIndex++; });
           }
         },
       );
 
+      // ✅ 스텝 진입 시 자동으로 팝업 오픈 (주소가 아직 비었을 때 1회)
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!_addressAutoLaunched && addressController.text.trim().isEmpty) {
+          _addressAutoLaunched = true;
+          final result = await showPopupAddressSearch(context);
+          if (!mounted) return;
+          if (result != null && result.isNotEmpty) {
+            setState(() { addressController.text = result; });
+            await saveCertificationCache();
+            setState(() { stepIndex++; });
+          }
+        }
+      });
+
+      return widget;
+
     case 3:
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) FocusScope.of(context).requestFocus(detailaddressFocusNode);
+      });
       focusLabel.value = '상세 주소를\n입력해주세요!';
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -240,18 +280,15 @@ Widget _buildStepContent() {
           TextField(
             controller: detailaddressController,
             focusNode: detailaddressFocusNode,
+            autofocus: true,
             style: TextStyle(fontSize: 20.sp),
             decoration: const InputDecoration(labelText: '상세 주소'),
             onChanged: (_) => setState(() {}), // ← 추가
             textInputAction: TextInputAction.done,
             onSubmitted: (_) async {
               if (detailaddressController.text.trim().isNotEmpty) {
-                try {
-                  await _ensureCorpId();          // ← corpId 확보
-                  setState(() => stepIndex++);
-                } catch (e) {
-                  await _showError('업체 임시 저장 중 오류가 발생했어요.\n$e');
-                }
+                await saveCertificationCache(); // ✅
+                setState(() => stepIndex++);
               }
             },
           ),
@@ -266,9 +303,12 @@ Widget _buildStepContent() {
       );
 
     case 4:
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) FocusScope.of(context).requestFocus(corpCodeFocusNode);
+      });
       focusLabel.value = '사업자 등록번호를\n입력해주세요!';
+
       final _bizDigits = corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), '');
-      final _showBizError = _bizDigits.isNotEmpty && (!RegExp(r'^\d{10}$').hasMatch(_bizDigits) || !_isValidBizNoChecksum(_bizDigits));
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,32 +316,64 @@ Widget _buildStepContent() {
           TextField(
             controller: corpCodeController,
             focusNode: corpCodeFocusNode,
+            autofocus: true,
             style: TextStyle(fontSize: 20.sp),
             keyboardType: TextInputType.number,
             inputFormatters: [BizNoFormatter()],
             decoration: const InputDecoration(labelText: '사업자 등록 번호'),
+            onChanged: (_) {
+              setState(() {
+                _bizChecked = false; // 입력이 바뀌면 무조건 미확정(버튼 비활성화)
+              });
+
+              _bizNoDebounce?.cancel();
+              _bizNoDebounce = Timer(const Duration(milliseconds: 250), () async {
+                final d = corpCodeController.text.replaceAll(RegExp(r'\D'), '');
+
+                // 10자리 전엔 전부 미확정/비활성
+                if (d.length < 10) {
+                  if (!mounted) return;
+                  setState(() {
+                    _bizChecking = false;
+                    _bizNoDuplicate = false;
+                    _bizChecked = false;
+                  });
+                  return;
+                }
+
+                if (!mounted) return;
+                setState(() => _bizChecking = true);
+
+                final query = d; // 응답 일치 여부 확인용 스냅샷
+                final notDup = await _checkBizNoDuplicate(query);
+                if (!mounted) return;
+
+                // 입력이 변경되었으면(레이스) 이 응답은 무시
+                if (corpCodeController.text.replaceAll(RegExp(r'\D'), '') != query) return;
+
+                setState(() {
+                  _bizChecking = false;
+                  _bizChecked = true;   // ✅ 결과 확정
+                  // _bizNoDuplicate는 _checkBizNoDuplicate에서 이미 세팅됨
+                });
+              });
+            },
             textInputAction: TextInputAction.done,
-            onSubmitted: (_) {
-              final digits = corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), '');
-              if (digits.length == 10 && _isValidBizNoChecksum(digits)) {
+            onSubmitted: (_) async {
+              final ok = await _validateBizNo();
+              if (ok) {
+                await saveCertificationCache();
                 setState(() => stepIndex++);
               }
             },
           ),
+          SizedBox(height: 8.h),
 
-          if (_showBizError)
-            Padding(
-              padding: EdgeInsets.only(top: 8.h),
-              child: Text('유효하지 않은 사업자등록번호예요. 숫자 10자리/체크섬을 확인해주세요.',
-                  style: TextStyle(color: Colors.red, fontSize: 14.sp)),
-            )
-          else if (errorMessage != null)
-            Padding(
-              padding: EdgeInsets.only(top: 8.h),
-              child: Text(errorMessage!, style: TextStyle(color: Colors.red)),
-            ),
+          // ✅ 숫자 노출 X, 상태에 따라 문구/색상만 변경
+          _bizNoHelperText(_bizDigits),
         ],
       );
+
 
     case 5:
       focusLabel.value = '사업자 등록증을\n첨부해주세요! 📝';
@@ -424,15 +496,11 @@ Widget _buildStepContent() {
 
     // 화면 오버레이 제거 로직으로 변경했으므로 _ocrRunning 플래그 불필요
     setState(() { _ocrPassed = false; _ocrResult = null; });
-
+  
     try {
       // (기존 업로드 로직 동일)
-      final uploadReq = http.MultipartRequest(
-        'POST', Uri.parse('http://15.165.253.125:3000/ocr/uploadProof'),
-      );
+      final uploadReq = http.MultipartRequest('POST', Uri.parse('http://15.165.253.125:3000/ocr/uploadProof'));
       final prefs = await SharedPreferences.getInstance();
-      final corpId = (prefs.getString('corpId') ?? '0');
-      uploadReq.fields['corpId'] = corpId;
       uploadReq.files.add(await http.MultipartFile.fromPath('file', pickedFile!.path!, filename: pickedFile!.name));
 
       final uploadRes = await uploadReq.send();
@@ -444,14 +512,20 @@ Widget _buildStepContent() {
       final fileUrl = (uploadJson['url'] ?? uploadJson['fileUrl']) as String?;
       final s3Key   = uploadJson['s3Key'] as String?;
 
-      if (fileUrl != null) await prefs.setString('proof_file_url', fileUrl);
-      if (s3Key  != null) await prefs.setString('proof_file_s3key', s3Key);
+      if (fileUrl == null || fileUrl.isEmpty) {
+        throw Exception('업로드 응답에 파일 URL이 없습니다.');
+      }
+      else if (fileUrl != null) {
+        await prefs.setString('proof_file', fileUrl);      // ← 최종 등록에서 바로 씀
+        await prefs.setString('proof_file_url', fileUrl);  // (선택) 유지
+      }
+      if (s3Key != null) await prefs.setString('proof_file_s3key', s3Key);
 
       // OCR
       final ocrRes = await http.post(
         Uri.parse('http://15.165.253.125:3000/ocr/inferByUrl'),
         headers: {'Content-Type': 'application/json'},
-        body: json.encode({'corpId': corpId, 'fileUrl': fileUrl}),
+        body: json.encode({'fileUrl': fileUrl}), // corpId 불필요
       );
       if (ocrRes.statusCode != 200) {
         throw Exception('OCR 서버 오류: ${ocrRes.statusCode} / ${ocrRes.body}');
@@ -496,13 +570,29 @@ Widget _buildStepContent() {
       final bool ownerOk = detail.ownerOk;
       final bool coreAllOk = detail.allOkCore;
 
-      // 3) 버튼/플래그 갱신 (✅ 이것만 남김)
       setState(() {
         _ocrPassed = coreAllOk;
         _attachBtnText = coreAllOk ? '✓ 인증 완료' : (pickedFile == null ? '파일 찾기' : '다시 선택');
       });
 
-      // 4) 메시지박스 갱신
+      if (coreAllOk) {
+        await saveCertificationCache(); // proof_file(url) 포함하여 캐시 동기화
+      }
+
+      // ✅ OCR 결과/상태 캐시에 저장
+      final prefs2 = await SharedPreferences.getInstance();
+      await prefs2.setBool('ocr_passed', _ocrPassed);
+      if (_ocrResult != null) {
+        await prefs2.setString('ocr_name', _ocrResult!.name ?? '');
+        await prefs2.setString('ocr_owner', _ocrResult!.owner ?? '');
+        await prefs2.setString('ocr_biz_no', (_ocrResult!.bizNo ?? '').replaceAll(RegExp(r'\D'), ''));
+        await prefs2.setString('ocr_address', _ocrResult!.address ?? '');
+        if (_ocrResult!.fileUrl != null) {
+          await prefs2.setString('proof_file_url', _ocrResult!.fileUrl!);
+        }
+      }
+
+      // 4) 메시지박스 갱신 ...
       dialogState.value = OcrJudgeState.result(
         bizOk: bizOk,
         nameOk: nameOk,
@@ -528,68 +618,40 @@ Widget _buildStepContent() {
     }
   }
 
-  Future<String?> ensureCompany() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId'); // 로그인 시 저장된 값
-    if (userId == null || userId.isEmpty) return null;
-
-    final res = await http.post(
-      Uri.parse('http://15.165.253.125:3000/company/ensure'),
-      headers: {'Content-Type': 'application/json'},
-      body: json.encode({
-        'userId': userId,
-        'name': corpnameController.text.trim(),
-        'owner': ownerNameController.text.trim(),
-        'address': addressController.text.trim(),
-        'addressDetail': detailaddressController.text.trim(),
-        'bizNo': corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), ''),
-      }),
-    );
-
-    if (res.statusCode == 200) {
-      final j = json.decode(res.body);
-      if (j['ok'] == true && j['corpId'] != null) {
-        await prefs.setString('corpId', j['corpId'].toString());
-        return j['corpId'].toString();
-      }
+  Future<bool> _validateBizNo() async {
+    final digits = corpCodeController.text.replaceAll(RegExp(r'\D'), '');
+    // 1) 형식/체크섬
+    if (!(digits.length == 10 && _isValidBizNoChecksum(digits))) {
+      setState(() {
+        _bizNoDuplicate = false;
+      });
+      return false;
     }
-    return null;
+    // 2) 서버 중복 검사
+    final ok = await _checkBizNoDuplicate(digits);
+    if (!ok) return false;
+
+    // 3) 중복이 아니면 corpId 확보
+    return true;
   }
 
 
-  Future<String> _ensureCorpId() async {
-    final prefs = await SharedPreferences.getInstance();
-    final existing = prefs.getString('corpId');
-    if (existing != null && existing.isNotEmpty && existing != '0') {
-      return existing;
+  Future<bool> _checkBizNoDuplicate(String digits) async {
+    final uri = Uri.parse('http://15.165.253.125:3000/company/check-bizno')
+        .replace(queryParameters: {'bizNo': digits});
+    final res = await http.get(uri);
+
+    if (res.statusCode != 200) {
+      throw Exception('사업자번호 중복 조회 실패: ${res.statusCode} / ${res.body}');
     }
 
-    // 서버에 ensure 호출 (userId는 로그인 시 확보한 값 사용)
-    final userId = prefs.getString('userId'); // 로그인 시 저장돼 있어야 합니다.
-    final resp = await http.post(
-      Uri.parse('http://15.165.253.125:3000/company/ensure'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'userId': userId,
-        'name': corpnameController.text.trim(),
-        'owner': ownerNameController.text.trim(),
-        'address': addressController.text.trim(),
-        'addressDetail': detailaddressController.text.trim(),
-        'bizNo': corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), ''),
-      }),
-    );
+    final j = jsonDecode(res.body) as Map<String, dynamic>;
+    final dup = (j['duplicate'] == true);
 
-    if (resp.statusCode != 200) {
-      throw Exception('company/ensure 실패: ${resp.statusCode} / ${resp.body}');
-    }
-    final json = jsonDecode(resp.body);
-    if (json['ok'] != true) {
-      throw Exception('company/ensure 실패: ${json['msg']}');
-    }
-
-    final corpId = json['corpId']?.toString() ?? '0';
-    await prefs.setString('corpId', corpId);
-    return corpId;
+    setState(() {
+      _bizNoDuplicate = dup; // true면 중복 문구, false면 정상/형식 결과로 표시
+    });
+    return !dup;
   }
 
   
@@ -658,17 +720,27 @@ Widget _buildStepContent() {
     // 호환 키
     await prefs.setString('corp_name', corpName);
     await prefs.setString('corpname', corpName);
+    await prefs.setString('representative_name', ownerName); // 서버 필드명
+    await prefs.setString('ceo_name', ownerName);            // (호환용, 있어도 무방)
 
-    await prefs.setString('owner_name', ownerName);           // ✅ 추가
-    await prefs.setString('corp_address', addr);              // ✅ 추가
-    await prefs.setString('corp_address_detail', addrDetail); // ✅ 추가
+    await prefs.setString('address', addr);                  // 서버 필드명
+    await prefs.setString('detailed_address', addrDetail);   // 서버 필드명
+    await prefs.setString('corp_address', addr);             // (호환용)
+    await prefs.setString('corp_address_detail', addrDetail);// (호환용)
 
     await prefs.setString('business_number', bizNo);
 
     if (pickedFile?.path != null) {
-      await prefs.setString('proof_file', pickedFile!.path!);
     }
   }
+
+  Future<void> debugDumpCache(List<String> keys) async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final k in keys) {
+      debugPrint('[CACHE] $k = ${prefs.get(k)}');
+    }
+  }
+
 
   bool _isValidBizNoChecksum(String digits) {
   // 숫자만 10자리 전제
@@ -686,7 +758,8 @@ Widget _buildStepContent() {
   Widget _buildBottomButtons() {
     final isLastStep = stepIndex == 5;
     final _bizDigits = corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), '');
-    final isAuthCodeValid = _bizDigits.length == 10 && _isValidBizNoChecksum(_bizDigits);
+    final isAuthCodeValid =
+    _bizDigits.length == 10 && _bizChecked && !_bizNoDuplicate;
 
     final isSubmitEnabled = () {
       switch (stepIndex) {
@@ -699,9 +772,9 @@ Widget _buildStepContent() {
         case 3: // 상세 주소
           return detailaddressController.text.trim().isNotEmpty;
         case 4: // 사업자등록번호
-          return isAuthCodeValid;
-        case 5: // 파일 첨부 (선택 제출 허용)
-          return _ocrPassed; // ✅ pass 일 때만 다음 버튼 활성화
+          return isAuthCodeValid && !_bizNoDuplicate;
+        case 5: // 파일 첨부
+          return _ocrPassed;
         default:
           return false;
       }
@@ -736,16 +809,26 @@ Widget _buildStepContent() {
             child: ElevatedButton(
               onPressed: isSubmitEnabled
                 ? () async {
-                    await saveCertificationCache();
                     if (isLastStep) {
                       if (!_ocrPassed) {
-                        // 미통과 안내
                         await _showError('OCR 대조가 아직 완료되지 않았어요.\n파일을 첨부하고 결과 대조를 통과해 주세요.');
                         return;
                       }
+                      await saveCertificationCache(); // ✅ 마지막에도 저장
                       Navigator.pushNamed(context, '/account_corp_certification');
                     } else {
+                      if (stepIndex == 4) {
+                        final ok = await _validateBizNo();
+                        if (!ok) return;
+                        await saveCertificationCache(); // ✅ corpId 확보 후 저장
+                      } else {
+                        await saveCertificationCache(); // ✅ 일반 스텝 이동 전 저장
+                      }
                       setState(() => stepIndex++);
+                      debugDumpCache([
+                        'corp_name','representative_name','address','detailed_address',
+                        'business_number','proof_file'  // 최종 사용 키
+                      ]);
                     }
                   }
                 : null,

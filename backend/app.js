@@ -12,7 +12,7 @@ const postcodeRoutes = require("./postcode");
 const businessRoutes = require("./businessNumber");
 const loginRoutes = require("./login");
 const registerUserRoutes = require("./registerUser"); // 회원 데이터 저장 API 라우트 추가
-const registerCompanyRoutes = require("./registerCompany"); // 기업회원 데이터 저장 API 라우트 추가
+const companyRoutes = require('./registerCompany'); // 기업회원 데이터 저장 API 라우트 추가
 const userCareerInput0Routes = require("./user_career_input0"); // 경력 입력 관련 라우트
 const userCareerInput1Routes = require("./user_career_input1"); // 경력 입력 관련 라우트
 const userCareerInput2Routes = require("./user_career_input2");
@@ -207,7 +207,7 @@ console.log("[DEBUG] /login_corp 라우트 마운트 완료.");
 app.use("/user", registerUserRoutes); // 회원 데이터 저장 라우트 연결 기존 register 였음
 console.log("[DEBUG] /user 라우트 마운트 완료.");
 
-app.use("/company", registerCompanyRoutes); // 회원 데이터 저장 라우트 연결
+app.use('/company', companyRoutes);   // 회원 데이터 저장 라우트 연결
 console.log("[DEBUG] /company 라우트 마운트 완료.");
 
 app.use("/user_career_input0", userCareerInput0Routes); // 라우트 연결 수정
