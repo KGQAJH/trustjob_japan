@@ -129,6 +129,13 @@ void main() async {
       final prefs = await SharedPreferences.getInstance();
       String? savedUserId = prefs.getString('userId'); // ✅ 저장된 userId 가져오기
       String? savedCorpId = prefs.getString('corpId'); // ✅ 저장된 userId 가져오기
+      // ✅ 앱 시작 시 기존 로그인 상태면 FCM 토큰 등록
+      if (savedUserId != null || savedCorpId != null) {
+        final fcmToken = prefs.getString('fcm_token');
+        if (fcmToken != null && fcmToken.isNotEmpty) {
+          await _updateTokenOnServer(fcmToken);
+        }
+      }
       print("✅ SharedPreferences 초기화 완료");
     } catch (e) {
       print("❌ SharedPreferences 실패: $e");
@@ -233,6 +240,17 @@ Future<void> _initializeFCM() async {
         // 로그인된 상태라면 서버에 새 토큰 전송
         await _updateTokenOnServer(newToken);
       });
+      // ✅ 포그라운드 메시지 처리 추가
+      FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+        print('📩 포그라운드 메시지 수신: ${message.notification?.title}');
+        // 필요시 로컬 알림 표시 로직 추가
+      });
+
+      // ✅ 백그라운드 메시지 클릭 처리 추가
+      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+        print('📱 백그라운드에서 메시지 클릭: ${message.notification?.title}');
+        // 필요시 특정 페이지로 이동 로직 추가
+      });
     } else {
       print('❌ FCM 알림 권한 거부됨');
     }
@@ -249,15 +267,20 @@ Future<void> _updateTokenOnServer(String token) async {
     final corpId = prefs.getString('corpId');
 
     if (userId != null || corpId != null) {
+      // ✅ 서버 파라미터 형식에 맞게 수정
+      final String targetType = userId != null ? 'user' : 'corp';
+      final String targetId = userId ?? corpId!;
       await http.post(
-        Uri.parse('http://15.165.253.125:3000/fcm_token/update'),
+        Uri.parse('http://15.165.253.125:3000/fcm_token/register'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          'fcm_token': token,
-          'user_id': userId,
-          'corp_id': corpId,
+          'target_type': targetType,
+          'target_id': targetId,
+          'token': token,
+          'device_id': 'flutter_app_${targetId}',
         }),
       );
+      print('✅ FCM 토큰 서버 업데이트 완료: $targetType:$targetId');
     }
   } catch (e) {
     print('❌ FCM 토큰 서버 업데이트 실패: $e');

@@ -256,11 +256,13 @@ class _LoginFormState extends State<LoginForm> {
         final url = 'http://15.165.253.125:3000/fcm_token/register';
         print('🔍 요청 URL: $url');
 
+        // ✅ 서버 파라미터에 맞게 수정
         final requestBody = {
-          'fcm_token': fcmToken,
-          'user_type': userType,
-          'user_id': userId.isNotEmpty ? userId : null,
-          'corp_id': corpId.isNotEmpty ? corpId : null,
+          'target_type': userType, // 'user' 또는 'corp'
+          'target_id': userType == 'user' ? userId : corpId, // 해당 ID
+          'token': fcmToken, // FCM 토큰
+          'device_id':
+              'flutter_app_${userType == 'user' ? userId : corpId}', // 기기 구분용
         };
         print('🔍 요청 본문: ${jsonEncode(requestBody)}');
 
@@ -274,12 +276,17 @@ class _LoginFormState extends State<LoginForm> {
         print('🔍 응답 내용: ${response.body}');
 
         if (response.statusCode == 200) {
-          print('✅ FCM 토큰 서버 등록 성공');
+          final responseData = jsonDecode(response.body);
+          if (responseData['success'] == true) {
+            print('✅ FCM 토큰 서버 등록 성공');
+          } else {
+            print('❌ FCM 토큰 서버 등록 실패: ${responseData['message']}');
+          }
         } else {
           print('❌ FCM 토큰 서버 등록 실패: ${response.statusCode}');
         }
       } else {
-        print('❌ FCM 토큰이 없음');
+        print('❌ FCM 토큰이 없음 - SharedPreferences에서 fcm_token 확인 필요');
       }
     } catch (e) {
       print('❌ FCM 토큰 전송 실패: $e');
