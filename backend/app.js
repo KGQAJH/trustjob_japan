@@ -375,7 +375,10 @@ console.log("[DEBUG] /update_user 라우트 마운트 완료.");
 app.use('/update_corp', updatecorpRouter);
 console.log("[DEBUG] /update_corp 라우트 마운트 완료.");
 
-app.use('/chat', chatAcceptRoutes);
+app.use('/chat_accept', chatAcceptRoutes);  // 경로 변경
+console.log("[DEBUG] /chat 라우트 마운트 완료.");
+
+app.use('/chat', chatRoutes);
 console.log("[DEBUG] /chat 라우트 마운트 완료.");
 
 app.use('/chat_rooms', chatRoomRoutes);

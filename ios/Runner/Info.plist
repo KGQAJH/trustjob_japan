@@ -2,25 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- ✅ 하나의 CFBundleURLTypes만 유지 -->
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>com.googleusercontent.apps.1025029412593-2aquefmg1a5ilc1ii6hgnahb5psl9jbu</string>
-				<string>app-1-72607886566-ios-b7eb8ce3e1c4918d8cdf27</string>  <!-- 에러에서 요구하는 스킴 -->
-				<string>naver</string>
-				<string>navers-yh31NZAbQft8OWWaDg</string>
-				<string>ed69126b87625ccd6f432cbc1635c95f</string>
-				<string>com.itlab.saet</string>
-				<string>kakao602cc271e58cd684027eae8f220d8b14</string>
-			</array>
-		</dict>
-	</array>
-
 	<key>ASAuthorizationAppleID</key>
 	<string>이 앱은 Apple ID를 사용하여 로그인합니다.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
@@ -43,13 +24,31 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.1025029412593-2aquefmg1a5ilc1ii6hgnahb5psl9jbu</string>
+				<string>app-1-1025029412593-ios-e3a3a0388450c8ec177b50</string>
+				<string>naver</string>
+				<string>navers-yh31NZAbQft8OWWaDg</string>
+				<string>ed69126b87625ccd6f432cbc1635c95f</string>
+				<string>com.itlab.saet</string>
+				<string>kakao602cc271e58cd684027eae8f220d8b14</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>FirebaseAppDelegateProxyEnabled</key>
-	<false/>
+	<true/>
 	<key>GIDClientID</key>
 	<string>1025029412593-2aquefmg1a5ilc1ii6hgnahb5psl9jbu.apps.googleusercontent.com</string>
-	<!-- ✅ 쿼리 스킴도 하나로 합치고 네이버/카카오 모두 포함 -->
+	<key>KAKAO_APP_KEY</key>
+	<string>602cc271e58cd684027eae8f220d8b14</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>naver</string>
@@ -69,18 +68,30 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>이 앱은 카메라 액세스가 필요합니다.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>이 앱은 현재 위치를 필요로 합니다.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>이 앱은 위치 서비스가 필요합니다.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>이 앱은 현재 위치를 필요로 합니다.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>이 앱은 사진 라이브러리에 이미지를 추가할 수 있습니다.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>이 앱은 사진 라이브러리 액세스가 필요합니다.</string>
+	<key>NidAppName</key>
+	<string>사잇</string>
+	<key>NidClientID</key>
+	<string>s_yh31NZAbQft8OWWaDg</string>
+	<key>NidClientSecret</key>
+	<string>47nJRZVhF4</string>
+	<key>NidUrlScheme</key>
+	<string>navers-yh31NZAbQft8OWWaDg</string>
 	<key>SKAdNetworkItems</key>
 	<array/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
@@ -100,15 +111,5 @@
 	</array>
 	<key>io.flutter.embedded_views_preview</key>
 	<true/>
-	<key>NidUrlScheme</key>
-	<string>navers-yh31NZAbQft8OWWaDg</string>
-	<key>NidClientID</key>
-	<string>s_yh31NZAbQft8OWWaDg</string>
-	<key>NidClientSecret</key>
-	<string>47nJRZVhF4</string>
-	<key>NidAppName</key>
-	<string>사잇</string>
-	<key>KAKAO_APP_KEY</key>
-	<string>602cc271e58cd684027eae8f220d8b14</string>
 </dict>
 </plist>

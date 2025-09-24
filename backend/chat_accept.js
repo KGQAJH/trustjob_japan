@@ -41,16 +41,30 @@ router.post('/accept-invite', async (req, res) => {
 
     // 채팅방 생성
     const [roomResult] = await db.query(
-      'INSERT INTO chat_rooms (corp_id, user_id, created_at) VALUES (?, ?, 0, NOW())',
+      'INSERT INTO chat_rooms (corp_id, user_id, created_at) VALUES (?, ?, NOW())',
       [corp_id, user_id]
     );
     const room_id = roomResult.insertId;
+
+    // ✅ chat_room_status 테이블 초기화 (양쪽 모두 퇴장하지 않은 상태로)
+    await db.query(`
+      INSERT INTO chat_room_status (room_id, user_type, user_id, is_online, has_exited, last_read_at)
+      VALUES 
+      (?, 'user', ?, 0, 0, NOW()),
+      (?, 'corp', ?, 0, 0, NOW())
+    `, [room_id, user_id, room_id, corp_id]);
 
     // 유저명 / 기업명 조회
     const [[user]] = await db.query('SELECT name FROM users WHERE id = ?', [user_id]);
     const [[corp]] = await db.query('SELECT corp_name FROM company WHERE corp_id = ?', [corp_id]);
     const userName = user?.name || '유저';
     const corpName = corp?.corp_name || '기업';
+
+    // ✅ 자동 공지 연결 (환영 메시지)
+    await db.query(
+      'INSERT INTO chat_notice (chat_room_id, type_code, target_type) VALUES (?, ?, ?)',
+      [room_id, 'greeting', 'all']
+    );
 
     // ✅ 알림 전송 (기업 → 유저)
     await sendNotification({

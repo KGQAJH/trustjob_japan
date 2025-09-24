@@ -2,7 +2,8 @@
 const express = require('express');
 const router = express.Router();
 const db = require('./db');
-const { sendNotification } = require('./utils/notify');
+const { sendNotification } = require('./utils/notify');  // 이제 이 줄이 작동할 것입니다
+
 
 // ✅ 채팅방 생성 요청 (기업 측에서 유저 찜 + 지원 완료 상태일 때만 허용)
 router.post('/chat_rooms', async (req, res) => {
@@ -40,10 +41,18 @@ router.post('/chat_rooms', async (req, res) => {
     );
     const roomId = result.insertId;
 
+    // ✅ chat_room_status 테이블 초기화
+    await db.query(`
+      INSERT INTO chat_room_status (room_id, user_type, user_id, is_online, has_exited, last_read_at)
+      VALUES 
+      (?, 'user', ?, 0, 0, NOW()),
+      (?, 'corp', ?, 0, 0, NOW())
+    `, [roomId, userId, roomId, corpId]);
+
     // ✅ 자동 공지 연결 (type_code = 'greeting')
     await db.query(
       'INSERT INTO chat_notice (chat_room_id, type_code, target_type) VALUES (?, ?, ?)',
-      [roomId, 'all_time', 'all']
+      [roomId, 'greeting', 'all']
     );
 
     // 이름 조회
@@ -81,12 +90,27 @@ router.post('/chat_rooms', async (req, res) => {
   }
 });
 
-// ✅ 메시지 전송
+// ✅ 메시지 전송 (퇴장 상태 체크 추가)
 router.post('/chat_messages', async (req, res) => {
   const { roomId, senderType, message } = req.body;
+  
   try {
+    // ✅ 퇴장 상태 체크
+    const [exitStatus] = await db.query(`
+      SELECT user_type, has_exited 
+      FROM chat_room_status 
+      WHERE room_id = ? AND has_exited = 1
+    `, [roomId]);
+
+    if (exitStatus.length > 0) {
+      return res.status(403).json({ 
+        success: false, 
+        message: '퇴장한 채팅방에는 메시지를 보낼 수 없습니다.' 
+      });
+    }
+
     const [result] = await db.query(
-      'INSERT INTO chat_messages (room_id, sender_type, message) VALUES (?, ?, ?)',
+      'INSERT INTO chat_messages (room_id, sender_type, message, created_at) VALUES (?, ?, ?, NOW())',
       [roomId, senderType, message]
     );
     res.json({ success: true, messageId: result.insertId });
@@ -122,8 +146,15 @@ router.get('/chat_rooms', async (req, res) => {
     const [rooms] = await db.query(
       `SELECT r.*, 
               (SELECT message FROM chat_messages m WHERE m.room_id = r.id ORDER BY created_at DESC LIMIT 1) AS last_message,
-              (SELECT created_at FROM chat_messages m WHERE m.room_id = r.id ORDER BY created_at DESC LIMIT 1) AS last_time
-       FROM chat_rooms r WHERE r.corp_id = ?`,
+              (SELECT created_at FROM chat_messages m WHERE m.room_id = r.id ORDER BY created_at DESC LIMIT 1) AS last_time,
+              (SELECT COUNT(*) FROM chat_messages m 
+               WHERE m.room_id = r.id AND m.sender_type = 'user' AND m.is_read = 0) AS unread_count
+       FROM chat_rooms r 
+       WHERE r.corp_id = ?
+         AND NOT EXISTS (
+           SELECT 1 FROM chat_room_status s 
+           WHERE s.room_id = r.id AND s.user_type = 'corp' AND s.has_exited = 1
+         )`,
       [corpId]
     );
     res.json(rooms);
@@ -133,7 +164,7 @@ router.get('/chat_rooms', async (req, res) => {
   }
 });
 
-// ✅ 메시지 읽음 처리 (상대방이 보낸 메시지 중 안읽은 것만)
+// ✅ 메시지 읽음 처리 (향상된 버전)
 router.patch('/chat_messages/mark_read', async (req, res) => {
   const { roomId, readerType } = req.body;
 
@@ -142,22 +173,44 @@ router.patch('/chat_messages/mark_read', async (req, res) => {
   }
 
   try {
-    const [result] = await db.query(
-      `UPDATE chat_messages
-       SET is_read = 1
-       WHERE room_id = ? AND sender_type != ? AND is_read = 0`,
-      [roomId, readerType]
-    );
+    // ✅ 퇴장 상태 확인
+    const [exitStatus] = await db.query(`
+      SELECT has_exited FROM chat_room_status 
+      WHERE room_id = ? AND user_type = ? AND has_exited = 1
+    `, [roomId, readerType]);
+
+    if (exitStatus.length > 0) {
+      return res.status(403).json({ 
+        success: false, 
+        message: '퇴장한 채팅방의 메시지는 읽음 처리할 수 없습니다.' 
+      });
+    }
+
+    // ✅ 상대방이 보낸 안읽은 메시지만 읽음 처리
+    const [result] = await db.query(`
+      UPDATE chat_messages
+      SET is_read = 1
+      WHERE room_id = ? 
+        AND sender_type != ? 
+        AND is_read = 0
+    `, [roomId, readerType]);
+
+    // ✅ last_read_at 업데이트
+    await db.query(`
+      UPDATE chat_room_status
+      SET last_read_at = NOW()
+      WHERE room_id = ? AND user_type = ?
+    `, [roomId, readerType]);
 
     res.json({
       success: true,
-      updatedCount: result.affectedRows
+      updatedCount: result.affectedRows,
+      message: `${result.affectedRows}개의 메시지가 읽음 처리되었습니다.`
     });
   } catch (err) {
     console.error('[메시지 읽음 처리 오류]', err);
     res.status(500).json({ success: false, message: '서버 오류' });
   }
 });
-
 
 module.exports = router;
