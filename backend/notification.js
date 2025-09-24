@@ -1,23 +1,8 @@
-// routes/notification.js
+// routes/notification.js - FCM 연동된 알림 시스템
 const express = require('express');
 const router = express.Router();
 const db = require('./db');
-
-// ✅ 알람 설정 확인 함수 (임시로 여기에 추가, 나중에 분리)
-async function checkAlarmSettings(targetType, targetId, alarmType) {
-  try {
-    const [rows] = await db.query(`
-      SELECT ${alarmType} FROM alarm_settings 
-      WHERE target_type = ? AND target_id = ?
-    `, [targetType, targetId]);
-
-    // 설정이 없으면 기본값 true 반환
-    return rows.length > 0 ? rows[0][alarmType] : true;
-  } catch (err) {
-    console.error('[알람 설정 확인 오류]', err);
-    return true; // 오류 시 기본값 true
-  }
-}
+const { checkAlarmSettings, createAndSendNotification } = require('./fcm_utils');
 
 // ✅ PATCH /notifications/:id/read → 알림 읽음 처리 (기존 코드 유지)
 router.patch('/notifications/:id/read', async (req, res) => {
@@ -176,23 +161,70 @@ router.get('/notifications/unread_count', async (req, res) => {
   }
 });
 
-// ✅ 새 알림 생성 함수 (기존 호출 방식 유지하면서 알람 설정 체크)
-async function createNotification(targetType, targetId, typeCode, senderId, message) {
-  try {
-    // 항상 DB에 저장
-    await db.query(`
-      INSERT INTO notifications (target_type, target_id, type_code, sender_id, message, created_at)
-      VALUES (?, ?, ?, ?, ?, NOW())
-    `, [targetType, targetId, typeCode, senderId, message]);
+// 🔥 새로운 알림 생성 API (FCM 포함)
+router.post('/create', async (req, res) => {
+  const { target_type, target_id, type_code, sender_id, message, link_url, fcm_title } = req.body;
 
-    console.log(`[알림 생성 완료] ${targetType}:${targetId} - ${typeCode}`);
-    
-    // ✅ 기존 코드 호환성 위해 boolean 반환 유지
-    return true;
+  if (!target_type || !target_id || !type_code || !message) {
+    return res.status(400).json({
+      success: false,
+      message: 'target_type, target_id, type_code, message는 필수입니다.'
+    });
+  }
+
+  try {
+    const result = await createAndSendNotification(
+      target_type, 
+      target_id, 
+      type_code, 
+      sender_id, 
+      message, 
+      link_url, 
+      fcm_title
+    );
+
+    if (result.success) {
+      res.json({
+        success: true,
+        notification_id: result.notificationId,
+        fcm_sent: result.fcmSent,
+        message: '알림이 생성되었습니다.'
+      });
+    } else {
+      res.status(500).json({
+        success: false,
+        message: result.error || '알림 생성 실패'
+      });
+    }
+  } catch (err) {
+    console.error('[알림 생성 API 오류]', err);
+    res.status(500).json({
+      success: false,
+      message: '서버 오류'
+    });
+  }
+});
+
+// ✅ 기존 호환성을 위한 createNotification 함수 (FCM 포함으로 업그레이드)
+async function createNotification(targetType, targetId, typeCode, senderId, message, linkUrl = null) {
+  try {
+    const result = await createAndSendNotification(
+      targetType, 
+      targetId, 
+      typeCode, 
+      senderId, 
+      message, 
+      linkUrl
+    );
+
+    console.log(`[알림 생성 완료] ${targetType}:${targetId} - ${typeCode}, FCM: ${result.fcmSent}`);
+    return result.success;
   } catch (err) {
     console.error('[알림 생성 오류]', err);
     return false;
   }
 }
 
+// ✅ 기존 코드 호환성을 위해 export
 module.exports = router;
+module.exports.createNotification = createNotification;

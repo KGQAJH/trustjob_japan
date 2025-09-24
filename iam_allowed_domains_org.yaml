@@ -1,0 +1,13 @@
+name: organizations/4079637909/policies/iam.allowedPolicyMemberDomains
+spec:
+  rules:
+    # ✅ saet-58e24 프로젝트만 예외 허용
+    - condition:
+        expression: resource.project == 'saet-58e24'
+      allowAll: true
+
+    # ✅ 기본 규칙: 회사 고객 ID만 허용
+    - values:
+        allowedValues:
+          - C02wtyypi
+

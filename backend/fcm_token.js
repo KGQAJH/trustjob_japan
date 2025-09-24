@@ -1,162 +1,60 @@
-// routes/fcm_token.js
+// fcm_token.js - 중복 토큰 처리 개선
 const express = require('express');
 const router = express.Router();
 const db = require('./db');
 
-
-// ✅ POST /fcm/register - FCM 토큰 등록/업데이트
 router.post('/register', async (req, res) => {
-  const { user_id, corp_id, fcm_token, user_type } = req.body;
+  const { target_type, target_id, token, device_id } = req.body;
 
-  if (!fcm_token || (!user_id && !corp_id)) {
+  if (!target_type || !target_id || !token) {
     return res.status(400).json({
       success: false,
-      message: 'fcm_token과 user_id 또는 corp_id 중 하나는 필수입니다.',
-    });
-  }
-
-  if (user_id && corp_id) {
-    return res.status(400).json({
-      success: false,
-      message: 'user_id와 corp_id는 동시에 입력할 수 없습니다.',
+      message: 'target_type, target_id, token은 필수입니다.'
     });
   }
 
   try {
-    const [result] = await db.query(
-      `INSERT INTO fcm_tokens (user_id, corp_id, fcm_token)
-       VALUES (?, ?, ?)
-       ON DUPLICATE KEY UPDATE
-         fcm_token = VALUES(fcm_token),
-         updated_at = CURRENT_TIMESTAMP`,
-      [user_id || null, corp_id || null, fcm_token]
-    );
+    // ✅ 1. 동일한 토큰이 다른 계정에 등록되어 있으면 비활성화
+    await db.query(`
+      UPDATE fcm_tokens 
+      SET is_active = 0, updated_at = NOW()
+      WHERE token = ? AND (target_type != ? OR target_id != ?)
+    `, [token, target_type, target_id]);
 
-    console.log(`[FCM 등록] ${user_type} - ID: ${user_id || corp_id}, 토큰: ${fcm_token.substring(0, 20)}...`);
+    // ✅ 2. 현재 계정의 기존 토큰 확인
+    const [existing] = await db.query(`
+      SELECT id FROM fcm_tokens 
+      WHERE target_type = ? AND target_id = ? AND device_id = ?
+    `, [target_type, target_id, device_id || null]);
 
-    res.json({
-      success: true,
-      message: 'FCM 토큰이 저장되었습니다.',
-    });
-  } catch (err) {
-    console.error('[FCM 토큰 저장 오류]', err);
-    res.status(500).json({
-      success: false,
-      message: '서버 오류로 인해 토큰 저장 실패',
-    });
-  }
-});
-
-// ✅ POST /fcm/update - FCM 토큰 업데이트 (토큰 갱신 시)
-router.post('/update', async (req, res) => {
-  const { user_id, corp_id, fcm_token } = req.body;
-
-  if (!fcm_token || (!user_id && !corp_id)) {
-    return res.status(400).json({
-      success: false,
-      message: 'fcm_token과 user_id 또는 corp_id 중 하나는 필수입니다.',
-    });
-  }
-
-  try {
-    const [result] = await db.query(
-      `UPDATE fcm_tokens 
-       SET fcm_token = ?, updated_at = CURRENT_TIMESTAMP
-       WHERE user_id = ? OR corp_id = ?`,
-      [fcm_token, user_id || null, corp_id || null]
-    );
-
-    if (result.affectedRows === 0) {
-      // 업데이트할 레코드가 없으면 새로 등록
-      await db.query(
-        `INSERT INTO fcm_tokens (user_id, corp_id, fcm_token)
-         VALUES (?, ?, ?)`,
-        [user_id || null, corp_id || null, fcm_token]
-      );
-    }
-
-    console.log(`[FCM 업데이트] ID: ${user_id || corp_id}, 토큰: ${fcm_token.substring(0, 20)}...`);
-
-    res.json({
-      success: true,
-      message: 'FCM 토큰이 업데이트되었습니다.',
-    });
-  } catch (err) {
-    console.error('[FCM 토큰 업데이트 오류]', err);
-    res.status(500).json({
-      success: false,
-      message: '서버 오류로 인해 토큰 업데이트 실패',
-    });
-  }
-});
-
-// ✅ DELETE /fcm/unregister - FCM 토큰 삭제 (로그아웃 시)
-router.delete('/unregister', async (req, res) => {
-  const { user_id, corp_id } = req.body;
-
-  if (!user_id && !corp_id) {
-    return res.status(400).json({
-      success: false,
-      message: 'user_id 또는 corp_id 중 하나는 필수입니다.',
-    });
-  }
-
-  try {
-    const [result] = await db.query(
-      `DELETE FROM fcm_tokens WHERE user_id = ? OR corp_id = ?`,
-      [user_id || null, corp_id || null]
-    );
-
-    console.log(`[FCM 삭제] ID: ${user_id || corp_id}, 삭제된 레코드: ${result.affectedRows}개`);
-
-    res.json({
-      success: true,
-      message: 'FCM 토큰이 삭제되었습니다.',
-      deletedRows: result.affectedRows,
-    });
-  } catch (err) {
-    console.error('[FCM 토큰 삭제 오류]', err);
-    res.status(500).json({
-      success: false,
-      message: '서버 오류로 인해 토큰 삭제 실패',
-    });
-  }
-});
-
-// ✅ GET /fcm/token/:type/:id - 특정 사용자의 FCM 토큰 조회
-router.get('/token/:type/:id', async (req, res) => {
-  const { type, id } = req.params;
-
-  if (!['user', 'corp'].includes(type)) {
-    return res.status(400).json({
-      success: false,
-      message: 'type은 "user" 또는 "corp"만 가능합니다.',
-    });
-  }
-
-  try {
-    const column = type === 'user' ? 'user_id' : 'corp_id';
-    const [rows] = await db.query(
-      `SELECT fcm_token FROM fcm_tokens WHERE ${column} = ?`,
-      [id]
-    );
-
-    if (rows.length === 0) {
-      return res.status(404).json({
-        success: false,
-        message: 'FCM 토큰을 찾을 수 없습니다.',
-      });
+    if (existing.length > 0) {
+      // 업데이트
+      await db.query(`
+        UPDATE fcm_tokens 
+        SET token = ?, updated_at = NOW(), is_active = 1
+        WHERE target_type = ? AND target_id = ? AND device_id = ?
+      `, [token, target_type, target_id, device_id || null]);
+      
+      console.log(`[FCM 토큰 업데이트] ${target_type}:${target_id}`);
+    } else {
+      // 새로 삽입
+      await db.query(`
+        INSERT INTO fcm_tokens (target_type, target_id, token, device_id, is_active, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 1, NOW(), NOW())
+      `, [target_type, target_id, token, device_id || null]);
+      
+      console.log(`[FCM 토큰 등록] ${target_type}:${target_id}`);
     }
 
     res.json({
       success: true,
-      fcm_token: rows[0].fcm_token,
+      message: 'FCM 토큰이 등록되었습니다.'
     });
   } catch (err) {
-    console.error('[FCM 토큰 조회 오류]', err);
+    console.error('[FCM 토큰 등록 오류]', err);
     res.status(500).json({
       success: false,
-      message: '서버 오류로 인해 토큰 조회 실패',
+      message: '서버 오류'
     });
   }
 });
