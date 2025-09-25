@@ -1,4 +1,5 @@
-require('dotenv').config({ path: '/home/ubuntu/.env' });
+// ✅ .env 파일에서 환경변수 로드
+require('dotenv').config();
 const http = require("http");
 const socketIo = require("socket.io");
 const express = require("express");

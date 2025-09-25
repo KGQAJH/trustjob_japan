@@ -1,5 +1,6 @@
 import UIKit
 import Flutter
+import Firebase  // Firebase 초기화를 위해 추가
 import NMapsMap   // 디버그용: SDK의 clientId 읽기 (없어도 빌드는 됨)
 import NidThirdPartyLogin   // 네이버 로그인 플러그인
 
@@ -10,6 +11,34 @@ import NidThirdPartyLogin   // 네이버 로그인 플러그인
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+
+    // Firebase 초기화 - 프로그래매틱 설정 방식
+    if let path = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist"),
+       let plist = NSDictionary(contentsOfFile: path),
+       let googleAppID = plist["GOOGLE_APP_ID"] as? String,
+       let gcmSenderID = plist["GCM_SENDER_ID"] as? String {
+
+      let options = FirebaseOptions(googleAppID: googleAppID, gcmSenderID: gcmSenderID)
+      if let apiKey = plist["API_KEY"] as? String {
+        options.apiKey = apiKey
+      }
+      if let projectID = plist["PROJECT_ID"] as? String {
+        options.projectID = projectID
+      }
+      if let bundleID = plist["BUNDLE_ID"] as? String {
+        options.bundleID = bundleID
+      }
+      if let clientID = plist["CLIENT_ID"] as? String {
+        options.clientID = clientID
+      }
+      if let storageBucket = plist["STORAGE_BUCKET"] as? String {
+        options.storageBucket = storageBucket
+      }
+      FirebaseApp.configure(options: options)
+    } else {
+      // 기본 방식으로 시도
+      FirebaseApp.configure()
+    }
 
     // Flutter 채널 등록
     let controller = window?.rootViewController as! FlutterViewController

@@ -25,7 +25,13 @@ module.exports = {
         NCP_KEY: "7c1PwaiFX0InFofYRurugyteIb9qt0v6jvv3BZBm",
         NCP_OCR_SECRET: "TWh0bkdSY2tvcG5FbmJoUWp3S3NVUG9YT3JJV0tnZ3o=",
         NCP_INVOKE_URL: "https://ak61j0jeqg.apigw.ntruss.com/custom/v1/45938/623fd44d1c449f8ddcc24d53f511cdbde99de87c7ea32a4684a557edec490537/infer",
-        NCP_TEMPLATE_ID: "38942"
+        NCP_TEMPLATE_ID: "38942",
+
+                // ✅ NCP SMS (추가)
+        SENS_ACCESS_KEY: "ncp_iam_BPAMKR24mqUHFSXKDXTB",
+        SENS_SECRET_KEY: "ncp_iam_BPKMKR7Brlee8gLSVvOMMAwieJvQIV70fJ",
+        SENS_SERVICE_ID: "ncp:sms:kr:358585259023:saeet", // 콘솔에 나온 서비스 ID
+        SENS_SENDER_NUMBER: "01012345678", // SENS에 등록/승인된 발신번호
       },
       env_production: {
         NODE_ENV: "production",
@@ -43,7 +49,13 @@ module.exports = {
         NCP_KEY: "7c1PwaiFX0InFofYRurugyteIb9qt0v6jvv3BZBm",
         NCP_OCR_SECRET: "TWh0bkdSY2tvcG5FbmJoUWp3S3NVUG9YT3JJV0tnZ3o=",
         NCP_INVOKE_URL: "https://ak61j0jeqg.apigw.ntruss.com/custom/v1/45938/623fd44d1c449f8ddcc24d53f511cdbde99de87c7ea32a4684a557edec490537/infer",
-        NCP_TEMPLATE_ID: "38942"
+        NCP_TEMPLATE_ID: "38942",
+
+                // ✅ NCP SMS (추가)
+        SENS_ACCESS_KEY: "ncp_iam_BPAMKR24mqUHFSXKDXTB",
+        SENS_SECRET_KEY: "ncp_iam_BPKMKR7Brlee8gLSVvOMMAwieJvQIV70fJ",
+        SENS_SERVICE_ID: "ncp:sms:kr:358585259023:saeet", // 콘솔에 나온 서비스 ID
+        SENS_SENDER_NUMBER: "01012345678", // SENS에 등록/승인된 발신번호
       },
     },
   ],

@@ -16,7 +16,7 @@ class AccountTcu extends StatefulWidget {
 
 class _AccountTcuState extends State<AccountTcu> {
   late List<Map<String, dynamic>> terms;
-  late String userType; // ✅ 회원 타입 ('user' or 'corp')
+  String userType = 'user'; // ✅ 기본값으로 초기화
   bool allChecked = false;
 
   @override
@@ -267,7 +267,7 @@ class _AccountTcuState extends State<AccountTcu> {
           TopNavigationAccount(
             title: '이용약관',
             highlightedStep: currentStep,
-            totalSteps: totalSteps,   // ✅ 회원 타입별 총 단계 다르게
+            totalSteps: totalSteps, // ✅ 회원 타입별 총 단계 다르게
             onBack: () => Navigator.pop(context),
           ),
           Expanded(
@@ -293,51 +293,56 @@ class _AccountTcuState extends State<AccountTcu> {
         height: 50.h,
         child: InkWell(
           onTap: terms
-                .where((e) => e['required'] == true && e['checked'] != true)
-                .isEmpty
-            ? () async {
-                final now = DateTime.now()
-                    .toUtc()
-                    .add(const Duration(hours: 9))
-                    .toIso8601String();
+                  .where((e) => e['required'] == true && e['checked'] != true)
+                  .isEmpty
+              ? () async {
+                  final now = DateTime.now()
+                      .toUtc()
+                      .add(const Duration(hours: 9))
+                      .toIso8601String();
 
-                final payload = {
-                  'type': userType,
-                  'terms': terms
-                      .map((e) => {
-                            'title': e['title'],
-                            'required': e['required'],
-                            'checked': e['checked'],
-                            'agreedAt': e['checked'] == true ? now : null,
-                          })
-                      .toList(),
-                };
+                  final payload = {
+                    'type': userType,
+                    'terms': terms
+                        .map((e) => {
+                              'title': e['title'],
+                              'required': e['required'],
+                              'checked': e['checked'],
+                              'agreedAt': e['checked'] == true ? now : null,
+                            })
+                        .toList(),
+                  };
 
-                // ✅ 여기! SharedPreferences에 저장
-                final prefs = await SharedPreferences.getInstance();
-                final List<Map<String, dynamic>> termsList =
-                    List<Map<String, dynamic>>.from(payload['terms'] as List);
+                  // ✅ 여기! SharedPreferences에 저장
+                  final prefs = await SharedPreferences.getInstance();
+                  final List<Map<String, dynamic>> termsList =
+                      List<Map<String, dynamic>>.from(payload['terms'] as List);
 
-                await prefs.setBool('service_terms', termsList[0]['checked'] ?? false);
-                await prefs.setBool('information_terms', termsList[1]['checked'] ?? false);
-                await prefs.setBool('gps_terms', termsList[2]['checked'] ?? false);
-                await prefs.setBool('marketing_terms', termsList[3]['checked'] ?? false);
-                await prefs.setString('terms_agree_time', now);
+                  await prefs.setBool(
+                      'service_terms', termsList[0]['checked'] ?? false);
+                  await prefs.setBool(
+                      'information_terms', termsList[1]['checked'] ?? false);
+                  await prefs.setBool(
+                      'gps_terms', termsList[2]['checked'] ?? false);
+                  await prefs.setBool(
+                      'marketing_terms', termsList[3]['checked'] ?? false);
+                  await prefs.setString('terms_agree_time', now);
 
-
-                // ✅ 다음 페이지로 이동
-                if (userType == 'user') {
-                  Navigator.pushNamed(context, '/account_user_certification',
-                      arguments: payload);
-                } else if (userType == 'corp') {
-                  Navigator.pushNamed(context, '/account_corp_proof',
-                      arguments: payload);
+                  // ✅ 다음 페이지로 이동
+                  if (userType == 'user') {
+                    Navigator.pushNamed(context, '/account_user_certification',
+                        arguments: payload);
+                  } else if (userType == 'corp') {
+                    Navigator.pushNamed(context, '/account_corp_proof',
+                        arguments: payload);
+                  }
                 }
-              }
-            : null,
+              : null,
           child: Container(
             width: double.infinity,
-            color: terms.where((e) => e['required'] == true && e['checked'] != true).isEmpty
+            color: terms
+                    .where((e) => e['required'] == true && e['checked'] != true)
+                    .isEmpty
                 ? Colors.black
                 : Colors.grey.shade300,
             alignment: Alignment.center,
@@ -465,8 +470,7 @@ class _AccountTcuState extends State<AccountTcu> {
                           child: Checkbox(
                             value: term['checked'],
                             onChanged: (val) => onItemChanged(i, val),
-                            activeColor:
-                                Colors.blueAccent,
+                            activeColor: Colors.blueAccent,
                             shape: const CircleBorder(),
                             materialTapTargetSize:
                                 MaterialTapTargetSize.shrinkWrap,
@@ -486,7 +490,9 @@ class _AccountTcuState extends State<AccountTcu> {
                                   style: TextStyle(
                                     fontSize: 15.sp,
                                     fontWeight: FontWeight.bold,
-                                    color: term['required'] ? Colors.blue : Colors.grey,
+                                    color: term['required']
+                                        ? Colors.blue
+                                        : Colors.grey,
                                   ),
                                 ),
                                 WidgetSpan(
