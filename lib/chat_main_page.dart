@@ -207,15 +207,15 @@ class _ChatMainPageState extends State<ChatMainPage> {
         final room = chatRooms[index];
         final userName = room['user_name'] ?? '';
         final corpName = room['corp_name'] ?? '';
-        final isUser =
-            widget.currentUserType == 'user'; // 기존: widget.userId != null
+        final isUser = widget.currentUserType == 'user';
         final displayName = isUser ? corpName : userName;
         final lastMessage = room['last_message'] ?? '채팅방이 개설되었어요! 🎉';
         final rawTimestamp = room['last_time'] ?? room['created_at'];
         final timestamp = formatKoreanDate(rawTimestamp);
         final unreadCount = room['unread_count'] ?? 0;
 
-        return GestureDetector(
+        return InkWell(
+          // GestureDetector 대신 InkWell 사용
           onTap: () {
             final userId = room['user_id'];
             final corpId = room['corp_id'];
@@ -227,19 +227,21 @@ class _ChatMainPageState extends State<ChatMainPage> {
                   builder: (_) => ChatDetailPage(
                     userId: userId.toString(),
                     corpId: corpId.toString(),
-                    currentUserType: widget.currentUserType, // ✅ 로그인 타입에 따라
+                    currentUserType: widget.currentUserType,
                   ),
                 ),
               ).then((_) {
-                // ✅ 뒤로 왔을 때 채팅방 다시 조회하여 레드닷 갱신
-                fetchChatRooms(); // 또는 _checkUnreadChats() 호출
-                widget.onUnreadChanged?.call(); // ✅ 콜백 호출로 상위 갱신 유도
+                fetchChatRooms();
+                widget.onUnreadChanged?.call();
               });
             }
           },
           child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            padding: const EdgeInsets.only(bottom: 0, top: 0),
+            width: double.infinity, // 전체 너비 사용
+            margin: const EdgeInsets.symmetric(
+                horizontal: 16, vertical: 8), // vertical 증가
+            padding: const EdgeInsets.symmetric(
+                vertical: 12, horizontal: 0), // 적절한 패딩 추가
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -273,6 +275,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
                               fontFamily: 'NotoSansKR',
                             ),
                           ),
+                          const SizedBox(height: 4), // 간격 추가
                           Row(
                             children: [
                               Expanded(
@@ -306,7 +309,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 0),
+                          const SizedBox(height: 4), // 간격 추가
                           Text(
                             timestamp,
                             style: const TextStyle(
@@ -320,7 +323,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
                     )
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12), // 아래 간격 증가
                 const SizedBox(width: double.infinity, child: DashedLine()),
               ],
             ),

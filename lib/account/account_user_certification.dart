@@ -381,8 +381,8 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
   }
 
   void verifyPhoneNumber() async {
-    // ✅ 테스트 중: 아무 것도 하지 않음
-    debugPrint('[TEST MODE] verifyPhoneNumber() skipped');
+    // 테스트 모드 주석 제거
+    // debugPrint('[TEST MODE] verifyPhoneNumber() skipped');
 
     final rawPhone = phoneController.text.replaceAll('-', '').trim();
     final formattedPhone = '+82${rawPhone.substring(1)}';
@@ -392,9 +392,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
         phoneNumber: formattedPhone,
         timeout: const Duration(seconds: 60),
         verificationCompleted: (credential) {
-          setState(() {
-            errorMessage = '자동 인증: ${credential.smsCode}';
-          });
+          // 자동 인증 완료
         },
         verificationFailed: (e) {
           setState(() {
@@ -419,12 +417,14 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
   Future<bool> verifyAuthCode() async {
     final code = authCodeController.text.trim();
 
-    // ✅ 테스트용 코드: 123456 입력 시 무조건 성공
-    if (code == '123456') {
-      setState(() {
-        errorMessage = null;
-      });
-      return true;
+    // 입력/타이머 유효성 보강 (선택 권장)
+    if (code.length != 6 || int.tryParse(code) == null) {
+      setState(() => errorMessage = '6자리 숫자 인증번호를 입력해주세요.');
+      return false;
+    }
+    if (!isTimerRunning || timerSeconds <= 0) {
+      setState(() => errorMessage = '인증 시간이 만료되었습니다. 다시 요청해주세요.');
+      return false;
     }
 
     if (_smsVerificationId == null || code.isEmpty) {

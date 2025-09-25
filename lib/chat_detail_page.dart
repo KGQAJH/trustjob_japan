@@ -40,7 +40,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   bool get isUser => widget.userId.isNotEmpty;
   bool _isActionBarVisible = false;
   List<ChatNotice> _notices = [];
-  bool hasExited = false; // 상태 변수 추가
+  bool hasExited = false;
   String userName = '';
   String corpName = '';
 
@@ -65,9 +65,9 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       if (targetRoom != null) {
         setState(() {
           roomId = targetRoom['id'];
-          final exitType = targetRoom['first_exit_type'];
-          isUserExited = exitType == 'user';
-          isCorpExited = exitType == 'corp';
+
+          // ✅ 퇴장 상태 체크 - chat_room_status 테이블 확인
+          _checkExitStatus();
 
           userName = targetRoom['user_name'] ?? '유저';
           corpName = targetRoom['corp_name'] ?? '기업';
@@ -84,9 +84,29 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     }
   }
 
+  // ✅ 퇴장 상태 확인 함수 추가
+  Future<void> _checkExitStatus() async {
+    if (roomId == null) return;
+
+    try {
+      final response = await http.get(Uri.parse(
+          'http://15.165.253.125:3000/chat_rooms/status?roomId=$roomId'));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        setState(() {
+          isUserExited = data['userExited'] ?? false;
+          isCorpExited = data['corpExited'] ?? false;
+        });
+      }
+    } catch (e) {
+      debugPrint('퇴장 상태 확인 오류: $e');
+    }
+  }
+
   Future<void> fetchNotices() async {
     if (roomId == null) {
-      debugPrint('❌ roomId 없음 - 공지 조회 생략');
+      debugPrint('⚠ roomId 없음 - 공지 조회 생략');
       return;
     }
 
@@ -98,21 +118,14 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       final body = json.decode(response.body);
       final raw = body['data'];
 
-      // ✅ Map<String, dynamic>일 경우 대비해서 List로 변환
       final List list = raw is List ? raw : raw.values.toList();
 
-      debugPrint('✅ 공지 개수: ${list.length}');
-      for (final item in list) {
-        debugPrint('📢 공지 내용 확인: ${item['message']} / 색상: ${item['color']}');
-      }
-
-      // ✅ 정렬 포함해서 상태 갱신
       setState(() {
         _notices = list.map((e) => ChatNotice.fromJson(e)).toList()
           ..sort((a, b) => a.priority.compareTo(b.priority));
       });
     } else {
-      debugPrint('❌ 공지 조회 실패');
+      debugPrint('⚠ 공지 조회 실패');
     }
   }
 
@@ -130,8 +143,10 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
     if (response.statusCode == 200) {
       debugPrint('✅ 메시지 읽음 처리 완료');
+      // ✅ 읽음 처리 후 메시지 목록 갱신
+      await fetchMessages();
     } else {
-      debugPrint('❌ 메시지 읽음 처리 실패: ${response.body}');
+      debugPrint('⚠ 메시지 읽음 처리 실패: ${response.body}');
     }
   }
 
@@ -169,6 +184,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         );
 
         if (res.statusCode == 200) {
+          // ✅ 퇴장 상태 즉시 업데이트
           setState(() {
             if (widget.currentUserType == 'user') {
               isUserExited = true;
@@ -190,10 +206,10 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                     userId: widget.userId,
                     corpId: widget.corpId,
                     currentUserType: widget.currentUserType,
-                    fromChatExit: true, // ✅ 이 플래그가 핵심
+                    fromChatExit: true,
                   ),
                 ),
-                (route) => false, // 이전 스택 제거
+                (route) => false,
               );
             },
           );
@@ -207,9 +223,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           );
         }
       },
-      onNoPressed: () {
-        // 사용자가 아니오 선택 시 아무 작업 안함
-      },
+      onNoPressed: () {},
     );
   }
 
@@ -237,6 +251,20 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         messages.add(data);
       });
       _scrollToBottom();
+
+      // ✅ 새 메시지 수신 시 자동 읽음 처리
+      markMessagesAsRead();
+    });
+
+    // ✅ 상대방 퇴장 알림 처리
+    socket?.on('userExited', (data) {
+      setState(() {
+        if (data['userType'] == 'user') {
+          isUserExited = true;
+        } else {
+          isCorpExited = true;
+        }
+      });
     });
 
     socket?.onDisconnect((_) => debugPrint('🔴 WebSocket 연결 해제됨'));
@@ -246,32 +274,32 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     final isUser = widget.currentUserType == 'user';
     final hasExited = (isUser && isUserExited) || (!isUser && isCorpExited);
 
-    if (hasExited) {
-      debugPrint('❌ 퇴장한 유저는 메시지 전송 불가');
+    // ✅ 상대방이 퇴장했거나 내가 퇴장한 경우 메시지 전송 불가
+    final otherExited = (isUser && isCorpExited) || (!isUser && isUserExited);
+
+    if (hasExited || otherExited) {
+      debugPrint('⚠ 채팅이 종료된 상태로 메시지 전송 불가');
       return;
     }
 
-    debugPrint('📨 sendMessage() 실행됨');
     if (roomId == null) {
-      debugPrint('❌ roomId가 null입니다.');
+      debugPrint('⚠ roomId가 null입니다.');
       return;
     }
 
     String msg = _controller.text.trim();
     if (msg.isEmpty) {
-      debugPrint('❌ message가 비어있습니다.');
+      debugPrint('⚠ message가 비어있습니다.');
       return;
     }
 
     final data = {
       'roomId': roomId,
-      'sender_type': widget.currentUserType, // 정확하게 현재 로그인한 사용자 타입으로 고정
+      'sender_type': widget.currentUserType,
       'message': msg,
     };
 
     socket?.emit('sendMessage', data);
-    setState(() {});
-
     _controller.clear();
     _scrollToBottom();
   }
@@ -297,7 +325,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         final message = messages[index];
         final isMine = message['sender_type'] == widget.currentUserType;
 
-        // ✅ created_at → KST 보정
         DateTime utcTime = DateTime.tryParse(message['created_at'] ?? '') ??
             DateTime.now().toUtc();
         DateTime kstTime = utcTime.add(const Duration(hours: 9));
@@ -377,7 +404,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const SizedBox(height: 12), // 상대방은 읽음 없음
+                    const SizedBox(height: 12),
                     Text(
                       formattedTime,
                       style: const TextStyle(
@@ -426,15 +453,21 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   Widget _buildInputArea() {
     final isUser = widget.currentUserType == 'user';
     final hasExited = (isUser && isUserExited) || (!isUser && isCorpExited);
+    final otherExited = (isUser && isCorpExited) || (!isUser && isUserExited);
 
-    if (hasExited) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 20),
+    // ✅ 내가 퇴장했거나 상대방이 퇴장한 경우 입력 불가
+    if (hasExited || otherExited) {
+      String message = hasExited
+          ? '채팅에서 퇴장하였습니다.\n메시지를 입력할 수 없습니다.'
+          : '상대방이 채팅에서 퇴장하였습니다.\n메시지를 입력할 수 없습니다.';
+
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20),
         child: Center(
           child: Text(
-            '채팅이 종료된 방입니다.\n메시지를 입력할 수 없습니다.',
+            message,
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey, fontSize: 13),
+            style: const TextStyle(color: Colors.grey, fontSize: 13),
           ),
         ),
       );
@@ -447,7 +480,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Action bar
           if (_isActionBarVisible)
             Container(
               color: const Color.fromARGB(234, 47, 32, 67),
@@ -469,8 +501,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                 ],
               ),
             ),
-
-          // Input bar
           Container(
             color: const Color.fromARGB(255, 0, 0, 0),
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
@@ -502,14 +532,13 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                       controller: _controller,
                       decoration: const InputDecoration(
                         isCollapsed: false,
-                        contentPadding:
-                            EdgeInsets.symmetric(vertical: 14), // ✅ 세로 중앙 패딩
+                        contentPadding: EdgeInsets.symmetric(vertical: 14),
                         border: InputBorder.none,
                       ),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: Colors.black, // ✅ 글자색 검정으로 지정
+                        color: Colors.black,
                       ),
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => sendMessage(),
@@ -546,7 +575,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     final filePath = '${dir?.path}/chat_$formattedDate.txt';
     final file = File(filePath);
 
-    // ✅ 백업으로 다시 API 조회
     String finalUserName = userName;
     String finalCorpName = corpName;
 
@@ -568,7 +596,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         }
       }
     } catch (e) {
-      debugPrint('❌ 이름 조회 중 오류: $e');
+      debugPrint('⚠ 이름 조회 중 오류: $e');
     }
 
     final buffer = StringBuffer();
@@ -600,8 +628,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   @override
   Widget build(BuildContext context) {
     const double fixedBarHeight = 58;
-    const double topBarHeight = kToolbarHeight; // 56
-    const double bannerTopOffset = fixedBarHeight + topBarHeight; // 86
+    const double topBarHeight = kToolbarHeight;
+    const double bannerTopOffset = fixedBarHeight + topBarHeight;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -625,8 +653,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
               ),
             ],
           ),
-
-          // ✅ 공지 배너를 정확히 NavigationBar 아래로 띄우고 투명도 유지
           if (_notices.isNotEmpty)
             Positioned(
               top: bannerTopOffset,
@@ -644,7 +670,11 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
   @override
   void dispose() {
-    socket?.dispose(); // null 여부 체크 후 해제
+    // ✅ 리소스 정리
+    _controller.dispose();
+    _scrollController.dispose();
+    _focusNode.dispose();
+    socket?.dispose();
     super.dispose();
   }
 }
@@ -674,7 +704,6 @@ class ChatNotice {
   });
 
   factory ChatNotice.fromJson(Map<String, dynamic> json) {
-    debugPrint('📢 fromJson: ${json['message']}');
     return ChatNotice(
       id: json['id'],
       message: json['message'] ?? '',
@@ -701,9 +730,8 @@ class _ChatNoticeBannerState extends State<ChatNoticeBanner> {
   void initState() {
     super.initState();
     if (widget.notices.isNotEmpty) {
-      // 우선순위 오름차순 정렬 기준: 가장 낮은 숫자가 가장 높은 우선순위
       widget.notices.sort((a, b) => a.priority.compareTo(b.priority));
-      _index = 0; // 가장 높은 우선순위가 맨 앞에 오도록 설정
+      _index = 0;
     }
   }
 
@@ -720,7 +748,7 @@ class _ChatNoticeBannerState extends State<ChatNoticeBanner> {
           curve: Curves.easeInOut,
           child: Container(
             constraints: BoxConstraints(
-              minHeight: _expanded ? 40 : 28, // 접힌 상태일 때 높이 최소화
+              minHeight: _expanded ? 40 : 28,
             ),
             color: _hexToColor(notice.backgroundColor),
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
@@ -760,7 +788,7 @@ class _ChatNoticeBannerState extends State<ChatNoticeBanner> {
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
               decoration: BoxDecoration(
-                color: const Color.fromARGB(55, 0, 0, 0), // ✅ 40% 투명한 검정 배경
+                color: const Color.fromARGB(55, 0, 0, 0),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -774,7 +802,7 @@ class _ChatNoticeBannerState extends State<ChatNoticeBanner> {
                               i == _index ? '●' : '○',
                               style: const TextStyle(
                                 fontSize: 15,
-                                color: Colors.black, // ✅ 글자색은 불투명 유지
+                                color: Colors.black,
                               ),
                             ),
                           ),

@@ -15,11 +15,6 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
-
-
-
-
-
 class AccountCorpCertification extends StatefulWidget {
   const AccountCorpCertification({super.key});
 
@@ -54,7 +49,6 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
   String? _smsVerificationId;
   bool _popupIsOpen = false;
 
-
   Timer? _timer;
 
   final ValueNotifier<String> focusLabel = ValueNotifier('담당자 성함을 알려주세요.');
@@ -63,7 +57,8 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
   void initState() {
     super.initState();
     nameFocusNode.requestFocus();
-    debugDumpCache(['name','birthdate','news_agency','phone','certified_date']);
+    debugDumpCache(
+        ['name', 'birthdate', 'news_agency', 'phone', 'certified_date']);
     authCodeController.addListener(() {
       setState(() {}); // 조건 없이 무조건 갱신
     });
@@ -78,12 +73,12 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
     super.dispose();
   }
 
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
 
-    final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+    final args =
+        ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
 
     if (args != null) {
       if (args.containsKey('targetStep')) {
@@ -99,8 +94,6 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
     }
   }
 
-
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -110,8 +103,8 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
         children: [
           TopNavigationAccount(
             title: "담당자 본인인증",
-            highlightedStep: 4,   // 현재 2단계 (0~totalSteps)
-            totalSteps: 6,        // 전체 5단계
+            highlightedStep: 4, // 현재 2단계 (0~totalSteps)
+            totalSteps: 6, // 전체 5단계
             showBackButton: true, // 백 버튼 보이게
             onBack: () {
               Navigator.pop(context);
@@ -165,27 +158,27 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
           },
         );
 
-        case 1:
-          focusLabel.value = '담당자의\n생년월일을 선택해주세요!';
+      case 1:
+        focusLabel.value = '담당자의\n생년월일을 선택해주세요!';
 
-          // 팝업 자동 실행 (선택하지 않았을 경우에만)
-          if (birthDate == null && !_popupIsOpen) {
-            _popupIsOpen = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) async {
-              final picked = await showKoreanDatePicker(
-                context,
-                initialDate: DateTime(2000),
-              );
-              _popupIsOpen = false; // 팝업 닫힘 처리
+        // 팝업 자동 실행 (선택하지 않았을 경우에만)
+        if (birthDate == null && !_popupIsOpen) {
+          _popupIsOpen = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            final picked = await showKoreanDatePicker(
+              context,
+              initialDate: DateTime(2000),
+            );
+            _popupIsOpen = false; // 팝업 닫힘 처리
 
-              if (picked != null) {
-                setState(() {
-                  birthDate = picked;
-                  stepIndex++;
-                });
-              }
-            });
-          }
+            if (picked != null) {
+              setState(() {
+                birthDate = picked;
+                stepIndex++;
+              });
+            }
+          });
+        }
 
           // 입력 영역 탭 시 팝업 다시 열림
           return GestureDetector(
@@ -261,7 +254,8 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
                 authFocusNode.requestFocus();
               });
             }
-          },);
+          },
+        );
 
         case 4:
           focusLabel.value = '메세지로 전송된\n인증 번호를 입력해주세요!';
@@ -326,12 +320,12 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
                   style: TextStyle(color: Colors.red, fontSize: 18.sp, fontFamily: 'NotoSansKR'),
                 ),
               ),
-            ],
-          );
-        default:
-          return const SizedBox.shrink();
-      }
+          ],
+        );
+      default:
+        return const SizedBox.shrink();
     }
+  }
 
   Future<void> debugDumpCache(List<String> keys) async {
     final prefs = await SharedPreferences.getInstance();
@@ -340,13 +334,10 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
     }
   }
 
-
   void verifyPhoneNumber() async {
-    // ✅ 테스트 중: 아무 것도 하지 않음
-    debugPrint('[TEST MODE] verifyPhoneNumber() skipped');
-    
-    // 실제 기능은 아래 주석 처리
-    /*
+    // 테스트 모드 주석 제거
+    // debugPrint('[TEST MODE] verifyPhoneNumber() skipped');
+
     final rawPhone = phoneController.text.replaceAll('-', '').trim();
     final formattedPhone = '+82${rawPhone.substring(1)}';
 
@@ -355,9 +346,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
         phoneNumber: formattedPhone,
         timeout: const Duration(seconds: 60),
         verificationCompleted: (credential) {
-          setState(() {
-            errorMessage = '자동 인증: ${credential.smsCode}';
-          });
+          // 자동 인증 완료
         },
         verificationFailed: (e) {
           setState(() {
@@ -377,23 +366,21 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
     } catch (e) {
       errorMessage = '오류 발생: $e';
     }
-    */
   }
-
 
   Future<bool> verifyAuthCode() async {
     final code = authCodeController.text.trim();
 
-    // ✅ 테스트용 코드: 123456 입력 시 무조건 성공
-    if (code == '123456') {
-      setState(() {
-        errorMessage = null;
-      });
-      return true;
+    // 입력/타이머 유효성 보강 (선택 권장)
+    if (code.length != 6 || int.tryParse(code) == null) {
+      setState(() => errorMessage = '6자리 숫자 인증번호를 입력해주세요.');
+      return false;
+    }
+    if (!isTimerRunning || timerSeconds <= 0) {
+      setState(() => errorMessage = '인증 시간이 만료되었습니다. 다시 요청해주세요.');
+      return false;
     }
 
-    // 🔻 아래는 실제 Firebase 인증이 필요한 상황에서만 사용됨 (실기기에서만 유효)
-    /*
     if (_smsVerificationId == null || code.isEmpty) {
       setState(() {
         errorMessage = '인증번호를 입력해주세요.';
@@ -417,24 +404,12 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
       });
       return false;
     }
-    */
-
-    // ✅ 기본 실패 처리
-    setState(() {
-      errorMessage = '⚠️ 전달드린 인증번호가 아니에요!';
-    });
-    return false;
   }
-
-
-
-
-
 
   Future<void> saveCertificationCache() async {
     final prefs = await SharedPreferences.getInstance();
-    final rawPhone = phoneController.text.replaceAll('-', '').trim(); // ✅ 선언 및 정제
-
+    final rawPhone =
+        phoneController.text.replaceAll('-', '').trim(); // ✅ 선언 및 정제
 
     await prefs.setString('name', nameController.text.trim());
     await prefs.setString('birthdate', birthDate?.toIso8601String() ?? '');
@@ -442,7 +417,6 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
     await prefs.setString('phone', rawPhone);
     await prefs.setString('certified_date', DateTime.now().toIso8601String());
   }
-
 
   Widget _buildBottomButtons() {
     final isLastStep = stepIndex == 4;
@@ -464,7 +438,6 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
           return false;
       }
     }();
-
 
     // 🔹 남은 시간 포맷
     String formatTimer(int seconds) {
@@ -626,8 +599,7 @@ class PhoneNumberFormatter extends TextInputFormatter {
       formatted =
           '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3, 7)}-${digitsOnly.substring(7)}';
     } else if (digitsOnly.length >= 4) {
-      formatted =
-          '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3)}';
+      formatted = '${digitsOnly.substring(0, 3)}-${digitsOnly.substring(3)}';
     }
 
     return TextEditingValue(

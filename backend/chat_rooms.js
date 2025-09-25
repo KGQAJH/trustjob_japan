@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('./db');
 
-// ✅ 알람 설정 확인 함수 (임시로 여기에 추가)
+// ✅ 알람 설정 확인 함수
 async function checkAlarmSettings(targetType, targetId, alarmType) {
   try {
     const [rows] = await db.query(`
@@ -13,11 +13,48 @@ async function checkAlarmSettings(targetType, targetId, alarmType) {
     return rows.length > 0 ? rows[0][alarmType] : true;
   } catch (err) {
     console.error('[알람 설정 확인 오류]', err);
-    return true; // 오류 시 기본값 true
+    return true;
   }
 }
 
-// ✅ 기업 ID로 채팅방 조회 (기존 응답 형태 유지하면서 알람 설정 체크)
+// ✅ 채팅방 상태 확인 API (중복 제거)
+router.get('/status', async (req, res) => {
+  const { roomId } = req.query;
+
+  if (!roomId) {
+    return res.status(400).json({ success: false, message: 'roomId는 필수입니다.' });
+  }
+
+  try {
+    const [statusRows] = await db.query(`
+      SELECT user_type, has_exited 
+      FROM chat_room_status 
+      WHERE room_id = ? AND has_exited = 1
+    `, [roomId]);
+
+    let userExited = false;
+    let corpExited = false;
+
+    statusRows.forEach(row => {
+      if (row.user_type === 'user') {
+        userExited = true;
+      } else if (row.user_type === 'corp') {
+        corpExited = true;
+      }
+    });
+
+    res.json({
+      success: true,
+      userExited,
+      corpExited
+    });
+  } catch (err) {
+    console.error('[채팅방 상태 확인 오류]', err);
+    res.status(500).json({ success: false, message: '서버 오류' });
+  }
+});
+
+// ✅ 기업 ID로 채팅방 조회
 router.get('/', async (req, res) => {
   const { corpId } = req.query;
 
@@ -59,7 +96,6 @@ router.get('/', async (req, res) => {
       ORDER BY updated_at DESC, cr.created_at DESC
     `, [corpId]);
 
-    // ✅ 알람 설정 확인 (테이블이 없어도 오류 안나도록)
     let chatAlarmEnabled = true;
     try {
       chatAlarmEnabled = await checkAlarmSettings('corp', corpId, 'chat_alarm_enabled');
@@ -67,7 +103,6 @@ router.get('/', async (req, res) => {
       console.log('[알람 설정 테이블 없음] 기본값 사용');
     }
 
-    // ✅ 기존 응답 형태 유지하면서 알람 OFF시에만 unread_count 조정
     const processedRows = rows.map(row => ({
       ...row,
       unread_count: chatAlarmEnabled ? row.unread_count : 0
@@ -80,7 +115,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// ✅ 유저 ID로 채팅방 조회 (기존 응답 형태 유지하면서 알람 설정 체크)
+// ✅ 유저 ID로 채팅방 조회
 router.get('/user', async (req, res) => {
   const { userId } = req.query;
 
@@ -122,7 +157,6 @@ router.get('/user', async (req, res) => {
       ORDER BY updated_at DESC, cr.created_at DESC
     `, [userId]);
 
-    // ✅ 알람 설정 확인 (테이블이 없어도 오류 안나도록)
     let chatAlarmEnabled = true;
     try {
       chatAlarmEnabled = await checkAlarmSettings('user', userId, 'chat_alarm_enabled');
@@ -130,7 +164,6 @@ router.get('/user', async (req, res) => {
       console.log('[알람 설정 테이블 없음] 기본값 사용');
     }
 
-    // ✅ 기존 응답 형태 유지하면서 알람 OFF시에만 unread_count 조정
     const processedRows = rows.map(row => ({
       ...row,
       unread_count: chatAlarmEnabled ? row.unread_count : 0
@@ -143,7 +176,7 @@ router.get('/user', async (req, res) => {
   }
 });
 
-// ✅ 채팅방 나가기 (기존 코드 그대로 유지)
+// ✅ 채팅방 나가기
 router.post('/leave', async (req, res) => {
   const { roomId, userType, userId, corpId } = req.body;
 
@@ -152,7 +185,6 @@ router.post('/leave', async (req, res) => {
   }
 
   const targetId = userType === 'user' ? userId : corpId;
-  const linkUrl = `/chat_detail?corp_id=${corpId}&user_id=${userId}`;
 
   try {
     // first_exit_type 기록
@@ -161,61 +193,15 @@ router.post('/leave', async (req, res) => {
       await db.query(`UPDATE chat_rooms SET first_exit_type = ?, first_exit_at = NOW() WHERE id = ?`, [userType, roomId]);
     }
 
-    // 상태 기록
+    // ✅ chat_room_status 테이블에 퇴장 상태 기록
     await db.query(`
-      UPDATE chat_room_status
-      SET has_exited = 1, exited_at = NOW()
-      WHERE room_id = ? AND user_type = ?
-    `, [roomId, userType]);
+      INSERT INTO chat_room_status (room_id, user_type, user_id, has_exited, exited_at)
+      VALUES (?, ?, ?, 1, NOW())
+      ON DUPLICATE KEY UPDATE
+      has_exited = 1, exited_at = NOW()
+    `, [roomId, userType, targetId]);
 
-    // 💬 알림 삭제 조건 분기
-    if (userType === 'user') {
-      await db.query(`
-        DELETE FROM notifications
-        WHERE target_type = 'corp' AND target_id = ? AND sender_id = ? AND type_code = 'apply'
-      `, [corpId, userId]);
-
-      await db.query(`
-        DELETE FROM notifications
-        WHERE target_type = 'user' AND target_id = ? AND sender_id = ? AND type_code = 'chat_start'
-      `, [userId, corpId]);
-
-      await db.query(`
-        DELETE FROM favorites
-        WHERE user_id = ? AND corp_id = ?
-      `, [userId, corpId]);
-
-    } else {
-      await db.query(`
-        DELETE FROM notifications
-        WHERE target_type = 'user' AND target_id = ? AND sender_id = ? AND type_code = 'like'
-      `, [userId, corpId]);
-
-      await db.query(`
-        DELETE FROM notifications
-        WHERE target_type = 'corp' AND target_id = ? AND sender_id = ? AND type_code = 'chat_start'
-      `, [corpId, userId]);
-
-      await db.query(`
-        DELETE FROM favorites_corp
-        WHERE corp_id = ? AND user_id = ?
-      `, [corpId, userId]);
-    }
-
-    // ✅ 퇴장 공지 삽입
-    const [exists] = await db.query(`
-      SELECT 1 FROM chat_notice
-      WHERE chat_room_id = ? AND type_code = 'exit' AND target_type = ?
-    `, [roomId, userType]);
-
-    if (!exists.length) {
-      await db.query(`
-        INSERT INTO chat_notice (chat_room_id, type_code, target_type)
-        VALUES (?, 'exit', ?)
-      `, [roomId, userType]);
-    }
-
-    res.json({ success: true, message: '퇴장 처리 및 알림/찜 정리 완료' });
+    res.json({ success: true, message: '퇴장 처리 완료' });
   } catch (err) {
     console.error('[POST /chat_rooms/leave] 오류:', err);
     res.status(500).json({ success: false, message: '서버 오류' });
