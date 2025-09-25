@@ -122,7 +122,7 @@ class _ComboBoxState extends State<ComboBox> {
                               style: const TextStyle(
                                 fontSize: 15,
                                 color: Color(0xFF000000),
-                                fontFamily: 'NotoSans',
+                                fontFamily: 'NotoSansKR',
                                 fontWeight: FontWeight.w400,
                               ),
                             ),
@@ -179,7 +179,7 @@ class _ComboBoxState extends State<ComboBox> {
                     style: const TextStyle(
                       color: Color(0xFF9E9E9E),
                       fontSize: 15,
-                      fontFamily: 'NotoSans',
+                      fontFamily: 'NotoSansKR',
                       fontWeight: FontWeight.w400,
                     ),
                   ),
@@ -193,7 +193,7 @@ class _ComboBoxState extends State<ComboBox> {
                           ? const Color(0xFF000000)
                           : const Color(0xFFC2C2C2),
                       fontSize: 15,
-                      fontFamily: 'NotoSans',
+                      fontFamily: 'NotoSansKR',
                       fontWeight: FontWeight.w400,
                     ),
                   ),

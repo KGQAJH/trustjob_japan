@@ -77,7 +77,7 @@ class PremiumAds extends StatelessWidget {
             style: TextStyle(
               color: Colors.black,
               fontSize: screenWidth * 0.03,
-              fontFamily: 'NotoSansKR-Regular',
+              fontFamily: 'NotoSansKR',
               fontWeight: FontWeight.w400,
               height: 1.5,
             ),

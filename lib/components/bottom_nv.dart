@@ -317,7 +317,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             style: TextStyle(
               color: color,
               fontSize: fontSize,
-              fontFamily: 'NotoSansKR-Regular',
+              fontFamily: 'NotoSansKR',
               fontWeight: FontWeight.w400,
             ),
           ),

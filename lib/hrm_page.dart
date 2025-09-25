@@ -798,7 +798,7 @@ class _HrmPageState extends State<HrmPage>
             },
       child: Text(
         buttonText,
-        style: const TextStyle(fontWeight: FontWeight.bold),
+        style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR'),
       ),
     );
   }
@@ -1103,15 +1103,15 @@ class _HrmPageState extends State<HrmPage>
                               children: [
                                 Text(_buildEmploymentText(emp),
                                     style:
-                                        const TextStyle(color: Colors.black)),
+                                        const TextStyle(color: Colors.black, fontFamily: 'NotoSansKR')),
                                 const SizedBox(height: 6),
                                 Text(_buildSalaryText(emp),
                                     style:
-                                        const TextStyle(color: Colors.black)),
+                                        const TextStyle(color: Colors.black, fontFamily: 'NotoSansKR')),
                                 const SizedBox(height: 6),
                                 Text("권한 : ${emp['role'] ?? '일반'}",
                                     style:
-                                        const TextStyle(color: Colors.black)),
+                                        const TextStyle(color: Colors.black, fontFamily: 'NotoSansKR')),
                               ],
                             ),
                           ),
@@ -1180,13 +1180,13 @@ class _HrmPageState extends State<HrmPage>
                 ),
                 daysOfWeekHeight: 36,
                 daysOfWeekStyle: const DaysOfWeekStyle(
-                  weekdayStyle: TextStyle(color: Colors.black),
-                  weekendStyle: TextStyle(color: Colors.red),
+                  weekdayStyle: TextStyle(color: Colors.black, fontFamily: 'NotoSansKR'),
+                  weekendStyle: TextStyle(color: Colors.red, fontFamily: 'NotoSansKR'),
                 ),
                 calendarStyle: CalendarStyle(
-                  defaultTextStyle: const TextStyle(color: Colors.black),
-                  weekendTextStyle: const TextStyle(color: Colors.red),
-                  outsideTextStyle: const TextStyle(color: Colors.black38),
+                  defaultTextStyle: const TextStyle(color: Colors.black, fontFamily: 'NotoSansKR'),
+                  weekendTextStyle: const TextStyle(color: Colors.red, fontFamily: 'NotoSansKR'),
+                  outsideTextStyle: const TextStyle(color: Colors.black38, fontFamily: 'NotoSansKR'),
                   todayDecoration: const BoxDecoration(
                     color: Color.fromARGB(255, 0, 0, 0),
                     shape: BoxShape.circle,
@@ -1357,7 +1357,7 @@ class _HrmPageState extends State<HrmPage>
                           children: [
                             Expanded(
                               child: Text(displayText,
-                                  style: const TextStyle(color: Colors.black)),
+                                  style: const TextStyle(color: Colors.black, fontFamily: 'NotoSansKR')),
                             ),
                             Container(
                               width: 40,

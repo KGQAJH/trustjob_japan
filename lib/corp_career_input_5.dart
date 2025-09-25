@@ -175,6 +175,7 @@ class CorpCareerInputKeyWordIntroState
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: Colors.black,
+                  fontFamily: 'NotoSansKR',
                 ),
               ),
               const SizedBox(height: 30),
@@ -187,11 +188,11 @@ class CorpCareerInputKeyWordIntroState
                   focusNode: _focusNode1,
                   maxLines: 5,
                   maxLength: 100,
-                  style: const TextStyle(fontSize: 15, color: Colors.black),
+                  style: const TextStyle(fontSize: 15, color: Colors.black, fontFamily: 'NotoSansKR'),
                   decoration: InputDecoration(
                     labelText: '자기어필을 위한 소개를 작성해주세요!',
                     labelStyle:
-                        const TextStyle(fontSize: 15, color: Colors.grey),
+                        const TextStyle(fontSize: 15, color: Colors.grey, fontFamily: 'NotoSansKR'),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(5)),
                     filled: true,
@@ -208,11 +209,11 @@ class CorpCareerInputKeyWordIntroState
                   focusNode: _focusNode2,
                   maxLines: 5,
                   maxLength: 100,
-                  style: const TextStyle(fontSize: 15, color: Colors.black),
+                  style: const TextStyle(fontSize: 15, color: Colors.black, fontFamily: 'NotoSansKR'),
                   decoration: InputDecoration(
                     labelText: '자기어필을 위한 소개를 작성해주세요!',
                     labelStyle:
-                        const TextStyle(fontSize: 15, color: Colors.grey),
+                        const TextStyle(fontSize: 15, color: Colors.grey, fontFamily: 'NotoSansKR'),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(5)),
                     filled: true,
@@ -229,11 +230,11 @@ class CorpCareerInputKeyWordIntroState
                   focusNode: _focusNode3,
                   maxLines: 5,
                   maxLength: 100,
-                  style: const TextStyle(fontSize: 15, color: Colors.black),
+                  style: const TextStyle(fontSize: 15, color: Colors.black, fontFamily: 'NotoSansKR'),
                   decoration: InputDecoration(
                     labelText: '자기어필을 위한 소개를 작성해주세요!',
                     labelStyle:
-                        const TextStyle(fontSize: 15, color: Colors.grey),
+                        const TextStyle(fontSize: 15, color: Colors.grey, fontFamily: 'NotoSansKR'),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(5)),
                     filled: true,

@@ -204,7 +204,7 @@ class _AccountCountryState extends State<AccountCountry> {
                             horizontal: 12.w, vertical: 12.h),
                       ),
                       child: Text('Re-Try',
-                          style: TextStyle(color: Colors.white, fontSize: 16.sp)),
+                          style: TextStyle(color: Colors.white, fontSize: 16.sp, fontFamily: 'NotoSansKR')),
                     ),
                 ],
               ),
@@ -213,7 +213,7 @@ class _AccountCountryState extends State<AccountCountry> {
                 padding: EdgeInsets.only(top: 8.h),
                 child: Text(
                   errorMessage!,
-                  style: TextStyle(color: Colors.red, fontSize: 18.sp),
+                  style: TextStyle(color: Colors.red, fontSize: 18.sp, fontFamily: 'NotoSansKR'),
                 ),
               ),
             ],

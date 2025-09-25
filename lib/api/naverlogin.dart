@@ -19,7 +19,7 @@ import 'dart:convert';
 class NaverLoginService {
   bool _busy = false; // ✅ 이중 클릭/중복 호출 방지
   /// 네이버 로그인
-  Future<String?> loginWithNaver(BuildContext context) async {
+  Future<String?> loginWithNaver(BuildContext context, {String memberType = 'user'}) async {
     /* ───────── 지원 플랫폼 확인 ───────── */
     final bool _isMobile = (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS);
@@ -71,13 +71,14 @@ class NaverLoginService {
           if (data['isRegistered'] == false) {
             Navigator.pushReplacementNamed(
               context,
-              '/account_sns_naver',
+              memberType == 'corp' ? '/account_sns_corp_unified' : '/account_sns_unified',
               arguments: {
                 'snsType': 'naver',
                 'snsId': naverId,
                 'naverId': naverId,
                 'name': name,
                 'mobile': mobile,
+                'memberType': memberType,
               },
             );
             return token.accessToken;

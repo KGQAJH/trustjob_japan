@@ -112,13 +112,13 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
     final validRule = hasAlphabet && hasSpecial && hasNumber;
     final icon = isEmpty
         ? const Text('-',
-            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey))
+            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey, fontFamily: 'NotoSansKR'))
         : Icon(validRule ? Icons.check : Icons.close,
             color: validRule ? Colors.green : Colors.red, size: 16.sp);
 
     final icon2 = isEmpty
         ? const Text('-',
-            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey))
+            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey, fontFamily: 'NotoSansKR'))
         : Icon(hasLength ? Icons.check : Icons.close,
             color: hasLength ? Colors.green : Colors.red, size: 16.sp);
 
@@ -134,7 +134,8 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                 fontSize: 16.sp,
                 color: isEmpty
                     ? Colors.grey
-                    : (validRule ? Colors.green : Colors.red)),
+                    : (validRule ? Colors.green : Colors.red),
+                fontFamily: 'NotoSansKR'),
           ),
         ]),
         SizedBox(height: 8.h),
@@ -147,7 +148,8 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                 fontSize: 16.sp,
                 color: isEmpty
                     ? Colors.grey
-                    : (hasLength ? Colors.green : Colors.red)),
+                    : (hasLength ? Colors.green : Colors.red),
+                fontFamily: 'NotoSansKR'),
           ),
         ]),
       ],
@@ -326,6 +328,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                       : (isIdValid ? Colors.green : Colors.red);
                 }(),
                 fontSize: 16.sp,
+                fontFamily: 'NotoSansKR',
               ),
             ),
           ],
@@ -410,6 +413,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                     ? Colors.grey
                     : (isMatch ? Colors.green : Colors.red),
                 fontSize: 16.sp,
+                fontFamily: 'NotoSansKR',
               ),
             ),
           ],
@@ -449,7 +453,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               padding: EdgeInsets.only(top: 8.h),
               child: Text(
                 '아파트/빌라 동, 호까지 입력해주세요!',
-                style: TextStyle(color: Colors.grey, fontSize: 16.sp),
+                style: TextStyle(color: Colors.grey, fontSize: 16.sp, fontFamily: 'NotoSansKR'),
               ),
             ),
           ],
@@ -503,6 +507,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                   fontSize: 18.sp,
                   fontWeight: FontWeight.bold, // 이전 버튼도 bold 적용
                   color: Colors.black, // 이전 버튼
+                  fontFamily: 'NotoSansKR',
                 ),
               ),
             ),
@@ -612,6 +617,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
                   fontSize: 18.sp,
+                  fontFamily: 'NotoSansKR',
                 ),
               ),
             ),

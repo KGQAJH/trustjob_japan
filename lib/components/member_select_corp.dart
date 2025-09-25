@@ -68,7 +68,7 @@ class _MemberTypeSelectorState extends State<MemberTypeSelector> {
           Text(
             text,
             style: TextStyle(
-              fontFamily: 'NotoSans',
+              fontFamily: 'NotoSansKR',
               fontSize: 18,
               fontWeight: FontWeight.bold,
               color: isSelected

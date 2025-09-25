@@ -121,7 +121,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   // 기존 _bizNoHelperText 대체
   Widget _bizNoHelperText(String digits) {
     const hint = '사업자 등록 번호 숫자 10자리 (- 제외)';
-    final base = TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500);
+    final base = TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR', fontWeight: FontWeight.w500);
 
     if (digits.isEmpty) {
       return Text(hint, style: base.copyWith(color: Colors.grey));   // 입력 전: 회색
@@ -199,7 +199,7 @@ Widget _buildStepContent() {
           controller: corpnameController,
           focusNode: corpnameFocusNode,
           autofocus: true,
-          style: TextStyle(fontSize: 20.sp),
+          style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
           decoration: const InputDecoration(labelText: '업체 이름'),
           textInputAction: TextInputAction.done,
           onChanged: (_) => setState(() {}),
@@ -220,7 +220,7 @@ Widget _buildStepContent() {
         controller: ownerNameController,
         focusNode: ownerNameFocusNode,
         autofocus: true,
-        style: TextStyle(fontSize: 20.sp),
+        style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
         decoration: const InputDecoration(labelText: '대표자 성함'),
         textInputAction: TextInputAction.done,
         onChanged: (_) => setState(() {}),
@@ -241,7 +241,7 @@ Widget _buildStepContent() {
         controller: addressController,
         focusNode: addressFocusNode,
         readOnly: true,
-        style: TextStyle(fontSize: 20.sp),
+        style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
         decoration: const InputDecoration(labelText: '주소'),
         onTap: () async {
           final result = await showPopupAddressSearch(context);
@@ -281,7 +281,7 @@ Widget _buildStepContent() {
             controller: detailaddressController,
             focusNode: detailaddressFocusNode,
             autofocus: true,
-            style: TextStyle(fontSize: 20.sp),
+            style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
             decoration: const InputDecoration(labelText: '상세 주소'),
             onChanged: (_) => setState(() {}), // ← 추가
             textInputAction: TextInputAction.done,
@@ -296,7 +296,7 @@ Widget _buildStepContent() {
             padding: EdgeInsets.only(top: 8.h),
             child: Text(
               '아파트/빌라 동, 호까지 입력해주세요!',
-              style: TextStyle(color: Colors.grey, fontSize: 16.sp),
+              style: TextStyle(color: Colors.grey, fontSize: 16.sp, fontFamily: 'NotoSansKR'),
             ),
           ),
         ],
@@ -317,7 +317,7 @@ Widget _buildStepContent() {
             controller: corpCodeController,
             focusNode: corpCodeFocusNode,
             autofocus: true,
-            style: TextStyle(fontSize: 20.sp),
+            style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
             keyboardType: TextInputType.number,
             inputFormatters: [BizNoFormatter()],
             decoration: const InputDecoration(labelText: '사업자 등록 번호'),
@@ -417,6 +417,7 @@ Widget _buildStepContent() {
                           "${pickedFile!.name} (${(pickedFile!.size / 1024).toStringAsFixed(1)} KB)",
                           style: TextStyle(
                             fontSize: 14.sp,
+                            fontFamily: 'NotoSansKR',
                             fontWeight: FontWeight.w500,
                           ),
                           overflow: TextOverflow.ellipsis,
@@ -428,6 +429,7 @@ Widget _buildStepContent() {
                             "${uploadedAt!.hour.toString().padLeft(2, '0')}:${uploadedAt!.minute.toString().padLeft(2, '0')}:${uploadedAt!.second.toString().padLeft(2, '0')}",
                             style: TextStyle(
                               fontSize: 12.sp,
+                              fontFamily: 'NotoSansKR',
                               color: Colors.grey,
                             ),
                           ),
@@ -478,7 +480,7 @@ Widget _buildStepContent() {
           SizedBox(height: 8.h),
           Text(
             'jpg, png, pdf 파일 형식만 첨부 가능하며, 심사에 약 1~3일정도 소요될 수 있습니다.',
-            style: TextStyle(fontSize: 14.sp, color: Colors.grey),
+            style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR', color: Colors.grey),
           ),
         ],
       );
@@ -670,7 +672,7 @@ Widget _buildStepContent() {
       builder: (_) => AlertDialog(
         title: Text(
           passed ? '✅ 대조 완료' : '⚠️ 대조 결과 확인',
-          style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 18.sp, fontFamily: 'NotoSansKR', fontWeight: FontWeight.w700),
         ),
         content: SingleChildScrollView(
           child: Text(
@@ -678,13 +680,13 @@ Widget _buildStepContent() {
             '대표자: $owner\n'
             '사업자번호: $bizNo\n' // ← 하이픈 제거된 숫자만 노출
             '주소: $address\n',
-            style: TextStyle(fontSize: 14.sp),
+            style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR'),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('확인', style: TextStyle(fontSize: 14.sp)),
+            child: Text('확인', style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR')),
           ),
         ],
       ),
@@ -695,12 +697,12 @@ Widget _buildStepContent() {
     await showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text('오류', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w700)),
-        content: Text(msg, style: TextStyle(fontSize: 14.sp)),
+        title: Text('오류', style: TextStyle(fontSize: 18.sp, fontFamily: 'NotoSansKR', fontWeight: FontWeight.w700)),
+        content: Text(msg, style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('닫기', style: TextStyle(fontSize: 14.sp)),
+            child: Text('닫기', style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR')),
           ),
         ],
       ),
@@ -800,7 +802,7 @@ Widget _buildStepContent() {
               ),
               child: Text(
                 '이전',
-                style: TextStyle(color: Colors.black, fontSize: 18.sp),
+                style: TextStyle(color: Colors.black, fontSize: 18.sp, fontFamily: 'NotoSansKR'),
               ),
             ),
           ),

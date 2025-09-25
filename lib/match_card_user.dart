@@ -424,7 +424,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                     fontWeight: FontWeight.bold, color: Colors.black)),
             Expanded(
                 child:
-                    Text(value ?? "-", style: TextStyle(color: Colors.black))),
+                    Text(value ?? "-", style: TextStyle(color: Colors.black, fontFamily: 'NotoSansKR'))),
           ],
         ),
       );
@@ -816,7 +816,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                       child: Text(
                         summaryText,
                         style:
-                            const TextStyle(fontSize: 14, color: Colors.black),
+                            const TextStyle(fontSize: 14, color: Colors.black, fontFamily: 'NotoSansKR'),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -832,7 +832,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                             ),
                             child: Text(
                               isApplied ? "지원 취소" : "지원하기",
-                              style: const TextStyle(color: Colors.white),
+                              style: const TextStyle(color: Colors.white, fontFamily: 'NotoSansKR'),
                             ),
                           ),
                         ],

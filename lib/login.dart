@@ -98,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     LoginForm(selectedMemberType: _selectedMemberType),
                     SizedBox(height: 40.h),
-                    const SnsLogin(),
+                    SnsLogin(selectedMemberType: _selectedMemberType),
                     SizedBox(height: 40.h),
                   ],
                 ),
@@ -429,14 +429,14 @@ class _LoginFormState extends State<LoginForm> {
         focusNode: focusNode, // ✅ 연결
         obscureText: hint == '비밀번호',
         style: TextStyle(
-          fontFamily: 'NotoSans',
+          fontFamily: 'NotoSansKR',
           fontSize: 15.sp,
           color: Colors.black,
         ),
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: TextStyle(
-            fontFamily: 'NotoSans',
+            fontFamily: 'NotoSansKR',
             color: Color(0xFF929292),
             fontSize: 14.sp,
           ),
@@ -487,7 +487,7 @@ class _LoginFormState extends State<LoginForm> {
               child: Text(
                 '로그인',
                 style: TextStyle(
-                  fontFamily: 'NotoSans',
+                  fontFamily: 'NotoSansKR',
                   fontSize: 16.sp,
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
@@ -502,7 +502,7 @@ class _LoginFormState extends State<LoginForm> {
               const Text(
                 '아이디/비밀번호 찾기',
                 style: TextStyle(
-                  fontFamily: 'NotoSans',
+                  fontFamily: 'NotoSansKR',
                   color: Color(0xFF929292),
                 ),
               ),
@@ -532,7 +532,9 @@ class MainPage extends StatelessWidget {
 }
 
 class SnsLogin extends StatefulWidget {
-  const SnsLogin({Key? key}) : super(key: key);
+  final MemberType selectedMemberType;
+
+  const SnsLogin({Key? key, required this.selectedMemberType}) : super(key: key);
 
   @override
   _SnsLoginState createState() => _SnsLoginState();
@@ -546,6 +548,8 @@ class _SnsLoginState extends State<SnsLogin> {
 
   @override
   Widget build(BuildContext context) {
+    final memberType = widget.selectedMemberType == MemberType.corporate ? 'corp' : 'user';
+
     return Stack(
       alignment: Alignment.center,
       children: [
@@ -569,7 +573,7 @@ class _SnsLoginState extends State<SnsLogin> {
               child: Text(
                 '간편 로그인',
                 style: TextStyle(
-                  fontFamily: 'NotoSans',
+                  fontFamily: 'NotoSansKR',
                   fontSize: 15.sp,
                   color: Color(0xFF364135),
                 ),
@@ -586,7 +590,7 @@ class _SnsLoginState extends State<SnsLogin> {
                   backgroundColor: Color(0xFFF2F2F2),
                   textColor: Color(0xFF1F1F1F),
                   iconSize: 36.sp, // ← 원하는 크기로 설정
-                  onPressed: () => _googleLoginService.loginWithGoogle(context),
+                  onPressed: () => _googleLoginService.loginWithGoogle(context, memberType: memberType),
                 ),
 
                 SizedBox(height: 12.h),
@@ -597,7 +601,7 @@ class _SnsLoginState extends State<SnsLogin> {
                   backgroundColor: Colors.black,
                   textColor: Colors.white,
                   iconSize: 44.sp, // ← 원하는 크기로 설정
-                  onPressed: () => _appleLoginService.loginWithApple(context),
+                  onPressed: () => _appleLoginService.loginWithApple(context, memberType: memberType),
                 ),
                 SizedBox(height: 12.h),
 
@@ -607,7 +611,7 @@ class _SnsLoginState extends State<SnsLogin> {
                   backgroundColor: Color(0xFFFEE500),
                   textColor: Colors.black,
                   iconSize: 18.sp, // ← 원하는 크기로 설정
-                  onPressed: () => _kakaoLoginService.loginWithKakao(context),
+                  onPressed: () => _kakaoLoginService.loginWithKakao(context, memberType: memberType),
                 ),
                 SizedBox(height: 12.h),
 
@@ -617,7 +621,7 @@ class _SnsLoginState extends State<SnsLogin> {
                   backgroundColor: Color(0xFF03C75A),
                   textColor: Colors.white,
                   iconSize: 18.sp, // ← 원하는 크기로 설정
-                  onPressed: () => _naverLoginService.loginWithNaver(context),
+                  onPressed: () => _naverLoginService.loginWithNaver(context, memberType: memberType),
                 ),
               ],
             )

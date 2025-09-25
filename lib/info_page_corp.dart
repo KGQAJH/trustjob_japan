@@ -335,7 +335,7 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             child: Text(
               "${basicInfo['corp_name'] ?? ''}",
-              style: const TextStyle(color: Colors.white, fontSize: 20),
+              style: const TextStyle(color: Colors.white, fontSize: 20, fontFamily: 'NotoSansKR'),
             ),
           ),
         ),
@@ -466,6 +466,7 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
                     fontSize: 16,
                     color: Colors.white, // ✅ 텍스트 흰색
                     fontWeight: FontWeight.bold,
+                    fontFamily: 'NotoSansKR',
                   ),
                 ),
               )),
@@ -501,6 +502,7 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
+                      fontFamily: 'NotoSansKR',
                     )),
                 GestureDetector(
                   onTap: () => Navigator.pushNamed(context, editRoute),
@@ -558,10 +560,11 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: Colors.black87,
+                    fontFamily: 'NotoSansKR',
                   )),
               const SizedBox(height: 4),
               Text(value,
-                  style: const TextStyle(fontSize: 16, color: Colors.black54)),
+                  style: const TextStyle(fontSize: 16, color: Colors.black54, fontFamily: 'NotoSansKR')),
             ],
           ),
         ),

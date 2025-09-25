@@ -7,7 +7,7 @@ import 'package:trustjob/account/sns/account_sns_apple.dart';
 import 'package:trustjob/match_card_all_list.dart';
 
 class AppleLoginService {
-  Future<void> loginWithApple(BuildContext context) async {
+  Future<void> loginWithApple(BuildContext context, {String memberType = 'user'}) async {
     try {
       // 1) Apple 로그인 요청
       final credential = await SignInWithApple.getAppleIDCredential(
@@ -74,11 +74,15 @@ class AppleLoginService {
 
           Navigator.pushReplacementNamed(
             context,
-            '/account_sns_apple',
+            memberType == 'corp' ? '/account_sns_corp_unified' : '/account_sns_unified',
             arguments: {
-              'appleEmail': '', // 이메일이 없으니 빈 값
-              'appleDisplayName': '',
-              'appleUid': userIdentifier ?? '', // ★ 여기 반드시 추가
+              'snsType': 'apple',
+              'snsId': userIdentifier ?? '',
+              'appleEmail': email ?? '',
+              'appleDisplayName': '${givenName ?? ''} ${familyName ?? ''}'.trim(),
+              'appleUid': userIdentifier ?? '',
+              'name': '${givenName ?? ''} ${familyName ?? ''}'.trim(),
+              'memberType': memberType,
             },
           );
         } else {

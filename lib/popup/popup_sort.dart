@@ -191,7 +191,7 @@ class _PopupSortState extends State<PopupSort> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   insetPadding: EdgeInsets.zero,
-                  title: const Text('필터 설정'),
+                  title: const Text('필터 설정', style: TextStyle(fontFamily: 'NotoSansKR')),
                   contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
 
                   // 이미 SingleChildScrollView 로 감싼 메서드
@@ -211,7 +211,7 @@ class _PopupSortState extends State<PopupSort> {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: _applyFilters,
-                        child: const Text('저장하기'),
+                        child: const Text('저장하기', style: TextStyle(fontFamily: 'NotoSansKR')),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -234,7 +234,7 @@ class _PopupSortState extends State<PopupSort> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // ───── 키워드
-          const Text('키워드', style: TextStyle(fontWeight: FontWeight.bold)),
+          const Text('키워드', style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR')),
           const SizedBox(height: 8),
           // ───── 키워드 (매력·경력·MBTI)
           Container(
@@ -243,7 +243,7 @@ class _PopupSortState extends State<PopupSort> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('키워드',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR')),
                 const SizedBox(height: 8),
                 WorkInputKeyWordWrap(
                   onChanged: ({
@@ -273,7 +273,7 @@ class _PopupSortState extends State<PopupSort> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('지역', style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text('지역', style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR')),
                 const SizedBox(height: 8),
                 CitySelectWrap(
                   selectedCities: selectedCities,
@@ -293,7 +293,7 @@ class _PopupSortState extends State<PopupSort> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('구직하는 직종',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR')),
                 const SizedBox(height: 8),
                 JobSelectWrap(
                   selectedJobs: _jobList,
@@ -313,7 +313,7 @@ class _PopupSortState extends State<PopupSort> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('업무 내용',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR')),
                 const SizedBox(height: 8),
                 WorkInputUnifiedWrap(
                   onChanged: ({
@@ -341,7 +341,7 @@ class _PopupSortState extends State<PopupSort> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('업무 내용2',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR')),
                 const SizedBox(height: 8),
                 WorkInputUnifiedWrap3(
                   onChanged: ({
@@ -375,7 +375,7 @@ class _PopupSortState extends State<PopupSort> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('근무형태',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR')),
                 const SizedBox(height: 8),
                 WorkInputtypedWrap(
                   onChanged: ({required List<String> workType}) =>
@@ -394,7 +394,7 @@ class _PopupSortState extends State<PopupSort> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('키.얼굴.몸매',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR')),
                 const SizedBox(height: 8),
                 WorkInputStateWrapOnlySort(
                   onChanged: ({
@@ -423,7 +423,7 @@ class _PopupSortState extends State<PopupSort> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('흡연.음주.종교.특기',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR')),
                 const SizedBox(height: 8),
                 WorkInputStateWrap2(
                   onChanged: ({
@@ -450,7 +450,7 @@ class _PopupSortState extends State<PopupSort> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('성별.국적.나이',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR')),
                 const SizedBox(height: 8),
                 PopupEmCorpInfo(
                   onChanged: ({
@@ -478,7 +478,7 @@ class _PopupSortState extends State<PopupSort> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('회사 규모',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR')),
                 const SizedBox(height: 8),
                 PopupCorpInfo(
                   onChanged: ({
@@ -503,7 +503,7 @@ class _PopupSortState extends State<PopupSort> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('경력 유무',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR')),
                 const SizedBox(height: 8),
                 UserCareerOnlySort(
                   onChanged: ({

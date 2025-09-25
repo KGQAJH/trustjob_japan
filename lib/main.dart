@@ -50,6 +50,8 @@ import 'category_user_page.dart';
 import 'account/sns/account_sns.dart';
 import 'account/sns/account_sns_apple.dart';
 import 'account/sns/account_sns_kakao.dart';
+import 'account/sns/account_sns_unified.dart';
+import 'account/sns/account_sns_corp_unified.dart';
 import 'match_card_all_list_corp.dart';
 import 'nearmap.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
@@ -329,6 +331,9 @@ class FigmaToCodeApp extends StatelessWidget {
       useInheritedMediaQuery: true,
       navigatorKey: AppNavigator.key, // ✅ 전역 루트 네비게이터 키로 통일
       theme: ThemeData.light().copyWith(
+        textTheme: ThemeData.light().textTheme.apply(
+          fontFamily: 'NotoSansKR', // 전역 기본 폰트 설정
+        ),
         progressIndicatorTheme:
             const ProgressIndicatorThemeData(color: Colors.black),
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
@@ -338,12 +343,14 @@ class FigmaToCodeApp extends StatelessWidget {
           labelStyle: TextStyle(
             color: Colors.grey.shade400,
             fontWeight: FontWeight.w500,
+            fontFamily: 'NotoSansKR',
           ),
 
           // 🔹 포커스 받으면 위로 올라가는 라벨
           floatingLabelStyle: const TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.w700,
+            fontFamily: 'NotoSansKR',
           ),
 
           // 🔹 밑줄 테두리 - 비포커스 상태
@@ -356,11 +363,6 @@ class FigmaToCodeApp extends StatelessWidget {
             borderSide: BorderSide(color: Colors.black, width: 2),
           ),
         ),
-
-        // TextField 입력 텍스트 색상
-        textTheme: ThemeData.light().textTheme.copyWith(
-              bodyMedium: const TextStyle(color: Colors.black), // 입력 값 색상
-            ),
       ),
       navigatorObservers: [routeObserver],
       initialRoute: '/splash',
@@ -456,10 +458,12 @@ class FigmaToCodeApp extends StatelessWidget {
         '/category_corp_page': (context) => CategoryCorpPage(),
         '/category_user_page': (context) => CategoryUserPage(),
 
-        // ✅ 기타
+        // ✅ SNS 회원가입
         '/account_sns': (context) => AccountSnsForm(),
         '/account_sns_apple': (context) => AccountSnsFormApple(),
         '/account_sns_kakao': (context) => AccountSnsFormKakao(),
+        '/account_sns_unified': (context) => AccountSnsUnified(),
+        '/account_sns_corp_unified': (context) => AccountSnsCorpUnified(),
         '/SubscriptionPage': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
               as Map<String, dynamic>;

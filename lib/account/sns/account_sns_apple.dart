@@ -400,7 +400,7 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
                         child: const Text(
                           '가입하기',
                           style: TextStyle(
-                            fontFamily: 'NotoSans',
+                            fontFamily: 'NotoSansKR',
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),

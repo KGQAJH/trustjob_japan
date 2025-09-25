@@ -124,13 +124,13 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
     final validRule = hasAlphabet && hasSpecial && hasNumber;
     final icon = isEmpty
         ? const Text('-',
-            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey))
+            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey, fontFamily: 'NotoSansKR'))
         : Icon(validRule ? Icons.check : Icons.close,
             color: validRule ? Colors.green : Colors.red, size: 16.sp);
 
     final icon2 = isEmpty
         ? const Text('-',
-            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey))
+            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey, fontFamily: 'NotoSansKR'))
         : Icon(hasLength ? Icons.check : Icons.close,
             color: hasLength ? Colors.green : Colors.red, size: 16.sp);
 
@@ -329,7 +329,7 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
             TextField(
               controller: idController,
               focusNode: idFocusNode,
-              style: TextStyle(fontSize: 20.sp),
+              style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9]')),
                 LengthLimitingTextInputFormatter(16),
@@ -379,7 +379,7 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
             TextField(
               controller: pwController,
               focusNode: pwFocusNode,
-              style: TextStyle(fontSize: 20.sp),
+              style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
               obscureText: !_showPassword,
               inputFormatters: [
                 FilteringTextInputFormatter.allow(
@@ -418,7 +418,7 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
             TextField(
               controller: repwController,
               focusNode: repwFocusNode,
-              style: TextStyle(fontSize: 20.sp),
+              style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
               obscureText: !_showPassword,
               inputFormatters: [
                 FilteringTextInputFormatter.allow(
@@ -502,7 +502,7 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                 padding: EdgeInsets.symmetric(vertical: 16.h),
               ),
-              child: Text('이전', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.black)),
+              child: Text('이전', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.black, fontFamily: 'NotoSansKR')),
             ),
           ),
           Expanded(
@@ -562,7 +562,7 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
                 ),
                 padding: MaterialStateProperty.all(EdgeInsets.symmetric(vertical: 16.h)),
               ),
-              child: Text(buttonText, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18.sp)),
+              child: Text(buttonText, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18.sp, fontFamily: 'NotoSansKR')),
             ),
           ),
         ],

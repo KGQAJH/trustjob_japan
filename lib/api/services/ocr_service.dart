@@ -142,12 +142,12 @@ class OcrService {
     final oBiz   = _digits(ocr.bizNo?.isNotEmpty == true ? ocr.bizNo : ocr.bizNoRaw);
     final oOpen  = _normDate8(ocr.openDate);
 
-    // 항목별 판정 (비어있으면 pass)
-    final nameOk  = inName.isEmpty  || oName.isEmpty  ? true : (oName == inName);
-    final ownerOk = inOwner.isEmpty || oOwner.isEmpty ? true : (oOwner == inOwner);
-    final addrOk  = inAddr.isEmpty  || oAddr.isEmpty  ? true : (oAddr == inAddr);
-    final bizOk   = inBiz.isEmpty   || oBiz.isEmpty   ? true : (oBiz == inBiz);
-    final openOk  = (inOpen == null) || (oOpen == null) ? true : (oOpen == inOpen);
+    // 항목별 판정 (OCR 값이 비어있으면 실패, 입력값이 비어있으면 pass)
+    final nameOk  = inName.isEmpty  ? true : (oName.isNotEmpty && oName == inName);
+    final ownerOk = inOwner.isEmpty ? true : (oOwner.isNotEmpty && oOwner == inOwner);
+    final addrOk  = inAddr.isEmpty  ? true : (oAddr.isNotEmpty && oAddr == inAddr);
+    final bizOk   = inBiz.isEmpty   ? true : (oBiz.isNotEmpty && oBiz == inBiz);
+    final openOk  = (inOpen == null) ? true : (oOpen != null && oOpen == inOpen);
 
     return OcrMatchDetail(
       nameOk: nameOk,

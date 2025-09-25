@@ -179,7 +179,7 @@ class _TopNavigationBarNomalFormState
                   Text(
                     widget.title,
                     style: const TextStyle(
-                      fontFamily: 'NotoSans',
+                      fontFamily: 'NotoSansKR',
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: Colors.black,

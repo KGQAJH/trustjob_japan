@@ -115,7 +115,7 @@ class _TabMenuState extends State<TabMenu> with SingleTickerProviderStateMixin {
                           _showAll ? "간략히 보기" : "자세히 보기",
                           style: TextStyle(
                             fontSize: 13,
-                            fontFamily: 'NotoSansKR-Regular',
+                            fontFamily: 'NotoSansKR',
                             color: Colors.black,
                           ),
                         ),
@@ -285,7 +285,7 @@ class _TabMenuState extends State<TabMenu> with SingleTickerProviderStateMixin {
               items[index]['label']!,
               style: TextStyle(
                 fontSize: 13,
-                fontFamily: 'NotoSansKR-Regular',
+                fontFamily: 'NotoSansKR',
                 color: isPlaceholder ? Colors.grey : Colors.black,
               ),
               textAlign: TextAlign.center,

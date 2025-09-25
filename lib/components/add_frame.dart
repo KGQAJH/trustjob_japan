@@ -51,7 +51,7 @@ class AddFrame extends StatelessWidget {
                       color: currentCount < limit
                           ? const Color(0xffc2c2c2)
                           : Colors.grey,
-                      fontFamily: 'NotoSans',
+                      fontFamily: 'NotoSansKR',
                       fontWeight: FontWeight.normal,
                     ),
                   ),

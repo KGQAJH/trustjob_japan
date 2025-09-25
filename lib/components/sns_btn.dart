@@ -21,7 +21,7 @@ class SnsBtn extends StatelessWidget {
           child: Text(
             mainText,
             style: const TextStyle(
-              fontFamily: 'NotoSans',
+              fontFamily: 'NotoSansKR',
               fontSize: 15,
               color: Color(0xFF364135),
             ),
@@ -46,7 +46,7 @@ class SnsBtn extends StatelessWidget {
                     Text(
                       sns['text'] ?? '',
                       style: const TextStyle(
-                        fontFamily: 'NotoSans',
+                        fontFamily: 'NotoSansKR',
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF929292),

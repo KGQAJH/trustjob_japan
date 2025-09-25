@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/function/back_act_btn.dart';
 import 'package:trustjob/info_page_user.dart';
@@ -163,68 +164,70 @@ class _TopNavigationBarNomalFormState
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 10, top: 30, right: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  const BackActButton(),
-                  const SizedBox(width: 4),
-                  Text(
-                    widget.title,
-                    style: const TextStyle(
-                      fontFamily: 'NotoSans',
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
+    return SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.only(left: 10.w, top: 30.h, right: 10.w),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    const BackActButton(),
+                    SizedBox(width: 4.w),
+                    Text(
+                      widget.title,
+                      style: TextStyle(
+                        fontFamily: 'NotoSansKR',
+                        fontSize: 20.sp,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  IconButton(
-                    icon: Stack(
-                      children: [
-                        const Icon(Icons.notifications, color: Colors.black),
-                        if (_hasNewAlarm)
-                          const Positioned(
-                            right: 1,
-                            top: 0,
-                            child: CircleAvatar(
-                              backgroundColor: Colors.red,
-                              radius: 3,
-                            ),
-                          )
-                      ],
+                  ],
+                ),
+                Row(
+                  children: [
+                    IconButton(
+                      icon: Stack(
+                        children: [
+                          const Icon(Icons.notifications, color: Colors.black),
+                          if (_hasNewAlarm)
+                            Positioned(
+                              right: 1.w,
+                              top: 0.h,
+                              child: CircleAvatar(
+                                backgroundColor: Colors.red,
+                                radius: 3.r,
+                              ),
+                            )
+                        ],
+                      ),
+                      onPressed: () {
+                        Navigator.pushNamed(
+                          context,
+                          '/communication_main',
+                          arguments: {
+                            'userId': _userId ?? '',
+                            'corpId': _corpId ?? '',
+                            'currentUserType': widget.currentUserType,
+                          },
+                        );
+                      },
                     ),
-                    onPressed: () {
-                      Navigator.pushNamed(
-                        context,
-                        '/communication_main',
-                        arguments: {
-                          'userId': _userId ?? '',
-                          'corpId': _corpId ?? '',
-                          'currentUserType': widget.currentUserType,
-                        },
-                      );
-                    },
-                  ),
-                ],
-              )
-            ],
+                  ],
+                )
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 5),
-        Container(
-          height: 1,
-          color: Colors.black,
-        ),
-      ],
+          SizedBox(height: 5.h),
+          Container(
+            height: 1.h,
+            color: Colors.black,
+          ),
+        ],
+      ),
     );
   }
 }

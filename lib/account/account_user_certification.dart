@@ -140,7 +140,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
         return TextField(
           controller: nameController,
           focusNode: nameFocusNode,
-          style: TextStyle(fontSize: 20.sp), // 👈 추가
+          style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'), // 👈 추가
           decoration: const InputDecoration(labelText: '이름'),
           textInputAction: TextInputAction.done,
           onChanged: (_) => setState(() {}), // ✅ 버튼 상태 갱신
@@ -196,7 +196,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
               birthDate != null
                   ? '${birthDate!.year}년 ${birthDate!.month}월 ${birthDate!.day}일'
                   : '',
-              style: TextStyle(fontSize: 20.sp, color: Colors.black),
+              style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR', color: Colors.black),
             ),
           ),
         );
@@ -294,7 +294,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
         return TextField(
           controller: phoneController,
           focusNode: phoneFocusNode,
-          style: TextStyle(fontSize: 20.sp),
+          style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
           cursorColor: Colors.black, // 커서 색상
           keyboardType: TextInputType.phone,
           inputFormatters: [PhoneNumberFormatter()], // ✅ 숫자만 허용
@@ -321,7 +321,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                   child: TextField(
                     controller: authCodeController,
                     focusNode: authFocusNode,
-                    style: TextStyle(fontSize: 20.sp),
+                    style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
                     keyboardType: TextInputType.number,
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly
@@ -361,7 +361,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                           horizontal: 12.w, vertical: 12.h),
                     ),
                     child: Text('다시 시도',
-                        style: TextStyle(color: Colors.white, fontSize: 16.sp)),
+                        style: TextStyle(color: Colors.white, fontSize: 16.sp, fontFamily: 'NotoSansKR')),
                   ),
               ],
             ),
@@ -370,7 +370,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                 padding: EdgeInsets.only(top: 8.h),
                 child: Text(
                   errorMessage!,
-                  style: TextStyle(color: Colors.red, fontSize: 18.sp),
+                  style: TextStyle(color: Colors.red, fontSize: 18.sp, fontFamily: 'NotoSansKR'),
                 ),
               ),
           ],
@@ -520,7 +520,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
               ),
               child: Text(
                 '이전',
-                style: TextStyle(color: Colors.black, fontSize: 18.sp),
+                style: TextStyle(color: Colors.black, fontSize: 18.sp, fontFamily: 'NotoSansKR'),
               ),
             ),
           ),
@@ -624,7 +624,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
         decoration: InputDecoration(labelText: label),
         child: Text(
           value ?? '',
-          style: TextStyle(fontSize: 20.sp, color: Colors.black),
+          style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR', color: Colors.black),
         ),
       ),
     );

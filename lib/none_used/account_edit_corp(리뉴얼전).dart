@@ -473,7 +473,7 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
                         child: const Text(
                           '정보 수정하기',
                           style: TextStyle(
-                            fontFamily: 'NotoSans',
+                            fontFamily: 'NotoSansKR',
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),

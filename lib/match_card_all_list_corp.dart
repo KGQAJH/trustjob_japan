@@ -273,7 +273,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       return const Center(
         child: Text(
           '아직 지원자가 없어요!',
-          style: TextStyle(fontSize: 16, color: Colors.grey),
+          style: TextStyle(fontSize: 16, color: Colors.grey, fontFamily: 'NotoSansKR'),
         ),
       );
     }
@@ -286,7 +286,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       return const Center(
         child: Text(
           '지원자 찾기를 통하여 지원자를 찾아보세요!',
-          style: TextStyle(fontSize: 16, color: Colors.grey),
+          style: TextStyle(fontSize: 16, color: Colors.grey, fontFamily: 'NotoSansKR'),
         ),
       );
     }
@@ -462,7 +462,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
             overflow: TextOverflow.ellipsis,
             // ✅ 텍스트 높이 안정화 (칩 높이 최소화)
             strutStyle: const StrutStyle(fontSize: 12, height: 1.2, leading: 0),
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'NotoSansKR'),
           ),
         );
     // 칩을 2줄까지만 배치하고 남으면 '…' 칩으로 줄임표 표시
@@ -571,6 +571,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: Colors.black,
+              fontFamily: 'NotoSansKR',
             ),
           ),
           TextSpan(
@@ -579,6 +580,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
               fontSize: 12,
               fontWeight: FontWeight.w400,
               color: Colors.black,
+              fontFamily: 'NotoSansKR',
             ),
           ),
         ]),
@@ -654,11 +656,11 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => const Text(
                           '이미지 로드 실패',
-                          style: TextStyle(color: Colors.white),
+                          style: TextStyle(color: Colors.white, fontFamily: 'NotoSansKR'),
                         ),
                       )
                     : const Text('사진 1번',
-                        style: TextStyle(color: Colors.white)),
+                        style: TextStyle(color: Colors.white, fontFamily: 'NotoSansKR')),
               ),
               const SizedBox(width: 24),
               // 우: 이름 헤더  기본 정보 라인
@@ -677,6 +679,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                           fontSize: 16, // 제목
                           fontWeight: FontWeight.w800,
                           color: Colors.black,
+                          fontFamily: 'NotoSansKR',
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -695,6 +698,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: Colors.black,
+                                fontFamily: 'NotoSansKR',
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -725,6 +729,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: Colors.black,
+                                fontFamily: 'NotoSansKR',
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -770,6 +775,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: Colors.black,
+                              fontFamily: 'NotoSansKR',
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -799,6 +805,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
               fontSize: 16, // 제목
               fontWeight: FontWeight.w800,
               color: Colors.black,
+              fontFamily: 'NotoSansKR',
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -829,6 +836,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
               fontSize: 16, // 제목
               fontWeight: FontWeight.w800,
               color: Colors.black,
+              fontFamily: 'NotoSansKR',
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -840,7 +848,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
             ),
             child: Text(
               userIntro,
-              style: const TextStyle(fontSize: 12, color: Colors.black),
+              style: const TextStyle(fontSize: 12, color: Colors.black, fontFamily: 'NotoSansKR'),
               maxLines: 1, // 자기소개서 줄 수
               overflow: TextOverflow.ellipsis,
               softWrap: true,

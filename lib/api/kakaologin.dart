@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/match_card_all_list.dart';
 
 class KakaoLoginService {
-  Future<void> loginWithKakao(BuildContext context) async {
+  Future<void> loginWithKakao(BuildContext context, {String memberType = 'user'}) async {
     try {
       bool isInstalled = await isKakaoTalkInstalled();
 
@@ -61,11 +61,13 @@ class KakaoLoginService {
           // 가입 이력 없음 → account_sns 이동
           Navigator.pushReplacementNamed(
             context,
-            '/account_sns_kakao',
+            memberType == 'corp' ? '/account_sns_corp_unified' : '/account_sns_unified',
             arguments: {
               'googleDisplayName': nickname ?? '',
               'snsType': 'kakao',
               'snsId': kakaoId,
+              'name': nickname ?? '',
+              'memberType': memberType,
             },
           );
         } else {

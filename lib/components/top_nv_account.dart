@@ -43,7 +43,7 @@ class TopNavigationAccount extends StatelessWidget {
                 child: Text(
                   title,
                   style: TextStyle(
-                    fontFamily: 'NotoSans',
+                    fontFamily: 'NotoSansKR',
                     fontSize: 20.sp,
                     fontWeight: FontWeight.bold,
                     color: Colors.black,

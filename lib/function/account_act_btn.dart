@@ -18,7 +18,7 @@ class AccountActBtn extends StatelessWidget {
       child: Text(
         '회원가입',
         style: TextStyle(
-          fontFamily: 'NotoSans',
+          fontFamily: 'NotoSansKR',
           color: Color(0xFF929292),
         ),
       ),

@@ -38,7 +38,7 @@ class _TopNavigationBarNomalFormState
                 child: Text(
                   widget.title,
                   style: const TextStyle(
-                    fontFamily: 'NotoSans',
+                    fontFamily: 'NotoSansKR',
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: Colors.black,
@@ -93,7 +93,7 @@ class _TopNavigationBarNomalFormState
                       style: const TextStyle(
                         color: Colors.black,
                         fontSize: 13,
-                        fontFamily: 'NotoSansKR-Regular',
+                        fontFamily: 'NotoSansKR',
                       ),
                       textAlignVertical: TextAlignVertical.center,
                     ),

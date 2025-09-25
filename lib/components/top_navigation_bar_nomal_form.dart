@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '/function/back_act_btn.dart'; // BackActButton import
 
 class TopNavigationBarNomalForm extends StatelessWidget {
@@ -13,29 +14,31 @@ class TopNavigationBarNomalForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 10, top: 30),
-          child: Row(
-            children: [
-              BackActButton(onPressed: onBack), // ✅ 수정된 BackActButton
-              const SizedBox(width: 0),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontFamily: 'NotoSans',
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
+    return SafeArea(
+      child: Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.only(left: 10.w, top: 20.h),
+            child: Row(
+              children: [
+                BackActButton(onPressed: onBack), // ✅ 수정된 BackActButton
+                SizedBox(width: 10.w),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontFamily: 'NotoSansKR',
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 5),
-        Container(height: 1, color: Colors.black),
-      ],
+          SizedBox(height: 8.h),
+          Container(height: 1.h, color: Colors.black),
+        ],
+      ),
     );
   }
 }

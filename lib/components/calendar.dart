@@ -82,7 +82,7 @@ class _CareerDurationPickerState extends State<CareerDurationPicker> {
                 style: TextStyle(
                   color: Color(0xFF9E9E9E),
                   fontSize: 15,
-                  fontFamily: 'NotoSans',
+                  fontFamily: 'NotoSansKR',
                   fontWeight: FontWeight.w400,
                 ),
               ),
@@ -98,7 +98,7 @@ class _CareerDurationPickerState extends State<CareerDurationPicker> {
                       ? Colors.black // 값이 선택된 경우 검정색
                       : const Color(0xFFC2C2C2), // 값이 없는 경우 회색
                   fontSize: 15,
-                  fontFamily: 'NotoSans',
+                  fontFamily: 'NotoSansKR',
                   fontWeight: FontWeight.w400,
                 ),
               ),

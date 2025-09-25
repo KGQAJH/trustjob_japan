@@ -111,14 +111,14 @@ class GuideCheck extends StatelessWidget {
       color: const Color(0xFF4FCDDF),
       fontSize: fontsize,
       fontWeight: bold ? FontWeight.bold : FontWeight.w400,
-      fontFamily: 'NotoSans',
+      fontFamily: 'NotoSansKR',
     );
 
     final TextStyle labelStyle = TextStyle(
       color: const Color(0xFF9D9D9D),
       fontSize: fontsize,
       fontWeight: bold ? FontWeight.bold : FontWeight.w400,
-      fontFamily: 'NotoSans',
+      fontFamily: 'NotoSansKR',
     );
 
     return Column(
@@ -157,7 +157,7 @@ class GuideCheck extends StatelessWidget {
                       color: Color(0xFF9D9D9D),
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
-                      fontFamily: 'NotoSans',
+                      fontFamily: 'NotoSansKR',
                     ),
                   ),
                 ),

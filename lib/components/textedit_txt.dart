@@ -94,7 +94,7 @@ class _TextEditState extends State<TextEdit> {
                   style: const TextStyle(
                     color: Color(0xFF9E9E9E),
                     fontSize: 15,
-                    fontFamily: 'NotoSans',
+                    fontFamily: 'NotoSansKR',
                     fontWeight: FontWeight.w400,
                   ),
                 ),
@@ -121,7 +121,7 @@ class _TextEditState extends State<TextEdit> {
                         ? Colors.black // 입력값이 있으면 검은색
                         : const Color(0xFFC2C2C2), // 입력값이 없으면 서브 텍스트 색상
                     fontSize: 15,
-                    fontFamily: 'NotoSans',
+                    fontFamily: 'NotoSansKR',
                     fontWeight: FontWeight.w400,
                   ),
                   decoration: InputDecoration(
@@ -129,7 +129,7 @@ class _TextEditState extends State<TextEdit> {
                     hintStyle: const TextStyle(
                       color: Color(0xFFC2C2C2), // 서브 텍스트 색상
                       fontSize: 15,
-                      fontFamily: 'NotoSans',
+                      fontFamily: 'NotoSansKR',
                       fontWeight: FontWeight.w400,
                     ),
                     border: InputBorder.none,
@@ -159,7 +159,7 @@ class _TextEditState extends State<TextEdit> {
                     style: TextStyle(
                       color: Colors.red,
                       fontSize: 13,
-                      fontFamily: 'NotoSans',
+                      fontFamily: 'NotoSansKR',
                       fontWeight: FontWeight.w400,
                     ),
                   ),
@@ -184,7 +184,7 @@ class _TextEditState extends State<TextEdit> {
                     style: TextStyle(
                       color: Color.fromARGB(255, 0, 157, 78),
                       fontSize: 13,
-                      fontFamily: 'NotoSans',
+                      fontFamily: 'NotoSansKR',
                       fontWeight: FontWeight.w400,
                     ),
                   ),

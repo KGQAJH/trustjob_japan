@@ -1274,7 +1274,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                       ),
                       child: Text(
                         company['badge'],
-                        style: TextStyle(color: Colors.red, fontSize: 12),
+                        style: TextStyle(color: Colors.red, fontSize: 12, fontFamily: 'NotoSansKR'),
                       ),
                     ),
                   ],

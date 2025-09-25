@@ -48,7 +48,7 @@ class _TextEditCheckState extends State<TextEditCheck> {
                 style: const TextStyle(
                   color: Color(0xFF9E9E9E),
                   fontSize: 15,
-                  fontFamily: 'NotoSans',
+                  fontFamily: 'NotoSansKR',
                   fontWeight: FontWeight.w400,
                 ),
               ),
@@ -109,7 +109,7 @@ class _ToggleButton extends StatelessWidget {
           text,
           style: const TextStyle(
             color: Color(0xFF9E9E9E),
-            fontFamily: 'NotoSans',
+            fontFamily: 'NotoSansKR',
             fontSize: 12,
             fontWeight: FontWeight.w400,
           ),

@@ -15,7 +15,7 @@ class GoogleLoginService {
     ],
   );
 
-  Future<void> loginWithGoogle(BuildContext context) async {
+  Future<void> loginWithGoogle(BuildContext context, {String memberType = 'user'}) async {
     try {
       final GoogleSignInAccount? account = await _googleSignIn.signIn();
       if (account == null) {
@@ -63,10 +63,14 @@ class GoogleLoginService {
         if (responseData['isRegistered'] == false) {
           Navigator.pushReplacementNamed(
             context,
-            '/account_sns',
+            memberType == 'corp' ? '/account_sns_corp_unified' : '/account_sns_unified',
             arguments: {
+              'snsType': 'google',
+              'snsId': email,
               'googleEmail': email,
               'googleDisplayName': displayName,
+              'name': displayName,
+              'memberType': memberType,
             },
           );
         } else {
@@ -108,8 +112,19 @@ class GoogleLoginService {
       }
     } catch (error) {
       print('Google 로그인 오류: $error');
+
+      String errorMessage = 'Google 로그인 실패';
+      if (error.toString().contains('ApiException: 10')) {
+        errorMessage = 'Google 로그인 설정 오류\n에뮬레이터에서는 정상 작동하지 않을 수 있습니다.\n실제 디바이스에서 테스트해보세요.';
+      } else if (error.toString().contains('network_error')) {
+        errorMessage = '네트워크 연결을 확인해주세요.';
+      }
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Google 로그인 실패: $error')),
+        SnackBar(
+          content: Text(errorMessage),
+          duration: const Duration(seconds: 5),
+        ),
       );
     }
   }

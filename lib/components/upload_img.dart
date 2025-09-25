@@ -125,7 +125,7 @@ class _UploadImgState extends State<UploadImg> {
                 style: const TextStyle(
                   fontSize: 15,
                   color: Color(0xFF9E9E9E),
-                  fontFamily: 'NotoSans',
+                  fontFamily: 'NotoSansKR',
                   fontWeight: FontWeight.w400,
                 ),
               ),
@@ -153,7 +153,7 @@ class _UploadImgState extends State<UploadImg> {
                     style: const TextStyle(
                       fontSize: 15,
                       color: Colors.white,
-                      fontFamily: 'NotoSans',
+                      fontFamily: 'NotoSansKR',
                       fontWeight: FontWeight.w500,
                     ),
                   ),

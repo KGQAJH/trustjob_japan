@@ -1059,7 +1059,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                       ),
                       child: Text(
                         user['badge'],
-                        style: TextStyle(color: Colors.red, fontSize: 12),
+                        style: TextStyle(color: Colors.red, fontSize: 12, fontFamily: 'NotoSansKR'),
                       ),
                     ),
                   ],

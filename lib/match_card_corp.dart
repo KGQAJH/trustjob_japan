@@ -523,7 +523,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
           children: [
             const Text(
               "숏폼",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR'),
             ),
             const SizedBox(height: 8),
             AspectRatio(
@@ -929,7 +929,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Text(
                         summaryText,
                         style:
-                            const TextStyle(fontSize: 14, color: Colors.black),
+                            const TextStyle(fontSize: 14, color: Colors.black, fontFamily: 'NotoSansKR'),
                       ),
                     ),
                     // (E) 관상 점수/코멘트 추가
@@ -1003,7 +1003,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                             ),
                             child: Text(
                               isLiked ? "찜 취소" : "찜하기",
-                              style: const TextStyle(color: Colors.white),
+                              style: const TextStyle(color: Colors.white, fontFamily: 'NotoSansKR'),
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -1044,7 +1044,8 @@ Widget _buildTextItem(String label, String? value) => Padding(
                     fontWeight: FontWeight.bold, color: Colors.black)),
           Expanded(
               child: Text(value ?? "-",
-                  style: const TextStyle(color: Colors.black))),
+                  style: const TextStyle(color: Colors.black, fontFamily: 'NotoSansKR')),
+          )
         ],
       ),
     );
@@ -1157,7 +1158,7 @@ class _RadarPainter extends CustomPainter {
       final textPainter = TextPainter(
         text: TextSpan(
           text: labels[i],
-          style: const TextStyle(color: Colors.black, fontSize: 12),
+          style: const TextStyle(color: Colors.black, fontSize: 12, fontFamily: 'NotoSansKR'),
         ),
         textDirection: TextDirection.ltr,
       )..layout();

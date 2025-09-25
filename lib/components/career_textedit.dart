@@ -80,7 +80,7 @@ class _CareerTextEditState extends State<CareerTextEdit> {
                     style: const TextStyle(
                       color: Color(0xFF9E9E9E),
                       fontSize: 15,
-                      fontFamily: 'NotoSans',
+                      fontFamily: 'NotoSansKR',
                       fontWeight: FontWeight.w400,
                     ),
                   ),
@@ -95,7 +95,7 @@ class _CareerTextEditState extends State<CareerTextEdit> {
                     style: const TextStyle(
                       color: Colors.black, // 입력값 색상
                       fontSize: 15,
-                      fontFamily: 'NotoSans',
+                      fontFamily: 'NotoSansKR',
                       fontWeight: FontWeight.w400,
                     ),
                     decoration: InputDecoration(
@@ -103,7 +103,7 @@ class _CareerTextEditState extends State<CareerTextEdit> {
                       hintStyle: const TextStyle(
                         color: Color(0xFFC2C2C2), // 서브 텍스트 색상
                         fontSize: 15,
-                        fontFamily: 'NotoSans',
+                        fontFamily: 'NotoSansKR',
                         fontWeight: FontWeight.w400,
                       ),
                       border: InputBorder.none,

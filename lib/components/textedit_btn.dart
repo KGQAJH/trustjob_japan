@@ -94,7 +94,7 @@ class _TextEditBtnState extends State<TextEditBtn> {
                   style: const TextStyle(
                     color: Color(0xFF9E9E9E),
                     fontSize: 15,
-                    fontFamily: 'NotoSans',
+                    fontFamily: 'NotoSansKR',
                     fontWeight: FontWeight.w400,
                   ),
                 ),
@@ -113,7 +113,7 @@ class _TextEditBtnState extends State<TextEditBtn> {
                   style: const TextStyle(
                     color: Color(0xFF434343),
                     fontSize: 14,
-                    fontFamily: 'NotoSans',
+                    fontFamily: 'NotoSansKR',
                     fontWeight: FontWeight.w400,
                   ),
                   decoration: InputDecoration(
@@ -121,7 +121,7 @@ class _TextEditBtnState extends State<TextEditBtn> {
                     hintStyle: const TextStyle(
                       color: Color(0xFFC2C2C2),
                       fontSize: 14,
-                      fontFamily: 'NotoSans',
+                      fontFamily: 'NotoSansKR',
                       fontWeight: FontWeight.w400,
                     ),
                     border: InputBorder.none,
@@ -180,7 +180,7 @@ class _TextEditBtnState extends State<TextEditBtn> {
                     style: const TextStyle(
                       color: Colors.red,
                       fontSize: 13,
-                      fontFamily: 'NotoSans',
+                      fontFamily: 'NotoSansKR',
                       fontWeight: FontWeight.w400,
                     ),
                   ),

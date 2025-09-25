@@ -40,7 +40,7 @@ class Progress extends StatelessWidget {
                     fontSize: 15,
                     color: color,
                     fontWeight: FontWeight.bold,
-                    fontFamily: 'NotoSans',
+                    fontFamily: 'NotoSansKR',
                   ),
                   children: [
                     TextSpan(
@@ -58,7 +58,7 @@ class Progress extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 13,
                   color: Color(0xff000000),
-                  fontFamily: 'NotoSans',
+                  fontFamily: 'NotoSansKR',
                 ),
               ),
             ],
@@ -93,7 +93,7 @@ class Progress extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 14,
                       color: Colors.white,
-                      fontFamily: 'NotoSans',
+                      fontFamily: 'NotoSansKR',
                     ),
                   ),
                 ),
