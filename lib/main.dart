@@ -92,6 +92,15 @@ import 'package:trustjob/account/account_country.dart';
 import 'app_navigator.dart';
 import 'package:trustjob/app_entry_screen.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:crypto/crypto.dart';
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'dart:math';
+import 'account/account_user_certification.dart';
+import 'account/account_corp_certification.dart';
+import 'account/account_user_info.dart';
+import 'account/account_corp_info.dart';
+import 'account/account_country.dart';
 
 // Create a RouteObserver instance
 final RouteObserver<ModalRoute<void>> routeObserver =
@@ -332,8 +341,8 @@ class FigmaToCodeApp extends StatelessWidget {
       navigatorKey: AppNavigator.key, // ✅ 전역 루트 네비게이터 키로 통일
       theme: ThemeData.light().copyWith(
         textTheme: ThemeData.light().textTheme.apply(
-          fontFamily: 'NotoSansKR', // 전역 기본 폰트 설정
-        ),
+              fontFamily: 'NotoSansKR', // 전역 기본 폰트 설정
+            ),
         progressIndicatorTheme:
             const ProgressIndicatorThemeData(color: Colors.black),
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
@@ -551,6 +560,42 @@ class FigmaToCodeApp extends StatelessWidget {
       },
     );
   }
+}
+
+// 보안 함수들 - device_info_plus 없이 안전한 디바이스 ID 생성
+Future<String> _generateSecureDeviceId(String targetId) async {
+  try {
+    // 플랫폼 정보와 랜덤 값으로 고유 ID 생성
+    final platformInfo = defaultTargetPlatform.toString();
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final randomValue = Random.secure().nextInt(999999);
+
+    // 추가 엔트로피를 위한 해시 체인
+    final baseData = '${platformInfo}_${targetId}_${timestamp}_${randomValue}';
+    final firstHash = sha256.convert(utf8.encode(baseData)).toString();
+    final secondHash =
+        sha256.convert(utf8.encode('${firstHash}_trustjob_secure')).toString();
+
+    return 'td_${secondHash.substring(0, 16)}';
+  } catch (e) {
+    // 완전한 fallback - 타임스탬프와 랜덤값만 사용
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final randomValue = Random().nextInt(999999);
+    final fallbackData = 'fallback_${targetId}_${timestamp}_${randomValue}';
+    final bytes = utf8.encode(fallbackData);
+    final digest = sha256.convert(bytes);
+    return 'td_${digest.toString().substring(0, 16)}';
+  }
+}
+
+String _maskId(String id) {
+  if (id.length <= 4) return '***';
+  return '${id.substring(0, 2)}***${id.substring(id.length - 2)}';
+}
+
+String _maskToken(String token) {
+  if (token.length <= 20) return '***';
+  return '${token.substring(0, 10)}...${token.substring(token.length - 10)}';
 }
 
 /// 공통 팝업 래퍼: 크기 제한 + 라운드 + 여백

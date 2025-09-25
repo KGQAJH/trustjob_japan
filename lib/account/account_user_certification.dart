@@ -14,6 +14,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import '../app_navigator.dart'; // ✅ 루트 네비게이터 사용을 위해 추가
+import 'package:flutter/foundation.dart'; // 파일 상단에 추가 (이미 있으면 중복 X)
 
 class AccountUserCertification extends StatefulWidget {
   const AccountUserCertification({super.key});
@@ -196,7 +198,10 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
               birthDate != null
                   ? '${birthDate!.year}년 ${birthDate!.month}월 ${birthDate!.day}일'
                   : '',
-              style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR', color: Colors.black),
+              style: TextStyle(
+                  fontSize: 20.sp,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.black),
             ),
           ),
         );
@@ -241,7 +246,9 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
             );
             if (result != null) {
               if (result == '아니에요') {
-                Navigator.pushNamed(context, '/account_country');
+                if (!mounted) return;
+                // ✅ 항상 루트 네비게이터로 이동
+                AppNavigator.key.currentState?.pushNamed('/account_country');
               } else {
                 setState(() {
                   selectedNationality = result;
@@ -361,7 +368,10 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                           horizontal: 12.w, vertical: 12.h),
                     ),
                     child: Text('다시 시도',
-                        style: TextStyle(color: Colors.white, fontSize: 16.sp, fontFamily: 'NotoSansKR')),
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16.sp,
+                            fontFamily: 'NotoSansKR')),
                   ),
               ],
             ),
@@ -370,7 +380,10 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                 padding: EdgeInsets.only(top: 8.h),
                 child: Text(
                   errorMessage!,
-                  style: TextStyle(color: Colors.red, fontSize: 18.sp, fontFamily: 'NotoSansKR'),
+                  style: TextStyle(
+                      color: Colors.red,
+                      fontSize: 18.sp,
+                      fontFamily: 'NotoSansKR'),
                 ),
               ),
           ],
@@ -385,32 +398,63 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
     // debugPrint('[TEST MODE] verifyPhoneNumber() skipped');
 
     final rawPhone = phoneController.text.replaceAll('-', '').trim();
+    if (rawPhone.isEmpty) {
+      setState(() => errorMessage = '휴대폰 번호를 입력해주세요.');
+      return;
+    }
+    // 입력 예외 처리(앞자리가 0인지 검사)
+    if (!rawPhone.startsWith('0')) {
+      setState(() => errorMessage = '올바른 휴대폰 번호(예: 010-1234-5678)를 입력해주세요.');
+      return;
+    }
+
     final formattedPhone = '+82${rawPhone.substring(1)}';
 
+    // 개발 모드에서만 실제 번호를 로그에 출력 (운영에서는 출력 X)
+    if (kDebugMode) {
+      // 마스킹 버전과 전체 버전 둘다 출력 가능 (주의!)
+      final masked = rawPhone.replaceRange(4, rawPhone.length - 2, '****');
+      debugPrint('[PHONE_AUTH] 발송 대상(마스킹): $masked');
+      debugPrint('[PHONE_AUTH] 발송 대상(전체): $formattedPhone'); // 개발 모드에서만
+    }
     try {
       await _auth.verifyPhoneNumber(
         phoneNumber: formattedPhone,
         timeout: const Duration(seconds: 60),
         verificationCompleted: (credential) {
           // 자동 인증 완료
+          if (kDebugMode)
+            debugPrint('[PHONE_AUTH] verificationCompleted 자동 완료');
         },
         verificationFailed: (e) {
           setState(() {
             errorMessage = '인증 실패: ${e.message}';
           });
+          if (kDebugMode)
+            debugPrint(
+                '[PHONE_AUTH] verificationFailed: ${e.code} / ${e.message}');
         },
-        codeSent: (verificationId, _) {
+        codeSent: (verificationId, forceResendingToken) {
           setState(() {
             _smsVerificationId = verificationId;
             errorMessage = null;
           });
+          if (kDebugMode) {
+            debugPrint('[PHONE_AUTH] codeSent verificationId: $verificationId');
+            debugPrint(
+                '[PHONE_AUTH] forceResendingToken: $forceResendingToken');
+          }
         },
         codeAutoRetrievalTimeout: (verificationId) {
           _smsVerificationId = verificationId;
+          if (kDebugMode)
+            debugPrint(
+                '[PHONE_AUTH] codeAutoRetrievalTimeout verificationId: $verificationId');
         },
       );
     } catch (e) {
-      errorMessage = '오류 발생: $e';
+      setState(() => errorMessage = '오류 발생: $e');
+      if (kDebugMode) debugPrint('[PHONE_AUTH] verifyPhoneNumber 예외: $e');
     }
   }
 
@@ -520,7 +564,10 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
               ),
               child: Text(
                 '이전',
-                style: TextStyle(color: Colors.black, fontSize: 18.sp, fontFamily: 'NotoSansKR'),
+                style: TextStyle(
+                    color: Colors.black,
+                    fontSize: 18.sp,
+                    fontFamily: 'NotoSansKR'),
               ),
             ),
           ),
@@ -624,7 +671,8 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
         decoration: InputDecoration(labelText: label),
         child: Text(
           value ?? '',
-          style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR', color: Colors.black),
+          style: TextStyle(
+              fontSize: 20.sp, fontFamily: 'NotoSansKR', color: Colors.black),
         ),
       ),
     );
