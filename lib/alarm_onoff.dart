@@ -37,28 +37,40 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
     final prefs = await SharedPreferences.getInstance();
     _corpId = widget.corpId ?? prefs.getString('corpId');
 
-    // 서버에서 알람 설정 불러오기
-    await _loadServerSettings();
+    // 먼저 로컬 설정 불러오기 (빠른 응답)
+    _chatAlarmEnabled = prefs.getBool('chatAlarmEnabled') ?? true;
+    _pushAlarmEnabled = prefs.getBool('pushAlarmEnabled') ?? true;
+    _notificationAlarmEnabled = prefs.getBool('notificationAlarmEnabled') ?? true;
 
+    print('🔍 로컬에서 로드된 설정: chat=$_chatAlarmEnabled, push=$_pushAlarmEnabled, notification=$_notificationAlarmEnabled');
+
+    // UI 먼저 업데이트
     if (mounted) {
       setState(() {
         _isLoading = false;
       });
     }
+
+    // 그 다음 서버에서 알람 설정 불러오기 (백그라운드)
+    await _loadServerSettings();
   }
 
   Future<void> _loadServerSettings() async {
     try {
-      // currentUserType 검증 추가
+      // currentUserType 검증 개선
       String queryParam;
-      if (widget.currentUserType == 'user' && widget.userId.isNotEmpty) {
+      if (widget.userId.isNotEmpty) {
+        // userId가 있으면 개인 회원으로 처리
         queryParam = 'user_id=${widget.userId}';
-      } else if (widget.currentUserType == 'corp' ||
-          (_corpId ?? widget.corpId) != null) {
+        print('🔍 개인 회원으로 서버 조회: $queryParam');
+      } else if ((_corpId ?? widget.corpId) != null && (_corpId ?? widget.corpId) != 'null') {
+        // corpId가 있고 'null'이 아니면 기업 회원으로 처리
         queryParam = 'corp_id=${_corpId ?? widget.corpId}';
+        print('🔍 기업 회원으로 서버 조회: $queryParam');
       } else {
-        // 타입을 결정할 수 없으면 corpId로 시도
-        queryParam = 'corp_id=${_corpId ?? widget.corpId}';
+        // 둘 다 없으면 서버 조회 생략
+        print('⚠️ userId와 corpId 모두 없음 - 서버 조회 생략');
+        return;
       }
 
       final url =
@@ -90,17 +102,17 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
           print('  - push_alarm_enabled: $pushSetting → $_pushAlarmEnabled');
           print(
               '  - notification_alarm_enabled: $notifSetting → $_notificationAlarmEnabled');
+
+          // 서버 설정으로 UI 업데이트
+          if (mounted) {
+            setState(() {});
+          }
         }
       }
     } catch (e) {
       print('서버에서 알람 설정 로드 실패: $e');
-      // 실패 시 기본값으로 리셋하지 말고 기존 값 유지
-      // 또는 SharedPreferences에서 마지막 설정 불러오기
-      final prefs = await SharedPreferences.getInstance();
-      _chatAlarmEnabled = prefs.getBool('chatAlarmEnabled') ?? true;
-      _pushAlarmEnabled = prefs.getBool('pushAlarmEnabled') ?? true;
-      _notificationAlarmEnabled =
-          prefs.getBool('notificationAlarmEnabled') ?? true;
+      // 서버 로드 실패 시 로컬 설정을 그대로 유지 (이미 _loadSettings()에서 로드됨)
+      print('로컬 설정 유지: chat=$_chatAlarmEnabled, push=$_pushAlarmEnabled, notification=$_notificationAlarmEnabled');
     }
   }
 
@@ -113,18 +125,23 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
 
     try {
       final url = Uri.parse('http://15.165.253.125:3000/alarm_settings/update');
-      final body = {
-        // 임시 해결책: corpId가 있으면 corp로 처리
-        if (widget.currentUserType == 'user' ||
-            (widget.userId.isNotEmpty && widget.currentUserType.isEmpty))
-          'user_id': widget.userId,
-        if (widget.currentUserType == 'corp' ||
-            (_corpId ?? widget.corpId) != null)
-          'corp_id': _corpId ?? widget.corpId,
+      final body = <String, dynamic>{
         'chat_alarm_enabled': _chatAlarmEnabled,
         'push_alarm_enabled': _pushAlarmEnabled,
         'notification_alarm_enabled': _notificationAlarmEnabled,
       };
+
+      // userId가 있으면 개인 회원으로 처리
+      if (widget.userId.isNotEmpty) {
+        body['user_id'] = widget.userId;
+        print('🔍 개인 회원으로 서버 저장: user_id=${widget.userId}');
+      } else if ((_corpId ?? widget.corpId) != null && (_corpId ?? widget.corpId) != 'null') {
+        body['corp_id'] = _corpId ?? widget.corpId;
+        print('🔍 기업 회원으로 서버 저장: corp_id=${_corpId ?? widget.corpId}');
+      } else {
+        print('⚠️ userId와 corpId 모두 없음 - 서버 저장 실패');
+        throw Exception('사용자 정보를 찾을 수 없습니다.');
+      }
 
       // 디버깅 로그 추가
       print('🔍 Request URL: $url');
@@ -142,16 +159,18 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
       print('🔍 Response Status: ${response.statusCode}');
       print('🔍 Response Body: ${response.body}');
 
+      // 먼저 로컬에 저장 (즉시 반영)
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('chatAlarmEnabled', _chatAlarmEnabled);
+      await prefs.setBool('pushAlarmEnabled', _pushAlarmEnabled);
+      await prefs.setBool('notificationAlarmEnabled', _notificationAlarmEnabled);
+
+      print('✅ 로컬 저장 완료: chat=$_chatAlarmEnabled, push=$_pushAlarmEnabled, notification=$_notificationAlarmEnabled');
+
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['success']) {
-          // 로컬에도 저장
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setBool('chatAlarmEnabled', _chatAlarmEnabled);
-          await prefs.setBool('pushAlarmEnabled', _pushAlarmEnabled);
-          await prefs.setBool(
-              'notificationAlarmEnabled', _notificationAlarmEnabled);
-
+          print('✅ 서버 저장 성공');
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -161,10 +180,10 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
             );
           }
         } else {
-          throw Exception('서버 응답 오류');
+          throw Exception('서버 응답 오류: ${data['message'] ?? 'Unknown error'}');
         }
       } else {
-        throw Exception('HTTP ${response.statusCode}');
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
       }
     } catch (e) {
       print('알람 설정 저장 실패: $e');

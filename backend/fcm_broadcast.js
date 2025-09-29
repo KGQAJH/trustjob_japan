@@ -38,10 +38,19 @@ router.post('/broadcast', async (req, res) => {
 
     // 대상별 FCM 토큰 조회
     if (target_type === 'all') {
-      // 전체 회원 (개인 + 기업)
+      // 전체 회원 (개인 + 기업) - 푸쉬 알람이 활성화된 사용자만
       const [tokens] = await db.query(`
-        SELECT token FROM fcm_tokens
-        WHERE is_active = 1
+        SELECT ft.token
+        FROM fcm_tokens ft
+        LEFT JOIN alarm_settings als ON (
+          (ft.target_type = 'user' AND als.target_type = 'user' AND als.target_id = ft.target_id) OR
+          (ft.target_type = 'corp' AND als.target_type = 'corp' AND als.target_id = ft.target_id)
+        )
+        LEFT JOIN users u ON (ft.target_type = 'user' AND u.id = ft.target_id)
+        LEFT JOIN company c ON (ft.target_type = 'corp' AND c.id = ft.target_id)
+        WHERE ft.is_active = 1
+        AND (u.deleted_at IS NULL OR ft.target_type = 'corp')
+        AND (als.push_alarm_enabled = 1 OR als.push_alarm_enabled IS NULL)
       `);
       fcmTokens = tokens.map(row => row.token);
 
@@ -51,12 +60,14 @@ router.post('/broadcast', async (req, res) => {
       targetCount = userCount[0].count + corpCount[0].count;
 
     } else if (target_type === 'user') {
-      // 개인 회원만
+      // 개인 회원만 - 푸쉬 알람이 활성화된 사용자만
       const [tokens] = await db.query(`
         SELECT ft.token
         FROM fcm_tokens ft
         JOIN users u ON u.id = ft.target_id
+        LEFT JOIN alarm_settings als ON als.target_type = 'user' AND als.target_id = ft.target_id
         WHERE ft.target_type = 'user' AND ft.is_active = 1 AND u.deleted_at IS NULL
+        AND (als.push_alarm_enabled = 1 OR als.push_alarm_enabled IS NULL)
       `);
       fcmTokens = tokens.map(row => row.token);
 
@@ -64,12 +75,14 @@ router.post('/broadcast', async (req, res) => {
       targetCount = userCount[0].count;
 
     } else if (target_type === 'corp') {
-      // 기업 회원만
+      // 기업 회원만 - 푸쉬 알람이 활성화된 기업만
       const [tokens] = await db.query(`
         SELECT ft.token
         FROM fcm_tokens ft
         JOIN company c ON c.id = ft.target_id
+        LEFT JOIN alarm_settings als ON als.target_type = 'corp' AND als.target_id = ft.target_id
         WHERE ft.target_type = 'corp' AND ft.is_active = 1
+        AND (als.push_alarm_enabled = 1 OR als.push_alarm_enabled IS NULL)
       `);
       fcmTokens = tokens.map(row => row.token);
 
@@ -206,20 +219,34 @@ router.get('/broadcast/stats', async (req, res) => {
     const [userCount] = await db.query('SELECT COUNT(*) as count FROM users WHERE deleted_at IS NULL');
     const [corpCount] = await db.query('SELECT COUNT(*) as count FROM company');
 
-    // FCM 토큰 통계
+    // FCM 토큰 통계 (푸쉬 알람 활성화된 사용자만)
     const [userTokens] = await db.query(`
       SELECT COUNT(*) as count FROM fcm_tokens ft
       JOIN users u ON u.id = ft.target_id
+      LEFT JOIN alarm_settings als ON als.target_type = 'user' AND als.target_id = ft.target_id
       WHERE ft.target_type = 'user' AND ft.is_active = 1 AND u.deleted_at IS NULL
+      AND (als.push_alarm_enabled = 1 OR als.push_alarm_enabled IS NULL)
     `);
 
     const [corpTokens] = await db.query(`
       SELECT COUNT(*) as count FROM fcm_tokens ft
       JOIN company c ON c.id = ft.target_id
+      LEFT JOIN alarm_settings als ON als.target_type = 'corp' AND als.target_id = ft.target_id
       WHERE ft.target_type = 'corp' AND ft.is_active = 1
+      AND (als.push_alarm_enabled = 1 OR als.push_alarm_enabled IS NULL)
     `);
 
-    const [totalTokens] = await db.query('SELECT COUNT(*) as count FROM fcm_tokens WHERE is_active = 1');
+    const [totalTokens] = await db.query(`
+      SELECT COUNT(*) as count FROM fcm_tokens ft
+      LEFT JOIN alarm_settings als ON (
+        (ft.target_type = 'user' AND als.target_type = 'user' AND als.target_id = ft.target_id) OR
+        (ft.target_type = 'corp' AND als.target_type = 'corp' AND als.target_id = ft.target_id)
+      )
+      LEFT JOIN users u ON (ft.target_type = 'user' AND u.id = ft.target_id)
+      WHERE ft.is_active = 1
+      AND (u.deleted_at IS NULL OR ft.target_type = 'corp')
+      AND (als.push_alarm_enabled = 1 OR als.push_alarm_enabled IS NULL)
+    `);
 
     res.json({
       success: true,
