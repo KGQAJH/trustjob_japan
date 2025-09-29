@@ -1,8 +1,8 @@
- // const { randomUUID } = require("crypto"); // 필요시 사용
- const dayjs = require("dayjs");
- const admin = require("./config/firebase");
- const redis = require("./config/redis");
- const { sendSms } = require("./config/sens");
+const express = require("express");
+// const { randomUUID } = require("crypto"); // 필요시 사용
+const dayjs = require("dayjs");
+const redis = require("./config/redis");
+const { sendSms } = require("./config/sens");
 
 const router = express.Router();
 
@@ -14,8 +14,20 @@ router.post("/otp/request", async (req, res) => {
 
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
 
-    // Redis에 저장 (TTL 5분)
-    await redis.setex(`otp:${phone}`, 300, otp);
+    // Redis 연결 상태 확인
+    const isRedisConnected = await redis.isConnected();
+    if (!isRedisConnected) {
+      console.warn("⚠️ Redis가 연결되지 않았습니다. 메모리 저장으로 대체합니다.");
+      // 메모리에 임시 저장 (프로덕션에서는 권장하지 않음)
+      global.otpCache = global.otpCache || {};
+      global.otpCache[phone] = {
+        code: otp,
+        expires: Date.now() + 300000 // 5분
+      };
+    } else {
+      // Redis에 저장 (TTL 5분)
+      await redis.setex(`otp:${phone}`, 300, otp);
+    }
 
     // SMS 발송
     await sendSms(phone, `[TrustJob] 인증번호: ${otp}`);
@@ -33,21 +45,37 @@ router.post("/otp/verify", async (req, res) => {
     const { phone, code } = req.body;
     if (!phone || !code) return res.status(400).json({ ok: false, error: "phone/code required" });
 
-    const saved = await redis.get(`otp:${phone}`);
+    let saved = null;
+
+    // Redis 연결 상태 확인
+    const isRedisConnected = await redis.isConnected();
+    if (!isRedisConnected) {
+      console.warn("⚠️ Redis가 연결되지 않았습니다. 메모리 캐시에서 확인합니다.");
+      // 메모리 캐시에서 확인
+      const cachedOtp = global.otpCache?.[phone];
+      if (cachedOtp && cachedOtp.expires > Date.now()) {
+        saved = cachedOtp.code;
+      }
+    } else {
+      // Redis에서 확인
+      saved = await redis.get(`otp:${phone}`);
+    }
+
     if (!saved) return res.status(400).json({ ok: false, error: "만료되었거나 잘못된 요청" });
 
     if (saved !== code) {
       return res.status(400).json({ ok: false, error: "인증번호 불일치" });
     }
 
-    // ✅ Firebase Custom Token 발급
-    const uid = `user_${phone}`;
-    const token = await admin.auth().createCustomToken(uid, { phone });
-
     // 사용 후 OTP 삭제
-    await redis.del(`otp:${phone}`);
+    if (isRedisConnected) {
+      await redis.del(`otp:${phone}`);
+    } else {
+      delete global.otpCache?.[phone];
+    }
 
-    res.json({ ok: true, token });
+    // ✅ 네이버 SMS 인증 성공
+    res.json({ ok: true, message: "SMS 인증 성공" });
   } catch (err) {
     console.error("OTP 검증 실패:", err.message);
     res.status(500).json({ ok: false, error: "OTP 검증 실패" });

@@ -73,6 +73,7 @@ const notificationRoutes = require('./notification');
 const inAppSettingRoutes = require('./in_app_setting');
 const fcmTokenRoutes = require('./fcm_token');
 const fcmMessageRoutes = require('./fcm_message');
+const fcmBroadcastRoutes = require('./fcm_broadcast');
 const chatCleanupRoutes = require('./chat_cleanup');
 const chatNoticRoutes = require('./chat_notic');
 const ads = require('./ads');
@@ -87,6 +88,8 @@ const Map = require('./map');
 const fileUpload = require('express-fileupload');
 const ocrRouter = require('./ocr');
 const Alarm_Setting = require('./alarm_settings');
+const authRoutes = require('./auth');
+const findAccountRoutes = require('./find_account');
 
 require('./chat_cleanup_cron');
 
@@ -397,6 +400,9 @@ console.log("[DEBUG] /fcm_token 라우트 마운트 완료.");
 app.use('/fcm_message', fcmMessageRoutes);
 console.log("[DEBUG] /fcm_message 라우트 마운트 완료.");
 
+app.use('/fcm', fcmBroadcastRoutes);
+console.log("[DEBUG] /fcm 브로드캐스트 라우트 마운트 완료.");
+
 app.use('/chat_cleanup', chatCleanupRoutes);
 console.log("[DEBUG] /chat_cleanup 라우트 마운트 완료.");
 
@@ -435,6 +441,12 @@ console.log("[DEBUG] /ocr 라우트 마운트 완료.");
 
 app.use('/alarm_settings', Alarm_Setting);
 console.log("[DEBUG] /alarm_settings 라우트 마운트 완료.");
+
+app.use('/auth', authRoutes);
+console.log("[DEBUG] /auth 라우트 마운트 완료.");
+
+app.use('/', findAccountRoutes);
+console.log("[DEBUG] /find_account 라우트 마운트 완료.");
 
 // 기본 라우트
 app.get("/", (req, res) => {

@@ -31,7 +31,7 @@ module.exports = {
         SENS_ACCESS_KEY: "ncp_iam_BPAMKR24mqUHFSXKDXTB",
         SENS_SECRET_KEY: "ncp_iam_BPKMKR7Brlee8gLSVvOMMAwieJvQIV70fJ",
         SENS_SERVICE_ID: "ncp:sms:kr:358585259023:saeet", // 콘솔에 나온 서비스 ID
-        SENS_SENDER_NUMBER: "01012345678", // SENS에 등록/승인된 발신번호
+        SENS_SENDER_NUMBER: "01085938229", // SENS에 등록/승인된 발신번호
       },
       env_production: {
         NODE_ENV: "production",
@@ -55,7 +55,7 @@ module.exports = {
         SENS_ACCESS_KEY: "ncp_iam_BPAMKR24mqUHFSXKDXTB",
         SENS_SECRET_KEY: "ncp_iam_BPKMKR7Brlee8gLSVvOMMAwieJvQIV70fJ",
         SENS_SERVICE_ID: "ncp:sms:kr:358585259023:saeet", // 콘솔에 나온 서비스 ID
-        SENS_SENDER_NUMBER: "01012345678", // SENS에 등록/승인된 발신번호
+        SENS_SENDER_NUMBER: "01085938229", // SENS에 등록/승인된 발신번호
       },
     },
   ],

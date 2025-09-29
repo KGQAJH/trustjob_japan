@@ -17,6 +17,7 @@ import 'corp_career_input_0.dart';
 import 'components/sns_login_btn.dart';
 import 'popup/msgbox.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'find_account_page.dart'; // 아이디/비밀번호 찾기 페이지 import
 
 void main() {
   runApp(const LoginApp());
@@ -499,11 +500,22 @@ class _LoginFormState extends State<LoginForm> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                '아이디/비밀번호 찾기',
-                style: TextStyle(
-                  fontFamily: 'NotoSansKR',
-                  color: Color(0xFF929292),
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const FindAccountPage(),
+                    ),
+                  );
+                },
+                child: const Text(
+                  '아이디/비밀번호 찾기',
+                  style: TextStyle(
+                    fontFamily: 'NotoSansKR',
+                    color: Color(0xFF929292),
+                    decoration: TextDecoration.underline,
+                  ),
                 ),
               ),
               const AccountActBtn(),
