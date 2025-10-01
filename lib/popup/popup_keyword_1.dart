@@ -6,9 +6,17 @@ class WorkInputKeyWordWrap extends StatefulWidget {
     required List<String> mbti,
     required List<String> appeal_status,
   }) onChanged;
+  final List<String>? initialJobExperience;
+  final List<String>? initialMbti;
+  final List<String>? initialAppealStatus;
 
-  const WorkInputKeyWordWrap({Key? key, required this.onChanged})
-      : super(key: key);
+  const WorkInputKeyWordWrap({
+    Key? key,
+    required this.onChanged,
+    this.initialJobExperience,
+    this.initialMbti,
+    this.initialAppealStatus,
+  }) : super(key: key);
 
   @override
   State<WorkInputKeyWordWrap> createState() => _WorkInputKeyWordWrapState();
@@ -18,6 +26,15 @@ class _WorkInputKeyWordWrapState extends State<WorkInputKeyWordWrap> {
   List<String> selectedexperience = [];
   List<String> selectedmbti = [];
   List<String> selectedStatuses = [];
+
+  @override
+  void initState() {
+    super.initState();
+    // 초기값 설정
+    selectedexperience = List<String>.from(widget.initialJobExperience ?? []);
+    selectedmbti = List<String>.from(widget.initialMbti ?? []);
+    selectedStatuses = List<String>.from(widget.initialAppealStatus ?? []);
+  }
 
   Widget _buildButtonGroup({
     required String title,

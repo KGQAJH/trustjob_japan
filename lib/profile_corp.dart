@@ -6,6 +6,13 @@ import 'dart:convert';
 import 'hrm_page.dart';
 import 'components/bottom_nv.dart';
 import 'none_used/account_edit_corp(리뉴얼전).dart';
+import 'corp_career_input_2_edit.dart';
+import 'corp_career_input_4_edit.dart';
+import 'corp_career_input_add_edit.dart';
+import 'corp_career_input_target_edit.dart';
+import 'corp_career_input_3_edit.dart';
+import 'corp_career_input_job_exp_edit.dart';
+import 'corp_career_input_recruitment_details_edit.dart';
 
 class CorpProfile extends StatefulWidget {
   final String corpId; // 전달받은 userId
@@ -28,6 +35,7 @@ class _CorpProfileState extends State<CorpProfile>
   Map<String, dynamic> intro = {};
   Map<String, dynamic> recruitmentInfo = {};
   Map<String, dynamic> keywordsInfo = {};
+  Map<String, dynamic> corpTargetInfo = {};
   late TabController _tabController;
 
   @override
@@ -37,30 +45,150 @@ class _CorpProfileState extends State<CorpProfile>
   }
 
   Future<void> fetchCorpData(String corpId) async {
+    print("🚀 fetchCorpData 시작 - corpId: $corpId");
     setState(() {
       isLoading = true;
     });
     final url = Uri.parse('http://15.165.253.125:3000/InquireCorp/$corpId');
+
+    // corp_target 데이터를 별도로 가져오기
+    Map<String, dynamic> corpTargetData = {};
     try {
+      final corpTargetUrl = Uri.parse('http://15.165.253.125:3000/corp_target/$corpId');
+      final corpTargetResponse = await http.get(corpTargetUrl);
+      print("📡 corp_target API 응답 상태: ${corpTargetResponse.statusCode}");
+      print("📡 corp_target API 응답 내용: ${corpTargetResponse.body}");
+
+      if (corpTargetResponse.statusCode == 200) {
+        final corpTargetJson = jsonDecode(corpTargetResponse.body);
+        if (corpTargetJson['success'] == true && corpTargetJson['data'] != null) {
+          corpTargetData = corpTargetJson['data'];
+          print("✅ corp_target 데이터 로드 성공: $corpTargetData");
+        }
+      }
+    } catch (e) {
+      print("⚠️ corp_target 데이터 로드 실패: $e");
+    }
+    try {
+      print("📡 API 호출: $url");
       final response = await http.get(url);
+      print("📡 응답 상태 코드: ${response.statusCode}");
       debugPrint("🔥 Raw response.body = ${response.body}");
 
       if (response.statusCode == 200) {
         final jsonResult = jsonDecode(response.body);
         print("✅ fetchCorpData 응답 전체: ${jsonEncode(jsonResult)}");
 
-        if (jsonResult['success'] == true) {
-          final data = jsonResult['data'];
-          debugPrint("▶ raw response = $data"); // ✔ 추가
-          debugPrint("▶ corp_image = ${data['users']?['corp_image']}");
+        if (jsonResult['success'] == true && jsonResult['data'] != null) {
+          final Map<String, dynamic> corpData = jsonResult['data'];
+          print("📊 InquireCorp 응답 데이터: ${jsonEncode(corpData)}");
+
+          // 상세 데이터 구조 확인
+          print("🔍 [corp 데이터 구조]");
+          print("  - 모든 키들: ${corpData?.keys.toList()}");
+
+          // corp_target 키 존재 여부 확인
+          print("🔍 [corp_target 키 확인]");
+          print("  - 'corp_target' 키 존재: ${corpData?.containsKey('corp_target')}");
+          print("  - 'corp_targets' 키 존재: ${corpData?.containsKey('corp_targets')}");
+          print("  - 'target' 키 존재: ${corpData?.containsKey('target')}");
+          print("  - 'work_conditions' 키 존재: ${corpData?.containsKey('work_conditions')}");
+
+          // 중첩된 데이터 구조 파싱
+          final users = corpData['users'] ?? {};
+          final corpIntroData = corpData['corp_intro'] ?? {};
+          final jobPreferences = corpData['job_preferences'] ?? {};
+          final userKeywords = corpData['user_keywords'] ?? {};
+          final corpTarget = corpData['corp_target'] ?? {};
+
+          // 기업 기본 정보 필드 확인
+          print("🏢 [기업 기본 정보 - users]");
+          print("  - business_name: ${users['business_name']}");
+          print("  - representative_name: ${users['representative_name']}");
+          print("  - companyphonenumber: ${users['companyphonenumber']}");
+          print("  - address: ${users['address']}");
+          print("  - category: ${users['category']}");
+
+          // 기업 소개 필드 확인
+          print("📝 [기업 소개 - corp_intro]");
+          print("  - corp_intro 전체: $corpIntroData");
+
+          // 채용 조건 필드 확인
+          print("💼 [채용 조건 - job_preferences]");
+          print("  - work_types: ${jobPreferences['work_types']}");
+          print("  - locations: ${jobPreferences['locations']}");
+          print("  - jobs: ${jobPreferences['jobs']}");
+          print("  - period: ${jobPreferences['period']}");
+          print("  - date: ${jobPreferences['date']}");
+          print("  - pay: ${jobPreferences['pay']}");
+          print("  - work_positions: ${jobPreferences['work_positions']}");
+          print("  - work_location: ${jobPreferences['work_location']}");
+          print("  - work_days: ${jobPreferences['work_days']}");
+          print("  - work_times: ${jobPreferences['work_times']}");
+          print("  - work_holidays: ${jobPreferences['work_holidays']}");
+          print("  - work_benefits: ${jobPreferences['work_benefits']}");
+
+          // 개인특성 필드 확인
+          print("👤 [개인특성 - user_keywords]");
+          print("  - user_keywords 전체: $userKeywords");
+          print("  - work_positions in user_keywords: ${userKeywords['work_positions']}");
+          print("  - work_location in user_keywords: ${userKeywords['work_location']}");
+          print("  - work_days in user_keywords: ${userKeywords['work_days']}");
+          print("  - work_times in user_keywords: ${userKeywords['work_times']}");
+          print("  - work_holidays in user_keywords: ${userKeywords['work_holidays']}");
+          print("  - work_benefits in user_keywords: ${userKeywords['work_benefits']}");
+
+          // corp_target 필드 확인
+          print("🎯 [근무 상세조건 - corp_target]");
+          print("  - corp_target 전체: $corpTarget");
+          print("  - work_positions: ${corpTarget['work_positions']}");
+          print("  - work_location: ${corpTarget['work_location']}");
+          print("  - work_days: ${corpTarget['work_days']}");
+          print("  - work_times: ${corpTarget['work_times']}");
+          print("  - work_holidays: ${corpTarget['work_holidays']}");
+          print("  - work_benefits: ${corpTarget['work_benefits']}");
+
+          // 올바른 데이터 매핑 - corp_intro와 user_keywords 테이블에서
+          Map<String, dynamic> foundIntro = {
+            'corp_introduce': corpIntroData['corp_introduce'],
+            'corp_different': corpIntroData['corp_different'],
+            'self_intro3': userKeywords['self_intro3'],
+          };
+          print("✅ 매핑된 intro 설정: $foundIntro");
 
           setState(() {
-            basicInfo = data['users'] ?? {};
-            intro = data['corp_intro'] ?? {};
-            recruitmentInfo = data['job_preferences'] ?? {};
-            keywordsInfo = data['user_keywords'] ?? {};
+            basicInfo = users; // users 객체를 basicInfo로 사용
+            intro = foundIntro;
+            recruitmentInfo = jobPreferences; // job_preferences를 recruitmentInfo로 사용
+            keywordsInfo = userKeywords; // user_keywords를 keywordsInfo로 사용
+            // job_preferences에서 corp_target 필드들 추출
+            Map<String, dynamic> corpTargetFromJobPrefs = {
+              'work_positions': jobPreferences['work_positions'],
+              'work_location': jobPreferences['work_location'],
+              'work_days': jobPreferences['work_days'],
+              'work_times': jobPreferences['work_times'],
+              'work_holidays': jobPreferences['work_holidays'],
+              'work_benefits': jobPreferences['work_benefits'],
+            };
+
+            // 별도 API에서 가져온 데이터가 있으면 우선 사용, 없으면 job_preferences에서 사용
+            corpTargetInfo = corpTargetData.isNotEmpty ? corpTargetData : corpTargetFromJobPrefs;
             isLoading = false;
           });
+
+          // 디버깅용 로그 추가
+          print("🔍 [fetchCorpData] intro 데이터: $intro");
+          print("🔍 [fetchCorpData] intro['self_intro']: ${intro['self_intro']}");
+          print("🔍 [fetchCorpData] intro['self_intro2']: ${intro['self_intro2']}");
+          print("🔍 [fetchCorpData] intro['self_intro3']: ${intro['self_intro3']}");
+          print("🔍 [fetchCorpData] corpTargetInfo 데이터: $corpTargetInfo");
+          print("🔍 [fetchCorpData] corpTargetInfo['work_positions']: ${corpTargetInfo['work_positions']}");
+          print("🔍 [fetchCorpData] corpTargetInfo['work_location']: ${corpTargetInfo['work_location']}");
+          print("🔍 [fetchCorpData] corpTargetInfo['work_days']: ${corpTargetInfo['work_days']}");
+          print("🔍 [fetchCorpData] corpTargetInfo['work_times']: ${corpTargetInfo['work_times']}");
+          print("🔍 [fetchCorpData] corpTargetInfo['work_holidays']: ${corpTargetInfo['work_holidays']}");
+          print("🔍 [fetchCorpData] corpTargetInfo['work_benefits']: ${corpTargetInfo['work_benefits']}");
+
         } else {
           setState(() {
             isLoading = false;
@@ -80,6 +208,24 @@ class _CorpProfileState extends State<CorpProfile>
 
   /// 1) 값이 리스트인지 문자열인지 구분해서 문자열로 변환
   /// 2) 문자열이 JSON 배열 형태라면 파싱 후 .join(", ")
+  /// 국적 코드를 한글로 변환
+  String _convertNationalityToKorean(String code) {
+    switch (code) {
+      case '0':
+        return '한국인';
+      case '1':
+        return '중국인';
+      case '2':
+        return '일본인';
+      case '3':
+        return '미국인';
+      case '4':
+        return '이외 국가';
+      default:
+        return code; // 코드가 아니라면 그대로 반환
+    }
+  }
+
   String _convertToDisplayString(dynamic value) {
     if (value == null) return '';
 
@@ -252,7 +398,7 @@ class _CorpProfileState extends State<CorpProfile>
     final screenHeight = MediaQuery.of(context).size.height;
 
     // **서버에서 받은 이미지 URL** (null or string)
-    final corpImageUrl = basicInfo['corp_image'] ?? '';
+    final corpImageUrl = basicInfo['corp_image'] ?? basicInfo['corp_logo'] ?? '';
 
     return Stack(
       children: [
@@ -306,7 +452,7 @@ class _CorpProfileState extends State<CorpProfile>
             color: Colors.black54,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             child: Text(
-              "${basicInfo['corp_name'] ?? ''}",
+              "${basicInfo['business_name'] ?? ''}",
               style: const TextStyle(color: Colors.white, fontSize: 20),
             ),
           ),
@@ -325,32 +471,8 @@ class _CorpProfileState extends State<CorpProfile>
           _buildInfoSection(
             context,
             title: "기본 정보",
-            editRoute: '/account_corp',
-            onEdit: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => AccountCorpScreen(
-                    corpId: widget.corpId, // ✅ 유저 ID를 넘김
-                    corpData: {
-                      'username': basicInfo['username'],
-                      'password': basicInfo['password'],
-                      'business_name': basicInfo['business_name'],
-                      'business_number': basicInfo['business_number'],
-                      'companyphonenumber': basicInfo['companyphonenumber'],
-                      'address': basicInfo['address'],
-                      'detailed_address': basicInfo['detailed_address'] ?? '',
-                      'representative_name': basicInfo['representative_name'],
-                    }, // ✅ 유저 데이터 넘김
-                  ),
-                ),
-              ).then((needRefresh) {
-                if (needRefresh == true) {
-                  // 수정 후 돌아왔을 때 새로고침
-                  fetchCorpData(widget.corpId); // ✅ userId 넘겨줘야 함
-                }
-              });
-            },
+            editRoute: '',
+            showEditButton: false,
             children: [
               _buildDetailRow(Icons.business, "업체명",
                   _convertToDisplayString(basicInfo['business_name'])),
@@ -364,41 +486,170 @@ class _CorpProfileState extends State<CorpProfile>
               _buildDetailRow(Icons.location_city, "주소",
                   _convertToDisplayString(basicInfo['address'])),
               _buildDivider(),
-              _buildDetailRow(Icons.location_city_outlined, "상세 주소",
-                  _convertToDisplayString(basicInfo['detailed_address'])),
+              _buildDetailRow(Icons.category, "업종",
+                  _convertToDisplayString(basicInfo['category'])),
             ],
           ),
           const SizedBox(height: 30),
 
-          // [학력]
+          // [업체 소개]
           _buildInfoSection(
             context,
             title: "업체 소개",
-            editRoute: '/career_corp_input_5',
+            editRoute: '',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CorpCareerInputDataEdit(
+                    corpId: widget.corpId,
+                    introData: intro,
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchCorpData(widget.corpId);
+                }
+              });
+            },
             children: [
-              _buildDetailRow(Icons.school, "소개",
-                  _convertToDisplayString(intro['self_intro'])),
+              _buildDetailRow(Icons.school, "업체 소개",
+                  _convertToDisplayString(intro['corp_introduce'])),
               _buildDivider(),
-              _buildDetailRow(Icons.event, "소개2",
-                  _convertToDisplayString(intro['self_intro2'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.event, "소개3",
-                  _convertToDisplayString(intro['self_intro3'])),
+              _buildDetailRow(Icons.event, "업체 차별점",
+                  _convertToDisplayString(intro['corp_different'])),
             ],
           ),
           const SizedBox(height: 30),
 
-          // [채용 조건]
+          // [키워드 소개] - corp_keywords 테이블의 self_intro1~3
           _buildInfoSection(
             context,
-            title: "채용 조건",
-            editRoute: '/career_corp_input_3',
+            title: "키워드 소개",
+            editRoute: '',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CorpCareerInputKeyWordEdit(
+                    corpId: widget.corpId,
+                    keywordsData: keywordsInfo,
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchCorpData(widget.corpId);
+                }
+              });
+            },
+            children: [
+              _buildDetailRow(Icons.description, "키워드 소개 1",
+                  _convertToDisplayString(keywordsInfo['self_intro'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.description, "키워드 소개 2",
+                  _convertToDisplayString(keywordsInfo['self_intro2'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.description, "키워드 소개 3",
+                  _convertToDisplayString(keywordsInfo['self_intro3'])),
+            ],
+          ),
+          const SizedBox(height: 30),
+
+          // [업직종 관련 경험 & MBTI & 성격]
+          _buildInfoSection(
+            context,
+            title: "업직종 경험 & MBTI & 성격",
+            editRoute: '',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CorpCareerInputJobExpEdit(
+                    corpId: widget.corpId,
+                    jobExpData: keywordsInfo,
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchCorpData(widget.corpId);
+                }
+              });
+            },
+            children: [
+              _buildDetailRow(Icons.work, "업직종 관련 경험",
+                  _convertToDisplayString(keywordsInfo['job_experience'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.psychology, "MBTI",
+                  _convertToDisplayString(keywordsInfo['mbti'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.star, "어필 키워드",
+                  _convertToDisplayString(keywordsInfo['appeal_status'])),
+            ],
+          ),
+          const SizedBox(height: 30),
+
+          // [채용 기본조건] - 지역, 성별, 경력, 국적, 나이
+          _buildInfoSection(
+            context,
+            title: "채용 기본조건",
+            editRoute: '',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CorpCareerInputTargetEdit(
+                    corpId: widget.corpId,
+                    recruitmentData: recruitmentInfo,
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchCorpData(widget.corpId);
+                }
+              });
+            },
+            children: [
+              _buildDetailRow(Icons.location_on, "근무지",
+                  _convertToDisplayString(recruitmentInfo['locations'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.person, "성별",
+                  _convertToDisplayString(recruitmentInfo['gender'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.work, "경력",
+                  _convertToDisplayString(recruitmentInfo['career'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.public, "국적",
+                  _convertNationalityToKorean(recruitmentInfo['nationality']?.toString() ?? '')),
+              _buildDivider(),
+              _buildDetailRow(Icons.cake, "나이",
+                  _convertToDisplayString(recruitmentInfo['age'])),
+            ],
+          ),
+          const SizedBox(height: 30),
+
+          // [채용 상세조건] - 직종, 최소기간, 출근날짜, 희망연봉
+          _buildInfoSection(
+            context,
+            title: "채용 상세조건",
+            editRoute: '',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CorpCareerInputRecruitmentDetailsEdit(
+                    corpId: widget.corpId,
+                    recruitmentData: recruitmentInfo,
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchCorpData(widget.corpId);
+                }
+              });
+            },
             children: [
               _buildDetailRow(Icons.assignment, "채용 형태",
                   _convertToDisplayString(recruitmentInfo['work_types'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.location_on, "근무지",
-                  _convertToDisplayString(recruitmentInfo['work_location'])),
               _buildDivider(),
               _buildDetailRow(Icons.work_outline, "직종",
                   _convertToDisplayString(recruitmentInfo['jobs'])),
@@ -409,31 +660,90 @@ class _CorpProfileState extends State<CorpProfile>
               _buildDetailRow(Icons.date_range, "출근 날짜",
                   _convertToDisplayString(recruitmentInfo['date'])),
               _buildDivider(),
-              _buildDetailRow(
-                  Icons.monetization_on,
-                  "희망 연봉",
-                  (recruitmentInfo['pay'] != null)
-                      ? "${recruitmentInfo['work_pay']}만원"
-                      : ""),
+              _buildDetailRow(Icons.monetization_on, "희망 연봉",
+                  _convertToDisplayString(recruitmentInfo['pay'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.work, "경력",
+                  _convertToDisplayString(recruitmentInfo['career'])),
             ],
           ),
           const SizedBox(height: 30),
 
-          // [키워드]
+          // [개인특성]
           _buildInfoSection(
             context,
-            title: "키워드",
-            editRoute: '/career_corp_input_4',
+            title: "개인특성",
+            editRoute: '',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CorpCareerBasicStateEdit(
+                    corpId: widget.corpId,
+                    personalData: keywordsInfo,
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchCorpData(widget.corpId);
+                }
+              });
+            },
             children: [
-              _buildDetailRow(Icons.code, "기술",
-                  _convertToDisplayString(keywordsInfo['job_experience'])),
+              _buildDetailRow(Icons.smoking_rooms, "흡연",
+                  _convertToDisplayString(keywordsInfo['smoke'])),
               _buildDivider(),
-              _buildDetailRow(Icons.psychology, "MBTI",
-                  _convertToDisplayString(keywordsInfo['mbti'])),
+              _buildDetailRow(Icons.local_bar, "음주",
+                  _convertToDisplayString(keywordsInfo['drunk'])),
               _buildDivider(),
-              _buildDetailRow(Icons.star, "강점",
-                  _convertToDisplayString(keywordsInfo['appeal_status'])),
+              _buildDetailRow(Icons.church, "종교",
+                  _convertToDisplayString(keywordsInfo['religion'])),
               _buildDivider(),
+              _buildDetailRow(Icons.star, "특기",
+                  _convertToDisplayString(keywordsInfo['specialty'])),
+              _buildDivider(),
+            ],
+          ),
+          const SizedBox(height: 30),
+
+          // [근무 상세조건] - corp_target 테이블 필드들
+          _buildInfoSection(
+            context,
+            title: "근무 상세조건",
+            editRoute: '',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CorpCareerInputCorpTargetEdit(
+                    corpId: widget.corpId,
+                    corpTargetData: corpTargetInfo, // corp_target 테이블 데이터 전달
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchCorpData(widget.corpId);
+                }
+              });
+            },
+            children: [
+              _buildDetailRow(Icons.work_outline, "근무 포지션",
+                  _convertToDisplayString(corpTargetInfo['work_positions'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.location_on, "근무 위치",
+                  _convertToDisplayString(corpTargetInfo['work_location'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.date_range, "근무 요일",
+                  _convertToDisplayString(corpTargetInfo['work_days'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.access_time, "근무 시간",
+                  _convertToDisplayString(corpTargetInfo['work_times'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.beach_access, "휴무일",
+                  _convertToDisplayString(corpTargetInfo['work_holidays'])),
+              _buildDivider(),
+              _buildDetailRow(Icons.card_giftcard, "복리후생",
+                  _convertToDisplayString(corpTargetInfo['work_benefits'])),
             ],
           ),
           const SizedBox(height: 50),
@@ -447,7 +757,8 @@ class _CorpProfileState extends State<CorpProfile>
     required String title,
     required String editRoute,
     required List<Widget> children,
-    VoidCallback? onEdit, // ✅ 추가
+    VoidCallback? onEdit,
+    bool showEditButton = true,
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -473,19 +784,20 @@ class _CorpProfileState extends State<CorpProfile>
                       fontWeight: FontWeight.bold,
                       color: Colors.white,
                     )),
-                GestureDetector(
-                  onTap:
-                      onEdit ?? () => Navigator.pushNamed(context, editRoute),
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
+                if (showEditButton)
+                  GestureDetector(
+                    onTap:
+                        onEdit ?? () => Navigator.pushNamed(context, editRoute),
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.edit,
+                          color: Color.fromARGB(255, 0, 0, 0), size: 18),
                     ),
-                    child: const Icon(Icons.edit,
-                        color: Color.fromARGB(255, 0, 0, 0), size: 18),
                   ),
-                ),
               ],
             ),
           ),

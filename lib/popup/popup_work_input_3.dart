@@ -10,8 +10,23 @@ class WorkInputUnifiedWrap3 extends StatefulWidget {
     required List<String> benefits,
   }) onChanged;
 
-  const WorkInputUnifiedWrap3({Key? key, required this.onChanged})
-      : super(key: key);
+  final List<String>? initialPositions;
+  final List<String>? initialLocations;
+  final List<String>? initialWorkDays;
+  final List<String>? initialWorkTimes;
+  final List<String>? initialHolidays;
+  final List<String>? initialBenefits;
+
+  const WorkInputUnifiedWrap3({
+    Key? key,
+    required this.onChanged,
+    this.initialPositions,
+    this.initialLocations,
+    this.initialWorkDays,
+    this.initialWorkTimes,
+    this.initialHolidays,
+    this.initialBenefits,
+  }) : super(key: key);
 
   @override
   State<WorkInputUnifiedWrap3> createState() => _WorkInputUnifiedWrap3State();
@@ -80,6 +95,30 @@ class _WorkInputUnifiedWrap3State extends State<WorkInputUnifiedWrap3> {
       holidays: selectedHolidays,
       benefits: selectedBenefits,
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // 초기값 설정
+    if (widget.initialPositions != null) {
+      selectedPositions = List.from(widget.initialPositions!);
+    }
+    if (widget.initialLocations != null) {
+      selectedLocations = List.from(widget.initialLocations!);
+    }
+    if (widget.initialWorkDays != null) {
+      selectedWorkDays = List.from(widget.initialWorkDays!);
+    }
+    if (widget.initialWorkTimes != null) {
+      selectedWorkTimes = List.from(widget.initialWorkTimes!);
+    }
+    if (widget.initialHolidays != null) {
+      selectedHolidays = List.from(widget.initialHolidays!);
+    }
+    if (widget.initialBenefits != null) {
+      selectedBenefits = List.from(widget.initialBenefits!);
+    }
   }
 
   @override

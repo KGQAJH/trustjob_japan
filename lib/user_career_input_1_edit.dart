@@ -1,0 +1,279 @@
+import 'package:flutter/material.dart';
+import 'components/top_navigation_bar_nomal_form.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+
+class UserEducationInputEdit extends StatefulWidget {
+  final String userId;
+  final Map<String, dynamic> educationData;
+
+  const UserEducationInputEdit({
+    Key? key,
+    required this.userId,
+    required this.educationData,
+  }) : super(key: key);
+
+  @override
+  State<UserEducationInputEdit> createState() => _UserEducationInputEditState();
+}
+
+class _UserEducationInputEditState extends State<UserEducationInputEdit> {
+  final schoolNameController = TextEditingController();
+  final durationController = TextEditingController();
+
+  String? selectedLevel;
+  String? selectedState;
+  bool _isSaving = false;
+
+  final List<String> educationLevels = [
+    '고등학교',
+    '전문대학교',
+    '대학교',
+    '대학원(석사)',
+    '대학원(박사)',
+  ];
+
+  final List<String> educationStates = [
+    '졸업',
+    '재학',
+    '휴학',
+    '중퇴',
+    '수료',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadEducationData();
+  }
+
+  void _loadEducationData() {
+    schoolNameController.text = widget.educationData['school_name'] ?? '';
+    durationController.text = widget.educationData['duration'] ?? '';
+    selectedLevel = widget.educationData['level'];
+    selectedState = widget.educationData['state'];
+  }
+
+  @override
+  void dispose() {
+    schoolNameController.dispose();
+    durationController.dispose();
+    super.dispose();
+  }
+
+  Widget _buildDropdown({
+    required String label,
+    required String? value,
+    required List<String> items,
+    required ValueChanged<String?> onChanged,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value: value,
+          decoration: const InputDecoration(
+            border: OutlineInputBorder(),
+          ),
+          items: items.map((String item) {
+            return DropdownMenuItem<String>(
+              value: item,
+              child: Text(item),
+            );
+          }).toList(),
+          onChanged: onChanged,
+          hint: Text('$label을 선택하세요'),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _saveEducationData() async {
+    if (_isSaving) return;
+
+    setState(() {
+      _isSaving = true;
+    });
+
+    try {
+      final url = Uri.parse('http://15.165.253.125:3000/update_user/${widget.userId}');
+
+      final educationList = [{
+        'level': selectedLevel ?? '',
+        'state': selectedState ?? '',
+        'school_name': schoolNameController.text.trim(),
+        'duration': durationController.text.trim(),
+      }];
+
+      final data = {
+        'educationList': educationList,
+      };
+
+      print('💾 [학력] 저장할 데이터: $data');
+
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(data),
+      );
+
+      print('📡 응답 상태: ${response.statusCode}');
+      print('📡 응답 내용: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+        if (responseData['success'] == true) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('학력 정보가 성공적으로 수정되었습니다.'),
+              backgroundColor: Colors.green,
+            ),
+          );
+          Navigator.pop(context, true);
+        } else {
+          throw Exception(responseData['message'] ?? '저장 실패');
+        }
+      } else {
+        throw Exception('HTTP ${response.statusCode}: ${response.body}');
+      }
+    } catch (e) {
+      print('❌ 저장 실패: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('저장 실패: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color.fromARGB(255, 255, 253, 253),
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(60.0),
+        child: TopNavigationBarNomalForm(
+          title: '학력 수정',
+        ),
+      ),
+      body: SingleChildScrollView(
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          color: const Color.fromARGB(255, 255, 253, 253),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "학력 정보 수정",
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
+              ),
+              const SizedBox(height: 30),
+
+              // 최종 학력
+              _buildDropdown(
+                label: '최종 학력',
+                value: selectedLevel,
+                items: educationLevels,
+                onChanged: (value) {
+                  setState(() => selectedLevel = value);
+                },
+              ),
+              const SizedBox(height: 20),
+
+              // 상태
+              _buildDropdown(
+                label: '상태',
+                value: selectedState,
+                items: educationStates,
+                onChanged: (value) {
+                  setState(() => selectedState = value);
+                },
+              ),
+              const SizedBox(height: 20),
+
+              // 학교명
+              TextFormField(
+                controller: schoolNameController,
+                decoration: const InputDecoration(
+                  labelText: '학교명',
+                  hintText: '학교명을 입력하세요',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // 기간
+              TextFormField(
+                controller: durationController,
+                decoration: const InputDecoration(
+                  labelText: '기간',
+                  hintText: '예: 2018.03 ~ 2022.02',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 40),
+
+              // 저장 버튼
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.grey,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.zero,
+                        ),
+                      ),
+                      child: const Text("취소"),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: _isSaving ? null : _saveEducationData,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.black,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.zero,
+                        ),
+                      ),
+                      child: _isSaving
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : const Text(
+                              '저장하기',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

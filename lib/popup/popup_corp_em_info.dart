@@ -8,7 +8,19 @@ class PopupEmCorpInfo extends StatefulWidget {
     required List<String> career,
   }) onChanged;
 
-  const PopupEmCorpInfo({Key? key, required this.onChanged}) : super(key: key);
+  final List<String>? initialGender;
+  final List<String>? initialNationality;
+  final List<String>? initialAge;
+  final List<String>? initialCareer;
+
+  const PopupEmCorpInfo({
+    Key? key,
+    required this.onChanged,
+    this.initialGender,
+    this.initialNationality,
+    this.initialAge,
+    this.initialCareer,
+  }) : super(key: key);
 
   @override
   State<PopupEmCorpInfo> createState() => _CorpEmInfoWrapState();
@@ -72,6 +84,24 @@ class _CorpEmInfoWrapState extends State<PopupEmCorpInfo> {
         nationality: _selectedNationality,
         age: _selectedAge,
         career: _selectedCareer);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // 초기값 설정
+    if (widget.initialGender != null) {
+      _selectedGender = List.from(widget.initialGender!);
+    }
+    if (widget.initialNationality != null) {
+      _selectedNationality = List.from(widget.initialNationality!);
+    }
+    if (widget.initialAge != null) {
+      _selectedAge = List.from(widget.initialAge!);
+    }
+    if (widget.initialCareer != null) {
+      _selectedCareer = List.from(widget.initialCareer!);
+    }
   }
 
   @override

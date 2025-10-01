@@ -438,16 +438,16 @@ class FigmaToCodeApp extends StatelessWidget {
         '/info_page_corp': (context) => InfoPageCorp(corpId: '', userId: ''),
         '/profile_user': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>;
+              as Map<String, dynamic>? ?? {};
           return UserProfile(
-            userId: args['userId'] ?? '',
-            currentUserType: args['currentUserType'] ?? 'user',
+            userId: args['userId']?.toString() ?? '',
+            currentUserType: args['currentUserType']?.toString() ?? 'user',
           );
         },
         '/profile_corp': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>;
-          return CorpProfile(corpId: args['corpId'] ?? '');
+              as Map<String, dynamic>? ?? {};
+          return CorpProfile(corpId: args['corpId']?.toString() ?? '');
         },
 
         // 내 업체

@@ -310,7 +310,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
                         widget.userId.isNotEmpty) {
                       Navigator.of(context)
                           .pushNamed('/profile_user', arguments: {
-                        'userId': widget.userId,
+                        'userId': widget.userId.toString(),
+                        'currentUserType': widget.currentUserType,
                       });
                     } else if (widget.currentUserType == 'corp' &&
                         widget.corpId.isNotEmpty) {
