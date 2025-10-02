@@ -3,7 +3,10 @@
     "allow": [
       "Bash(flutter analyze:*)",
       "Bash(git checkout:*)",
-      "Bash(flutter build:*)"
+      "Bash(flutter build:*)",
+      "Bash(curl:*)",
+      "Bash(find:*)",
+      "Bash(git stash:*)"
     ],
     "deny": [],
     "ask": []

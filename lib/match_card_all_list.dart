@@ -100,6 +100,22 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     });
   }
 
+  String formatDynamicList(dynamic value) {
+    if (value == null) return "-";
+    // 1) 이미 List 인 경우
+    if (value is List) return value.join(', ');
+    // 2) 문자열인데 JSON 배열 형태
+    if (value is String && value.trim().startsWith('[')) {
+      try {
+        final decoded = jsonDecode(value);
+        if (decoded is List) return decoded.join(', ');
+      } catch (_) {}
+    }
+    // 3) 일반 콤마 구분 문자열
+    if (value is String) return value;
+    return value.toString();
+  }
+
   // ─── 새롭게 추가된 캐시 반환 메서드 ───
   List<Map<String, dynamic>> _getDisplayRecommended(
       List<Map<String, dynamic>> recommendedList) {
@@ -272,7 +288,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       return const Center(
         child: Text(
           '아직 지원한 기업이 없어요 기업을 찾아보세요!',
-          style: TextStyle(fontSize: 16, color: Colors.grey, fontFamily: 'NotoSansKR'),
+          style: TextStyle(
+              fontSize: 16, color: Colors.grey, fontFamily: 'NotoSansKR'),
         ),
       );
     }
@@ -308,8 +325,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
               crossAxisCount: 1,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              // ✅ 행 높이를 직접 지정. 기존 높이가 220이었다면 1.5배 = 330
-              mainAxisExtent: 380,
+              // ✅ 카드 내용에 맞춰 높이 조정
+              mainAxisExtent: 310,
             ),
           ),
         ),
@@ -432,7 +449,10 @@ class _MatchCardAllListState extends State<MatchCardAllList>
             overflow: TextOverflow.ellipsis,
             // ✅ 텍스트 높이 안정화 (칩 높이 최소화)
             strutStyle: const StrutStyle(fontSize: 12, height: 1.2, leading: 0),
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'NotoSansKR'),
+            style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'NotoSansKR'),
           ),
         );
     // 칩을 2줄까지만 배치하고 남으면 '…' 칩으로 줄임표 표시
@@ -443,8 +463,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       double spacing = 4, // Wrap spacing과 동일하게 맞춰야 정확
       double horizontalPadding = 6, // _pill의 좌우 패딩
       double borderWidth = 1, // _pill의 보더 두께
-      TextStyle style =
-          const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'NotoSansKR'),
+      TextStyle style = const TextStyle(
+          fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'NotoSansKR'),
     }) {
       final children = <Widget>[];
       if (maxLines <= 0 || maxWidth <= 0) {
@@ -510,14 +530,17 @@ class _MatchCardAllListState extends State<MatchCardAllList>
             overflow: TextOverflow.ellipsis,
             strutStyle: const StrutStyle(fontSize: 12, height: 1.2, leading: 0),
             style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w600, color: color, fontFamily: 'NotoSansKR'),
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: color,
+                fontFamily: 'NotoSansKR'),
           ),
         );
 
     Widget _hash(String text) => _pill('#$text');
 
     // ── 카드 고정 높이
-    const double kCardH = 700;
+    const double kCardH = 330;
 
     // 한 줄 라벨/값 (본문 12pt, 한 줄  …)
     Widget _line(String label, String value) {
@@ -525,7 +548,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         TextSpan(children: [
           const TextSpan(
             text: '',
-            style: TextStyle(fontSize: 12, fontFamily: 'NotoSansKR'), // 라벨은 직접 넣지 않고 아래에서 구성
+            style: TextStyle(
+                fontSize: 12, fontFamily: 'NotoSansKR'), // 라벨은 직접 넣지 않고 아래에서 구성
           ),
         ]),
       );
@@ -573,6 +597,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
     final String WorkTypes = (item['corpWorkTypes'] ?? '').toString();
     final String Pay = (item['workPay'] ?? '').toString();
+    final String careerRequirement = (item['careerNoPref'] ?? '').toString();
 
     final bool isApplied = item['applied'] ?? false;
     final String? corpImage = item['corpImage1'];
@@ -630,11 +655,13 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => const Text(
                           '이미지 로드 실패',
-                          style: TextStyle(color: Colors.white, fontFamily: 'NotoSansKR'),
+                          style: TextStyle(
+                              color: Colors.white, fontFamily: 'NotoSansKR'),
                         ),
                       )
                     : const Text('사진 1번',
-                        style: TextStyle(color: Colors.white, fontFamily: 'NotoSansKR')),
+                        style: TextStyle(
+                            color: Colors.white, fontFamily: 'NotoSansKR')),
               ),
               const SizedBox(width: 24),
               // 우: 이름 헤더  기본 정보 라인
@@ -665,53 +692,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                       const SizedBox(height: 10),
                       _kv('연매출:', sales),
                       const SizedBox(height: 10),
-                      if (benefits.isNotEmpty)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              '회사복지:',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.black,
-                                fontFamily: 'NotoSansKR',
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: LayoutBuilder(
-                                builder: (context, c) {
-                                  // ✅ 공백은 그대로 유지, 구분자는 콤마/기호만
-                                  final tags = _splitSpecialties(benefits)
-                                      .map((s) => '#$s') // 칩 라벨은 해시태그 스타일
-                                      .toList();
-                                  final chips = _limitedChips(
-                                    tokens: tags,
-                                    maxWidth: c.maxWidth,
-                                    maxLines: 2,
-                                    spacing: 4,
-                                    horizontalPadding: 6,
-                                    borderWidth: 1,
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        fontFamily: 'NotoSansKR'),
-                                  );
-                                  return Wrap(
-                                    spacing: 4,
-                                    runSpacing: 4,
-                                    children: chips,
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        )
-                      else
-                        _kv('특기:', '—'),
+                      _kv('회사복지:', benefits.isEmpty ? '정보없음' : benefits),
                       const SizedBox(height: 8),
                     ],
                   ),
@@ -720,63 +701,42 @@ class _MatchCardAllListState extends State<MatchCardAllList>
             ],
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 15),
 
-          // ───────── 구직정보 ─────────
+          // ───────── 채용 공고 ─────────
           const Text(
-            '💼 구인정보',
+            '💼 채용 공고',
             style: TextStyle(
-              fontSize: 16, // 제목
-              fontWeight: FontWeight.w800,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
               color: Colors.black,
               fontFamily: 'NotoSansKR',
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-            ),
-            child: Row(
-              children: [
-                // 3개 세그먼트를 한 줄에 배치, 각각 1줄  …
-                Expanded(child: _kv('구직:', corpJobs)),
-                const SizedBox(width: 12),
-                Expanded(child: _kv('근로타입:', WorkTypes)),
-                const SizedBox(width: 12),
-                Expanded(child: _kv('연봉:', Pay)),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 5),
-
-          // ───────── 자기소개서 ─────────
-          const Text(
-            '📝 회사소개서',
-            style: TextStyle(
-              fontSize: 16, // 제목
-              fontWeight: FontWeight.w800,
-              color: Colors.black,
-              fontFamily: 'NotoSansKR',
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-            ),
-            child: Text(
-              Intro,
-              style: const TextStyle(fontSize: 12, color: Colors.black, fontFamily: 'NotoSansKR'),
-              maxLines: 1, // 자기소개서 줄 수
-              overflow: TextOverflow.ellipsis,
-              softWrap: true,
-            ),
+          const SizedBox(height: 8),
+          Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(child: _kv('모집직종:', formatDynamicList(corpJobs))),
+                  const SizedBox(width: 12),
+                  Expanded(child: _kv('근무형태:', WorkTypes)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(child: _kv('급여:', Pay)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child: _kv(
+                          '경력유무:',
+                          careerRequirement.isEmpty
+                              ? '정보없음'
+                              : careerRequirement)),
+                ],
+              ),
+            ],
           ),
         ],
       ),

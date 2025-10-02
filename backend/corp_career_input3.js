@@ -42,6 +42,7 @@ router.post("/saveWorkConditions", async (req, res) => {
     const nationStr = csv(nationality);
     const jobsStr   = csv(jobs);
     const typesStr  = csv(work_types);
+    const ageStr    = csv(age);
 
     if (!corpId) {
       return res.status(400).send({ message: "필수 데이터가 누락되었습니다." });
@@ -81,7 +82,7 @@ router.post("/saveWorkConditions", async (req, res) => {
       nationStr,
       jobsStr,
       typesStr,
-      age ?? null,
+      ageStr,
       period ?? null,
       date ?? null,
       pay ?? null,

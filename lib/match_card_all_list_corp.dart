@@ -273,7 +273,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       return const Center(
         child: Text(
           '아직 지원자가 없어요!',
-          style: TextStyle(fontSize: 16, color: Colors.grey, fontFamily: 'NotoSansKR'),
+          style: TextStyle(
+              fontSize: 16, color: Colors.grey, fontFamily: 'NotoSansKR'),
         ),
       );
     }
@@ -286,7 +287,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       return const Center(
         child: Text(
           '지원자 찾기를 통하여 지원자를 찾아보세요!',
-          style: TextStyle(fontSize: 16, color: Colors.grey, fontFamily: 'NotoSansKR'),
+          style: TextStyle(
+              fontSize: 16, color: Colors.grey, fontFamily: 'NotoSansKR'),
         ),
       );
     }
@@ -333,8 +335,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
               crossAxisCount: 1,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              // ✅ 행 높이를 직접 지정. 기존 높이가 220이었다면 1.5배 = 330
-              mainAxisExtent: 380,
+              // ✅ 카드 높이에 맞춰 조정 (이미지 180px보다 살짝 크게)
+              mainAxisExtent: 220,
             ),
           ),
         ),
@@ -462,7 +464,10 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
             overflow: TextOverflow.ellipsis,
             // ✅ 텍스트 높이 안정화 (칩 높이 최소화)
             strutStyle: const StrutStyle(fontSize: 12, height: 1.2, leading: 0),
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'NotoSansKR'),
+            style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'NotoSansKR'),
           ),
         );
     // 칩을 2줄까지만 배치하고 남으면 '…' 칩으로 줄임표 표시
@@ -547,7 +552,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     Widget _hash(String text) => _pill('#$text');
 
     // ── 카드 고정 높이
-    const double kCardH = 700;
+    const double kCardH = 200;
 
     // 한 줄 라벨/값 (본문 12pt, 한 줄  …)
     Widget _line(String label, String value) {
@@ -593,7 +598,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     }
 
     // ── DB 값
-    final String userName = (item['userName'] ?? '').toString();
+    final String userName1 = (item['userName1'] ?? '').toString();
+    print('🔍 [DEBUG] userName1 from API: "$userName1", item keys: ${item.keys.toList()}');
     final String birthdate = (item['birthdate'] ?? '').toString();
     final String age = _ageFrom(birthdate);
     final String region = _shortRegion((item['address'] ?? '').toString());
@@ -656,11 +662,13 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => const Text(
                           '이미지 로드 실패',
-                          style: TextStyle(color: Colors.white, fontFamily: 'NotoSansKR'),
+                          style: TextStyle(
+                              color: Colors.white, fontFamily: 'NotoSansKR'),
                         ),
                       )
                     : const Text('사진 1번',
-                        style: TextStyle(color: Colors.white, fontFamily: 'NotoSansKR')),
+                        style: TextStyle(
+                            color: Colors.white, fontFamily: 'NotoSansKR')),
               ),
               const SizedBox(width: 24),
               // 우: 이름 헤더  기본 정보 라인
@@ -672,7 +680,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        userName.isEmpty ? '이름' : userName,
+                        userName1.isEmpty ? '이름' : userName1,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -687,85 +695,10 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                       const SizedBox(height: 10),
                       _kv('지역:', region),
                       const SizedBox(height: 10),
-                      // MBTI: 라벨 왼쪽, 칩은 오른쪽(가로 배치)
-                      if (mbti.isNotEmpty)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'MBTI:',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.black,
-                                fontFamily: 'NotoSansKR',
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: _mbtiLetters(mbti)
-                                    .map((e) => _pill(e))
-                                    .toList(),
-                              ),
-                            ),
-                          ],
-                        )
-                      else
-                        _kv('MBTI:', '—'),
+                      _kv('구직:', userJobs),
                       const SizedBox(height: 10),
-                      // 특기: 라벨 왼쪽  칩 오른쪽(최대 2줄, 초과 시 '…' 칩)
-                      if (specialty.isNotEmpty)
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              '특기:',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.black,
-                                fontFamily: 'NotoSansKR',
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: LayoutBuilder(
-                                builder: (context, c) {
-                                  // ✅ 공백은 그대로 유지, 구분자는 콤마/기호만
-                                  final tags = _splitSpecialties(specialty)
-                                      .map((s) => '#$s') // 칩 라벨은 해시태그 스타일
-                                      .toList();
-                                  final chips = _limitedChips(
-                                    tokens: tags,
-                                    maxWidth: c.maxWidth,
-                                    maxLines: 2,
-                                    spacing: 4,
-                                    horizontalPadding: 6,
-                                    borderWidth: 1,
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600),
-                                  );
-                                  return Wrap(
-                                    spacing: 4,
-                                    runSpacing: 4,
-                                    children: chips,
-                                  );
-                                },
-                              ),
-                            ),
-                          ],
-                        )
-                      else
-                        _kv('특기:', '—'),
-                      const SizedBox(height: 8),
+                      _kv('근로타입:', userWorkTypes),
+                      const SizedBox(height: 12),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -794,65 +727,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                 ),
               ),
             ],
-          ),
-
-          const SizedBox(height: 10),
-
-          // ───────── 구직정보 ─────────
-          const Text(
-            '💼 구직정보',
-            style: TextStyle(
-              fontSize: 16, // 제목
-              fontWeight: FontWeight.w800,
-              color: Colors.black,
-              fontFamily: 'NotoSansKR',
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-            ),
-            child: Row(
-              children: [
-                // 3개 세그먼트를 한 줄에 배치, 각각 1줄  …
-                Expanded(child: _kv('구직:', userJobs)),
-                const SizedBox(width: 12),
-                Expanded(child: _kv('근로타입:', userWorkTypes)),
-                const SizedBox(width: 12),
-                Expanded(child: _kv('희망연봉:', userPay)),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 10),
-
-          // ───────── 자기소개서 ─────────
-          const Text(
-            '📝 자기소개서',
-            style: TextStyle(
-              fontSize: 16, // 제목
-              fontWeight: FontWeight.w800,
-              color: Colors.black,
-              fontFamily: 'NotoSansKR',
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-            ),
-            child: Text(
-              userIntro,
-              style: const TextStyle(fontSize: 12, color: Colors.black, fontFamily: 'NotoSansKR'),
-              maxLines: 1, // 자기소개서 줄 수
-              overflow: TextOverflow.ellipsis,
-              softWrap: true,
-            ),
           ),
         ],
       ),

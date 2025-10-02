@@ -343,7 +343,7 @@ router.get("/company", async (req, res) => {
 
     // 2) 모든 유저 정보 가져오기 (비공개 유저 제외)
     const [userBaseRows] = await db.query(`
-      SELECT id, birthdate, name, address, gender, nationality
+      SELECT id, birthdate, username, name, address, gender, nationality
         FROM users
        WHERE COALESCE(profile_hidden, 0) = 0
     `);
@@ -463,6 +463,7 @@ router.get("/company", async (req, res) => {
           id: user.id,
           birthdate: user.birthdate,
           userName: user.name,  
+          userName1: user.username,  
           gender: user.gender,
           nationality: user.nationality,
           address: user.address,
@@ -533,6 +534,8 @@ router.get("/company", async (req, res) => {
           return getPresignedUrl(key);
         }
 
+        console.log(`[DEBUG] user ${user.id} - username: '${user.username}', name: '${user.name}'`);
+
         return {
           userId: user.id,
           userImage1: userImages[0] || null,
@@ -540,9 +543,10 @@ router.get("/company", async (req, res) => {
           userImage3: userImages[2] || null,
           userImage4: userImages[3] || null,
           userImage5: userImages[4] || null,
-          corpShortformUrl,    
+          corpShortformUrl,
           birthdate: user.birthdate,
-          userName: user.name,  
+          userName: user.name,
+          userName1: user.username,  
           userImage: userImages[0] || null, // ✅ 여기 수정
           matchScore,  // { total, detail }
           corpIntro: corpData.corpIntro || "",

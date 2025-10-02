@@ -133,7 +133,7 @@ class CorpCareerInputTargetEditState extends State<CorpCareerInputTargetEdit> {
       final data = {
         'corpId': widget.corpId,
         'locations': selectedLocations,
-        'age': _selectedAge,
+        'age': _selectedAge.join(','), // 배열을 쉼표 구분 문자열로 변환
         'gender': _selectedGender,
         'nationality': _selectedNationality,
         // pay 필드는 기존 값 유지 (수정하지 않음)

@@ -169,10 +169,16 @@ class _CorpProfileState extends State<CorpProfile>
               'work_times': jobPreferences['work_times'],
               'work_holidays': jobPreferences['work_holidays'],
               'work_benefits': jobPreferences['work_benefits'],
+              'nationality': jobPreferences['nationality'], // nationality 추가
             };
 
             // 별도 API에서 가져온 데이터가 있으면 우선 사용, 없으면 job_preferences에서 사용
             corpTargetInfo = corpTargetData.isNotEmpty ? corpTargetData : corpTargetFromJobPrefs;
+
+            // corpTargetInfo에 nationality가 있으면 recruitmentInfo에 추가
+            if (corpTargetInfo['nationality']?.toString().isNotEmpty == true) {
+              recruitmentInfo['nationality'] = corpTargetInfo['nationality'];
+            }
             isLoading = false;
           });
 
@@ -182,6 +188,9 @@ class _CorpProfileState extends State<CorpProfile>
           print("🔍 [fetchCorpData] intro['self_intro2']: ${intro['self_intro2']}");
           print("🔍 [fetchCorpData] intro['self_intro3']: ${intro['self_intro3']}");
           print("🔍 [fetchCorpData] corpTargetInfo 데이터: $corpTargetInfo");
+          print("🔍 [fetchCorpData] recruitmentInfo 전체 데이터: $recruitmentInfo");
+          print("🔍 [fetchCorpData] recruitmentInfo['nationality']: ${recruitmentInfo['nationality']}");
+          print("🔍 [fetchCorpData] jobPreferences['nationality']: ${jobPreferences['nationality']}");
           print("🔍 [fetchCorpData] corpTargetInfo['work_positions']: ${corpTargetInfo['work_positions']}");
           print("🔍 [fetchCorpData] corpTargetInfo['work_location']: ${corpTargetInfo['work_location']}");
           print("🔍 [fetchCorpData] corpTargetInfo['work_days']: ${corpTargetInfo['work_days']}");
@@ -210,20 +219,30 @@ class _CorpProfileState extends State<CorpProfile>
   /// 2) 문자열이 JSON 배열 형태라면 파싱 후 .join(", ")
   /// 국적 코드를 한글로 변환
   String _convertNationalityToKorean(String code) {
+    print("🔍 [_convertNationalityToKorean] 입력된 code: '$code'");
+    String result;
     switch (code) {
       case '0':
-        return '한국인';
+        result = '한국인';
+        break;
       case '1':
-        return '중국인';
+        result = '중국인';
+        break;
       case '2':
-        return '일본인';
+        result = '일본인';
+        break;
       case '3':
-        return '미국인';
+        result = '미국인';
+        break;
       case '4':
-        return '이외 국가';
+        result = '이외 국가';
+        break;
       default:
-        return code; // 코드가 아니라면 그대로 반환
+        result = code; // 코드가 아니라면 그대로 반환
+        break;
     }
+    print("🔍 [_convertNationalityToKorean] 변환 결과: '$result'");
+    return result;
   }
 
   String _convertToDisplayString(dynamic value) {
@@ -619,7 +638,11 @@ class _CorpProfileState extends State<CorpProfile>
                   _convertToDisplayString(recruitmentInfo['career'])),
               _buildDivider(),
               _buildDetailRow(Icons.public, "국적",
-                  _convertNationalityToKorean(recruitmentInfo['nationality']?.toString() ?? '')),
+                  (recruitmentInfo['nationality']?.toString().isNotEmpty == true)
+                    ? _convertNationalityToKorean(recruitmentInfo['nationality'].toString())
+                    : (corpTargetInfo['nationality']?.toString().isNotEmpty == true)
+                      ? _convertNationalityToKorean(corpTargetInfo['nationality'].toString())
+                      : '설정되지 않음'),
               _buildDivider(),
               _buildDetailRow(Icons.cake, "나이",
                   _convertToDisplayString(recruitmentInfo['age'])),

@@ -40,9 +40,11 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
     // 먼저 로컬 설정 불러오기 (빠른 응답)
     _chatAlarmEnabled = prefs.getBool('chatAlarmEnabled') ?? true;
     _pushAlarmEnabled = prefs.getBool('pushAlarmEnabled') ?? true;
-    _notificationAlarmEnabled = prefs.getBool('notificationAlarmEnabled') ?? true;
+    _notificationAlarmEnabled =
+        prefs.getBool('notificationAlarmEnabled') ?? true;
 
-    print('🔍 로컬에서 로드된 설정: chat=$_chatAlarmEnabled, push=$_pushAlarmEnabled, notification=$_notificationAlarmEnabled');
+    print(
+        '🔍 로컬에서 로드된 설정: chat=$_chatAlarmEnabled, push=$_pushAlarmEnabled, notification=$_notificationAlarmEnabled');
 
     // UI 먼저 업데이트
     if (mounted) {
@@ -63,7 +65,8 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
         // userId가 있으면 개인 회원으로 처리
         queryParam = 'user_id=${widget.userId}';
         print('🔍 개인 회원으로 서버 조회: $queryParam');
-      } else if ((_corpId ?? widget.corpId) != null && (_corpId ?? widget.corpId) != 'null') {
+      } else if ((_corpId ?? widget.corpId) != null &&
+          (_corpId ?? widget.corpId) != 'null') {
         // corpId가 있고 'null'이 아니면 기업 회원으로 처리
         queryParam = 'corp_id=${_corpId ?? widget.corpId}';
         print('🔍 기업 회원으로 서버 조회: $queryParam');
@@ -112,7 +115,8 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
     } catch (e) {
       print('서버에서 알람 설정 로드 실패: $e');
       // 서버 로드 실패 시 로컬 설정을 그대로 유지 (이미 _loadSettings()에서 로드됨)
-      print('로컬 설정 유지: chat=$_chatAlarmEnabled, push=$_pushAlarmEnabled, notification=$_notificationAlarmEnabled');
+      print(
+          '로컬 설정 유지: chat=$_chatAlarmEnabled, push=$_pushAlarmEnabled, notification=$_notificationAlarmEnabled');
     }
   }
 
@@ -135,7 +139,8 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
       if (widget.userId.isNotEmpty) {
         body['user_id'] = widget.userId;
         print('🔍 개인 회원으로 서버 저장: user_id=${widget.userId}');
-      } else if ((_corpId ?? widget.corpId) != null && (_corpId ?? widget.corpId) != 'null') {
+      } else if ((_corpId ?? widget.corpId) != null &&
+          (_corpId ?? widget.corpId) != 'null') {
         body['corp_id'] = _corpId ?? widget.corpId;
         print('🔍 기업 회원으로 서버 저장: corp_id=${_corpId ?? widget.corpId}');
       } else {
@@ -163,9 +168,11 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('chatAlarmEnabled', _chatAlarmEnabled);
       await prefs.setBool('pushAlarmEnabled', _pushAlarmEnabled);
-      await prefs.setBool('notificationAlarmEnabled', _notificationAlarmEnabled);
+      await prefs.setBool(
+          'notificationAlarmEnabled', _notificationAlarmEnabled);
 
-      print('✅ 로컬 저장 완료: chat=$_chatAlarmEnabled, push=$_pushAlarmEnabled, notification=$_notificationAlarmEnabled');
+      print(
+          '✅ 로컬 저장 완료: chat=$_chatAlarmEnabled, push=$_pushAlarmEnabled, notification=$_notificationAlarmEnabled');
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);

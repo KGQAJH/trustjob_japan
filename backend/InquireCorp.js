@@ -92,9 +92,9 @@ const companyInfo = companyRows.length > 0 ? companyRows[0] : {};
     const intro = introRows.length > 0 ? introRows[0] : null;
 
     // 3) 채용 조건
-    console.log(`[SQL] SELECT gender, ... FROM corp_target WHERE corp_id = ${corpId}`);
+    console.log(`[SQL] SELECT gender, nationality, ... FROM corp_target WHERE corp_id = ${corpId}`);
     const recruitmentQuery = `
-      SELECT gender, career, work_types, work_types, locations, jobs, period, age, date, pay, work_positions,
+      SELECT gender, career, nationality, work_types, work_types, locations, jobs, period, age, date, pay, work_positions,
          work_location, work_days, work_times, work_holidays, work_benefits
       FROM corp_target
       WHERE corp_id = ?

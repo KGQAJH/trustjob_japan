@@ -141,7 +141,7 @@ class _CorpEmInfoWrapState extends State<PopupEmCorpInfo> {
         ),
         _buildButtonGroup(
           title: '지원자 나이대',
-          options: ['10대', '20대.', '30대', '40대', '50대', '60대', '상관없음'],
+          options: ['10대', '20대', '30대', '40대', '50대', '60대', '상관없음'],
           selectedValues: _selectedAge,
           onTap: (value) {
             setState(() {
