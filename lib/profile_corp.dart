@@ -54,14 +54,16 @@ class _CorpProfileState extends State<CorpProfile>
     // corp_target 데이터를 별도로 가져오기
     Map<String, dynamic> corpTargetData = {};
     try {
-      final corpTargetUrl = Uri.parse('http://15.165.253.125:3000/corp_target/$corpId');
+      final corpTargetUrl =
+          Uri.parse('http://15.165.253.125:3000/corp_target/$corpId');
       final corpTargetResponse = await http.get(corpTargetUrl);
       print("📡 corp_target API 응답 상태: ${corpTargetResponse.statusCode}");
       print("📡 corp_target API 응답 내용: ${corpTargetResponse.body}");
 
       if (corpTargetResponse.statusCode == 200) {
         final corpTargetJson = jsonDecode(corpTargetResponse.body);
-        if (corpTargetJson['success'] == true && corpTargetJson['data'] != null) {
+        if (corpTargetJson['success'] == true &&
+            corpTargetJson['data'] != null) {
           corpTargetData = corpTargetJson['data'];
           print("✅ corp_target 데이터 로드 성공: $corpTargetData");
         }
@@ -89,10 +91,13 @@ class _CorpProfileState extends State<CorpProfile>
 
           // corp_target 키 존재 여부 확인
           print("🔍 [corp_target 키 확인]");
-          print("  - 'corp_target' 키 존재: ${corpData?.containsKey('corp_target')}");
-          print("  - 'corp_targets' 키 존재: ${corpData?.containsKey('corp_targets')}");
+          print(
+              "  - 'corp_target' 키 존재: ${corpData?.containsKey('corp_target')}");
+          print(
+              "  - 'corp_targets' 키 존재: ${corpData?.containsKey('corp_targets')}");
           print("  - 'target' 키 존재: ${corpData?.containsKey('target')}");
-          print("  - 'work_conditions' 키 존재: ${corpData?.containsKey('work_conditions')}");
+          print(
+              "  - 'work_conditions' 키 존재: ${corpData?.containsKey('work_conditions')}");
 
           // 중첩된 데이터 구조 파싱
           final users = corpData['users'] ?? {};
@@ -131,12 +136,17 @@ class _CorpProfileState extends State<CorpProfile>
           // 개인특성 필드 확인
           print("👤 [개인특성 - user_keywords]");
           print("  - user_keywords 전체: $userKeywords");
-          print("  - work_positions in user_keywords: ${userKeywords['work_positions']}");
-          print("  - work_location in user_keywords: ${userKeywords['work_location']}");
+          print(
+              "  - work_positions in user_keywords: ${userKeywords['work_positions']}");
+          print(
+              "  - work_location in user_keywords: ${userKeywords['work_location']}");
           print("  - work_days in user_keywords: ${userKeywords['work_days']}");
-          print("  - work_times in user_keywords: ${userKeywords['work_times']}");
-          print("  - work_holidays in user_keywords: ${userKeywords['work_holidays']}");
-          print("  - work_benefits in user_keywords: ${userKeywords['work_benefits']}");
+          print(
+              "  - work_times in user_keywords: ${userKeywords['work_times']}");
+          print(
+              "  - work_holidays in user_keywords: ${userKeywords['work_holidays']}");
+          print(
+              "  - work_benefits in user_keywords: ${userKeywords['work_benefits']}");
 
           // corp_target 필드 확인
           print("🎯 [근무 상세조건 - corp_target]");
@@ -159,7 +169,8 @@ class _CorpProfileState extends State<CorpProfile>
           setState(() {
             basicInfo = users; // users 객체를 basicInfo로 사용
             intro = foundIntro;
-            recruitmentInfo = jobPreferences; // job_preferences를 recruitmentInfo로 사용
+            recruitmentInfo =
+                jobPreferences; // job_preferences를 recruitmentInfo로 사용
             keywordsInfo = userKeywords; // user_keywords를 keywordsInfo로 사용
             // job_preferences에서 corp_target 필드들 추출
             Map<String, dynamic> corpTargetFromJobPrefs = {
@@ -173,7 +184,9 @@ class _CorpProfileState extends State<CorpProfile>
             };
 
             // 별도 API에서 가져온 데이터가 있으면 우선 사용, 없으면 job_preferences에서 사용
-            corpTargetInfo = corpTargetData.isNotEmpty ? corpTargetData : corpTargetFromJobPrefs;
+            corpTargetInfo = corpTargetData.isNotEmpty
+                ? corpTargetData
+                : corpTargetFromJobPrefs;
 
             // corpTargetInfo에 nationality가 있으면 recruitmentInfo에 추가
             if (corpTargetInfo['nationality']?.toString().isNotEmpty == true) {
@@ -184,20 +197,30 @@ class _CorpProfileState extends State<CorpProfile>
 
           // 디버깅용 로그 추가
           print("🔍 [fetchCorpData] intro 데이터: $intro");
-          print("🔍 [fetchCorpData] intro['self_intro']: ${intro['self_intro']}");
-          print("🔍 [fetchCorpData] intro['self_intro2']: ${intro['self_intro2']}");
-          print("🔍 [fetchCorpData] intro['self_intro3']: ${intro['self_intro3']}");
+          print(
+              "🔍 [fetchCorpData] intro['self_intro']: ${intro['self_intro']}");
+          print(
+              "🔍 [fetchCorpData] intro['self_intro2']: ${intro['self_intro2']}");
+          print(
+              "🔍 [fetchCorpData] intro['self_intro3']: ${intro['self_intro3']}");
           print("🔍 [fetchCorpData] corpTargetInfo 데이터: $corpTargetInfo");
           print("🔍 [fetchCorpData] recruitmentInfo 전체 데이터: $recruitmentInfo");
-          print("🔍 [fetchCorpData] recruitmentInfo['nationality']: ${recruitmentInfo['nationality']}");
-          print("🔍 [fetchCorpData] jobPreferences['nationality']: ${jobPreferences['nationality']}");
-          print("🔍 [fetchCorpData] corpTargetInfo['work_positions']: ${corpTargetInfo['work_positions']}");
-          print("🔍 [fetchCorpData] corpTargetInfo['work_location']: ${corpTargetInfo['work_location']}");
-          print("🔍 [fetchCorpData] corpTargetInfo['work_days']: ${corpTargetInfo['work_days']}");
-          print("🔍 [fetchCorpData] corpTargetInfo['work_times']: ${corpTargetInfo['work_times']}");
-          print("🔍 [fetchCorpData] corpTargetInfo['work_holidays']: ${corpTargetInfo['work_holidays']}");
-          print("🔍 [fetchCorpData] corpTargetInfo['work_benefits']: ${corpTargetInfo['work_benefits']}");
-
+          print(
+              "🔍 [fetchCorpData] recruitmentInfo['nationality']: ${recruitmentInfo['nationality']}");
+          print(
+              "🔍 [fetchCorpData] jobPreferences['nationality']: ${jobPreferences['nationality']}");
+          print(
+              "🔍 [fetchCorpData] corpTargetInfo['work_positions']: ${corpTargetInfo['work_positions']}");
+          print(
+              "🔍 [fetchCorpData] corpTargetInfo['work_location']: ${corpTargetInfo['work_location']}");
+          print(
+              "🔍 [fetchCorpData] corpTargetInfo['work_days']: ${corpTargetInfo['work_days']}");
+          print(
+              "🔍 [fetchCorpData] corpTargetInfo['work_times']: ${corpTargetInfo['work_times']}");
+          print(
+              "🔍 [fetchCorpData] corpTargetInfo['work_holidays']: ${corpTargetInfo['work_holidays']}");
+          print(
+              "🔍 [fetchCorpData] corpTargetInfo['work_benefits']: ${corpTargetInfo['work_benefits']}");
         } else {
           setState(() {
             isLoading = false;
@@ -417,7 +440,8 @@ class _CorpProfileState extends State<CorpProfile>
     final screenHeight = MediaQuery.of(context).size.height;
 
     // **서버에서 받은 이미지 URL** (null or string)
-    final corpImageUrl = basicInfo['corp_image'] ?? basicInfo['corp_logo'] ?? '';
+    final corpImageUrl =
+        basicInfo['corp_image'] ?? basicInfo['corp_logo'] ?? '';
 
     return Stack(
       children: [
@@ -637,12 +661,18 @@ class _CorpProfileState extends State<CorpProfile>
               _buildDetailRow(Icons.work, "경력",
                   _convertToDisplayString(recruitmentInfo['career'])),
               _buildDivider(),
-              _buildDetailRow(Icons.public, "국적",
-                  (recruitmentInfo['nationality']?.toString().isNotEmpty == true)
-                    ? _convertNationalityToKorean(recruitmentInfo['nationality'].toString())
-                    : (corpTargetInfo['nationality']?.toString().isNotEmpty == true)
-                      ? _convertNationalityToKorean(corpTargetInfo['nationality'].toString())
-                      : '설정되지 않음'),
+              _buildDetailRow(
+                  Icons.public,
+                  "국적",
+                  (recruitmentInfo['nationality']?.toString().isNotEmpty ==
+                          true)
+                      ? _convertNationalityToKorean(
+                          recruitmentInfo['nationality'].toString())
+                      : (corpTargetInfo['nationality']?.toString().isNotEmpty ==
+                              true)
+                          ? _convertNationalityToKorean(
+                              corpTargetInfo['nationality'].toString())
+                          : '설정되지 않음'),
               _buildDivider(),
               _buildDetailRow(Icons.cake, "나이",
                   _convertToDisplayString(recruitmentInfo['age'])),

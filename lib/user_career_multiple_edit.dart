@@ -131,7 +131,8 @@ class _UserCareerMultipleEditState extends State<UserCareerMultipleEdit> {
     }
   }
 
-  void _showPopupAddCareer({Map<String, String>? existingCareer, int? index}) async {
+  void _showPopupAddCareer(
+      {Map<String, String>? existingCareer, int? index}) async {
     if (_isDialogOpen) return;
     _isDialogOpen = true;
     final result = await showDialog<Map<String, String>>(
@@ -198,7 +199,8 @@ class _UserCareerMultipleEditState extends State<UserCareerMultipleEdit> {
                   children: [
                     GestureDetector(
                       onTap: () {
-                        _showPopupAddCareer(existingCareer: career, index: index);
+                        _showPopupAddCareer(
+                            existingCareer: career, index: index);
                       },
                       child: const Icon(
                         Icons.edit,
@@ -217,12 +219,15 @@ class _UserCareerMultipleEditState extends State<UserCareerMultipleEdit> {
                               content: const Text('이 경력을 삭제하시겠습니까?'),
                               actions: [
                                 TextButton(
-                                  onPressed: () => Navigator.of(context).pop(false),
+                                  onPressed: () =>
+                                      Navigator.of(context).pop(false),
                                   child: const Text('취소'),
                                 ),
                                 TextButton(
-                                  onPressed: () => Navigator.of(context).pop(true),
-                                  child: const Text('삭제', style: TextStyle(color: Colors.red)),
+                                  onPressed: () =>
+                                      Navigator.of(context).pop(true),
+                                  child: const Text('삭제',
+                                      style: TextStyle(color: Colors.red)),
                                 ),
                               ],
                             );
@@ -261,53 +266,52 @@ class _UserCareerMultipleEditState extends State<UserCareerMultipleEdit> {
                 Row(
                   children: [
                     // 기간 표시 개선
-                    if (career['duration']!.contains("~"))
-                      ...[
-                        Text(
-                          career['duration']!.split('~')[0].trim(),
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.normal,
-                            color: Colors.black,
-                          ),
+                    if (career['duration']!.contains("~")) ...[
+                      Text(
+                        career['duration']!.split('~')[0].trim(),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.normal,
+                          color: Colors.black,
                         ),
-                        const Text(" ~ ",
-                            style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black)),
-                        career['duration']!.contains("재직 중")
-                            ? Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 5, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: Color.fromARGB(255, 0, 0, 0),
-                                  border: Border.all(
-                                      color: const Color.fromARGB(255, 82, 17, 162),
-                                      width: 0.3),
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                                child: const Text(
-                                  '재직 중',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: Color.fromARGB(255, 255, 255, 255),
-                                    fontWeight: FontWeight.normal,
-                                  ),
-                                ),
-                              )
-                            : Text(
-                                career['duration']!.split('~').length > 1
-                                    ? career['duration']!.split('~')[1].trim()
-                                    : "",
-                                style: const TextStyle(
-                                  fontSize: 14,
+                      ),
+                      const Text(" ~ ",
+                          style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black)),
+                      career['duration']!.contains("재직 중")
+                          ? Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 5, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Color.fromARGB(255, 0, 0, 0),
+                                border: Border.all(
+                                    color:
+                                        const Color.fromARGB(255, 82, 17, 162),
+                                    width: 0.3),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                              child: const Text(
+                                '재직 중',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Color.fromARGB(255, 255, 255, 255),
                                   fontWeight: FontWeight.normal,
-                                  color: Colors.black,
                                 ),
                               ),
-                      ]
-                    else
+                            )
+                          : Text(
+                              career['duration']!.split('~').length > 1
+                                  ? career['duration']!.split('~')[1].trim()
+                                  : "",
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.normal,
+                                color: Colors.black,
+                              ),
+                            ),
+                    ] else
                       Text(
                         career['duration']!,
                         style: const TextStyle(
@@ -388,7 +392,8 @@ class _UserCareerMultipleEditState extends State<UserCareerMultipleEdit> {
                     ...careers
                         .asMap()
                         .entries
-                        .map((entry) => _buildCareerItem(entry.value, entry.key))
+                        .map(
+                            (entry) => _buildCareerItem(entry.value, entry.key))
                         .toList(),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 25),
