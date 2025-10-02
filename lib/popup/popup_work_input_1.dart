@@ -6,9 +6,17 @@ class WorkInputUnifiedWrap extends StatefulWidget {
     required List<String> startDates,
     required List<String> salaries,
   }) onChanged;
+  final String? initialPeriod;
+  final String? initialDate;
+  final String? initialPay;
 
-  const WorkInputUnifiedWrap({Key? key, required this.onChanged})
-      : super(key: key);
+  const WorkInputUnifiedWrap({
+    Key? key,
+    required this.onChanged,
+    this.initialPeriod,
+    this.initialDate,
+    this.initialPay,
+  }) : super(key: key);
 
   @override
   State<WorkInputUnifiedWrap> createState() => _WorkInputUnifiedWrapState();
@@ -18,6 +26,20 @@ class _WorkInputUnifiedWrapState extends State<WorkInputUnifiedWrap> {
   List<String> selectedWorkPeriods = [];
   List<String> selectedStartDates = [];
   List<String> selectedSalaries = [];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialPeriod != null && widget.initialPeriod!.isNotEmpty) {
+      selectedWorkPeriods = [widget.initialPeriod!];
+    }
+    if (widget.initialDate != null && widget.initialDate!.isNotEmpty) {
+      selectedStartDates = [widget.initialDate!];
+    }
+    if (widget.initialPay != null && widget.initialPay!.isNotEmpty) {
+      selectedSalaries = [widget.initialPay!];
+    }
+  }
 
   Widget _buildButtonGroup({
     required String title,

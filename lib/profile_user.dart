@@ -17,6 +17,11 @@ import 'user_career_input_1_2_edit.dart';
 import 'user_career_input_1_edit.dart';
 import 'user_career_input_3_2_edit.dart';
 import 'user_career_input_add_edit.dart';
+import 'user_career_input_recruitment_edit.dart';
+import 'user_work_type_edit.dart';
+import 'user_work_conditions_edit.dart';
+import 'user_personal_characteristics_edit.dart';
+import 'user_career_multiple_edit.dart';
 
 class UserProfile extends StatefulWidget {
   final String userId;
@@ -42,6 +47,7 @@ class _UserProfileState extends State<UserProfile>
   Map<String, dynamic> basicInfo = {};
   Map<String, dynamic> educationInfo = {};
   Map<String, dynamic> careerInfo = {};
+  List<dynamic> careerList = []; // 전체 경력 리스트
   Map<String, dynamic> recruitmentInfo = {};
   Map<String, dynamic> keywordsInfo = {};
   Map<String, dynamic> badgeInfo = {};
@@ -175,10 +181,11 @@ class _UserProfileState extends State<UserProfile>
             educationInfo = educationList.isNotEmpty ? educationList[0] : {};
             print("🎓 [DEBUG] educationInfo: $educationInfo");
 
-            // 경력 → 배열 → 첫번째 데이터로
-            var careerList = data['user_career'] ?? [];
-            careerInfo = careerList.isNotEmpty ? careerList[0] : {};
+            // 경력 → 배열 → 전체 데이터로 (다중 경력 지원)
+            careerList = data['user_career'] ?? [];
+            careerInfo = careerList.isNotEmpty ? careerList[0] : {}; // 첫 번째 경력 (표시용)
             print("💼 [DEBUG] careerInfo: $careerInfo");
+            print("💼 [DEBUG] careerList: $careerList");
             print("💼 [DEBUG] careerList length: ${careerList.length}");
 
             recruitmentInfo = data['job_preferences'] ?? {};
@@ -576,7 +583,7 @@ class _UserProfileState extends State<UserProfile>
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => UserCareerBasicStateEdit(
+                  builder: (context) => UserPersonalCharacteristicsEdit(
                     userId: widget.userId,
                     personalData: personalInfo,
                   ),
@@ -665,9 +672,9 @@ class _UserProfileState extends State<UserProfile>
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => UserCareerInputEdit(
+                  builder: (context) => UserCareerMultipleEdit(
                     userId: widget.userId,
-                    careerData: careerInfo,
+                    careerList: careerList,
                   ),
                 ),
               ).then((needRefresh) {
@@ -676,19 +683,35 @@ class _UserProfileState extends State<UserProfile>
                 }
               });
             },
-            children: careerInfo.isEmpty
+            children: careerList.isEmpty
                 ? [
                     _buildPlaceholderRow(Icons.work, "경력 정보가 없습니다", "수정하기를 눌러 경력을 추가해보세요"),
                   ]
                 : [
-                    _buildDetailRowWithFallback(Icons.work, "회사명",
-                        _convertToDisplayString(careerInfo['company']), "회사명 미입력"),
-                    _buildDivider(),
-                    _buildDetailRowWithFallback(Icons.flag, "상태",
-                        _convertToDisplayString(careerInfo['task']), "상태 미입력"),
-                    _buildDivider(),
-                    _buildDetailRowWithFallback(Icons.access_time, "기간",
-                        _convertToDisplayString(careerInfo['duration']), "기간 미입력"),
+                    // 여러 경력을 표시
+                    for (int i = 0; i < careerList.length; i++) ...[
+                      if (i > 0) _buildDivider(),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8.0, bottom: 4.0),
+                        child: Text(
+                          "경력 ${i + 1}",
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ),
+                      _buildDetailRowWithFallback(Icons.work, "회사명",
+                          _convertToDisplayString(careerList[i]['company']), "회사명 미입력"),
+                      _buildDivider(),
+                      _buildDetailRowWithFallback(Icons.flag, "담당업무",
+                          _convertToDisplayString(careerList[i]['task']), "담당업무 미입력"),
+                      _buildDivider(),
+                      _buildDetailRowWithFallback(Icons.access_time, "기간",
+                          _convertToDisplayString(careerList[i]['duration']), "기간 미입력"),
+                      if (i < careerList.length - 1) const SizedBox(height: 16),
+                    ],
                   ],
           ),
           const SizedBox(height: 30),
@@ -702,7 +725,7 @@ class _UserProfileState extends State<UserProfile>
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => UserCareerInputJobEdit(
+                  builder: (context) => UserCareerInputRecruitmentEdit(
                     userId: widget.userId,
                     recruitmentData: recruitmentInfo,
                   ),
@@ -718,36 +741,60 @@ class _UserProfileState extends State<UserProfile>
                     _buildPlaceholderRow(Icons.assignment, "채용 조건 정보가 없습니다", "수정하기를 눌러 희망 조건을 추가해보세요"),
                   ]
                 : [
-                    _buildDetailRowWithFallback(Icons.assignment, "채용 형태",
-                        _convertToDisplayString(recruitmentInfo['work_types']), "채용 형태 미설정"),
-                    _buildDivider(),
                     _buildDetailRowWithFallback(Icons.location_on, "근무지",
                         _convertToDisplayString(recruitmentInfo['locations']), "근무지 미설정"),
                     _buildDivider(),
                     _buildDetailRowWithFallback(Icons.work_outline, "직종",
                         _convertToDisplayString(recruitmentInfo['jobs']), "직종 미설정"),
-                    _buildDivider(),
-                    _buildDetailRowWithFallback(
-                      Icons.timelapse,
-                      "최소 기간",
-                      recruitmentInfo['period'] != null && recruitmentInfo['period'].toString().isNotEmpty
-                          ? "${recruitmentInfo['period']}"
-                          : "",
-                      "최소 기간 미설정",
-                    ),
-                    _buildDivider(),
-                    _buildDetailRowWithFallback(Icons.date_range, "출근 날짜",
-                        _convertToDisplayString(recruitmentInfo['date']), "출근 날짜 미설정"),
-                    _buildDivider(),
-                    _buildDetailRowWithFallback(
-                      Icons.monetization_on,
-                      "희망 연봉",
-                      (recruitmentInfo['pay'] != null && recruitmentInfo['pay'].toString().isNotEmpty)
-                          ? "${recruitmentInfo['pay']}만원"
-                          : "",
-                      "희망 연봉 미설정",
-                    ),
                   ],
+          ),
+          const SizedBox(height: 30),
+
+          // [근무 형태]
+          _buildInfoSection(
+            context,
+            title: "근무 형태 및 조건",
+            editRoute: '/work_type_edit',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => UserWorkTypeEdit(
+                    userId: widget.userId,
+                    workTypeData: recruitmentInfo,
+                  ),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchUserData(widget.userId);
+                }
+              });
+            },
+            children: [
+              _buildDetailRowWithFallback(Icons.work, "근무 형태",
+                  _convertToDisplayString(recruitmentInfo['work_types']), "근무 형태 미설정"),
+              _buildDivider(),
+              _buildDetailRowWithFallback(
+                Icons.timelapse,
+                "최소 기간",
+                recruitmentInfo['period'] != null && recruitmentInfo['period'].toString().isNotEmpty
+                    ? "${recruitmentInfo['period']}"
+                    : "",
+                "최소 기간 미설정",
+              ),
+              _buildDivider(),
+              _buildDetailRowWithFallback(Icons.date_range, "출근 날짜",
+                  _convertToDisplayString(recruitmentInfo['date']), "출근 날짜 미설정"),
+              _buildDivider(),
+              _buildDetailRowWithFallback(
+                Icons.monetization_on,
+                "희망 연봉",
+                (recruitmentInfo['pay'] != null && recruitmentInfo['pay'].toString().isNotEmpty)
+                    ? "${recruitmentInfo['pay']}만원"
+                    : "",
+                "희망 연봉 미설정",
+              ),
+            ],
           ),
           const SizedBox(height: 30),
 

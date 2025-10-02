@@ -285,7 +285,7 @@ class UserCareerBasicStateEditState extends State<UserCareerBasicStateEdit> {
               // 종교 선택
               _buildMultiSelectSection(
                 title: '종교',
-                options: ['종교 있음', '종교 없음', '기독교', '천주교', '불교', '기타'],
+                options: ['종교 없음', '기독교', '천주교', '불교', '기타'],
                 selectedItems: selectedReligion,
                 onToggle: (option) {
                   setState(() {

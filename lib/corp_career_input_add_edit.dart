@@ -19,10 +19,12 @@ class CorpCareerBasicStateEdit extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  CorpCareerInputBasicStateEditState createState() => CorpCareerInputBasicStateEditState();
+  CorpCareerInputBasicStateEditState createState() =>
+      CorpCareerInputBasicStateEditState();
 }
 
-class CorpCareerInputBasicStateEditState extends State<CorpCareerBasicStateEdit> {
+class CorpCareerInputBasicStateEditState
+    extends State<CorpCareerBasicStateEdit> {
   bool _isDialogOpen = false;
   bool _isSaving = false;
 
@@ -47,7 +49,8 @@ class CorpCareerInputBasicStateEditState extends State<CorpCareerBasicStateEdit>
           if (smoke.startsWith('[') && smoke.endsWith(']')) {
             selectedSmoke = List<String>.from(jsonDecode(smoke));
           } else if (smoke.isNotEmpty) {
-            selectedSmoke = smoke.split(',').where((s) => s.trim().isNotEmpty).toList();
+            selectedSmoke =
+                smoke.split(',').where((s) => s.trim().isNotEmpty).toList();
           }
         } else if (smoke is List) {
           selectedSmoke = List<String>.from(smoke);
@@ -64,7 +67,8 @@ class CorpCareerInputBasicStateEditState extends State<CorpCareerBasicStateEdit>
           if (drunk.startsWith('[') && drunk.endsWith(']')) {
             selectedDrunk = List<String>.from(jsonDecode(drunk));
           } else if (drunk.isNotEmpty) {
-            selectedDrunk = drunk.split(',').where((s) => s.trim().isNotEmpty).toList();
+            selectedDrunk =
+                drunk.split(',').where((s) => s.trim().isNotEmpty).toList();
           }
         } else if (drunk is List) {
           selectedDrunk = List<String>.from(drunk);
@@ -81,7 +85,8 @@ class CorpCareerInputBasicStateEditState extends State<CorpCareerBasicStateEdit>
           if (religion.startsWith('[') && religion.endsWith(']')) {
             selectedReligion = List<String>.from(jsonDecode(religion));
           } else if (religion.isNotEmpty) {
-            selectedReligion = religion.split(',').where((s) => s.trim().isNotEmpty).toList();
+            selectedReligion =
+                religion.split(',').where((s) => s.trim().isNotEmpty).toList();
           }
         } else if (religion is List) {
           selectedReligion = List<String>.from(religion);
@@ -98,7 +103,8 @@ class CorpCareerInputBasicStateEditState extends State<CorpCareerBasicStateEdit>
           if (specialty.startsWith('[') && specialty.endsWith(']')) {
             selectedSpecialty = List<String>.from(jsonDecode(specialty));
           } else if (specialty.isNotEmpty) {
-            selectedSpecialty = specialty.split(',').where((s) => s.trim().isNotEmpty).toList();
+            selectedSpecialty =
+                specialty.split(',').where((s) => s.trim().isNotEmpty).toList();
           }
         } else if (specialty is List) {
           selectedSpecialty = List<String>.from(specialty);
@@ -117,7 +123,8 @@ class CorpCareerInputBasicStateEditState extends State<CorpCareerBasicStateEdit>
     });
 
     try {
-      final url = Uri.parse('http://15.165.253.125:3000/corp_career_input4/saveCorpKeywordData');
+      final url = Uri.parse(
+          'http://15.165.253.125:3000/corp_career_input4/saveCorpKeywordData');
 
       final data = {
         'corpId': widget.corpId,
@@ -283,7 +290,7 @@ class CorpCareerInputBasicStateEditState extends State<CorpCareerBasicStateEdit>
                     // 종교
                     _buildButtonGroup(
                       title: '종교',
-                      options: ['종교 있음', '종교 없음', '기독교', '천주교', '불교', '기타'],
+                      options: ['종교 없음', '기독교', '천주교', '불교', '기타'],
                       selectedValues: selectedReligion,
                       onTap: (option) {
                         setState(() {

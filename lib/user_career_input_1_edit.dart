@@ -19,7 +19,8 @@ class UserEducationInputEdit extends StatefulWidget {
 
 class _UserEducationInputEditState extends State<UserEducationInputEdit> {
   final schoolNameController = TextEditingController();
-  final durationController = TextEditingController();
+  final startDateController = TextEditingController();
+  final endDateController = TextEditingController();
 
   String? selectedLevel;
   String? selectedState;
@@ -35,6 +36,7 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
 
   final List<String> educationStates = [
     '졸업',
+    '졸업 예정',
     '재학',
     '휴학',
     '중퇴',
@@ -49,15 +51,25 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
 
   void _loadEducationData() {
     schoolNameController.text = widget.educationData['school_name'] ?? '';
-    durationController.text = widget.educationData['duration'] ?? '';
     selectedLevel = widget.educationData['level'];
     selectedState = widget.educationData['state'];
+
+    // 기존 기간 데이터 파싱 (예: "2018.03 ~ 2022.02")
+    String duration = widget.educationData['duration'] ?? '';
+    if (duration.contains('~')) {
+      List<String> dates = duration.split('~');
+      if (dates.length == 2) {
+        startDateController.text = dates[0].trim();
+        endDateController.text = dates[1].trim();
+      }
+    }
   }
 
   @override
   void dispose() {
     schoolNameController.dispose();
-    durationController.dispose();
+    startDateController.dispose();
+    endDateController.dispose();
     super.dispose();
   }
 
@@ -90,6 +102,50 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
     );
   }
 
+  Future<void> _selectDate(TextEditingController controller) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(1950),
+      lastDate: DateTime(2030),
+      builder: (BuildContext context, Widget? child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Colors.blue,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: Colors.black,
+              secondary: Colors.blue,
+              onSecondary: Colors.white,
+            ),
+            dialogBackgroundColor: Colors.white,
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.blue,
+                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ),
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaleFactor: 1.0,
+            ),
+            child: Container(
+              height: MediaQuery.of(context).size.height * 0.6,
+              child: child!,
+            ),
+          ),
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() {
+        controller.text = "${picked.year}.${picked.month.toString().padLeft(2, '0')}";
+      });
+    }
+  }
+
   Future<void> _saveEducationData() async {
     if (_isSaving) return;
 
@@ -100,11 +156,19 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
     try {
       final url = Uri.parse('http://15.165.253.125:3000/update_user/${widget.userId}');
 
+      // 시작일과 종료일을 합쳐서 기간 문자열 생성
+      String duration = '';
+      if (startDateController.text.isNotEmpty && endDateController.text.isNotEmpty) {
+        duration = '${startDateController.text.trim()} ~ ${endDateController.text.trim()}';
+      } else if (startDateController.text.isNotEmpty) {
+        duration = startDateController.text.trim();
+      }
+
       final educationList = [{
         'level': selectedLevel ?? '',
         'state': selectedState ?? '',
         'school_name': schoolNameController.text.trim(),
-        'duration': durationController.text.trim(),
+        'duration': duration,
       }];
 
       final data = {
@@ -218,13 +282,30 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
               ),
               const SizedBox(height: 20),
 
-              // 기간
+              // 입학 년월
               TextFormField(
-                controller: durationController,
+                controller: startDateController,
+                readOnly: true,
+                onTap: () => _selectDate(startDateController),
                 decoration: const InputDecoration(
-                  labelText: '기간',
-                  hintText: '예: 2018.03 ~ 2022.02',
+                  labelText: '입학 년월',
+                  hintText: '예: 2018.03',
                   border: OutlineInputBorder(),
+                  suffixIcon: Icon(Icons.calendar_today),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // 졸업 년월
+              TextFormField(
+                controller: endDateController,
+                readOnly: true,
+                onTap: () => _selectDate(endDateController),
+                decoration: const InputDecoration(
+                  labelText: '졸업 년월',
+                  hintText: '예: 2022.02',
+                  border: OutlineInputBorder(),
+                  suffixIcon: Icon(Icons.calendar_today),
                 ),
               ),
               const SizedBox(height: 40),

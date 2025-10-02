@@ -4,9 +4,13 @@ class WorkInputtypedWrap extends StatefulWidget {
   final Function({
     required List<String> workType,
   }) onChanged;
+  final List<String>? initialWorkTypes;
 
-  const WorkInputtypedWrap({Key? key, required this.onChanged})
-      : super(key: key);
+  const WorkInputtypedWrap({
+    Key? key,
+    required this.onChanged,
+    this.initialWorkTypes,
+  }) : super(key: key);
 
   @override
   State<WorkInputtypedWrap> createState() => _WorkInputUnifiedWraptypeState();
@@ -14,6 +18,14 @@ class WorkInputtypedWrap extends StatefulWidget {
 
 class _WorkInputUnifiedWraptypeState extends State<WorkInputtypedWrap> {
   List<String> selectedWorkType = [];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialWorkTypes != null) {
+      selectedWorkType = List<String>.from(widget.initialWorkTypes!);
+    }
+  }
 
   Widget _buildButtonGroup({
     required String title,

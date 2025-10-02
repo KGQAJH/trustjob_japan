@@ -6,7 +6,9 @@
       "Bash(flutter build:*)",
       "Bash(curl:*)",
       "Bash(find:*)",
-      "Bash(git stash:*)"
+      "Bash(git stash:*)",
+      "Bash(flutter run:*)",
+      "Bash(r)"
     ],
     "deny": [],
     "ask": []

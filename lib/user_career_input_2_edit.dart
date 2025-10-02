@@ -108,6 +108,50 @@ class UserCareerInputJobEditState extends State<UserCareerInputJobEdit> {
     super.dispose();
   }
 
+  Future<void> _selectDate(TextEditingController controller) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime.now(),
+      lastDate: DateTime(2030),
+      builder: (BuildContext context, Widget? child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Colors.blue,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: Colors.black,
+              secondary: Colors.blue,
+              onSecondary: Colors.white,
+            ),
+            dialogBackgroundColor: Colors.white,
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.blue,
+                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ),
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaleFactor: 1.0,
+            ),
+            child: Container(
+              height: MediaQuery.of(context).size.height * 0.6,
+              child: child!,
+            ),
+          ),
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() {
+        controller.text = "${picked.year}.${picked.month.toString().padLeft(2, '0')}.${picked.day.toString().padLeft(2, '0')}";
+      });
+    }
+  }
+
   Widget _buildMultiSelectSection({
     required String title,
     required List<String> options,
@@ -319,10 +363,13 @@ class UserCareerInputJobEditState extends State<UserCareerInputJobEdit> {
               // 출근 가능 날짜
               TextFormField(
                 controller: dateController,
+                readOnly: true,
+                onTap: () => _selectDate(dateController),
                 decoration: const InputDecoration(
                   labelText: '출근 가능 날짜',
-                  hintText: '예: 즉시 가능, 2024.01.01',
+                  hintText: '예: 2024.01.01',
                   border: OutlineInputBorder(),
+                  suffixIcon: Icon(Icons.calendar_today),
                 ),
               ),
               const SizedBox(height: 20),

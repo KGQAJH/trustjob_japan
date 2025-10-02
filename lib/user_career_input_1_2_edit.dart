@@ -20,9 +20,11 @@ class UserCareerInputEdit extends StatefulWidget {
 class _UserCareerInputEditState extends State<UserCareerInputEdit> {
   final companyController = TextEditingController();
   final taskController = TextEditingController();
-  final durationController = TextEditingController();
+  final startDateController = TextEditingController();
+  final endDateController = TextEditingController();
 
   bool _isSaving = false;
+  bool _isCurrentJob = false;
 
   @override
   void initState() {
@@ -33,15 +35,73 @@ class _UserCareerInputEditState extends State<UserCareerInputEdit> {
   void _loadCareerData() {
     companyController.text = widget.careerData['company'] ?? '';
     taskController.text = widget.careerData['task'] ?? '';
-    durationController.text = widget.careerData['duration'] ?? '';
+
+    // 기존 기간 데이터 파싱 (예: "2020.01 ~ 2023.12" 또는 "2020.01 ~ 재직 중")
+    String duration = widget.careerData['duration'] ?? '';
+    if (duration.contains('재직 중')) {
+      _isCurrentJob = true;
+      String startDate = duration.split('~')[0].trim();
+      startDateController.text = startDate;
+    } else if (duration.contains('~')) {
+      List<String> dates = duration.split('~');
+      if (dates.length == 2) {
+        startDateController.text = dates[0].trim();
+        endDateController.text = dates[1].trim();
+      }
+    }
   }
 
   @override
   void dispose() {
     companyController.dispose();
     taskController.dispose();
-    durationController.dispose();
+    startDateController.dispose();
+    endDateController.dispose();
     super.dispose();
+  }
+
+  Future<void> _selectDate(TextEditingController controller) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(1950),
+      lastDate: DateTime(2030),
+      builder: (BuildContext context, Widget? child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Colors.blue,
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: Colors.black,
+              secondary: Colors.blue,
+              onSecondary: Colors.white,
+            ),
+            dialogBackgroundColor: Colors.white,
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.blue,
+                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ),
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaleFactor: 1.0,
+            ),
+            child: Container(
+              height: MediaQuery.of(context).size.height * 0.6,
+              child: child!,
+            ),
+          ),
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() {
+        controller.text = "${picked.year}.${picked.month.toString().padLeft(2, '0')}";
+      });
+    }
   }
 
   Future<void> _saveCareerData() async {
@@ -54,10 +114,22 @@ class _UserCareerInputEditState extends State<UserCareerInputEdit> {
     try {
       final url = Uri.parse('http://15.165.253.125:3000/update_user/${widget.userId}');
 
+      // 시작일과 종료일을 합쳐서 기간 문자열 생성
+      String duration = '';
+      if (startDateController.text.isNotEmpty) {
+        if (_isCurrentJob) {
+          duration = '${startDateController.text.trim()} ~ 재직 중';
+        } else if (endDateController.text.isNotEmpty) {
+          duration = '${startDateController.text.trim()} ~ ${endDateController.text.trim()}';
+        } else {
+          duration = startDateController.text.trim();
+        }
+      }
+
       final careerList = [{
         'company': companyController.text.trim(),
         'task': taskController.text.trim(),
-        'duration': durationController.text.trim(),
+        'duration': duration,
       }];
 
       final data = {
@@ -160,15 +232,49 @@ class _UserCareerInputEditState extends State<UserCareerInputEdit> {
               ),
               const SizedBox(height: 20),
 
-              // 근무 기간
+              // 입사 년월
               TextFormField(
-                controller: durationController,
+                controller: startDateController,
+                readOnly: true,
+                onTap: () => _selectDate(startDateController),
                 decoration: const InputDecoration(
-                  labelText: '근무 기간',
-                  hintText: '예: 2020.01 ~ 2023.12',
+                  labelText: '입사 년월',
+                  hintText: '예: 2020.01',
                   border: OutlineInputBorder(),
+                  suffixIcon: Icon(Icons.calendar_today),
                 ),
               ),
+              const SizedBox(height: 20),
+
+              // 재직 중 체크박스
+              CheckboxListTile(
+                title: const Text('현재 재직 중'),
+                value: _isCurrentJob,
+                onChanged: (bool? value) {
+                  setState(() {
+                    _isCurrentJob = value ?? false;
+                    if (_isCurrentJob) {
+                      endDateController.clear();
+                    }
+                  });
+                },
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
+              const SizedBox(height: 10),
+
+              // 퇴사 년월 (재직 중이 아닐 때만 표시)
+              if (!_isCurrentJob)
+                TextFormField(
+                  controller: endDateController,
+                  readOnly: true,
+                  onTap: () => _selectDate(endDateController),
+                  decoration: const InputDecoration(
+                    labelText: '퇴사 년월',
+                    hintText: '예: 2023.12',
+                    border: OutlineInputBorder(),
+                    suffixIcon: Icon(Icons.calendar_today),
+                  ),
+                ),
               const SizedBox(height: 40),
 
               // 안내 텍스트
