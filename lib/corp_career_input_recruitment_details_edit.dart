@@ -163,7 +163,7 @@ class CorpCareerInputRecruitmentDetailsEditState extends State<CorpCareerInputRe
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 255, 253, 253),
       appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0),
+        preferredSize: Size.fromHeight(80.0),
         child: TopNavigationBarNomalForm(
           title: '채용 상세조건 수정',
         ),

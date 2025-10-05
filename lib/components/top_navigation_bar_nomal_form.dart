@@ -16,9 +16,10 @@ class TopNavigationBarNomalForm extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: EdgeInsets.only(left: 10.w, top: 20.h),
+            padding: EdgeInsets.only(left: 10.w, top: 15.h),
             child: Row(
               children: [
                 BackActButton(onPressed: onBack), // ✅ 수정된 BackActButton
@@ -35,7 +36,7 @@ class TopNavigationBarNomalForm extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(height: 8.h),
+          SizedBox(height: 6.h),
           Container(height: 1.h, color: Colors.black),
         ],
       ),

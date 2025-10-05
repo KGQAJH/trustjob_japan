@@ -118,8 +118,8 @@ class _UserProfileState extends State<UserProfile>
 
   /// SVG/PNG 구분 렌더
   Widget _buildBadge(String path) => path.toLowerCase().endsWith('.svg')
-      ? SvgPicture.asset(path, width: 48)
-      : Image.asset(path, width: 48);
+      ? SvgPicture.asset(path, width: 72)
+      : Image.asset(path, width: 72);
 
   @override
   void initState() {
@@ -527,6 +527,22 @@ class _UserProfileState extends State<UserProfile>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // ───── Badge Row (기본 정보 상단) ─────
+          if (badgeAssets.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 20),
+              // 가로 스크롤로 최대 5개까지 노출
+              child: SizedBox(
+                height: 76, // 배지(72) + 여유
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: badgeAssets.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (_, idx) => _buildBadge(badgeAssets[idx]),
+                ),
+              ),
+            ),
+
           // [기본 정보]
           _buildInfoSection(
             context,
@@ -559,21 +575,6 @@ class _UserProfileState extends State<UserProfile>
                   _convertToDisplayString(basicInfo['detailed_address'])),
             ],
           ),
-// ───── Badge Row (기본 정보 하단) ─────
-          if (badgeAssets.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              // 가로 스크롤로 최대 5개까지 노출
-              child: SizedBox(
-                height: 52, // 배지(48) + 여유
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: badgeAssets.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (_, idx) => _buildBadge(badgeAssets[idx]),
-                ),
-              ),
-            ),
 
           const SizedBox(height: 30),
 
@@ -699,21 +700,7 @@ class _UserProfileState extends State<UserProfile>
             context,
             title: "경력",
             editRoute: '/career_user_input_2',
-            onEdit: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => UserCareerMultipleEdit(
-                    userId: widget.userId,
-                    careerList: careerList,
-                  ),
-                ),
-              ).then((needRefresh) {
-                if (needRefresh == true) {
-                  fetchUserData(widget.userId);
-                }
-              });
-            },
+            showEditButton: false,
             children: careerList.isEmpty
                 ? [
                     _buildPlaceholderRow(

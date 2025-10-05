@@ -51,7 +51,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
       // 숫자만 추출
 
       // ✔️ 최종: 백슬래시 하나만
-      final nums = RegExp(r'\d')
+      final nums = RegExp(r'\d+')
           .allMatches(r)
           .map((m) => int.parse(m.group(0)!))
           .toList();
@@ -133,6 +133,9 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     try {
       final response =
           await http.get(Uri.parse('http://15.165.253.125:3000/alluser'));
+
+      if (!mounted) return; // ⬅️ 추가! 페이지가 살아있을 때만 진행
+
       if (response.statusCode == 200) {
         final jsonResponse = json.decode(response.body);
         final List<dynamic> data = jsonResponse['data'];
@@ -143,6 +146,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         throw Exception('서버 응답 실패: ${response.statusCode}');
       }
     } catch (e) {
+      if (!mounted) return; // ⬅️ 에러 처리도 동일
       print('회사 데이터 로딩 실패: $e');
     }
   }
@@ -325,9 +329,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         setState(() {
           _hasSearched = true;
         });
-        _fetchCompanies();
-
-        // 4) 필터 적용 후 리스트를 다시 불러옴
         _fetchCompanies();
       },
     );
@@ -751,7 +752,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
           case 'specialty':
           case '특기':
             {
-              final dynamic raw = user['corpMbti'];
+              final dynamic raw = user['specialty'];
               List<String> specs = [];
 
               if (raw is List) {

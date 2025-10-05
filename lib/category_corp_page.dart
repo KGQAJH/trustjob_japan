@@ -370,9 +370,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           _hasSearched = true;
         });
         _fetchCompanies();
-
-        // 4) 필터 적용 후 리스트를 다시 불러옴
-        _fetchCompanies();
       },
     );
   }
@@ -683,6 +680,8 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 )) {
               matches = false;
             }
+            break;
+
           /* ---------- 키(신장) ---------- */
           case 'height':
           case '키': // 팝업 Map 라벨
@@ -712,6 +711,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 )) {
               matches = false;
             }
+            break;
 
           /* ---------- 얼굴 ---------- */
           case 'face':
@@ -733,6 +733,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 )) {
               matches = false;
             }
+            break;
 
           /* ---------- 흡연 ---------- */
           case 'smoke':
@@ -754,6 +755,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 )) {
               matches = false;
             }
+            break;
 
           /* ---------- 음주 ---------- */
           case 'drunk':
@@ -775,6 +777,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 )) {
               matches = false;
             }
+            break;
 
           /* ---------- 종교 ---------- */
           case 'religion':
@@ -796,6 +799,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 )) {
               matches = false;
             }
+            break;
 
           /* ---------- 특기 ---------- */
           case 'specialty':
@@ -886,6 +890,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 )) {
               matches = false;
             }
+            break;
 
           /* ---------- 근무요일 ---------- */
           case 'workday':
@@ -907,6 +912,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 )) {
               matches = false;
             }
+            break;
 
           /* ---------- 근무시간 ---------- */
           case 'worktime':
@@ -928,6 +934,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 )) {
               matches = false;
             }
+            break;
 
           /* ---------- 휴무일 ---------- */
           case 'holiday':
@@ -1018,6 +1025,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               matches = false;
               print('[DEBUG] key=$key values=$values / corp=$emp');
             }
+            break;
 
           /* ---------- 연매출 ---------- */
           case 'sales':
@@ -1040,6 +1048,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               matches = false;
               print('[DEBUG] key=$key values=$values / corp=$sales');
             }
+            break;
 
           /* ----------  기타 키 무시 ---------- */
           default:

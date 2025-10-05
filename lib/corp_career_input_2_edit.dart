@@ -195,7 +195,7 @@ class CorpCareerInputDataEditState extends State<CorpCareerInputDataEdit> {
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 255, 253, 253),
       appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0),
+        preferredSize: Size.fromHeight(80.0),
         child: TopNavigationBarNomalForm(
           title: '기업 소개 수정',
         ),

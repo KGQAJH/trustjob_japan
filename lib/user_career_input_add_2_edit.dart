@@ -165,7 +165,7 @@ class UserCareerAppearanceEditState extends State<UserCareerAppearanceEdit> {
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 255, 253, 253),
       appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0),
+        preferredSize: Size.fromHeight(80.0),
         child: TopNavigationBarNomalForm(
           title: '외모정보 수정',
         ),

@@ -121,7 +121,7 @@ class UserWorkConditionsEditState extends State<UserWorkConditionsEdit> {
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 255, 253, 253),
       appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0),
+        preferredSize: Size.fromHeight(80.0),
         child: TopNavigationBarNomalForm(
           title: '근무 조건 수정',
         ),
