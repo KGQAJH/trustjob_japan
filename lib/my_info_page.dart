@@ -332,74 +332,115 @@ class _MyInfoPageState extends State<MyInfoPage> {
                       context,
                       'assets/icon_img/info/info_market.svg',
                       '내 업체',
-                      '우리 업체 직원들의 스케쥴 관리를 한번에!', onTap: () async {
-                    final prefs = await SharedPreferences.getInstance();
-                    final uid = prefs.getString('userId') ?? '';
-                    final cid = prefs.getString('corpId') ?? '';
-
-                    if (uid.isEmpty && cid.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text("로그인 정보가 없습니다.")),
-                      );
-                      return;
-                    }
-
-                    String? affiliationCode;
-
-                    if (cid.isNotEmpty) {
-                      // ✅ 기업 로그인 시, 회사 ID 그대로 사용
-                      print("📡 기업 로그인 - corpId 그대로 사용");
-                      affiliationCode = cid;
-                    } else {
-                      // ✅ 개인 로그인 시, HRM 소속 회사 ID 조회
-                      print("📡 개인 로그인 - HRM 프로필 조회 시작");
-                      final res = await http.get(
-                        Uri.parse(
-                            'http://15.165.253.125:3000/hrm/employees/user/$uid/profile'),
-                      );
-
-                      if (res.statusCode != 200) {
-                        print("🟥 HRM 프로필 조회 실패 - status ${res.statusCode}");
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("소속 조회에 실패했습니다.")),
+                      '우리 업체 직원들의 스케쥴 관리를 한번에!', onTap: () {
+                    // ✅ 준비중 팝업 표시
+                    showDialog(
+                      context: context,
+                      builder: (BuildContext context) {
+                        return AlertDialog(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          title: const Text(
+                            '알림',
+                            style: TextStyle(
+                              fontFamily: 'NotoSansKR',
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          content: const Text(
+                            '아직은 준비중입니다',
+                            style: TextStyle(
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () {
+                                Navigator.of(context).pop();
+                              },
+                              child: const Text(
+                                '확인',
+                                style: TextStyle(
+                                  fontFamily: 'NotoSansKR',
+                                  color: Colors.black,
+                                ),
+                              ),
+                            ),
+                          ],
                         );
-                        return;
-                      }
-
-                      final json = jsonDecode(res.body);
-                      print("📄 HRM 응답: $json");
-                      affiliationCode = json['corpId'];
-                    }
-
-                    // ✅ affiliationCode 최종 확인
-                    print("🟢 최종 affiliationCode: $affiliationCode");
-
-                    if (affiliationCode == null ||
-                        affiliationCode.toString().isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text("소속된 업체가 없어 HRM에 접근할 수 없습니다.")),
-                      );
-                      return;
-                    }
-
-                    // 👉 HRM 이동
-                    Navigator.of(context).push(
-                      PageRouteBuilder(
-                        pageBuilder: (_, __, ___) =>
-                            const HrmPage(key: ValueKey("hrm_page")),
-                        settings: RouteSettings(
-                          name: '/hrm_page',
-                          arguments: {
-                            'userId': uid,
-                            'corpId': affiliationCode,
-                          },
-                        ),
-                        transitionsBuilder: (_, animation, __, child) =>
-                            FadeTransition(opacity: animation, child: child),
-                        transitionDuration: const Duration(milliseconds: 200),
-                      ),
+                      },
                     );
+
+                    // ========== 사용 안함: 기존 HRM 연동 로직 ==========
+                    // final prefs = await SharedPreferences.getInstance();
+                    // final uid = prefs.getString('userId') ?? '';
+                    // final cid = prefs.getString('corpId') ?? '';
+                    //
+                    // if (uid.isEmpty && cid.isEmpty) {
+                    //   ScaffoldMessenger.of(context).showSnackBar(
+                    //     const SnackBar(content: Text("로그인 정보가 없습니다.")),
+                    //   );
+                    //   return;
+                    // }
+                    //
+                    // String? affiliationCode;
+                    //
+                    // if (cid.isNotEmpty) {
+                    //   // ✅ 기업 로그인 시, 회사 ID 그대로 사용
+                    //   print("📡 기업 로그인 - corpId 그대로 사용");
+                    //   affiliationCode = cid;
+                    // } else {
+                    //   // ✅ 개인 로그인 시, HRM 소속 회사 ID 조회
+                    //   print("📡 개인 로그인 - HRM 프로필 조회 시작");
+                    //   final res = await http.get(
+                    //     Uri.parse(
+                    //         'http://15.165.253.125:3000/hrm/employees/user/$uid/profile'),
+                    //   );
+                    //
+                    //   if (res.statusCode != 200) {
+                    //     print("🟥 HRM 프로필 조회 실패 - status ${res.statusCode}");
+                    //     ScaffoldMessenger.of(context).showSnackBar(
+                    //       const SnackBar(content: Text("소속 조회에 실패했습니다.")),
+                    //     );
+                    //     return;
+                    //   }
+                    //
+                    //   final json = jsonDecode(res.body);
+                    //   print("📄 HRM 응답: $json");
+                    //   affiliationCode = json['corpId'];
+                    // }
+                    //
+                    // // ✅ affiliationCode 최종 확인
+                    // print("🟢 최종 affiliationCode: $affiliationCode");
+                    //
+                    // if (affiliationCode == null ||
+                    //     affiliationCode.toString().isEmpty) {
+                    //   ScaffoldMessenger.of(context).showSnackBar(
+                    //     const SnackBar(
+                    //         content: Text("소속된 업체가 없어 HRM에 접근할 수 없습니다.")),
+                    //   );
+                    //   return;
+                    // }
+                    //
+                    // // 👉 HRM 이동
+                    // Navigator.of(context).push(
+                    //   PageRouteBuilder(
+                    //     pageBuilder: (_, __, ___) =>
+                    //         const HrmPage(key: ValueKey("hrm_page")),
+                    //     settings: RouteSettings(
+                    //       name: '/hrm_page',
+                    //       arguments: {
+                    //         'userId': uid,
+                    //         'corpId': affiliationCode,
+                    //       },
+                    //     ),
+                    //     transitionsBuilder: (_, animation, __, child) =>
+                    //         FadeTransition(opacity: animation, child: child),
+                    //     transitionDuration: const Duration(milliseconds: 200),
+                    //   ),
+                    // );
+                    // ========== 사용 안함 끝 ==========
                   }),
                   buildDivider(),
 

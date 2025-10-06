@@ -34,15 +34,13 @@ class _TopNavigationBarNomalFormState
             children: [
               const BackActButton(),
               const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  widget.title,
-                  style: const TextStyle(
-                    fontFamily: 'NotoSansKR',
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                  ),
+              Text(
+                widget.title,
+                style: const TextStyle(
+                  fontFamily: 'NotoSansKR',
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
                 ),
               ),
             ],

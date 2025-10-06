@@ -164,11 +164,10 @@ class _TopNavigationBarNomalFormState
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.only(left: 10.w, top: 30.h, right: 10.w),
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.only(left: 10.w, top: 30.h, right: 10.w),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -221,13 +220,12 @@ class _TopNavigationBarNomalFormState
               ],
             ),
           ),
-          SizedBox(height: 5.h),
-          Container(
-            height: 1.h,
-            color: Colors.black,
-          ),
-        ],
-      ),
+        SizedBox(height: 5.h),
+        Container(
+          height: 1.h,
+          color: Colors.black,
+        ),
+      ],
     );
   }
 }

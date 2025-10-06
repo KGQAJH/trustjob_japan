@@ -364,6 +364,50 @@ class _CorpProfileState extends State<CorpProfile>
                     labelColor: Colors.black,
                     unselectedLabelColor: Colors.grey,
                     indicatorColor: Colors.black,
+                    onTap: (index) {
+                      if (index == 1) {
+                        // 일터 탭 클릭 시 준비중 팝업 표시
+                        showDialog(
+                          context: context,
+                          builder: (BuildContext context) {
+                            return AlertDialog(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              title: const Text(
+                                '알림',
+                                style: TextStyle(
+                                  fontFamily: 'NotoSansKR',
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              content: const Text(
+                                '아직은 준비중입니다',
+                                style: TextStyle(
+                                  fontFamily: 'NotoSansKR',
+                                ),
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () {
+                                    Navigator.of(context).pop();
+                                  },
+                                  child: const Text(
+                                    '확인',
+                                    style: TextStyle(
+                                      fontFamily: 'NotoSansKR',
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        );
+                        // 탭을 정보로 유지
+                        _tabController.index = 0;
+                      }
+                    },
                     tabs: const [
                       Tab(text: "정보"),
                       Tab(text: "일터"),
@@ -405,34 +449,36 @@ class _CorpProfileState extends State<CorpProfile>
     debugPrint("✅ [CorpProfile] 전달받은 corpId: ${widget.corpId}");
     _tabController = TabController(length: 2, vsync: this);
 
-    _tabController.addListener(() async {
-      if (_tabController.index == 1 &&
-          _tabController.indexIsChanging &&
-          ModalRoute.of(context)?.isCurrent == true && // 🔒 현재 페이지일 때만
-          !isNavigatingToHrm) {
-        await Navigator.of(context).push(
-          PageRouteBuilder(
-            pageBuilder: (_, __, ___) => HrmPage(initialTabIndex: 1),
-            settings: RouteSettings(
-              name: '/admin_hrm',
-              arguments: {'corpId': widget.corpId},
-            ),
-            transitionsBuilder: (_, animation, __, child) {
-              return FadeTransition(
-                opacity: animation,
-                child: child,
-              );
-            },
-            transitionDuration: const Duration(milliseconds: 200),
-          ),
-        );
-
-        Future.delayed(const Duration(milliseconds: 300), () {
-          if (mounted) {}
-          isNavigatingToHrm = false;
-        });
-      }
-    });
+    // ========== 사용 안함: 기존 HRM 연동 로직 ==========
+    // _tabController.addListener(() {
+    //   if (_tabController.index == 1 &&
+    //       _tabController.indexIsChanging &&
+    //       ModalRoute.of(context)?.isCurrent == true &&
+    //       !isNavigatingToHrm) {
+    //     await Navigator.of(context).push(
+    //       PageRouteBuilder(
+    //         pageBuilder: (_, __, ___) => HrmPage(initialTabIndex: 1),
+    //         settings: RouteSettings(
+    //           name: '/admin_hrm',
+    //           arguments: {'corpId': widget.corpId},
+    //         ),
+    //         transitionsBuilder: (_, animation, __, child) {
+    //           return FadeTransition(
+    //             opacity: animation,
+    //             child: child,
+    //           );
+    //         },
+    //         transitionDuration: const Duration(milliseconds: 200),
+    //       ),
+    //     );
+    //
+    //     Future.delayed(const Duration(milliseconds: 300), () {
+    //       if (mounted) {}
+    //       isNavigatingToHrm = false;
+    //     });
+    //   }
+    // });
+    // ========== 사용 안함 끝 ==========
   }
 
   Widget _buildUserImage(BuildContext context) {
