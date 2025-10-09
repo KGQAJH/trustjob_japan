@@ -517,8 +517,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
         child: Column(
           children: [
             // (1) 최상단 고정 영역
-            const FixedBar(),
-            // (2) 상단 네비게이션 바
             TopNavigationBarNomalForm(title: "상세보기"),
 
             // (3) 스크롤 가능한 내용
@@ -1046,11 +1044,4 @@ class _ScorePill extends StatelessWidget {
 }
 
 /// ✔ 상단 고정 바
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}

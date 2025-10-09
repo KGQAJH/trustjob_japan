@@ -159,6 +159,8 @@ flutter:
     - assets/icon_img/2000coin.png
     - assets/icon_img/4000coin.png
     - assets/icon_img/6000coin.png
+    - assets/icon_img/match/no_img_user.png
+    - assets/icon_img/match/no_img_corp.png
     #- assets/location.png
 
   fonts:

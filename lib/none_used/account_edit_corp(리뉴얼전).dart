@@ -337,7 +337,7 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
       body: Column(
         children: [
           // 상단 고정 바
-          const FixedBar(),
+          const SizedBox(height: 30),
           // 상단 네비게이션 바 (타이틀)
           const TopNavigationBarNomalForm(title: "회원가입"),
           // 메인 컨텐츠
@@ -493,11 +493,4 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
 }
 
 /// 상단 고정 바
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}

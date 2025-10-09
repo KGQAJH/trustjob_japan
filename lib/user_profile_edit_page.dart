@@ -191,7 +191,7 @@ class _UserProfileEditPageState extends State<UserProfileEditPage> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
+          const SizedBox(height: 30),
           const TopNavigationBarNomalForm(title: "프로필 수정"),
           Expanded(
             child: SingleChildScrollView(
@@ -351,14 +351,3 @@ class _UserProfileEditPageState extends State<UserProfileEditPage> {
   }
 }
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 30,
-      color: Colors.white,
-    );
-  }
-}

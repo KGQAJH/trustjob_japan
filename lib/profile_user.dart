@@ -420,7 +420,6 @@ class _UserProfileState extends State<UserProfile>
         ),
         backgroundColor: Colors.white,
         body: Column(children: [
-          const FixedBar(),
           TopNavigationBarNomalFormInfo(title: "내 정보", currentUserType: 'user'),
           Container(
             color: Colors.white,
@@ -1199,11 +1198,4 @@ class _UserProfileState extends State<UserProfile>
   }
 }
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}

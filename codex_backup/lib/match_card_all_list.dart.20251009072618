@@ -1,0 +1,827 @@
+//?��? 로그???�태 (?�사 리스???�출)
+
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:trustjob/match_card_user.dart';
+import 'package:trustjob/components/top_navigation_bar_nomal_form_main.dart';
+import 'package:trustjob/components/bottom_nv.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'string_list_parser.dart';
+import 'components/big_ads.dart'; // AdSlider import
+import 'components/community_posts.dart'; // �??�로 추�?
+import 'components/ads_card.dart'; // �??�로 추�?
+import 'components/search_nearby_button.dart';
+import 'dart:async'; // ??Timer ?�용
+import 'components/ads_company.dart';
+import 'dart:math';
+
+// 갱신?�간 변�?/
+const Duration kCacheDuration = Duration(minutes: 1);
+
+/// ??"?�일�? ?�이지
+class MatchCardAllList extends StatefulWidget {
+  // 기존: final List<Map<String, dynamic>> data; ?�거
+  final String title;
+  final String userId;
+  final String currentUserType; // ??추�?
+
+  const MatchCardAllList({
+    Key? key,
+    required this.title,
+    required this.userId,
+    required this.currentUserType, // ??추�?
+  }) : super(key: key);
+
+  @override
+  _MatchCardAllListState createState() => _MatchCardAllListState();
+}
+
+class _MatchCardAllListState extends State<MatchCardAllList>
+    with SingleTickerProviderStateMixin {
+  // ?�?�?�??�단??추�???캐시 관??변???�?�?�?
+  DateTime? _cacheTime;
+  List<Map<String, dynamic>> _cachedRecommendedList = [];
+
+  late SharedPreferences _prefs; // ?�� 추�?
+
+  late TabController _tabController;
+
+  /// ?�� ?�버?�서 가?�온 매칭 ?�이?��? ?�?�할 리스??
+  List<Map<String, dynamic>> _allData = [];
+
+  /// ?�� 로딩 �??��?
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _tabController = TabController(length: 2, vsync: this);
+
+    // ???�덱??비교: '지?�한 기업'(index 1)???�만 ?�로고침
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging) {
+        // 캐시가 ?�거?? 캐시가 만료?�을 ?�만 ?�버 ?�출
+        if (_cacheTime == null ||
+            DateTime.now().difference(_cacheTime!) >= kCacheDuration) {
+          _fetchDataFromServer();
+        }
+      }
+    });
+
+    _initAsync(); // ?�� SharedPreferences  ?�버 ?�시 로드
+
+    _fetchDataFromServer();
+  }
+
+// _initAsync ?��? ?�정
+  Future<void> _initAsync() async {
+    _prefs = await SharedPreferences.getInstance();
+
+    final ts = _prefs.getInt('cache_time_${widget.userId}');
+    if (ts != null) {
+      _cacheTime = DateTime.fromMillisecondsSinceEpoch(ts);
+      final jsonList = _prefs.getString('cache_list_${widget.userId}');
+      if (jsonList != null) {
+        _cachedRecommendedList =
+            (jsonDecode(jsonList) as List).cast<Map<String, dynamic>>();
+      }
+    }
+
+    // 캐시 만료 ?�만 ?�버 ?�이??불러?�기
+    if (_cacheTime == null ||
+        DateTime.now().difference(_cacheTime!) >= kCacheDuration) {
+      await _fetchDataFromServer();
+    }
+
+    setState(() {
+      _isLoading = false;
+    });
+  }
+
+  String formatDynamicList(dynamic value) {
+    if (value == null) return "-";
+    // 1) ?��? List ??경우
+    if (value is List) return value.join(', ');
+    // 2) 문자?�인??JSON 배열 ?�태
+    if (value is String && value.trim().startsWith('[')) {
+      try {
+        final decoded = jsonDecode(value);
+        if (decoded is List) return decoded.join(', ');
+      } catch (_) {}
+    }
+    // 3) ?�반 콤마 구분 문자??
+    if (value is String) return value;
+    return value.toString();
+  }
+
+  // ?�?�?�??�롭�?추�???캐시 반환 메서???�?�?�?
+  List<Map<String, dynamic>> _getDisplayRecommended(
+      List<Map<String, dynamic>> recommendedList) {
+    // 1) 캐시 ?�효 기간 ?�이�?기존 캐시 그�?�?
+    if (_cacheTime != null &&
+        DateTime.now().difference(_cacheTime!) < kCacheDuration) {
+      return _cachedRecommendedList;
+    }
+
+    // 2) 캐시 만료 ?�에�??�로 갱신
+    _cacheTime = DateTime.now();
+
+    // 2-1) 10�??�덤 추출
+    final shuffled = List<Map<String, dynamic>>.from(recommendedList)
+      ..shuffle();
+    final list10 = shuffled.take(10).toList();
+
+    // ??블라?�드 분리/보장 ?�이 그�?�??�용
+    _cachedRecommendedList = list10;
+
+    // 3) 갱신??캐시?�??�?�스?�프�?SharedPreferences???�??
+    _prefs.setInt(
+        'cache_time_${widget.userId}', _cacheTime!.millisecondsSinceEpoch);
+    _prefs.setString(
+      'cache_list_${widget.userId}',
+      jsonEncode(_cachedRecommendedList),
+    );
+
+    return _cachedRecommendedList;
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  void _onApplyChanged(String corpId, bool applied) {
+    setState(() {
+      // (1) _allData 갱신
+      _allData = _allData.map((item) {
+        if (item['corpId'].toString() == corpId) {
+          return {...item, 'applied': applied};
+        }
+        return item;
+      }).toList();
+
+      // (2) _cachedRecommendedList??같이 갱신
+      _cachedRecommendedList = _cachedRecommendedList.map((item) {
+        if (item['corpId'].toString() == corpId) {
+          return {...item, 'applied': applied};
+        }
+        return item;
+      }).toList();
+    });
+  }
+
+  /// (A) ?�버?�서 매칭 ?�이??불러?�는 ?�수
+  Future<void> _fetchDataFromServer() async {
+    try {
+      // ?�시 API ??매칭 ?�이?? matching_user_corp?userId=xxx
+      final url = Uri.parse(
+          'http://15.165.253.125:3000/matching_user_corp?userId=${widget.userId}');
+      final response = await http.get(url);
+
+      if (response.statusCode == 200) {
+        final rawList = jsonDecode(response.body) as List<dynamic>;
+
+        setState(() {
+          // List<dynamic> ??List<Map<String,dynamic>> 변??
+          _allData = rawList.map((e) => e as Map<String, dynamic>).toList();
+          _isLoading = false;
+        });
+      } else {
+        print("?�버 ?�답 ?�러: ${response.statusCode}");
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      print("?�이??불러?�는 �??�류 발생: $e");
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
+  /// matchScore.total ?�전 추출 ?�수
+  int _extractTotalScore(dynamic matchScore) {
+    if (matchScore is int) {
+      return matchScore;
+    } else if (matchScore is Map<String, dynamic>) {
+      return matchScore['total'] ?? 0;
+    }
+    return 0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // (1) 로딩 중이�?로딩 ?�면 ?�시
+    if (_isLoading) {
+      return const Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    // ?�정 (모든 추천 기업 ?�??
+    List<Map<String, dynamic>> recommendedList =
+        _allData.where((item) => (item['applied'] ?? false) == false).toList();
+    List<Map<String, dynamic>> appliedList =
+        _allData.where((item) => (item['applied'] ?? false) == true).toList();
+
+    // 캐시 ?�는 ???�덤 10�?리스??
+    List<Map<String, dynamic>> displayRecommended =
+        _getDisplayRecommended(recommendedList);
+
+    // (3) ?�제 ?�이지 ?�더�?
+    return Scaffold(
+      backgroundColor: Colors.white,
+      bottomNavigationBar: BottomNavigationBarWidget(
+        selectedMenu: '?�일�?,
+        currentUserType: widget.currentUserType, // 'corp' ?�는 'user'
+      ),
+      body: Column(
+        children: [
+          // ?�단 고정 �?
+          const SizedBox(height: 30),
+          // ?�단 ?�목(Info 버전 ?��?)
+          TopNavigationBarNomalFormMain(
+            title: widget.title,
+            currentUserType: widget.currentUserType,
+          ),
+          // ??��
+          Container(
+            color: Colors.white, // ??�� ??배경
+            child: TabBar(
+              controller: _tabController,
+              labelColor: Colors.black,
+              unselectedLabelColor: Colors.grey,
+              indicatorColor: Colors.black, // ???�택 ??밑줄 ?�상
+              tabs: const [
+                Tab(text: "추천받�? 기업"),
+                Tab(text: "지?�한 기업"),
+              ],
+            ),
+          ),
+
+          // ??�� �?
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [
+                // �?번째 ?? 추천받�? 기업
+                _buildGridView(displayRecommended,
+                    blind:
+                        false), // 추천(블라?�드 모드)                // ??번째 ?? 지?�한 기업
+                _gridOrEmpty(appliedList, blind: false), // 지??
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 카드 리스?��? 비어 ?�을 ??"?�음" ?�시
+  Widget _buildCarouselContent(List<Map<String, dynamic>> dataList) {
+    final visibleItems = dataList.take(6).toList();
+
+    if (_isLoading) {
+      return const _MatchCardSkeleton();
+    }
+
+    if (visibleItems.isEmpty) {
+      return const _MatchCardEmpty();
+    }
+
+    return _MatchCardCarousel(
+      items: visibleItems,
+      itemBuilder: (context, item, index) {
+        final id = item['corpId']?.toString() ?? index.toString();
+        return _buildCard(
+          context,
+          item,
+          index,
+          isBest: false,
+          id: id,
+        );
+      },
+    );
+  }
+  Widget _gridOrEmpty(List<Map<String, dynamic>> list, {required bool blind}) {
+    if (list.isEmpty) {
+      return const Center(
+        child: Text(
+          '?�직 지?�한 기업???�어??기업??찾아보세??',
+          style: TextStyle(
+              fontSize: 16, color: Colors.grey, fontFamily: 'NotoSansKR'),
+        ),
+      );
+    }
+    return _buildGridView(list, blind: blind);
+  }
+
+  /// dataList�?그리?�로 보여주는 부�?(?�본�??�일)
+  Widget _buildGridView(List<Map<String, dynamic>> dataList,
+      {required bool blind}) {
+    return CustomScrollView(
+      slivers: [
+        /// ?�?�?카드 그리???�?�?
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          sliver: SliverGrid(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) {
+                final item = dataList[index];
+                final id = item['corpId']?.toString() ?? index.toString();
+                final bool isBlind = false;
+
+                return _buildCard(
+                  context,
+                  item,
+                  index,
+                  isBest: false,
+                  id: id,
+                );
+              },
+              childCount: min(6, dataList.length),
+            ),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 1,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              // ??카드 ?�용??맞춰 ?�이 조정
+              mainAxisExtent: 310,
+            ),
+          ),
+        ),
+
+        /// ?�?�?광고 ?�역(?�본 ?�이�??��?) ?�?�?
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+            child: AdSliderDb(), // ??광고 ?�젯
+          ),
+        ),
+
+        /// ?�사 광고 ?�?�?
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: AdComponent(
+              corpId: '',
+              userId: '',
+            ), // ?????�젯
+          ),
+        ),
+
+        /// ?�?�?커�??�티 게시??(광고 바로 ?�래) ?�?�?
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: CommunityPosts(), // ?????�젯
+          ),
+        ),
+
+        /// ?�?�?카드 광고 (게시???�단) ?�?�?
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: CardAds(), // ?????�젯
+          ),
+        ),
+
+        /// ?�?�??�어 바로 가�?(카드 광고 ?�단) ?�?�?
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: SearchNearbyButton(), // ?????�젯
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// �??�이?�을 카드�??�더�?(?�본 ?�일)
+  Widget _buildCard(
+    BuildContext context,
+    Map<String, dynamic> item,
+    int index, {
+    required bool isBest,
+    required String id,
+  }) {
+    return GestureDetector(
+      onTap: () async {
+        // 바로 ?�세 진입 (블라?�드 ?�제/?�???�음)
+        final result = await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => MatchUserCardUnified(
+              item: item,
+              userId: widget.userId,
+              allCorps: _allData,
+              currentIndex: index,
+              onApplyChanged: _onApplyChanged,
+              adType: '',
+            ),
+          ),
+        );
+
+        if (result == true) {
+          _fetchDataFromServer();
+        }
+      },
+      child: _buildActualCard(item),
+    );
+  }
+
+  Widget _buildActualCard(Map<String, dynamic> item) {
+    final String corpName = (item['corpName'] ?? '��ü�� ���� ����').toString();
+    final String corpAddress = (item['corpAdrees'] ?? '').toString();
+    final String category = (item['category'] ?? '').toString();
+    final String benefits = (item['workbenefits'] ?? '').toString();
+    final String employee = (item['employee'] ?? '').toString();
+    final String sales = (item['sales'] ?? '').toString();
+    final String workTypes = (item['corpWorkTypes'] ?? '').toString();
+    final String pay = (item['workPay'] ?? '').toString();
+    final String careerRequirement = (item['careerNoPref'] ?? '').toString();
+    final String intro = (item['corpSelfIntro'] ?? '').toString();
+    final bool isApplied = item['applied'] == true;
+    final String imageUrl = (item['corpImage1'] ?? '').toString();
+    final String corpJobs = formatDynamicList(item['corpJobs']);
+
+    final infoLines = <MapEntry<String, String>>[
+      MapEntry('��� ����', category),
+      MapEntry('����', corpAddress),
+      MapEntry('������', employee),
+      MapEntry('����', sales),
+      MapEntry('�����Ļ�', benefits),
+      MapEntry('��������', corpJobs),
+      MapEntry('�ٹ� ����', workTypes),
+      MapEntry('�޿�', pay),
+      MapEntry('��� �䱸', careerRequirement),
+    ]
+        .where((e) => e.value.trim().isNotEmpty && e.value.trim() != '-')
+        .toList();
+
+    final borderRadius = BorderRadius.circular(24);
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        boxShadow: const [
+          BoxShadow(
+            color: Color.fromARGB(120, 0, 0, 0),
+            blurRadius: 24,
+            offset: Offset(0, 12),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _CardBackground(imageUrl: imageUrl),
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withOpacity(0.10),
+                    Colors.black.withOpacity(0.55),
+                    Colors.black.withOpacity(0.85),
+                  ],
+                ),
+              ),
+            ),
+            if (isApplied)
+              const Positioned(
+                top: 20,
+                right: 20,
+                child: _StatusBadge(label: '���� �Ϸ�'),
+              ),
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: 20,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    corpName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      fontFamily: 'NotoSansKR',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ...infoLines.map(
+                    (entry) => Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        '${entry.key}: ${entry.value}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w400,
+                          color: Colors.white.withOpacity(0.92),
+                          fontFamily: 'NotoSansKR',
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (intro.trim().isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      intro.trim(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        color: Colors.white70,
+                        height: 1.3,
+                        fontFamily: 'NotoSansKR',
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// ?�단 고정 �?
+
+
+
+class _MatchCardCarousel extends StatefulWidget {
+  const _MatchCardCarousel({required this.items, required this.itemBuilder});
+
+  final List<Map<String, dynamic>> items;
+  final Widget Function(BuildContext context, Map<String, dynamic> item, int index)
+      itemBuilder;
+
+  @override
+  State<_MatchCardCarousel> createState() => _MatchCardCarouselState();
+}
+
+class _MatchCardCarouselState extends State<_MatchCardCarousel> {
+  late final PageController _controller;
+  int _current = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = PageController(viewportFraction: 0.88);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _animateTo(int index) {
+    if (index < 0 || index >= widget.items.length) return;
+    _controller.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        PageView.builder(
+          controller: _controller,
+          itemCount: widget.items.length,
+          onPageChanged: (index) => setState(() => _current = index),
+          itemBuilder: (context, index) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: widget.itemBuilder(context, widget.items[index], index),
+            );
+          },
+        ),
+        if (widget.items.length > 1)
+          Positioned(
+            left: 0,
+            child: _CarouselArrow(
+              icon: Icons.chevron_left,
+              enabled: _current > 0,
+              onTap: () => _animateTo(_current - 1),
+            ),
+          ),
+        if (widget.items.length > 1)
+          Positioned(
+            right: 0,
+            child: _CarouselArrow(
+              icon: Icons.chevron_right,
+              enabled: _current < widget.items.length - 1,
+              onTap: () => _animateTo(_current + 1),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _CarouselArrow extends StatelessWidget {
+  const _CarouselArrow({required this.icon, required this.enabled, required this.onTap});
+
+  final IconData icon;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: enabled ? onTap : null,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 200),
+        opacity: enabled ? 1 : 0.3,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.black.withOpacity(enabled ? 0.35 : 0.15),
+            shape: BoxShape.circle,
+          ),
+          padding: const EdgeInsets.all(10),
+          child: Icon(icon, color: Colors.white, size: 28),
+        ),
+      ),
+    );
+  }
+}
+
+class _CardBackground extends StatelessWidget {
+  const _CardBackground({required this.imageUrl});
+
+  final String imageUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    if (imageUrl.isNotEmpty) {
+      return Image.network(
+        imageUrl,
+        fit: BoxFit.cover,
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return Container(color: Colors.black12);
+        },
+        errorBuilder: (_, __, ___) => Image.asset(
+          'assets/icon_img/match/no_img_user.png',
+          fit: BoxFit.cover,
+        ),
+      );
+    }
+    return Image.asset(
+      'assets/icon_img/match/no_img_user.png',
+      fit: BoxFit.cover,
+    );
+  }
+}
+
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.9),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12.sp,
+          fontWeight: FontWeight.w600,
+          color: Colors.black,
+          fontFamily: 'NotoSansKR',
+        ),
+      ),
+    );
+  }
+}
+
+class _MatchCardSkeleton extends StatelessWidget {
+  const _MatchCardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return PageView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: 1,
+      itemBuilder: (_, __) {
+        return const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          child: _SkeletonCard(),
+        );
+      },
+    );
+  }
+}
+
+class _SkeletonCard extends StatelessWidget {
+  const _SkeletonCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(color: Colors.black12),
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.black.withOpacity(0.05),
+                  Colors.black.withOpacity(0.4),
+                  Colors.black.withOpacity(0.75),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 20,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                _SkeletonBar(width: 160, height: 18),
+                SizedBox(height: 10),
+                _SkeletonBar(width: 220, height: 14),
+                SizedBox(height: 6),
+                _SkeletonBar(width: 200, height: 14),
+                SizedBox(height: 6),
+                _SkeletonBar(width: 180, height: 14),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SkeletonBar extends StatelessWidget {
+  const _SkeletonBar({required this.width, required this.height});
+
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.35),
+        borderRadius: BorderRadius.circular(12),
+      ),
+    );
+  }
+}
+
+class _MatchCardEmpty extends StatelessWidget {
+  const _MatchCardEmpty();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Text(
+        'ǥ���� ī�尡 �����ϴ�.',
+        style: TextStyle(
+          fontSize: 14.sp,
+          color: Colors.black54,
+          fontFamily: 'NotoSansKR',
+        ),
+      ),
+    );
+  }
+}

@@ -509,14 +509,4 @@ class UserEducationInputState extends State<UserEducationInput> {
   }
 }
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 30,
-      color: Colors.white,
-    );
-  }
-}

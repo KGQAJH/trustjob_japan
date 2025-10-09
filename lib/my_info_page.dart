@@ -282,7 +282,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
           TopNavigationBarNomalFormInfo(
             title: 'MY',
             currentUserType: widget.currentUserType,
@@ -786,11 +785,4 @@ class _MyInfoPageState extends State<MyInfoPage> {
   }
 }
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}

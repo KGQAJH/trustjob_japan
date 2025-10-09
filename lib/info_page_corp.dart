@@ -284,7 +284,7 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
           : SingleChildScrollView(
               child: Column(
                 children: [
-                  const FixedBar(),
+                  const SizedBox(height: 30),
                   const TopNavigationBarNomalForm(title: "업체 정보"),
                   _buildUserImage(context),
                   const SizedBox(height: 20),
@@ -573,11 +573,4 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
   }
 }
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}

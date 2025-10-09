@@ -622,21 +622,26 @@ Widget _buildStepContent() {
 
   Future<bool> _validateBizNo() async {
     final digits = corpCodeController.text.replaceAll(RegExp(r'\D'), '');
-    // 1) 형식/체크섬
-    if (!(digits.length == 10 && _isValidBizNoChecksum(digits))) {
-      setState(() {
-        _bizNoDuplicate = false;
-      });
+
+    if (digits.length != 10) {
+      await _showError('사업자등록번호는 숫자 10자리로 입력해 주세요.');
       return false;
     }
-    // 2) 서버 중복 검사
-    final ok = await _checkBizNoDuplicate(digits);
-    if (!ok) return false;
 
-    // 3) 중복이 아니면 corpId 확보
+    try {
+      final notDuplicate = await _checkBizNoDuplicate(digits);
+      if (!notDuplicate) {
+        await _showError('이미 등록된 사업자등록번호입니다.');
+        return false;
+      }
+    } catch (e) {
+      debugPrint('사업자등록번호 중복 확인 오류: $e');
+      await _showError('사업자등록번호 확인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+      return false;
+    }
+
     return true;
   }
-
 
   Future<bool> _checkBizNoDuplicate(String digits) async {
     final uri = Uri.parse('http://15.165.253.125:3000/company/check-bizno')
@@ -745,14 +750,17 @@ Widget _buildStepContent() {
 
 
   bool _isValidBizNoChecksum(String digits) {
-  // 숫자만 10자리 전제
     if (!RegExp(r'^\d{10}$').hasMatch(digits)) return false;
-    final w = [1,3,7,1,3,7,1,3,5]; // 가중치
+
+    final weights = [1, 3, 7, 1, 3, 7, 1, 3];
     int sum = 0;
-    for (int i = 0; i < 9; i++) {
-      sum += int.parse(digits[i]) * w[i];
+    for (int i = 0; i < weights.length; i++) {
+      sum += int.parse(digits[i]) * weights[i];
     }
-    sum += ((int.parse(digits[8]) * 5) ~/ 10);
+
+    final ninth = int.parse(digits[8]) * 5;
+    sum += (ninth ~/ 10) + (ninth % 10);
+
     final check = (10 - (sum % 10)) % 10;
     return check == int.parse(digits[9]);
   }
@@ -761,7 +769,8 @@ Widget _buildStepContent() {
     final isLastStep = stepIndex == 5;
     final _bizDigits = corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), '');
     final isAuthCodeValid =
-    _bizDigits.length == 10 && _bizChecked && !_bizNoDuplicate;
+        _bizDigits.length == 10 &&
+        !_bizNoDuplicate;
 
     final isSubmitEnabled = () {
       switch (stepIndex) {
@@ -774,7 +783,7 @@ Widget _buildStepContent() {
         case 3: // 상세 주소
           return detailaddressController.text.trim().isNotEmpty;
         case 4: // 사업자등록번호
-          return isAuthCodeValid && !_bizNoDuplicate;
+          return isAuthCodeValid;
         case 5: // 파일 첨부
           return _ocrPassed;
         default:

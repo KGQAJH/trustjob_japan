@@ -286,7 +286,7 @@ class _InfoPageUserState extends State<InfoPageUser> {
           : SingleChildScrollView(
               child: Column(
                 children: [
-                  const FixedBar(),
+                  const SizedBox(height: 30),
                   const TopNavigationBarNomalForm(title: "내 정보"),
                   _buildUserImage(context),
                   const SizedBox(height: 20),
@@ -602,11 +602,4 @@ class _InfoPageUserState extends State<InfoPageUser> {
   }
 }
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}

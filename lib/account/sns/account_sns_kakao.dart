@@ -252,7 +252,7 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
+          const SizedBox(height: 30),
           const TopNavigationBarNomalForm(title: "카카오 회원가입"),
           Expanded(
             child: SingleChildScrollView(
@@ -460,11 +460,4 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
 }
 
 /// 상단 공백 영역
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}

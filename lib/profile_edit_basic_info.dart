@@ -198,7 +198,7 @@ class _ProfileEditBasicInfoState extends State<ProfileEditBasicInfo> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
+          const SizedBox(height: 30),
           const TopNavigationBarNomalForm(title: "기본 정보 수정"),
           Expanded(
             child: SingleChildScrollView(
@@ -360,14 +360,3 @@ class _ProfileEditBasicInfoState extends State<ProfileEditBasicInfo> {
   }
 }
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 30,
-      color: Colors.white,
-    );
-  }
-}

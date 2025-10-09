@@ -648,7 +648,6 @@ class _HrmPageState extends State<HrmPage>
         backgroundColor: Colors.white,
         body: Column(
           children: [
-            const FixedBar(),
             TopNavigationBarNomalForm(
               title: "관리 페이지",
               onBack: () {
@@ -1408,11 +1407,4 @@ class _HrmPageState extends State<HrmPage>
   }
 }
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}

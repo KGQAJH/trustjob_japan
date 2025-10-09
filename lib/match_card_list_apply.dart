@@ -48,7 +48,7 @@ class _MatchCardAllListState extends State<MatchCardAllListApply> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
+          const SizedBox(height: 30),
           const TopNavigationBarNomalForm(title: "내 지원 기업 리스트"),
           Expanded(
             child: Container(
@@ -224,11 +224,4 @@ class _MatchCardAllListState extends State<MatchCardAllListApply> {
   }
 }
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}

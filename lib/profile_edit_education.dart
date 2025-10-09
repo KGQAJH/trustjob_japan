@@ -159,7 +159,7 @@ class _ProfileEditEducationState extends State<ProfileEditEducation> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
+          const SizedBox(height: 30),
           const TopNavigationBarNomalForm(title: "학력 수정"),
           Expanded(
             child: SingleChildScrollView(
@@ -249,14 +249,3 @@ class _ProfileEditEducationState extends State<ProfileEditEducation> {
   }
 }
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 30,
-      color: Colors.white,
-    );
-  }
-}

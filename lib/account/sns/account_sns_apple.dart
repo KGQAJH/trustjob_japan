@@ -249,7 +249,7 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
+          const SizedBox(height: 30),
           const TopNavigationBarNomalForm(title: "애플 회원가입"),
           Expanded(
             child: SingleChildScrollView(
@@ -457,11 +457,4 @@ class _AccountAppleScreenState extends State<AccountAppleScreen> {
 }
 
 /// 상단 공백 영역
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}
