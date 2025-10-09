@@ -207,7 +207,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       ),
       body: Column(
         children: [
-          SizedBox(height: 30.h),
           TopNavigationBarNomalFormMain(
             title: widget.title,
             currentUserType: widget.currentUserType,
