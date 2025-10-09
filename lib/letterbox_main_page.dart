@@ -147,11 +147,4 @@ class _LetterboxMainPageState extends State<LetterboxMainPage> {
   }
 }
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}

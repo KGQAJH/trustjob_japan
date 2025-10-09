@@ -53,7 +53,6 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
           TopNavigationBarNomalForm(
             title: '공지사항 & 이벤트',
             onBack: () => Navigator.pop(context),
@@ -161,11 +160,4 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent> {
 
 
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}

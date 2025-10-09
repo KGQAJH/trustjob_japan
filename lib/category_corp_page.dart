@@ -169,7 +169,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          SizedBox(height: 30),
           TopNavigationBarNomalFormSearch(
             title: '검색',
             onSearchChanged: (value) => _handleSearch(value),

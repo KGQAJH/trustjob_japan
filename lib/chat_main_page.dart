@@ -8,6 +8,7 @@ import 'components/bottom_nv.dart';
 import 'chat_detail_page.dart';
 import 'popup/msgbox.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가 필요
 
 class ChatMainPage extends StatefulWidget {
   final String? userId;
@@ -29,7 +30,7 @@ class ChatMainPage extends StatefulWidget {
 
 class _ChatMainPageState extends State<ChatMainPage> {
   List<Map<String, dynamic>> chatRooms = [];
-  String _selectedTab = '채팅';
+  String _selectedTab = '\uCC44\uD305';
   bool hasUnreadMessages = false;
 
   @override
@@ -91,7 +92,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          SizedBox(height: 10),
+          SizedBox(height: 10.h),
           Expanded(child: _buildChatList()),
         ],
       ),
@@ -116,7 +117,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
 
   Widget _buildTabItem(String label, String selectedTab, VoidCallback onTap) {
     final isSelected = selectedTab == label;
-    final showUnreadBadge = (label == '채팅' && hasUnreadMessages);
+    final showUnreadBadge = (label == '\uCC44\uD305' && hasUnreadMessages);
 
     return Expanded(
       child: GestureDetector(
@@ -134,26 +135,26 @@ class _ChatMainPageState extends State<ChatMainPage> {
                       color: isSelected
                           ? Color.fromARGB(255, 0, 0, 0)
                           : const Color(0xFF9D9D9D),
-                      fontSize: 18,
+                      fontSize: 18.sp,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   if (showUnreadBadge)
                     Transform.translate(
                       offset: const Offset(0, -3), // 👈 약간 위로 이동
-                      child: Container(
-                        margin: const EdgeInsets.only(left: 4),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 4, vertical: 1),
+          child: Container(
+                        margin: EdgeInsets.only(left: 4.w),
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 4.w, vertical: 1.h),
                         decoration: const BoxDecoration(
                           color: Colors.red,
                           shape: BoxShape.circle,
                         ),
-                        child: const Text(
+                        child: Text(
                           'N',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 9, // 👈 작게
+                            fontSize: 9.sp, // 👈 작게
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -237,53 +238,51 @@ class _ChatMainPageState extends State<ChatMainPage> {
             }
           },
           child: Container(
-            width: double.infinity, // 전체 너비 사용
-            margin: const EdgeInsets.symmetric(
-                horizontal: 16, vertical: 8), // vertical 증가
-            padding: const EdgeInsets.symmetric(
-                vertical: 12, horizontal: 0), // 적절한 패딩 추가
+            width: double.infinity,
+            margin: EdgeInsets.symmetric(horizontal: 12.w, vertical: 2.h),
+            padding: EdgeInsets.symmetric(vertical: 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const CircleAvatar(
-                      backgroundColor: Color.fromARGB(255, 120, 81, 169),
-                      radius: 20,
+                    CircleAvatar(
+                      backgroundColor: Color.fromARGB(255, 237, 195, 29),
+                      radius: 20.r,
                       child: Text(
-                        '잇팅',
+                        '\uCC44\uD305',
                         style: TextStyle(
                           color: Colors.white,
                           fontFamily: 'NotoSansKR',
-                          fontSize: 12,
+                          fontSize: 12.sp,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 15),
+                    SizedBox(width: 15.w),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             displayName,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: Colors.black,
-                              fontSize: 14,
+                              fontSize: 14.sp,
                               fontWeight: FontWeight.bold,
                               fontFamily: 'NotoSansKR',
                             ),
                           ),
-                          const SizedBox(height: 4), // 간격 추가
+                          SizedBox(height: 4.h),
                           Row(
                             children: [
                               Expanded(
                                 child: Text(
                                   lastMessage,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: Colors.black,
-                                    fontSize: 13,
+                                    fontSize: 13.sp,
                                     fontFamily: 'NotoSansKR',
                                   ),
                                   overflow: TextOverflow.ellipsis,
@@ -291,29 +290,29 @@ class _ChatMainPageState extends State<ChatMainPage> {
                               ),
                               if (unreadCount > 0)
                                 Container(
-                                  margin: const EdgeInsets.only(left: 6),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 2),
+                                  margin: EdgeInsets.only(left: 6.w),
+                                  padding: EdgeInsets.symmetric(
+                                      horizontal: 6.w, vertical: 2.h),
                                   decoration: BoxDecoration(
                                     color: Colors.red,
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(10.r),
                                   ),
                                   child: Text(
                                     '$unreadCount',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: Colors.white,
-                                      fontSize: 11,
+                                      fontSize: 11.sp,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 4), // 간격 추가
+                          SizedBox(height: 4.h),
                           Text(
                             timestamp,
-                            style: const TextStyle(
-                              fontSize: 12,
+                            style: TextStyle(
+                              fontSize: 12.sp,
                               color: Colors.grey,
                               fontFamily: 'NotoSansKR',
                             ),
@@ -323,7 +322,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
                     )
                   ],
                 ),
-                const SizedBox(height: 12), // 아래 간격 증가
+                SizedBox(height: 10.h),
                 const SizedBox(width: double.infinity, child: DashedLine()),
               ],
             ),
@@ -390,13 +389,4 @@ class _DashedLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class FixedBar extends StatelessWidget {
-  const FixedBar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
 }

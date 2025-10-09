@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '/function/back_act_btn.dart';
 
 class TopNavigationBarNomalFormSearch extends StatefulWidget {
@@ -25,15 +26,22 @@ class _TopNavigationBarNomalFormState
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding ? media.viewPadding.top : baseTopPadding;
+
     return Column(
       children: [
         // 상단: 뒤로가기  타이틀
         Padding(
-          padding: const EdgeInsets.only(left: 10, top: 30, right: 10),
+          padding: EdgeInsets.only(left: 10.w, top: dynamicTopPadding, right: 10.w),
           child: Row(
             children: [
-              const BackActButton(),
-              const SizedBox(width: 8),
+              SizedBox(
+                width: 40.w,
+                child: const BackActButton(),
+              ),
+              SizedBox(width: 8.w),
               Text(
                 widget.title,
                 style: const TextStyle(
@@ -47,7 +55,7 @@ class _TopNavigationBarNomalFormState
           ),
         ),
 
-        const SizedBox(height: 10),
+        SizedBox(height: 4.h),
 
         // 🔍 검색창 (title 아래)
         Padding(
@@ -120,8 +128,8 @@ class _TopNavigationBarNomalFormState
           ),
         ),
 
-        const SizedBox(height: 10),
-        Container(height: 1, color: Colors.black),
+        SizedBox(height: 4.h),
+        Container(height: 1.h, color: Colors.black),
       ],
     );
   }

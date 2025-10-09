@@ -410,7 +410,7 @@ class _AccountScreenState extends State<AccountScreen> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
+          const SizedBox(height: 30),
           const TopNavigationBarNomalForm(title: "회원가입"),
           MemberTypeSelector(
             personalText: '개인회원',
@@ -742,17 +742,7 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 }
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 30,
-      color: Colors.white,
-    );
-  }
-}
 
 // SNS 로그인 API 연결
 void _handleNaverLogin() {

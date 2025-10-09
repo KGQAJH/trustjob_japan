@@ -117,7 +117,6 @@ class _OptionPageState extends State<OptionPage> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
           TopNavigationBarNomalForm(
             title: '설정',
             onBack: () => Navigator.pop(context),
@@ -356,11 +355,4 @@ class _OptionPageState extends State<OptionPage> {
   }
 }
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}

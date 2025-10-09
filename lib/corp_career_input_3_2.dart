@@ -371,14 +371,4 @@ Route _createCardRoute() {
 }
 
 /// 상단 고정 바 (여백)
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 30,
-      color: Colors.white,
-    );
-  }
-}

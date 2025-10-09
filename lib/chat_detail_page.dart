@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 import '/components/top_navigation_bar_nomal_form.dart';
-import 'noti_page.dart' hide FixedBar;
+import 'noti_page.dart';
 import 'letterbox_main_page.dart';
 import 'package:http/http.dart' as http;
 import 'popup/msgbox.dart';
@@ -10,6 +10,8 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'communication_tab_page.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가 필요
+import 'package:flutter/services.dart';
 
 class ChatDetailPage extends StatefulWidget {
   final String userId;
@@ -48,6 +50,11 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   void initState() {
     super.initState();
     fetchRoomIdAndMessages();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      FocusScope.of(context).requestFocus(_focusNode);
+      SystemChannels.textInput.invokeMethod('TextInput.show');
+    });
   }
 
   Future<void> fetchRoomIdAndMessages() async {
@@ -319,7 +326,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   Widget _buildMessageView() {
     return ListView.builder(
       controller: _scrollController,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       itemCount: messages.length,
       itemBuilder: (context, index) {
         final message = messages[index];
@@ -336,20 +343,18 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
         String formattedTime;
         if (isToday) {
-          final hour = kstTime.hour > 12
-              ? '오후 ${kstTime.hour - 12}'
-              : '오전 ${kstTime.hour}';
-          formattedTime =
-              '${hour}:${kstTime.minute.toString().padLeft(2, '0')}';
+          final period = kstTime.hour >= 12 ? '오후' : '오전';
+          final hour12 = kstTime.hour % 12 == 0 ? 12 : kstTime.hour % 12;
+          final hourStr = hour12.toString().padLeft(2, '0');
+          final minuteStr = kstTime.minute.toString().padLeft(2, '0');
+          formattedTime = '$period $hourStr:$minuteStr';
         } else {
-          final hour = kstTime.hour > 12
-              ? '오후 ${kstTime.hour - 12}'
-              : '오전 ${kstTime.hour}';
-          formattedTime =
-              '${kstTime.month}월 ${kstTime.day}일 ${hour}:${kstTime.minute.toString().padLeft(2, '0')}';
+          final monthStr = kstTime.month.toString().padLeft(2, '0');
+          final dayStr = kstTime.day.toString().padLeft(2, '0');
+          formattedTime = '$monthStr월 $dayStr일';
         }
+        final readStatus = message['read'] == 1 ? '읽음' : '안 읽음';
 
-        final readStatus = message['read'] == 1 ? '읽음' : '안읽음';
 
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -364,26 +369,26 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                   children: [
                     Text(
                       readStatus,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Color(0xFF9D9D9D),
-                        fontSize: 10,
+                        fontSize: 10.sp,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 2.h),
                     Text(
                       formattedTime,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Color(0xFF9D9D9D),
-                        fontSize: 11,
+                        fontSize: 11.sp,
                       ),
                     ),
                   ],
                 ),
-              const SizedBox(width: 6),
+              SizedBox(width: 6.w),
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.all(12.r),
                 constraints: BoxConstraints(
-                    maxWidth: MediaQuery.of(context).size.width * 0.7),
+                    maxWidth: MediaQuery.of(context).size.width * 0.7.w),
                 decoration: BoxDecoration(
                   color: isMine
                       ? Color.fromARGB(255, 0, 0, 0)
@@ -394,12 +399,12 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                   message['message'],
                   style: TextStyle(
                     color: isMine ? Colors.white : Colors.black87,
-                    fontSize: 14,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-              if (!isMine) const SizedBox(width: 6),
+              if (!isMine) SizedBox(width: 6.w),
               if (!isMine)
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -407,9 +412,9 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                     const SizedBox(height: 12),
                     Text(
                       formattedTime,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Color(0xFF9D9D9D),
-                        fontSize: 11,
+                        fontSize: 11.sp,
                       ),
                     ),
                   ],
@@ -428,23 +433,23 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const SizedBox(height: 8),
+        SizedBox(height: 4.h),
         GestureDetector(
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.all(10),
+            padding: EdgeInsets.all(10.r),
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
               color: Colors.white,
             ),
-            child: Icon(icon, color: Color.fromARGB(255, 0, 0, 0), size: 16),
+            child: Icon(icon, color: Color.fromARGB(255, 0, 0, 0), size: 16.sp),
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8.h),
         Text(
           label,
-          style: const TextStyle(
-              color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+          style: TextStyle(
+              color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.w600),
         ),
       ],
     );
@@ -467,14 +472,14 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           child: Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.grey, fontSize: 13),
+            style: TextStyle(color: Colors.grey, fontSize: 13.sp),
           ),
         ),
       );
     }
 
     return AnimatedSize(
-      duration: const Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 100),
       curve: Curves.easeInOut,
       alignment: Alignment.bottomCenter,
       child: Column(
@@ -492,7 +497,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                     label: '퇴장',
                     onTap: handleExit,
                   ),
-                  const SizedBox(width: 20),
+                  SizedBox(width: 20.w),
                   _buildActionIcon(
                     icon: Icons.save_alt,
                     label: '대화 저장',
@@ -501,7 +506,12 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                 ],
               ),
             ),
-          Container(
+          GestureDetector(
+            onTap: () {
+              FocusScope.of(context).requestFocus(_focusNode);
+              SystemChannels.textInput.invokeMethod('TextInput.show');
+            },
+          child: Container(
             color: const Color.fromARGB(255, 0, 0, 0),
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
             child: Row(
@@ -515,51 +525,59 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                   child: Icon(
                     _isActionBarVisible ? Icons.remove : Icons.add,
                     color: Colors.white,
-                    size: 28,
+                    size: 28.sp,
                   ),
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: 10.w),
                 Expanded(
                   child: Container(
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    height: 38.h,
+                    padding: EdgeInsets.symmetric(horizontal: 8.h),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(6.r),
                     ),
                     child: TextField(
                       focusNode: _focusNode,
                       controller: _controller,
+                      autocorrect: false,
+                      enableSuggestions: false,
                       decoration: const InputDecoration(
                         isCollapsed: false,
                         contentPadding: EdgeInsets.symmetric(vertical: 14),
                         border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        focusedErrorBorder: InputBorder.none,
                       ),
-                      style: const TextStyle(
-                        fontSize: 14,
+                      style: TextStyle(
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w500,
                         color: Colors.black,
                       ),
                       textInputAction: TextInputAction.send,
                       onSubmitted: (_) => sendMessage(),
-                    ),
+                    )
                   ),
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: 10.w),
                 TextButton(
                   onPressed: sendMessage,
-                  style: TextButton.styleFrom(minimumSize: const Size(48, 36)),
-                  child: const Text(
+                  style: TextButton.styleFrom(minimumSize: Size(48.w, 36.h)),
+                  child: Text(
                     '보내기',
                     style: TextStyle(
                         color: Colors.white,
-                        fontSize: 15,
+                        fontSize: 15.sp,
                         fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
             ),
           ),
+          )
         ],
       ),
     );
@@ -627,46 +645,33 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
   @override
   Widget build(BuildContext context) {
-    const double fixedBarHeight = 58;
-    const double topBarHeight = kToolbarHeight;
-    const double bannerTopOffset = fixedBarHeight + topBarHeight;
+    final double bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Scaffold(
       backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: false,
-      body: Stack(
+      resizeToAvoidBottomInset: true,
+      body: Column(
         children: [
-          Column(
-            children: [
-              const FixedBar(),
-              TopNavigationBarNomalForm(
-                title: '잡 챗',
-                onBack: () => Navigator.pop(context),
-              ),
-              const SizedBox(height: 50),
-              Expanded(child: _buildMessageView()),
-              Padding(
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.of(context).viewInsets.bottom,
-                ),
-                child: _buildInputArea(),
-              ),
-            ],
+          TopNavigationBarNomalForm(
+            title: '채팅',
+            onBack: () => Navigator.pop(context),
           ),
-          if (_notices.isNotEmpty)
-            Positioned(
-              top: bannerTopOffset,
-              left: 0,
-              right: 0,
-              child: ChatNoticeBanner(
-                notices: List.from(_notices)
-                  ..sort((a, b) => a.priority.compareTo(b.priority)),
-              ),
+          if (_notices.isNotEmpty) ...[
+            ChatNoticeBanner(
+              notices: List.from(_notices)
+                ..sort((a, b) => a.priority.compareTo(b.priority)),
             ),
+          ],
+          Expanded(child: _buildMessageView()),
+          Padding(
+            padding: EdgeInsets.only(bottom: bottomInset),
+            child: _buildInputArea(),
+          ),
         ],
       ),
     );
   }
+
 
   @override
   void dispose() {
@@ -676,15 +681,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     _focusNode.dispose();
     socket?.dispose();
     super.dispose();
-  }
-}
-
-class FixedBar extends StatelessWidget {
-  const FixedBar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
   }
 }
 
@@ -751,7 +747,7 @@ class _ChatNoticeBannerState extends State<ChatNoticeBanner> {
               minHeight: _expanded ? 40 : 28,
             ),
             color: _hexToColor(notice.backgroundColor),
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
+            padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 4.h),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -764,7 +760,7 @@ class _ChatNoticeBannerState extends State<ChatNoticeBanner> {
                         : TextOverflow.ellipsis,
                     style: TextStyle(
                       color: _hexToColor(notice.textColor),
-                      fontSize: 13,
+                      fontSize: 13.sp,
                     ),
                   ),
                 ),
@@ -772,7 +768,7 @@ class _ChatNoticeBannerState extends State<ChatNoticeBanner> {
                   icon: Icon(
                     _expanded ? Icons.expand_less : Icons.expand_more,
                     color: _hexToColor(notice.textColor),
-                    size: 20,
+                    size: 20.sp,
                   ),
                   padding: const EdgeInsets.all(0),
                   constraints: const BoxConstraints(),
@@ -786,7 +782,7 @@ class _ChatNoticeBannerState extends State<ChatNoticeBanner> {
           Padding(
             padding: const EdgeInsets.only(top: 0),
             child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+              padding: EdgeInsets.symmetric(vertical: 4.h, horizontal: 8.w),
               decoration: BoxDecoration(
                 color: const Color.fromARGB(55, 0, 0, 0),
               ),
@@ -795,13 +791,13 @@ class _ChatNoticeBannerState extends State<ChatNoticeBanner> {
                 children: List.generate(
                     widget.notices.length,
                     (i) => Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          padding: EdgeInsets.symmetric(horizontal: 2.w),
                           child: GestureDetector(
                             onTap: () => setState(() => _index = i),
                             child: Text(
                               i == _index ? '●' : '○',
-                              style: const TextStyle(
-                                fontSize: 15,
+                              style: TextStyle(
+                                fontSize: 15.sp,
                                 color: Colors.black,
                               ),
                             ),

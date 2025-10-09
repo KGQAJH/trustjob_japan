@@ -352,7 +352,6 @@ class _CorpProfileState extends State<CorpProfile>
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
-                const FixedBar(),
                 TopNavigationBarNomalFormInfo(
                     title: "정보", currentUserType: 'corp'),
 
@@ -953,11 +952,4 @@ class _CorpProfileState extends State<CorpProfile>
   }
 }
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}

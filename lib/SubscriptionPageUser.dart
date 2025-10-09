@@ -548,7 +548,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
       body: Column(
         children: [
           // 🔥 네비게이션바를 AppBar → Custom Bar로 교체
-          const FixedBar(),
+          const SizedBox(height: 30),
           const TopNavigationBarNomalForm(title: "코인 결제"),
 
           Expanded(
@@ -758,11 +758,4 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 }
 
 /// 상단 고정 바 위젯 정의
-class FixedBar extends StatelessWidget {
-  const FixedBar({Key? key}) : super(key: key);
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}

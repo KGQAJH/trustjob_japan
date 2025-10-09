@@ -351,14 +351,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
   }
 }
 
-class FixedBar extends StatelessWidget {
-  const FixedBar({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
-  }
-}
 
 class DashedLine extends StatelessWidget {
   final double height;

@@ -6,10 +6,11 @@ import 'alarm_onoff.dart'; // ✅ 추가
 import 'components/bottom_nv.dart' as user_nav;
 import 'components/bottom_nv.dart' as corp_nav;
 import 'letterbox_main_page.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
 import 'popup/msgbox.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
+import 'function/back_act_btn.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가 필요
 
 class CommunicationHubPage extends StatefulWidget {
   final String userId;
@@ -76,7 +77,7 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
           children: [
             Container(
               alignment: Alignment.center,
-              height: 50,
+              height: 50.h,
               child: Text(
                 label,
                 style: TextStyle(
@@ -89,9 +90,9 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
               ),
             ),
             if (showUnreadBadge)
-              const Positioned(
-                top: 8,
-                right: 8,
+              Positioned(
+                top: 8.h,
+                right: 8.w,
                 child: CircleAvatar(
                   radius: 8,
                   backgroundColor: Colors.red,
@@ -99,7 +100,7 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
                     'N',
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 10,
+                      fontSize: 10.sp,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -114,7 +115,7 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
   Widget _buildTabBarFrame() {
     final tabWidth = MediaQuery.of(context).size.width / _tabLabels.length;
     return SizedBox(
-      height: 53,
+      height: 53.h,
       child: Stack(
         children: [
           Row(
@@ -127,7 +128,7 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
             bottom: 0,
             left: tabWidth * _selectedTabIndex,
             child: Container(
-              height: 3,
+              height: 3.h,
               width: tabWidth,
               color: Color.fromARGB(255, 0, 0, 0),
             ),
@@ -136,6 +137,52 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
       ),
     );
   }
+
+  Widget _buildTopNavigationBar() {
+    final media = MediaQuery.of(context);
+    const double baseTopPadding = 12.0;
+    final double dynamicTopPadding =
+        media.viewPadding.top > baseTopPadding ? media.viewPadding.top : baseTopPadding;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(left: 10, top: dynamicTopPadding, right: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  SizedBox(
+                    width: 40.w,
+                    child: BackActButton(onPressed: () => Navigator.pop(context)),
+                  ),
+                  SizedBox(width: 8.w),
+                  Text(
+                    '잇톡',
+                    style: TextStyle(
+                      fontFamily: 'NotoSansKR',
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                  ),
+                ],
+              ),
+              IconButton(
+                icon: const Icon(Icons.settings, color: Colors.black),
+                onPressed: _navigateToAlarmSettings,
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: 4.h),
+        Container(height: 1, color: Colors.black),
+      ],
+    );
+  }
+
 
   Future<void> _checkUnreadNotis() async {
     try {
@@ -337,28 +384,9 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          const FixedBar(),
-          // ✅ 기존 TopNavigationBarNomalForm 사용하되 AppBar로 감싸서 actions 추가
-          Container(
-            height: 56,
-            child: AppBar(
-              title: const Text('잇톡', style: TextStyle(color: Colors.black)),
-              backgroundColor: Colors.white,
-              elevation: 0,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.black),
-                onPressed: () => Navigator.pop(context),
-              ),
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.settings, color: Colors.black),
-                  onPressed: _navigateToAlarmSettings,
-                ),
-              ],
-            ),
-          ),
+          _buildTopNavigationBar(),
           _buildTabBarFrame(),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
+          Divider(height: 1.h, thickness: 1, color: Color(0xFFE0E0E0)),
           Expanded(
             child: PageView.builder(
               controller: _pageController,
@@ -395,14 +423,5 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
               currentUserType: 'user',
             ),
     );
-  }
-}
-
-class FixedBar extends StatelessWidget {
-  const FixedBar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(height: 30, color: Colors.white);
   }
 }

@@ -20,11 +20,15 @@ class TopNavigationAccount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding ? media.viewPadding.top : baseTopPadding;
+
     return Column(
       children: [
         // 🔹 상단 네비게이션
         Padding(
-          padding: EdgeInsets.only(left: 10.w, top: 30.h, right: 10.w),
+          padding: EdgeInsets.only(left: 10.w, top: dynamicTopPadding, right: 10.w),
           child: Row(
             children: [
               // ✅ 항상 공간은 차지하되, showBackButton=false면 투명 처리
@@ -53,7 +57,7 @@ class TopNavigationAccount extends StatelessWidget {
             ],
           ),
         ),
-        SizedBox(height: 5.h),
+        SizedBox(height: 4.h),
 
         // 🔹 진행도 바
         SizedBox(

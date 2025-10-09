@@ -1,0 +1,733 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show Platform;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
+
+// ───────────────────────────────────────────────────────────────────────────────
+class SubscriptionPage extends StatefulWidget {
+  final String userId;
+  final String corpId;
+  final String currentUserType;
+  final int? initialCoin; // ✅ MyInfoPage의 coin을 전달받아 초기 노출
+
+  const SubscriptionPage({
+    super.key,
+    required this.userId,
+    required this.corpId,
+    required this.currentUserType,
+    this.initialCoin, // ✅ 선택 인자
+  });
+
+  @override
+  State<SubscriptionPage> createState() => _SubscriptionPageState();
+}
+
+class _SubscriptionPageState extends State<SubscriptionPage> {
+  final _iap = InAppPurchase.instance;
+  late StreamSubscription<List<PurchaseDetails>> _sub;
+
+  List<ProductDetails> _products = [];
+  bool _loading = true;
+  late String? _corpId;
+  bool isAPurchased = false;
+  bool isBPurchased = false;
+  bool isCPurchased = false;
+  bool isSearchPurchased = false; // ✅ 검색 열기 활성 여부
+
+  // 🔒 이미 다른 기업이 사용 중인지
+  bool isALocked = false;
+  bool isBLocked = false;
+  bool isCLocked = false;
+
+  int userCoin = 0; // 보유 코인 (서버에서 가져옴)
+  final userId = "123"; // 예제 user_id
+
+  final coinProducts = [
+    {'name': '2,000코인', 'productId': 'coin_2000'},
+    {'name': '4,000코인', 'productId': 'coin_2000'},
+    {'name': '6,000코인', 'productId': 'coin_4000'},
+    {'name': '10,000코인', 'productId': 'coin_4000'},
+    {'name': '30,000코인', 'productId': 'coin_6000'},
+    {'name': '60,000코인', 'productId': 'coin_6000'},
+  ];
+  final purchasableItems = [
+    {
+      'name': '검색 열기',
+      'icon': Icons.lock_open,
+      'desc': '잠긴 콘텐츠 열기',
+      'cost': 3000,
+      'product_id': 'search_unlock',
+    },
+    {
+      'name': 'A광고',
+      'icon': Icons.star,
+      'desc': '기업 광고 등록하기',
+      'cost': 3600,
+      'product_id': 'corp_ad_A',
+    },
+    {
+      'name': 'B광고',
+      'icon': Icons.star,
+      'desc': '기업 광고 등록하기2',
+      'cost': 2400,
+      'product_id': 'corp_ad_B',
+    },
+    {
+      'name': 'C광고',
+      'icon': Icons.star,
+      'desc': '기업 광고 등록하기3',
+      'cost': 1500,
+      'product_id': 'corp_ad_C',
+    },
+  ];
+
+  final Map<String, int> productCoinMap = {
+    'coin_2000': 2000,
+    'coin_4000': 4000,
+    'coin_6000': 6000,
+    'coin_10000': 10000,
+    'coin_30000': 30000,
+    'coin_60000': 60000,
+  };
+
+  // ────────────────────────────────────────────────────────────────────────────
+  @override
+  void initState() {
+    super.initState();
+    debugPrint('[00] initState 호출');
+    userCoin = widget.initialCoin ?? 0;
+    _loadPurchaseStatus();
+    _initPage();
+    _checkGlobalLocks(); // ← 다른 기업 사용 여부
+  }
+
+  Future<void> _loadPurchaseStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null) return;
+
+    try {
+      final resultA = await checkAPurchased(corpId);
+      final resultB = await checkBPurchased(corpId); // ★ 추가
+      final resultC = await checkCPurchased(corpId); // ★ 추가
+      final resultSearch = await checkSearchPurchased(corpId); // ✅
+      setState(() {
+        isAPurchased = resultA;
+        isBPurchased = resultB; // ★ 추가
+        isCPurchased = resultC; // ★ 추가
+        isSearchPurchased = resultSearch; // ✅
+      });
+    } catch (e) {
+      print("❌ 광고 구매 여부 로딩 실패: $e");
+    }
+  }
+
+  Future<bool> checkSearchPurchased(String corpId) async {
+    final res = await http.get(Uri.parse(
+      'http://15.165.253.125:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=검색 열기',
+    ));
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
+      return data['purchased'] == true;
+    }
+    return false;
+  }
+
+  Future<void> _initPage() async {
+    await _loadCorpId(); // 반드시 먼저 corpId 가져오기
+    await _fetchUserCoin(); // 그 다음 → corpId가 있으니 코인 불러오기
+
+    _prepareIAP(); // 인앱결제 준비는 마지막
+  }
+
+  Future<void> _loadCorpId() async {
+    // ✅ 이미 생성자에서 corpId를 필수로 받으므로 그대로 사용
+    _corpId = widget.corpId;
+    debugPrint("✅ corpId 불러옴(위젯): $_corpId");
+  }
+
+  /// 서버에서 보유 코인 가져오기
+  Future<void> _fetchUserCoin() async {
+    if (_corpId == null) return; // 회사 ID 없으면 실행 안함
+
+    try {
+      final url = Uri.parse(
+          'http://15.165.253.125:3000/purchase/corp/total_balance?corp_id=$_corpId');
+      final res = await http.get(url);
+
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        setState(() {
+          userCoin = int.tryParse(data['balance'].toString()) ??
+              0; // ← 여기서 문자열을 int로 변환
+        });
+      } else {
+        debugPrint("보유 코인 가져오기 실패 ${res.statusCode}");
+      }
+    } catch (e) {
+      debugPrint("보유 코인 가져오기 오류 $e");
+    }
+  }
+
+  // ───────── 다른 기업이 활성화한 광고 존재 여부 ─────────
+  Future<void> _checkGlobalLocks() async {
+    Future<bool> _exists(String type) async {
+      final url =
+          Uri.parse('http://15.165.253.125:3000/ads/active?ad_type=$type');
+      final res = await http.get(url);
+      if (res.statusCode != 200) return false;
+      final data = jsonDecode(res.body);
+      final list = (data['data'] ?? []) as List;
+      return list.isNotEmpty;
+    }
+
+    final results = await Future.wait([
+      _exists('A'),
+      _exists('B'),
+      _exists('C'),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      isALocked = results[0];
+      isBLocked = results[1];
+      isCLocked = results[2];
+    });
+  }
+
+  /// 상품 구매 처리 (코인 차감)
+  Future<void> _buyItem(Map<String, dynamic> item) async {
+    final cost = item['cost'] as int;
+    if (userCoin < cost) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('코인이 부족합니다.')));
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null) return;
+
+    final orderId = DateTime.now().millisecondsSinceEpoch.toString();
+    final body = {
+      'corp_id': corpId,
+      'product_id': item['product_id'],
+      'use_quantity': cost,
+      'usage_type': item['product_id'] == 'search_unlock'
+          ? '검색 열기'
+          : (item['product_id'] == 'corp_ad_A'
+              ? 'A광고'
+              : (item['product_id'] == 'corp_ad_B' ? 'B광고' : 'C광고')),
+      'order_id': orderId,
+      'receipt': 'manual-$orderId',
+    };
+
+    try {
+      final res = await http.post(
+        Uri.parse('http://15.165.253.125:3000/purchase/corp/use'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(body),
+      );
+      final data = jsonDecode(res.body);
+      if (res.statusCode == 200 && data['success'] == true) {
+        // 광고 활성화 요청 (A/B 둘 다)
+        await http.post(
+          Uri.parse('http://15.165.253.125:3000/ads/activate'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'corp_id': corpId,
+            'ad_type': item['product_id'] == 'corp_ad_A'
+                ? 'A'
+                : item['product_id'] == 'corp_ad_B'
+                    ? 'B'
+                    : 'C',
+          }),
+        );
+
+        setState(() {
+          userCoin -= cost;
+          if (item['product_id'] == 'corp_ad_A') isAPurchased = true;
+          if (item['product_id'] == 'corp_ad_B') isBPurchased = true; // ★
+          if (item['product_id'] == 'corp_ad_C') isCPurchased = true; // ★
+        });
+
+        // 2️⃣ 서버 기준 최신 잔액 동기화
+        await _fetchUserCoin();
+
+        // 3️⃣ 잠금/구매 상태 즉시 갱신
+        await _checkGlobalLocks();
+        await _loadPurchaseStatus();
+
+        // 4️⃣ A광고 구매 후처리
+        if (item['product_id'] == 'corp_ad_A') {
+          await _handleAdPurchase(corpId);
+        }
+
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('${item['name']} 구매 완료')));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('구매 실패: ${data['message']}')),
+        );
+      }
+    } catch (e) {
+      debugPrint('서버 요청 실패: $e');
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('서버 요청 실패')));
+    }
+  }
+
+  @override
+  void dispose() {
+    debugPrint('[99] dispose – purchaseStream 구독 해제');
+    _sub.cancel();
+    super.dispose();
+  }
+
+  // ────────────────────────────────────────────────────────────────────────────
+  Future<void> _prepareIAP() async {
+    debugPrint('[01] _prepareIAP 시작');
+
+    bool available = false;
+    try {
+      available = await _iap.isAvailable();
+      debugPrint('[02] isAvailable → $available');
+    } on PlatformException catch (e) {
+      debugPrint('[02-E] isAvailable 예외 → $e');
+    }
+
+    if (!mounted) return;
+
+    if (!available) {
+      debugPrint('[03] 스토어 사용 불가 → 로딩 중지');
+      setState(() => _loading = false);
+      return;
+    }
+
+    debugPrint('[04] purchaseStream 구독 시작');
+    _sub = _iap.purchaseStream.listen(
+      _onPurchaseUpdated,
+      onError: (e) => debugPrint('[04-E] 스트림 오류 → $e'),
+    );
+
+    await _loadProducts();
+  }
+
+  // ────────────────────────────────────────────────────────────────────────────
+  Future<void> _loadProducts() async {
+    debugPrint('[05] _loadProducts 호출');
+
+    final ids = {'coin_2000'};
+    final response = await _iap.queryProductDetails(ids);
+
+    debugPrint('[06] queryProductDetails 결과'
+        ' found=${response.productDetails.map((e) => e.id).toList()}'
+        ' notFound=${response.notFoundIDs.toList()}');
+
+    setState(() {
+      _products = response.productDetails;
+      _loading = false;
+    });
+  }
+
+  void _buy(ProductDetails pd) {
+    debugPrint('[07] _buy → ${pd.id}');
+    final param = PurchaseParam(productDetails: pd);
+    _iap.buyConsumable(purchaseParam: param, autoConsume: false);
+  }
+
+  // ───────────────────────── 구매 콜백 ─────────────────────────────────────────
+  Future<void> _onPurchaseUpdated(List<PurchaseDetails> details) async {
+    for (final p in details) {
+      if (p.status != PurchaseStatus.purchased) continue;
+
+      // 서버 기록
+      await _sendPurchaseToServer(widget.userId, p);
+
+      // 최신 코인 잔액 반영
+      await _fetchUserCoin();
+
+      // ✅ '검색 열기' 구매였다면 활성 상태 재조회
+      if (p.productID == 'search_unlock') {
+        final prefs = await SharedPreferences.getInstance();
+        final corpId = _corpId ?? prefs.getString('corpId');
+        if (corpId != null) {
+          final ok = await checkSearchPurchased(corpId);
+          if (mounted) setState(() => isSearchPurchased = ok);
+        } else {
+          debugPrint(
+              '[WARN] corpId is null; cannot refresh search unlock status.');
+        }
+      }
+
+      if (p.pendingCompletePurchase) await _iap.completePurchase(p);
+      // ✅ 소모성 상품만 consume (예: coin 계열)
+      if (Platform.isAndroid &&
+          p is GooglePlayPurchaseDetails &&
+          _isConsumable(p.productID)) {
+        final androidAdd =
+            _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
+        await androidAdd.consumePurchase(p);
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${p.productID} 구매 완료')),
+        );
+      }
+    }
+  }
+
+  // ✅ 소모성 판별: 코인류만 소모 처리 (필요시 목록 확장)
+  bool _isConsumable(String productId) {
+    return productId.startsWith('coin_');
+  }
+
+  // ───────────────────────────────────────────── A광고 후처리 ───────────────
+  Future<void> _handleAdPurchase(String corpId) async {
+    try {
+      // ① 서버에 A광고 활성화 요청
+      await http.post(
+        Uri.parse('http://15.165.253.125:3000/ads/activate'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'corp_id': corpId, 'ad_type': 'A'}),
+      );
+
+      // ② 로컬 플래그 저장 (선택)
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('ad_purchased_$corpId', true);
+    } catch (e) {
+      debugPrint('A광고 후처리 실패: $e');
+    }
+  }
+
+// ───────────────────────────────────────────── IAP 구매 서버 기록 ──────────
+  Future<void> _sendPurchaseToServer(String uid, PurchaseDetails p) async {
+    final orderId =
+        p.purchaseID ?? p.transactionDate ?? DateTime.now().toIso8601String();
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    final isCorp = corpId != null && corpId.isNotEmpty;
+
+    // 상품별 지급 코인 수량 (productCoinMap은 클래스 상단에 이미 존재)
+    final coinAmount = productCoinMap[p.productID] ?? 1;
+
+    final body = {
+      if (isCorp) 'corp_id': corpId else 'user_id': uid,
+      'product_id': p.productID,
+      'order_id': orderId,
+      'receipt': p.verificationData.serverVerificationData,
+      'quantity': coinAmount,
+    };
+
+    final url = isCorp
+        ? 'http://15.165.253.125:3000/purchase/corp'
+        : 'http://15.165.253.125:3000/purchase/user';
+
+    try {
+      await http.post(Uri.parse(url),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(body));
+    } catch (e) {
+      debugPrint('서버 전송 실패: $e');
+    }
+  }
+
+  // ───────────────────────── 서버 POST ────────────────────────────────────────
+  Future<void> _sendPurchase(String uid, PurchaseDetails p) async {
+    final orderId =
+        p.purchaseID ?? p.transactionDate ?? DateTime.now().toIso8601String();
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+
+    final isCorp = corpId != null && corpId.isNotEmpty;
+
+    // 🔥 상품 ID → 코인 수량 가져오기
+    final coinAmount = productCoinMap[p.productID] ?? 1;
+
+    final body = {
+      if (isCorp) 'corp_id': corpId else 'user_id': uid,
+      'product_id': p.productID,
+      'order_id': orderId,
+      'receipt': p.verificationData.serverVerificationData,
+      'quantity': coinAmount, // 코인 수량 적용
+    };
+
+    final url = isCorp
+        ? 'http://15.165.253.125:3000/purchase/corp'
+        : 'http://15.165.253.125:3000/purchase/user';
+
+    debugPrint('[11] 서버 전송 시작 → $body');
+    try {
+      final res = await http.post(
+        Uri.parse(url),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(body),
+      );
+      debugPrint('[11-OK] 응답 ${res.statusCode} ${res.body}');
+    } catch (e) {
+      debugPrint('[11-E] 서버 전송 실패 → $e');
+    }
+  }
+
+  Future<bool> checkAPurchased(String corpId) async {
+    final response = await http.get(Uri.parse(
+        'http://15.165.253.125:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=A광고'));
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      return data['purchased'] == true;
+    } else {
+      throw Exception("A상품 구매 여부 확인 실패");
+    }
+  }
+
+  Future<bool> checkBPurchased(String corpId) async {
+    final res = await http.get(Uri.parse(
+        'http://15.165.253.125:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=B광고'));
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
+      return data['purchased'] == true;
+    }
+    return false;
+  }
+
+  Future<bool> checkCPurchased(String corpId) async {
+    final res = await http.get(Uri.parse(
+        'http://15.165.253.125:3000/purchase/corp/check_purchase?corp_id=$corpId&usage_type=C광고'));
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
+      return data['purchased'] == true;
+    }
+    return false;
+  }
+
+  // ───────────────────────── UI ───────────────────────────────────────────────
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Column(
+        children: [
+          // 🔥 네비게이션바를 AppBar → Custom Bar로 교체
+          const FixedBar(),
+          const TopNavigationBarNomalForm(title: "코인 결제"),
+
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 16),
+                  _buildCoinStatus(),
+                  const Divider(height: 40, thickness: 2),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      '티켓 상품',
+                      style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black),
+                    ),
+                  ),
+                  const SizedBox(height: 30),
+                  _buildGridCoinButtons(coinProducts),
+                  const Divider(height: 40, thickness: 2),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      '티켓으로 구매 가능한 상품',
+                      style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black),
+                    ),
+                  ),
+                  _buildItemGridButtons(purchasableItems, _buyItem),
+                  const SizedBox(height: 30),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGridCoinButtons(List<Map<String, String>> items) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: GridView.count(
+        physics: const NeverScrollableScrollPhysics(),
+        shrinkWrap: true,
+        crossAxisCount: 3,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        childAspectRatio: 0.85,
+        children: items.map((item) {
+          final matched = _products.where((p) => p.id == item['productId']);
+          final pd = matched.isNotEmpty ? matched.first : null;
+          final name = item['name'] ?? '';
+          final productId = item['productId'] ?? '';
+
+          // productId → 파일명 매핑
+          final pngMap = {
+            'coin_2000': 'assets/icon_img/2000coin.png',
+            'coin_4000': 'assets/icon_img/2000coin.png',
+            'coin_6000': 'assets/icon_img/4000coin.png',
+            'coin_10000': 'assets/icon_img/4000coin.png',
+            'coin_30000': 'assets/icon_img/6000coin.png',
+            'coin_60000': 'assets/icon_img/6000coin.png',
+          };
+
+          final imagePath = pngMap[productId] ?? 'assets/images/default.png';
+
+          return GestureDetector(
+            onTap: pd != null ? () => _buy(pd) : null,
+            child: Container(
+              decoration: BoxDecoration(
+                color: pd != null ? Colors.orange[50] : Colors.grey[300],
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.orange.shade100),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withOpacity(0.1),
+                    spreadRadius: 1,
+                    blurRadius: 3,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Image.asset(
+                      imagePath,
+                      fit: BoxFit.contain, // 혹은 BoxFit.cover
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    name,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: pd != null ? Colors.black87 : Colors.black,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  /// 보유 코인 표시
+  Widget _buildCoinStatus() {
+    return Center(
+      child: Column(
+        children: [
+          const Text(
+            "보유 티켓",
+            style: TextStyle(fontSize: 16, color: Colors.black),
+          ),
+          Text(
+            "$userCoin 개",
+            style: const TextStyle(
+                fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 코인 구매 버튼
+  Widget _buildGridButtons(List<String> items, Function(String) onTap) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: GridView.count(
+        physics: const NeverScrollableScrollPhysics(),
+        shrinkWrap: true,
+        crossAxisCount: 3,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 2.5,
+        children: items
+            .map(
+              (text) => ElevatedButton(
+                onPressed: () => onTap(text),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blueGrey[50],
+                  foregroundColor: Colors.black,
+                ),
+                child: Text(text),
+              ),
+            )
+            .toList(),
+      ),
+    );
+  }
+
+  /// 상품 구매 버튼  아이콘  설명  가격
+  Widget _buildItemGridButtons(
+      List<Map<String, dynamic>> items, Function(Map<String, dynamic>) onTap) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: items.map((item) {
+          final bool isDisabled = (item['product_id'] == 'search_unlock' &&
+                  isSearchPurchased) || // ✅
+              (item['product_id'] == 'corp_ad_A' &&
+                  (isAPurchased || isALocked)) ||
+              (item['product_id'] == 'corp_ad_B' &&
+                  (isBPurchased || isBLocked)) ||
+              (item['product_id'] == 'corp_ad_C' &&
+                  (isCPurchased || isCLocked));
+
+          return Container(
+            margin: const EdgeInsets.symmetric(vertical: 6),
+            decoration: BoxDecoration(
+              color: isDisabled ? Colors.grey[200] : Colors.teal[50],
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.teal.shade100),
+            ),
+            child: ListTile(
+              leading: Icon(item['icon'], size: 32, color: Colors.teal),
+              title: Text(item['name'],
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle:
+                  Text(item['desc'], style: const TextStyle(fontSize: 13)),
+              trailing: Text(
+                "${item['cost']} 코인",
+                style:
+                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              enabled: !isDisabled,
+              onTap: isDisabled ? null : () => onTap(item),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+/// 상단 고정 바 위젯 정의
+class FixedBar extends StatelessWidget {
+  const FixedBar({Key? key}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(height: 30, color: Colors.white);
+  }
+}
