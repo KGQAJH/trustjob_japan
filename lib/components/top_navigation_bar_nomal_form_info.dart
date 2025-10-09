@@ -16,11 +16,13 @@ import 'dart:async'; // 상단에 추가
 class TopNavigationBarNomalFormInfo extends StatefulWidget {
   final String title;
   final String currentUserType; // 'user' or 'corp'
+  final bool isScrolled; // Scroll state for gradient effect
 
   const TopNavigationBarNomalFormInfo({
     Key? key,
     required this.title,
-    required this.currentUserType, // ✅ 생성자에 추가
+    required this.currentUserType,
+    this.isScrolled = false,
   }) : super(key: key);
 
   @override
@@ -247,11 +249,6 @@ class _TopNavigationBarNomalFormState
               )
             ],
           ),
-        ),
-        SizedBox(height: 4.h),
-        Container(
-          height: 1.h,
-          color: Colors.black,
         ),
       ],
     );

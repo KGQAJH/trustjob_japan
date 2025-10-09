@@ -271,6 +271,20 @@ class _MyInfoPageState extends State<MyInfoPage> {
     });
   }
 
+  bool _isScrolled = false;
+  final ScrollController _scrollController = ScrollController();
+
+  void _handleScroll() {
+    if (_scrollController.hasClients) {
+      final bool scrolled = _scrollController.offset > 10;
+      if (scrolled != _isScrolled) {
+        setState(() {
+          _isScrolled = scrolled;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
@@ -278,232 +292,277 @@ class _MyInfoPageState extends State<MyInfoPage> {
         body: Center(child: CircularProgressIndicator()),
       );
     }
+
+    _scrollController.addListener(_handleScroll);
+    final media = MediaQuery.of(context);
+    final double navHeight = media.padding.top + 60; // top padding + title area
+
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Column(
+      body: Stack(
         children: [
-          TopNavigationBarNomalFormInfo(
-            title: 'MY',
-            currentUserType: widget.currentUserType,
-          ),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  const SizedBox(height: 30),
-                  _profileInfoBox(userName: userName, companyName: companyName),
-                  const SizedBox(height: 24),
-                  _profileStatsAndCoinBox(
-                    viewCount: _viewCount, // ✅ 실제 조회수 반영
-                    likeCount: 0,
-                    coin: _coin,
-                  ),
-                  const SizedBox(height: 24),
-                  _buildMenuItem(context, 'assets/icon_img/info/info_pen.svg',
-                      '프로필', '프로필을 수정하고 매칭률을 높혀보세요!', onTap: () async {
-                    debugPrint(
-                        "🟡 프로필 버튼 클릭 → userId: ${widget.userId} / corpId: ${widget.corpId} / type: ${widget.currentUserType}");
+          // 스크롤 컨텐츠
+          Positioned.fill(
+            child: Column(
+              children: [
+                SizedBox(height: navHeight),
+                const Divider(height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 30),
+                        _profileInfoBox(userName: userName, companyName: companyName),
+                        const SizedBox(height: 24),
+                        _profileStatsAndCoinBox(
+                          viewCount: _viewCount, // ✅ 실제 조회수 반영
+                          likeCount: 0,
+                          coin: _coin,
+                        ),
+                        const SizedBox(height: 24),
+                        _buildMenuItem(context, 'assets/icon_img/info/info_pen.svg',
+                            '프로필', '프로필을 수정하고 매칭률을 높혀보세요!', onTap: () async {
+                          debugPrint(
+                              "🟡 프로필 버튼 클릭 → userId: ${widget.userId} / corpId: ${widget.corpId} / type: ${widget.currentUserType}");
 
-                    if (widget.currentUserType == 'user' &&
-                        widget.userId.isNotEmpty) {
-                      Navigator.of(context)
-                          .pushNamed('/profile_user', arguments: {
-                        'userId': widget.userId.toString(),
-                        'currentUserType': widget.currentUserType,
-                      });
-                    } else if (widget.currentUserType == 'corp' &&
-                        widget.corpId.isNotEmpty) {
-                      Navigator.of(context)
-                          .pushNamed('/profile_corp', arguments: {
-                        'corpId': widget.corpId,
-                      });
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text("로그인 정보가 올바르지 않습니다.")),
-                      );
-                    }
-                  }),
-                  buildDivider(),
+                          if (widget.currentUserType == 'user' &&
+                              widget.userId.isNotEmpty) {
+                            Navigator.of(context)
+                                .pushNamed('/profile_user', arguments: {
+                              'userId': widget.userId.toString(),
+                              'currentUserType': widget.currentUserType,
+                            });
+                          } else if (widget.currentUserType == 'corp' &&
+                              widget.corpId.isNotEmpty) {
+                            Navigator.of(context)
+                                .pushNamed('/profile_corp', arguments: {
+                              'corpId': widget.corpId,
+                            });
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text("로그인 정보가 올바르지 않습니다.")),
+                            );
+                          }
+                        }),
+                        buildDivider(),
 
-                  /// 🔸 내 업체 버튼
-                  _buildMenuItem(
-                      context,
-                      'assets/icon_img/info/info_market.svg',
-                      '내 업체',
-                      '우리 업체 직원들의 스케쥴 관리를 한번에!', onTap: () {
-                    // ✅ 준비중 팝업 표시
-                    showDialog(
-                      context: context,
-                      builder: (BuildContext context) {
-                        return AlertDialog(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          title: const Text(
-                            '알림',
-                            style: TextStyle(
-                              fontFamily: 'NotoSansKR',
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          content: const Text(
-                            '아직은 준비중입니다',
-                            style: TextStyle(
-                              fontFamily: 'NotoSansKR',
-                            ),
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () {
-                                Navigator.of(context).pop();
-                              },
-                              child: const Text(
-                                '확인',
-                                style: TextStyle(
-                                  fontFamily: 'NotoSansKR',
-                                  color: Colors.black,
+                        /// 🔸 내 업체 버튼
+                        _buildMenuItem(
+                            context,
+                            'assets/icon_img/info/info_market.svg',
+                            '내 업체',
+                            '우리 업체 직원들의 스케쥴 관리를 한번에!', onTap: () {
+                          // ✅ 준비중 팝업 표시
+                          showDialog(
+                            context: context,
+                            builder: (BuildContext context) {
+                              return AlertDialog(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
+                                title: const Text(
+                                  '알림',
+                                  style: TextStyle(
+                                    fontFamily: 'NotoSansKR',
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                content: const Text(
+                                  '아직은 준비중입니다',
+                                  style: TextStyle(
+                                    fontFamily: 'NotoSansKR',
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.of(context).pop();
+                                    },
+                                    child: const Text(
+                                      '확인',
+                                      style: TextStyle(
+                                        fontFamily: 'NotoSansKR',
+                                        color: Colors.black,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+
+                          // ========== 사용 안함: 기존 HRM 연동 로직 ==========
+                          // final prefs = await SharedPreferences.getInstance();
+                          // final uid = prefs.getString('userId') ?? '';
+                          // final cid = prefs.getString('corpId') ?? '';
+                          //
+                          // if (uid.isEmpty && cid.isEmpty) {
+                          //   ScaffoldMessenger.of(context).showSnackBar(
+                          //     const SnackBar(content: Text("로그인 정보가 없습니다.")),
+                          //   );
+                          //   return;
+                          // }
+                          //
+                          // String? affiliationCode;
+                          //
+                          // if (cid.isNotEmpty) {
+                          //   // ✅ 기업 로그인 시, 회사 ID 그대로 사용
+                          //   print("📡 기업 로그인 - corpId 그대로 사용");
+                          //   affiliationCode = cid;
+                          // } else {
+                          //   // ✅ 개인 로그인 시, HRM 소속 회사 ID 조회
+                          //   print("📡 개인 로그인 - HRM 프로필 조회 시작");
+                          //   final res = await http.get(
+                          //     Uri.parse(
+                          //         'http://15.165.253.125:3000/hrm/employees/user/$uid/profile'),
+                          //   );
+                          //
+                          //   if (res.statusCode != 200) {
+                          //     print("🟥 HRM 프로필 조회 실패 - status ${res.statusCode}");
+                          //     ScaffoldMessenger.of(context).showSnackBar(
+                          //       const SnackBar(content: Text("소속 조회에 실패했습니다.")),
+                          //     );
+                          //     return;
+                          //   }
+                          //
+                          //   final json = jsonDecode(res.body);
+                          //   print("📄 HRM 응답: $json");
+                          //   affiliationCode = json['corpId'];
+                          // }
+                          //
+                          // // ✅ affiliationCode 최종 확인
+                          // print("🟢 최종 affiliationCode: $affiliationCode");
+                          //
+                          // if (affiliationCode == null ||
+                          //     affiliationCode.toString().isEmpty) {
+                          //   ScaffoldMessenger.of(context).showSnackBar(
+                          //     const SnackBar(
+                          //         content: Text("소속된 업체가 없어 HRM에 접근할 수 없습니다.")),
+                          //   );
+                          //   return;
+                          // }
+                          //
+                          // // 👉 HRM 이동
+                          // Navigator.of(context).push(
+                          //   PageRouteBuilder(
+                          //     pageBuilder: (_, __, ___) =>
+                          //         const HrmPage(key: ValueKey("hrm_page")),
+                          //     settings: RouteSettings(
+                          //       name: '/hrm_page',
+                          //       arguments: {
+                          //         'userId': uid,
+                          //         'corpId': affiliationCode,
+                          //       },
+                          //     ),
+                          //     transitionsBuilder: (_, animation, __, child) =>
+                          //         FadeTransition(opacity: animation, child: child),
+                          //     transitionDuration: const Duration(milliseconds: 200),
+                          //   ),
+                          // );
+                          // ========== 사용 안함 끝 ==========
+                        }),
+                        buildDivider(),
+
+                        /// 🔸 공지사항 버튼 (비활성)
+                        _buildMenuItem(
+                            context,
+                            'assets/icon_img/info/info_speaker.svg',
+                            '공지사항/이벤트',
+                            '사-잇의 중요한 소식을 확인할 수 있어요!', onTap: () async {
+                          final prefs = await SharedPreferences.getInstance();
+
+                          Navigator.of(context).push(
+                            PageRouteBuilder(
+                              pageBuilder: (_, __, ___) => InAppNoticAndEvent(
+                                key: const ValueKey("notic_and_event"),
+                                currentUserType:
+                                    widget.currentUserType, // ✅ 누락된 인자 추가
+                              ),
+                              settings: RouteSettings(
+                                name: '/notic_and_event',
+                                arguments: {
+                                  'currentUserType':
+                                      widget.currentUserType, // ✅ arguments에도 포함
+                                },
                               ),
                             ),
-                          ],
-                        );
-                      },
-                    );
+                          );
+                        }),
+                        buildDivider(),
 
-                    // ========== 사용 안함: 기존 HRM 연동 로직 ==========
-                    // final prefs = await SharedPreferences.getInstance();
-                    // final uid = prefs.getString('userId') ?? '';
-                    // final cid = prefs.getString('corpId') ?? '';
-                    //
-                    // if (uid.isEmpty && cid.isEmpty) {
-                    //   ScaffoldMessenger.of(context).showSnackBar(
-                    //     const SnackBar(content: Text("로그인 정보가 없습니다.")),
-                    //   );
-                    //   return;
-                    // }
-                    //
-                    // String? affiliationCode;
-                    //
-                    // if (cid.isNotEmpty) {
-                    //   // ✅ 기업 로그인 시, 회사 ID 그대로 사용
-                    //   print("📡 기업 로그인 - corpId 그대로 사용");
-                    //   affiliationCode = cid;
-                    // } else {
-                    //   // ✅ 개인 로그인 시, HRM 소속 회사 ID 조회
-                    //   print("📡 개인 로그인 - HRM 프로필 조회 시작");
-                    //   final res = await http.get(
-                    //     Uri.parse(
-                    //         'http://15.165.253.125:3000/hrm/employees/user/$uid/profile'),
-                    //   );
-                    //
-                    //   if (res.statusCode != 200) {
-                    //     print("🟥 HRM 프로필 조회 실패 - status ${res.statusCode}");
-                    //     ScaffoldMessenger.of(context).showSnackBar(
-                    //       const SnackBar(content: Text("소속 조회에 실패했습니다.")),
-                    //     );
-                    //     return;
-                    //   }
-                    //
-                    //   final json = jsonDecode(res.body);
-                    //   print("📄 HRM 응답: $json");
-                    //   affiliationCode = json['corpId'];
-                    // }
-                    //
-                    // // ✅ affiliationCode 최종 확인
-                    // print("🟢 최종 affiliationCode: $affiliationCode");
-                    //
-                    // if (affiliationCode == null ||
-                    //     affiliationCode.toString().isEmpty) {
-                    //   ScaffoldMessenger.of(context).showSnackBar(
-                    //     const SnackBar(
-                    //         content: Text("소속된 업체가 없어 HRM에 접근할 수 없습니다.")),
-                    //   );
-                    //   return;
-                    // }
-                    //
-                    // // 👉 HRM 이동
-                    // Navigator.of(context).push(
-                    //   PageRouteBuilder(
-                    //     pageBuilder: (_, __, ___) =>
-                    //         const HrmPage(key: ValueKey("hrm_page")),
-                    //     settings: RouteSettings(
-                    //       name: '/hrm_page',
-                    //       arguments: {
-                    //         'userId': uid,
-                    //         'corpId': affiliationCode,
-                    //       },
-                    //     ),
-                    //     transitionsBuilder: (_, animation, __, child) =>
-                    //         FadeTransition(opacity: animation, child: child),
-                    //     transitionDuration: const Duration(milliseconds: 200),
-                    //   ),
-                    // );
-                    // ========== 사용 안함 끝 ==========
-                  }),
-                  buildDivider(),
+                        /// 🔸 설정 버튼 (비활성)
+                        _buildMenuItem(
+                            context,
+                            'assets/icon_img/info/info_option.svg',
+                            '설정',
+                            '모든 설정들을 바꿀 수 있어요!', onTap: () async {
+                          final prefs = await SharedPreferences.getInstance();
+                          final String? userId = prefs.getString('userId');
+                          final String? corpId = prefs.getString('corpId');
 
-                  /// 🔸 공지사항 버튼 (비활성)
-                  _buildMenuItem(
-                      context,
-                      'assets/icon_img/info/info_speaker.svg',
-                      '공지사항/이벤트',
-                      '사-잇의 중요한 소식을 확인할 수 있어요!', onTap: () async {
-                    final prefs = await SharedPreferences.getInstance();
+                          Navigator.of(context).push(
+                            PageRouteBuilder(
+                              pageBuilder: (_, __, ___) => OptionPage(
+                                key: const ValueKey("option_page"),
+                                userId: userId ?? '',
+                                corpId: corpId ?? '',
+                                currentUserType:
+                                    widget.currentUserType, // ✅ 누락된 인자 추가
+                              ),
+                              settings: RouteSettings(
+                                name: '/option_page',
+                                arguments: {
+                                  'userId': userId,
+                                  'corpId': corpId,
+                                  'currentUserType':
+                                      widget.currentUserType, // ✅ arguments에도 포함
+                                },
+                              ),
+                            ),
+                          );
+                        }),
+                        const SizedBox(height: 30),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
 
-                    Navigator.of(context).push(
-                      PageRouteBuilder(
-                        pageBuilder: (_, __, ___) => InAppNoticAndEvent(
-                          key: const ValueKey("notic_and_event"),
-                          currentUserType:
-                              widget.currentUserType, // ✅ 누락된 인자 추가
-                        ),
-                        settings: RouteSettings(
-                          name: '/notic_and_event',
-                          arguments: {
-                            'currentUserType':
-                                widget.currentUserType, // ✅ arguments에도 포함
-                          },
-                        ),
-                      ),
-                    );
-                  }),
-                  buildDivider(),
-
-                  /// 🔸 설정 버튼 (비활성)
-                  _buildMenuItem(
-                      context,
-                      'assets/icon_img/info/info_option.svg',
-                      '설정',
-                      '모든 설정들을 바꿀 수 있어요!', onTap: () async {
-                    final prefs = await SharedPreferences.getInstance();
-                    final String? userId = prefs.getString('userId');
-                    final String? corpId = prefs.getString('corpId');
-
-                    Navigator.of(context).push(
-                      PageRouteBuilder(
-                        pageBuilder: (_, __, ___) => OptionPage(
-                          key: const ValueKey("option_page"),
-                          userId: userId ?? '',
-                          corpId: corpId ?? '',
-                          currentUserType:
-                              widget.currentUserType, // ✅ 누락된 인자 추가
-                        ),
-                        settings: RouteSettings(
-                          name: '/option_page',
-                          arguments: {
-                            'userId': userId,
-                            'corpId': corpId,
-                            'currentUserType':
-                                widget.currentUserType, // ✅ arguments에도 포함
-                          },
-                        ),
-                      ),
-                    );
-                  }),
-                  const SizedBox(height: 30),
-                ],
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
               ),
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalFormInfo(
+              title: 'MY',
+              currentUserType: widget.currentUserType,
+              isScrolled: _isScrolled,
             ),
           ),
         ],
@@ -513,6 +572,12 @@ class _MyInfoPageState extends State<MyInfoPage> {
         currentUserType: widget.currentUserType,
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   String formatNumber(int number) {

@@ -44,6 +44,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
 
   List<Map<String, dynamic>> _allData = [];
   bool _isLoading = true;
+  bool _isScrolled = false;
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -59,8 +61,21 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       }
     });
 
+    _scrollController.addListener(_handleScroll);
+
     _initialize();
     _fetchDataFromServer();
+  }
+
+  void _handleScroll() {
+    if (_scrollController.hasClients) {
+      final bool scrolled = _scrollController.offset > 10;
+      if (scrolled != _isScrolled) {
+        setState(() {
+          _isScrolled = scrolled;
+        });
+      }
+    }
   }
 
   Future<void> _initialize() async {
@@ -126,6 +141,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
   @override
   void dispose() {
     _tabController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -175,40 +191,74 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
 
     final displayRecommended = _getDisplayRecommended(recommendedList);
 
+    final media = MediaQuery.of(context);
+    final double navHeight = media.padding.top + 60.h + 24.h; // top padding + title area + tab area
+
     return Scaffold(
       backgroundColor: Colors.white,
       bottomNavigationBar: const BottomNavigationBarWidget(
         selectedMenu: '메인',
         currentUserType: 'corp',
       ),
-      body: Column(
+      body: Stack(
         children: [
-          TopNavigationBarNomalFormMain(
-            title: widget.title,
-            currentUserType: widget.corpId,
+          // 스크롤 컨텐츠 (네비게이션 높이만큼 padding 추가)
+          Positioned.fill(
+            child: Column(
+              children: [
+                SizedBox(height: navHeight),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildSection(displayRecommended),
+                      _buildSection(appliedList),
+                      _buildSection(likedList),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-          Container(
-            color: Colors.white,
-            child: TabBar(
-              controller: _tabController,
-              labelColor: Colors.black,
-              unselectedLabelColor: Colors.grey,
-              indicatorColor: Colors.black,
+
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalFormMain(
+              title: widget.title,
+              currentUserType: widget.corpId,
               tabs: const [
                 Tab(text: '오늘의 추천!'),
                 Tab(text: '지원 리스트'),
                 Tab(text: '찜 목록'),
               ],
-            ),
-          ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildSection(displayRecommended),
-                _buildSection(appliedList),
-                _buildSection(likedList),
-              ],
+              tabController: _tabController,
+              isScrolled: _isScrolled,
             ),
           ),
         ],
@@ -231,6 +281,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     }
 
     return CustomScrollView(
+      controller: _scrollController,
       slivers: [
         SliverToBoxAdapter(
           child: Padding(

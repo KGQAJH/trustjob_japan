@@ -26,15 +26,22 @@ class _TopNavigationBarNomalFormState
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding ? media.viewPadding.top : baseTopPadding;
+
     return Column(
       children: [
         // 상단: 뒤로가기  타이틀
         Padding(
-          padding: EdgeInsets.only(left: 10.w, top: 12.h, right: 10.w),
+          padding: EdgeInsets.only(left: 10.w, top: dynamicTopPadding, right: 10.w),
           child: Row(
             children: [
-              const BackActButton(),
-              const SizedBox(width: 8),
+              SizedBox(
+                width: 40.w,
+                child: const BackActButton(),
+              ),
+              SizedBox(width: 8.w),
               Text(
                 widget.title,
                 style: const TextStyle(
@@ -48,7 +55,7 @@ class _TopNavigationBarNomalFormState
           ),
         ),
 
-        SizedBox(height: 6.h),
+        SizedBox(height: 4.h),
 
         // 🔍 검색창 (title 아래)
         Padding(
@@ -121,7 +128,7 @@ class _TopNavigationBarNomalFormState
           ),
         ),
 
-        SizedBox(height: 6.h),
+        SizedBox(height: 4.h),
         Container(height: 1.h, color: Colors.black),
       ],
     );

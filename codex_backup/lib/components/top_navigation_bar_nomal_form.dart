@@ -14,15 +14,22 @@ class TopNavigationBarNomalForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding ? media.viewPadding.top : baseTopPadding;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: EdgeInsets.only(left: 10.w, top: 12.h, right: 10.w),
+          padding: EdgeInsets.only(left: 10.w, top: dynamicTopPadding, right: 10.w),
           child: Row(
             children: [
-              BackActButton(onPressed: onBack), // ???�정??BackActButton
-              SizedBox(width: 10.w),
+              SizedBox(
+                width: 40.w,
+                child: BackActButton(onPressed: onBack),
+              ),
+              SizedBox(width: 8.w),
               Text(
                 title,
                 style: TextStyle(

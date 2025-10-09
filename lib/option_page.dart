@@ -91,9 +91,24 @@ class _OptionPageState extends State<OptionPage> {
     }
   }
 
+  bool _isScrolled = false;
+  final ScrollController _scrollController = ScrollController();
+
+  void _handleScroll() {
+    if (_scrollController.hasClients) {
+      final bool scrolled = _scrollController.offset > 10;
+      if (scrolled != _isScrolled) {
+        setState(() {
+          _isScrolled = scrolled;
+        });
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_handleScroll);
     _loadProfileHidden();
 
     // 🔹 기존 initState의 로깅 코드
@@ -107,25 +122,37 @@ class _OptionPageState extends State<OptionPage> {
   }
 
   @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (isLoading) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       );
     }
+
+    final media = MediaQuery.of(context);
+    final double navHeight = media.padding.top + 60;
+
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Column(
+      body: Stack(
         children: [
-          TopNavigationBarNomalForm(
-            title: '설정',
-            onBack: () => Navigator.pop(context),
-          ),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
+          // 스크롤 컨텐츠
+          Positioned.fill(
+            child: Column(
+              children: [
+                SizedBox(height: navHeight),
+                const Divider(height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    child: Column(
+                      children: [
                   const SizedBox(height: 10),
                   _buildMenuItem(
                     context,
@@ -285,9 +312,46 @@ class _OptionPageState extends State<OptionPage> {
                       Navigator.pushReplacementNamed(context, "/login");
                     },
                   ),
-                  const SizedBox(height: 30),
-                ],
+                        const SizedBox(height: 30),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
               ),
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalForm(
+              title: '설정',
+              onBack: () => Navigator.pop(context),
             ),
           ),
         ],

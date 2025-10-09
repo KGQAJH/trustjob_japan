@@ -10,27 +10,25 @@ import 'package:trustjob/components/bottom_nv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'string_list_parser.dart';
 import 'components/big_ads.dart'; // AdSlider import
-import 'components/community_posts.dart'; // 占??占쎈줈 異뷂옙?
-import 'components/ads_card.dart'; // 占??占쎈줈 異뷂옙?
+import 'components/community_posts.dart'; 
+import 'components/ads_card.dart';
 import 'components/search_nearby_button.dart';
-import 'dart:async'; // ??Timer ?占쎌슜
+import 'dart:async'; 
 import 'components/ads_company.dart';
 
-// 媛깆떊?占쎄컙 蹂占?/
+
 const Duration kCacheDuration = Duration(minutes: 1);
 
-/// ??"?占쎌씪占? ?占쎌씠吏
 class MatchCardAllList extends StatefulWidget {
-  // 湲곗〈: final List<Map<String, dynamic>> data; ?占쎄굅
   final String title;
   final String userId;
-  final String currentUserType; // ??異뷂옙?
+  final String currentUserType;
 
   const MatchCardAllList({
     Key? key,
     required this.title,
     required this.userId,
-    required this.currentUserType, // ??異뷂옙?
+    required this.currentUserType,
   }) : super(key: key);
 
   @override
@@ -39,18 +37,11 @@ class MatchCardAllList extends StatefulWidget {
 
 class _MatchCardAllListState extends State<MatchCardAllList>
     with SingleTickerProviderStateMixin {
-  // ?占?占?占??占쎈떒??異뷂옙???罹먯떆 愿??蹂???占?占?占?
   DateTime? _cacheTime;
   List<Map<String, dynamic>> _cachedRecommendedList = [];
-
-  late SharedPreferences _prefs; // ?占쏙옙 異뷂옙?
-
+  late SharedPreferences _prefs; 
   late TabController _tabController;
-
-  /// ?占쏙옙 ?占쎈쾭?占쎌꽌 媛?占쎌삩 留ㅼ묶 ?占쎌씠?占쏙옙? ?占?占쏀븷 由ъ뒪??
   List<Map<String, dynamic>> _allData = [];
-
-  /// ?占쏙옙 濡쒕뵫 占??占쏙옙?
   bool _isLoading = true;
 
   @override
@@ -59,10 +50,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
     _tabController = TabController(length: 2, vsync: this);
 
-    // ???占쎈뜳??鍮꾧탳: '吏?占쏀븳 湲곗뾽'(index 1)???占쎈쭔 ?占쎈줈怨좎묠
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {
-        // 罹먯떆媛 ?占쎄굅?? 罹먯떆媛 留뚮즺?占쎌쓣 ?占쎈쭔 ?占쎈쾭 ?占쎌텧
         if (_cacheTime == null ||
             DateTime.now().difference(_cacheTime!) >= kCacheDuration) {
           _fetchDataFromServer();
@@ -70,12 +59,11 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       }
     });
 
-    _initAsync(); // ?占쏙옙 SharedPreferences  ?占쎈쾭 ?占쎌떆 濡쒕뱶
+    _initAsync();
 
     _fetchDataFromServer();
   }
 
-// _initAsync ?占쏙옙? ?占쎌젙
   Future<void> _initAsync() async {
     _prefs = await SharedPreferences.getInstance();
 
@@ -89,7 +77,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       }
     }
 
-    // 罹먯떆 留뚮즺 ?占쎈쭔 ?占쎈쾭 ?占쎌씠??遺덈윭?占쎄린
     if (_cacheTime == null ||
         DateTime.now().difference(_cacheTime!) >= kCacheDuration) {
       await _fetchDataFromServer();
@@ -102,41 +89,29 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
   String formatDynamicList(dynamic value) {
     if (value == null) return "-";
-    // 1) ?占쏙옙? List ??寃쎌슦
     if (value is List) return value.join(', ');
-    // 2) 臾몄옄?占쎌씤??JSON 諛곗뿴 ?占쏀깭
     if (value is String && value.trim().startsWith('[')) {
       try {
         final decoded = jsonDecode(value);
         if (decoded is List) return decoded.join(', ');
       } catch (_) {}
     }
-    // 3) ?占쎈컲 肄ㅻ쭏 援щ텇 臾몄옄??
     if (value is String) return value;
     return value.toString();
   }
 
-  // ?占?占?占??占쎈∼占?異뷂옙???罹먯떆 諛섑솚 硫붿꽌???占?占?占?
   List<Map<String, dynamic>> _getDisplayRecommended(
       List<Map<String, dynamic>> recommendedList) {
-    // 1) 罹먯떆 ?占쏀슚 湲곌컙 ?占쎌씠占?湲곗〈 罹먯떆 洹몌옙?占?
     if (_cacheTime != null &&
         DateTime.now().difference(_cacheTime!) < kCacheDuration) {
       return _cachedRecommendedList;
     }
 
-    // 2) 罹먯떆 留뚮즺 ?占쎌뿉占??占쎈줈 媛깆떊
     _cacheTime = DateTime.now();
-
-    // 2-1) 10占??占쎈뜡 異붿텧
     final shuffled = List<Map<String, dynamic>>.from(recommendedList)
       ..shuffle();
     final list10 = shuffled.take(10).toList();
-
-    // ??釉붾씪?占쎈뱶 遺꾨━/蹂댁옣 ?占쎌씠 洹몌옙?占??占쎌슜
     _cachedRecommendedList = list10;
-
-    // 3) 媛깆떊??罹먯떆?占??占?占쎌뒪?占쏀봽占?SharedPreferences???占??
     _prefs.setInt(
         'cache_time_${widget.userId}', _cacheTime!.millisecondsSinceEpoch);
     _prefs.setString(
@@ -155,15 +130,12 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
   void _onApplyChanged(String corpId, bool applied) {
     setState(() {
-      // (1) _allData 媛깆떊
       _allData = _allData.map((item) {
         if (item['corpId'].toString() == corpId) {
           return {...item, 'applied': applied};
         }
         return item;
       }).toList();
-
-      // (2) _cachedRecommendedList??媛숈씠 媛깆떊
       _cachedRecommendedList = _cachedRecommendedList.map((item) {
         if (item['corpId'].toString() == corpId) {
           return {...item, 'applied': applied};
@@ -173,10 +145,9 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     });
   }
 
-  /// (A) ?占쎈쾭?占쎌꽌 留ㅼ묶 ?占쎌씠??遺덈윭?占쎈뒗 ?占쎌닔
+
   Future<void> _fetchDataFromServer() async {
     try {
-      // ?占쎌떆 API ??留ㅼ묶 ?占쎌씠?? matching_user_corp?userId=xxx
       final url = Uri.parse(
           'http://15.165.253.125:3000/matching_user_corp?userId=${widget.userId}');
       final response = await http.get(url);
@@ -185,7 +156,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         final rawList = jsonDecode(response.body) as List<dynamic>;
 
         setState(() {
-          // List<dynamic> ??List<Map<String,dynamic>> 蹂??
           _allData = rawList.map((e) => e as Map<String, dynamic>).toList();
           _isLoading = false;
         });
@@ -203,7 +173,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     }
   }
 
-  /// matchScore.total ?占쎌쟾 異붿텧 ?占쎌닔
   int _extractTotalScore(dynamic matchScore) {
     if (matchScore is int) {
       return matchScore;
@@ -215,7 +184,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
   @override
   Widget build(BuildContext context) {
-    // (1) 濡쒕뵫 以묒씠占?濡쒕뵫 ?占쎈㈃ ?占쎌떆
     if (_isLoading) {
       return const Scaffold(
         backgroundColor: Colors.white,
@@ -223,57 +191,48 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       );
     }
 
-    // ?占쎌젙 (紐⑤뱺 異붿쿇 湲곗뾽 ?占??
     List<Map<String, dynamic>> recommendedList =
         _allData.where((item) => (item['applied'] ?? false) == false).toList();
     List<Map<String, dynamic>> appliedList =
         _allData.where((item) => (item['applied'] ?? false) == true).toList();
 
-    // 罹먯떆 ?占쎈뒗 ???占쎈뜡 10占?由ъ뒪??
     List<Map<String, dynamic>> displayRecommended =
         _getDisplayRecommended(recommendedList);
 
-    // (3) ?占쎌젣 ?占쎌씠吏 ?占쎈뜑占?
     return Scaffold(
       backgroundColor: Colors.white,
       bottomNavigationBar: BottomNavigationBarWidget(
         selectedMenu: '메인',
-        currentUserType: widget.currentUserType, // 'corp' ?占쎈뒗 'user'
+        currentUserType: widget.currentUserType,
       ),
       body: Column(
         children: [
-          // ?占쎈떒 怨좎젙 占?
-          const SizedBox(height: 30),
-          // ?占쎈떒 ?占쎈ぉ(Info 踰꾩쟾 ?占쏙옙?)
           TopNavigationBarNomalFormMain(
             title: widget.title,
             currentUserType: widget.currentUserType,
           ),
-          // ??占쏙옙
           Container(
-            color: Colors.white, // ??占쏙옙 ??諛곌꼍
+            color: Colors.white,
             child: TabBar(
               controller: _tabController,
               labelColor: Colors.black,
               unselectedLabelColor: Colors.grey,
-              indicatorColor: Colors.black, // ???占쏀깮 ??諛묒쨪 ?占쎌긽
+              indicatorColor: Colors.black,
               tabs: const [
-                Tab(text: "異붿쿇諛쏉옙? 湲곗뾽"),
-                Tab(text: "吏?占쏀븳 湲곗뾽"),
+                Tab(text: "오늘의 추천!"),
+                Tab(text: "지원 리스트"),
               ],
             ),
           ),
 
-          // ??占쏙옙 占?
           Expanded(
             child: TabBarView(
               controller: _tabController,
               children: [
-                // 占?踰덉㎏ ?? 異붿쿇諛쏉옙? 湲곗뾽
                 _buildGridView(displayRecommended,
                     blind:
-                        false), // 異붿쿇(釉붾씪?占쎈뱶 紐⑤뱶)                // ??踰덉㎏ ?? 吏?占쏀븳 湲곗뾽
-                _gridOrEmpty(appliedList, blind: false), // 吏??
+                        false),
+                _gridOrEmpty(appliedList, blind: false),
               ],
             ),
           ),
@@ -282,7 +241,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     );
   }
 
-  /// 移대뱶 由ъ뒪?占쏙옙? 鍮꾩뼱 ?占쎌쓣 ??"?占쎌쓬" ?占쎌떆
   Widget _buildCarouselContent(List<Map<String, dynamic>> dataList) {
     final visibleItems = dataList.take(6).toList();
 
@@ -379,7 +337,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     );
   }
 
-  /// 占??占쎌씠?占쎌쓣 移대뱶占??占쎈뜑占?(?占쎈낯 ?占쎌씪)
   Widget _buildCard(
     BuildContext context,
     Map<String, dynamic> item,
@@ -389,7 +346,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   }) {
     return GestureDetector(
       onTap: () async {
-        // 諛붾줈 ?占쎌꽭 吏꾩엯 (釉붾씪?占쎈뱶 ?占쎌젣/?占???占쎌쓬)
         final result = await Navigator.push(
           context,
           MaterialPageRoute(
@@ -413,16 +369,14 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   }
 
   Widget _buildActualCard(Map<String, dynamic> item) {
-    final String corpName = (item['corpName'] ?? '모집 직무: ').toString();
-    final String corpAddress = (item['corpAdrees'] ?? '모집 직무: ').toString();
-    final String benefits = (item['workbenefits'] ?? '모집 직무: ').toString();
-    final String workTypes = (item['corpWorkTypes'] ?? '모집 직무: ').toString();
-    final String pay = (item['workPay'] ?? '모집 직무: ').toString();
+    final String corpName = (item['corpName'] ?? '').toString();
+    final String corpAddress = (item['corpAdrees'] ?? '').toString();
+    final String workTypes = (item['corpWorkTypes'] ?? '').toString();
+    final String pay = (item['workPay'] ?? '').toString();
     final String careerRequirement =
-        (item['careerNoPref'] ?? '모집 직무: ').toString();
-    final String intro = (item['corpSelfIntro'] ?? '모집 직무: ').toString();
+        (item['careerNoPref'] ?? '').toString();
     final bool isApplied = item['applied'] == true;
-    final String imageUrl = (item['corpImage1'] ?? '모집 직무: ').toString();
+    final String imageUrl = (item['corpImage1'] ?? '').toString();
     final String corpJobs = formatDynamicList(item['corpJobs']);
     final bool isVerified = item['verified'] == true ||
         item['corpCert'] == true ||
@@ -430,10 +384,9 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
     final infoPairs = <MapEntry<String, String>>[
       MapEntry('주소', corpAddress),
-      MapEntry('복지', benefits),
-      MapEntry('근무 형태', workTypes),
+      MapEntry('형태', workTypes),
       MapEntry('급여', pay),
-      MapEntry('경력 요건', careerRequirement),
+      MapEntry('조건', careerRequirement),
     ]
         .where((entry) =>
             entry.value.trim().isNotEmpty && entry.value.trim() != '-')
@@ -443,30 +396,25 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         infoPairs.map((entry) => '${entry.key}: ${entry.value}').toList();
 
     final String primaryDetail =
-        corpJobs.trim().isNotEmpty ? '모집 직무: $corpJobs' : '모집 직무 정보를 확인하세요';
+        corpJobs.trim().isNotEmpty ? '$corpJobs' : '모집 직무 정보를 확인하세요';
 
     final borderRadius = BorderRadius.circular(28);
     final textShadows = [
       Shadow(
-          color: Colors.black.withOpacity(0.6),
-          offset: const Offset(0, 1.5),
-          blurRadius: 4),
+        color: Colors.black.withOpacity(0.42),
+        offset: const Offset(0, 1),
+        blurRadius: 6,
+      ),
       Shadow(
-          color: Colors.black.withOpacity(0.28),
-          offset: const Offset(0, 4),
-          blurRadius: 12),
+        color: Colors.black.withOpacity(0.24),
+        offset: const Offset(0, 2),
+        blurRadius: 11,
+      ),
     ];
 
     return Container(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF000000).withOpacity(0.45),
-            blurRadius: 34,
-            offset: const Offset(0, 18),
-          ),
-        ],
       ),
       child: ClipRRect(
         borderRadius: borderRadius,
@@ -480,23 +428,23 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.black.withOpacity(0.03),
-                    Colors.black.withOpacity(0.28),
-                    Colors.black.withOpacity(0.6),
+                    Colors.black.withOpacity(0.0),
+                    Colors.black.withOpacity(0.15),
+                    Colors.black.withOpacity(0.3),
                   ],
                 ),
               ),
             ),
             if (isApplied)
-              const Positioned(
-                top: 24,
-                right: 24,
+              Positioned(
+                top: 24.w,
+                right: 24.w,
                 child: _StatusBadge(label: '지원 완료'),
               ),
             Positioned(
-              left: 24,
-              right: 24,
-              bottom: 32,
+              left: 24.w,
+              right: 24.w,
+              bottom: 32.h,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -510,7 +458,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 18.sp,
+                            fontSize: 30.sp,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
                             fontFamily: 'NotoSansKR',
@@ -519,7 +467,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                         ),
                       ),
                       if (isVerified) ...[
-                        const SizedBox(width: 6),
+                        SizedBox(width: 6.w),
                         Icon(
                           Icons.verified_rounded,
                           size: 20.sp,
@@ -529,7 +477,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                     ],
                   ),
                   if (infoTexts.isNotEmpty) ...[
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16.h),
                     ...infoTexts.map(
                       (text) => Padding(
                         padding: const EdgeInsets.only(top: 6),
@@ -538,7 +486,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 15.sp,
+                            fontSize: 20.sp,
                             fontWeight: FontWeight.w500,
                             color: Colors.white,
                             fontFamily: 'NotoSansKR',
@@ -548,22 +496,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                       ),
                     ),
                   ],
-                  if (intro.trim().isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    Text(
-                      intro.trim(),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 15.sp,
-                        color: Colors.white,
-                        height: 1.4,
-                        fontFamily: 'NotoSansKR',
-                        shadows: textShadows,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 26),
+                  SizedBox(height: 26.h),
                   Row(
                     children: [
                       Expanded(
@@ -572,7 +505,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                           label: primaryDetail,
                         ),
                       ),
-                      const SizedBox(width: 20),
+                      SizedBox(width: 20.w),
                       const _MagnifierButton(),
                     ],
                   ),
@@ -586,7 +519,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   }
 }
 
-/// ?占쎈떒 怨좎젙 占?
 
 class _MatchCardCarousel extends StatefulWidget {
   const _MatchCardCarousel({required this.items, required this.itemBuilder});
@@ -626,39 +558,50 @@ class _MatchCardCarouselState extends State<_MatchCardCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        PageView.builder(
-          controller: _controller,
-          itemCount: widget.items.length,
-          onPageChanged: (index) => setState(() => _current = index),
-          itemBuilder: (context, index) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: widget.itemBuilder(context, widget.items[index], index),
-            );
-          },
-        ),
-        if (widget.items.length > 1)
-          Positioned(
-            left: 0,
-            child: _CarouselArrow(
-              icon: Icons.chevron_left,
-              enabled: _current > 0,
-              onTap: () => _animateTo(_current - 1),
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = constraints.hasBoundedHeight && constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : 320.h;
+
+        return SizedBox(
+          height: height,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              PageView.builder(
+                controller: _controller,
+                itemCount: widget.items.length,
+                onPageChanged: (index) => setState(() => _current = index),
+                itemBuilder: (context, index) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: widget.itemBuilder(context, widget.items[index], index),
+                  );
+                },
+              ),
+              if (widget.items.length > 1)
+                Positioned(
+                  left: 0,
+                  child: _CarouselArrow(
+                    icon: Icons.chevron_left,
+                    enabled: _current > 0,
+                    onTap: () => _animateTo(_current - 1),
+                  ),
+                ),
+              if (widget.items.length > 1)
+                Positioned(
+                  right: 0,
+                  child: _CarouselArrow(
+                    icon: Icons.chevron_right,
+                    enabled: _current < widget.items.length - 1,
+                    onTap: () => _animateTo(_current + 1),
+                  ),
+                ),
+            ],
           ),
-        if (widget.items.length > 1)
-          Positioned(
-            right: 0,
-            child: _CarouselArrow(
-              icon: Icons.chevron_right,
-              enabled: _current < widget.items.length - 1,
-              onTap: () => _animateTo(_current + 1),
-            ),
-          ),
-      ],
+        );
+      },
     );
   }
 }
@@ -677,21 +620,22 @@ class _CarouselArrow extends StatelessWidget {
       onTap: enabled ? onTap : null,
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 200),
-        opacity: enabled ? 1 : 0.3,
+        opacity: enabled ? 0.85 : 0.3,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+          padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 6.h),
           decoration: enabled
-              ? const BoxDecoration(
+              ? BoxDecoration(
+                  shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: Color.fromARGB(120, 0, 0, 0),
-                      blurRadius: 16,
-                      offset: Offset(0, 8),
+                      color: Color.fromARGB(60, 0, 0, 0),
+                      blurRadius: 8.r,
+                      offset: Offset(0, 2),
                     ),
                   ],
                 )
               : const BoxDecoration(),
-          child: Icon(icon, color: Colors.white, size: 30),
+          child: Icon(icon, color: Colors.white70, size: 30.sp),
         ),
       ),
     );
@@ -714,13 +658,13 @@ class _CardBackground extends StatelessWidget {
           return Container(color: Colors.black12);
         },
         errorBuilder: (_, __, ___) => Image.asset(
-          'assets/icon_img/match/no_img_user.png',
+          'assets/icon_img/match/no_img_corp.png',
           fit: BoxFit.cover,
         ),
       );
     }
     return Image.asset(
-      'assets/icon_img/match/no_img_user.png',
+      'assets/icon_img/match/no_img_corp.png',
       fit: BoxFit.cover,
     );
   }
@@ -734,7 +678,7 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.9),
         borderRadius: BorderRadius.circular(999),
@@ -761,10 +705,10 @@ class _PrimaryActionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.92),
-        borderRadius: BorderRadius.circular(24),
+        color: Colors.white.withOpacity(0.3),
+        borderRadius: BorderRadius.circular(24.r),
         boxShadow: const [
           BoxShadow(
             color: Color.fromARGB(80, 0, 0, 0),
@@ -777,8 +721,8 @@ class _PrimaryActionChip extends StatelessWidget {
         children: [
           Icon(
             icon,
-            color: Colors.black87,
-            size: 20,
+            color: Colors.white,
+            size: 20.sp,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -789,7 +733,7 @@ class _PrimaryActionChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 15.sp,
                 fontWeight: FontWeight.w600,
-                color: Colors.black87,
+                color: Colors.white,
                 fontFamily: 'NotoSansKR',
               ),
             ),
@@ -806,20 +750,20 @@ class _MagnifierButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: EdgeInsets.all(4.r),
       decoration: const BoxDecoration(
         boxShadow: [
           BoxShadow(
-            color: Color.fromARGB(140, 0, 0, 0),
+            color: Color.fromARGB(77, 0, 0, 0),
             blurRadius: 20,
-            offset: Offset(0, 10),
+            offset: Offset(0, 0),
           ),
         ],
       ),
-      child: const Icon(
+      child: Icon(
         Icons.search,
         color: Colors.white,
-        size: 32,
+        size: 32.sp,
       ),
     );
   }
@@ -834,8 +778,8 @@ class _MatchCardSkeleton extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       itemCount: 1,
       itemBuilder: (_, __) {
-        return const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
+        return Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w),
           child: _SkeletonCard(),
         );
       },
@@ -860,52 +804,52 @@ class _SkeletonCard extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Colors.black.withOpacity(0.03),
-                  Colors.black.withOpacity(0.22),
-                  Colors.black.withOpacity(0.5),
+                  Colors.black.withOpacity(0.0),
+                  Colors.black.withOpacity(0.14),
+                  Colors.black.withOpacity(0.3),
                 ],
               ),
             ),
           ),
           Positioned(
-            left: 24,
-            right: 24,
-            bottom: 32,
+            left: 24.w,
+            right: 24.w,
+            bottom: 32.h,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const _SkeletonBar(width: 200, height: 20),
-                const SizedBox(height: 14),
+                _SkeletonBar(width: 200.w, height: 20.h),
+                SizedBox(height: 14.h),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: const [
-                    _SkeletonBar(width: 150, height: 16),
-                    _SkeletonBar(width: 130, height: 16),
-                    _SkeletonBar(width: 165, height: 16),
-                    _SkeletonBar(width: 140, height: 16),
+                  spacing: 8.r,
+                  runSpacing: 8.r,
+                  children: [
+                    _SkeletonBar(width: 150.w, height: 16.h),
+                    _SkeletonBar(width: 130.w, height: 16.h),
+                    _SkeletonBar(width: 165.w, height: 16.h),
+                    _SkeletonBar(width: 140.w, height: 16.h),
                   ],
                 ),
-                const SizedBox(height: 16),
-                const _SkeletonBar(width: 220, height: 16),
-                const SizedBox(height: 24),
+                SizedBox(height: 16.h),
+                _SkeletonBar(width: 220.w, height: 16.h),
+                SizedBox(height: 24.h),
                 Row(
                   children: [
                     Expanded(
                       child: Container(
-                        height: 46,
+                        height: 46.h,
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.25),
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius: BorderRadius.circular(24.r),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 20),
-                    const Icon(
+                    SizedBox(width: 20.w),
+                    Icon(
                       Icons.search,
                       color: Colors.white54,
-                      size: 30,
+                      size: 30.sp,
                     ),
                   ],
                 ),
@@ -931,7 +875,7 @@ class _SkeletonBar extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.35),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
       ),
     );
   }

@@ -39,10 +39,12 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     with SingleTickerProviderStateMixin {
   DateTime? _cacheTime;
   List<Map<String, dynamic>> _cachedRecommendedList = [];
-  late SharedPreferences _prefs; 
+  late SharedPreferences _prefs;
   late TabController _tabController;
   List<Map<String, dynamic>> _allData = [];
   bool _isLoading = true;
+  bool _isScrolled = false;
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -59,9 +61,22 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       }
     });
 
+    _scrollController.addListener(_handleScroll);
+
     _initAsync();
 
     _fetchDataFromServer();
+  }
+
+  void _handleScroll() {
+    if (_scrollController.hasClients) {
+      final bool scrolled = _scrollController.offset > 10;
+      if (scrolled != _isScrolled) {
+        setState(() {
+          _isScrolled = scrolled;
+        });
+      }
+    }
   }
 
   Future<void> _initAsync() async {
@@ -125,6 +140,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   @override
   void dispose() {
     _tabController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -199,41 +215,72 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     List<Map<String, dynamic>> displayRecommended =
         _getDisplayRecommended(recommendedList);
 
+    final media = MediaQuery.of(context);
+    final double navHeight = media.padding.top + 60.h + 24.h; // top padding + title area + tab area
+
     return Scaffold(
       backgroundColor: Colors.white,
       bottomNavigationBar: BottomNavigationBarWidget(
         selectedMenu: '메인',
         currentUserType: widget.currentUserType,
       ),
-      body: Column(
+      body: Stack(
         children: [
-          TopNavigationBarNomalFormMain(
-            title: widget.title,
-            currentUserType: widget.currentUserType,
-          ),
-          Container(
-            color: Colors.white,
-            child: TabBar(
-              controller: _tabController,
-              labelColor: Colors.black,
-              unselectedLabelColor: Colors.grey,
-              indicatorColor: Colors.black,
-              tabs: const [
-                Tab(text: "오늘의 추천!"),
-                Tab(text: "지원 리스트"),
+          // 스크롤 컨텐츠 (네비게이션 높이만큼 padding 추가)
+          Positioned.fill(
+            child: Column(
+              children: [
+                SizedBox(height: navHeight),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildGridView(displayRecommended, blind: false),
+                      _gridOrEmpty(appliedList, blind: false),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
 
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildGridView(displayRecommended,
-                    blind:
-                        false),
-                _gridOrEmpty(appliedList, blind: false),
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalFormMain(
+              title: widget.title,
+              currentUserType: widget.currentUserType,
+              tabs: const [
+                Tab(text: "오늘의 추천!"),
+                Tab(text: "지원 리스트"),
               ],
+              tabController: _tabController,
+              isScrolled: _isScrolled,
             ),
           ),
         ],
@@ -290,6 +337,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   Widget _buildGridView(List<Map<String, dynamic>> dataList,
       {required bool blind}) {
     return CustomScrollView(
+      controller: _scrollController,
       slivers: [
         SliverToBoxAdapter(
           child: Padding(

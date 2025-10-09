@@ -54,6 +54,20 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   int userCoin = 0; // 보유 코인 (서버에서 가져옴)
   final userId = "123"; // 예제 user_id
 
+  bool _isScrolled = false;
+  final ScrollController _scrollController = ScrollController();
+
+  void _handleScroll() {
+    if (_scrollController.hasClients) {
+      final bool scrolled = _scrollController.offset > 10;
+      if (scrolled != _isScrolled) {
+        setState(() {
+          _isScrolled = scrolled;
+        });
+      }
+    }
+  }
+
   final coinProducts = [
     {'name': '300코인', 'productId': 'coin_300'},
     {'name': '600코인', 'productId': 'coin_600'},
@@ -114,6 +128,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_handleScroll);
     debugPrint('[00] initState 호출');
     userCoin = widget.initialCoin ?? 0;
     _loadPurchaseStatus();
@@ -308,6 +323,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   @override
   void dispose() {
     debugPrint('[99] dispose – purchaseStream 구독 해제');
+    _scrollController.dispose();
     _sub.cancel();
     super.dispose();
   }
@@ -543,19 +559,24 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   // ───────────────────────── UI ───────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final double navHeight = media.padding.top + 60;
+
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Column(
+      body: Stack(
         children: [
-          // 🔥 네비게이션바를 AppBar → Custom Bar로 교체
-          const SizedBox(height: 30),
-          const TopNavigationBarNomalForm(title: "코인 결제"),
-
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+          // 스크롤 컨텐츠
+          Positioned.fill(
+            child: Column(
+              children: [
+                SizedBox(height: navHeight),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                   const SizedBox(height: 16),
                   _buildCoinStatus(),
                   const Divider(height: 40, thickness: 2),
@@ -581,10 +602,47 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
                           color: Colors.black),
                     ),
                   ),
-                  _buildItemGridButtons(purchasableItems, _buyItem),
-                  const SizedBox(height: 30),
-                ],
+                        _buildItemGridButtons(purchasableItems, _buyItem),
+                        const SizedBox(height: 30),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
               ),
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalForm(
+              title: "코인 결제",
+              onBack: () => Navigator.pop(context),
             ),
           ),
         ],

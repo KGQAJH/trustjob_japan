@@ -234,9 +234,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.only(top: 18.h, bottom: 28.h),
+            padding: EdgeInsets.only(top: 24.h, bottom: 24.h),
             child: SizedBox(
-              height: 320.h,
+              height: 520.h,
               child: _MatchCardCarousel(
                 items: list,
                 itemBuilder: (context, item, index) =>
@@ -355,18 +355,19 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     final String userJobs = jobs.join(', ');
     final String userWorkTypes = (item['userWorkTypes'] ?? '').toString();
     final String? userImage = item['userImage']?.toString();
+    final bool isLiked = item['isLiked'] == true;
 
-    final borderRadius = BorderRadius.circular(28.r);
+    final borderRadius = BorderRadius.circular(28);
     final textShadows = [
       Shadow(
-        color: Colors.black.withValues(alpha: 0.35),
-        offset: Offset(0, 1.h),
-        blurRadius: 5.5.r,
+        color: Colors.black.withOpacity(0.42),
+        offset: const Offset(0, 1),
+        blurRadius: 6,
       ),
       Shadow(
-        color: Colors.black.withValues(alpha: 0.15),
-        offset: Offset(0, 2.h),
-        blurRadius: 9.r,
+        color: Colors.black.withOpacity(0.24),
+        offset: const Offset(0, 2),
+        blurRadius: 11,
       ),
     ];
 
@@ -374,7 +375,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     final String displayAge = age.isNotEmpty ? age : birthdate;
     if (displayAge.trim().isNotEmpty) infoTexts.add('나이: $displayAge');
     if (region.trim().isNotEmpty) infoTexts.add('지역: $region');
-    if (userJobs.trim().isNotEmpty) infoTexts.add('구직: $userJobs');
     if (userWorkTypes.trim().isNotEmpty) {
       infoTexts.add('근로 형태: $userWorkTypes');
     }
@@ -386,89 +386,106 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     if (hasCareerFlag) {
       infoTexts.add('경력: ${isExperienced ? '있음' : '없음'}');
     }
-    final String careerLabel =
-        hasCareerFlag ? '경력 ${isExperienced ? '있음' : '없음'}' : '';
 
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       decoration: BoxDecoration(
         borderRadius: borderRadius,
       ),
-      child: SizedBox(
-        height: 260.h,
-        child: ClipRRect(
-          borderRadius: borderRadius,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              _UserCardBackground(imageUrl: userImage),
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black.withValues(alpha: 0.0),
-                      Colors.black.withValues(alpha: 0.15),
-                      Colors.black.withValues(alpha: 0.3),
-                    ],
-                  ),
-                ),
-              ),
-              if (careerLabel.isNotEmpty)
-                Positioned(
-                  top: 24.h,
-                  right: 24.w,
-                  child: _CareerBadge(
-                    label: careerLabel,
-                    isPositive: isExperienced,
-                  ),
-                ),
-              Positioned(
-                left: 24.w,
-                right: 24.w,
-                bottom: 32.h,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      userName.isEmpty ? '이름' : userName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 26.sp,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                        fontFamily: 'NotoSansKR',
-                        shadows: textShadows,
-                      ),
-                    ),
-                    if (infoTexts.isNotEmpty) ...[
-                      SizedBox(height: 16.h),
-                      ...infoTexts.map(
-                        (text) => Padding(
-                          padding: EdgeInsets.only(top: 6.h),
-                          child: Text(
-                            text,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.white,
-                              fontFamily: 'NotoSansKR',
-                              shadows: textShadows,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _UserCardBackground(imageUrl: userImage),
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withOpacity(0.0),
+                    Colors.black.withOpacity(0.15),
+                    Colors.black.withOpacity(0.3),
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+            if (isLiked)
+              Positioned(
+                top: 24.w,
+                right: 24.w,
+                child: Icon(
+                  Icons.favorite,
+                  color: Colors.red,
+                  size: 32.sp,
+                  shadows: [
+                    Shadow(
+                      color: Colors.black.withOpacity(0.3),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+              ),
+            Positioned(
+              left: 24.w,
+              right: 24.w,
+              bottom: 32.h,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    userName.isEmpty ? '이름' : userName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 30.sp,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      fontFamily: 'NotoSansKR',
+                      shadows: textShadows,
+                    ),
+                  ),
+                  if (infoTexts.isNotEmpty) ...[
+                    SizedBox(height: 16.h),
+                    ...infoTexts.map(
+                      (text) => Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          text,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 20.sp,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white,
+                            fontFamily: 'NotoSansKR',
+                            shadows: textShadows,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  SizedBox(height: 26.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _PrimaryActionChip(
+                          icon: Icons.work_outline,
+                          label: userJobs.trim().isNotEmpty
+                              ? userJobs
+                              : '정보 없음',
+                        ),
+                      ),
+                      SizedBox(width: 20.w),
+                      const _MagnifierButton(),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -520,12 +537,16 @@ class _UserCardBackground extends StatelessWidget {
           if (loadingProgress == null) return child;
           return Container(color: Colors.black12);
         },
-        errorBuilder: (_, __, ___) => Container(
-          color: Colors.black54,
+        errorBuilder: (_, __, ___) => Image.asset(
+          'assets/icon_img/match/no_img_user.png',
+          fit: BoxFit.cover,
         ),
       );
     }
-    return Container(color: Colors.black54);
+    return Image.asset(
+      'assets/icon_img/match/no_img_user.png',
+      fit: BoxFit.cover,
+    );
   }
 }
 
@@ -635,15 +656,88 @@ class _CarouselArrow extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF000000).withValues(alpha: 0.24),
+                      color: Color.fromARGB(60, 0, 0, 0),
                       blurRadius: 8.r,
-                      offset: Offset(0, 2.h),
+                      offset: Offset(0, 2),
                     ),
                   ],
                 )
               : const BoxDecoration(),
           child: Icon(icon, color: Colors.white70, size: 30.sp),
         ),
+      ),
+    );
+  }
+}
+
+class _PrimaryActionChip extends StatelessWidget {
+  const _PrimaryActionChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.3),
+        borderRadius: BorderRadius.circular(24.r),
+        boxShadow: const [
+          BoxShadow(
+            color: Color.fromARGB(80, 0, 0, 0),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            color: Colors.white,
+            size: 20.sp,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MagnifierButton extends StatelessWidget {
+  const _MagnifierButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(4.r),
+      decoration: const BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+            color: Color.fromARGB(77, 0, 0, 0),
+            blurRadius: 20,
+            offset: Offset(0, 0),
+          ),
+        ],
+      ),
+      child: Icon(
+        Icons.search,
+        color: Colors.white,
+        size: 32.sp,
       ),
     );
   }
