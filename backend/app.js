@@ -90,6 +90,7 @@ const ocrRouter = require('./ocr');
 const Alarm_Setting = require('./alarm_settings');
 const authRoutes = require('./auth');
 const findAccountRoutes = require('./find_account');
+const reportsRoutes = require('./reports');
 
 require('./chat_cleanup_cron');
 
@@ -447,6 +448,9 @@ console.log("[DEBUG] /auth 라우트 마운트 완료.");
 
 app.use('/', findAccountRoutes);
 console.log("[DEBUG] /find_account 라우트 마운트 완료.");
+
+app.use('/', reportsRoutes);
+console.log("[DEBUG] /reports 라우트 마운트 완료.");
 
 // 기본 라우트
 app.get("/", (req, res) => {

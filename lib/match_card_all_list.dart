@@ -53,6 +53,10 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   /// 🔹 로딩 중 여부
   bool _isLoading = true;
 
+  /// 🔹 신고 모드 관련 변수
+  bool _isReportMode = false;
+  String? _selectedReportCardId;
+
   @override
   void initState() {
     super.initState();
@@ -248,7 +252,50 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           TopNavigationBarNomalFormMain(
             title: widget.title,
             currentUserType: widget.currentUserType,
+            onReportModeChanged: (isReportMode) {
+              setState(() {
+                _isReportMode = isReportMode;
+                _selectedReportCardId = null;
+              });
+            },
           ),
+          // 신고 모드 안내 배너
+          if (_isReportMode)
+            Container(
+              width: double.infinity,
+              color: Colors.orange.shade100,
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    '신고할 카드를 선택해주세요',
+                    style: TextStyle(
+                      fontFamily: 'NotoSansKR',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      setState(() {
+                        _isReportMode = false;
+                        _selectedReportCardId = null;
+                      });
+                    },
+                    child: const Text(
+                      '취소',
+                      style: TextStyle(
+                        fontFamily: 'NotoSansKR',
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.red,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           // 탭바
           Container(
             color: Colors.white, // 탭바 뒤 배경
@@ -387,6 +434,12 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   }) {
     return GestureDetector(
       onTap: () async {
+        // 신고 모드일 경우 신고 팝업 표시
+        if (_isReportMode) {
+          _showReportDialog(item);
+          return;
+        }
+
         // 바로 상세 진입 (블라인드 해제/저장 없음)
         final result = await Navigator.push(
           context,
@@ -406,7 +459,273 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           _fetchDataFromServer();
         }
       },
-      child: _buildActualCard(item),
+      child: ColorFiltered(
+        colorFilter: _isReportMode
+            ? ColorFilter.mode(
+                Colors.orange.withOpacity(0.3),
+                BlendMode.srcATop,
+              )
+            : const ColorFilter.mode(
+                Colors.transparent,
+                BlendMode.dst,
+              ),
+        child: _buildActualCard(item),
+      ),
+    );
+  }
+
+  /// 신고 사유 팝업 표시
+  void _showReportDialog(Map<String, dynamic> item) {
+    final corpId = item['corpId']?.toString() ?? '';
+    final corpName = item['corpName'] ?? '이름 없음';
+
+    String? selectedReason;
+    final reasons = [
+      '허위 정보',
+      '부적절한 내용',
+      '사기 의심',
+      '욕설 또는 비방',
+      '기타',
+    ];
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              title: Text(
+                '신고하기',
+                style: const TextStyle(
+                  fontFamily: 'NotoSansKR',
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '신고 대상: $corpName',
+                      style: const TextStyle(
+                        fontFamily: 'NotoSansKR',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      '신고 사유를 선택해주세요',
+                      style: TextStyle(
+                        fontFamily: 'NotoSansKR',
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ...reasons.map((reason) {
+                      return RadioListTile<String>(
+                        title: Text(
+                          reason,
+                          style: const TextStyle(
+                            fontFamily: 'NotoSansKR',
+                            fontSize: 14,
+                          ),
+                        ),
+                        value: reason,
+                        groupValue: selectedReason,
+                        onChanged: (value) {
+                          setDialogState(() {
+                            selectedReason = value;
+                          });
+                        },
+                        contentPadding: EdgeInsets.zero,
+                        visualDensity: VisualDensity.compact,
+                      );
+                    }).toList(),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    setState(() {
+                      _isReportMode = false;
+                      _selectedReportCardId = null;
+                    });
+                  },
+                  child: const Text(
+                    '취소',
+                    style: TextStyle(
+                      fontFamily: 'NotoSansKR',
+                      fontWeight: FontWeight.bold,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: selectedReason == null
+                      ? null
+                      : () async {
+                          Navigator.of(context).pop();
+                          await _submitReport(corpId, selectedReason!);
+                        },
+                  child: Text(
+                    '신고하기',
+                    style: TextStyle(
+                      fontFamily: 'NotoSansKR',
+                      fontWeight: FontWeight.bold,
+                      color: selectedReason == null ? Colors.grey : Colors.red,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// 신고 API 호출
+  Future<void> _submitReport(String corpId, String reason) async {
+    try {
+      final url = Uri.parse('http://15.165.253.125:3000/reports');
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'reporter_type': 'user',
+          'reporter_id': widget.userId,
+          'reported_type': 'corp',
+          'reported_id': corpId,
+          'reason': reason,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 201 && data['success'] == true) {
+        _showReportConfirmation();
+
+        // 신고 횟수가 5회 이상이면 카드 목록에서 제거
+        if (data['data']['is_hidden'] == true) {
+          setState(() {
+            _allData.removeWhere((item) => item['corpId']?.toString() == corpId);
+            _cachedRecommendedList.removeWhere((item) => item['corpId']?.toString() == corpId);
+          });
+        }
+      } else if (response.statusCode == 409) {
+        // 중복 신고
+        _showErrorDialog('이미 신고한 대상입니다.');
+      } else {
+        _showErrorDialog(data['message'] ?? '신고 처리 중 오류가 발생했습니다.');
+      }
+    } catch (e) {
+      print('[신고 오류]: $e');
+      _showErrorDialog('신고 처리 중 오류가 발생했습니다.');
+    }
+  }
+
+  /// 오류 메시지 팝업
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          title: const Text(
+            '알림',
+            style: TextStyle(
+              fontFamily: 'NotoSansKR',
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+            ),
+          ),
+          content: Text(
+            message,
+            style: const TextStyle(
+              fontFamily: 'NotoSansKR',
+              fontSize: 14,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                setState(() {
+                  _isReportMode = false;
+                  _selectedReportCardId = null;
+                });
+              },
+              child: const Text(
+                '확인',
+                style: TextStyle(
+                  fontFamily: 'NotoSansKR',
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// 신고 완료 확인 팝업
+  void _showReportConfirmation() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          title: const Text(
+            '신고 완료',
+            style: TextStyle(
+              fontFamily: 'NotoSansKR',
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+            ),
+          ),
+          content: const Text(
+            '신고가 접수되었습니다.\n검토 후 조치하겠습니다.',
+            style: TextStyle(
+              fontFamily: 'NotoSansKR',
+              fontSize: 14,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                setState(() {
+                  _isReportMode = false;
+                  _selectedReportCardId = null;
+                });
+              },
+              child: const Text(
+                '확인',
+                style: TextStyle(
+                  fontFamily: 'NotoSansKR',
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

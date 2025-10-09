@@ -205,6 +205,28 @@ function arrayMatchScore(userVal, corpVal) {
   }
 
 
+/**
+ * 기업의 첫 번째 숏폼 URL 반환 함수
+ */
+async function getFirstCorpShortform(corpId) {
+  try {
+    const [rows] = await db.query(
+      `SELECT compressed_s3_key, s3_key
+       FROM uploaded_shortforms_corp
+       WHERE corp_id = ?
+       ORDER BY upload_date ASC
+       LIMIT 1`,
+      [corpId]
+    );
+    if (rows.length === 0) return null;
+    const key = rows[0].compressed_s3_key || rows[0].s3_key;
+    return getPresignedUrl(key);
+  } catch (err) {
+    console.error("[ERROR] 기업 숏폼 가져오기 실패:", err);
+    return null;
+  }
+}
+
 async function getCorpImages(corpId) {
     try {
       const [imageRows] = await db.query(
@@ -215,8 +237,8 @@ async function getCorpImages(corpId) {
          LIMIT  5`,
         [corpId]
       );
-      
-  
+
+
       const imageUrls = imageRows.map((r) =>
         r.img_key ? getPresignedUrl(r.img_key) :
         "https://your-bucket/.../default_corp_image.jpg"
@@ -361,7 +383,9 @@ router.get("/", async (req, res) => {
       LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id
       LEFT JOIN corp_intro cr ON cr.corp_id = ct.corp_id
       LEFT JOIN company cm ON cm.id = ct.corp_id
+      LEFT JOIN report_counts rc ON rc.target_type = 'corp' AND rc.target_id = ct.corp_id
       WHERE COALESCE(cm.profile_hidden,0) = 0
+        AND COALESCE(rc.is_hidden, 0) = 0
       ORDER BY ct.created_at DESC
     `, [userId]);
     
@@ -378,6 +402,7 @@ router.get("/", async (req, res) => {
                userData.badge_points || 0      // InquireUser 결과를 userData에 실어올 경우
              );
           const corpImgObj = await getCorpImages(corp.corp_id);
+          const corpShortformUrl = await getFirstCorpShortform(corp.corp_id);
           const appliedFlag = (corp.applied === 1);
           console.log("[DEBUG] corpName:", corp.corpName, " matchScore:", matchScore);
 
@@ -424,9 +449,10 @@ router.get("/", async (req, res) => {
             corpJobs: corp.corpJobs,
             workPay: corp.workPay,
             corpmbti: corp.mbti,
-            ...corpImgObj,             
+            ...corpImgObj,
+            corpShortformUrl,
 
-            matchScore,       
+            matchScore,
             corpIntro: corp.corpIntro || "",
             corpDifferent: corp.corpDifferent || "",
             userIntro: userData.userIntro || "",  // userData는 "userData 합치기"에서 구성된 객체        // matchScore: { total, detail: { ... } }

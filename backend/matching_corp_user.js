@@ -217,84 +217,30 @@ function arrayMatchScore(userVal, corpVal) {
     return 3;
   }
 
-async function getFirstCorpShortform(userId) {          // ★ 추가
+/**
+ * 유저의 첫 번째 숏폼 URL 반환 함수
+ */
+async function getFirstUserShortform(userId) {
   try {
     const [rows] = await db.query(
-      `SELECT compressed_s3_key, s3_key 
+      `SELECT compressed_s3_key, s3_key
        FROM uploaded_shortforms
-       WHERE user_id = ? 
+       WHERE user_id = ?
        ORDER BY upload_date ASC
        LIMIT 1`,
       [userId]
     );
     if (rows.length === 0) return null;
     const key = rows[0].compressed_s3_key || rows[0].s3_key;
-    return getPresignedUrl(key);                       // presigned 변환
+    return getPresignedUrl(key);
   } catch (err) {
     console.error("[ERROR] 숏폼 가져오기 실패:", err);
     return null;
   }
 }
 
-async function getFirstCorpImage(corpId) {
-  try {
-    const [imageRows] = await db.query(
-      `SELECT compressed_s3_key, s3_key 
-       FROM uploaded_images 
-       WHERE user_id = ? 
-       ORDER BY upload_date ASC LIMIT 3`,
-      [user.id]
-    );
-    
-    const userImages = imageRows.map((row) => {
-      if (row.compressed_s3_key && row.compressed_s3_key.trim() !== "") {
-        return getPresignedUrl(row.compressed_s3_key);
-      } else if (row.s3_key && row.s3_key.trim() !== "") {
-        return getPresignedUrl(row.s3_key);
-      }
-      return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg";
-    });
-
-    console.warn(`[WARN] corpId ${corpId} - 이미지가 존재하지 않음.`);
-    return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_corp_image.jpg"; // ✅ 실제 존재하는 기본 이미지 URL
-  } catch (error) {
-    console.error(`[ERROR] 기업 이미지 가져오기 실패: ${error}`);
-    return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_corp_image.jpg"; // 기본 이미지 반환
-  }
-}
-
 /**
- * 기업의 첫 번째 이미지 URL 반환 함수
- */
-async function getFirstCorpImage(userId) {
-  try {
-    const [imageRows] = await db.query(
-      `SELECT compressed_s3_key, s3_key 
-       FROM uploaded_images 
-       WHERE user_id = ? 
-       ORDER BY upload_date ASC LIMIT 3`,
-      [user.id]
-    );
-    
-    // ✅ Presigned URL로 변환
-    const userImages = imageRows.map((row) => {
-      if (row.compressed_s3_key) {
-        return getPresignedUrl(row.compressed_s3_key);
-      } else if (row.s3_key) {
-        return getPresignedUrl(row.s3_key);
-      }
-      return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg";
-    });
-
-    console.warn(`[WARN] corpId ${corpId} - 이미지가 존재하지 않음.`);
-    return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg"; // ✅ 실제 존재하는 기본 이미지 URL
-  } catch (error) {
-    console.error(`[ERROR] 기업 이미지 가져오기 실패: ${error}`);
-    return "https://your-bucket.s3.ap-northeast-2.amazonaws.com/default_image.jpg"; // 기본 이미지 반환
-  }
-}
-/** 
- * [기업 → 유저 매칭] 
+ * [기업 → 유저 매칭]
  * 기업(corpId)의 정보를 기준으로 모든 유저와의 매칭 점수를 계산하여 반환
  */
 router.get("/company", async (req, res) => {
@@ -341,11 +287,13 @@ router.get("/company", async (req, res) => {
     }
     const corpData = corpRows[0];
 
-    // 2) 모든 유저 정보 가져오기 (비공개 유저 제외)
+    // 2) 모든 유저 정보 가져오기 (비공개 유저 및 신고된 유저 제외)
     const [userBaseRows] = await db.query(`
-      SELECT id, birthdate, username, name, address, gender, nationality
-        FROM users
-       WHERE COALESCE(profile_hidden, 0) = 0
+      SELECT u.id, u.birthdate, u.username, u.name, u.address, u.gender, u.nationality
+        FROM users u
+        LEFT JOIN report_counts rc ON rc.target_type = 'user' AND rc.target_id = u.id
+       WHERE COALESCE(u.profile_hidden, 0) = 0
+         AND COALESCE(rc.is_hidden, 0) = 0
     `);
     // 3) 각 유저별 매칭 점수 계산
     const results = await Promise.all(
@@ -448,13 +396,12 @@ router.get("/company", async (req, res) => {
            + careerExtra              // 경력 1~3점
            + (hasAddinfo2 ? 5 : 0);   // 추가서류 5점
 
-        // ✅ 뱃지 점수 상세 로그 
+        // ✅ 뱃지 점수 상세 로그
         console.log(
           `[BADGE] user ${user.id} | ` +
           `flags=${JSON.stringify(badgeFlags)} | ` +
           `careerExtra=${careerExtra} | imgExtra=${imageExtra} | ` +
-
-          `basic=${basicBadgeCount} | imgExtra=${imageExtra} | ` +
+          `basic=${basicBadgeCount} | ` +
           `addinfo2=${hasAddinfo2 ? 5 : 0} | badgePoints=${badgePoints}`
         );
 
@@ -519,20 +466,6 @@ router.get("/company", async (req, res) => {
           `· workType ${matchScore.detail.workType} · appeal ${matchScore.detail.appeal} ` +
           `· jobExp ${matchScore.detail.jobExp} · badge ${badgePoints}`
         );
-
-        async function getFirstUserShortform(userId) {
-          const [rows] = await db.query(
-            `SELECT compressed_s3_key, s3_key
-               FROM uploaded_shortforms
-              WHERE user_id = ?
-              ORDER BY upload_date ASC
-              LIMIT 1`,
-            [userId]
-          );
-          if (rows.length === 0) return null;
-          const key = rows[0].compressed_s3_key || rows[0].s3_key;
-          return getPresignedUrl(key);
-        }
 
         console.log(`[DEBUG] user ${user.id} - username: '${user.username}', name: '${user.name}'`);
 

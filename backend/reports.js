@@ -1,0 +1,338 @@
+const express = require('express');
+const router = express.Router();
+const db = require('./db');
+
+/**
+ * 신고하기 API
+ * POST /reports
+ * Body: {
+ *   reporter_type: 'user' | 'corp',
+ *   reporter_id: string,
+ *   reported_type: 'user' | 'corp',
+ *   reported_id: string,
+ *   reason: string
+ * }
+ */
+router.post('/reports', async (req, res) => {
+  const { reporter_type, reporter_id, reported_type, reported_id, reason } = req.body;
+
+  // 입력값 검증
+  if (!reporter_type || !reporter_id || !reported_type || !reported_id || !reason) {
+    return res.status(400).json({
+      success: false,
+      message: '모든 필드를 입력해주세요.',
+    });
+  }
+
+  // 타입 검증
+  if (!['user', 'corp'].includes(reporter_type) || !['user', 'corp'].includes(reported_type)) {
+    return res.status(400).json({
+      success: false,
+      message: '잘못된 타입입니다.',
+    });
+  }
+
+  // 자기 자신을 신고하는 경우 방지
+  if (reporter_type === reported_type && reporter_id === reported_id) {
+    return res.status(400).json({
+      success: false,
+      message: '자기 자신을 신고할 수 없습니다.',
+    });
+  }
+
+  try {
+    // 신고 데이터 삽입 (중복 신고는 UNIQUE KEY로 방지)
+    const [result] = await db.query(
+      `INSERT INTO reports (reporter_type, reporter_id, reported_type, reported_id, reason)
+       VALUES (?, ?, ?, ?, ?)`,
+      [reporter_type, reporter_id, reported_type, reported_id, reason]
+    );
+
+    // 신고 횟수 확인 (트리거에 의해 자동으로 업데이트됨)
+    const [counts] = await db.query(
+      `SELECT report_count, is_hidden
+       FROM report_counts
+       WHERE target_type = ? AND target_id = ?`,
+      [reported_type, reported_id]
+    );
+
+    const reportCount = counts[0]?.report_count || 0;
+    const isHidden = counts[0]?.is_hidden || false;
+
+    return res.status(201).json({
+      success: true,
+      message: '신고가 접수되었습니다.',
+      data: {
+        report_id: result.insertId,
+        report_count: reportCount,
+        is_hidden: isHidden,
+      },
+    });
+  } catch (error) {
+    // 중복 신고 에러 처리
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({
+        success: false,
+        message: '이미 신고한 대상입니다.',
+      });
+    }
+
+    console.error('[신고 등록 오류]:', error);
+    return res.status(500).json({
+      success: false,
+      message: '신고 처리 중 오류가 발생했습니다.',
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * 신고 횟수 조회 API
+ * GET /reports/count?target_type=user&target_id=U001
+ */
+router.get('/reports/count', async (req, res) => {
+  const { target_type, target_id } = req.query;
+
+  if (!target_type || !target_id) {
+    return res.status(400).json({
+      success: false,
+      message: 'target_type과 target_id를 입력해주세요.',
+    });
+  }
+
+  try {
+    const [rows] = await db.query(
+      `SELECT report_count, is_hidden, hidden_at
+       FROM report_counts
+       WHERE target_type = ? AND target_id = ?`,
+      [target_type, target_id]
+    );
+
+    if (rows.length === 0) {
+      return res.json({
+        success: true,
+        data: {
+          report_count: 0,
+          is_hidden: false,
+          hidden_at: null,
+        },
+      });
+    }
+
+    return res.json({
+      success: true,
+      data: rows[0],
+    });
+  } catch (error) {
+    console.error('[신고 횟수 조회 오류]:', error);
+    return res.status(500).json({
+      success: false,
+      message: '조회 중 오류가 발생했습니다.',
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * 숨김 처리된 대상 목록 조회 API (관리자용)
+ * GET /reports/hidden?type=user
+ */
+router.get('/reports/hidden', async (req, res) => {
+  const { type } = req.query; // 'user' or 'corp' or undefined (전체)
+
+  try {
+    let query = `
+      SELECT target_type, target_id, report_count, hidden_at
+      FROM report_counts
+      WHERE is_hidden = TRUE
+    `;
+    const params = [];
+
+    if (type && ['user', 'corp'].includes(type)) {
+      query += ' AND target_type = ?';
+      params.push(type);
+    }
+
+    query += ' ORDER BY hidden_at DESC';
+
+    const [rows] = await db.query(query, params);
+
+    return res.json({
+      success: true,
+      count: rows.length,
+      data: rows,
+    });
+  } catch (error) {
+    console.error('[숨김 목록 조회 오류]:', error);
+    return res.status(500).json({
+      success: false,
+      message: '조회 중 오류가 발생했습니다.',
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * 신고 내역 조회 API (특정 대상에 대한 신고 목록)
+ * GET /reports?target_type=user&target_id=U001
+ */
+router.get('/reports', async (req, res) => {
+  const { target_type, target_id } = req.query;
+
+  if (!target_type || !target_id) {
+    return res.status(400).json({
+      success: false,
+      message: 'target_type과 target_id를 입력해주세요.',
+    });
+  }
+
+  try {
+    const [rows] = await db.query(
+      `SELECT
+        report_id,
+        reporter_type,
+        reporter_id,
+        reason,
+        created_at
+       FROM reports
+       WHERE reported_type = ? AND reported_id = ?
+       ORDER BY created_at DESC`,
+      [target_type, target_id]
+    );
+
+    return res.json({
+      success: true,
+      count: rows.length,
+      data: rows,
+    });
+  } catch (error) {
+    console.error('[신고 내역 조회 오류]:', error);
+    return res.status(500).json({
+      success: false,
+      message: '조회 중 오류가 발생했습니다.',
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * 신고 취소 API (관리자용)
+ * DELETE /reports/:report_id
+ */
+router.delete('/reports/:report_id', async (req, res) => {
+  const { report_id } = req.params;
+
+  try {
+    const [result] = await db.query(
+      `DELETE FROM reports WHERE report_id = ?`,
+      [report_id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        success: false,
+        message: '해당 신고를 찾을 수 없습니다.',
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: '신고가 취소되었습니다.',
+    });
+  } catch (error) {
+    console.error('[신고 취소 오류]:', error);
+    return res.status(500).json({
+      success: false,
+      message: '신고 취소 중 오류가 발생했습니다.',
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * 숨김 해제 API (관리자용)
+ * POST /reports/unhide
+ * Body: { target_type: 'user', target_id: 'U001' }
+ */
+router.post('/reports/unhide', async (req, res) => {
+  const { target_type, target_id } = req.body;
+
+  if (!target_type || !target_id) {
+    return res.status(400).json({
+      success: false,
+      message: 'target_type과 target_id를 입력해주세요.',
+    });
+  }
+
+  try {
+    const [result] = await db.query(
+      `UPDATE report_counts
+       SET is_hidden = FALSE, hidden_at = NULL
+       WHERE target_type = ? AND target_id = ?`,
+      [target_type, target_id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        success: false,
+        message: '해당 대상을 찾을 수 없습니다.',
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: '숨김이 해제되었습니다.',
+    });
+  } catch (error) {
+    console.error('[숨김 해제 오류]:', error);
+    return res.status(500).json({
+      success: false,
+      message: '숨김 해제 중 오류가 발생했습니다.',
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * 신고 통계 조회 API
+ * GET /reports/statistics
+ */
+router.get('/reports/statistics', async (req, res) => {
+  try {
+    const [stats] = await db.query(`
+      SELECT
+        COUNT(*) as total_reports,
+        COUNT(DISTINCT CONCAT(reporter_type, ':', reporter_id)) as total_reporters,
+        COUNT(DISTINCT CONCAT(reported_type, ':', reported_id)) as total_reported,
+        SUM(CASE WHEN is_hidden = TRUE THEN 1 ELSE 0 END) as hidden_count
+      FROM report_counts
+    `);
+
+    const [byType] = await db.query(`
+      SELECT
+        target_type,
+        COUNT(*) as count,
+        SUM(report_count) as total_reports,
+        SUM(CASE WHEN is_hidden = TRUE THEN 1 ELSE 0 END) as hidden_count
+      FROM report_counts
+      GROUP BY target_type
+    `);
+
+    return res.json({
+      success: true,
+      data: {
+        summary: stats[0],
+        by_type: byType,
+      },
+    });
+  } catch (error) {
+    console.error('[통계 조회 오류]:', error);
+    return res.status(500).json({
+      success: false,
+      message: '통계 조회 중 오류가 발생했습니다.',
+      error: error.message,
+    });
+  }
+});
+
+module.exports = router;

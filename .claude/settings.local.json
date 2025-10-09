@@ -17,7 +17,10 @@
       "Bash(do sed -i '' 's/preferredSize: Size\\.fromHeight(60\\.0)/preferredSize: Size.fromHeight(80.0)/g' \"$file\")",
       "Bash(done)",
       "Bash(node test_sms.js)",
-      "Bash(npm install:*)"
+      "Bash(npm install:*)",
+      "Bash(node:*)",
+      "Bash(git add:*)",
+      "Bash(git commit -m \"$(cat <<''EOF''\n매칭 알고리즘 개선 및 신고 기능 추가\n\n- matching_corp_user.js: report_counts 테이블 조인 추가, 신고된 유저 필터링\n- matching_user_corp.js: 기업 숏폼 URL 추가, 신고된 기업 필터링\n- reports.js: 신고 API 구현 (신고하기, 조회, 통계)\n- matching_improved.js: 개선된 매칭 알고리즘 v2.0 (필수/선호 조건 분리, 차등 가중치)\n- app.js: reports 라우트 추가\n- Flutter: 신고 모드 UI 추가 (top_navigation_bar, match_card_all_list)\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")"
     ],
     "deny": [],
     "ask": []

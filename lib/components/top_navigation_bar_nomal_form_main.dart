@@ -16,11 +16,13 @@ import 'dart:async'; // 타이머 추가
 class TopNavigationBarNomalFormMain extends StatefulWidget {
   final String title;
   final String currentUserType; // 'user' or 'corp'
+  final Function(bool)? onReportModeChanged; // ✅ 신고 모드 콜백 추가
 
   const TopNavigationBarNomalFormMain({
     Key? key,
     required this.title,
     required this.currentUserType, // ✅ 생성자에 추가
+    this.onReportModeChanged, // ✅ 신고 모드 콜백
   }) : super(key: key);
 
   @override
@@ -213,6 +215,13 @@ class _TopNavigationBarNomalFormState
                             'currentUserType': widget.currentUserType,
                           },
                         );
+                      },
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.report_outlined, color: Colors.black),
+                      onPressed: () {
+                        // 신고 모드 활성화
+                        widget.onReportModeChanged?.call(true);
                       },
                     ),
                   ],
