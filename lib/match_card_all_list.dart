@@ -42,9 +42,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   // ─── 상단에 추가된 캐시 관련 변수 ───
   DateTime? _cacheTime;
   List<Map<String, dynamic>> _cachedRecommendedList = [];
-
-  late SharedPreferences _prefs; // 🔹 추가
-
+  late SharedPreferences _prefs;
   late TabController _tabController;
 
   /// 🔹 서버에서 가져온 매칭 데이터를 저장할 리스트
@@ -52,6 +50,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
   /// 🔹 로딩 중 여부
   bool _isLoading = true;
+  bool _isScrolled = false;
+  final ScrollController _scrollController = ScrollController();
 
   /// 🔹 신고 모드 관련 변수
   bool _isReportMode = false;
@@ -74,12 +74,24 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       }
     });
 
-    _initAsync(); // 🔹 SharedPreferences  서버 동시 로드
+    _scrollController.addListener(_handleScroll);
+
+    _initAsync();
 
     _fetchDataFromServer();
   }
 
-// _initAsync 내부 수정
+  void _handleScroll() {
+    if (_scrollController.hasClients) {
+      final bool scrolled = _scrollController.offset > 10;
+      if (scrolled != _isScrolled) {
+        setState(() {
+          _isScrolled = scrolled;
+        });
+      }
+    }
+  }
+
   Future<void> _initAsync() async {
     _prefs = await SharedPreferences.getInstance();
 
@@ -154,6 +166,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   @override
   void dispose() {
     _tabController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -237,89 +250,115 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     List<Map<String, dynamic>> displayRecommended =
         _getDisplayRecommended(recommendedList);
 
-    // (3) 실제 페이지 렌더링
+    final media = MediaQuery.of(context);
+    final double navHeight = media.padding.top + 60.h + 24.h; // top padding + title area + tab area
+
     return Scaffold(
       backgroundColor: Colors.white,
       bottomNavigationBar: BottomNavigationBarWidget(
         selectedMenu: '데일리',
         currentUserType: widget.currentUserType, // 'corp' 또는 'user'
       ),
-      body: Column(
+      body: Stack(
         children: [
-          // 상단 제목(Info 버전 유지)
-          TopNavigationBarNomalFormMain(
-            title: widget.title,
-            currentUserType: widget.currentUserType,
-            onReportModeChanged: (isReportMode) {
-              setState(() {
-                _isReportMode = isReportMode;
-                _selectedReportCardId = null;
-              });
-            },
-          ),
-          // 신고 모드 안내 배너
-          if (_isReportMode)
-            Container(
-              width: double.infinity,
-              color: Colors.orange.shade100,
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    '신고할 카드를 선택해주세요',
-                    style: TextStyle(
-                      fontFamily: 'NotoSansKR',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+          // 스크롤 컨텐츠 (네비게이션 높이만큼 padding 추가)
+          Positioned.fill(
+            child: Column(
+              children: [
+                SizedBox(height: navHeight),
+                // 신고 모드 안내 배너
+                if (_isReportMode)
+                  Container(
+                    width: double.infinity,
+                    color: Colors.orange.shade100,
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          '신고할 카드를 선택해주세요',
+                          style: TextStyle(
+                            fontFamily: 'NotoSansKR',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              _isReportMode = false;
+                              _selectedReportCardId = null;
+                            });
+                          },
+                          child: const Text(
+                            '취소',
+                            style: TextStyle(
+                              fontFamily: 'NotoSansKR',
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.red,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  TextButton(
-                    onPressed: () {
-                      setState(() {
-                        _isReportMode = false;
-                        _selectedReportCardId = null;
-                      });
-                    },
-                    child: const Text(
-                      '취소',
-                      style: TextStyle(
-                        fontFamily: 'NotoSansKR',
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.red,
-                      ),
-                    ),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildGridView(displayRecommended, blind: false),
+                      _gridOrEmpty(appliedList, blind: false),
+                    ],
                   ),
-                ],
-              ),
-            ),
-          // 탭바
-          Container(
-            color: Colors.white, // 탭바 뒤 배경
-            child: TabBar(
-              controller: _tabController,
-              labelColor: Colors.black,
-              unselectedLabelColor: Colors.grey,
-              indicatorColor: Colors.black, // 탭 선택 시 밑줄 색상
-              tabs: const [
-                Tab(text: "추천받은 기업"),
-                Tab(text: "지원한 기업"),
+                ),
               ],
             ),
           ),
 
-          // 탭바 뷰
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                // 첫 번째 탭: 추천받은 기업
-                _buildGridView(displayRecommended,
-                    blind:
-                        false), // 추천(블라인드 모드)                // 두 번째 탭: 지원한 기업
-                _gridOrEmpty(appliedList, blind: false), // 지원
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalFormMain(
+              title: widget.title,
+              currentUserType: widget.currentUserType,
+              onReportModeChanged: (isReportMode) {
+                setState(() {
+                  _isReportMode = isReportMode;
+                  _selectedReportCardId = null;
+                });
+              },
+              tabs: const [
+                Tab(text: "오늘의 추천!"),
+                Tab(text: "지원 리스트"),
               ],
+              tabController: _tabController,
+              isScrolled: _isScrolled,
             ),
           ),
         ],
@@ -345,6 +384,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   Widget _buildGridView(List<Map<String, dynamic>> dataList,
       {required bool blind}) {
     return CustomScrollView(
+      controller: _scrollController,
       slivers: [
         /// ── 카드 그리드 ──
         SliverPadding(

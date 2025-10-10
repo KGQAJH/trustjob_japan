@@ -7,12 +7,14 @@ class TopNavigationBarNomalFormSearch extends StatefulWidget {
   final String title;
   final void Function(String)? onSearchChanged;
   final void Function(String)? onSearchSubmitted;
+  final bool isScrolled; // Scroll state for gradient effect
 
   const TopNavigationBarNomalFormSearch({
     Key? key,
     required this.title,
     this.onSearchChanged,
     this.onSearchSubmitted,
+    this.isScrolled = false,
   }) : super(key: key);
 
   @override
@@ -127,9 +129,6 @@ class _TopNavigationBarNomalFormState
             ),
           ),
         ),
-
-        SizedBox(height: 4.h),
-        Container(height: 1.h, color: Colors.black),
       ],
     );
   }

@@ -70,20 +70,56 @@ enum MemberType { personal, corporate }
 
 class _LoginScreenState extends State<LoginScreen> {
   MemberType _selectedMemberType = MemberType.personal; // 기본값: 개인회원
+  bool _isScrolled = false;
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_handleScroll);
+  }
+
+  void _handleScroll() {
+    if (_scrollController.hasClients) {
+      final bool scrolled = _scrollController.offset > 10;
+      if (scrolled != _isScrolled) {
+        setState(() {
+          _isScrolled = scrolled;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding ? media.viewPadding.top : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 48; // TopNavigationBarNomalForm의 실제 높이와 동일
+
     return Scaffold(
         backgroundColor: Colors.white,
-        body: Column(children: [
-          TopNavigationBarNomalForm(title: "로그인"), // ✅ 고정 영역
-          Expanded(
-            child: SingleChildScrollView(
-              child: Container(
-                constraints: BoxConstraints(maxWidth: 680.w),
-                child: Column(
-                  children: [
-                    SizedBox(height: 15.h),
+        body: Stack(
+          children: [
+            // 스크롤 컨텐츠
+            Positioned.fill(
+              child: Column(
+                children: [
+                  SizedBox(height: navHeight),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _scrollController,
+                      child: Container(
+                        constraints: BoxConstraints(maxWidth: 680.w),
+                        child: Column(
+                          children: [
+                    SizedBox(height: 25.h),
                     AdSliderDb(),
                     SizedBox(height: 5.h),
                     MemberTypeSelector(
@@ -98,15 +134,53 @@ class _LoginScreenState extends State<LoginScreen> {
                       },
                     ),
                     LoginForm(selectedMemberType: _selectedMemberType),
-                    SizedBox(height: 40.h),
+                    SizedBox(height: 25.h),
                     SnsLogin(selectedMemberType: _selectedMemberType),
-                    SizedBox(height: 40.h),
+                    SizedBox(height: 25.h),
                   ],
                 ),
               ),
             ),
-          )
-        ]));
+          ),
+        ],
+      ),
+    ),
+
+            // 그라데이션 오버레이 (스크롤 시에만 표시)
+            if (_isScrolled)
+              Positioned(
+                top: navHeight,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Container(
+                    height: 50,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withOpacity(0.15),
+                          Colors.white.withOpacity(0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+            // 네비게이션 바 (최상단에 덮어씌우기)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: TopNavigationBarNomalForm(
+                title: "로그인",
+                isScrolled: _isScrolled,
+              ),
+            ),
+          ],
+        ));
   }
 }
 
