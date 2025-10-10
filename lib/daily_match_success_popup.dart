@@ -1,0 +1,323 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+
+class DailyMatchSuccessPopup extends StatelessWidget {
+  final String currentUserType; // 'user' or 'corp'
+  final Map<String, dynamic> matchData;
+  final VoidCallback onAccept;
+  final VoidCallback onReject;
+
+  const DailyMatchSuccessPopup({
+    Key? key,
+    required this.currentUserType,
+    required this.matchData,
+    required this.onAccept,
+    required this.onReject,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(0),
+      ),
+      insetPadding: EdgeInsets.symmetric(horizontal: 24.w),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // 메인 콘텐츠 영역
+          Padding(
+            padding: EdgeInsets.all(24.r),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // 메인 라벨
+                Text(
+                  _getMainLabel(),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'NotoSansKR',
+                  ),
+                ),
+
+                SizedBox(height: 24.h),
+
+                // 프로필 사진
+                Container(
+                  width: 100.w,
+                  height: 100.w,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.grey.shade300, width: 2),
+                  ),
+                  child: ClipOval(
+                    child: _buildProfileImage(),
+                  ),
+                ),
+
+                SizedBox(height: 20.h),
+
+                // Summary (null이 아닐 때만 표시)
+                if (matchData['summary'] != null && matchData['summary'].toString().isNotEmpty) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(16.r),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: Colors.grey.shade300),
+                      borderRadius: BorderRadius.circular(8.r),
+                    ),
+                    child: Text(
+                      matchData['summary'].toString(),
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        color: Colors.black,
+                        fontFamily: 'NotoSansKR',
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 20.h),
+                ],
+
+                // 매칭 정보
+                _buildMatchInfo(context),
+              ],
+            ),
+          ),
+
+          // 수락/거절 버튼 (하단 고정, 간격 없이 이어짐)
+          Row(
+            children: [
+              Expanded(
+                child: Material(
+                  color: Colors.grey[300],
+                  child: InkWell(
+                    onTap: () => _handleReject(context),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 16.h),
+                      alignment: Alignment.center,
+                      child: Text(
+                        '거절',
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                          fontFamily: 'NotoSansKR',
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Material(
+                  color: Colors.black,
+                  child: InkWell(
+                    onTap: () => _handleAccept(context),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(vertical: 16.h),
+                      alignment: Alignment.center,
+                      child: Text(
+                        '수락',
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          fontFamily: 'NotoSansKR',
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 메인 라벨 생성
+  String _getMainLabel() {
+    if (currentUserType == 'user') {
+      final corpName = matchData['corpName'] ?? '기업';
+      return '$corpName에서 애타게 찾고있어요! 🎆';
+    } else {
+      final userName = matchData['userName'] ?? '구직자';
+      return '${userName}님을 추천드려요! 🎆';
+    }
+  }
+
+  /// 프로필 이미지 빌드
+  Widget _buildProfileImage() {
+    final imageUrl = currentUserType == 'user'
+        ? matchData['corpImage']
+        : matchData['userImage'];
+
+    if (imageUrl != null && imageUrl.toString().isNotEmpty) {
+      return Image.network(
+        imageUrl,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Icon(
+          currentUserType == 'user' ? Icons.business : Icons.person,
+          size: 60.sp,
+          color: Colors.grey,
+        ),
+      );
+    }
+
+    return Icon(
+      currentUserType == 'user' ? Icons.business : Icons.person,
+      size: 60.sp,
+      color: Colors.grey,
+    );
+  }
+
+  /// 매칭 정보 빌드
+  Widget _buildMatchInfo(BuildContext context) {
+    if (currentUserType == 'user') {
+      // 구직자가 보는 기업 정보
+      return _buildCorpInfo();
+    } else {
+      // 기업이 보는 구직자 정보
+      return _buildUserInfo();
+    }
+  }
+
+  /// 기업 정보 (구직자가 봄)
+  Widget _buildCorpInfo() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildInfoRow('기업명', matchData['corpName']),
+        _buildInfoRow('위치', matchData['address']),
+        _buildInfoRow('원하는 직무', matchData['jobTitle']),
+      ],
+    );
+  }
+
+  /// 구직자 정보 (기업이 봄)
+  Widget _buildUserInfo() {
+    List<Widget> infoRows = [
+      _buildInfoRow('유저이름', matchData['userName']),
+      _buildInfoRow('거주 위치', matchData['address']),
+      _buildInfoRow('원하는 직무', matchData['hopefulJob']),
+    ];
+
+    // 경력 조건부 노출 (업체와 유저가 입력한 직무가 동일하고 경력이 있을 때만)
+    final userHopefulJob = matchData['hopefulJob']?.toString().toLowerCase();
+    final corpJobTitle = matchData['corpJobTitle']?.toString().toLowerCase();
+    final careerTitle = matchData['careerTitle'];
+
+    if (userHopefulJob != null &&
+        corpJobTitle != null &&
+        userHopefulJob == corpJobTitle &&
+        careerTitle != null &&
+        careerTitle.toString().isNotEmpty) {
+      infoRows.add(_buildInfoRow('경력', careerTitle));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: infoRows,
+    );
+  }
+
+  /// 정보 행 위젯
+  Widget _buildInfoRow(String label, dynamic value) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 12.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 90.w,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w500,
+                color: Colors.grey[700],
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value?.toString() ?? '-',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w600,
+                color: Colors.black,
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 수락 처리
+  Future<void> _handleAccept(BuildContext context) async {
+    try {
+      final matchId = matchData['matchId'];
+
+      final response = await http.post(
+        Uri.parse('http://15.165.253.125:3000/daily_match/respond'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'matchId': matchId,
+          'userType': currentUserType,
+          'action': 'accept',
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        onAccept();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('수락 처리 실패: ${response.body}')),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('수락 처리 중 오류 발생: $e')),
+      );
+    }
+  }
+
+  /// 거절 처리
+  Future<void> _handleReject(BuildContext context) async {
+    try {
+      final matchId = matchData['matchId'];
+
+      final response = await http.post(
+        Uri.parse('http://15.165.253.125:3000/daily_match/respond'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'matchId': matchId,
+          'userType': currentUserType,
+          'action': 'reject',
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        onReject();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('거절 처리 실패: ${response.body}')),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('거절 처리 중 오류 발생: $e')),
+      );
+    }
+  }
+}

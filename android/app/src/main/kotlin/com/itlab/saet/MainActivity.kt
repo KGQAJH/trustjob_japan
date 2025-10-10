@@ -8,6 +8,11 @@ import androidx.annotation.NonNull
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.util.Log
+import android.os.Bundle
+import android.view.View
+import android.view.WindowManager
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 // 네이버 로그인용 import
 import io.flutter.plugin.common.MethodChannel
@@ -21,6 +26,25 @@ import kotlinx.coroutines.launch
 class MainActivity : FlutterFragmentActivity() {
 
     private val CHANNEL = "com.itlab.saet/naver_login"
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // Edge-to-edge 모드 활성화 (시스템 바 뒤로 콘텐츠 확장)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+
+        // 시스템 네비게이션 바 숨기기 (Immersive Sticky Mode)
+        window.decorView.systemUiVisibility = (
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            or View.SYSTEM_UI_FLAG_FULLSCREEN
+            or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        )
+
+        Log.d("MainActivity", "✅ Edge-to-edge mode enabled, navigation bar hidden")
+    }
 
     /** 플러그인 자동 등록 및 커스텀 채널 설정 */
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {

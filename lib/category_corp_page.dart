@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'components/top_navigation_bar_nomal_form_search.dart';
 import 'components/big_ads2.dart';
 import 'profile_corp.dart';
 import 'nearmap.dart';
@@ -16,6 +15,15 @@ import 'match_card_user.dart';
 import 'popup/popup_sort.dart';
 
 class CategoryCorpPage extends StatefulWidget {
+  final Function(String)? onSearchChanged;
+  final String? initialSearchKeyword;
+
+  const CategoryCorpPage({
+    Key? key,
+    this.onSearchChanged,
+    this.initialSearchKeyword,
+  }) : super(key: key);
+
   @override
   _CategoryCorpPageState createState() => _CategoryCorpPageState();
 }
@@ -128,6 +136,13 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     super.initState();
     //_fetchCompanies(); // 초기 데이터 불러오기
     _loadUserId(); // ✅ userId 로드
+
+    // 초기 검색어가 있으면 검색 실행
+    if (widget.initialSearchKeyword != null && widget.initialSearchKeyword!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        handleSearch(widget.initialSearchKeyword!);
+      });
+    }
   }
 
   Future<void> _loadUserId() async {
@@ -161,30 +176,18 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: '검색',
-        currentUserType: 'user',
-      ),
-      backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          TopNavigationBarNomalFormSearch(
-            title: '검색',
-            onSearchChanged: (value) => _handleSearch(value),
-            onSearchSubmitted: (value) => _handleSearch(value),
-          ),
-          _buildSortChips(),
-          SizedBox(height: 10),
-          AdSlider2(),
-          SizedBox(height: 10),
-          Expanded(child: _buildCompanyList()),
-        ],
-      ),
+    return Column(
+      children: [
+        _buildSortChips(),
+        SizedBox(height: 10),
+        AdSlider2(),
+        SizedBox(height: 10),
+        Expanded(child: _buildCompanyList()),
+      ],
     );
   }
 
-  void _handleSearch(String keyword) {
+  void handleSearch(String keyword) {
     keyword = keyword.trim();
     setState(() {
       if (keyword.isEmpty) {
@@ -201,6 +204,10 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     });
     if (_hasSearched) {
       _fetchCompanies(); // 최초 검색 시점에만 서버에서 목록 로드
+    }
+    // 콜백 호출
+    if (widget.onSearchChanged != null) {
+      widget.onSearchChanged!(keyword);
     }
   }
 

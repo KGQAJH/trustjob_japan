@@ -324,9 +324,19 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   Widget _buildMessageView() {
+    // 입력창 기본 높이 계산 (+ 버튼 + 입력창 + 보내기 버튼 + 패딩)
+    final inputAreaHeight = 62.h; // 약 62h (12 + 38 + 12)
+    final actionBarHeight = _isActionBarVisible ? 80.h : 0.h; // 액션바 높이
+    final totalBottomPadding = inputAreaHeight + actionBarHeight + 20.h; // 여유 공간 추가
+
     return ListView.builder(
       controller: _scrollController,
-      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+      padding: EdgeInsets.only(
+        left: 16.w,
+        right: 16.w,
+        top: 12.h,
+        bottom: totalBottomPadding,
+      ),
       itemCount: messages.length,
       itemBuilder: (context, index) {
         final message = messages[index];
@@ -645,26 +655,30 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
   @override
   Widget build(BuildContext context) {
-    final double bottomInset = MediaQuery.of(context).viewInsets.bottom;
-
     return Scaffold(
       backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: true,
-      body: Column(
+      resizeToAvoidBottomInset: false,
+      body: Stack(
         children: [
-          TopNavigationBarNomalForm(
-            title: '채팅',
-            onBack: () => Navigator.pop(context),
+          Column(
+            children: [
+              TopNavigationBarNomalForm(
+                title: '채팅',
+                onBack: () => Navigator.pop(context),
+              ),
+              if (_notices.isNotEmpty) ...[
+                ChatNoticeBanner(
+                  notices: List.from(_notices)
+                    ..sort((a, b) => a.priority.compareTo(b.priority)),
+                ),
+              ],
+              Expanded(child: _buildMessageView()),
+            ],
           ),
-          if (_notices.isNotEmpty) ...[
-            ChatNoticeBanner(
-              notices: List.from(_notices)
-                ..sort((a, b) => a.priority.compareTo(b.priority)),
-            ),
-          ],
-          Expanded(child: _buildMessageView()),
-          Padding(
-            padding: EdgeInsets.only(bottom: bottomInset),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: MediaQuery.of(context).viewInsets.bottom,
             child: _buildInputArea(),
           ),
         ],

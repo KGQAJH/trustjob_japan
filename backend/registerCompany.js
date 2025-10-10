@@ -66,7 +66,67 @@ router.get("/check-bizno", async (req, res) => {
 });
 
 /* =========================================================
-   3) 최종 등록(업서트)
+   3) 기업 정보 조회 (ID 기준)
+   GET /company/:id
+========================================================= */
+router.get("/:id", async (req, res) => {
+  try {
+    const companyId = parseInt(req.params.id, 10);
+    if (!companyId || isNaN(companyId)) {
+      return res.status(400).json({ success: false, message: "유효한 ID가 필요합니다." });
+    }
+
+    const [rows] = await db.query(
+      `SELECT
+        id,
+        username,
+        business_name,
+        business_type,
+        representative_name,
+        business_number,
+        address,
+        detailed_address,
+        companyphonenumber,
+        proof_file,
+        status,
+        created_at,
+        google_uid,
+        google_email,
+        corp_email,
+        affiliation_code,
+        profile_hidden,
+        profile_view_count,
+        contact_name,
+        contact_phone,
+        contact_birthdate
+      FROM company
+      WHERE id = ?
+      LIMIT 1`,
+      [companyId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, message: "기업 정보를 찾을 수 없습니다." });
+    }
+
+    // 🔍 디버깅 로그
+    console.log('========== GET /company/:id 응답 ==========');
+    console.log('ID:', companyId);
+    console.log('business_name:', rows[0].business_name);
+    console.log('business_type:', rows[0].business_type);
+    console.log('representative_name:', rows[0].representative_name);
+    console.log('address:', rows[0].address);
+    console.log('==========================================');
+
+    return res.json({ success: true, data: rows[0], ...rows[0] });
+  } catch (err) {
+    console.error("[ERROR] 기업 정보 조회 실패:", err);
+    return res.status(500).json({ success: false, message: "DB 오류" });
+  }
+});
+
+/* =========================================================
+   4) 최종 등록(업서트)
    POST /company
    body: username, password, corp_name(회사명), representative_name, business_number,
          address, detailed_address, proof_file,

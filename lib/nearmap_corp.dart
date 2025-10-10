@@ -552,13 +552,9 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: '니어',
-        currentUserType: widget.currentUserType, // ✅ 전달
-      ),
-      backgroundColor: const Color(0xFFF4F6FA),
-      body: LayoutBuilder(
+    return Container(
+      color: const Color(0xFFF4F6FA),
+      child: LayoutBuilder(
         builder: (context, constraints) {
           if (_loading) {
             // ✅ 배경 포함한 로딩 화면

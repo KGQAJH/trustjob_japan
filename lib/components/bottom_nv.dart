@@ -9,6 +9,9 @@ import 'package:trustjob/nearmap.dart';
 import 'package:trustjob/nearmap_corp.dart';
 import 'package:trustjob/category_user_page.dart';
 import 'package:trustjob/category_corp_page.dart';
+import 'package:trustjob/search_main_page.dart';
+import 'package:trustjob/daily_job_match_user.dart';
+import 'package:trustjob/daily_job_match_corp.dart';
 import 'package:http/http.dart' as http;
 import 'package:trustjob/popup/msgbox.dart';
 import 'dart:convert';
@@ -117,13 +120,13 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             },
           ),
           buildNavItem(
-              label: '니어',
+              label: '서치',
               iconPath: 'assets/icon_img/navigation/nv_map.svg',
-              color: selectedMenu == '니어' ? Colors.white : Colors.grey,
+              color: selectedMenu == '서치' ? Colors.white : Colors.grey,
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
-                if (selectedMenu == '니어') return;
+                if (selectedMenu == '서치') return;
 
                 final prefs = await SharedPreferences.getInstance();
                 final String? id = currentUserType == 'corp'
@@ -133,9 +136,13 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                 if (id != null && id.isNotEmpty) {
                   try {
                     await fetchMatchingResults(id, currentUserType);
-                    Navigator.pushReplacementNamed(
+                    Navigator.pushReplacement(
                       context,
-                      currentUserType == 'corp' ? '/nearmap_corp' : '/nearmap',
+                      MaterialPageRoute(
+                        builder: (context) => SearchMainPage(
+                          currentUserType: currentUserType,
+                        ),
+                      ),
                     );
                   } catch (e) {
                     print("❌ 데이터 불러오기 실패: $e");
@@ -145,13 +152,13 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                 }
               }),
           buildNavItem(
-            label: '검색',
+            label: '매칭',
             iconPath: 'assets/icon_img/navigation/nv_search.svg',
-            color: selectedMenu == '검색' ? Colors.white : Colors.grey,
+            color: selectedMenu == '매칭' ? Colors.white : Colors.grey,
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {
-              if (selectedMenu == '검색') return;
+              if (selectedMenu == '매칭') return;
 
               final prefs = await SharedPreferences.getInstance();
               final String? id = currentUserType == 'corp'
@@ -159,52 +166,21 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                   : prefs.getString('userId');
 
               if (id != null && id.isNotEmpty) {
+                // 매칭 페이지로 이동
                 if (currentUserType == 'corp') {
-                  // ✅ 기업: A상품 구매 여부 확인
-                  final res = await http.get(Uri.parse(
-                    'http://15.165.253.125:3000/purchase/corp/check_purchase?corp_id=$id&usage_type=A상품',
-                  ));
-                  final result = jsonDecode(res.body);
-
-                  if (result['success'] == true &&
-                      result['purchased'] == true) {
-                    await fetchMatchingResults(id, 'corp');
-                    setState(() => selectedMenu = '검색');
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => CategoryUserPage()),
-                    );
-                  } else {
-                    msgbox(
-                      context,
-                      'A상품 미보유',
-                      '상품을 구매하러 가시겠습니까?',
-                      false, // yesOnly = false → [예] [아니오] 버튼 둘 다 보임
-                      () {
-                        // 👉 확인(예) 버튼 눌렀을 때 이동할 로직
-                        Navigator.pushNamed(
-                            context, '/SubscriptionPage'); // 예시: 결제 페이지 이동
-                      },
-                      onNoPressed: () {
-                        // 👉 아니오 버튼 눌렀을 때 추가 행동이 있다면 여기에 작성 (없으면 생략 가능)
-                        print("사용자가 구매를 취소했습니다");
-                      },
-                    );
-                  }
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => DailyJobMatchCorp(corpId: id),
+                    ),
+                  );
                 } else {
-                  // ✅ 유저: 바로 기업 목록
-                  try {
-                    await fetchMatchingResults(id, 'user');
-                    setState(() => selectedMenu = '검색');
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => CategoryCorpPage()),
-                    );
-                  } catch (e) {
-                    print("❌ 데이터 불러오기 실패: $e");
-                  }
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => DailyJobMatchUser(userId: id),
+                    ),
+                  );
                 }
               } else {
                 Navigator.pushReplacementNamed(context, "/login");
