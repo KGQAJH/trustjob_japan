@@ -7,6 +7,7 @@ import 'package:trustjob/match_card_user.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form_main.dart';
 import 'package:trustjob/components/bottom_nv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'string_list_parser.dart';
 import 'components/big_ads.dart'; // AdSlider import
 import 'components/community_posts.dart'; // ⭐ 새로 추가
