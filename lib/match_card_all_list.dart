@@ -246,8 +246,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       ),
       body: Column(
         children: [
-          // 상단 고정 바
-          const FixedBar(),
           // 상단 제목(Info 버전 유지)
           TopNavigationBarNomalFormMain(
             title: widget.title,

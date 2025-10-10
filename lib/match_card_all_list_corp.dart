@@ -231,8 +231,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       ),
       body: Column(
         children: [
-          // 상단 고정 바
-          const FixedBar(),
           // 상단 제목
           TopNavigationBarNomalFormMain(
             title: widget.title,

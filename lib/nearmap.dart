@@ -28,7 +28,7 @@ class NearbyCorpsScreen extends StatefulWidget {
 }
 
 class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
-  static const double _searchRadiusKm = 10.0;
+  static const double _searchRadiusKm = 5.0;
   static const int _markerCount = 5;
   static const double _circleRadiusPx = 120;
   String? _currentAddress;
@@ -45,14 +45,12 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
     _mapController = controller;
     if (_pickedCorps.isNotEmpty) {
       await _syncMapMarkers();
-      await _fitToAllMarkers();
-      return;
     }
     if (_userLatLng != null) {
       await _mapController!.updateCamera(
         NCameraUpdate.scrollAndZoomTo(
           target: NLatLng(_userLatLng!.latitude, _userLatLng!.longitude),
-          zoom: 14,
+          zoom: 12,
         ),
       );
     }
@@ -102,7 +100,16 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
       // 4) 지도에 마커 반영 + 카메라 맞춤
       //    (NaverMapController가 준비된 뒤에도 다시 호출됨)
       await _syncMapMarkers(); // _pickedCorps → NMarker
-      await _fitToAllMarkers(); // 모든 마커가 보이도록 카메라
+
+      // 현재 위치 중심으로 카메라 이동 (반경 10km가 보이도록 줌 레벨 12)
+      if (_mapController != null && _userLatLng != null) {
+        await _mapController!.updateCamera(
+          NCameraUpdate.scrollAndZoomTo(
+            target: NLatLng(_userLatLng!.latitude, _userLatLng!.longitude),
+            zoom: 12,
+          ),
+        );
+      }
     } catch (e, st) {
       debugPrint('[_init] error: $e\n$st');
       if (mounted) {
@@ -133,62 +140,49 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
     if (_mapController == null) return;
     final controller = _mapController!;
 
-    // 1) 기존 마커 중 살아남는 것 추려내기
-    final aliveIds = <String>{};
+    // 1) 기존 마커 모두 삭제
+    for (final marker in _markers.values) {
+      try {
+        await controller.deleteOverlay(marker.info);
+      } catch (e) {
+        debugPrint('마커 삭제 오류: $e');
+      }
+    }
+    _markers.clear();
+    _markerPayloadById.clear();
+
+    // 2) 새 마커 모두 추가
+    debugPrint('[마커 동기화] ${_pickedCorps.length}개 마커 추가 시작');
 
     for (final c in _pickedCorps) {
       final id = 'corp_${c['corpId']}';
-      aliveIds.add(id);
 
       // 📍 서버 결과: {..., 'latLng': LatLng(latitude, longitude)}
       final LatLng ll = c['latLng'] as LatLng;
       final pos = NLatLng(ll.latitude, ll.longitude);
 
-      // 이미 있는 마커면 위치/캡션만 갱신
-      if (_markers.containsKey(id)) {
-        final m = _markers[id]!;
-        m.setPosition(pos); // ✅ position은 setter가 아니라 setPosition() 사용
-        m.setCaption(NOverlayCaption(
-            text: c['corpName']?.toString() ?? '', textSize: 11));
-        // ✅ 탭 리스너(재설정 안전)
-        m.setOnTapListener((_) {
-          _onMarkerTappedShowCorp(id);
-          return true;
-        });
-        // ✅ payload 최신화
-        _markerPayloadById[id] = Map<String, dynamic>.from(c);
-        continue;
-      }
-
       // 새 마커 생성
       final marker = NMarker(id: id, position: pos);
       marker.setCaption(
           NOverlayCaption(text: c['corpName']?.toString() ?? '', textSize: 11));
-      // 커스텀 아이콘 사용 시:
-      // marker.setIcon(NOverlayImage.fromAssetImage('assets/pin_black.png'));
+
       // ✅ 마커 탭 → 기업 팝업 노출
       marker.setOnTapListener((_) {
         _onMarkerTappedShowCorp(id);
         return true;
       });
 
-      await controller.addOverlay(marker);
-      _markers[id] = marker;
-      // ✅ payload 매핑 저장
-      _markerPayloadById[id] = Map<String, dynamic>.from(c);
+      try {
+        await controller.addOverlay(marker);
+        _markers[id] = marker;
+        _markerPayloadById[id] = Map<String, dynamic>.from(c);
+        debugPrint('[마커 추가] $id - ${c['corpName']}');
+      } catch (e) {
+        debugPrint('[마커 추가 오류] $id: $e');
+      }
     }
 
-    // 2) 데이터에 없는 마커 정리
-    final removeIds =
-        _markers.keys.where((k) => !aliveIds.contains(k)).toList();
-    for (final id in removeIds) {
-      // ✅ Flutter 플러그인에서는 컨트롤러로 제거
-      // 플러그인 버전에 따라 아래 둘 중 하나가 존재합니다.
-      await controller.deleteOverlay(id as NOverlayInfo); // ◀️ 이 메서드가 있으면 이걸 사용
-      // await controller.deleteOverlayById(id); // ◀️ 있다면 이 버전 사용
-      _markers.remove(id);
-      _markerPayloadById.remove(id);
-    }
+    debugPrint('[마커 동기화 완료] 총 ${_markers.length}개 마커 추가됨');
   }
 
   // ✅ 마커 탭 시: 기업 팝업 노출
@@ -369,50 +363,62 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
   }
 
   Future<List<Map<String, dynamic>>> _fetchNearbyCorps() async {
-    final res = await http.get(Uri.parse('http://15.165.253.125:3000/allcorp'));
-    if (res.statusCode != 200) return [];
-
-    final List data = json.decode(res.body)['data'] ?? [];
-    final result = <Map<String, dynamic>>[];
-    final addedCorpIds = <int>{};
-
-    for (final corp in data) {
-      final addr = corp['corpAdrees'];
-      final category = corp['category'];
-      final corpId = corp['corpId'] ?? -1;
-      debugPrint('📦 corpId = $corpId, addr = $addr');
-      if (corpId == null) {
-        debugPrint('❗ corpId 없음: ${corp['corpName']}');
-        continue;
-      }
-
-      if (addr == null || corpId == null || addedCorpIds.contains(corpId))
-        continue;
-
-      final corpLatLng = await _addressToLatLng(addr);
-      if (corpLatLng == null) continue;
-
-      final dist = Geolocator.distanceBetween(
-        _userLatLng!.latitude,
-        _userLatLng!.longitude,
-        corpLatLng.latitude,
-        corpLatLng.longitude,
-      );
-
-      // 🔍 10km 이내
-      if (dist <= 10 * 1000) {
-        addedCorpIds.add(corpId);
-        result.add({...corp, 'latLng': corpLatLng});
-      }
+    if (_userLatLng == null) {
+      debugPrint('❌ _fetchNearbyCorps: 사용자 위치 없음');
+      return [];
     }
 
-    debugPrint('✅ 반경 10km 기업 수: ${result.length}');
+    try {
+      debugPrint('🔍 [니어 탭] 최적화된 API 호출 시작...');
+      final startTime = DateTime.now();
 
-    // 🎯 중복 없이 랜덤하게 최대 5개 선택
-    result.shuffle();
-    final picked = result.take(5).toList();
+      final uri = Uri.parse('http://15.165.253.125:3000/nearby-corps').replace(
+        queryParameters: {
+          'lat': _userLatLng!.latitude.toString(),
+          'lng': _userLatLng!.longitude.toString(),
+          'radius': '5',
+          'limit': '5',
+        },
+      );
 
-    return picked;
+      final res = await http.get(uri);
+
+      if (res.statusCode != 200) {
+        debugPrint('❌ API 호출 실패: ${res.statusCode}');
+        return [];
+      }
+
+      final responseData = json.decode(res.body);
+      final elapsed = DateTime.now().difference(startTime).inMilliseconds;
+
+      debugPrint('✅ [니어 탭] API 응답 성공: ${elapsed}ms');
+      debugPrint('📊 반환된 기업 수: ${responseData['meta']['returned']}개');
+      debugPrint('📊 총 주변 기업: ${responseData['meta']['total']}개');
+
+      final List data = responseData['data'] ?? [];
+
+      // 서버에서 이미 좌표를 포함하여 반환하므로 변환 불필요
+      return data.map<Map<String, dynamic>>((corp) {
+        return {
+          'corpId': corp['corpId'],
+          'corpName': corp['corpName'],
+          'address': corp['address'],
+          'category': corp['category'],
+          'corp_images': corp['corp_images'] ?? [],
+          'short_form_url': corp['short_form_url'],
+          'corpLocations': corp['corpLocations'],
+          'corpJobs': corp['corpJobs'],
+          'latLng': LatLng(
+            (corp['lat'] as num).toDouble(),
+            (corp['lng'] as num).toDouble(),
+          ),
+          'distance': corp['distance'], // 거리 정보 (미터)
+        };
+      }).toList();
+    } catch (e) {
+      debugPrint('❌ _fetchNearbyCorps 오류: $e');
+      return [];
+    }
   }
 
   List<Widget> _buildMarkers(Size size) {
@@ -524,8 +530,9 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                         ),
                       ),
                     ),
+                    // 주소 표시
                     Positioned(
-                      top: 100,
+                      top: 60,
                       left: 16,
                       right: 16,
                       child: Text(
@@ -535,6 +542,90 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: Colors.black87,
+                        ),
+                      ),
+                    ),
+                    // 새로고침 버튼
+                    Positioned(
+                      top: 100,
+                      right: 16,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: Colors.black,
+                          elevation: 2,
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                        ),
+                        onPressed: () async {
+                          // 새로고침: 현재 위치 재획득 후 검색
+                          setState(() => _loading = true);
+
+                          // 현재 위치 다시 가져오기
+                          final newPosition = await _getCurrentPosition();
+                          debugPrint('[새로고침] 현재 위치: lat=${newPosition?.latitude}, lng=${newPosition?.longitude}');
+
+                          if (newPosition != null) {
+                            _userLatLng = newPosition;
+
+                            // 주소 업데이트
+                            final addr = await _getAddressFromLatLng(newPosition);
+                            debugPrint('[새로고침] 주소: $addr');
+
+                            // 주변 기업 재검색
+                            final corps = await _fetchNearbyCorps();
+                            debugPrint('[새로고침] 검색된 기업 수: ${corps.length}');
+
+                            if (mounted) {
+                              setState(() {
+                                _currentAddress = addr;
+                                _pickedCorps = corps;
+                                _corps = corps;
+                                _visibleMarkerCount = corps.length;
+                                _loading = false;
+                              });
+
+                              // 플러그인 준비 대기
+                              await Future.delayed(const Duration(milliseconds: 300));
+
+                              // 마커 업데이트
+                              try {
+                                await _syncMapMarkers();
+                              } catch (e) {
+                                debugPrint('[새로고침] 마커 업데이트 오류: $e');
+                              }
+
+                              // 카메라 이동
+                              if (_mapController != null) {
+                                try {
+                                  debugPrint('[새로고침] 카메라 이동 시작: lat=${newPosition.latitude}, lng=${newPosition.longitude}, zoom=12');
+                                  await _mapController!.updateCamera(
+                                    NCameraUpdate.scrollAndZoomTo(
+                                      target: NLatLng(newPosition.latitude, newPosition.longitude),
+                                      zoom: 12,
+                                    ),
+                                  );
+                                  debugPrint('[새로고침] 카메라 이동 완료');
+                                } catch (e) {
+                                  debugPrint('[새로고침] 카메라 업데이트 오류: $e');
+                                }
+                              }
+                            }
+                          } else {
+                            if (mounted) {
+                              setState(() => _loading = false);
+                            }
+                          }
+                        },
+                        child: const Text(
+                          '새로고침',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: 'NotoSansKR',
+                          ),
                         ),
                       ),
                     ),
@@ -601,8 +692,36 @@ class _BottomCorpList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (corps.isEmpty) return const SizedBox.shrink();
     final double h = MediaQuery.of(context).size.height * 0.25; // 화면의 1/4
+
+    // 결과가 없을 때 안내 메시지 표시
+    if (corps.isEmpty) {
+      return Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+                blurRadius: 10,
+                spreadRadius: 2,
+                offset: Offset(0, -2),
+                color: Color(0x22000000))
+          ],
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        ),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        height: h,
+        child: const Center(
+          child: Text(
+            '주변에 기업이 없습니다',
+            style: TextStyle(
+              fontSize: 16,
+              color: Colors.black54,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      );
+    }
 
     return Container(
       decoration: const BoxDecoration(
