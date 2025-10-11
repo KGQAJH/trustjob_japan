@@ -236,7 +236,7 @@ class _LoginFormState extends State<LoginForm> {
     if (widget.selectedMemberType == MemberType.personal) {
       loginEndpoint = '$baseUrl/login';
     } else {
-      loginEndpoint = '$baseUrl/login_corp';
+      loginEndpoint = '$baseUrl/login/corp';
     }
 
     if (username.isEmpty || password.isEmpty) {
@@ -294,6 +294,10 @@ class _LoginFormState extends State<LoginForm> {
         else {
           final code = (responseData['code'] ?? '') as String;
 
+          if (code == 'ACCOUNT_HIDDEN') {
+            _showErrorDialog('신고가 되어서 카드가 보이지 않습니다.\n자세한 문의는 문의사항을 이용해주세요.');
+            return;
+          }
           if (code == 'ACCOUNT_PENDING_DELETE') {
             _showErrorDialog('탈퇴 요청이 접수된 계정입니다.\n계정 삭제를 취소하려면\n고객센터에 문의해주세요');
             return;

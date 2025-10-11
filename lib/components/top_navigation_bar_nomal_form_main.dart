@@ -192,14 +192,6 @@ class _TopNavigationBarNomalFormState
                         width: 40.w,
                         child: const BackActButton(),
                       ),
-                      if (widget.onReportModeChanged != null)
-                        IconButton(
-                          icon: const Icon(Icons.report_outlined, color: Colors.black),
-                          onPressed: () {
-                            // 신고 모드 활성화
-                            widget.onReportModeChanged?.call(true);
-                          },
-                        ),
                       SizedBox(width: 8.w),
                       Text(
                         widget.title,
@@ -241,6 +233,14 @@ class _TopNavigationBarNomalFormState
                           );
                         },
                       ),
+                      if (widget.onReportModeChanged != null)
+                        IconButton(
+                          icon: const Icon(Icons.report_outlined, color: Colors.red),
+                          onPressed: () {
+                            // 신고 모드 활성화
+                            widget.onReportModeChanged?.call(true);
+                          },
+                        ),
                     ],
                   )
                 ],

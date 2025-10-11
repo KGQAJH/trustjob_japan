@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:trustjob/match_card_user.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
+import 'widgets/safe_network_image.dart';
 
 class MatchCardAllListApply extends StatefulWidget {
   final String title;
@@ -199,11 +200,12 @@ class _MatchCardAllListState extends State<MatchCardAllListApply> {
                   width: double.infinity,
                   height: 180,
                   child: corpImage != null && corpImage.isNotEmpty
-                      ? Image.network(
-                          corpImage,
+                      ? SafeNetworkImage(
+                          imageUrl: corpImage,
+                          width: double.infinity,
+                          height: 180,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(
+                          errorWidget: const Icon(
                             Icons.business,
                             size: 80,
                             color: Colors.grey,

@@ -8,6 +8,7 @@ import 'package:shimmer/shimmer.dart';
 import 'components/top_navigation_bar_nomal_form_main.dart';
 import 'components/bottom_nv.dart';
 import 'widgets/rainbow_loading_ring.dart';
+import 'widgets/safe_network_image.dart';
 import 'daily_match_success_popup.dart';
 import 'daily_work_user.dart';
 import 'popup/msgbox.dart';
@@ -705,21 +706,15 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
               ],
             ),
             child: ClipOval(
-              child: profileImage.isNotEmpty
-                  ? Image.network(
-                      profileImage,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Icon(
-                        Icons.person,
-                        size: 80.sp,
-                        color: Colors.grey,
-                      ),
-                    )
-                  : Icon(
-                      Icons.person,
-                      size: 80.sp,
-                      color: Colors.grey,
-                    ),
+              child: SafeNetworkImage(
+                imageUrl: profileImage,
+                fit: BoxFit.cover,
+                errorWidget: Icon(
+                  Icons.person,
+                  size: 80.sp,
+                  color: Colors.grey,
+                ),
+              ),
             ),
           ),
 
@@ -1082,27 +1077,18 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
                   ],
                 ),
                 child: ClipOval(
-                  child: profileImage.isNotEmpty
-                      ? Image.network(
-                          profileImage,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            color: Colors.grey[100],
-                            child: Icon(
-                              Icons.person,
-                              size: 50.sp,
-                              color: Colors.grey[400],
-                            ),
-                          ),
-                        )
-                      : Container(
-                          color: Colors.grey[100],
-                          child: Icon(
-                            Icons.person,
-                            size: 50.sp,
-                            color: Colors.grey[400],
-                          ),
-                        ),
+                  child: SafeNetworkImage(
+                    imageUrl: profileImage,
+                    fit: BoxFit.cover,
+                    errorWidget: Container(
+                      color: Colors.grey[100],
+                      child: Icon(
+                        Icons.person,
+                        size: 50.sp,
+                        color: Colors.grey[400],
+                      ),
+                    ),
+                  ),
                 ),
               ),
 

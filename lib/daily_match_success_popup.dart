@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'widgets/safe_network_image.dart';
 import 'daily_work_user.dart';
 import 'daily_work_corp.dart';
 
@@ -162,10 +163,10 @@ class DailyMatchSuccessPopup extends StatelessWidget {
         : matchData['userImage'];
 
     if (imageUrl != null && imageUrl.toString().isNotEmpty) {
-      return Image.network(
-        imageUrl,
+      return SafeNetworkImage(
+        imageUrl: imageUrl.toString(),
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Icon(
+        errorWidget: Icon(
           currentUserType == 'user' ? Icons.business : Icons.person,
           size: 60.sp,
           color: Colors.grey,

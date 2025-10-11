@@ -26,7 +26,7 @@ const userCareerInput3Routes = require("./user_career_input3");
 const userCareerInput4Routes = require("./user_career_input4");
 const dataRoutes = require("./data");
 const dataCorpRoutes = require("./data_corp");
-const loginCorpRoutes = require("./login_corp");
+// const loginCorpRoutes = require("./login_corp"); // login.js로 통합됨
 const corpCareerInput0Routes = require("./corp_career_input0");
 const corpCareerInput1Routes = require("./corp_career_input1");
 const corpCareerInput2Routes = require("./corp_career_input2");
@@ -233,10 +233,7 @@ app.use("/api/check-business-number", businessRoutes);
 console.log("[DEBUG] /api/check-business-number 라우트 마운트 완료.");
 
 app.use("/login", loginRoutes);
-console.log("[DEBUG] /login 라우트 마운트 완료.");
-
-app.use("/login_corp", loginCorpRoutes);
-console.log("[DEBUG] /login_corp 라우트 마운트 완료.");
+console.log("[DEBUG] /login 라우트 마운트 완료 (개인 및 기업 통합).");
 
 app.use("/user", registerUserRoutes);
 console.log("[DEBUG] /user 라우트 마운트 완료.");

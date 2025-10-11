@@ -23,10 +23,10 @@ pool.getConnection()
     console.error("MySQL 연결 실패:", err);
   });
 
-// 로그인 엔드포인트
+// 개인 로그인 엔드포인트
 router.post("/", async (req, res) => {
   const { username, password } = req.body;
-  console.log("로그인 요청 데이터:", { username, password });
+  console.log("[개인] 로그인 요청 데이터:", { username, password });
 
   if (!username || !password) {
     console.log("아이디 또는 비밀번호가 입력되지 않음");
@@ -37,18 +37,33 @@ router.post("/", async (req, res) => {
 
   const query = `
     SELECT id, username, password, name, phone, address, detailed_address, created_at, delete_requested_at, deleted_at
-    FROM users 
+    FROM users
     WHERE username = ?
   `;
   try {
     const [rows] = await pool.query(query, [username]);
     if (rows.length > 0) {
       const user = rows[0];
-      console.log("DB에서 사용자 찾음:", user);
+      console.log("[개인] DB에서 사용자 찾음:", user);
 
-            /* ───── 탈퇴 요청/삭제 계정 로그인 차단 ───── */
+      // 신고로 인한 숨김 상태 확인
+      const [reportRows] = await pool.query(
+        `SELECT is_hidden FROM report_counts WHERE target_type = 'user' AND target_id = ?`,
+        [user.id]
+      );
+
+      if (reportRows.length > 0 && reportRows[0].is_hidden) {
+        console.warn("[개인] 신고로 숨김 처리된 계정 로그인 시도:", username);
+        return res.json({
+          success: false,
+          code: "ACCOUNT_HIDDEN",
+          message: "신고가 되어서 카드가 보이지 않습니다. 자세한 문의는 문의사항을 이용해주세요.",
+        });
+      }
+
+      /* ───── 탈퇴 요청/삭제 계정 로그인 차단 ───── */
       if (user.deleted_at !== null) {
-        console.warn("삭제 완료 계정 로그인 시도:", username);
+        console.warn("[개인] 삭제 완료 계정 로그인 시도:", username);
         return res.json({
           success: false,
           code   : "ACCOUNT_DELETED",
@@ -56,7 +71,7 @@ router.post("/", async (req, res) => {
         });
       }
       if (user.delete_requested_at !== null) {
-        console.warn("탈퇴 예정 계정 로그인 시도:", username);
+        console.warn("[개인] 탈퇴 예정 계정 로그인 시도:", username);
         return res.json({
           success: false,
           code   : "ACCOUNT_PENDING_DELETE",
@@ -66,7 +81,7 @@ router.post("/", async (req, res) => {
 
       // 평문 비밀번호 비교 (실제 운영에서는 해시 사용 권장)
       if (password === user.password) {
-        console.log("로그인 성공");
+        console.log("[개인] 로그인 성공");
         return res.json({
           success: true,
           message: "로그인 성공",
@@ -81,18 +96,97 @@ router.post("/", async (req, res) => {
           },
         });
       } else {
-        console.log("비밀번호 불일치");
+        console.log("[개인] 비밀번호 불일치");
         return res.json({
           success: false,
           message: "비밀번호가 올바르지 않습니다.",
         });
       }
     } else {
-      console.log("사용자 없음");
+      console.log("[개인] 사용자 없음");
       return res.json({ success: false, message: "아이디가 존재하지 않습니다." });
     }
   } catch (err) {
-    console.error("DB 쿼리 오류:", err);
+    console.error("[개인] DB 쿼리 오류:", err);
+    return res
+      .status(500)
+      .json({ success: false, message: "서버 오류가 발생했습니다." });
+  }
+});
+
+// 기업 로그인 엔드포인트
+router.post("/corp", async (req, res) => {
+  const { username, password } = req.body;
+  console.log("[기업] 로그인 요청 데이터:", { username, password });
+
+  if (!username || !password) {
+    console.log("[기업] 아이디 또는 비밀번호가 입력되지 않음");
+    return res
+      .status(400)
+      .json({ success: false, message: "아이디와 비밀번호를 입력하세요." });
+  }
+
+  const query = `
+    SELECT id, username, password, business_name, business_number,
+           companyphonenumber, address, detailed_address,
+           representative_name, created_at
+    FROM company
+    WHERE username = ?
+  `;
+
+  try {
+    const [rows] = await pool.query(query, [username]);
+
+    if (rows.length > 0) {
+      const user = rows[0];
+      console.log("[기업] DB에서 사용자 찾음:", user);
+
+      // 신고로 인한 숨김 상태 확인
+      const [reportRows] = await pool.query(
+        `SELECT is_hidden FROM report_counts WHERE target_type = 'corp' AND target_id = ?`,
+        [user.id]
+      );
+
+      if (reportRows.length > 0 && reportRows[0].is_hidden) {
+        console.warn("[기업] 신고로 숨김 처리된 계정 로그인 시도:", username);
+        return res.json({
+          success: false,
+          code: "ACCOUNT_HIDDEN",
+          message: "신고가 되어서 카드가 보이지 않습니다. 자세한 문의는 문의사항을 이용해주세요.",
+        });
+      }
+
+      // 비밀번호 검증 (평문 비교)
+      if (password === user.password) {
+        console.log("[기업] 로그인 성공");
+        return res.json({
+          success: true,
+          message: "로그인 성공",
+          user: {
+            id: user.id,
+            username: user.username,
+            business_name: user.business_name,
+            business_number: user.business_number,
+            companyphonenumber: user.companyphonenumber,
+            address: user.address,
+            detailed_address: user.detailed_address,
+            representative_name: user.representative_name,
+            created_at: user.created_at,
+          },
+        });
+      } else {
+        console.log("[기업] 비밀번호 불일치");
+        return res.json({
+          success: false,
+          message: "비밀번호가 올바르지 않습니다.",
+        });
+      }
+    } else {
+      console.log("[기업] 사용자 없음");
+      return res.json({ success: false, message: "아이디가 존재하지 않습니다." });
+    }
+  } catch (err) {
+    console.error("[기업] DB 쿼리 오류:", err);
     return res
       .status(500)
       .json({ success: false, message: "서버 오류가 발생했습니다." });

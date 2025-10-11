@@ -8,6 +8,7 @@ import 'package:shimmer/shimmer.dart';
 import 'components/top_navigation_bar_nomal_form_main.dart';
 import 'components/bottom_nv.dart';
 import 'widgets/rainbow_loading_ring.dart';
+import 'widgets/safe_network_image.dart';
 import 'daily_match_success_popup.dart';
 import 'popup/msgbox.dart';
 import 'profile_corp.dart';
@@ -604,21 +605,15 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
               ],
             ),
             child: ClipOval(
-              child: corpImage.isNotEmpty
-                  ? Image.network(
-                      corpImage,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Icon(
-                        Icons.business,
-                        size: 80.sp,
-                        color: Colors.grey,
-                      ),
-                    )
-                  : Icon(
-                      Icons.business,
-                      size: 80.sp,
-                      color: Colors.grey,
-                    ),
+              child: SafeNetworkImage(
+                imageUrl: corpImage,
+                fit: BoxFit.cover,
+                errorWidget: Icon(
+                  Icons.business,
+                  size: 80.sp,
+                  color: Colors.grey,
+                ),
+              ),
             ),
           ),
 
@@ -972,21 +967,15 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
                 border: Border.all(color: Colors.white, width: 3),
               ),
               child: ClipOval(
-                child: corpImage.isNotEmpty
-                    ? Image.network(
-                        corpImage,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Icon(
-                          Icons.business,
-                          size: 100.sp,
-                          color: Colors.grey,
-                        ),
-                      )
-                    : Icon(
-                        Icons.business,
-                        size: 100.sp,
-                        color: Colors.grey,
-                      ),
+                child: SafeNetworkImage(
+                  imageUrl: corpImage,
+                  fit: BoxFit.cover,
+                  errorWidget: Icon(
+                    Icons.business,
+                    size: 100.sp,
+                    color: Colors.grey,
+                  ),
+                ),
               ),
             ),
           ),
