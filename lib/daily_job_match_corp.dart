@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shimmer/shimmer.dart';
 import 'components/top_navigation_bar_nomal_form_main.dart';
@@ -53,6 +54,11 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
   // 조건 완성도
   bool isConditionComplete = false;
 
+  // 매칭 진행 상태
+  bool isMatchInProgress = false;
+  DateTime? matchStartTime;
+  Timer? matchTimer;
+
   @override
   void initState() {
     super.initState();
@@ -63,6 +69,7 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
   @override
   void dispose() {
     _tabController.dispose();
+    matchTimer?.cancel();
     super.dispose();
   }
 
@@ -89,7 +96,82 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
     await _loadExistingConditions();
     _checkConditions();
     _checkCorpInfo();
+    await _checkMatchInProgress();
     setState(() => isLoading = false);
+  }
+
+  /// 매칭 진행 중인지 확인
+  Future<void> _checkMatchInProgress() async {
+    try {
+      final response = await http.get(
+        Uri.parse('http://15.165.253.125:3000/daily_match/check_status?corpId=$currentCorpId&userType=corp'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
+        if (data['isInProgress'] == true) {
+          setState(() {
+            isMatchInProgress = true;
+            matchStartTime = DateTime.parse(data['startTime']);
+            _startMatchTimer();
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('매칭 상태 확인 실패: $e');
+    }
+  }
+
+  /// 매칭 타이머 시작
+  void _startMatchTimer() {
+    matchTimer?.cancel();
+    matchTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (matchStartTime != null) {
+        final elapsed = DateTime.now().difference(matchStartTime!);
+        if (elapsed.inMinutes >= 5) {
+          // 5분 경과 시 자동 취소
+          _cancelMatch();
+        } else {
+          setState(() {});
+        }
+      }
+    });
+  }
+
+  /// 매칭 취소
+  Future<void> _cancelMatch() async {
+    try {
+      final response = await http.post(
+        Uri.parse('http://15.165.253.125:3000/daily_match/cancel'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'corpId': currentCorpId,
+          'userType': 'corp',
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        setState(() {
+          isMatchInProgress = false;
+          matchStartTime = null;
+          matchTimer?.cancel();
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('매칭이 취소되었습니다.')),
+        );
+      }
+    } catch (e) {
+      debugPrint('매칭 취소 실패: $e');
+    }
+  }
+
+  /// 매칭 진행 시간 포맷
+  String _getMatchElapsedTime() {
+    if (matchStartTime == null) return '00:00';
+    final elapsed = DateTime.now().difference(matchStartTime!);
+    final minutes = elapsed.inMinutes;
+    final seconds = elapsed.inSeconds % 60;
+    return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   }
 
   /// 기업 정보 완성도 체크
@@ -262,7 +344,14 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
       if (response.statusCode == 200) {
         final matchData = jsonDecode(utf8.decode(response.bodyBytes));
 
-        setState(() => isMatching = false);
+        setState(() {
+          isMatching = false;
+          isMatchInProgress = true;
+          matchStartTime = DateTime.now();
+        });
+
+        // 매칭 타이머 시작
+        _startMatchTimer();
 
         // 매칭 성공 팝업 표시
         _showMatchSuccessPopup(matchData);
@@ -781,30 +870,87 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
 
           SizedBox(height: 32.h),
 
-          // 매칭 시작 버튼
-          SizedBox(
-            width: double.infinity,
-            height: 56.h,
-            child: ElevatedButton(
-              onPressed: isConditionComplete ? _startMatching : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
-                disabledBackgroundColor: Colors.grey[300],
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
+          // 매칭 진행 중 표시
+          if (isMatchInProgress) ...[
+            Container(
+              padding: EdgeInsets.all(16.r),
+              decoration: BoxDecoration(
+                color: Colors.orange[50],
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(color: Colors.orange.shade300),
               ),
-              child: Text(
-                '인재 찾기 시작',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  fontFamily: 'NotoSansKR',
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.access_time, color: Colors.orange[700], size: 20.sp),
+                      SizedBox(width: 8.w),
+                      Text(
+                        '매칭 진행 중: ${_getMatchElapsedTime()} / 05:00',
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.orange[900],
+                          fontFamily: 'NotoSansKR',
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 12.h),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: _cancelMatch,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        padding: EdgeInsets.symmetric(vertical: 12.h),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8.r),
+                        ),
+                      ),
+                      child: Text(
+                        '매칭 취소',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          fontFamily: 'NotoSansKR',
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 16.h),
+          ],
+
+          // 매칭 시작 버튼
+          if (!isMatchInProgress)
+            SizedBox(
+              width: double.infinity,
+              height: 56.h,
+              child: ElevatedButton(
+                onPressed: isConditionComplete ? _startMatching : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.black,
+                  disabledBackgroundColor: Colors.grey[300],
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                ),
+                child: Text(
+                  '인재 찾기 시작',
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                    fontFamily: 'NotoSansKR',
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -865,6 +1011,63 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
               fontSize: 14.sp,
               color: Colors.grey[600],
               fontFamily: 'NotoSansKR',
+            ),
+          ),
+
+          SizedBox(height: 30.h),
+
+          // 매칭 진행 시간 표시
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+            decoration: BoxDecoration(
+              color: Colors.orange[50],
+              borderRadius: BorderRadius.circular(8.r),
+              border: Border.all(color: Colors.orange.shade300),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.access_time, color: Colors.orange[700], size: 18.sp),
+                SizedBox(width: 8.w),
+                Text(
+                  '매칭 진행 중: ${_getMatchElapsedTime()} / 05:00',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.orange[900],
+                    fontFamily: 'NotoSansKR',
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          SizedBox(height: 20.h),
+
+          // 매칭 취소 버튼
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 40.w),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _cancelMatch,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(vertical: 14.h),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                ),
+                child: Text(
+                  '매칭 취소',
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'NotoSansKR',
+                  ),
+                ),
+              ),
             ),
           ),
         ],

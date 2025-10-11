@@ -138,33 +138,50 @@ router.post("/user", async (req, res) => {
       userWorkTypes: userPref.work_types || null,
     };
 
-    // 3. 모든 기업 조회
+    // 3. match_state가 'start'인 기업 매칭 조건 조회
     const [corpRows] = await db.query(`
       SELECT
-        ct.corp_id,
-        cm.business_name AS corpName,
-        cm.address AS corpAddress,
-        ct.jobs AS corpJobs,
-        ct.locations AS corpLocations,
-        ct.work_types AS corpWorkTypes,
-        ct.pay AS workPay,
-        ck.mbti AS corpMbti
-      FROM corp_target ct
-      LEFT JOIN company cm ON cm.id = ct.corp_id
-      LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
-      WHERE COALESCE(cm.profile_hidden, 0) = 0
+        emc.id AS matchConditionId,
+        emc.corpid AS corp_id,
+        emc.name AS corpName,
+        emc.region AS corpAddress,
+        emc.work_type AS corpWorkTypes,
+        emc.pay AS workPay,
+        emc.summary AS corpSummary
+      FROM etjob_match_condition emc
+      LEFT JOIN company cm ON cm.id = emc.corpid
+      WHERE emc.type = 'corp'
+        AND emc.match_state = 'start'
+        AND COALESCE(cm.profile_hidden, 0) = 0
     `);
 
-    // 4. 매칭 점수 계산
-    const matchedCorps = corpRows.map((corp) => ({
-      ...corp,
-      matchScore: computeMatchScore(userData, corp),
-    }));
+    // 4. 우선순위 기반 매칭 (1순위: work_type, 2순위: region)
+    const matchedCorps = corpRows.map((corp) => {
+      let priority = 0;
 
-    // 5. 상위 3개 중 랜덤 선택
-    const top3 = matchedCorps
-      .sort((a, b) => b.matchScore - a.matchScore)
-      .slice(0, 3);
+      // 1순위: work_type 일치 (가장 높은 우선순위)
+      const userWorkTypes = toStringArray(userData.userWorkTypes);
+      const corpWorkTypes = toStringArray(corp.corpWorkTypes);
+      const workTypeMatch = userWorkTypes.some((w) => corpWorkTypes.includes(w));
+      if (workTypeMatch) priority += 100;
+
+      // 2순위: region 일치
+      const userLocations = toStringArray(userData.userLocations);
+      const corpLocations = toStringArray(corp.corpAddress);
+      const regionMatch = userLocations.some((l) => corpLocations.includes(l));
+      if (regionMatch) priority += 10;
+
+      return {
+        ...corp,
+        priority,
+        workTypeMatch,
+        regionMatch
+      };
+    });
+
+    // 5. 우선순위로 정렬 후 상위 3개 중 랜덤 선택
+    const sortedCorps = matchedCorps.sort((a, b) => b.priority - a.priority);
+    const top3 = sortedCorps.slice(0, 3);
 
     if (top3.length === 0) {
       return res.status(404).json({ message: "매칭 가능한 기업이 없습니다." });
@@ -190,7 +207,7 @@ router.post("/user", async (req, res) => {
         userPref.work_types || '',
         selectedCorp.workPay || '',
         summary || null, // 사용자가 입력한 summary
-        'complete',
+        'start', // 매칭 시작 상태
         'none' // working 상태를 'none'으로 명시
       ]
     );
@@ -295,31 +312,45 @@ router.post("/corp", async (req, res) => {
       corpMbti: corpKeywords.mbti || null,
     };
 
-    // 3. 모든 유저 조회
+    // 3. match_state가 'start'인 유저 매칭 조건 조회
     const [userRows] = await db.query(`
       SELECT
-        u.id,
-        u.name,
-        u.gender,
-        u.birthdate,
+        emc.id AS matchConditionId,
+        emc.userid AS id,
+        emc.name,
+        emc.gender,
+        emc.age,
+        emc.region AS userLocations,
+        emc.work_type AS userWorkTypes,
+        emc.summary AS userSummary,
         u.profile_image,
-        jp.jobs AS userJobs,
-        jp.locations AS userLocations,
-        jp.work_types AS userWorkTypes,
-        uk.mbti AS userMbti
-      FROM users u
-      LEFT JOIN job_preferences jp ON jp.user_id = u.id
-      LEFT JOIN user_keywords uk ON uk.user_id = u.id
-      WHERE COALESCE(u.profile_hidden, 0) = 0
+        u.birthdate
+      FROM etjob_match_condition emc
+      LEFT JOIN users u ON u.id = emc.userid
+      WHERE emc.type = 'user'
+        AND emc.match_state = 'start'
+        AND COALESCE(u.profile_hidden, 0) = 0
     `);
 
-    // 4. 매칭 점수 계산
+    // 4. 우선순위 기반 매칭 (1순위: work_type, 2순위: region)
     const matchedUsers = userRows.map((user) => {
-      const matchScore = computeMatchScore(user, corpData);
+      let priority = 0;
+
+      // 1순위: work_type 일치 (가장 높은 우선순위)
+      const userWorkTypes = toStringArray(user.userWorkTypes);
+      const corpWorkTypes = toStringArray(corpData.corpWorkTypes);
+      const workTypeMatch = userWorkTypes.some((w) => corpWorkTypes.includes(w));
+      if (workTypeMatch) priority += 100;
+
+      // 2순위: region 일치
+      const userLocations = toStringArray(user.userLocations);
+      const corpLocations = toStringArray(corpData.corpLocations);
+      const regionMatch = userLocations.some((l) => corpLocations.includes(l));
+      if (regionMatch) priority += 10;
 
       // 나이 계산
-      let age = 0;
-      if (user.birthdate) {
+      let age = user.age || 0;
+      if (!age && user.birthdate) {
         try {
           const birthDate = new Date(user.birthdate);
           age = new Date().getFullYear() - birthDate.getFullYear();
@@ -331,14 +362,15 @@ router.post("/corp", async (req, res) => {
       return {
         ...user,
         age,
-        matchScore,
+        priority,
+        workTypeMatch,
+        regionMatch
       };
     });
 
-    // 5. 상위 3개 중 랜덤 선택
-    const top3 = matchedUsers
-      .sort((a, b) => b.matchScore - a.matchScore)
-      .slice(0, 3);
+    // 5. 우선순위로 정렬 후 상위 3개 중 랜덤 선택
+    const sortedUsers = matchedUsers.sort((a, b) => b.priority - a.priority);
+    const top3 = sortedUsers.slice(0, 3);
 
     if (top3.length === 0) {
       return res.status(404).json({ message: "매칭 가능한 인재가 없습니다." });
@@ -405,7 +437,7 @@ router.post("/corp", async (req, res) => {
         corpTarget.work_types || '',
         corpTarget.pay || '',
         summary || null, // 기업이 입력한 summary
-        'complete',
+        'start', // 매칭 시작 상태
         'none' // working 상태를 'none'으로 명시
       ]
     );
@@ -499,18 +531,37 @@ router.post("/respond", async (req, res) => {
         }
       }
 
-      // match_state 업데이트
-      await db.query(
-        "UPDATE etjob_match_condition SET match_state = ? WHERE id = ?",
-        [newMatchState, matchId]
-      );
+      // match_state와 working 상태 업데이트
+      if (newMatchState === 'complete') {
+        // 양쪽 모두 수락한 경우 -> working을 'start'로 설정
+        await db.query(
+          "UPDATE etjob_match_condition SET match_state = ?, working = 'start' WHERE id = ?",
+          [newMatchState, matchId]
+        );
+      } else {
+        // 한쪽만 수락한 경우
+        await db.query(
+          "UPDATE etjob_match_condition SET match_state = ? WHERE id = ?",
+          [newMatchState, matchId]
+        );
+      }
 
       // 히스토리에 기록
-      await db.query(
-        `INSERT INTO etjob_match_history (match_id, userid, corpid, state, action_time)
-         VALUES (?, ?, ?, ?, NOW())`,
-        [matchId, matchInfo.userid, matchInfo.corpid, 'accept']
-      );
+      if (newMatchState === 'complete') {
+        // 양쪽 모두 수락한 경우 -> 히스토리에 'ing' 타입으로 기록
+        await db.query(
+          `INSERT INTO etjob_match_history (userid, corpid, state, time)
+           VALUES (?, ?, ?, NOW())`,
+          [matchInfo.userid, matchInfo.corpid, 'ing']
+        );
+      } else {
+        // 한쪽만 수락한 경우 -> 히스토리에 'accept' 타입으로 기록
+        await db.query(
+          `INSERT INTO etjob_match_history (userid, corpid, state, time)
+           VALUES (?, ?, ?, NOW())`,
+          [matchInfo.userid, matchInfo.corpid, 'accept']
+        );
+      }
 
       return res.status(200).json({
         message: newMatchState === 'complete' ? "매칭이 완료되었습니다!" : "매칭을 수락했습니다. 상대방의 수락을 기다립니다.",
@@ -526,9 +577,9 @@ router.post("/respond", async (req, res) => {
 
       // 히스토리에 기록
       await db.query(
-        `INSERT INTO etjob_match_history (match_id, userid, corpid, state, action_time)
-         VALUES (?, ?, ?, ?, NOW())`,
-        [matchId, matchInfo.userid, matchInfo.corpid, 'refuse']
+        `INSERT INTO etjob_match_history (userid, corpid, state, time)
+         VALUES (?, ?, ?, NOW())`,
+        [matchInfo.userid, matchInfo.corpid, 'refuse']
       );
 
       return res.status(200).json({
@@ -541,6 +592,198 @@ router.post("/respond", async (req, res) => {
     }
   } catch (err) {
     console.error("[ERROR] 매칭 응답 처리 실패:", err);
+    res.status(500).json({ message: "서버 오류", error: err.message });
+  }
+});
+
+/**
+ * GET /daily_match/check_status - 매칭 진행 상태 확인
+ */
+router.get("/check_status", async (req, res) => {
+  const { userId, corpId, userType } = req.query;
+
+  if ((!userId && !corpId) || !userType) {
+    return res.status(400).json({ message: "필수 정보가 누락되었습니다." });
+  }
+
+  try {
+    const id = userType === 'user' ? userId : corpId;
+    const idColumn = userType === 'user' ? 'userid' : 'corpid';
+
+    // match_state가 'complete'인 매칭 조건 먼저 확인 (작업 중)
+    const [completeRows] = await db.query(
+      `SELECT * FROM etjob_match_condition
+       WHERE ${idColumn} = ? AND type = ? AND match_state = 'complete' AND working = 'start'
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [id.toString(), userType]
+    );
+
+    if (completeRows.length > 0) {
+      const matchInfo = completeRows[0];
+
+      // 상대방 정보 조회
+      let matchData = {
+        matchId: matchInfo.id,
+      };
+
+      if (userType === 'user') {
+        // 유저일 경우 기업 정보 조회
+        const [corpRows] = await db.query(
+          `SELECT business_name FROM company WHERE id = ?`,
+          [matchInfo.corpid]
+        );
+
+        const [imageRows] = await db.query(
+          `SELECT COALESCE(compressed_s3_key, s3_key) AS img_key
+           FROM uploaded_images_corp
+           WHERE corp_id = ?
+           ORDER BY upload_date ASC
+           LIMIT 1`,
+          [matchInfo.corpid]
+        );
+
+        matchData.corpId = matchInfo.corpid;
+        matchData.corpName = corpRows[0]?.business_name || '기업명';
+        matchData.corpImage = imageRows[0]?.img_key || '';
+        matchData.jobTitle = matchInfo.work_type || '';
+        matchData.address = matchInfo.region || '';
+        matchData.pay = matchInfo.pay || '';
+        matchData.summary = matchInfo.summary;
+      } else {
+        // 기업일 경우 유저 정보 조회
+        const [userRows] = await db.query(
+          `SELECT name, gender, birthdate, profile_image FROM users WHERE id = ?`,
+          [matchInfo.userid]
+        );
+
+        let age = 0;
+        if (userRows[0]?.birthdate) {
+          const birthDate = new Date(userRows[0].birthdate);
+          age = new Date().getFullYear() - birthDate.getFullYear();
+        }
+
+        // 경력 정보 조회
+        const [careerRows] = await db.query(
+          `SELECT job_title, start_date, end_date
+           FROM user_career
+           WHERE user_id = ?
+           ORDER BY start_date DESC
+           LIMIT 1`,
+          [matchInfo.userid]
+        );
+
+        let careerTitle = '';
+        let careerDuration = '';
+        if (careerRows.length > 0) {
+          const career = careerRows[0];
+          careerTitle = career.job_title || '';
+
+          const startDate = new Date(career.start_date);
+          const endDate = career.end_date ? new Date(career.end_date) : new Date();
+          const diffTime = Math.abs(endDate - startDate);
+          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+          const years = Math.floor(diffDays / 365);
+          const months = Math.floor((diffDays % 365) / 30);
+
+          if (years > 0 && months > 0) {
+            careerDuration = `${years}년 ${months}개월`;
+          } else if (years > 0) {
+            careerDuration = `${years}년`;
+          } else if (months > 0) {
+            careerDuration = `${months}개월`;
+          } else {
+            careerDuration = '1개월 미만';
+          }
+        }
+
+        matchData.userId = matchInfo.userid;
+        matchData.userName = userRows[0]?.name || '구직자';
+        matchData.userImage = userRows[0]?.profile_image || '';
+        matchData.gender = userRows[0]?.gender || 0;
+        matchData.age = age;
+        matchData.hopefulJob = matchInfo.work_type || '';
+        matchData.address = matchInfo.region || '';
+        matchData.careerTitle = careerTitle;
+        matchData.careerDuration = careerDuration;
+        matchData.summary = matchInfo.summary;
+      }
+
+      return res.status(200).json({
+        isInProgress: false,
+        matchState: 'complete',
+        matchData: matchData
+      });
+    }
+
+    // match_state가 'start'인 매칭 조건 조회 (매칭 대기 중)
+    const [matchRows] = await db.query(
+      `SELECT id, match_time, created_at FROM etjob_match_condition
+       WHERE ${idColumn} = ? AND type = ? AND match_state = 'start'
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [id.toString(), userType]
+    );
+
+    if (matchRows.length === 0) {
+      return res.status(200).json({
+        isInProgress: false
+      });
+    }
+
+    const matchInfo = matchRows[0];
+    return res.status(200).json({
+      isInProgress: true,
+      matchId: matchInfo.id,
+      startTime: matchInfo.created_at
+    });
+  } catch (err) {
+    console.error("[ERROR] 매칭 상태 확인 실패:", err);
+    res.status(500).json({ message: "서버 오류", error: err.message });
+  }
+});
+
+/**
+ * POST /daily_match/cancel - 매칭 취소
+ */
+router.post("/cancel", async (req, res) => {
+  const { userId, corpId, userType } = req.body;
+
+  if ((!userId && !corpId) || !userType) {
+    return res.status(400).json({ message: "필수 정보가 누락되었습니다." });
+  }
+
+  try {
+    const id = userType === 'user' ? userId : corpId;
+    const idColumn = userType === 'user' ? 'userid' : 'corpid';
+
+    // match_state가 'start'인 매칭 조건 조회
+    const [matchRows] = await db.query(
+      `SELECT * FROM etjob_match_condition
+       WHERE ${idColumn} = ? AND type = ? AND match_state = 'start'
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [id.toString(), userType]
+    );
+
+    if (matchRows.length === 0) {
+      return res.status(404).json({ message: "취소할 매칭이 없습니다." });
+    }
+
+    const matchInfo = matchRows[0];
+
+    // match_state를 'none'으로 변경
+    await db.query(
+      "UPDATE etjob_match_condition SET match_state = 'none' WHERE id = ?",
+      [matchInfo.id]
+    );
+
+    return res.status(200).json({
+      message: "매칭이 취소되었습니다.",
+      matchState: 'none'
+    });
+  } catch (err) {
+    console.error("[ERROR] 매칭 취소 실패:", err);
     res.status(500).json({ message: "서버 오류", error: err.message });
   }
 });

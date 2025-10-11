@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'daily_work_user.dart';
+import 'daily_work_corp.dart';
 
 class DailyMatchSuccessPopup extends StatelessWidget {
   final String currentUserType; // 'user' or 'corp'
@@ -268,6 +270,11 @@ class DailyMatchSuccessPopup extends StatelessWidget {
     try {
       final matchId = matchData['matchId'];
 
+      print('=== 수락 처리 시작 ===');
+      print('matchId: $matchId');
+      print('currentUserType: $currentUserType');
+      print('matchData: $matchData');
+
       final response = await http.post(
         Uri.parse('http://15.165.253.125:3000/daily_match/respond'),
         headers: {'Content-Type': 'application/json'},
@@ -278,14 +285,75 @@ class DailyMatchSuccessPopup extends StatelessWidget {
         }),
       );
 
+      print('Response status: ${response.statusCode}');
+      print('Response body: ${response.body}');
+
       if (response.statusCode == 200) {
+        final responseData = jsonDecode(utf8.decode(response.bodyBytes));
+        print('수락 성공! 작업 페이지로 이동 시작');
+        print('Response matchState: ${responseData['matchState']}');
+
+        if (!context.mounted) {
+          print('context not mounted after API call');
+          return;
+        }
+
+        // 양쪽이 모두 수락한 경우(complete)에만 작업 페이지 표시
+        // 테스트용: 한쪽만 수락해도 표시
+        if (responseData['matchState'] == 'complete' ||
+            responseData['matchState'] == 'user_accept' ||
+            responseData['matchState'] == 'corp_accept') {
+          print('수락 완료! 바텀시트 표시 (matchState: ${responseData['matchState']})');
+
+          // 팝업 닫기
+          Navigator.pop(context);
+
+          // 약간의 딜레이
+          await Future.delayed(const Duration(milliseconds: 200));
+
+          if (!context.mounted) {
+            print('context not mounted before navigation');
+            return;
+          }
+
+          print('바텀시트 표시 시작 - matchId: $matchId');
+
+          // 작업 페이지를 바텀시트로 표시
+          if (currentUserType == 'user') {
+            print('유저 작업 페이지 바텀시트 호출');
+            showDailyWorkUserBottomSheet(context, matchId, matchData);
+          } else {
+            print('기업 작업 페이지 바텀시트 호출');
+            showDailyWorkCorpBottomSheet(context, matchId, matchData);
+          }
+
+          print('바텀시트 표시 완료');
+        } else {
+          // 한쪽만 수락한 경우
+          print('한쪽만 수락함. matchState: ${responseData['matchState']}');
+
+          // 팝업 닫기
+          Navigator.pop(context);
+
+          if (!context.mounted) return;
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(responseData['message'] ?? '매칭을 수락했습니다. 상대방의 수락을 기다립니다.')),
+          );
+        }
+
         onAccept();
       } else {
+        print('수락 실패: ${response.statusCode}');
+        if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('수락 처리 실패: ${response.body}')),
         );
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      print('수락 처리 중 오류: $e');
+      print('Stack trace: $stackTrace');
+      if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('수락 처리 중 오류 발생: $e')),
       );
@@ -293,31 +361,8 @@ class DailyMatchSuccessPopup extends StatelessWidget {
   }
 
   /// 거절 처리
-  Future<void> _handleReject(BuildContext context) async {
-    try {
-      final matchId = matchData['matchId'];
-
-      final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/daily_match/respond'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'matchId': matchId,
-          'userType': currentUserType,
-          'action': 'reject',
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        onReject();
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('거절 처리 실패: ${response.body}')),
-        );
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('거절 처리 중 오류 발생: $e')),
-      );
-    }
+  void _handleReject(BuildContext context) {
+    // 팝업만 닫기
+    Navigator.pop(context);
   }
 }
