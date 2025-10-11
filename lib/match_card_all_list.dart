@@ -46,6 +46,10 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   bool _isScrolled = false;
   final ScrollController _scrollController = ScrollController();
 
+  // 신고 모드 관련 상태
+  bool _isReportMode = false;
+  String? _selectedReportCardId;
+
   @override
   void initState() {
     super.initState();
@@ -198,6 +202,212 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     return 0;
   }
 
+  // 신고 다이얼로그 표시
+  void _showReportDialog(Map<String, dynamic> item) {
+    final corpId = item['corpId']?.toString() ?? '';
+    final corpName = item['corpName']?.toString() ?? '기업';
+
+    String? selectedReason;
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: Text(
+                '$corpName 신고하기',
+                style: const TextStyle(
+                  fontFamily: 'NotoSansKR',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RadioListTile<String>(
+                    title: const Text('허위 정보', style: TextStyle(fontFamily: 'NotoSansKR')),
+                    value: '허위 정보',
+                    groupValue: selectedReason,
+                    onChanged: (value) {
+                      setState(() {
+                        selectedReason = value;
+                      });
+                    },
+                  ),
+                  RadioListTile<String>(
+                    title: const Text('부적절한 내용', style: TextStyle(fontFamily: 'NotoSansKR')),
+                    value: '부적절한 내용',
+                    groupValue: selectedReason,
+                    onChanged: (value) {
+                      setState(() {
+                        selectedReason = value;
+                      });
+                    },
+                  ),
+                  RadioListTile<String>(
+                    title: const Text('스팸', style: TextStyle(fontFamily: 'NotoSansKR')),
+                    value: '스팸',
+                    groupValue: selectedReason,
+                    onChanged: (value) {
+                      setState(() {
+                        selectedReason = value;
+                      });
+                    },
+                  ),
+                  RadioListTile<String>(
+                    title: const Text('기타', style: TextStyle(fontFamily: 'NotoSansKR')),
+                    value: '기타',
+                    groupValue: selectedReason,
+                    onChanged: (value) {
+                      setState(() {
+                        selectedReason = value;
+                      });
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                  },
+                  child: const Text(
+                    '취소',
+                    style: TextStyle(
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.grey,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: selectedReason == null
+                      ? null
+                      : () {
+                          Navigator.of(context).pop();
+                          _submitReport(corpId, selectedReason!);
+                        },
+                  child: const Text(
+                    '신고',
+                    style: TextStyle(
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.red,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // 신고 제출
+  Future<void> _submitReport(String corpId, String reason) async {
+    try {
+      final url = Uri.parse('http://15.165.253.125:3000/reports');
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'reporter_id': widget.userId,
+          'reporter_type': 'user',
+          'reported_id': corpId,
+          'reported_type': 'corp',
+          'reason': reason,
+        }),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        _showReportConfirmation();
+        setState(() {
+          _isReportMode = false;
+          _selectedReportCardId = null;
+        });
+      } else {
+        // 서버 응답 메시지 파싱
+        try {
+          final responseData = jsonDecode(response.body);
+          final message = responseData['message'] ?? '신고 제출에 실패했습니다.';
+          _showErrorDialog(message);
+        } catch (_) {
+          _showErrorDialog('신고 제출에 실패했습니다.');
+        }
+      }
+    } catch (e) {
+      print('신고 제출 중 오류: $e');
+      _showErrorDialog('신고 제출 중 오류가 발생했습니다.');
+    }
+  }
+
+  // 신고 완료 확인 다이얼로그
+  void _showReportConfirmation() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text(
+            '신고 완료',
+            style: TextStyle(
+              fontFamily: 'NotoSansKR',
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: const Text(
+            '신고가 접수되었습니다.',
+            style: TextStyle(fontFamily: 'NotoSansKR'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: const Text(
+                '확인',
+                style: TextStyle(fontFamily: 'NotoSansKR'),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // 오류 다이얼로그
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text(
+            '오류',
+            style: TextStyle(
+              fontFamily: 'NotoSansKR',
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Text(
+            message,
+            style: const TextStyle(fontFamily: 'NotoSansKR'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: const Text(
+                '확인',
+                style: TextStyle(fontFamily: 'NotoSansKR'),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -231,6 +441,44 @@ class _MatchCardAllListState extends State<MatchCardAllList>
             child: Column(
               children: [
                 SizedBox(height: navHeight),
+                // 신고 모드 배너
+                if (_isReportMode)
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 16.w),
+                    color: Colors.orange.shade100,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '신고할 카드를 선택해주세요',
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.black87,
+                            fontFamily: 'NotoSansKR',
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              _isReportMode = false;
+                              _selectedReportCardId = null;
+                            });
+                          },
+                          child: Text(
+                            '취소',
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.red,
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 Expanded(
                   child: TabBarView(
                     controller: _tabController,
@@ -275,6 +523,12 @@ class _MatchCardAllListState extends State<MatchCardAllList>
             child: TopNavigationBarNomalFormMain(
               title: widget.title,
               currentUserType: widget.currentUserType,
+              onReportModeChanged: (bool enabled) {
+                setState(() {
+                  _isReportMode = enabled;
+                  _selectedReportCardId = null;
+                });
+              },
               tabs: const [
                 Tab(text: "오늘의 추천!"),
                 Tab(text: "지원 리스트"),
@@ -392,8 +646,16 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     required bool isBest,
     required String id,
   }) {
+    final corpId = item['corpId']?.toString() ?? '';
+
     return GestureDetector(
       onTap: () async {
+        // 신고 모드일 경우 신고 다이얼로그 표시
+        if (_isReportMode) {
+          _showReportDialog(item);
+          return;
+        }
+
         final result = await Navigator.push(
           context,
           MaterialPageRoute(
@@ -412,7 +674,18 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           _fetchDataFromServer();
         }
       },
-      child: _buildActualCard(item),
+      child: ColorFiltered(
+        colorFilter: _isReportMode
+            ? ColorFilter.mode(
+                Colors.orange.withOpacity(0.3),
+                BlendMode.srcATop,
+              )
+            : const ColorFilter.mode(
+                Colors.transparent,
+                BlendMode.dst,
+              ),
+        child: _buildActualCard(item),
+      ),
     );
   }
 
