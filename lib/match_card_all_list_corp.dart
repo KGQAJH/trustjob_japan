@@ -17,6 +17,7 @@ import 'components/big_ads.dart';
 import 'components/community_posts_corp.dart';
 import 'components/search_nearby_button_corp.dart';
 import 'string_list_parser.dart';
+import 'widgets/safe_network_image.dart';
 
 const Duration kCacheDuration = Duration(minutes: 1);
 
@@ -852,14 +853,11 @@ class _UserCardBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (imageUrl != null && imageUrl!.isNotEmpty) {
-      return Image.network(
-        imageUrl!,
+      return SafeNetworkImage(
+        imageUrl: imageUrl!,
         fit: BoxFit.cover,
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-          return Container(color: Colors.black12);
-        },
-        errorBuilder: (_, __, ___) => Image.asset(
+        placeholder: Container(color: Colors.black12),
+        errorWidget: Image.asset(
           'assets/icon_img/match/no_img_user.png',
           fit: BoxFit.cover,
         ),

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart'; // ← 추가
 import 'package:http/http.dart' as http;
 import 'package:trustjob/match_card_user.dart'; // (2) 경로 맞춰서
+import 'package:trustjob/widgets/safe_network_image.dart';
 
 class PopupInfoMiniCorp extends StatelessWidget {
   final Map<String, dynamic> corp; // ← nearmap 에서 Map 그대로 전달
@@ -171,8 +172,8 @@ class PopupInfoMiniCorp extends StatelessWidget {
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: Image.network(
-        url,
+      child: SafeNetworkImage(
+        imageUrl: url,
         width: double.infinity, // 다이얼로그 가로폭을 그대로 사용
         height: 220, // 원하는 높이 (예: 220)
         fit: BoxFit.cover,

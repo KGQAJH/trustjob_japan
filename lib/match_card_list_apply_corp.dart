@@ -4,6 +4,7 @@ import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
 import 'package:trustjob/match_card_corp.dart';
 
 import 'string_list_parser.dart';
+import 'widgets/safe_network_image.dart';
 
 class MatchCardAllListApplyCorp extends StatefulWidget {
   final String title;
@@ -421,14 +422,11 @@ class _ApplicantCardBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (imageUrl != null && imageUrl!.trim().isNotEmpty) {
-      return Image.network(
-        imageUrl!,
+      return SafeNetworkImage(
+        imageUrl: imageUrl!,
         fit: BoxFit.cover,
-        loadingBuilder: (context, child, progress) {
-          if (progress == null) return child;
-          return Container(color: Colors.black12);
-        },
-        errorBuilder: (_, __, ___) => Image.asset(
+        placeholder: Container(color: Colors.black12),
+        errorWidget: Image.asset(
           'assets/icon_img/match/no_img_user.png',
           fit: BoxFit.cover,
         ),

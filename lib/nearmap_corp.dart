@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'popup/popup_info_mini_user.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ← SVG 로더
 import 'function/searching_radar_loader.dart';
+import 'widgets/safe_network_image.dart';
 import 'dart:async';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 
@@ -868,15 +869,17 @@ class _BottomCorpList extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: (img != null)
-                        ? Image.network(img,
-                            fit: BoxFit.cover, width: double.infinity)
-                        : Container(
-                            color: const Color(0xFFF1F3F5),
-                            alignment: Alignment.center,
-                            child: const Icon(Icons.apartment,
-                                size: 26, color: Colors.black54),
-                          ),
+                    child: SafeNetworkImage(
+                      imageUrl: img ?? '',
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                      errorWidget: Container(
+                        color: const Color(0xFFF1F3F5),
+                        alignment: Alignment.center,
+                        child: const Icon(Icons.apartment,
+                            size: 26, color: Colors.black54),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Padding(

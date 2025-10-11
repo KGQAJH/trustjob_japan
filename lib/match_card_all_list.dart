@@ -10,10 +10,11 @@ import 'package:trustjob/components/bottom_nv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'string_list_parser.dart';
 import 'components/big_ads.dart'; // AdSlider import
-import 'components/community_posts.dart'; 
+import 'components/community_posts.dart';
 import 'components/ads_card.dart';
 import 'components/search_nearby_button.dart';
-import 'dart:async'; 
+import 'widgets/safe_network_image.dart';
+import 'dart:async';
 import 'components/ads_company.dart';
 
 
@@ -971,14 +972,11 @@ class _CardBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (imageUrl.isNotEmpty) {
-      return Image.network(
-        imageUrl,
+      return SafeNetworkImage(
+        imageUrl: imageUrl,
         fit: BoxFit.cover,
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-          return Container(color: Colors.black12);
-        },
-        errorBuilder: (_, __, ___) => Image.asset(
+        placeholder: Container(color: Colors.black12),
+        errorWidget: Image.asset(
           'assets/icon_img/match/no_img_corp.png',
           fit: BoxFit.cover,
         ),
