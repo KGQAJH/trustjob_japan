@@ -3,13 +3,11 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'widgets/safe_network_image.dart';
-import 'daily_work_user.dart';
-import 'daily_work_corp.dart';
 
 class DailyMatchSuccessPopup extends StatelessWidget {
   final String currentUserType; // 'user' or 'corp'
   final Map<String, dynamic> matchData;
-  final VoidCallback onAccept;
+  final Function(String matchState) onAccept; // matchState를 전달
   final VoidCallback onReject;
 
   const DailyMatchSuccessPopup({
@@ -299,51 +297,13 @@ class DailyMatchSuccessPopup extends StatelessWidget {
           return;
         }
 
-        // 양쪽이 모두 수락한 경우(complete)에만 작업 페이지 표시
-        // 테스트용: 한쪽만 수락해도 표시
-        if (responseData['matchState'] == 'complete' ||
-            responseData['matchState'] == 'user_accept' ||
-            responseData['matchState'] == 'corp_accept') {
-          print('수락 완료! 바텀시트 표시 (matchState: ${responseData['matchState']})');
+        print('수락 완료! matchState: ${responseData['matchState']}');
 
-          // 팝업 닫기
-          Navigator.pop(context);
+        // 팝업 닫기
+        Navigator.pop(context);
 
-          // 약간의 딜레이
-          await Future.delayed(const Duration(milliseconds: 200));
-
-          if (!context.mounted) {
-            print('context not mounted before navigation');
-            return;
-          }
-
-          print('바텀시트 표시 시작 - matchId: $matchId');
-
-          // 작업 페이지를 바텀시트로 표시
-          if (currentUserType == 'user') {
-            print('유저 작업 페이지 바텀시트 호출');
-            showDailyWorkUserBottomSheet(context, matchId, matchData);
-          } else {
-            print('기업 작업 페이지 바텀시트 호출');
-            showDailyWorkCorpBottomSheet(context, matchId, matchData);
-          }
-
-          print('바텀시트 표시 완료');
-        } else {
-          // 한쪽만 수락한 경우
-          print('한쪽만 수락함. matchState: ${responseData['matchState']}');
-
-          // 팝업 닫기
-          Navigator.pop(context);
-
-          if (!context.mounted) return;
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(responseData['message'] ?? '매칭을 수락했습니다. 상대방의 수락을 기다립니다.')),
-          );
-        }
-
-        onAccept();
+        // 콜백 호출 - 부모 컨텍스트에서 바텀시트 표시
+        onAccept(responseData['matchState']);
       } else {
         print('수락 실패: ${response.statusCode}');
         if (!context.mounted) return;

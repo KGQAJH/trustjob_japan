@@ -5,9 +5,9 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:geolocator/geolocator.dart';
 import 'components/top_navigation_bar_nomal_form_main.dart';
 import 'components/bottom_nv.dart';
-import 'widgets/rainbow_loading_ring.dart';
 import 'widgets/safe_network_image.dart';
 import 'daily_match_success_popup.dart';
 import 'daily_work_user.dart';
@@ -43,9 +43,19 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
   List<Map<String, dynamic>> careerList = [];
 
   // 선택된 매칭 조건
+  String selectedJobCategory = '상관없어요'; // '상관없어요' 또는 경력의 job_title
   String? selectedJobTitle;
   String? selectedCareerDuration;
   String matchSummary = ''; // summary 입력 필드
+  
+  // 추가 매칭 조건
+  int careerMonths = 0; // 경력 개월 수 (자동 계산)
+  String hopePay = ''; // 희망 급여
+  int minimumWage = 9860; // 2024년 최저시급
+  
+  // 급여 입력 컨트롤러
+  final TextEditingController _payController = TextEditingController();
+  final FocusNode _payFocusNode = FocusNode();
 
   // 로딩 상태
   bool isLoading = true;
@@ -59,17 +69,29 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
   bool isMatchInProgress = false;
   DateTime? matchStartTime;
   Timer? matchTimer;
+  
+  // 스크롤 상태
+  bool _isScrolled = false;
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _initialize();
+    
+    // 급여 입력 포커스 리스너
+    _payFocusNode.addListener(() {
+      setState(() {}); // 포커스 변경 시 UI 업데이트
+    });
   }
 
   @override
   void dispose() {
     _tabController.dispose();
+    _payController.dispose();
+    _payFocusNode.dispose();
+    _scrollController.dispose();
     matchTimer?.cancel();
     super.dispose();
   }
@@ -97,6 +119,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
     _checkConditions();
     _checkUserInfo();
     await _checkMatchInProgress();
+    await _checkLocationMatch(); // 위치 정보 확인 추가
     setState(() => isLoading = false);
   }
 
@@ -116,13 +139,34 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
       if (response.statusCode == 200) {
         final data = jsonDecode(utf8.decode(response.bodyBytes));
 
+        print('=== API 응답 데이터 ===');
         print('matchState: ${data['matchState']}');
+        print('working: ${data['working']}');
+        print('pay_state: ${data['pay_state']}');
         print('isInProgress: ${data['isInProgress']}');
         print('matchData: ${data['matchData']}');
+        print('==================');
 
-        // match_state가 complete인 경우 작업 페이지 바텀시트 표시
-        if (data['matchState'] == 'complete' && data['matchData'] != null) {
+        // 작업 페이지 바텀시트 표시 조건 체크
+        // working: start(작업 시작), end(작업 종료)
+        // match_state: complete(매칭 완료)
+        print('\n=== 바텀시트 표시 조건 체크 ===');
+        print('조건 1 - matchState == "complete": ${data['matchState'] == 'complete'}');
+        print('조건 2 - matchData != null: ${data['matchData'] != null}');
+        print('조건 3 - working == "start" or "end": ${data['working'] == 'start' || data['working'] == 'end'}');
+        print('조건 4 - pay_state != "complete": ${data['pay_state'] != 'complete'}');
+
+        final shouldShowBottomSheet = data['matchState'] == 'complete' &&
+            data['matchData'] != null &&
+            (data['working'] == 'start' || data['working'] == 'end') &&
+            data['pay_state'] != 'complete';
+
+        print('최종 결과 - 바텀시트 표시 여부: $shouldShowBottomSheet');
+        print('============================\n');
+
+        if (shouldShowBottomSheet) {
           print('✅ 작업 진행 중 상태 감지! 바텀시트 표시 예약');
+          print('working: ${data['working']}, pay_state: ${data['pay_state']}');
 
           // 페이지 로드 후 바텀시트 표시
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -143,11 +187,16 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
           print('매칭 대기 중 상태');
           setState(() {
             isMatchInProgress = true;
-            matchStartTime = DateTime.parse(data['startTime']);
+            // match_time 필드 사용 (null 체크 추가)
+            if (data['match_time'] != null) {
+              matchStartTime = DateTime.parse(data['match_time']);
+            } else {
+              matchStartTime = DateTime.now(); // 기본값으로 현재 시간 사용
+            }
             _startMatchTimer();
           });
         } else {
-          print('매칭 없음');
+          print('매칭 없음 또는 작업 완료됨');
         }
       }
     } catch (e, stackTrace) {
@@ -305,38 +354,27 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
     }
   }
 
-  /// 경력 기간 계산 (예: "2년 6개월")
-  String _calculateDuration(String? startDate, String? endDate) {
-    if (startDate == null) return '기간 정보 없음';
-
-    try {
-      final start = DateTime.parse(startDate);
-      final end =
-          endDate != null ? DateTime.parse(endDate) : DateTime.now();
-
-      final diff = end.difference(start);
-      final years = (diff.inDays / 365).floor();
-      final months = ((diff.inDays % 365) / 30).floor();
-
-      if (years > 0 && months > 0) {
-        return '$years년 $months개월';
-      } else if (years > 0) {
-        return '$years년';
-      } else if (months > 0) {
-        return '$months개월';
-      } else {
-        return '1개월 미만';
-      }
-    } catch (e) {
-      return '기간 정보 없음';
+  /// 경력 개월 수를 년/월로 포맷팅
+  String _formatCareerMonths(int months) {
+    if (months == 0) return '신입';
+    final years = months ~/ 12;
+    final remainingMonths = months % 12;
+    
+    if (years > 0 && remainingMonths > 0) {
+      return '$years년 $remainingMonths개월';
+    } else if (years > 0) {
+      return '$years년';
+    } else {
+      return '$remainingMonths개월';
     }
   }
 
   /// 조건 완성도 확인
   void _checkConditions() {
     setState(() {
-      isConditionComplete = selectedJobTitle != null &&
-          address.isNotEmpty;
+      isConditionComplete = selectedJobCategory.isNotEmpty &&
+          address.isNotEmpty &&
+          (hopePay.isNotEmpty || hopePay == 'minimum');
     });
   }
 
@@ -363,8 +401,10 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
         headers: {'Content-Type': 'application/json; charset=UTF-8'},
         body: jsonEncode({
           'userId': int.parse(currentUserId ?? '0'),
-          'selectedJob': selectedJobTitle,
+          'selectedJob': selectedJobCategory == '상관없어요' ? null : selectedJobCategory,
           'address': address,
+          'career': careerMonths, // 경력 개월 수 추가
+          'pay': hopePay == 'minimum' ? '10030' : hopePay, // 최저시급은 10030으로 변환
           'summary': matchSummary.isEmpty ? null : matchSummary,
         }),
       );
@@ -423,15 +463,30 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => DailyMatchSuccessPopup(
+      builder: (dialogContext) => DailyMatchSuccessPopup(
         currentUserType: 'user',
         matchData: matchData,
-        onAccept: () {
-          print('onAccept 콜백 호출됨');
+        onAccept: (String matchState) {
+          print('onAccept 콜백 호출됨 - matchState: $matchState');
           // 상태 갱신: 매칭 진행 상태 업데이트
           setState(() {
             isMatchInProgress = false;
           });
+
+          // 매칭이 완료되었거나 테스트용으로 한쪽만 수락해도 바텀시트 표시
+          if (matchState == 'complete' || matchState == 'user_accept' || matchState == 'corp_accept') {
+            print('부모 컨텍스트에서 바텀시트 표시 예정');
+            // 약간의 딜레이 후 부모 컨텍스트에서 바텀시트 표시
+            Future.delayed(const Duration(milliseconds: 300), () {
+              if (mounted) {
+                print('부모 컨텍스트에서 바텀시트 표시 시작');
+                showDailyWorkUserBottomSheet(context, matchData['matchId'], matchData);
+              } else {
+                print('부모 컨텍스트가 unmounted 상태');
+              }
+            });
+          }
+
           // 페이지 새로고침
           _checkMatchInProgress();
         },
@@ -499,33 +554,87 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final double navHeight = media.padding.top + 60.h + 24.h; // top padding + title area + tab area
+
     return Scaffold(
       backgroundColor: Colors.white,
       bottomNavigationBar: BottomNavigationBarWidget(
         selectedMenu: '매칭',
         currentUserType: 'user',
       ),
-      body: Column(
+      body: Stack(
         children: [
-          TopNavigationBarNomalFormMain(
-            title: '매칭',
-            currentUserType: 'user',
-            tabs: const [
-              Tab(text: '매칭'),
-              Tab(text: '히스토리'),
-            ],
-            tabController: _tabController,
-            isScrolled: false,
-          ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
+          // 스크롤 컨텐츠 (네비게이션 높이만큼 padding 추가)
+          Positioned.fill(
+            child: Column(
               children: [
-                // 매칭 탭
-                _buildMatchTab(),
-                // 히스토리 탭
-                _buildHistoryTab(),
+                SizedBox(height: navHeight),
+                Expanded(
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (ScrollNotification notification) {
+                      if (notification is ScrollUpdateNotification) {
+                        final bool scrolled = notification.metrics.pixels > 10;
+                        if (scrolled != _isScrolled) {
+                          setState(() {
+                            _isScrolled = scrolled;
+                          });
+                        }
+                      }
+                      return false;
+                    },
+                    child: TabBarView(
+                      controller: _tabController,
+                      children: [
+                        // 매칭 탭
+                        _buildMatchTab(),
+                        // 히스토리 탭
+                        _buildHistoryTab(),
+                      ],
+                    ),
+                  ),
+                ),
               ],
+            ),
+          ),
+
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalFormMain(
+              title: '매칭',
+              currentUserType: 'user',
+              tabs: const [
+                Tab(text: '매칭'),
+                Tab(text: '히스토리'),
+              ],
+              tabController: _tabController,
+              isScrolled: _isScrolled,
             ),
           ),
         ],
@@ -684,368 +793,127 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
 
   /// 조건 확인 화면
   Widget _buildConditionScreen() {
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(20.r),
-      child: Column(
-        children: [
-          SizedBox(height: 20.h),
-
-          // 프로필 사진
-          Container(
-            width: 150.w,
-            height: 150.w,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.15),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: ClipOval(
-              child: SafeNetworkImage(
-                imageUrl: profileImage,
-                fit: BoxFit.cover,
-                errorWidget: Icon(
-                  Icons.person,
-                  size: 80.sp,
-                  color: Colors.grey,
-                ),
-              ),
-            ),
-          ),
-
-          SizedBox(height: 16.h),
-
-          // 이름, 성별, 나이
-          Text(
-            '$userName (${gender == 'male' ? '남' : '여'}, ${age}세)',
-            style: TextStyle(
-              fontSize: 20.sp,
-              fontWeight: FontWeight.bold,
-              fontFamily: 'NotoSansKR',
-            ),
-          ),
-
-          SizedBox(height: 8.h),
-
-          // 주소
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+    return Stack(
+      children: [
+        SingleChildScrollView(
+          controller: _scrollController,
+          padding: EdgeInsets.only(left: 20.r, right: 20.r, top: 20.r, bottom: 150.h),
+          child: Column(
             children: [
-              Icon(Icons.location_on, size: 18.sp, color: Colors.grey),
-              SizedBox(width: 4.w),
+              SizedBox(height: 20.h),
+
+              // 프로필 사진
+              Container(
+                width: 120.w,
+                height: 120.w,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 3),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 15,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: ClipOval(
+                  child: SafeNetworkImage(
+                    imageUrl: profileImage,
+                    fit: BoxFit.cover,
+                    errorWidget: Icon(
+                      Icons.person,
+                      size: 60.sp,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ),
+              ),
+
+              SizedBox(height: 12.h),
+
+              // 이름, 성별, 나이
               Text(
-                address.isNotEmpty ? address : '주소 정보 없음',
+                '$userName (${gender == 'male' ? '남' : '여'}, ${age}세)',
                 style: TextStyle(
-                  fontSize: 14.sp,
-                  color: Colors.grey[700],
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.bold,
                   fontFamily: 'NotoSansKR',
                 ),
               ),
-            ],
-          ),
 
-          SizedBox(height: 32.h),
+              SizedBox(height: 16.h),
 
-          // 매칭할 직무 선택
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              '💼 매칭할 직무 선택',
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'NotoSansKR',
-              ),
-            ),
-          ),
-
-          SizedBox(height: 12.h),
-
-          // 경력 드롭다운
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: Colors.grey.shade300),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                isExpanded: true,
-                hint: const Text(
-                  '직무를 선택하세요',
-                  style: TextStyle(fontFamily: 'NotoSansKR'),
-                ),
-                value: selectedJobTitle,
-                items: [
-                  ...careerList.map((career) => DropdownMenuItem(
-                        value: career['job_title'],
-                        child: Text(
-                          '${career['job_title']} (${career['duration']})',
-                          style: const TextStyle(fontFamily: 'NotoSansKR'),
-                        ),
-                      )),
-                  const DropdownMenuItem(
-                    value: 'new',
-                    child: Row(
-                      children: [
-                        Icon(Icons.add_circle_outline, size: 20),
-                        SizedBox(width: 8),
-                        Text(
-                          '신규 직무 선택...',
-                          style: TextStyle(fontFamily: 'NotoSansKR'),
-                        ),
-                      ],
+              // 위치 정보 카드
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.all(16.r),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Colors.blue.shade50, Colors.blue.shade100],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(12.r),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.blue.withOpacity(0.1),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
                     ),
-                  ),
-                ],
-                onChanged: (value) {
-                  if (value == 'new') {
-                    _showJobSelectionBottomSheet();
-                  } else {
-                    setState(() {
-                      selectedJobTitle = value;
-                      // 선택된 경력의 기간 가져오기
-                      try {
-                        final career = careerList.firstWhere(
-                          (c) => c['job_title'] == value,
-                        );
-                        selectedCareerDuration = career['duration']?.toString() ?? '';
-                      } catch (e) {
-                        // 경력 리스트에서 찾지 못한 경우
-                        selectedCareerDuration = null;
-                      }
-                      _checkConditions();
-                    });
-                  }
-                },
-              ),
-            ),
-          ),
-
-          SizedBox(height: 24.h),
-
-          // Summary 입력 필드
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              '📄 소개 (선택사항)',
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'NotoSansKR',
-              ),
-            ),
-          ),
-
-          SizedBox(height: 12.h),
-
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: Colors.grey.shade300),
-            ),
-            child: TextField(
-              maxLines: 3,
-              maxLength: 200,
-              onChanged: (value) {
-                setState(() {
-                  matchSummary = value;
-                });
-              },
-              decoration: InputDecoration(
-                hintText: '자신을 간단히 소개해주세요 (선택사항)',
-                hintStyle: TextStyle(
-                  fontSize: 14.sp,
-                  color: Colors.grey,
-                  fontFamily: 'NotoSansKR',
+                  ],
                 ),
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                counterText: '',
-                isDense: true,
-              ),
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontFamily: 'NotoSansKR',
-              ),
-            ),
-          ),
-
-          SizedBox(height: 24.h),
-
-          // 선택된 매칭 조건
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              '📝 선택된 매칭 조건',
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'NotoSansKR',
-              ),
-            ),
-          ),
-
-          SizedBox(height: 12.h),
-
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(16.r),
-            decoration: BoxDecoration(
-              color: Colors.grey[50],
-              borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(color: Colors.grey.shade300),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildConditionItem(
-                  '직무',
-                  selectedJobTitle ?? '미선택',
-                  selectedJobTitle != null,
-                ),
-                SizedBox(height: 8.h),
-                _buildConditionItem(
-                  '지역',
-                  address.isNotEmpty ? address : '미입력',
-                  address.isNotEmpty,
-                ),
-                if (selectedCareerDuration != null &&
-                    selectedCareerDuration!.isNotEmpty) ...[
-                  SizedBox(height: 8.h),
-                  _buildConditionItem(
-                    '경력',
-                    selectedCareerDuration!,
-                    true,
-                  ),
-                ],
-              ],
-            ),
-          ),
-
-          SizedBox(height: 24.h),
-
-          // 조건 미입력 경고
-          if (!isConditionComplete)
-            Container(
-              padding: EdgeInsets.all(16.r),
-              decoration: BoxDecoration(
-                color: Colors.orange.shade50,
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: Colors.orange.shade200),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.warning_amber, color: Colors.orange, size: 24.sp),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: Text(
-                      '매칭 조건을 먼저 설정해주세요',
-                      style: TextStyle(
-                        color: Colors.orange[900],
-                        fontSize: 14.sp,
-                        fontFamily: 'NotoSansKR',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-          SizedBox(height: 32.h),
-
-          // 매칭 진행 중 표시
-          if (isMatchInProgress) ...[
-            Container(
-              padding: EdgeInsets.all(16.r),
-              decoration: BoxDecoration(
-                color: Colors.orange[50],
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: Colors.orange.shade300),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.access_time, color: Colors.orange[700], size: 20.sp),
-                      SizedBox(width: 8.w),
-                      Text(
-                        '매칭 진행 중: ${_getMatchElapsedTime()} / 05:00',
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.orange[900],
-                          fontFamily: 'NotoSansKR',
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 12.h),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _cancelMatch,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red,
-                        padding: EdgeInsets.symmetric(vertical: 12.h),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8.r),
-                        ),
-                      ),
+                child: Row(
+                  children: [
+                    Icon(Icons.location_on, size: 24.sp, color: Colors.blue.shade700),
+                    SizedBox(width: 12.w),
+                    Expanded(
                       child: Text(
-                        '매칭 취소',
+                        address.isNotEmpty ? address : '주소 정보 없음',
                         style: TextStyle(
                           fontSize: 14.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.blue.shade900,
                           fontFamily: 'NotoSansKR',
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            SizedBox(height: 16.h),
-          ],
 
-          // 매칭 시작 버튼
-          if (!isMatchInProgress)
-            SizedBox(
-              width: double.infinity,
-              height: 56.h,
-              child: ElevatedButton(
-                onPressed: isConditionComplete ? _startMatching : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.black,
-                  disabledBackgroundColor: Colors.grey[300],
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.r),
-                  ),
-                ),
-                child: Text(
-                  '매칭 시작하기',
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    fontFamily: 'NotoSansKR',
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+              SizedBox(height: 24.h),
+
+              // 자기소개
+              _buildSummarySection(),
+
+              SizedBox(height: 20.h),
+
+              // 직무 카테고리 탭
+              _buildJobCategoryTabs(),
+
+              SizedBox(height: 20.h),
+
+              // 경력 정보 (카테고리 선택 시에만 표시)
+              if (selectedJobCategory != '상관없어요' && careerMonths > 0)
+                _buildCareerInfo(),
+
+              // 희망 급여
+              _buildPaySection(),
+
+              SizedBox(height: 20.h),
+            ],
+          ),
+        ),
+
+        // 하단 고정 버튼 영역
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: _buildBottomButtonArea(),
+        ),
+      ],
     );
   }
 
@@ -1319,5 +1187,774 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
         ),
       ],
     );
+  }
+
+  /// 직무 카테고리 탭
+  Widget _buildJobCategoryTabs() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.all(16.r),
+            child: Text(
+              '💼 직무 선택',
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ),
+          Container(
+            height: 50.h,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              children: [
+                // "상관없어요" 탭
+                _buildCategoryTab('상관없어요', 0),
+                SizedBox(width: 8.w),
+                // 경력 기반 카테고리들
+                ...careerList.map((career) {
+                  final months = _parseCareerMonths(career['duration']?.toString() ?? '');
+                  return Padding(
+                    padding: EdgeInsets.only(right: 8.w),
+                    child: _buildCategoryTab(
+                      career['job_title'] ?? '',
+                      months,
+                    ),
+                  );
+                }).toList(),
+              ],
+            ),
+          ),
+          
+          // 경력 기간 표시 (선택된 직무에 경력이 있는 경우)
+          if (selectedJobCategory != '상관없어요' && careerMonths > 0) ...[
+            Padding(
+              padding: EdgeInsets.only(left: 16.w, right: 16.w, bottom: 12.h),
+              child: Text(
+                _getCareerRangeText(careerMonths),
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  color: Colors.grey.shade600,
+                  fontFamily: 'NotoSansKR',
+                ),
+              ),
+            ),
+          ] else ...[
+            SizedBox(height: 16.h),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// 카테고리 탭 버튼
+  Widget _buildCategoryTab(String category, int months) {
+    final isSelected = selectedJobCategory == category;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          selectedJobCategory = category;
+          
+          // 경력 자동 계산
+          if (category != '상관없어요') {
+            careerMonths = months;
+          } else {
+            careerMonths = 0;
+          }
+          
+          _checkConditions();
+        });
+      },
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          gradient: isSelected
+              ? LinearGradient(
+                  colors: [Colors.blue.shade400, Colors.blue.shade600],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : null,
+          color: isSelected ? null : Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(10.r),
+          border: Border.all(
+            color: isSelected ? Colors.blue.shade700 : Colors.grey.shade300,
+            width: isSelected ? 2 : 1,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Colors.blue.withOpacity(0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          category,
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+            color: isSelected ? Colors.white : Colors.grey.shade700,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 경력 범위 텍스트 반환 (3개월 미만, 6개월 이상, 1년 이상)
+  String _getCareerRangeText(int months) {
+    if (months < 3) {
+      return '3개월 미만';
+    } else if (months < 12) {
+      return '6개월 이상';
+    } else {
+      return '1년 이상';
+    }
+  }
+
+  /// 경력 정보 표시
+  Widget _buildCareerInfo() {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.r),
+      margin: EdgeInsets.only(bottom: 20.h),
+      decoration: BoxDecoration(
+        color: Colors.green.shade50,
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: Colors.green.shade200),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.verified, size: 20.sp, color: Colors.green.shade700),
+          SizedBox(width: 12.w),
+          Text(
+            '경력: ${_formatCareerMonths(careerMonths)}',
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w600,
+              color: Colors.green.shade900,
+              fontFamily: 'NotoSansKR',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 희망 급여 섹션
+  Widget _buildPaySection() {
+    // 선택된 탭 확인
+    bool isMinimumWageSelected = hopePay == 'minimum';
+    
+    return Container(
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '💰 희망 급여',
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'NotoSansKR',
+            ),
+          ),
+          SizedBox(height: 16.h),
+          
+          // 탭 영역
+          Row(
+            children: [
+              // 최저시급 탭
+              Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      hopePay = 'minimum';
+                      _checkConditions();
+                    });
+                  },
+                  child: Container(
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                    decoration: BoxDecoration(
+                      gradient: isMinimumWageSelected
+                          ? LinearGradient(
+                              colors: [Colors.blue.shade400, Colors.blue.shade600],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            )
+                          : null,
+                      color: isMinimumWageSelected ? null : Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(10.r),
+                      border: Border.all(
+                        color: isMinimumWageSelected ? Colors.blue.shade700 : Colors.grey.shade300,
+                        width: isMinimumWageSelected ? 2 : 1,
+                      ),
+                      boxShadow: isMinimumWageSelected
+                          ? [
+                              BoxShadow(
+                                color: Colors.blue.withOpacity(0.3),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Text(
+                      '최저 시급',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: isMinimumWageSelected ? FontWeight.bold : FontWeight.w500,
+                        color: isMinimumWageSelected ? Colors.white : Colors.grey.shade700,
+                        fontFamily: 'NotoSansKR',
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(width: 12.w),
+              
+              // 급여 입력 탭
+              Expanded(
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(10.r),
+                    border: Border.all(
+                      color: !isMinimumWageSelected && (_payFocusNode.hasFocus || (hopePay.isNotEmpty && hopePay != 'minimum'))
+                          ? Colors.blue.shade400 
+                          : Colors.grey.shade300,
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _payController,
+                          focusNode: _payFocusNode,
+                          keyboardType: TextInputType.number,
+                          onTap: () {
+                            // 입력 필드 클릭 시 최저시급 선택 해제
+                            if (isMinimumWageSelected) {
+                              setState(() {
+                                hopePay = '';
+                                _payController.clear();
+                              });
+                            }
+                          },
+                          onChanged: (value) {
+                            // 숫자만 추출
+                            String numbers = value.replaceAll(RegExp(r'[^0-9]'), '');
+                            
+                            if (numbers.isNotEmpty) {
+                              // 천 단위 콤마 추가
+                              final formatter = RegExp(r'(\d)(?=(\d{3})+(?!\d))');
+                              String formatted = numbers.replaceAllMapped(
+                                formatter,
+                                (Match m) => '${m[1]},',
+                              );
+                              
+                              // DB에는 숫자만 저장
+                              hopePay = numbers;
+                              
+                              // TextField 업데이트 (커서 위치 유지)
+                              final cursorPos = formatted.length;
+                              _payController.value = TextEditingValue(
+                                text: formatted,
+                                selection: TextSelection.collapsed(offset: cursorPos),
+                              );
+                            } else {
+                              hopePay = '';
+                            }
+                            
+                            _checkConditions();
+                          },
+                          decoration: InputDecoration(
+                            hintText: '입력하세요',
+                            hintStyle: TextStyle(
+                              fontSize: 14.sp,
+                              color: Colors.grey[400],
+                              fontFamily: 'NotoSansKR',
+                            ),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: 'NotoSansKR',
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '원',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade700,
+                          fontFamily: 'NotoSansKR',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          
+          // 최저시급 선택 시 설명 표시
+          if (isMinimumWageSelected) ...[
+            SizedBox(height: 12.h),
+            Container(
+              padding: EdgeInsets.all(12.r),
+              decoration: BoxDecoration(
+                color: Colors.blue.shade50,
+                borderRadius: BorderRadius.circular(8.r),
+                border: Border.all(color: Colors.blue.shade200),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, size: 16.sp, color: Colors.blue.shade700),
+                  SizedBox(width: 8.w),
+                  Text(
+                    '*현재 최저시급 : 10,030원',
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      color: Colors.blue.shade900,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'NotoSansKR',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// 자기소개 섹션
+  Widget _buildSummarySection() {
+    return Container(
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '📄 자기소개 (선택)',
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'NotoSansKR',
+            ),
+          ),
+          SizedBox(height: 12.h),
+          TextField(
+            maxLines: 3,
+            maxLength: 200,
+            onChanged: (value) {
+              setState(() {
+                matchSummary = value;
+              });
+            },
+            decoration: InputDecoration(
+              hintText: '자신을 간단히 소개해주세요',
+              hintStyle: TextStyle(
+                fontSize: 14.sp,
+                color: Colors.grey[400],
+                fontFamily: 'NotoSansKR',
+              ),
+              filled: true,
+              fillColor: Colors.grey.shade50,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10.r),
+                borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10.r),
+                borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10.r),
+                borderSide: BorderSide(color: Colors.blue.shade400, width: 1),
+              ),
+              isDense: true,
+            ),
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontFamily: 'NotoSansKR',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 하단 고정 버튼 영역
+  Widget _buildBottomButtonArea() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, -3),
+          ),
+        ],
+      ),
+      padding: EdgeInsets.all(20.r),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // 경고 메시지
+          if (!isConditionComplete)
+            Container(
+              padding: EdgeInsets.symmetric(vertical: 8.h),
+              margin: EdgeInsets.only(bottom: 12.h),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.warning_amber_rounded, color: Colors.red, size: 20.sp),
+                  SizedBox(width: 8.w),
+                  Text(
+                    '매칭 조건을 설정해주세요!',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.red,
+                      fontFamily: 'NotoSansKR',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          
+          // 매칭 시작 버튼
+          ElevatedButton(
+            onPressed: isConditionComplete ? _startMatching : null,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: isConditionComplete ? Colors.blue.shade600 : Colors.grey.shade300,
+              foregroundColor: Colors.white,
+              minimumSize: Size(double.infinity, 56.h),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              elevation: isConditionComplete ? 3 : 0,
+            ),
+            child: Text(
+              '매칭 시작',
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// duration 문자열에서 경력 개월 수 파싱
+  int _parseCareerMonths(String duration) {
+    try {
+      int totalMonths = 0;
+      
+      // "2년 6개월" 형식 파싱
+      final yearMatch = RegExp(r'(\d+)년').firstMatch(duration);
+      final monthMatch = RegExp(r'(\d+)개월').firstMatch(duration);
+      
+      if (yearMatch != null) {
+        totalMonths += int.parse(yearMatch.group(1)!) * 12;
+      }
+      if (monthMatch != null) {
+        totalMonths += int.parse(monthMatch.group(1)!);
+      }
+      
+      return totalMonths;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  /// 위치 정보 확인 및 변경 팝업
+  Future<void> _checkLocationMatch() async {
+    try {
+      // 위치 권한 확인
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          return; // 권한 거부 시 위치 확인 생략
+        }
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        return; // 영구 거부 시 위치 확인 생략
+      }
+
+      // 현재 위치 가져오기
+      Position position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+
+      // DB에서 저장된 위치와 비교 (간단한 로직: 주소 문자열 비교 대신 좌표 기반)
+      // 여기서는 백엔드 API를 통해 주소 변환 및 비교
+      final response = await http.post(
+        Uri.parse('http://15.165.253.125:3000/location/check'),
+        headers: {'Content-Type': 'application/json; charset=UTF-8'},
+        body: jsonEncode({
+          'userId': currentUserId,
+          'latitude': position.latitude,
+          'longitude': position.longitude,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
+        
+        // 위치가 다른 경우 팝업 표시
+        if (data['isDifferent'] == true) {
+          final newAddress = data['newAddress'] ?? '';
+          _showLocationChangeDialog(newAddress, position.latitude, position.longitude);
+        }
+      }
+    } catch (e) {
+      debugPrint('위치 확인 실패: $e');
+      // 에러 발생 시 무시하고 계속 진행
+    }
+  }
+
+  /// 위치 변경 확인 다이얼로그
+  void _showLocationChangeDialog(String newAddress, double latitude, double longitude) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.r),
+        ),
+        title: Row(
+          children: [
+            Icon(Icons.location_on, color: Colors.blue.shade600, size: 28.sp),
+            SizedBox(width: 8.w),
+            Text(
+              '위치 정보 변경',
+              style: TextStyle(
+                fontSize: 18.sp,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '현재 위치가 등록된 위치와 다릅니다.',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+            SizedBox(height: 12.h),
+            Container(
+              padding: EdgeInsets.all(12.r),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        '기존 위치: ',
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'NotoSansKR',
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          address,
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            fontFamily: 'NotoSansKR',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 8.h),
+                  Row(
+                    children: [
+                      Text(
+                        '새 위치: ',
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.blue.shade700,
+                          fontFamily: 'NotoSansKR',
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          newAddress,
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            color: Colors.blue.shade700,
+                            fontFamily: 'NotoSansKR',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 12.h),
+            Text(
+              '위치 정보를 변경하시겠습니까?',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+            },
+            child: Text(
+              '아니오',
+              style: TextStyle(
+                fontSize: 14.sp,
+                color: Colors.grey.shade600,
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _updateUserLocation(newAddress, latitude, longitude);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.blue.shade600,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+            ),
+            child: Text(
+              '예',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 위치 정보 업데이트
+  Future<void> _updateUserLocation(String newAddress, double latitude, double longitude) async {
+    try {
+      final response = await http.post(
+        Uri.parse('http://15.165.253.125:3000/update_user'),
+        headers: {'Content-Type': 'application/json; charset=UTF-8'},
+        body: jsonEncode({
+          'id': currentUserId,
+          'address': newAddress,
+          'latitude': latitude,
+          'longitude': longitude,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        setState(() {
+          address = newAddress;
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '위치 정보가 업데이트되었습니다.',
+              style: TextStyle(fontFamily: 'NotoSansKR'),
+            ),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('위치 업데이트 실패: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '위치 업데이트에 실패했습니다.',
+            style: TextStyle(fontFamily: 'NotoSansKR'),
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 }
