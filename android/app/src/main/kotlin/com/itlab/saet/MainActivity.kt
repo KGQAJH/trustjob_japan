@@ -154,40 +154,46 @@ class MainActivity : FlutterFragmentActivity() {
 
     private fun loginWithNaver(result: MethodChannel.Result) {
         Log.d("NaverLoginDebug", "🚀 Starting Naver Login...")
-        
-        try {
-            // 임시로 하드코딩 (strings.xml 문제 해결 후 수정)
-            val clientId = "s_yh31NZAbQft8OWWaDg"
-            val clientSecret = "47nJRZVhF4"
-            val appName = "사잇"
 
-            Log.d("NaverLoginDebug", "📋 Login Client ID: ${clientId.take(10)}...")
-            Log.d("NaverLoginDebug", "📋 App Name: $appName")
+        // ⚠️ 임시: 네이버 네이티브 SDK 사용 (추후 웹 OAuth로 전환 예정)
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                // Naver SDK 초기화 (AndroidManifest.xml meta-data에서 자동 로드)
+                val clientId = getString(R.string.client_id)
+                val clientSecret = getString(R.string.client_secret)
+                val clientName = getString(R.string.client_name)
 
-            NaverIdLoginSDK.initialize(this, clientId, clientSecret, appName)
+                Log.d("NaverLoginDebug", "📋 Initializing Naver SDK...")
+                Log.d("NaverLoginDebug", "   clientId: ${clientId.take(10)}...")
+                Log.d("NaverLoginDebug", "   clientName: $clientName")
 
-            NaverIdLoginSDK.authenticate(this, object : OAuthLoginCallback {
-                override fun onSuccess() {
-                    Log.d("NaverLoginDebug", "✅ Naver login success!")
-                    val accessToken = NaverIdLoginSDK.getAccessToken()
-                    Log.d("NaverLoginDebug", "🔑 Access token received")
-                    result.success(accessToken)
-                }
+                NaverIdLoginSDK.initialize(this@MainActivity, clientId, clientSecret, clientName)
+                NidLog.init(true) // 디버그 로그 활성화
 
-                override fun onFailure(httpStatus: Int, message: String) {
-                    Log.e("NaverLoginDebug", "❌ Login failed - Status: $httpStatus, Message: $message")
-                    result.error("LOGIN_FAILED", "Login failed: $message", null)
-                }
+                // 로그인 실행
+                Log.d("NaverLoginDebug", "🔐 Requesting authentication...")
+                NaverIdLoginSDK.authenticate(this@MainActivity, object : OAuthLoginCallback {
+                    override fun onSuccess() {
+                        val accessToken = NaverIdLoginSDK.getAccessToken()
+                        Log.d("NaverLoginDebug", "✅ Login success! Token: ${accessToken?.take(20)}...")
+                        result.success(accessToken)
+                    }
 
-                override fun onError(errorCode: Int, message: String) {
-                    Log.e("NaverLoginDebug", "❌ Login error - Code: $errorCode, Message: $message")
-                    NidLog.e("NaverLogin", "Error Code: $errorCode, Message: $message")
-                    result.error("LOGIN_ERROR", "Error occurred during login: $message", null)
-                }
-            })
-        } catch (e: Exception) {
-            Log.e("NaverLoginDebug", "❌ Exception during login setup: ${e.message}")
-            result.error("LOGIN_SETUP_ERROR", "Failed to setup login: ${e.message}", null)
+                    override fun onFailure(httpStatus: Int, message: String) {
+                        Log.e("NaverLoginDebug", "❌ Login failed: $message (HTTP $httpStatus)")
+                        result.error("LOGIN_FAILED", "Login failed: $message", null)
+                    }
+
+                    override fun onError(errorCode: Int, message: String) {
+                        Log.e("NaverLoginDebug", "❌ Login error: $message (Code $errorCode)")
+                        result.error("LOGIN_ERROR", "Login error: $message", null)
+                    }
+                })
+            } catch (e: Exception) {
+                Log.e("NaverLoginDebug", "❌ Exception: ${e.message}")
+                e.printStackTrace()
+                result.error("EXCEPTION", "Exception: ${e.message}", null)
+            }
         }
     }
 
