@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- ⚠️ 임시: 네이버 로그인 복원 (추후 웹 OAuth로 전환 예정) -->
+    <!-- TODO: Naver Developer Console에서 Client Secret 재발급 후 교체 필요 -->
     <string name="client_id">s_yh31NZAbQft8OWWaDg</string>
     <string name="client_secret">47nJRZVhF4</string>
     <string name="client_name">사잇</string>
-    <string name="kakao_app_key">602cc271e58cd684027eae8f220d8b14</string>
+
+    <!-- Naver Map Client ID는 공개 가능 (API 제한 설정 필요) -->
     <string name="ncp_map_client_id">dh0dodl8y9</string>
 </resources>

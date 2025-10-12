@@ -41,6 +41,35 @@ router.post('/reports', async (req, res) => {
   }
 
   try {
+    // 하루 이내 신고 내역 확인
+    const [recentReports] = await db.query(
+      `SELECT report_id, created_at
+       FROM reports
+       WHERE reporter_type = ? AND reporter_id = ?
+       AND created_at >= DATE_SUB(NOW(), INTERVAL 1 DAY)
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [reporter_type, reporter_id]
+    );
+
+    if (recentReports.length > 0) {
+      const lastReportTime = new Date(recentReports[0].created_at);
+      const now = new Date();
+      const diffMs = 24 * 60 * 60 * 1000 - (now - lastReportTime);
+      const hoursLeft = Math.floor(diffMs / (1000 * 60 * 60));
+      const minutesLeft = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+
+      return res.status(429).json({
+        success: false,
+        message: `하루에 한 번만 신고할 수 있습니다. ${hoursLeft}시간 ${minutesLeft}분 후에 다시 시도해주세요.`,
+        data: {
+          last_report_time: lastReportTime,
+          retry_after_hours: hoursLeft,
+          retry_after_minutes: minutesLeft,
+        },
+      });
+    }
+
     // 신고 데이터 삽입 (중복 신고는 UNIQUE KEY로 방지)
     const [result] = await db.query(
       `INSERT INTO reports (reporter_type, reporter_id, reported_type, reported_id, reason)
@@ -299,11 +328,16 @@ router.post('/reports/unhide', async (req, res) => {
  */
 router.get('/reports/statistics', async (req, res) => {
   try {
-    const [stats] = await db.query(`
+    const [reportStats] = await db.query(`
       SELECT
         COUNT(*) as total_reports,
-        COUNT(DISTINCT CONCAT(reporter_type, ':', reporter_id)) as total_reporters,
-        COUNT(DISTINCT CONCAT(reported_type, ':', reported_id)) as total_reported,
+        COUNT(DISTINCT CONCAT(reporter_type, ':', reporter_id)) as total_reporters
+      FROM reports
+    `);
+
+    const [countStats] = await db.query(`
+      SELECT
+        COUNT(DISTINCT CONCAT(target_type, ':', target_id)) as total_reported,
         SUM(CASE WHEN is_hidden = TRUE THEN 1 ELSE 0 END) as hidden_count
       FROM report_counts
     `);
@@ -321,7 +355,12 @@ router.get('/reports/statistics', async (req, res) => {
     return res.json({
       success: true,
       data: {
-        summary: stats[0],
+        summary: {
+          total_reports: reportStats[0].total_reports,
+          total_reporters: reportStats[0].total_reporters,
+          total_reported: countStats[0].total_reported,
+          hidden_count: countStats[0].hidden_count,
+        },
         by_type: byType,
       },
     });
