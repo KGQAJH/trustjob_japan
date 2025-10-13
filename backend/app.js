@@ -94,6 +94,7 @@ const reportsRoutes = require('./reports');
 const nearbyRoutes = require('./nearby');
 const dailyMatchingRoutes = require('./daily_matching');
 const visionApiRoutes = require('./vision_api');
+const jobPostsRoutes = require('./job_posts');
 
 require('./chat_cleanup_cron');
 
@@ -460,6 +461,10 @@ console.log("[DEBUG] /daily_match 라우트 마운트 완료.");
 
 app.use('/vision_api', visionApiRoutes);
 console.log("[DEBUG] /vision_api 라우트 마운트 완료.");
+
+// 게시물 API 마운트
+app.use('/job_posts', jobPostsRoutes);
+console.log("[DEBUG] /job_posts 라우트 마운트 완료.");
 
 // 기본 라우트
 app.get("/", (req, res) => {

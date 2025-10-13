@@ -7,15 +7,15 @@ import 'widgets/safe_network_image.dart';
 class DailyMatchSuccessPopup extends StatelessWidget {
   final String currentUserType; // 'user' or 'corp'
   final Map<String, dynamic> matchData;
-  final Function(String matchState) onAccept; // matchState를 전달
-  final VoidCallback onReject;
+  final Function(String matchState)? onAccept; // matchState를 전달 (선택)
+  final VoidCallback? onReject;
 
   const DailyMatchSuccessPopup({
     Key? key,
     required this.currentUserType,
     required this.matchData,
-    required this.onAccept,
-    required this.onReject,
+    this.onAccept,
+    this.onReject,
   }) : super(key: key);
 
   @override
@@ -302,8 +302,21 @@ class DailyMatchSuccessPopup extends StatelessWidget {
         // 팝업 닫기
         Navigator.pop(context);
 
-        // 콜백 호출 - 부모 컨텍스트에서 바텀시트 표시
-        onAccept(responseData['matchState']);
+        // 신규 구조: 매칭 상세/결제 화면으로 이동
+        Navigator.pushNamed(
+          context,
+          '/job_match_detail',
+          arguments: {
+            'matchId': matchId,
+            'matchData': matchData,
+            'currentUserType': currentUserType,
+          },
+        );
+
+        // 구 구조 콜백이 있으면 호환 위해 호출
+        if (onAccept != null) {
+          onAccept!(responseData['matchState']);
+        }
       } else {
         print('수락 실패: ${response.statusCode}');
         if (!context.mounted) return;
@@ -325,5 +338,6 @@ class DailyMatchSuccessPopup extends StatelessWidget {
   void _handleReject(BuildContext context) {
     // 팝업만 닫기
     Navigator.pop(context);
+    if (onReject != null) onReject!();
   }
 }

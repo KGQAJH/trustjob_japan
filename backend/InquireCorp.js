@@ -58,9 +58,9 @@ router.get("/:id", async (req, res) => {
   }
 
   try {
-    console.log(`[SQL] SELECT username, password, business_name, business_number, companyphonenumber, address, detailed_address, representative_name FROM company WHERE id = ${corpId}`);
+    console.log(`[SQL] SELECT username, password, business_name, business_type, business_number, companyphonenumber, address, detailed_address, representative_name FROM company WHERE id = ${corpId}`);
 const companyQuery = `
-  SELECT username, password, business_name, business_number, companyphonenumber, address, detailed_address, representative_name
+  SELECT username, password, business_name, business_type, business_number, companyphonenumber, address, detailed_address, representative_name
   FROM company
   WHERE id = ?
 `;

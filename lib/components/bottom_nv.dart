@@ -3,15 +3,12 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/match_card_all_list.dart';
 import 'package:trustjob/match_card_all_list_corp.dart';
-import 'package:trustjob/category_user_page.dart';
 import 'package:trustjob/my_info_page.dart';
 import 'package:trustjob/nearmap.dart';
 import 'package:trustjob/nearmap_corp.dart';
-import 'package:trustjob/category_user_page.dart';
-import 'package:trustjob/category_corp_page.dart';
 import 'package:trustjob/search_main_page.dart';
-import 'package:trustjob/daily_job_match_user.dart';
-import 'package:trustjob/daily_job_match_corp.dart';
+import 'package:trustjob/job_post_list.dart';
+import 'package:trustjob/job_post_create.dart';
 import 'package:http/http.dart' as http;
 import 'package:trustjob/popup/msgbox.dart';
 import 'dart:convert';
@@ -166,19 +163,18 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                   : prefs.getString('userId');
 
               if (id != null && id.isNotEmpty) {
-                // 매칭 페이지로 이동
                 if (currentUserType == 'corp') {
                   Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => DailyJobMatchCorp(corpId: id),
+                      builder: (context) => const JobPostCreatePage(currentUserType: 'corp'),
                     ),
                   );
                 } else {
                   Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => DailyJobMatchUser(userId: id),
+                      builder: (context) => const JobPostListPage(currentUserType: 'user'),
                     ),
                   );
                 }

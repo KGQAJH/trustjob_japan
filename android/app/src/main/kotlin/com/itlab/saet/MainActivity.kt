@@ -168,7 +168,6 @@ class MainActivity : FlutterFragmentActivity() {
                 Log.d("NaverLoginDebug", "   clientName: $clientName")
 
                 NaverIdLoginSDK.initialize(this@MainActivity, clientId, clientSecret, clientName)
-                NidLog.init(true) // 디버그 로그 활성화
 
                 // 로그인 실행
                 Log.d("NaverLoginDebug", "🔐 Requesting authentication...")

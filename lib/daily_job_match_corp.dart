@@ -117,8 +117,8 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
   }
 
   Future<void> _loadAllData() async {
-    await _loadCorpData();
-    await _loadExistingConditions();
+    await _loadCorpData(); // ✅ 이제 _loadCorpData()에서 기존 조건도 함께 로드
+    // await _loadExistingConditions(); // ✅ 더 이상 필요 없음 (InquireCorp에서 함께 가져옴)
     _checkConditions();
     _checkCorpInfo();
     await _checkMatchInProgress();
@@ -247,15 +247,15 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
   void _checkCorpInfo() {
     hasCorpInfo = corpName.isNotEmpty &&
                   representativeName.isNotEmpty &&
-                  address.isNotEmpty &&
-                  businessType.isNotEmpty;
+                  address.isNotEmpty;
+                  // businessType은 선택 사항으로 변경 (DB에 없는 경우가 많음)
 
     // 🔍 디버깅 로그
     debugPrint('========== 진입 조건 체크 ==========');
     debugPrint('corpName.isNotEmpty: ${corpName.isNotEmpty} (값: "$corpName")');
     debugPrint('representativeName.isNotEmpty: ${representativeName.isNotEmpty} (값: "$representativeName")');
     debugPrint('address.isNotEmpty: ${address.isNotEmpty} (값: "$address")');
-    debugPrint('businessType.isNotEmpty: ${businessType.isNotEmpty} (값: "$businessType")');
+    debugPrint('businessType: "$businessType" (선택)');
     debugPrint('hasCorpInfo: $hasCorpInfo');
     debugPrint('===================================');
   }
@@ -264,18 +264,36 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
   Future<void> _loadCorpData() async {
     try {
       final response = await http.get(
-        Uri.parse('http://15.165.253.125:3000/company/$currentCorpId'),
+        Uri.parse('http://15.165.253.125:3000/InquireCorp/$currentCorpId'),
       );
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(utf8.decode(response.bodyBytes));
+        final json = jsonDecode(utf8.decode(response.bodyBytes));
+        final data = json['data']['users']; // InquireCorp 응답 구조에 맞춤
+        final jobPreferences = json['data']['job_preferences']; // ✅ corp_target 정보
 
         if (mounted) {
           setState(() {
+            // 기본 정보
             corpName = data['business_name'] ?? '기업명 없음';
             address = data['address'] ?? '';
             representativeName = data['representative_name'] ?? '';
             businessType = data['business_type'] ?? '';
+            corpImage = data['corp_image'] ?? ''; // ✅ 이미지도 함께 로드
+
+            // ✅ corp_target 정보 (기존 조건)
+            if (jobPreferences != null) {
+              existingJobs = _parseList(jobPreferences['jobs']);
+              existingLocations = _parseList(jobPreferences['locations']);
+              existingPay = jobPreferences['pay'] ?? '';
+              existingWorkType = _parseList(jobPreferences['work_types']).join(', ');
+
+              // 첫 번째 직무를 기본 선택
+              if (existingJobs.isNotEmpty) {
+                selectedJobCategory = existingJobs[0];
+                selectedJob = existingJobs[0];
+              }
+            }
           });
 
           // 🔍 디버깅 로그
@@ -284,71 +302,14 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
           debugPrint('address: "$address"');
           debugPrint('representativeName: "$representativeName"');
           debugPrint('businessType: "$businessType"');
+          debugPrint('corpImage: "$corpImage"');
+          debugPrint('existingJobs: $existingJobs');
+          debugPrint('selectedJobCategory: $selectedJobCategory');
           debugPrint('===================================');
         }
-
-        // 기업 이미지 가져오기
-        await _loadCorpImage();
       }
     } catch (e) {
       debugPrint('기업 정보 로드 실패: $e');
-    }
-  }
-
-  /// 기업 프로필 이미지 로드
-  Future<void> _loadCorpImage() async {
-    try {
-      final response = await http.get(
-        Uri.parse(
-            'http://15.165.253.125:3000/uploaded_images_corp?corp_id=$currentCorpId'),
-      );
-
-      if (response.statusCode == 200) {
-        final List<dynamic> images =
-            jsonDecode(utf8.decode(response.bodyBytes));
-        if (images.isNotEmpty && mounted) {
-          setState(() {
-            corpImage = images[0]['image_url'] ?? '';
-          });
-        }
-      }
-    } catch (e) {
-      debugPrint('기업 이미지 로드 실패: $e');
-    }
-  }
-
-  /// corp_target에서 기존 조건 확인
-  Future<void> _loadExistingConditions() async {
-    try {
-      final response = await http.get(
-        Uri.parse(
-            'http://15.165.253.125:3000/corp_target?corp_id=$currentCorpId'),
-      );
-
-      if (response.statusCode == 200) {
-        final List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes));
-
-        if (data.isNotEmpty && mounted) {
-          final target = data[0];
-
-          setState(() {
-            existingJobs = _parseList(target['jobs']);
-            existingLocations = _parseList(target['locations']);
-            existingPay = target['pay'] ?? '';
-            existingWorkType = _parseList(target['work_types']).join(', ');
-
-            // 기존 데이터가 있으면 조건 완성
-            isConditionComplete = existingJobs.isNotEmpty;
-
-            // 첫 번째 직무를 기본 선택
-            if (existingJobs.isNotEmpty) {
-              selectedJob = existingJobs[0];
-            }
-          });
-        }
-      }
-    } catch (e) {
-      debugPrint('기존 조건 로드 실패: $e');
     }
   }
 
@@ -661,7 +622,7 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
     );
   }
 
-  /// 스켈레톤 UI
+  /// 스켈레톤 UI (daily_job_match_user.dart와 동일)
   Widget _buildSkeletonUI() {
     return Shimmer.fromColors(
       baseColor: Colors.grey[300]!,
@@ -750,6 +711,15 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
                   child: SafeNetworkImage(
                     imageUrl: corpImage,
                     fit: BoxFit.cover,
+                    placeholder: Shimmer.fromColors(
+                      baseColor: Colors.grey[300]!,
+                      highlightColor: Colors.grey[100]!,
+                      child: Container(
+                        width: 120.w,
+                        height: 120.w,
+                        color: Colors.white,
+                      ),
+                    ),
                     errorWidget: Icon(
                       Icons.business,
                       size: 60.sp,
@@ -1526,35 +1496,12 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 경고 메시지
-          if (!isConditionComplete)
-            Container(
-              padding: EdgeInsets.symmetric(vertical: 8.h),
-              margin: EdgeInsets.only(bottom: 12.h),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.warning_amber_rounded, color: Colors.red, size: 20.sp),
-                  SizedBox(width: 8.w),
-                  Text(
-                    '매칭 조건을 설정해주세요!',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.red,
-                      fontFamily: 'NotoSansKR',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          
           // 매칭 시작 버튼
           ElevatedButton(
             onPressed: isConditionComplete ? _startMatching : null,
             style: ElevatedButton.styleFrom(
               backgroundColor: isConditionComplete ? Colors.blue.shade600 : Colors.grey.shade300,
-              foregroundColor: Colors.white,
+              foregroundColor: isConditionComplete ? Colors.white : Colors.grey.shade600,
               minimumSize: Size(double.infinity, 56.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
@@ -1562,7 +1509,7 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
               elevation: isConditionComplete ? 3 : 0,
             ),
             child: Text(
-              '인재 찾기 시작',
+              isConditionComplete ? '매칭 시작하기' : '매칭 조건을 설정해주세요!',
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.bold,
@@ -1594,6 +1541,15 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
                 child: SafeNetworkImage(
                   imageUrl: corpImage,
                   fit: BoxFit.cover,
+                  placeholder: Shimmer.fromColors(
+                    baseColor: Colors.grey[300]!,
+                    highlightColor: Colors.grey[100]!,
+                    child: Container(
+                      width: 200.w,
+                      height: 200.w,
+                      color: Colors.white,
+                    ),
+                  ),
                   errorWidget: Icon(
                     Icons.business,
                     size: 100.sp,
@@ -1685,37 +1641,6 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
           ),
         ],
       ),
-    );
-  }
-
-  /// 조건 아이템 위젯
-  Widget _buildConditionItem(String label, String value, bool isComplete) {
-    return Row(
-      children: [
-        Icon(
-          isComplete ? Icons.check_circle : Icons.cancel,
-          color: isComplete ? Colors.green : Colors.red,
-          size: 20.sp,
-        ),
-        SizedBox(width: 8.w),
-        Text(
-          '$label: ',
-          style: TextStyle(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'NotoSansKR',
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontFamily: 'NotoSansKR',
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

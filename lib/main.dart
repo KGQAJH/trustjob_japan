@@ -101,6 +101,12 @@ import 'account/account_corp_certification.dart';
 import 'account/account_user_info.dart';
 import 'account/account_corp_info.dart';
 import 'account/account_country.dart';
+import 'job_post_list.dart';
+import 'job_post_detail.dart';
+import 'job_post_create.dart';
+import 'job_apply_form.dart';
+import 'job_match_detail.dart';
+import 'job_review_form.dart';
 
 // Create a RouteObserver instance
 final RouteObserver<ModalRoute<void>> routeObserver =
@@ -555,6 +561,55 @@ class FigmaToCodeApp extends StatelessWidget {
               as Map<String, dynamic>;
           return InAppNoticAndEvent(
             currentUserType: args['currentUserType']!,
+          );
+        },
+
+        // ✅ 게시글/매칭 신규 구조
+        '/job_post_list': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>? ?? {};
+          return JobPostListPage(
+            currentUserType: args['currentUserType']?.toString() ?? 'user',
+          );
+        },
+        '/job_post_detail': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
+          return JobPostDetailPage(
+            postId: args['postId']?.toString() ?? '',
+            currentUserType: args['currentUserType']?.toString() ?? 'user',
+          );
+        },
+        '/job_post_create': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>? ?? {};
+          return JobPostCreatePage(
+            currentUserType: args['currentUserType']?.toString() ?? 'corp',
+          );
+        },
+        '/job_apply_form': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
+          return JobApplyFormPage(
+            postId: args['postId']?.toString() ?? '',
+            currentUserType: args['currentUserType']?.toString() ?? 'user',
+          );
+        },
+        '/job_match_detail': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
+          return JobMatchDetailPage(
+            matchId: args['matchId'] as int,
+            matchData: args['matchData'] as Map<String, dynamic>,
+            currentUserType: args['currentUserType']?.toString() ?? 'user',
+          );
+        },
+        '/job_review_form': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments
+              as Map<String, dynamic>;
+          return JobReviewFormPage(
+            matchId: args['matchId'] as int,
+            currentUserType: args['currentUserType']?.toString() ?? 'user',
           );
         },
       },

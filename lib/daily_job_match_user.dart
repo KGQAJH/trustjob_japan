@@ -821,11 +821,20 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
                   child: SafeNetworkImage(
                     imageUrl: profileImage,
                     fit: BoxFit.cover,
+                    placeholder: Shimmer.fromColors(
+                      baseColor: Colors.grey[300]!,
+                      highlightColor: Colors.grey[100]!,
+                      child: Container(
+                        width: 120.w,
+                        height: 120.w,
+                        color: Colors.white,
+                      ),
+                    ),
                     errorWidget: Icon(
                       Icons.person,
                       size: 60.sp,
                       color: Colors.grey,
-                    ),
+                      ),
                   ),
                 ),
               ),
@@ -948,6 +957,15 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
                   child: SafeNetworkImage(
                     imageUrl: profileImage,
                     fit: BoxFit.cover,
+                    placeholder: Shimmer.fromColors(
+                      baseColor: Colors.grey[300]!,
+                      highlightColor: Colors.grey[100]!,
+                      child: Container(
+                        width: 100.w,
+                        height: 100.w,
+                        color: Colors.white,
+                      ),
+                    ),
                     errorWidget: Container(
                       color: Colors.grey[100],
                       child: Icon(
@@ -1653,35 +1671,12 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // 경고 메시지
-          if (!isConditionComplete)
-            Container(
-              padding: EdgeInsets.symmetric(vertical: 8.h),
-              margin: EdgeInsets.only(bottom: 12.h),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.warning_amber_rounded, color: Colors.red, size: 20.sp),
-                  SizedBox(width: 8.w),
-                  Text(
-                    '매칭 조건을 설정해주세요!',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.red,
-                      fontFamily: 'NotoSansKR',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          
           // 매칭 시작 버튼
           ElevatedButton(
             onPressed: isConditionComplete ? _startMatching : null,
             style: ElevatedButton.styleFrom(
               backgroundColor: isConditionComplete ? Colors.blue.shade600 : Colors.grey.shade300,
-              foregroundColor: Colors.white,
+              foregroundColor: isConditionComplete ? Colors.white : Colors.grey.shade600,
               minimumSize: Size(double.infinity, 56.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
@@ -1689,7 +1684,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
               elevation: isConditionComplete ? 3 : 0,
             ),
             child: Text(
-              '매칭 시작',
+              isConditionComplete ? '매칭 시작하기' : '매칭 조건을 설정해주세요!',
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.bold,
