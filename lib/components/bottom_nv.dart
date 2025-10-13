@@ -4,13 +4,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/match_card_all_list.dart';
 import 'package:trustjob/match_card_all_list_corp.dart';
 import 'package:trustjob/my_info_page.dart';
-import 'package:trustjob/nearmap.dart';
-import 'package:trustjob/nearmap_corp.dart';
 import 'package:trustjob/search_main_page.dart';
 import 'package:trustjob/job_post_list.dart';
 import 'package:trustjob/job_post_create.dart';
 import 'package:http/http.dart' as http;
-import 'package:trustjob/popup/msgbox.dart';
 import 'dart:convert';
 
 class BottomNavigationBarWidget extends StatefulWidget {
@@ -294,6 +291,37 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // PNG 이미지용 네비게이션 아이템 (텍스트 없음)
+  Widget buildNavItemImage({
+    required String label,
+    required String imagePath,
+    required bool isSelected,
+    required double iconSize,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Image.asset(
+          imagePath,
+          width: iconSize,
+          height: iconSize,
+          fit: BoxFit.contain,
+          color: isSelected ? Colors.white : Colors.grey,
+          colorBlendMode: BlendMode.srcIn,
+          errorBuilder: (context, error, stackTrace) {
+            return Icon(
+              Icons.work_outline,
+              size: iconSize,
+              color: isSelected ? Colors.white : Colors.grey,
+            );
+          },
+        ),
       ),
     );
   }

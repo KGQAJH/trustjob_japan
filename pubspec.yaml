@@ -117,6 +117,7 @@ flutter:
     - assets/icon_img/navigation/nv_noti_and_chat.svg
     - assets/icon_img/navigation/nv_card.svg
     - assets/icon_img/navigation/nv_my.svg
+    - assets/icon_img/navigation/gicjob.png
     - assets/icon_img/account/user_type.svg
     - assets/icon_img/account/corp_type.svg
     - assets/icon_img/account/tcu.svg
@@ -157,6 +158,8 @@ flutter:
     - assets/icon_img/6000coin.png
     - assets/icon_img/match/no_img_user.png
     - assets/icon_img/match/no_img_corp.png
+    - assets/icon_img/gicjob/no_list.png
+    - assets/icon_img/gicjob/write.png
     #- assets/location.png
 
   fonts:
