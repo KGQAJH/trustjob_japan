@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
-import 'components/calendar.dart';
 
 class JobPostCreatePage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
@@ -25,19 +24,34 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
   // 폼 데이터
   String _workType = ''; // 'short_term', 'freelancer', 'errand'
   String _workStyle = ''; // '상관없음', '출근', '재택근무'
-  String _startTiming = ''; // '지금 바로!', '평일만', '주말 포함' (단기 알바만)
-  DateTimeRange? _dateRange; // 근무 기간
+  String _workDays = ''; // '상관없음', '평일만', '주말 포함'
+  DateTime? _startDate; // 출근 희망 날짜
   File? _selectedImage; // 선택된 이미지
   bool _agreedToTerms = false; // 동의 체크
   
+  // 스텝 3 상태 관리
+  bool _workStyleExpanded = true; // 근무 형태 탭 박스 열림 상태
+  bool _workDaysExpanded = false; // 근무 가능 요일 탭 박스 열림 상태
+  bool _dateExpanded = false; // 출근 희망 날짜 탭 박스 열림 상태
+  
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
+  final TextEditingController _salaryController = TextEditingController();
   final ImagePicker _imagePicker = ImagePicker();
+  final FocusNode _titleFocusNode = FocusNode();
+  final FocusNode _salaryFocusNode = FocusNode();
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    
+    // 스텝 5에서 키보드 자동 포커싱
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_currentStep == 5) {
+        _salaryFocusNode.requestFocus();
+      }
+    });
   }
 
   @override
@@ -45,6 +59,9 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
     _scrollController.dispose();
     _titleController.dispose();
     _descriptionController.dispose();
+    _salaryController.dispose();
+    _titleFocusNode.dispose();
+    _salaryFocusNode.dispose();
     super.dispose();
   }
 
@@ -65,6 +82,13 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeOut,
     );
+    
+    // 스텝 5에서 키보드 자동 포커싱
+    if (_currentStep == 5) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _salaryFocusNode.requestFocus();
+      });
+    }
   }
 
   // 이전 스텝으로 이동
@@ -84,16 +108,13 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       case 1:
         return _workType.isNotEmpty;
       case 2:
-        return _workStyle.isNotEmpty;
+        return _titleController.text.trim().isNotEmpty;
       case 3:
-        if (_workType == 'short_term') {
-          return _startTiming.isNotEmpty;
-        }
-        return true;
+        return _workStyle.isNotEmpty && _workDays.isNotEmpty && _startDate != null;
       case 4:
-        return _dateRange != null;
-      case 5:
         return true; // 사진은 선택사항
+      case 5:
+        return _salaryController.text.trim().isNotEmpty; // 금액 입력
       case 6:
         return _descriptionController.text.trim().isNotEmpty;
       case 7:
@@ -170,7 +191,13 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                   child: Row(
                     children: [
                       GestureDetector(
-                        onTap: _previousStep,
+                        onTap: () => Navigator.pushReplacementNamed(
+                          context,
+                          '/job_post_list',
+                          arguments: {
+                            'currentUserType': widget.currentUserType,
+                          },
+                        ),
                         child: Icon(
                           Icons.arrow_back_ios,
                           size: 20.sp,
@@ -179,7 +206,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                       ),
                       SizedBox(width: 12.w),
                       Text(
-                        '게시글 작성',
+                        '직잡 카드 등록',
                         style: TextStyle(
                           fontSize: 18.sp,
                           fontWeight: FontWeight.w700,
@@ -188,6 +215,28 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                         ),
                       ),
                       const Spacer(),
+                      // 이전 버튼 (스텝 1에서는 숨김)
+                      if (_currentStep > 1)
+                        GestureDetector(
+                          onTap: _previousStep,
+                          child: Container(
+                            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(6.r),
+                            ),
+                            child: Text(
+                              '이전',
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w500,
+                                fontFamily: 'NotoSansKR',
+                                color: Colors.grey[700],
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (_currentStep > 1) SizedBox(width: 8.w),
                       Text(
                         '$_currentStep/7',
                         style: TextStyle(
@@ -241,7 +290,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '어떤 형태의 일인가요?',
+          '무슨 종류의 일을 하고싶으신가요?',
           style: TextStyle(
             fontSize: 22.sp,
             fontWeight: FontWeight.w700,
@@ -283,13 +332,20 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
     );
   }
 
-  // 스텝 2: 근무 형태
+  // 스텝 2: 제목 입력
   Widget _buildStep2() {
+    // 스텝 2 진입 시 키보드 자동 올라오기 및 포커싱
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_currentStep == 2) {
+        _titleFocusNode.requestFocus();
+      }
+    });
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '어떤 근무 형태를 원하세요?',
+          '어떤 일을 하고싶은지 간략하게 적어주세요!',
           style: TextStyle(
             fontSize: 22.sp,
             fontWeight: FontWeight.w700,
@@ -297,35 +353,53 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             color: Colors.black,
           ),
         ),
+        SizedBox(height: 8.h),
+        Text(
+          '입력창 (리스트의 타이틀이 됨)',
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w400,
+            fontFamily: 'NotoSansKR',
+            color: Colors.grey[600],
+          ),
+        ),
         SizedBox(height: 32.h),
-        _buildOptionButton(
-          title: '상관없음',
-          isSelected: _workStyle == '상관없음',
-          onTap: () => setState(() => _workStyle = '상관없음'),
-        ),
-        SizedBox(height: 12.h),
-        _buildOptionButton(
-          title: '출근',
-          isSelected: _workStyle == '출근',
-          onTap: () => setState(() => _workStyle = '출근'),
-        ),
-        SizedBox(height: 12.h),
-        _buildOptionButton(
-          title: '재택근무',
-          isSelected: _workStyle == '재택근무',
-          onTap: () => setState(() => _workStyle = '재택근무'),
+        Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.grey.shade300),
+            borderRadius: BorderRadius.circular(12.r),
+          ),
+          child: TextField(
+            controller: _titleController,
+            focusNode: _titleFocusNode,
+            maxLines: 3,
+            decoration: InputDecoration(
+              hintText: '예: 카페 알바, 웹사이트 제작, 배달 등',
+              hintStyle: TextStyle(
+                fontSize: 14.sp,
+                color: Colors.grey[500],
+                fontFamily: 'NotoSansKR',
+              ),
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.all(16.r),
+            ),
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontFamily: 'NotoSansKR',
+            ),
+          ),
         ),
       ],
     );
   }
 
-  // 스텝 3: 시작 시기 (단기 알바만)
+  // 스텝 3: 제가 원하는건요..!
   Widget _buildStep3() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '언제부터 출근하길 희망하시나요?',
+          '제가 원하는건요..!',
           style: TextStyle(
             fontSize: 22.sp,
             fontWeight: FontWeight.w700,
@@ -334,25 +408,234 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
           ),
         ),
         SizedBox(height: 32.h),
-        _buildOptionButton(
-          title: '지금 바로!',
-          isSelected: _startTiming == '지금 바로!',
-          onTap: () => setState(() => _startTiming = '지금 바로!'),
+        
+        // 근무 형태 (페이지 진입 시 열려있음)
+        _buildExpandableSection(
+          title: '근무 형태',
+          isExpanded: _workStyleExpanded,
+          onToggle: () => setState(() {
+            _workStyleExpanded = !_workStyleExpanded;
+            if (!_workStyleExpanded && _workStyle.isNotEmpty) {
+              _workDaysExpanded = true; // 근무형태 선택 시 다음 드롭박스 열림
+            }
+          }),
+          child: _buildWorkStyleOptions(),
         ),
-        SizedBox(height: 12.h),
-        _buildOptionButton(
-          title: '평일만',
-          isSelected: _startTiming == '평일만',
-          onTap: () => setState(() => _startTiming = '평일만'),
-        ),
-        SizedBox(height: 12.h),
-        _buildOptionButton(
-          title: '주말 포함',
-          isSelected: _startTiming == '주말 포함',
-          onTap: () => setState(() => _startTiming = '주말 포함'),
-        ),
+        
+        SizedBox(height: 16.h),
+        
+        // 근무 가능 요일 (근무형태 선택 시 자동으로 열림)
+        if (_workStyle.isNotEmpty)
+          _buildExpandableSection(
+            title: '근무 가능 요일',
+            isExpanded: _workDaysExpanded,
+            onToggle: () => setState(() {
+              _workDaysExpanded = !_workDaysExpanded;
+              if (!_workDaysExpanded && _workDays.isNotEmpty) {
+                _dateExpanded = true; // 근무요일 선택 시 다음 드롭박스 열림
+              }
+            }),
+            child: _buildWorkDaysOptions(),
+          ),
+        
+        SizedBox(height: 16.h),
+        
+        // 출근 희망 날짜 (근무요일 선택 시 자동으로 열림)
+        if (_workDays.isNotEmpty)
+          _buildExpandableSection(
+            title: _workType == 'short_term' ? '출근 희망 날짜' : '진행 가능 날짜',
+            isExpanded: _dateExpanded,
+            onToggle: () => setState(() => _dateExpanded = !_dateExpanded),
+            child: _buildDateSelection(),
+          ),
       ],
     );
+  }
+
+  // 확장 가능한 섹션
+  Widget _buildExpandableSection({
+    required String title,
+    required bool isExpanded,
+    required VoidCallback onToggle,
+    required Widget child,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(12.r),
+      ),
+      child: Column(
+        children: [
+          // 헤더
+          GestureDetector(
+            onTap: onToggle,
+            child: Container(
+              padding: EdgeInsets.all(16.r),
+              child: Row(
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.black,
+                    ),
+                  ),
+                  const Spacer(),
+                  Icon(
+                    isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                    color: Colors.grey[600],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // 내용
+          if (isExpanded)
+            Container(
+              padding: EdgeInsets.fromLTRB(16.r, 0, 16.r, 16.r),
+              child: child,
+            ),
+        ],
+      ),
+    );
+  }
+
+  // 근무 형태 옵션 (가로형태로 3개 배치)
+  Widget _buildWorkStyleOptions() {
+    final options = ['상관없음', '출근', '재택근무'];
+    
+    return Row(
+      children: options.map((option) {
+        final isSelected = _workStyle == option;
+        return Expanded(
+          child: GestureDetector(
+            onTap: () => setState(() {
+              _workStyle = option;
+              _workDaysExpanded = true; // 선택 시 다음 드롭박스 열림
+            }),
+            child: Container(
+              margin: EdgeInsets.symmetric(horizontal: 4.w),
+              padding: EdgeInsets.symmetric(vertical: 12.h),
+              decoration: BoxDecoration(
+                color: isSelected ? Colors.black : Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(8.r),
+                border: Border.all(
+                  color: isSelected ? Colors.black : Colors.grey.shade300,
+                ),
+              ),
+              child: Text(
+                option,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'NotoSansKR',
+                  color: isSelected ? Colors.white : Colors.black,
+                ),
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  // 근무 가능 요일 옵션 (가로형태로 3개 배치)
+  Widget _buildWorkDaysOptions() {
+    final options = ['상관없음', '평일만', '주말 포함'];
+    
+    return Row(
+      children: options.map((option) {
+        final isSelected = _workDays == option;
+        return Expanded(
+          child: GestureDetector(
+            onTap: () => setState(() {
+              _workDays = option;
+              _dateExpanded = true; // 선택 시 다음 드롭박스 열림
+            }),
+            child: Container(
+              margin: EdgeInsets.symmetric(horizontal: 4.w),
+              padding: EdgeInsets.symmetric(vertical: 12.h),
+              decoration: BoxDecoration(
+                color: isSelected ? Colors.black : Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(8.r),
+                border: Border.all(
+                  color: isSelected ? Colors.black : Colors.grey.shade300,
+                ),
+              ),
+              child: Text(
+                option,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'NotoSansKR',
+                  color: isSelected ? Colors.white : Colors.black,
+                ),
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  // 날짜 선택
+  Widget _buildDateSelection() {
+    return GestureDetector(
+      onTap: _selectDate,
+      child: Container(
+        padding: EdgeInsets.all(16.r),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade50,
+          borderRadius: BorderRadius.circular(8.r),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.calendar_today,
+              color: Colors.grey[600],
+              size: 20.sp,
+            ),
+            SizedBox(width: 12.w),
+            Text(
+              _startDate != null 
+                ? '${_startDate!.year}년 ${_startDate!.month}월 ${_startDate!.day}일'
+                : '날짜를 선택해주세요',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontFamily: 'NotoSansKR',
+                color: _startDate != null ? Colors.black : Colors.grey[600],
+              ),
+            ),
+            const Spacer(),
+            Icon(
+              Icons.arrow_forward_ios,
+              color: Colors.grey[400],
+              size: 16.sp,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // 날짜 선택 메서드
+  Future<void> _selectDate() async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _startDate ?? DateTime.now(),
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (picked != null && picked != _startDate) {
+      setState(() {
+        _startDate = picked;
+      });
+    }
   }
 
   // 작업 유형 카드
@@ -452,106 +735,9 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
     );
   }
   
-  // 옵션 버튼
-  Widget _buildOptionButton({
-    required String title,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(vertical: 16.h, horizontal: 20.w),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(
-            color: isSelected ? const Color(0xFF6DD075) : Colors.grey.shade300,
-            width: isSelected ? 2 : 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'NotoSansKR',
-                color: Colors.black,
-              ),
-            ),
-            const Spacer(),
-            if (isSelected)
-              Icon(
-                Icons.check_circle,
-                color: const Color(0xFF6DD075),
-                size: 24.sp,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 
-  // 스텝 4: 근무 날짜/기간
+  // 스텝 4: 사진 업로드
   Widget _buildStep4() {
-    String title = '';
-    if (_workType == 'short_term') {
-      title = '총 근무 날짜는 어떻게 되나요?';
-    } else if (_workType == 'freelancer') {
-      title = '프로젝트 기간을 선택해주세요';
-    } else {
-      title = '언제부터 시작하길 희망하시나요?';
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 22.sp,
-            fontWeight: FontWeight.w700,
-            fontFamily: 'NotoSansKR',
-            color: Colors.black,
-          ),
-        ),
-        SizedBox(height: 32.h),
-        CareerDurationPicker(
-          icon: Icons.calendar_today,
-          onDateRangeSelected: (range) {
-            setState(() {
-              _dateRange = range;
-            });
-          },
-        ),
-        if (_dateRange != null) ...[
-          SizedBox(height: 16.h),
-          Text(
-            '선택된 기간: ${_dateRange!.duration.inDays + 1}일',
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w500,
-              fontFamily: 'NotoSansKR',
-              color: Colors.grey[600],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  // 스텝 5: 사진 업로드
-  Widget _buildStep5() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -566,95 +752,230 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
         ),
         SizedBox(height: 8.h),
         Text(
-          '사진이 있으면 사람들의 이목을 끌 수 있어요!',
+          '사진이 있으면 더 많은 분들이 관심을 가질 수 있어요!',
           style: TextStyle(
             fontSize: 14.sp,
             fontWeight: FontWeight.w400,
             fontFamily: 'NotoSansKR',
-            color: Colors.grey[500],
+            color: Colors.grey[600],
           ),
         ),
         SizedBox(height: 32.h),
-        GestureDetector(
-          onTap: _pickImage,
-          child: Container(
-            width: double.infinity,
-            height: 200.h,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(
-                color: Colors.grey.shade300,
-                width: 1,
-              ),
-            ),
-            child: _selectedImage != null
-                ? ClipRRect(
-                    borderRadius: BorderRadius.circular(12.r),
-                    child: Image.file(
-                      _selectedImage!,
-                      fit: BoxFit.cover,
-                    ),
-                  )
-                : Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.add_photo_alternate_outlined,
-                        size: 48.sp,
-                        color: Colors.grey.shade400,
-                      ),
-                      SizedBox(height: 8.h),
-                      Text(
-                        '사진 선택하기',
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w500,
-                          fontFamily: 'NotoSansKR',
-                          color: Colors.grey.shade600,
-                        ),
-                      ),
-                    ],
-                  ),
+        
+        // 사진 업로드 영역
+        _buildImageUploadArea(),
+        
+        SizedBox(height: 16.h),
+        
+        // 선택된 사진 미리보기
+        if (_selectedImage != null) _buildImagePreview(),
+      ],
+    );
+  }
+
+  // 사진 업로드 영역
+  Widget _buildImageUploadArea() {
+    return GestureDetector(
+      onTap: _pickImage,
+      child: Container(
+        width: double.infinity,
+        height: 200.h,
+        decoration: BoxDecoration(
+          color: Colors.grey.shade50,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(
+            color: Colors.grey.shade300,
+            style: BorderStyle.solid,
           ),
         ),
-        if (_selectedImage != null) ...[
-          SizedBox(height: 16.h),
-          Center(
-            child: TextButton.icon(
-              onPressed: () {
-                setState(() {
-                  _selectedImage = null;
-                });
-              },
-              icon: Icon(Icons.delete_outline, color: Colors.red.shade400),
-              label: Text(
-                '사진 삭제',
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontFamily: 'NotoSansKR',
-                  color: Colors.red.shade400,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.add_photo_alternate_outlined,
+              size: 48.sp,
+              color: Colors.grey[400],
+            ),
+            SizedBox(height: 12.h),
+            Text(
+              '사진을 추가해주세요',
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w500,
+                fontFamily: 'NotoSansKR',
+                color: Colors.grey[600],
+              ),
+            ),
+            SizedBox(height: 4.h),
+            Text(
+              '갤러리에서 선택하거나 촬영하세요',
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w400,
+                fontFamily: 'NotoSansKR',
+                color: Colors.grey[500],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // 사진 미리보기
+  Widget _buildImagePreview() {
+    return Container(
+      width: double.infinity,
+      height: 200.h,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      child: Stack(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12.r),
+            child: Image.file(
+              _selectedImage!,
+              width: double.infinity,
+              height: double.infinity,
+              fit: BoxFit.cover,
+            ),
+          ),
+          // 삭제 버튼
+          Positioned(
+            top: 8.h,
+            right: 8.w,
+            child: GestureDetector(
+              onTap: () => setState(() => _selectedImage = null),
+              child: Container(
+                padding: EdgeInsets.all(6.r),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.6),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.close,
+                  color: Colors.white,
+                  size: 20.sp,
                 ),
               ),
             ),
           ),
         ],
-      ],
+      ),
     );
   }
 
-  // 스텝 6: 설명 입력
-  Widget _buildStep6() {
+  // 이미지 선택 메서드
+  Future<void> _pickImage() async {
+    try {
+      final XFile? image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 80,
+      );
+      
+      if (image != null) {
+        setState(() {
+          _selectedImage = File(image.path);
+        });
+      }
+    } catch (e) {
+      print('이미지 선택 오류: $e');
+    }
+  }
+
+
+  // 스텝 5: 희망 금액 설정
+  Widget _buildStep5() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '일에 대한 자세한 설명을 적어주세요!',
+          '희망하는 금액을 설정해주세요!',
           style: TextStyle(
             fontSize: 22.sp,
             fontWeight: FontWeight.w700,
             fontFamily: 'NotoSansKR',
             color: Colors.black,
+          ),
+        ),
+        SizedBox(height: 8.h),
+        Text(
+          '시급, 일급, 월급 중 선택하세요',
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w400,
+            fontFamily: 'NotoSansKR',
+            color: Colors.grey[600],
+          ),
+        ),
+        SizedBox(height: 32.h),
+        
+        // 금액 입력 필드
+        TextField(
+          controller: _salaryController,
+          focusNode: _salaryFocusNode,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            hintText: '희망 금액을 입력하세요',
+            hintStyle: TextStyle(
+              fontSize: 14.sp,
+              fontFamily: 'NotoSansKR',
+              color: Colors.grey.shade400,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12.r),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12.r),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12.r),
+              borderSide: const BorderSide(color: Color(0xFF6DD075), width: 2),
+            ),
+            contentPadding: EdgeInsets.all(16.r),
+            suffixText: '원',
+            suffixStyle: TextStyle(
+              fontSize: 14.sp,
+              fontFamily: 'NotoSansKR',
+              color: Colors.grey[600],
+            ),
+          ),
+          onChanged: (value) {
+            setState(() {}); // 버튼 활성화 상태 업데이트
+          },
+        ),
+      ],
+    );
+  }
+
+  // 스텝 6: 자세한 설명
+  Widget _buildStep6() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '자세한 설명을 적어주세요!',
+          style: TextStyle(
+            fontSize: 22.sp,
+            fontWeight: FontWeight.w700,
+            fontFamily: 'NotoSansKR',
+            color: Colors.black,
+          ),
+        ),
+        SizedBox(height: 8.h),
+        Text(
+          '업무 내용, 요구사항, 근무조건 등을 자세히 적어주세요',
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w400,
+            fontFamily: 'NotoSansKR',
+            color: Colors.grey[600],
           ),
         ),
         SizedBox(height: 32.h),
@@ -699,13 +1020,13 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
     );
   }
 
-  // 스텝 7: 동의 체크
+  // 스텝 7: 미리보기
   Widget _buildStep7() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '마지막으로 확인해주세요',
+          '다른 분에게는 이렇게 보여요!',
           style: TextStyle(
             fontSize: 22.sp,
             fontWeight: FontWeight.w700,
@@ -714,37 +1035,138 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
           ),
         ),
         SizedBox(height: 32.h),
-        // 구분선
-        Row(
-          children: List.generate(
-            20,
-            (index) => Expanded(
-              child: Container(
-                height: 2.h,
-                margin: EdgeInsets.symmetric(horizontal: 2.w),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(1.r),
+        
+        // 미리보기 카드
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.all(20.r),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(color: Colors.grey.shade300),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 제목
+              Text(
+                _titleController.text.isNotEmpty ? _titleController.text : '제목을 입력해주세요',
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.black,
                 ),
               ),
-            ),
+              SizedBox(height: 12.h),
+              
+              // 작업 유형과 근무 형태
+              Row(
+                children: [
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(6.r),
+                    ),
+                    child: Text(
+                      _getWorkTypeLabel(),
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'NotoSansKR',
+                        color: Colors.grey[700],
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 8.w),
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(6.r),
+                    ),
+                    child: Text(
+                      _workStyle.isNotEmpty ? _workStyle : '근무형태',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'NotoSansKR',
+                        color: Colors.grey[700],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 16.h),
+              
+              // 설명
+              Text(
+                _descriptionController.text.isNotEmpty 
+                  ? _descriptionController.text 
+                  : '자세한 설명을 입력해주세요',
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w400,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.grey[600],
+                  height: 1.5,
+                ),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+              SizedBox(height: 16.h),
+              
+              // 하단 정보
+              Row(
+                children: [
+                  Icon(
+                    Icons.access_time,
+                    size: 16.sp,
+                    color: Colors.grey[500],
+                  ),
+                  SizedBox(width: 4.w),
+                  Text(
+                    _workDays.isNotEmpty ? _workDays : '근무요일',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w400,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.grey[500],
+                    ),
+                  ),
+                  SizedBox(width: 16.w),
+                  Icon(
+                    Icons.calendar_today,
+                    size: 16.sp,
+                    color: Colors.grey[500],
+                  ),
+                  SizedBox(width: 4.w),
+                  Text(
+                    _startDate != null 
+                      ? '${_startDate!.month}/${_startDate!.day}'
+                      : '날짜',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w400,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.grey[500],
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
         SizedBox(height: 32.h),
-        // 요약 정보
-        _buildSummaryItem('모드', widget.postMode),
-        _buildSummaryItem('작업 유형', _getWorkTypeLabel()),
-        _buildSummaryItem('근무 형태', _workStyle),
-        if (_workType == 'short_term' && _startTiming.isNotEmpty)
-          _buildSummaryItem('시작 시기', _startTiming),
-        if (_dateRange != null)
-          _buildSummaryItem(
-            '근무 기간',
-            '${_dateRange!.start.toString().split(' ')[0]} ~ ${_dateRange!.end.toString().split(' ')[0]}',
-          ),
-        _buildSummaryItem('사진', _selectedImage != null ? '첨부됨' : '없음'),
-        _buildSummaryItem('설명', _descriptionController.text.isNotEmpty ? '작성됨' : '없음'),
-        SizedBox(height: 32.h),
+        
         // 동의 체크박스
         GestureDetector(
           onTap: () {
@@ -790,40 +1212,6 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
     );
   }
 
-  // 요약 정보 아이템
-  Widget _buildSummaryItem(String label, String value) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 12.h),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 80.w,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'NotoSansKR',
-                color: Colors.grey.shade600,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w500,
-                fontFamily: 'NotoSansKR',
-                color: Colors.black,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   // 작업 유형 라벨 가져오기
   String _getWorkTypeLabel() {
@@ -839,28 +1227,6 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
     }
   }
 
-  // 이미지 선택
-  Future<void> _pickImage() async {
-    try {
-      final XFile? image = await _imagePicker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1920,
-        maxHeight: 1920,
-        imageQuality: 85,
-      );
-      
-      if (image != null) {
-        setState(() {
-          _selectedImage = File(image.path);
-        });
-      }
-    } catch (e) {
-      if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('이미지 선택 실패: $e')),
-      );
-    }
-  }
 
   // 하단 다음 버튼
   Widget _buildBottomButton() {
@@ -889,7 +1255,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                 : null,
             style: ElevatedButton.styleFrom(
               backgroundColor: _isNextButtonEnabled
-                  ? const Color(0xFF6DD075)
+                  ? Colors.black
                   : Colors.grey.shade300,
               elevation: 0,
               shape: RoundedRectangleBorder(
@@ -928,3 +1294,4 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
     }
   }
 }
+

@@ -339,11 +339,7 @@ class _JobPostListPageState extends State<JobPostListPage>
 
           // 게시글 모드 선택 말풍선
           if (_tabController.index == 0 && _isButtonPositionInitialized && _showPostModePopup)
-            Positioned(
-              left: _floatingButtonPosition.dx,
-              top: _floatingButtonPosition.dy,
-              child: _buildPostModePopup(media),
-            ),
+            _buildPostModePopup(media),
         ],
       ),
     );
@@ -351,133 +347,228 @@ class _JobPostListPageState extends State<JobPostListPage>
 
   // 게시글 모드 선택 말풍선
   Widget _buildPostModePopup(MediaQueryData media) {
-    // 좌우 여백 계산
-    final leftSpace = _floatingButtonPosition.dx;
-    final rightSpace = media.size.width - _floatingButtonPosition.dx - 48.w;
-    final isLeftSide = leftSpace > rightSpace;
-
-    // 말풍선 너비
-    final popupWidth = 220.w;
+    // 말풍선 크기
+    final popupWidth = 180.w;
+    // 높이는 내용에 맞게 자동 조정
+    final popupHeight = 100.h; // 충분한 여유 공간
     
-    // 위치 계산
-    double left;
-    if (isLeftSide) {
-      // 왼쪽에 여백이 더 많으면 버튼 왼쪽에 표시
-      left = _floatingButtonPosition.dx - popupWidth - 12.w;
+    // 버튼 크기
+    final buttonSize = 48.w;
+    
+    // 화면 경계 계산
+    final screenWidth = media.size.width;
+    final screenHeight = media.size.height;
+    final navHeight = media.padding.top + 60.h + 24.h; // 상단 네비게이션 높이
+    
+    // 사용 가능한 영역 계산 (하단 제한 완화)
+    final availableTop = navHeight;
+    final availableBottom = screenHeight; // 하단 제한 제거
+    final availableLeft = 0.0;
+    final availableRight = screenWidth;
+    
+    // 버튼 위치 (아이콘 바로 근처에 배치)
+    final buttonX = _floatingButtonPosition.dx;
+    final buttonY = _floatingButtonPosition.dy;
+    
+    // 각 방향의 여백 계산 (아이콘 바로 근처 기준)
+    final leftSpace = buttonX - availableLeft;
+    final rightSpace = availableRight - (buttonX + buttonSize);
+    final topSpace = buttonY - availableTop;
+    final bottomSpace = availableBottom - (buttonY + buttonSize);
+    
+    // 말풍선이 들어갈 수 있는 공간 계산 (패딩 포함)
+    final leftAvailableSpace = leftSpace - popupWidth - 8.w;
+    final rightAvailableSpace = rightSpace - popupWidth - 8.w;
+    final topAvailableSpace = topSpace - popupHeight - 8.h;
+    final bottomAvailableSpace = bottomSpace - popupHeight - 8.h;
+    
+    // 각 방향의 여유 공간 점수 계산
+    final leftScore = leftAvailableSpace;
+    final rightScore = rightAvailableSpace;
+    final topScore = topAvailableSpace;
+    final bottomScore = bottomAvailableSpace;
+    
+    // 가장 여유있는 방향 결정 (우선순위: 오른쪽 > 하단 > 왼쪽 > 상단)
+    String bestDirection = 'right'; // 기본값
+    double bestScore = rightScore;
+    
+    // 오른쪽과 하단에 여백이 없다면 좌측 상단에 노출
+    if (rightScore <= 0 && bottomScore <= 0) {
+      bestDirection = 'left-top';
     } else {
-      // 오른쪽에 여백이 더 많으면 버튼 오른쪽에 표시
-      left = _floatingButtonPosition.dx + 48.w + 12.w;
+      // 여유 공간이 있는 방향 중에서 선택
+      if (leftScore > bestScore) {
+        bestDirection = 'left';
+        bestScore = leftScore;
+      }
+      if (topScore > bestScore) {
+        bestDirection = 'top';
+        bestScore = topScore;
+      }
+      if (bottomScore > bestScore) {
+        bestDirection = 'bottom';
+        bestScore = bottomScore;
+      }
     }
+    
+    // 위치 계산 (아이콘과 완전히 붙여서 배치)
+    double left, top;
+    final gap = 5.w; // 좌우 간격 5픽셀 추가
+    
+    switch (bestDirection) {
+      case 'left':
+        left = buttonX - popupWidth - gap;
+        top = buttonY; // 아이콘과 같은 높이
+        break;
+      case 'right':
+        left = buttonX + buttonSize + gap;
+        top = buttonY; // 아이콘과 같은 높이
+        break;
+      case 'top':
+        left = buttonX; // 아이콘과 같은 왼쪽 위치
+        top = buttonY - popupHeight - gap;
+        break;
+      case 'bottom':
+        left = buttonX; // 아이콘과 같은 왼쪽 위치
+        top = buttonY + buttonSize + gap;
+        break;
+      case 'left-top':
+        left = buttonX - popupWidth - gap;
+        top = buttonY - popupHeight - gap;
+        break;
+      default:
+        left = buttonX + buttonSize + gap;
+        top = buttonY; // 아이콘과 같은 높이
+    }
+    
+    // 화면 경계 내로 제한 (여백 추가)
+    left = left.clamp(16.w, screenWidth - popupWidth - 16.w); // 좌우 16픽셀 여백
+    top = top.clamp(availableTop, screenHeight); // 하단 제한 완전 제거
 
-    return Transform.translate(
-      offset: Offset(left - _floatingButtonPosition.dx, -20.h),
-      child: Container(
-        width: popupWidth,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12.r),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.15),
-              blurRadius: 20,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // 할래요
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  _showPostModePopup = false;
-                });
-                Navigator.pushNamed(
-                  context,
-                  '/job_post_create',
-                  arguments: {
-                    'currentUserType': widget.currentUserType,
-                    'postMode': '할래요',
-                  },
-                );
-              },
-              child: Container(
-                padding: EdgeInsets.all(16.r),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '할래요!',
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'NotoSansKR',
-                        color: Colors.black,
-                      ),
-                    ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      '일하고 싶을 때 지금 바로!',
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w400,
-                        fontFamily: 'NotoSansKR',
-                        color: Colors.grey[600],
-                      ),
-                    ),
-                  ],
+    return Stack(
+      children: [
+        // 말풍선
+        Positioned(
+          left: left,
+          top: top,
+          child: Container(
+            width: popupWidth,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(4.r), // 사각형 모양
+              border: Border.all(
+                color: Colors.grey.shade300,
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
                 ),
+              ],
+            ),
+            child: IntrinsicHeight(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                // 할래요
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _showPostModePopup = false;
+                    });
+                    Navigator.pushNamed(
+                      context,
+                      '/job_post_create',
+                      arguments: {
+                        'currentUserType': widget.currentUserType,
+                        'postMode': '할래요',
+                      },
+                    );
+                  },
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 12.r, vertical: 6.r),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '할래요!',
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'NotoSansKR',
+                            color: Colors.black,
+                          ),
+                        ),
+                        SizedBox(height: 1.h),
+                        Text(
+                          '일하고 싶을 때 지금 바로!',
+                          style: TextStyle(
+                            fontSize: 10.sp,
+                            fontWeight: FontWeight.w400,
+                            fontFamily: 'NotoSansKR',
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // 구분선
+                Divider(height: 1, color: Colors.grey.shade300),
+                // 구해요
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _showPostModePopup = false;
+                    });
+                    Navigator.pushNamed(
+                      context,
+                      '/job_post_create',
+                      arguments: {
+                        'currentUserType': widget.currentUserType,
+                        'postMode': '구해요',
+                      },
+                    );
+                  },
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 12.r, vertical: 6.r),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '구해요!',
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'NotoSansKR',
+                            color: Colors.black,
+                          ),
+                        ),
+                        SizedBox(height: 1.h),
+                        Text(
+                          '지금 당장 도움이 필요할 때!',
+                          style: TextStyle(
+                            fontSize: 10.sp,
+                            fontWeight: FontWeight.w400,
+                            fontFamily: 'NotoSansKR',
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                ],
               ),
             ),
-            // 구분선
-            Divider(height: 1, color: Colors.grey.shade300),
-            // 구해요
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  _showPostModePopup = false;
-                });
-                Navigator.pushNamed(
-                  context,
-                  '/job_post_create',
-                  arguments: {
-                    'currentUserType': widget.currentUserType,
-                    'postMode': '구해요',
-                  },
-                );
-              },
-              child: Container(
-                padding: EdgeInsets.all(16.r),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '구해요!',
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'NotoSansKR',
-                        color: Colors.black,
-                      ),
-                    ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      '지금 당장 도움이 필요할 때!',
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w400,
-                        fontFamily: 'NotoSansKR',
-                        color: Colors.grey[600],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -747,7 +838,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                           child: Text(
                             localAddress,
                             style: TextStyle(
-                              fontSize: 12.sp,
+                              fontSize: 13.sp,
                               color: Colors.grey[600],
                               fontFamily: 'NotoSansKR',
                             ),
@@ -769,7 +860,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                           Text(
                             payInfo,
                             style: TextStyle(
-                              fontSize: 12.sp,
+                              fontSize: 13.sp,
                               fontWeight: FontWeight.w600,
                               color: const Color(0xFFFF6B35), // 주황색
                               fontFamily: 'NotoSansKR',
@@ -1033,3 +1124,4 @@ class _JobPostListPageState extends State<JobPostListPage>
     );
   }
 }
+
