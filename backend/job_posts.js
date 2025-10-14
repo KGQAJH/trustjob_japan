@@ -25,7 +25,7 @@ router.get('/', async (req, res) => {
     const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
     const sql = `
       SELECT id, author_type, author_corp_id, author_user_id, type, title, location_text,
-             pay_amount, pay_unit, work_date_from, work_date_to, slots, created_at
+             pay_amount, pay_unit, work_date_from, work_date_to, slots, views, created_at
       FROM job_post
       ${where}
       ORDER BY created_at DESC
@@ -43,6 +43,14 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    
+    // 조회수 증가
+    await db.query(
+      `UPDATE job_post SET views = views + 1 WHERE id = ?`,
+      [id]
+    );
+    
+    // 게시글 조회
     const [rows] = await db.query(
       `SELECT * FROM job_post WHERE id = ? LIMIT 1`,
       [id]

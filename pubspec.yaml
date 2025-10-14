@@ -160,6 +160,9 @@ flutter:
     - assets/icon_img/match/no_img_corp.png
     - assets/icon_img/gicjob/no_list.png
     - assets/icon_img/gicjob/write.png
+    - assets/icon_img/gicjob/type_alba.png
+    - assets/icon_img/gicjob/type_project.png
+    - assets/icon_img/gicjob/type_one_time.png
     #- assets/location.png
 
   fonts:

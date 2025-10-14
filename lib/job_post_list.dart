@@ -29,6 +29,7 @@ class _JobPostListPageState extends State<JobPostListPage>
   // 플로팅 버튼 위치
   Offset _floatingButtonPosition = Offset(0, 0);
   bool _isButtonPositionInitialized = false;
+  bool _showPostModePopup = false; // 게시글 모드 선택 팝업 표시 여부
 
   @override
   void initState() {
@@ -64,13 +65,26 @@ class _JobPostListPageState extends State<JobPostListPage>
     super.dispose();
   }
 
+  // 필터 → 내부 type 매핑
+  String? _filterToType(String filter) {
+    switch (filter) {
+      case '단기 알바':
+        return 'short_term';
+      case '프로젝트':
+      case '프리랜서':
+        return 'freelancer';
+      case '심부름':
+        return 'errand';
+    }
+    return null; // 전체
+  }
+
   // 필터링된 게시글 가져오기
   List<Map<String, dynamic>> get filteredPosts {
     if (selectedFilter == '전체') return posts;
-    return posts.where((p) {
-      final type = (p['job_type'] ?? '').toString();
-      return type == selectedFilter;
-    }).toList();
+    final fType = _filterToType(selectedFilter);
+    if (fType == null) return posts;
+    return posts.where((p) => (p['type'] ?? '').toString() == fType).toList();
   }
 
   // 주소를 시/군/구까지만 추출
@@ -118,10 +132,64 @@ class _JobPostListPageState extends State<JobPostListPage>
     }
   }
 
+  // 작업 유형 라벨 정보 반환 (라벨명, 배경색)
+  Map<String, dynamic>? _getTypeLabel(String? type) {
+    switch (type) {
+      case 'short_term':
+        return {
+          'text': '알바',
+          'color': const Color(0xFFFF6B35).withOpacity(0.6), // 주황색 60% 투명도
+        };
+      case 'freelancer':
+        return {
+          'text': '프로젝트',
+          'color': const Color(0xFF6DD075).withOpacity(0.6), // 초록색 60% 투명도
+        };
+      case 'errand':
+        return {
+          'text': '심부름',
+          'color': const Color(0xFF4A90E2).withOpacity(0.6), // 파란색 60% 투명도
+        };
+      default:
+        return null;
+    }
+  }
+
+  // 페이 정보 포맷팅
+  String _formatPayInfo(Map<String, dynamic> post) {
+    final payUnit = post['pay_unit']?.toString();
+    final payAmount = post['pay_amount'];
+    
+    if (payAmount == null || payUnit == null) return '';
+    
+    String formattedPay = '';
+    try {
+      final payValue = int.parse(payAmount.toString());
+      formattedPay = payValue.toString().replaceAllMapped(
+        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+        (Match m) => '${m[1]},',
+      );
+    } catch (_) {
+      formattedPay = payAmount.toString();
+    }
+    
+    switch (payUnit) {
+      case 'hour':
+        return '시급 $formattedPay원';
+      case 'day':
+        return '일급 $formattedPay원';
+      case 'task':
+        return '건당 $formattedPay원';
+      default:
+        return '';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final double navHeight = media.padding.top + 60.h + 24.h; // top + title + tab
+    final double filterHeight = 56.h; // 필터 탭의 높이
     
     // 플로팅 버튼 초기 위치 설정 (우측 하단)
     if (!_isButtonPositionInitialized) {
@@ -173,10 +241,10 @@ class _JobPostListPageState extends State<JobPostListPage>
             ),
           ),
 
-          // 스크롤 그라데이션
-          if (_isScrolled)
+          // 스크롤 그라데이션 (리스트 탭에서만, 필터 탭 밑에 표시)
+          if (_isScrolled && _tabController.index == 0)
             Positioned(
-              top: navHeight,
+              top: navHeight + filterHeight,
               left: 0,
               right: 0,
               child: IgnorePointer(
@@ -227,10 +295,11 @@ class _JobPostListPageState extends State<JobPostListPage>
                     );
                   });
                 },
-                onTap: () {
-                  // TODO: 글 작성 페이지로 이동
-                  Navigator.pushNamed(context, '/job_post_write');
-                },
+                 onTap: () {
+                   setState(() {
+                     _showPostModePopup = !_showPostModePopup;
+                   });
+                 },
                 child: Container(
                   width: 48.w,
                   height: 48.w,
@@ -267,7 +336,147 @@ class _JobPostListPageState extends State<JobPostListPage>
                 ),
               ),
             ),
+
+          // 게시글 모드 선택 말풍선
+          if (_tabController.index == 0 && _isButtonPositionInitialized && _showPostModePopup)
+            Positioned(
+              left: _floatingButtonPosition.dx,
+              top: _floatingButtonPosition.dy,
+              child: _buildPostModePopup(media),
+            ),
         ],
+      ),
+    );
+  }
+
+  // 게시글 모드 선택 말풍선
+  Widget _buildPostModePopup(MediaQueryData media) {
+    // 좌우 여백 계산
+    final leftSpace = _floatingButtonPosition.dx;
+    final rightSpace = media.size.width - _floatingButtonPosition.dx - 48.w;
+    final isLeftSide = leftSpace > rightSpace;
+
+    // 말풍선 너비
+    final popupWidth = 220.w;
+    
+    // 위치 계산
+    double left;
+    if (isLeftSide) {
+      // 왼쪽에 여백이 더 많으면 버튼 왼쪽에 표시
+      left = _floatingButtonPosition.dx - popupWidth - 12.w;
+    } else {
+      // 오른쪽에 여백이 더 많으면 버튼 오른쪽에 표시
+      left = _floatingButtonPosition.dx + 48.w + 12.w;
+    }
+
+    return Transform.translate(
+      offset: Offset(left - _floatingButtonPosition.dx, -20.h),
+      child: Container(
+        width: popupWidth,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12.r),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.15),
+              blurRadius: 20,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 할래요
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  _showPostModePopup = false;
+                });
+                Navigator.pushNamed(
+                  context,
+                  '/job_post_create',
+                  arguments: {
+                    'currentUserType': widget.currentUserType,
+                    'postMode': '할래요',
+                  },
+                );
+              },
+              child: Container(
+                padding: EdgeInsets.all(16.r),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '할래요!',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'NotoSansKR',
+                        color: Colors.black,
+                      ),
+                    ),
+                    SizedBox(height: 4.h),
+                    Text(
+                      '일하고 싶을 때 지금 바로!',
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w400,
+                        fontFamily: 'NotoSansKR',
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // 구분선
+            Divider(height: 1, color: Colors.grey.shade300),
+            // 구해요
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  _showPostModePopup = false;
+                });
+                Navigator.pushNamed(
+                  context,
+                  '/job_post_create',
+                  arguments: {
+                    'currentUserType': widget.currentUserType,
+                    'postMode': '구해요',
+                  },
+                );
+              },
+              child: Container(
+                padding: EdgeInsets.all(16.r),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '구해요!',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'NotoSansKR',
+                        color: Colors.black,
+                      ),
+                    ),
+                    SizedBox(height: 4.h),
+                    Text(
+                      '지금 당장 도움이 필요할 때!',
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w400,
+                        fontFamily: 'NotoSansKR',
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -402,6 +611,8 @@ class _JobPostListPageState extends State<JobPostListPage>
     final createdAt = post['created_at']?.toString();
     final timeAgo = _formatTimeAgo(createdAt);
     final views = (post['views'] ?? 0).toString();
+    final typeLabel = _getTypeLabel(post['type']?.toString());
+    final payInfo = _formatPayInfo(post);
 
     return GestureDetector(
       onTap: () => Navigator.pushNamed(
@@ -464,6 +675,31 @@ class _JobPostListPageState extends State<JobPostListPage>
                             ),
                           ),
                   ),
+                  // 작업 유형 라벨 (좌측 상단)
+                  if (typeLabel != null)
+                    Positioned(
+                      top: 6.h,
+                      left: 6.w,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 8.w,
+                          vertical: 4.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: typeLabel['color'],
+                          borderRadius: BorderRadius.circular(4.r),
+                        ),
+                        child: Text(
+                          typeLabel['text'],
+                          style: TextStyle(
+                            fontSize: 10.sp,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: 'NotoSansKR',
+                            color: Colors.white.withOpacity(0.6),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             
@@ -524,34 +760,53 @@ class _JobPostListPageState extends State<JobPostListPage>
                     
                     SizedBox(height: 6.h),
                     
-                    // 세 번째 줄: 시간 + 조회수 (우측 끝)
+                    // 세 번째 줄: 페이 정보 (왼쪽) + 시간 + 조회수 (우측 끝)
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        if (timeAgo.isNotEmpty) ...[
+                        // 페이 정보 (왼쪽)
+                        if (payInfo.isNotEmpty)
                           Text(
-                            timeAgo,
+                            payInfo,
                             style: TextStyle(
-                              fontSize: 11.sp,
-                              color: Colors.grey[500],
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFFFF6B35), // 주황색
                               fontFamily: 'NotoSansKR',
                             ),
-                          ),
-                          SizedBox(width: 8.w),
-                        ],
-                        Icon(
-                          Icons.visibility_outlined,
-                          size: 14.sp,
-                          color: Colors.grey.shade500,
-                        ),
-                        SizedBox(width: 4.w),
-                        Text(
-                          views,
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            color: Colors.grey[500],
-                            fontFamily: 'NotoSansKR',
-                          ),
+                          )
+                        else
+                          const SizedBox.shrink(),
+                        
+                        // 시간 + 조회수 (우측)
+                        Row(
+                          children: [
+                            if (timeAgo.isNotEmpty) ...[
+                              Text(
+                                timeAgo,
+                                style: TextStyle(
+                                  fontSize: 11.sp,
+                                  color: Colors.grey[500],
+                                  fontFamily: 'NotoSansKR',
+                                ),
+                              ),
+                              SizedBox(width: 8.w),
+                            ],
+                            Icon(
+                              Icons.visibility_outlined,
+                              size: 14.sp,
+                              color: Colors.grey.shade500,
+                            ),
+                            SizedBox(width: 4.w),
+                            Text(
+                              views,
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                color: Colors.grey[500],
+                                fontFamily: 'NotoSansKR',
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
