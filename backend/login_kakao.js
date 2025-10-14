@@ -134,15 +134,17 @@ router.post("/check_kakao_account", async (req, res) => {
     const userId = user.id;
 
     // 학력, 경력 확인
-    const [[{ eduCount }]] = await pool.query(
+    const [eduRows] = await pool.query(
       `SELECT COUNT(*) AS eduCount FROM user_education WHERE user_id = ?`,
       [userId]
     );
+    const eduCount = eduRows[0]?.eduCount || 0;
 
-    const [[{ careerCount }]] = await pool.query(
+    const [careerRows] = await pool.query(
       `SELECT COUNT(*) AS careerCount FROM user_career WHERE user_id = ?`,
       [userId]
     );
+    const careerCount = careerRows[0]?.careerCount || 0;
 
     return res.json({
       isRegistered: true,
@@ -159,9 +161,17 @@ router.post("/check_kakao_account", async (req, res) => {
     });
   } catch (err) {
     console.error("❌ DB 쿼리 오류:", err);
+    console.error("❌ 에러 스택:", err.stack);
+    console.error("❌ 에러 코드:", err.code);
+    console.error("❌ SQL 상태:", err.sqlState);
+    console.error("❌ SQL 메시지:", err.sqlMessage);
     return res.status(500).json({
       isRegistered: false,
       message: "서버 오류가 발생했습니다.",
+      errorDetails: process.env.NODE_ENV === 'development' ? {
+        message: err.message,
+        code: err.code
+      } : undefined
     });
   }
 });

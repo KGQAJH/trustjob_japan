@@ -41,10 +41,12 @@ router.post('/validate', async (req, res) => {
     // Google Vision API 키 확인
     const apiKey = process.env.GOOGLE_VISION_API_KEY;
     if (!apiKey) {
-      console.error('GOOGLE_VISION_API_KEY가 환경변수에 설정되지 않았습니다.');
+      console.error('❌ GOOGLE_VISION_API_KEY가 환경변수에 설정되지 않았습니다.');
+      console.error('❌ .env 파일에 GOOGLE_VISION_API_KEY를 추가해주세요.');
       return res.status(500).json({
         success: false,
-        message: '서버 설정 오류가 발생했습니다.'
+        message: '서버 설정 오류가 발생했습니다.',
+        errorHint: process.env.NODE_ENV === 'development' ? 'GOOGLE_VISION_API_KEY not set in .env' : undefined
       });
     }
 
@@ -163,12 +165,21 @@ router.post('/validate', async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Vision API 처리 중 오류:', error.message);
+    console.error('❌ Vision API 처리 중 오류:', error.message);
+    console.error('❌ 에러 스택:', error.stack);
+    if (error.response) {
+      console.error('❌ Vision API 응답 오류:', error.response.status);
+      console.error('❌ Vision API 응답 데이터:', JSON.stringify(error.response.data));
+    }
 
     // 상세 에러는 로그에만, 클라이언트에는 일반적인 메시지만
     return res.status(500).json({
       success: false,
-      message: '이미지 검증 중 오류가 발생했습니다.'
+      message: '이미지 검증 중 오류가 발생했습니다.',
+      errorDetails: process.env.NODE_ENV === 'development' ? {
+        message: error.message,
+        status: error.response?.status
+      } : undefined
     });
   }
 });
