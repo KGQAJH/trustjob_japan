@@ -15,9 +15,31 @@ import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import 'package:url_launcher/url_launcher.dart';
 
 class NaverLoginService {
   bool _busy = false; // ✅ 이중 클릭/중복 호출 방지
+
+  /// 네이버 앱 설치 여부 확인 (외부에서 호출 가능)
+  Future<bool> isNaverAppInstalled() async {
+    try {
+      // Android: 네이버 앱 패키지명 확인
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        final uri = Uri.parse('intent://naver.com#Intent;scheme=naversearchapp;package=com.nhn.android.search;end');
+        return await canLaunchUrl(uri);
+      }
+      // iOS: URL Scheme 확인
+      else if (defaultTargetPlatform == TargetPlatform.iOS) {
+        final uri = Uri.parse('naversearchapp://');
+        return await canLaunchUrl(uri);
+      }
+      return false;
+    } catch (e) {
+      debugPrint('네이버 앱 설치 확인 실패: $e');
+      return false;
+    }
+  }
+
   /// 네이버 로그인
   Future<String?> loginWithNaver(BuildContext context, {String memberType = 'user'}) async {
     /* ───────── 지원 플랫폼 확인 ───────── */
@@ -32,6 +54,7 @@ class NaverLoginService {
       return null;
     }
     _busy = true;
+
     try {
       final NaverLoginResult loginResult = await FlutterNaverLogin.logIn();
       debugPrint('[NAVER] loginResult.status=${loginResult.status}, '
@@ -112,7 +135,17 @@ class NaverLoginService {
           return null;
         }
       } else {
-        _showSnackBar(context, '네이버 로그인 취소 또는 실패');
+        // ⚠️ 로그인 실패 시 네이버 앱 설치 안내
+        if (defaultTargetPlatform == TargetPlatform.android) {
+          _showSnackBar(
+            context,
+            '네이버 로그인 실패\n\n'
+            '네이버 앱이 설치되지 않은 경우 브라우저 로그인이 작동하지 않을 수 있습니다.\n'
+            '네이버 앱을 설치한 후 다시 시도해주세요.',
+          );
+        } else {
+          _showSnackBar(context, '네이버 로그인 취소 또는 실패');
+        }
         return null;
       }
     } on MissingPluginException catch (e, s) {

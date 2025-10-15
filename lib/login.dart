@@ -100,8 +100,11 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final double baseTopPadding = 12;
-    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding ? media.viewPadding.top : baseTopPadding;
-    final double navHeight = dynamicTopPadding + 48; // TopNavigationBarNomalForm의 실제 높이와 동일
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight =
+        dynamicTopPadding + 48; // TopNavigationBarNomalForm의 실제 높이와 동일
 
     return Scaffold(
         backgroundColor: Colors.white,
@@ -119,32 +122,32 @@ class _LoginScreenState extends State<LoginScreen> {
                         constraints: BoxConstraints(maxWidth: 680.w),
                         child: Column(
                           children: [
-                    SizedBox(height: 25.h),
-                    AdSliderDb(),
-                    SizedBox(height: 5.h),
-                    MemberTypeSelector(
-                      personalText: '개인회원',
-                      businessText: '기업회원',
-                      onSelectionChanged: (isPersonal) {
-                        setState(() {
-                          _selectedMemberType = isPersonal
-                              ? MemberType.personal
-                              : MemberType.corporate;
-                        });
-                      },
+                            SizedBox(height: 25.h),
+                            AdSliderDb(),
+                            SizedBox(height: 5.h),
+                            MemberTypeSelector(
+                              personalText: '개인회원',
+                              businessText: '기업회원',
+                              onSelectionChanged: (isPersonal) {
+                                setState(() {
+                                  _selectedMemberType = isPersonal
+                                      ? MemberType.personal
+                                      : MemberType.corporate;
+                                });
+                              },
+                            ),
+                            LoginForm(selectedMemberType: _selectedMemberType),
+                            SizedBox(height: 25.h),
+                            SnsLogin(selectedMemberType: _selectedMemberType),
+                            SizedBox(height: 25.h),
+                          ],
+                        ),
+                      ),
                     ),
-                    LoginForm(selectedMemberType: _selectedMemberType),
-                    SizedBox(height: 25.h),
-                    SnsLogin(selectedMemberType: _selectedMemberType),
-                    SizedBox(height: 25.h),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
-      ),
-    ),
 
             // 그라데이션 오버레이 (스크롤 시에만 표시)
             if (_isScrolled)
@@ -624,7 +627,8 @@ class MainPage extends StatelessWidget {
 class SnsLogin extends StatefulWidget {
   final MemberType selectedMemberType;
 
-  const SnsLogin({Key? key, required this.selectedMemberType}) : super(key: key);
+  const SnsLogin({Key? key, required this.selectedMemberType})
+      : super(key: key);
 
   @override
   _SnsLoginState createState() => _SnsLoginState();
@@ -638,7 +642,8 @@ class _SnsLoginState extends State<SnsLogin> {
 
   @override
   Widget build(BuildContext context) {
-    final memberType = widget.selectedMemberType == MemberType.corporate ? 'corp' : 'user';
+    final memberType =
+        widget.selectedMemberType == MemberType.corporate ? 'corp' : 'user';
 
     return Stack(
       alignment: Alignment.center,
@@ -680,7 +685,8 @@ class _SnsLoginState extends State<SnsLogin> {
                   backgroundColor: Color(0xFFF2F2F2),
                   textColor: Color(0xFF1F1F1F),
                   iconSize: 36.sp, // ← 원하는 크기로 설정
-                  onPressed: () => _googleLoginService.loginWithGoogle(context, memberType: memberType),
+                  onPressed: () => _googleLoginService.loginWithGoogle(context,
+                      memberType: memberType),
                 ),
 
                 SizedBox(height: 12.h),
@@ -691,7 +697,8 @@ class _SnsLoginState extends State<SnsLogin> {
                   backgroundColor: Colors.black,
                   textColor: Colors.white,
                   iconSize: 44.sp, // ← 원하는 크기로 설정
-                  onPressed: () => _appleLoginService.loginWithApple(context, memberType: memberType),
+                  onPressed: () => _appleLoginService.loginWithApple(context,
+                      memberType: memberType),
                 ),
                 SizedBox(height: 12.h),
 
@@ -701,7 +708,8 @@ class _SnsLoginState extends State<SnsLogin> {
                   backgroundColor: Color(0xFFFEE500),
                   textColor: Colors.black,
                   iconSize: 18.sp, // ← 원하는 크기로 설정
-                  onPressed: () => _kakaoLoginService.loginWithKakao(context, memberType: memberType),
+                  onPressed: () => _kakaoLoginService.loginWithKakao(context,
+                      memberType: memberType),
                 ),
                 SizedBox(height: 12.h),
 
@@ -711,7 +719,8 @@ class _SnsLoginState extends State<SnsLogin> {
                   backgroundColor: Color(0xFF03C75A),
                   textColor: Colors.white,
                   iconSize: 18.sp, // ← 원하는 크기로 설정
-                  onPressed: () => _naverLoginService.loginWithNaver(context, memberType: memberType),
+                  onPressed: () => _naverLoginService.loginWithNaver(context,
+                      memberType: memberType),
                 ),
               ],
             )

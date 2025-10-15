@@ -444,7 +444,8 @@ class FigmaToCodeApp extends StatelessWidget {
         '/info_page_corp': (context) => InfoPageCorp(corpId: '', userId: ''),
         '/profile_user': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>? ?? {};
+                  as Map<String, dynamic>? ??
+              {};
           return UserProfile(
             userId: args['userId']?.toString() ?? '',
             currentUserType: args['currentUserType']?.toString() ?? 'user',
@@ -452,7 +453,8 @@ class FigmaToCodeApp extends StatelessWidget {
         },
         '/profile_corp': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>? ?? {};
+                  as Map<String, dynamic>? ??
+              {};
           return CorpProfile(corpId: args['corpId']?.toString() ?? '');
         },
 
@@ -567,7 +569,8 @@ class FigmaToCodeApp extends StatelessWidget {
         // ✅ 게시글/매칭 신규 구조
         '/job_post_list': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>? ?? {};
+                  as Map<String, dynamic>? ??
+              {};
           return JobPostListPage(
             currentUserType: args['currentUserType']?.toString() ?? 'user',
           );
@@ -582,7 +585,8 @@ class FigmaToCodeApp extends StatelessWidget {
         },
         '/job_post_create': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
-              as Map<String, dynamic>? ?? {};
+                  as Map<String, dynamic>? ??
+              {};
           return JobPostCreatePage(
             currentUserType: args['currentUserType']?.toString() ?? 'corp',
             postMode: args['postMode']?.toString() ?? '구해요',

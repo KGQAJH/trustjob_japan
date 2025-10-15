@@ -29,7 +29,8 @@
       "Bash(pm2 list:*)",
       "Bash(keytool:*)",
       "Bash(./gradlew tasks:*)",
-      "Bash(flutter:*)"
+      "Bash(flutter:*)",
+      "Bash(./gradlew:*)"
     ],
     "deny": [],
     "ask": []

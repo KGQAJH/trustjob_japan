@@ -20,9 +20,6 @@ dependencies:
   firebase_auth: ^5.3.3
   firebase_core: ^3.8.0
   firebase_messaging: ^15.2.5
-  kakao_flutter_sdk_user: ^1.2.1
-  kakao_flutter_sdk_auth: ^1.1.1
-  kakao_flutter_sdk_common: ^1.1.1
   google_sign_in: ^6.2.2
   sign_in_with_apple: ^6.1.4
   file_picker: ^9.2.2 # 최신 버전 확인 후 추가
@@ -54,6 +51,7 @@ dependencies:
   flutter_launcher_icons: ^0.14.4
   crypto: ^3.0.3
   shimmer: ^3.0.0
+  kakao_flutter_sdk: ^1.9.7+3
 
 
 

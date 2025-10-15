@@ -60,36 +60,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- ✅ 네이버 로그인 (Redirect 1: 개발자 콘솔 redirect URI와 동일하게) -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="navers_yh31NZAbQft8OWWaDg" android:host="oauth"/>
-            </intent-filter>
 
-
-            <!-- ✅ 네이버 로그인 (Redirect 2: SDK 기본 스킴) -->
+            <!-- ✅ 네이버 로그인 Redirect URI (브라우저 로그인용) -->
+            <!-- ⚠️ 네이버는 https:// URL만 허용하므로 Custom URL Scheme 사용 불가 -->
+            <!-- 📌 현재: 네이버 앱 설치 시에만 로그인 가능 (App-to-App OAuth) -->
+            <!-- 📌 해결: HTTPS 도메인 + 서버 리다이렉트 엔드포인트 필요 -->
+            <!--
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="naver" android:host="sdk.oauth" />
+                <data android:scheme="com.itlab.saet" android:host="oauth" />
             </intent-filter>
+            -->
         </activity>
-
-        <!-- 네이버 OAuth 액티비티들 (exported 불필요: intent-filter 없음) -->
-        <activity
-            android:name="com.navercorp.nid.oauth.NidOAuthBridgeActivity"
-            android:launchMode="singleTask"
-            android:noHistory="true"
-            android:configChanges="orientation|keyboardHidden|screenSize"
-            tools:replace="android:configChanges" />
-
-        <activity
-            android:name="com.navercorp.nid.oauth.NidOAuthWebViewActivity"
-            android:launchMode="singleTask"
-            android:configChanges="keyboard|keyboardHidden|screenLayout|screenSize|orientation" />
 
         <!-- ⚠️ 임시: Naver SDK meta-data 복원 (추후 웹 OAuth로 전환 예정) -->
         <meta-data
@@ -102,16 +86,18 @@
             android:name="com.naver.sdk.clientName"
             android:value="@string/client_name" />
 
-        <!-- 카카오 로그인 -->
-        <activity 
-            android:name="com.kakao.sdk.flutter.AuthCodeHandlerActivity"
+        <!-- ✅ 카카오 로그인 (웹뷰 OAuth 복귀용 설정) -->
+        <activity
+            android:name="com.kakao.sdk.flutter.AuthCodeCustomTabsActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:host="oauth"
-                        android:scheme="602cc271e58cd684027eae8f220d8b14" />
+                <!-- ⚠️ 네이티브 앱 키를 반드시 정확히 사용 -->
+                <data
+                    android:scheme="kakao602cc271e58cd684027eae8f220d8b14"
+                    android:host="oauth" />
             </intent-filter>
         </activity>
 
