@@ -207,8 +207,13 @@ function arrayMatchScore(userVal, corpVal) {
 
 /**
  * 기업의 첫 번째 숏폼 URL 반환 함수
+ * ⚠️ 기업용 숏폼 기능은 현재 사용하지 않음 - 항상 null 반환
  */
 async function getFirstCorpShortform(corpId) {
+  // 기업용 숏폼 기능 비활성화 (테이블 없음)
+  return null;
+
+  /* 기존 코드 (비활성화)
   try {
     const [rows] = await db.query(
       `SELECT compressed_s3_key, s3_key
@@ -222,9 +227,10 @@ async function getFirstCorpShortform(corpId) {
     const key = rows[0].compressed_s3_key || rows[0].s3_key;
     return getPresignedUrl(key);
   } catch (err) {
-    console.error("[ERROR] 기업 숏폼 가져오기 실패:", err);
+    console.error("❌ [ERROR] 기업 숏폼 가져오기 실패:", err.message);
     return null;
   }
+  */
 }
 
 async function getCorpImages(corpId) {

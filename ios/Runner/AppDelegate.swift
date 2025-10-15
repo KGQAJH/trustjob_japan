@@ -70,6 +70,12 @@ import NidThirdPartyLogin   // 네이버 로그인 플러그인
             ?? ""
     print("DEBUG iOS bundleId=\(bId) plist(NMFNcpKeyId)=\(pId)")
 
+    // ✅ 네이버 로그인 SDK는 Info.plist에서 자동으로 설정을 읽음
+    // NidClientID, NidClientSecret, NidUrlScheme, NidAppName이 Info.plist에 있으면 자동 초기화됨
+    let naverClientId = Bundle.main.object(forInfoDictionaryKey: "NidClientID") as? String ?? ""
+    let naverUrlScheme = Bundle.main.object(forInfoDictionaryKey: "NidUrlScheme") as? String ?? ""
+    print("DEBUG Naver SDK Config: clientId=\(naverClientId), urlScheme=\(naverUrlScheme)")
+
     GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }

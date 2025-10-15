@@ -115,7 +115,6 @@ class NaverLoginService {
         _showSnackBar(context, '네이버 로그인 취소 또는 실패');
         return null;
       }
-    } catch (e) {
     } on MissingPluginException catch (e, s) {
       debugPrint('네이버 로그인 MissingPluginException: $e');
       debugPrintStack(stackTrace: s);
@@ -135,6 +134,9 @@ class NaverLoginService {
       debugPrintStack(stackTrace: s);
       _showSnackBar(context, '네이버 로그인 실패: $error');
       return null;
+    } finally {
+      // ✅ 중요: 모든 경로에서 _busy 플래그 해제
+      _busy = false;
     }
   }
 

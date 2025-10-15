@@ -2,19 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:kakao_flutter_sdk_auth/kakao_flutter_sdk_auth.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart';
 import 'dart:convert';
+import 'dart:async'; // ✅ TimeoutException을 위해 추가
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/match_card_all_list.dart';
 
 class KakaoLoginService {
+  bool _busy = false; // ✅ 이중 클릭/중복 호출 방지
+
   Future<void> loginWithKakao(BuildContext context, {String memberType = 'user'}) async {
+    // ✅ 중복 호출 방지
+    if (_busy) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('처리 중입니다... 잠시만 기다려주세요.')),
+      );
+      return;
+    }
+    _busy = true;
+
     try {
       bool isInstalled = await isKakaoTalkInstalled();
 
-      // 1. 로그인
-      OAuthToken token = isInstalled
-          ? await UserApi.instance.loginWithKakaoTalk()
-          : await UserApi.instance.loginWithKakaoAccount();
+      // 1. 로그인 (타임아웃 30초 추가)
+      OAuthToken token = await Future.any([
+        isInstalled
+            ? UserApi.instance.loginWithKakaoTalk()
+            : UserApi.instance.loginWithKakaoAccount(),
+        Future.delayed(const Duration(seconds: 30), () {
+          throw TimeoutException('카카오 로그인 타임아웃 (30초)');
+        }),
+      ]) as OAuthToken;
 
       // 2. 사용자 정보 가져오기
       User user = await UserApi.instance.me();
@@ -112,11 +129,23 @@ class KakaoLoginService {
           SnackBar(content: Text('서버 오류: ${response.statusCode}')),
         );
       }
+    } on TimeoutException catch (e) {
+      // ✅ 타임아웃 전용 에러 처리
+      print('카카오 로그인 타임아웃: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('카카오 로그인 시간 초과\n\n웹뷰가 응답하지 않습니다.\n다시 시도해주세요.'),
+          duration: const Duration(seconds: 5),
+        ),
+      );
     } catch (error) {
       print('카카오 로그인 오류: $error');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('카카오 로그인 실패: $error')),
       );
+    } finally {
+      // ✅ 중요: 모든 경로에서 _busy 플래그 해제
+      _busy = false;
     }
   }
 
