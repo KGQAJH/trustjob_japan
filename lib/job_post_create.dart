@@ -10,11 +10,11 @@ import 'dart:io';
 
 class JobPostCreatePage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
-  final String postMode; // '구해요' or '할래요'
+  final String postMode; // '함께해요' or '도와드림'
   const JobPostCreatePage({
     super.key, 
     required this.currentUserType,
-    this.postMode = '구해요', // 기본값: 구해요
+    this.postMode = '함께해요', // 기본값: 함께해요
   });
 
   @override
@@ -60,7 +60,11 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    _fetchUserLocation(); // 사용자 위치 정보 가져오기
+    
+    // 위치 정보 가져오기 (약간의 지연 후 실행)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fetchUserLocation();
+    });
     
     // 포커스 리스너 추가
     _titleFocusNode.addListener(_onFocusChange);
@@ -222,31 +226,70 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
     return fullAddress;
   }
 
-  // 사용자 위치 정보 가져오기
+  // 사용자 위치 정보 가져오기 (my_info_page.dart 방식 참고)
   Future<void> _fetchUserLocation() async {
     try {
-      // SharedPreferences에서 사용자 ID 가져오기 (일반적인 방법)
-      // 실제 구현에서는 앱의 인증 시스템에 따라 다를 수 있습니다
       final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getString('user_id') ?? '';
+      final userId = prefs.getString('userId') ?? '';
+      final corpId = prefs.getString('corpId') ?? '';
       
-      if (userId.isNotEmpty) {
-        final url = Uri.parse('http://15.165.253.125:3000/InquireUser/$userId');
-        final response = await http.get(url);
+      print('🔍 위치 정보 가져오기: userId=$userId, corpId=$corpId, currentUserType=${widget.currentUserType}');
+      
+      if (widget.currentUserType == 'corp' && corpId.isNotEmpty) {
+        // 기업 정보 조회
+        final response = await http.get(
+          Uri.parse('http://15.165.253.125:3000/InquireCorp/$corpId'),
+        );
+        
+        print('📍 Corp API 응답: ${response.statusCode}');
         
         if (response.statusCode == 200) {
-          final jsonResult = jsonDecode(response.body);
-          final location = jsonResult['location_text']?.toString() ?? '';
-          
-          if (mounted) {
-            setState(() {
-              _userLocation = location;
-            });
+          final json = jsonDecode(response.body);
+          // my_info_page.dart와 동일한 구조로 파싱
+          final userData = json['data']?['users'];
+          if (userData != null) {
+            // address 필드 사용 (location_text보다 우선)
+            final location = userData['address']?.toString() ?? 
+                           userData['location_text']?.toString() ?? '';
+            
+            print('✅ Corp 위치 정보: $location');
+            
+            if (mounted) {
+              setState(() {
+                _userLocation = location;
+              });
+            }
+          }
+        }
+      } else if (widget.currentUserType == 'user' && userId.isNotEmpty) {
+        // 사용자 정보 조회
+        final response = await http.get(
+          Uri.parse('http://15.165.253.125:3000/InquireUser/$userId'),
+        );
+        
+        print('📍 User API 응답: ${response.statusCode}');
+        
+        if (response.statusCode == 200) {
+          final json = jsonDecode(response.body);
+          // my_info_page.dart와 동일한 구조로 파싱
+          final userData = json['data']?['users'];
+          if (userData != null) {
+            // address 필드 사용 (location_text보다 우선)
+            final location = userData['address']?.toString() ?? 
+                           userData['location_text']?.toString() ?? '';
+            
+            print('✅ User 위치 정보: $location');
+            
+            if (mounted) {
+              setState(() {
+                _userLocation = location;
+              });
+            }
           }
         }
       }
     } catch (e) {
-      print('사용자 위치 정보 가져오기 실패: $e');
+      print('❌ 사용자 위치 정보 가져오기 실패: $e');
     }
   }
 
@@ -353,7 +396,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             left: 0,
             right: 0,
             child: TopNavigationBarNomalFormMain(
-              title: '직잡 카드 등록',
+              title: widget.postMode == '도와드림' ? '도와드림' : '함께 해요',
               currentUserType: widget.currentUserType,
               isScrolled: _isScrolled,
             ),
@@ -1007,26 +1050,26 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
   Widget _buildStep4() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
+      children: [
+        Text(
           '일과 관련된 사진이 있으신가요?',
-              style: TextStyle(
+          style: TextStyle(
             fontSize: 22.sp,
             fontWeight: FontWeight.w700,
-                fontFamily: 'NotoSansKR',
-                color: Colors.black,
-              ),
-            ),
-        SizedBox(height: 8.h),
-        Text(
-          '사진이 있으면 더 많은 분들이 관심을 가질 수 있어요!',
-          style: TextStyle(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w400,
             fontFamily: 'NotoSansKR',
-            color: Colors.grey[600],
+            color: Colors.black,
           ),
         ),
+        SizedBox(height: 8.h),
+          Text(
+          '사진이 있으면 더 많은 분들이 관심을 가질 수 있어요!',
+            style: TextStyle(
+              fontSize: 14.sp,
+            fontWeight: FontWeight.w400,
+              fontFamily: 'NotoSansKR',
+              color: Colors.grey[600],
+            ),
+          ),
         SizedBox(height: 32.h),
         
         // 사진 업로드 영역
@@ -1043,43 +1086,43 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
   // 사진 업로드 영역
   Widget _buildImageUploadArea() {
     return GestureDetector(
-      onTap: _pickImage,
-      child: Container(
-        width: double.infinity,
-        height: 200.h,
-        decoration: BoxDecoration(
+          onTap: _pickImage,
+          child: Container(
+            width: double.infinity,
+            height: 200.h,
+            decoration: BoxDecoration(
           color: Colors.grey.shade50,
-          borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(
-            color: Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(12.r),
+              border: Border.all(
+                color: Colors.grey.shade300,
             style: BorderStyle.solid,
           ),
             ),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-            Icon(
-              Icons.add_photo_alternate_outlined,
-              size: 48.sp,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.add_photo_alternate_outlined,
+                        size: 48.sp,
               color: Colors.grey[400],
-            ),
+                      ),
             SizedBox(height: 12.h),
-        Text(
+                      Text(
               '사진을 추가해주세요',
-          style: TextStyle(
+                        style: TextStyle(
                 fontSize: 16.sp,
-                fontWeight: FontWeight.w500,
-            fontFamily: 'NotoSansKR',
+                          fontWeight: FontWeight.w500,
+                          fontFamily: 'NotoSansKR',
                 color: Colors.grey[600],
               ),
             ),
             SizedBox(height: 4.h),
           Text(
               '갤러리에서 선택하거나 촬영하세요',
-            style: TextStyle(
+                style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w400,
-              fontFamily: 'NotoSansKR',
+                  fontFamily: 'NotoSansKR',
                 color: Colors.grey[500],
             ),
           ),
@@ -2003,18 +2046,223 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
 3. 차별적 내용이 포함된 게시글·요건이 확인되면 회사는 해당 회원의 이용을 즉시 제한하고 필요 시 관계기관에 신고할 수 있습니다.
 ''';
 
+  // 이미지 업로드 (Base64 방식)
+  Future<Map<String, String>?> _uploadImage() async {
+    if (_selectedImage == null) return null;
+
+    try {
+      print('📤 이미지 업로드 시작 (Base64 방식)');
+      
+      // SharedPreferences에서 사용자 ID 가져오기
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId') ?? '';
+      final corpId = prefs.getString('corpId') ?? '';
+      final authorId = userId.isNotEmpty ? userId : corpId;
+      
+      print('🔍 로그인 정보 확인: userId=$userId, corpId=$corpId, authorId=$authorId');
+      
+      if (authorId.isEmpty) {
+        throw Exception('로그인 정보를 찾을 수 없습니다.');
+      }
+
+      // 파일 경로 확인
+      final filePath = _selectedImage!.path;
+      print('📂 파일 경로: $filePath');
+      
+      final file = File(filePath);
+      if (!await file.exists()) {
+        throw Exception('선택한 파일을 찾을 수 없습니다.');
+      }
+      
+      // 파일을 바이트로 읽고 Base64 인코딩
+      final fileBytes = await file.readAsBytes();
+      final fileSize = fileBytes.length;
+      print('📏 파일 크기: ${fileSize} bytes');
+      
+      final imageBase64 = base64Encode(fileBytes);
+      print('📊 Base64 길이: ${imageBase64.length} characters');
+
+      // 파일명 추출
+      final fileName = filePath.split('/').last;
+      print('📄 파일명: $fileName');
+
+      // JSON 요청 데이터 생성
+      final requestData = {
+        'author_id': authorId,
+        'author_type': widget.currentUserType,
+        'image_base64': imageBase64,
+        'filename': fileName,
+      };
+
+      print('📤 Base64 이미지 업로드 요청 전송: $authorId, ${widget.currentUserType}');
+
+      // HTTP POST 요청
+      final response = await http.post(
+        Uri.parse('http://15.165.253.125:3000/job_posts/upload-image-base64'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(requestData),
+      );
+
+      print('📡 응답 상태 코드: ${response.statusCode}');
+      
+      if (response.statusCode == 200) {
+        final result = jsonDecode(response.body);
+        print('📥 서버 응답: $result');
+        
+        final compressedUrl = result['compressedUrl']?.toString();
+        final compressedKey = result['compressedKey']?.toString();
+        
+        if (compressedUrl != null && compressedKey != null) {
+          print('✅ 이미지 업로드 성공: url=$compressedUrl, key=$compressedKey');
+          return {
+            'url': compressedUrl,
+            'key': compressedKey,
+          };
+        } else {
+          print('⚠️ 응답에 URL 또는 Key가 없음');
+          return null;
+        }
+      } else {
+        print('❌ 이미지 업로드 실패: ${response.statusCode}');
+        print('응답 내용: ${response.body}');
+        return null;
+      }
+    } catch (e) {
+      print('❌ 이미지 업로드 오류: $e');
+      return null;
+    }
+  }
+
   // 게시글 등록
   Future<void> _submit() async {
     try {
-      // TODO: 실제 API 호출
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('게시글이 등록되었습니다!')),
+      // 로딩 인디케이터 표시
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => Center(
+          child: CircularProgressIndicator(),
+        ),
       );
+
+      // SharedPreferences에서 사용자 ID 가져오기
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId') ?? ''; // 'userId'로 수정
+      final corpId = prefs.getString('corpId') ?? ''; // 'corpId'로 수정
+      
+      print('🔍 게시글 등록 - 로그인 정보 확인: userId=$userId, corpId=$corpId');
+      
+      if (userId.isEmpty && corpId.isEmpty) {
+        Navigator.pop(context); // 로딩 다이얼로그 닫기
+        throw Exception('로그인 정보를 찾을 수 없습니다.');
+      }
+
+      // 이미지 업로드 (선택 사항)
+      String? imageUrl;
+      String? imageKey;
+      if (_selectedImage != null) {
+        print('📷 이미지 업로드 중...');
+        final uploadResult = await _uploadImage();
+        if (uploadResult != null) {
+          imageUrl = uploadResult['url'];
+          imageKey = uploadResult['key'];
+          print('✅ 이미지 업로드 완료: url=$imageUrl, key=$imageKey');
+        } else {
+          print('⚠️ 이미지 업로드 실패, 이미지 없이 게시글 등록 계속 진행');
+        }
+      }
+
+      // 급여 금액 포맷팅 (콤마 제거)
+      final payAmount = _salaryController.text.replaceAll(',', '');
+      
+      // 급여 단위를 DB enum 값으로 변환 (한글 → 영어)
+      String payUnitEnum = '';
+      switch (_salaryType) {
+        case '시급':
+          payUnitEnum = 'hour';
+          break;
+        case '일급':
+          payUnitEnum = 'day';
+          break;
+        case '건당':
+          payUnitEnum = 'task';
+          break;
+        default:
+          payUnitEnum = 'hour'; // 기본값
+      }
+      
+      print('💰 급여 정보: salaryType=$_salaryType, amount=$payAmount, payUnitEnum=$payUnitEnum');
+      print('📍 위치 정보: $_userLocation');
+      print('🖼️ 이미지 URL: $imageUrl');
+      
+      // API 요청 데이터 생성
+      final Map<String, dynamic> requestData = {
+        'author_type': widget.currentUserType, // 'user' or 'corp'
+        'author_corp_id': corpId.isNotEmpty ? corpId : null,
+        'author_user_id': userId.isNotEmpty ? userId : null,
+        'type': _workType, // 'short_term', 'freelancer', 'errand'
+        'title': _titleController.text.trim(),
+        'content': _descriptionController.text.trim(),
+        'location_text': _userLocation,
+        'pay_amount': int.tryParse(payAmount) ?? 0,
+        'pay_unit': payUnitEnum, // 'hour', 'day', 'task' (DB enum 값)
+        'work_date_from': _startDate?.toIso8601String(),
+        'work_date_to': _startDate?.toIso8601String(), // 단일 날짜는 from과 to가 같음
+        'slots': 1,
+        'image_url': imageUrl,
+        'image_key': imageKey,
+        // 추가 정보를 content에 JSON 형식으로 포함
+        'work_style': _workStyle,
+        'work_days': _workDays,
+      };
+
+      print('📤 게시글 등록 요청 데이터: ${jsonEncode(requestData)}');
+
+      // API 호출
+      final url = Uri.parse('http://15.165.253.125:3000/job_posts');
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(requestData),
+      );
+
+      Navigator.pop(context); // 로딩 다이얼로그 닫기
+
+      if (response.statusCode == 201) {
+        final result = jsonDecode(response.body);
+        print('✅ 게시글 등록 성공: ID ${result['id']}');
+        
+        if (!mounted) return;
+        
+        // 성공 메시지
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('게시글이 등록되었습니다!'),
+            backgroundColor: Colors.green,
+          ),
+      );
+        
+        // 이전 화면으로 돌아가기
       Navigator.pop(context);
+      } else {
+        print('❌ 서버 응답 오류: ${response.statusCode}');
+        print('응답 내용: ${response.body}');
+        throw Exception('서버 응답 오류: ${response.statusCode}');
+      }
     } catch (e) {
+      // 로딩 다이얼로그가 열려있으면 닫기
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
+      
+      print('❌ 게시글 등록 실패: $e');
+      
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('등록 실패: $e')),
+        SnackBar(
+          content: Text('등록 실패: $e'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }

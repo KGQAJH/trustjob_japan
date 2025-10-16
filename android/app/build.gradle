@@ -16,12 +16,12 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace "com.itlab.saet"
-    compileSdk 36
+    compileSdk 35
 
     defaultConfig {
         applicationId "com.itlab.saet"
         minSdkVersion 23
-        targetSdkVersion 36
+        targetSdkVersion 35
         versionCode flutter.versionCode
         versionName flutter.versionName
 

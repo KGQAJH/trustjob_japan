@@ -110,11 +110,11 @@ const PORT = process.env.PORT || 3000;
 
 // 미들웨어 설정
 app.use(cors());
-app.use(bodyParser.json());
-app.use(express.json());
+app.use(bodyParser.json({ limit: '50mb' })); // Base64 이미지 업로드를 위해 크기 제한 증가
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(express.static(path.join(__dirname, "public")));
 app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '6h' }));
-app.use(express.urlencoded({ extended: true }));
 app.use(fileUpload({ limits: { fileSize: 20 * 1024 * 1024 } }));
 
 // 🔥 WebSocket 설정 (FCM 연동 포함)

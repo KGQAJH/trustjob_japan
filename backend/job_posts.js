@@ -1,6 +1,33 @@
 const express = require('express');
 const router = express.Router();
 const db = require('./db');
+const AWS = require('aws-sdk');
+const multer = require('multer');
+const sharp = require('sharp');
+const { v4: uuidv4 } = require('uuid');
+
+// S3 설정
+const s3 = new AWS.S3({
+  accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+  secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+  region: process.env.AWS_REGION,
+});
+
+const S3_BUCKET_NAME = process.env.S3_BUCKET_NAME3;
+
+// Multer 설정 (메모리 스토리지)
+const allowedExtensions = ['.jpg', '.jpeg', '.png', '.gif'];
+const fileFilter = (req, file, cb) => {
+  const ext = require('path').extname(file.originalname).toLowerCase();
+  if (allowedExtensions.includes(ext)) cb(null, true);
+  else cb(new Error('허용되지 않는 파일 형식입니다.'));
+};
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  fileFilter,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+});
 
 // GET /job_posts - 목록
 router.get('/', async (req, res) => {
@@ -25,13 +52,18 @@ router.get('/', async (req, res) => {
     const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
     const sql = `
       SELECT id, author_type, author_corp_id, author_user_id, type, title, location_text,
-             pay_amount, pay_unit, work_date_from, work_date_to, slots, views, created_at
+             pay_amount, pay_unit, work_date_from, work_date_to, slots, views, created_at,
+             image_url, image_key
       FROM job_post
       ${where}
       ORDER BY created_at DESC
       LIMIT ? OFFSET ?`;
 
     const rows = await db.query(sql, [...params, limit, offset]);
+    console.log('[job_posts][list] 조회된 게시글 수:', rows[0]?.length || 0);
+    if (rows[0] && rows[0].length > 0) {
+      console.log('[job_posts][list] 첫 번째 게시글 데이터:', JSON.stringify(rows[0][0], null, 2));
+    }
     res.json(rows[0] || []);
   } catch (e) {
     console.error('[job_posts][list] error', e);
@@ -81,7 +113,9 @@ router.post('/', async (req, res) => {
       pay_unit = null,
       work_date_from = null,
       work_date_to = null,
-      slots = 1
+      slots = 1,
+      image_url = null,
+      image_key = null
     } = req.body || {};
 
     if (!type || !title || !content) {
@@ -96,23 +130,240 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'author_user_id_required' });
     }
 
-    const [result] = await db.query(
-      `INSERT INTO job_post (
+    console.log('[job_posts][create] 요청 데이터:', {
+      author_type, author_corp_id, author_user_id, type, title, 
+      location_text, pay_amount, pay_unit, image_url, image_key
+    });
+
+    // 먼저 기본 필드만으로 INSERT 시도 (컬럼 존재 여부와 관계없이)
+    let insertQuery = `INSERT INTO job_post (
+      author_type, author_corp_id, author_user_id, type, title, content, category_id,
+      location_text, latitude, longitude, pay_amount, pay_unit, work_date_from, work_date_to,
+      slots, status
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open')`;
+    
+    let insertParams = [
+      author_type, author_corp_id, author_user_id, type, title, content, category_id,
+      location_text, latitude, longitude, pay_amount, pay_unit, work_date_from, work_date_to,
+      slots
+    ];
+
+    // image_url과 image_key가 있으면 쿼리에 추가
+    if (image_url || image_key) {
+      insertQuery = `INSERT INTO job_post (
         author_type, author_corp_id, author_user_id, type, title, content, category_id,
         location_text, latitude, longitude, pay_amount, pay_unit, work_date_from, work_date_to,
-        slots, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open')`,
-      [
+        slots, image_url, image_key, status
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open')`;
+      
+      insertParams = [
         author_type, author_corp_id, author_user_id, type, title, content, category_id,
         location_text, latitude, longitude, pay_amount, pay_unit, work_date_from, work_date_to,
-        slots
-      ]
-    );
+        slots, image_url, image_key
+      ];
+    }
+
+    console.log('[job_posts][create] SQL 실행:', insertQuery);
+    console.log('[job_posts][create] Parameters:', insertParams);
+
+    const [result] = await db.query(insertQuery, insertParams);
+
+    console.log('[job_posts][create] 게시글 생성 완료, ID:', result.insertId);
 
     res.status(201).json({ id: result.insertId });
   } catch (e) {
     console.error('[job_posts][create] error', e);
     res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// POST /job_posts/upload-image - 이미지 업로드
+router.post('/upload-image', (req, res) => {
+  console.log('[job_posts][upload-image] ===== 요청 시작 =====');
+  
+  // multer 미들웨어를 명시적으로 호출
+  upload.single('image')(req, res, async (err) => {
+    try {
+      // multer 에러 처리
+      if (err) {
+        console.error('[job_posts][upload-image] Multer 에러:', err.message);
+        return res.status(400).json({ error: 'upload_error', message: err.message });
+      }
+
+      console.log('[job_posts][upload-image] Multer 처리 완료');
+      console.log('[job_posts][upload-image] req.body:', req.body);
+      console.log('[job_posts][upload-image] req.file:', req.file ? {
+        fieldname: req.file.fieldname,
+        originalname: req.file.originalname,
+        mimetype: req.file.mimetype,
+        size: req.file.size
+      } : 'null');
+      
+      const file = req.file;
+      if (!file) {
+        console.log('[job_posts][upload-image] ❌ 파일 없음');
+        return res.status(400).json({ error: 'image_file_required' });
+      }
+
+      const { author_id, author_type = 'user' } = req.body;
+      if (!author_id) {
+        console.log('[job_posts][upload-image] ❌ author_id 없음');
+        return res.status(400).json({ error: 'author_id_required' });
+      }
+
+      // 파일 키 생성
+      const timestamp = Date.now();
+      const uuid = uuidv4();
+      const ext = file.originalname.split('.').pop().toLowerCase();
+      const baseName = `job_posts/${author_type}/${author_id}/${timestamp}-${uuid}`;
+      const originalKey = `${baseName}-original.${ext}`;
+      const compressedKey = `${baseName}-compressed.jpg`;
+
+      console.log('[job_posts][upload-image] 원본 파일 업로드 시작:', originalKey);
+
+      // 원본 업로드
+      const originalS3 = await s3.upload({
+        Bucket: S3_BUCKET_NAME,
+        Key: originalKey,
+        Body: file.buffer,
+        ContentType: file.mimetype,
+      }).promise();
+
+      console.log('[job_posts][upload-image] 원본 업로드 완료:', originalS3.Location);
+      console.log('[job_posts][upload-image] 이미지 압축 시작');
+
+      // 이미지 압축
+      const compressedBuffer = await sharp(file.buffer)
+        .resize({ width: 1280, withoutEnlargement: true })
+        .jpeg({ quality: 80 })
+        .toBuffer();
+
+      console.log('[job_posts][upload-image] 압축 완료, S3 업로드 시작');
+
+      // 압축 파일 업로드
+      const compressedS3 = await s3.upload({
+        Bucket: S3_BUCKET_NAME,
+        Key: compressedKey,
+        Body: compressedBuffer,
+        ContentType: 'image/jpeg',
+      }).promise();
+
+      console.log('[job_posts][upload-image] 압축본 업로드 완료:', compressedS3.Location);
+
+      res.status(200).json({
+        success: true,
+        originalUrl: originalS3.Location,
+        compressedUrl: compressedS3.Location,
+        originalKey,
+        compressedKey,
+      });
+    } catch (e) {
+      console.error('[job_posts][upload-image] S3 업로드 에러:', e);
+      res.status(500).json({ error: 'internal_error', message: e.message });
+    }
+  });
+});
+
+// POST /job_posts/upload-image-base64 - Base64 이미지 업로드
+router.post('/upload-image-base64', async (req, res) => {
+  try {
+    console.log('[job_posts][upload-image-base64] 요청 도착');
+    
+    const { author_id, author_type = 'user', image_base64, filename } = req.body;
+    
+    if (!author_id || !image_base64 || !filename) {
+      console.log('[job_posts][upload-image-base64] ❌ 필수 파라미터 누락');
+      return res.status(400).json({ error: 'missing_parameters' });
+    }
+
+    console.log('[job_posts][upload-image-base64] author_id:', author_id, 'author_type:', author_type, 'filename:', filename);
+
+    // Base64 디코딩
+    const buffer = Buffer.from(image_base64, 'base64');
+    console.log('[job_posts][upload-image-base64] Buffer 크기:', buffer.length);
+
+    // 파일 키 생성
+    const timestamp = Date.now();
+    const uuid = uuidv4();
+    const ext = filename.split('.').pop().toLowerCase();
+    const baseName = `job_posts/${author_type}/${author_id}/${timestamp}-${uuid}`;
+    const originalKey = `${baseName}-original.${ext}`;
+    const compressedKey = `${baseName}-compressed.jpg`;
+
+    console.log('[job_posts][upload-image-base64] 원본 파일 업로드 시작:', originalKey);
+
+    // 원본 업로드
+    const originalS3 = await s3.upload({
+      Bucket: S3_BUCKET_NAME,
+      Key: originalKey,
+      Body: buffer,
+      ContentType: `image/${ext}`,
+    }).promise();
+
+    console.log('[job_posts][upload-image-base64] 원본 업로드 완료:', originalS3.Location);
+    console.log('[job_posts][upload-image-base64] 이미지 압축 시작');
+
+    // 이미지 압축
+    const compressedBuffer = await sharp(buffer)
+      .resize({ width: 1280, withoutEnlargement: true })
+      .jpeg({ quality: 80 })
+      .toBuffer();
+
+    console.log('[job_posts][upload-image-base64] 압축 완료, S3 업로드 시작');
+
+    // 압축 파일 업로드
+    const compressedS3 = await s3.upload({
+      Bucket: S3_BUCKET_NAME,
+      Key: compressedKey,
+      Body: compressedBuffer,
+      ContentType: 'image/jpeg',
+    }).promise();
+
+    console.log('[job_posts][upload-image-base64] 압축본 업로드 완료:', compressedS3.Location);
+
+    res.status(200).json({
+      success: true,
+      originalUrl: originalS3.Location,
+      compressedUrl: compressedS3.Location,
+      originalKey,
+      compressedKey,
+    });
+  } catch (e) {
+    console.error('[job_posts][upload-image-base64] 에러:', e);
+    res.status(500).json({ error: 'internal_error', message: e.message });
+  }
+});
+
+// GET /job_posts/image/:key - 이미지 프록시 (S3 권한 문제 해결용)
+router.get('/image/:key', async (req, res) => {
+  try {
+    // URL에서 이미지 키 추출 및 디코딩
+    const key = decodeURIComponent(req.params.key);
+    console.log('[job_posts][image-proxy] 요청된 이미지 키:', key);
+    
+    // S3에서 이미지 가져오기
+    const s3Object = await s3.getObject({
+      Bucket: S3_BUCKET_NAME,
+      Key: key,
+    }).promise();
+    
+    // Content-Type 설정
+    const contentType = s3Object.ContentType || 'image/jpeg';
+    
+    // CORS 헤더 설정
+    res.set({
+      'Content-Type': contentType,
+      'Cache-Control': 'public, max-age=31536000', // 1년 캐시
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET',
+      'Access-Control-Allow-Headers': 'Content-Type',
+    });
+    
+    // 이미지 데이터 전송
+    res.send(s3Object.Body);
+  } catch (e) {
+    console.error('[job_posts][image-proxy] 에러:', e);
+    res.status(404).json({ error: 'image_not_found' });
   }
 });
 
