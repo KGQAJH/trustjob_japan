@@ -33,11 +33,11 @@
 			<array>
 				<string>com.googleusercontent.apps.1025029412593-2aquefmg1a5ilc1ii6hgnahb5psl9jbu</string>
 				<string>app-1-1025029412593-ios-e3a3a0388450c8ec177b50</string>
-				<string>naver</string>
-				<string>navers-yh31NZAbQft8OWWaDg</string>
+				<string>naveryh31NZAbQft8OWWaDg</string>
 				<string>ed69126b87625ccd6f432cbc1635c95f</string>
 				<string>com.itlab.saet</string>
 				<string>kakao602cc271e58cd684027eae8f220d8b14</string>
+				<string>saet.naver.login</string>
 			</array>
 		</dict>
 	</array>
@@ -54,6 +54,8 @@
 		<string>naver</string>
 		<string>naversearchapp</string>
 		<string>naversearchthirdlogin</string>
+		<string>naverauth</string>
+		<string>nidlogin</string>
 		<string>kakaokompassauth</string>
 		<string>kakaolink</string>
 		<string>kakaotalk</string>
@@ -85,7 +87,7 @@
 	<key>NidClientSecret</key>
 	<string>47nJRZVhF4</string>
 	<key>NidUrlScheme</key>
-	<string>navers-yh31NZAbQft8OWWaDg</string>
+	<string>saet.naver.login</string>
 	<key>SKAdNetworkItems</key>
 	<array/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

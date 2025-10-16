@@ -30,7 +30,11 @@
       "Bash(keytool:*)",
       "Bash(./gradlew tasks:*)",
       "Bash(flutter:*)",
-      "Bash(./gradlew:*)"
+      "Bash(./gradlew:*)",
+      "Bash(pod install:*)",
+      "Bash(xcodebuild:*)",
+      "Bash(pod repo update:*)",
+      "Bash(open /Users/kakaogames/Desktop/trustjob_real/ios/Runner.xcworkspace)"
     ],
     "deny": [],
     "ask": []
