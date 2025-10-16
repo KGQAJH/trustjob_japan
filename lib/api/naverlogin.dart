@@ -25,7 +25,8 @@ class NaverLoginService {
     try {
       // Android: 네이버 앱 패키지명 확인
       if (defaultTargetPlatform == TargetPlatform.android) {
-        final uri = Uri.parse('intent://naver.com#Intent;scheme=naversearchapp;package=com.nhn.android.search;end');
+        final uri = Uri.parse(
+            'intent://naver.com#Intent;scheme=naversearchapp;package=com.nhn.android.search;end');
         return await canLaunchUrl(uri);
       }
       // iOS: URL Scheme 확인
@@ -41,7 +42,8 @@ class NaverLoginService {
   }
 
   /// 네이버 로그인
-  Future<String?> loginWithNaver(BuildContext context, {String memberType = 'user'}) async {
+  Future<String?> loginWithNaver(BuildContext context,
+      {String memberType = 'user'}) async {
     /* ───────── 지원 플랫폼 확인 ───────── */
     final bool _isMobile = (defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS);
@@ -94,7 +96,9 @@ class NaverLoginService {
           if (data['isRegistered'] == false) {
             Navigator.pushReplacementNamed(
               context,
-              memberType == 'corp' ? '/account_sns_corp_unified' : '/account_sns_unified',
+              memberType == 'corp'
+                  ? '/account_sns_corp_unified'
+                  : '/account_sns_unified',
               arguments: {
                 'snsType': 'naver',
                 'snsId': naverId,
@@ -135,37 +139,19 @@ class NaverLoginService {
           return null;
         }
       } else {
-        // ⚠️ 로그인 실패 시 네이버 앱 설치 안내
-        if (defaultTargetPlatform == TargetPlatform.android) {
-          _showSnackBar(
-            context,
-            '네이버 로그인 실패\n\n'
-            '네이버 앱이 설치되지 않은 경우 브라우저 로그인이 작동하지 않을 수 있습니다.\n'
-            '네이버 앱을 설치한 후 다시 시도해주세요.',
-          );
-        } else {
-          _showSnackBar(context, '네이버 로그인 취소 또는 실패');
-        }
+        // 로그인 실패 시 간단한 메시지만 표시
+        _showSnackBar(context, '네이버 로그인에 실패했습니다.');
         return null;
       }
     } on MissingPluginException catch (e, s) {
       debugPrint('네이버 로그인 MissingPluginException: $e');
       debugPrintStack(stackTrace: s);
-      _showSnackBar(
-        context,
-        '네이버 로그인 플러그인 설정 오류\n\n해결 방법:\n'
-        '1. 앱 완전 종료 후 재실행\n'
-        '2. flutter clean && flutter pub get\n'
-        '3. iOS: cd ios && pod install\n'
-        '4. Android: cd android && ./gradlew clean\n'
-        '5. Info.plist 설정 확인\n'
-        '6. 실제 디바이스에서 테스트',
-      );
+      _showSnackBar(context, '네이버 로그인에 실패했습니다.');
       return null;
     } catch (error, s) {
       debugPrint('네이버 로그인 일반 오류: $error');
       debugPrintStack(stackTrace: s);
-      _showSnackBar(context, '네이버 로그인 실패: $error');
+      _showSnackBar(context, '네이버 로그인에 실패했습니다.');
       return null;
     } finally {
       // ✅ 중요: 모든 경로에서 _busy 플래그 해제
@@ -184,22 +170,14 @@ class NaverLoginService {
         );
       }
     } on MissingPluginException catch (e, s) {
-      // ✅ 플러그인 미등록 시 명확한 안내
-      debugPrint('네이버 로그인 MissingPluginException: $e');
+      debugPrint('네이버 로그아웃 MissingPluginException: $e');
       debugPrintStack(stackTrace: s);
-      _showSnackBar(
-        context,
-        '플러그인이 앱에 등록되지 않았습니다.\n'
-        '① 앱을 완전 종료 후 재실행(핫리로드 X)\n'
-        '② iOS: pod install 재실행\n'
-        '③ Android: gradle clean 후 재빌드\n'
-        '④ 웹/데스크톱이 아닌 실제 iOS/Android에서 실행',
-      );
+      _showSnackBar(context, '네이버 로그아웃에 실패했습니다.');
       return null;
     } catch (error, s) {
-      debugPrint('네이버 로그인 오류: $error');
+      debugPrint('네이버 로그아웃 오류: $error');
       debugPrintStack(stackTrace: s);
-      _showSnackBar(context, '네이버 로그인 실패: $error');
+      _showSnackBar(context, '네이버 로그아웃에 실패했습니다.');
       return null;
     } finally {
       _busy = false;
