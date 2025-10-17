@@ -1,6 +1,7 @@
 const express = require("express");
 const router  = express.Router();
 const pool    = require("./db");
+const axios   = require("axios"); // ✅ 네이버 API 호출용 (npm install axios 필요)
 
 /**
  * [POST] /register_naver_user
@@ -9,16 +10,17 @@ const pool    = require("./db");
 router.post("/register_naver_user", async (req, res) => {
     // 프런트가 snsId 또는 naverId 어떤 키로 보내더라도 허용
     const naverId = req.body.naverId || req.body.snsId || "";
-    const { name = "", mobile = "" } = req.body;
-  
-    console.log("[NAVER] register →", { naverId, name, mobile });   // 확인용 로그
-  
+    const { name = "", mobile = "", gender, nationality, birthdate, address, detailedAddress } = req.body;
+
+    console.log("[NAVER] register →", req.body);   // 확인용 로그
+
 
   if (!naverId) {
     return res.status(400).json({ message: "naverId 누락" });
   }
 
   const username = `naver_${naverId}`;          // 고정 prefix
+  const safeBirthdate = birthdate || '2000-01-01';
 
   try {
     /* 중복 체크 */
@@ -33,9 +35,9 @@ router.post("/register_naver_user", async (req, res) => {
     /* INSERT */
     const [result] = await pool.query(
       `INSERT INTO users
-         (username, password, name, phone, naver_uid)
-       VALUES (?, '', ?, ?, ?)`,
-      [username, name, mobile, naverId]
+         (username, password, name, gender, nationality, birthdate, phone, address, detailed_address, naver_uid)
+       VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [username, name, gender || null, nationality || null, safeBirthdate, mobile || '', address || '', detailedAddress || '', naverId]
     );
 
     console.log("✅ 네이버 회원가입 성공, user ID:", result.insertId);
@@ -50,18 +52,64 @@ router.post("/register_naver_user", async (req, res) => {
 /**
  * [POST] /check_naver_account
  * 네이버 로그인 시 가입 여부 확인
+ * ✅ 토큰 검증 추가 (보안 강화)
  */
 router.post("/check_naver_account", async (req, res) => {
   const naverId = (req.body.naverId || req.body.snsId || "").toString();
-  console.log("네이버 UID 확인 요청:", naverId);
+  const { accessToken } = req.body;
+  console.log("네이버 UID 확인 요청:", { naverId, hasToken: !!accessToken });
 
   if (!naverId) {
     return res.status(400).json({ isRegistered: false, message: "naverId가 없습니다." });
   }
 
+  // ✅ Access Token이 제공된 경우 네이버 서버에서 검증
+  if (accessToken) {
+    try {
+      console.log("🔐 네이버 토큰 검증 시작...");
+      const naverResponse = await axios.get(
+        'https://openapi.naver.com/v1/nid/me',
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          timeout: 5000 // 5초 타임아웃
+        }
+      );
+
+      // 네이버 API 응답 확인
+      if (naverResponse.data.resultcode !== '00') {
+        console.error("❌ 네이버 API 오류:", naverResponse.data.message);
+        return res.status(401).json({
+          isRegistered: false,
+          message: "네이버 인증에 실패했습니다.",
+        });
+      }
+
+      const verifiedNaverId = naverResponse.data.response.id;
+      console.log("✅ 네이버 토큰 검증 성공:", verifiedNaverId);
+
+      // ✅ 클라이언트가 보낸 naverId와 검증된 ID가 일치하는지 확인
+      if (naverId !== verifiedNaverId) {
+        console.error("❌ 토큰 검증 실패: ID 불일치", { naverId, verifiedNaverId });
+        return res.status(401).json({
+          isRegistered: false,
+          message: "토큰 검증 실패: 사용자 정보가 일치하지 않습니다.",
+        });
+      }
+    } catch (tokenError) {
+      console.error("❌ 네이버 토큰 검증 오류:", tokenError.message);
+      // 토큰 검증 실패 시 401 반환
+      return res.status(401).json({
+        isRegistered: false,
+        message: "네이버 인증에 실패했습니다. 다시 로그인해주세요.",
+      });
+    }
+  } else {
+    console.warn("⚠️ Access Token 없음 - 토큰 검증 생략 (보안 취약)");
+  }
+
   try {
     const [rows] = await pool.query(
-      `SELECT id, name, phone FROM users WHERE naver_uid = ?`,
+      `SELECT id, name FROM users WHERE naver_uid = ?`,
       [naverId]
     );
 
@@ -89,10 +137,9 @@ router.post("/check_naver_account", async (req, res) => {
             isRegistered: true,
             user: {
               userId,
-              name        : user.name,
-              phone       : user.phone,
+              name: user.name,
               hasEducation: eduCount  > 0,
-              hasCareer   : careerCount > 0,
+              hasCareer: careerCount > 0,
             },
           });
   } catch (err) {

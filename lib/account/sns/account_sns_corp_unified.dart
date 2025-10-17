@@ -376,9 +376,8 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
           TopNavigationAccount(
             title: "${_getSnsDisplayName()} 기업회원가입",
             highlightedStep: stepIndex + 1,
-            totalSteps: 8,
-            showBackButton: true,
-            onBack: () => Navigator.pop(context),
+            totalSteps: 5,
+            showBackButton: false,
           ),
           SizedBox(height: 20.h),
           Padding(
@@ -578,105 +577,6 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
           ],
         );
 
-      case 5: // 아이디
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) FocusScope.of(context).requestFocus(idFocusNode);
-        });
-        focusLabel.value = '사용할 아이디를\n입력해주세요!';
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: idController,
-              focusNode: idFocusNode,
-              autofocus: true,
-              style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
-              decoration: const InputDecoration(labelText: '아이디'),
-              textInputAction: TextInputAction.done,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) {
-                if (_canProceedToNextStep()) {
-                  setState(() => stepIndex++);
-                }
-              },
-            ),
-            SizedBox(height: 8.h),
-            if (duplicateCheckMessage != null)
-              Text(
-                duplicateCheckMessage!,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontFamily: 'NotoSansKR',
-                  color: isIdDuplicate == true ? Colors.red : Colors.green,
-                ),
-              ),
-          ],
-        );
-
-      case 6: // 비밀번호
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) FocusScope.of(context).requestFocus(pwFocusNode);
-        });
-        focusLabel.value = '비밀번호를\n입력해주세요!';
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: pwController,
-              focusNode: pwFocusNode,
-              autofocus: true,
-              obscureText: !_showPassword,
-              style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
-              decoration: InputDecoration(
-                labelText: '비밀번호',
-                suffixIcon: IconButton(
-                  icon: Icon(_showPassword ? Icons.visibility : Icons.visibility_off),
-                  onPressed: () => setState(() => _showPassword = !_showPassword),
-                ),
-              ),
-              textInputAction: TextInputAction.done,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) {
-                if (_canProceedToNextStep()) {
-                  setState(() => stepIndex++);
-                }
-              },
-            ),
-            SizedBox(height: 16.h),
-            _buildPasswordValidationText(pwController.text),
-          ],
-        );
-
-      case 7: // 비밀번호 확인
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) FocusScope.of(context).requestFocus(repwFocusNode);
-        });
-        focusLabel.value = '비밀번호를\n다시 한번 입력해주세요!';
-
-        return TextField(
-          controller: repwController,
-          focusNode: repwFocusNode,
-          autofocus: true,
-          obscureText: true,
-          style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
-          decoration: InputDecoration(
-            labelText: '비밀번호 확인',
-            errorText: repwController.text.isNotEmpty &&
-                       pwController.text != repwController.text
-                ? '비밀번호가 일치하지 않습니다'
-                : null,
-          ),
-          textInputAction: TextInputAction.done,
-          onChanged: (_) => setState(() {}),
-          onSubmitted: (_) {
-            if (_canProceedToNextStep()) {
-              _submitSnsCorpRegistration();
-            }
-          },
-        );
-
       default:
         return const SizedBox.shrink();
     }
@@ -698,21 +598,13 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
                _isValidBizNoChecksum(digits) &&
                _bizChecked &&
                !_bizNoDuplicate;
-      case 5: // 아이디
-        return idController.text.trim().isNotEmpty &&
-               isIdDuplicate == false;
-      case 6: // 비밀번호
-        return _isValidPassword(pwController.text);
-      case 7: // 비밀번호 확인
-        return repwController.text.isNotEmpty &&
-               pwController.text == repwController.text;
       default:
         return false;
     }
   }
 
   Widget _buildBottomButtons() {
-    final isLastStep = stepIndex == 7;
+    final isLastStep = stepIndex == 4;
     final isSubmitEnabled = _canProceedToNextStep();
     final buttonText = isLastStep ? '회원가입 완료' : '다음';
 
@@ -723,7 +615,9 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
           // 이전 버튼
           Expanded(
             child: ElevatedButton(
-              onPressed: stepIndex > 0 ? () => setState(() => stepIndex--) : null,
+              onPressed: stepIndex > 0
+                ? () => setState(() => stepIndex--)
+                : () => _showLoginConfirmDialog(),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.grey.shade300,
                 elevation: 0,
@@ -778,6 +672,39 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
     );
   }
 
+  Future<void> _showLoginConfirmDialog() async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: Text('로그인 화면으로 이동', style: TextStyle(fontSize: 18.sp, fontFamily: 'NotoSansKR', fontWeight: FontWeight.w700, color: Colors.black)),
+        content: Text('로그인 화면으로 이동하시겠습니까?', style: TextStyle(fontSize: 16.sp, fontFamily: 'NotoSansKR', color: Colors.black)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.black,
+            ),
+            child: Text('취소', style: TextStyle(fontSize: 16.sp, fontFamily: 'NotoSansKR', color: Colors.black)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.black,
+              foregroundColor: Colors.white,
+            ),
+            child: Text('확인', style: TextStyle(fontSize: 16.sp, fontFamily: 'NotoSansKR', fontWeight: FontWeight.bold, color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    if (result == true) {
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+    }
+  }
+
   Future<void> _showError(String msg) async {
     await showDialog(
       context: context,
@@ -796,6 +723,9 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
 
   Future<void> _submitSnsCorpRegistration() async {
     try {
+      // 자동 생성된 username: 'sns계정명_{sns이름}'
+      String autoGeneratedUsername = '${snsId}_$snsType';
+
       // SNS 기업 회원가입 API 호출
       final uri = Uri.parse('http://15.165.253.125:3000/company/sns-register');
       final response = await http.post(
@@ -805,8 +735,8 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
           'snsType': snsType,
           'snsId': snsId,
           'snsUserInfo': snsUserInfo,
-          'username': idController.text.trim(),
-          'password': pwController.text,
+          'username': autoGeneratedUsername,
+          'password': '',
           'corp_name': corpnameController.text.trim(),
           'representative_name': ownerNameController.text.trim(),
           'business_number': corpCodeController.text.replaceAll(RegExp(r'[^0-9]'), ''),

@@ -87,6 +87,7 @@ class NaverLoginService {
             'naverId': naverId,
             'name': name,
             'mobile': mobile,
+            'accessToken': token.accessToken, // ✅ Access Token 추가
           }),
         );
 

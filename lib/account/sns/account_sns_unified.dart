@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:convert';
 import 'dart:async';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// SNS 통합 회원가입 화면 (일반회원용)
 /// 구글, 네이버, 애플, 카카오에서 제공받은 정보는 자동 입력되고
@@ -310,9 +311,8 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           TopNavigationAccount(
             title: "${_getSnsDisplayName()} 회원가입",
             highlightedStep: stepIndex + 1,
-            totalSteps: 6,
-            showBackButton: true,
-            onBack: () => Navigator.pop(context),
+            totalSteps: 3,
+            showBackButton: false,
           ),
           SizedBox(height: 20.h),
           Padding(
@@ -350,106 +350,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
 
   Widget _buildStepContent() {
     switch (stepIndex) {
-      case 0: // 아이디
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) FocusScope.of(context).requestFocus(idFocusNode);
-        });
-        focusLabel.value = '사용할 아이디를\n입력해주세요!';
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: idController,
-              focusNode: idFocusNode,
-              autofocus: true,
-              style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
-              decoration: const InputDecoration(labelText: '아이디'),
-              textInputAction: TextInputAction.done,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) {
-                if (_canProceedToNextStep()) {
-                  setState(() => stepIndex++);
-                }
-              },
-            ),
-            SizedBox(height: 8.h),
-            if (duplicateCheckMessage != null)
-              Text(
-                duplicateCheckMessage!,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontFamily: 'NotoSansKR',
-                  color: isIdDuplicate == true ? Colors.red : Colors.green,
-                ),
-              ),
-          ],
-        );
-
-      case 1: // 비밀번호
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) FocusScope.of(context).requestFocus(pwFocusNode);
-        });
-        focusLabel.value = '비밀번호를\n입력해주세요!';
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: pwController,
-              focusNode: pwFocusNode,
-              autofocus: true,
-              obscureText: !_showPassword,
-              style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
-              decoration: InputDecoration(
-                labelText: '비밀번호',
-                suffixIcon: IconButton(
-                  icon: Icon(_showPassword ? Icons.visibility : Icons.visibility_off),
-                  onPressed: () => setState(() => _showPassword = !_showPassword),
-                ),
-              ),
-              textInputAction: TextInputAction.done,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) {
-                if (_canProceedToNextStep()) {
-                  setState(() => stepIndex++);
-                }
-              },
-            ),
-            SizedBox(height: 16.h),
-            _buildPasswordValidationText(pwController.text),
-          ],
-        );
-
-      case 2: // 비밀번호 확인
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) FocusScope.of(context).requestFocus(repwFocusNode);
-        });
-        focusLabel.value = '비밀번호를\n다시 한번 입력해주세요!';
-
-        return TextField(
-          controller: repwController,
-          focusNode: repwFocusNode,
-          autofocus: true,
-          obscureText: true,
-          style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
-          decoration: InputDecoration(
-            labelText: '비밀번호 확인',
-            errorText: repwController.text.isNotEmpty &&
-                       pwController.text != repwController.text
-                ? '비밀번호가 일치하지 않습니다'
-                : null,
-          ),
-          textInputAction: TextInputAction.done,
-          onChanged: (_) => setState(() {}),
-          onSubmitted: (_) {
-            if (_canProceedToNextStep()) {
-              setState(() => stepIndex++);
-            }
-          },
-        );
-
-      case 3: // 주소
+      case 0: // 주소
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) FocusScope.of(context).requestFocus(addressFocusNode);
         });
@@ -472,7 +373,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           },
         );
 
-      case 4: // 상세주소
+      case 1: // 상세주소
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) FocusScope.of(context).requestFocus(detailaddressFocusNode);
         });
@@ -505,7 +406,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           ],
         );
 
-      case 5: // 추가 정보 입력
+      case 2: // 추가 정보 입력
         focusLabel.value = '추가 정보를\n입력해주세요!';
 
         return Column(
@@ -593,16 +494,6 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
               ],
               onChanged: (value) => setState(() => selectedNationality = value),
             ),
-            SizedBox(height: 16.h),
-
-            // 휴대폰 번호 (SNS에서 자동 입력되었다면 수정 가능)
-            TextField(
-              controller: phoneController,
-              style: TextStyle(fontSize: 18.sp, fontFamily: 'NotoSansKR'),
-              decoration: const InputDecoration(labelText: '휴대폰 번호'),
-              keyboardType: TextInputType.phone,
-              onChanged: (_) => setState(() {}),
-            ),
           ],
         );
 
@@ -613,31 +504,22 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
 
   bool _canProceedToNextStep() {
     switch (stepIndex) {
-      case 0: // 아이디
-        return idController.text.trim().isNotEmpty &&
-               isIdDuplicate == false;
-      case 1: // 비밀번호
-        return _isValidPassword(pwController.text);
-      case 2: // 비밀번호 확인
-        return repwController.text.isNotEmpty &&
-               pwController.text == repwController.text;
-      case 3: // 주소
+      case 0: // 주소
         return addressController.text.trim().isNotEmpty;
-      case 4: // 상세주소
+      case 1: // 상세주소
         return detailaddressController.text.trim().isNotEmpty;
-      case 5: // 추가정보
+      case 2: // 추가정보
         return nameController.text.trim().isNotEmpty &&
                birthDate != null &&
                selectedGender != null &&
-               selectedNationality != null &&
-               phoneController.text.trim().isNotEmpty;
+               selectedNationality != null;
       default:
         return false;
     }
   }
 
   Widget _buildBottomButtons() {
-    final isLastStep = stepIndex == 5;
+    final isLastStep = stepIndex == 2;
     final isSubmitEnabled = _canProceedToNextStep();
     final buttonText = isLastStep ? '회원가입 완료' : '다음';
 
@@ -648,7 +530,9 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           // 이전 버튼
           Expanded(
             child: ElevatedButton(
-              onPressed: stepIndex > 0 ? () => setState(() => stepIndex--) : null,
+              onPressed: stepIndex > 0
+                ? () => setState(() => stepIndex--)
+                : () => _showLoginConfirmDialog(),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.grey.shade300,
                 elevation: 0,
@@ -703,6 +587,39 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
     );
   }
 
+  Future<void> _showLoginConfirmDialog() async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: Text('로그인 화면으로 이동', style: TextStyle(fontSize: 18.sp, fontFamily: 'NotoSansKR', fontWeight: FontWeight.w700, color: Colors.black)),
+        content: Text('로그인 화면으로 이동하시겠습니까?', style: TextStyle(fontSize: 16.sp, fontFamily: 'NotoSansKR', color: Colors.black)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.black,
+            ),
+            child: Text('취소', style: TextStyle(fontSize: 16.sp, fontFamily: 'NotoSansKR', color: Colors.black)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.black,
+              foregroundColor: Colors.white,
+            ),
+            child: Text('확인', style: TextStyle(fontSize: 16.sp, fontFamily: 'NotoSansKR', fontWeight: FontWeight.bold, color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    if (result == true) {
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+    }
+  }
+
   Future<void> _showError(String msg) async {
     await showDialog(
       context: context,
@@ -721,41 +638,122 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
 
   Future<void> _submitSnsRegistration() async {
     try {
-      // SNS 회원가입 API 호출
-      final uri = Uri.parse('http://15.165.253.125:3000/user/sns-register');
+      // SNS 타입별 엔드포인트 설정
+      String endpoint;
+      Map<String, dynamic> requestBody;
+
+      // 생년월일 포맷 변환
+      final formattedBirthdate = birthDate != null
+        ? '${birthDate!.year}${birthDate!.month.toString().padLeft(2, '0')}${birthDate!.day.toString().padLeft(2, '0')}'
+        : '20000101';
+
+      // 성별 변환 (male -> 1, female -> 2)
+      final genderValue = selectedGender == 'male' ? 1 : selectedGender == 'female' ? 2 : null;
+
+      // 국적 변환 (korean -> 1, other -> 2)
+      final nationalityValue = selectedNationality == 'korean' ? 1 : selectedNationality == 'other' ? 2 : null;
+
+      switch (snsType) {
+        case 'kakao':
+          endpoint = 'http://15.165.253.125:3000/login_kakao/register_kakao_user';
+          requestBody = {
+            'kakaoId': snsId,
+            'nickname': snsUserInfo['nickname'] ?? nameController.text.trim(),
+            'name': nameController.text.trim(),
+            'gender': selectedGender,
+            'birthdate': formattedBirthdate,
+            'nationality': nationalityValue,
+            'address': addressController.text.trim(),
+            'detailedAddress': detailaddressController.text.trim(),
+            'phone': '',
+          };
+          break;
+
+        case 'naver':
+          endpoint = 'http://15.165.253.125:3000/login_naver/register_naver_user';
+          requestBody = {
+            'naverId': snsId,
+            'name': nameController.text.trim(),
+            'gender': genderValue,
+            'birthdate': formattedBirthdate,
+            'nationality': nationalityValue,
+            'address': addressController.text.trim(),
+            'detailedAddress': detailaddressController.text.trim(),
+            'mobile': '',
+          };
+          break;
+
+        case 'google':
+          endpoint = 'http://15.165.253.125:3000/login_google/register_google_user';
+          requestBody = {
+            'email': snsUserInfo['googleEmail'] ?? snsUserInfo['email'] ?? '',
+            'googleUid': snsId,
+            'name': nameController.text.trim(),
+            'gender': genderValue,
+            'birthdate': formattedBirthdate,
+            'nationality': nationalityValue,
+            'address': addressController.text.trim(),
+            'detailedAddress': detailaddressController.text.trim(),
+            'phone': '',
+          };
+          break;
+
+        case 'apple':
+          endpoint = 'http://15.165.253.125:3000/login_apple/register_apple_user';
+          requestBody = {
+            'appleUid': snsId,
+            'email': snsUserInfo['email'] ?? '',
+            'name': nameController.text.trim(),
+            'gender': genderValue,
+            'birthdate': formattedBirthdate,
+            'nationality': nationalityValue,
+            'address': addressController.text.trim(),
+            'detailedAddress': detailaddressController.text.trim(),
+            'phone': '',
+          };
+          break;
+
+        default:
+          throw Exception('지원하지 않는 SNS 타입입니다: $snsType');
+      }
+
+      print('회원가입 요청 데이터: $requestBody');
+
       final response = await http.post(
-        uri,
+        Uri.parse(endpoint),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'snsType': snsType,
-          'snsId': snsId,
-          'snsUserInfo': snsUserInfo,
-          'username': idController.text.trim(),
-          'password': pwController.text,
-          'name': nameController.text.trim(),
-          'birthdate': birthDate != null
-            ? '${birthDate!.year}${birthDate!.month.toString().padLeft(2, '0')}${birthDate!.day.toString().padLeft(2, '0')}'
-            : null,
-          'gender': selectedGender,
-          'nationality': selectedNationality,
-          'phone': phoneController.text.trim(),
-          'address': addressController.text.trim(),
-          'detailed_address': detailaddressController.text.trim(),
-        }),
+        body: jsonEncode(requestBody),
       );
 
-      if (response.statusCode == 200) {
+      print('회원가입 응답 상태: ${response.statusCode}');
+      print('회원가입 응답 내용: ${response.body}');
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
         final responseData = jsonDecode(response.body);
-        if (responseData['success'] == true) {
-          // 회원가입 성공 - 완료 페이지로 이동
-          Navigator.pushReplacementNamed(context, '/account_user_complete');
+        if (responseData['message']?.contains('성공') == true || responseData['id'] != null) {
+          // 회원가입 성공 - userId 저장 후 경력 입력 페이지로 이동
+          final userId = responseData['id']?.toString() ?? '';
+          print('회원가입 성공! userId: $userId');
+
+          // userId를 SharedPreferences에 저장
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('userId', userId);
+
+          // 경력 입력 페이지로 이동 (user_career_input_0)
+          Navigator.pushReplacementNamed(
+            context,
+            '/career_user_input_0',
+            arguments: {'userId': userId},
+          );
         } else {
           throw Exception(responseData['message'] ?? '회원가입에 실패했습니다.');
         }
       } else {
-        throw Exception('서버 오류가 발생했습니다.');
+        final errorData = jsonDecode(response.body);
+        throw Exception(errorData['message'] ?? '서버 오류가 발생했습니다.');
       }
     } catch (e) {
+      print('회원가입 에러: $e');
       await _showError('회원가입 실패\n${e.toString()}');
     }
   }
