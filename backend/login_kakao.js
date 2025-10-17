@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const pool = require("./db");
+const axios = require("axios"); // ✅ 카카오 API 호출용 (npm install axios 필요)
 
 
 /**
@@ -54,23 +55,21 @@ router.post("/register_kakao_user", async (req, res) => {
         const insertQuery = `
           INSERT INTO users
           (username, password, name, gender, nationality, birthdate,
-           phone, address, detailed_address, kakao_uid, kakao_nickname, birthyear)
+           phone, address, detailed_address, kakao_uid, kakao_nickname)
           VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `;
-  
+
         const [result] = await pool.query(insertQuery, [
-      username,
-      kakaoNickname,                        // name 컬럼에도 닉네임
-      kakaoName,
-      kakaoGender,
-      nationality !== undefined && nationality !== '' ? parseInt(nationality, 10) : null,
-      safeBirth,
-      phone || '',
-      address || '',
-      detailedAddress || '',
-      kakaoUid,
-      kakaoNickname,
-      kakaoBirthyear
+      username,                              // username
+      name || kakaoNickname || '',           // name
+      kakaoGender,                           // gender
+      nationality !== undefined && nationality !== '' ? parseInt(nationality, 10) : null, // nationality
+      safeBirth,                             // birthdate
+      phone || '',                           // phone
+      address || '',                         // address
+      detailedAddress || '',                 // detailed_address
+      kakaoUid,                              // kakao_uid
+      kakaoNickname                          // kakao_nickname
     ]);
 
         console.log("✅ 카카오 회원가입 성공, user ID:", result.insertId);
@@ -92,6 +91,7 @@ router.post("/register_kakao_user", async (req, res) => {
 /**
  * [POST] /check_kakao_account
  * 카카오 로그인 시 가입 여부 확인 및 학력/경력 존재 여부 반환
+ * ✅ 토큰 검증 추가 (보안 강화)
  */
 router.post("/check_kakao_account", async (req, res) => {
       // kakaoId 우선 ➜ 하위 호환으로 snsId 도 허용
@@ -101,13 +101,11 @@ router.post("/check_kakao_account", async (req, res) => {
        ""
      ).toString();
 
-     const { nickname, name, gender, birthyear } = req.body;
-   console.log("카카오 로그인 정보:", { 
-     kakaoUid, 
-     nickname, 
-     name, 
-     gender, 
-     birthyear 
+     const { name, accessToken } = req.body;
+   console.log("카카오 로그인 정보:", {
+     kakaoUid,
+     name,
+     hasToken: !!accessToken
    });
 
   if (!kakaoUid) {
@@ -117,11 +115,45 @@ router.post("/check_kakao_account", async (req, res) => {
     });
   }
 
+  // ✅ Access Token이 제공된 경우 카카오 서버에서 검증
+  if (accessToken) {
+    try {
+      console.log("🔐 카카오 토큰 검증 시작...");
+      const kakaoResponse = await axios.get(
+        'https://kapi.kakao.com/v2/user/me',
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          timeout: 5000 // 5초 타임아웃
+        }
+      );
+
+      const verifiedKakaoId = kakaoResponse.data.id.toString();
+      console.log("✅ 카카오 토큰 검증 성공:", verifiedKakaoId);
+
+      // ✅ 클라이언트가 보낸 kakaoId와 검증된 ID가 일치하는지 확인
+      if (kakaoUid !== verifiedKakaoId) {
+        console.error("❌ 토큰 검증 실패: ID 불일치", { kakaoUid, verifiedKakaoId });
+        return res.status(401).json({
+          isRegistered: false,
+          message: "토큰 검증 실패: 사용자 정보가 일치하지 않습니다.",
+        });
+      }
+    } catch (tokenError) {
+      console.error("❌ 카카오 토큰 검증 오류:", tokenError.message);
+      // 토큰 검증 실패 시 401 반환
+      return res.status(401).json({
+        isRegistered: false,
+        message: "카카오 인증에 실패했습니다. 다시 로그인해주세요.",
+      });
+    }
+  } else {
+    console.warn("⚠️ Access Token 없음 - 토큰 검증 생략 (보안 취약)");
+  }
+
   try {
         /* kakao_uid 로 가입 여부 조회 */
         const [rows] = await pool.query(
-          `SELECT id, name, kakao_nickname, gender, nationality, birthyear
-             FROM users WHERE kakao_uid = ?`,
+          `SELECT id, name FROM users WHERE kakao_uid = ?`,
           [kakaoUid]
         );
 
@@ -151,10 +183,6 @@ router.post("/check_kakao_account", async (req, res) => {
       user: {
         userId,
         name: user.name,
-        kakaoNickname: user.kakao_nickname,
-        gender: user.gender,
-        nationality: user.nationality,
-        birthyear: user.birthyear,
         hasEducation: eduCount > 0,
         hasCareer: careerCount > 0,
       },

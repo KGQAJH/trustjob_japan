@@ -88,6 +88,7 @@ class KakaoLoginService {
           'name': name,
           'gender': gender,
           'birthyear': birthyear,
+          'accessToken': kakaoAccessToken, // ✅ Access Token 추가
         }),
       );
 

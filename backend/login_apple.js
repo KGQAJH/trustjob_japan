@@ -34,7 +34,7 @@ router.post("/register_apple_user", async (req, res) => {
     name || '',
     gender !== '' && gender != null ? parseInt(gender, 10) : null,
     nationality !== '' && nationality != null ? parseInt(nationality, 10) : null,
-    birthdate || null,
+    birthdate || '2000-01-01',
     phone || '',
     address || '',
     detailedAddress || '',
@@ -66,22 +66,22 @@ router.post("/check_apple_account", async (req, res) => {
     try {
       // 1) userIdentifier로 먼저 조회
       let userQuery = `
-        SELECT id, username, name 
+        SELECT id, name
         FROM users
         WHERE apple_uid = ?
       `;
       let [rows] = await pool.query(userQuery, [userIdentifier]);
-  
+
       // 2) apple_uid로 못 찾았고, email이 있을 경우 email로도 조회 시도(정책에 따라)
       if (rows.length === 0 && email) {
         userQuery = `
-          SELECT id, username, name 
+          SELECT id, name
           FROM users
           WHERE username = ?
         `;
         [rows] = await pool.query(userQuery, [email]);
       }
-  
+
       if (rows.length === 0) {
         // 가입 이력 없음
         console.log("애플 가입 이력 없음(개인)");
@@ -89,44 +89,34 @@ router.post("/check_apple_account", async (req, res) => {
           isRegistered: false,
         });
       }
-  
+
       // 가입된 사용자
       const user = rows[0];
       const userId = user.id;
-  
-      // (예시) 학력, 경력 정보 확인
-      let hasEducation = false;
-      let hasCareer = false;
-  
-      // user_education 조회
+
+      // 학력, 경력 정보 확인
       const eduQuery = `
         SELECT COUNT(*) as eduCount
         FROM user_education
         WHERE user_id = ?
       `;
       const [eduRows] = await pool.query(eduQuery, [userId]);
-      if (eduRows[0].eduCount > 0) {
-        hasEducation = true;
-      }
-  
-      // user_career 조회
+      const hasEducation = eduRows[0].eduCount > 0;
+
       const careerQuery = `
         SELECT COUNT(*) as careerCount
         FROM user_career
         WHERE user_id = ?
       `;
       const [careerRows] = await pool.query(careerQuery, [userId]);
-      if (careerRows[0].careerCount > 0) {
-        hasCareer = true;
-      }
-  
+      const hasCareer = careerRows[0].careerCount > 0;
+
       console.log("애플 가입 이력 있음(개인), userId:", userId);
-  
+
       return res.json({
         isRegistered: true,
         user: {
           userId: userId,
-          username: user.username,
           name: user.name,
           hasEducation,
           hasCareer,

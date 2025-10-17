@@ -105,6 +105,13 @@ const io = socketIo(server, {
   cors: {
     origin: "*",
   },
+  // ✅ 백그라운드/화면 잠금 시 연결 유지를 위한 설정
+  pingTimeout: 60000, // 60초 (클라이언트 응답 대기 시간)
+  pingInterval: 25000, // 25초 (heartbeat 주기)
+  connectTimeout: 45000, // 45초 (초기 연결 타임아웃)
+  upgradeTimeout: 10000, // 10초 (프로토콜 업그레이드 타임아웃)
+  allowEIO3: true, // Engine.IO v3 호환성
+  transports: ['websocket', 'polling'], // WebSocket과 polling 모두 허용
 });
 const PORT = process.env.PORT || 3000;
 

@@ -55,7 +55,7 @@ router.post("/register_google_user", async (req, res) => {
       nationality !== undefined && nationality !== null && nationality !== ''
       ? parseInt(nationality, 10)
       : null,
-      birthdate || null,             // birthdate (YYYYMMDD 문자열도 DATE 컬럼에 자동 변환됨)
+      birthdate || '2000-01-01',     // birthdate (YYYYMMDD 문자열도 DATE 컬럼에 자동 변환됨)
       phone || '',                   // phone
       address || '',                 // address
       detailedAddress || '',         // detailed_address
@@ -97,7 +97,7 @@ router.post("/check_google_account", async (req, res) => {
   try {
     // username = 이메일 형태로 저장했으므로, 이메일로 조회
     const userQuery = `
-      SELECT id, username, name 
+      SELECT id, name
       FROM users
       WHERE username = ?
     `;
@@ -115,32 +115,22 @@ router.post("/check_google_account", async (req, res) => {
       const user = rows[0];
       const userId = user.id;
 
-      // (예시) 학력, 경력 정보 확인을 위해서 user_education, user_career 등
-      //        별도 테이블이 있다고 가정
-      let hasEducation = false;
-      let hasCareer = false;
-
-      // user_education 조회
+      // 학력, 경력 확인
       const eduQuery = `
         SELECT COUNT(*) as eduCount
         FROM user_education
         WHERE user_id = ?
       `;
       const [eduRows] = await pool.query(eduQuery, [userId]);
-      if (eduRows[0].eduCount > 0) {
-        hasEducation = true;
-      }
+      const hasEducation = eduRows[0].eduCount > 0;
 
-      // user_career 조회
       const careerQuery = `
         SELECT COUNT(*) as careerCount
         FROM user_career
         WHERE user_id = ?
       `;
       const [careerRows] = await pool.query(careerQuery, [userId]);
-      if (careerRows[0].careerCount > 0) {
-        hasCareer = true;
-      }
+      const hasCareer = careerRows[0].careerCount > 0;
 
       console.log("구글 가입 이력 있음(개인), userId:", userId);
 
@@ -148,10 +138,7 @@ router.post("/check_google_account", async (req, res) => {
         isRegistered: true,
         user: {
           userId: userId,
-          username: user.username,
           name: user.name,
-          gender: user.gender,
-          nationality: user.nationality,
           hasEducation: hasEducation,
           hasCareer: hasCareer,
         },

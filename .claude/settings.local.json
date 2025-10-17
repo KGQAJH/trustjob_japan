@@ -34,7 +34,11 @@
       "Bash(pod install:*)",
       "Bash(xcodebuild:*)",
       "Bash(pod repo update:*)",
-      "Bash(open /Users/kakaogames/Desktop/trustjob_real/ios/Runner.xcworkspace)"
+      "Bash(open /Users/kakaogames/Desktop/trustjob_real/ios/Runner.xcworkspace)",
+      "Bash(xcrun simctl:*)",
+      "Bash(cloc:*)",
+      "Bash(pm2 restart:*)",
+      "mcp__ide__getDiagnostics"
     ],
     "deny": [],
     "ask": []

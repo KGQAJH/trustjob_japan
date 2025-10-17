@@ -33,11 +33,10 @@
 			<array>
 				<string>com.googleusercontent.apps.1025029412593-2aquefmg1a5ilc1ii6hgnahb5psl9jbu</string>
 				<string>app-1-1025029412593-ios-e3a3a0388450c8ec177b50</string>
-				<string>naveryh31NZAbQft8OWWaDg</string>
+				<string>saet.naver.login</string>
 				<string>ed69126b87625ccd6f432cbc1635c95f</string>
 				<string>com.itlab.saet</string>
 				<string>kakao602cc271e58cd684027eae8f220d8b14</string>
-				<string>saet.naver.login</string>
 			</array>
 		</dict>
 	</array>
@@ -87,6 +86,12 @@
 	<key>NidClientSecret</key>
 	<string>47nJRZVhF4</string>
 	<key>NidUrlScheme</key>
+	<string>saet.naver.login</string>
+	<key>NidConsumerKey</key>
+	<string>s_yh31NZAbQft8OWWaDg</string>
+	<key>NidConsumerSecret</key>
+	<string>47nJRZVhF4</string>
+	<key>NidServiceAppUrlScheme</key>
 	<string>saet.naver.login</string>
 	<key>SKAdNetworkItems</key>
 	<array/>

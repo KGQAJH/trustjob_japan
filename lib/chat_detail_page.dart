@@ -30,7 +30,7 @@ class ChatDetailPage extends StatefulWidget {
 }
 
 class _ChatDetailPageState extends State<ChatDetailPage>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   int? roomId;
   List<dynamic> messages = [];
   final TextEditingController _controller = TextEditingController();
@@ -45,16 +45,57 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   bool hasExited = false;
   String userName = '';
   String corpName = '';
+  bool _isInBackground = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     fetchRoomIdAndMessages();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       FocusScope.of(context).requestFocus(_focusNode);
       SystemChannels.textInput.invokeMethod('TextInput.show');
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+
+    switch (state) {
+      case AppLifecycleState.resumed:
+        debugPrint('🟢 [ChatDetail] 앱이 포그라운드로 전환됨');
+        _isInBackground = false;
+        // 소켓 연결 상태 확인 및 복구
+        if (socket != null && !socket!.connected && roomId != null) {
+          debugPrint('🔄 [ChatDetail] 연결이 끊어져 있어 재연결 시도');
+          connectSocket();
+          // 메시지 동기화
+          Future.delayed(const Duration(milliseconds: 500), () {
+            if (mounted) {
+              fetchMessages();
+              markMessagesAsRead();
+            }
+          });
+        }
+        break;
+      case AppLifecycleState.paused:
+        debugPrint('🟡 [ChatDetail] 앱이 백그라운드로 전환됨 (연결 유지)');
+        _isInBackground = true;
+        // 백그라운드 상태에서도 연결을 유지하기 위해 소켓을 끊지 않음
+        break;
+      case AppLifecycleState.inactive:
+        debugPrint('🟡 [ChatDetail] 앱이 비활성 상태 (화면 잠금 등)');
+        // 비활성 상태에서도 연결 유지
+        break;
+      case AppLifecycleState.detached:
+        debugPrint('🔴 [ChatDetail] 앱이 종료되는 중');
+        break;
+      case AppLifecycleState.hidden:
+        debugPrint('🟡 [ChatDetail] 앱이 숨김 상태');
+        break;
+    }
   }
 
   Future<void> fetchRoomIdAndMessages() async {
@@ -235,15 +276,28 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   void connectSocket() {
+    // 기존 소켓이 있으면 정리
+    if (socket != null) {
+      socket?.dispose();
+      socket = null;
+    }
+
     socket = IO.io('http://15.165.253.125:3000', <String, dynamic>{
       'transports': ['websocket'],
-      'autoConnect': false,
+      'autoConnect': true,
+      // ✅ 재연결 설정 추가
+      'reconnection': true,
+      'reconnectionAttempts': 10, // 최대 10번 재시도
+      'reconnectionDelay': 1000, // 첫 재연결 대기 시간 (1초)
+      'reconnectionDelayMax': 5000, // 최대 재연결 대기 시간 (5초)
+      'timeout': 20000, // 연결 타임아웃 (20초)
+      // ✅ 백그라운드에서도 연결 유지
+      'forceNew': false,
+      'multiplex': true,
     });
 
-    socket?.connect();
-
     socket?.onConnect((_) {
-      debugPrint('🟢 WebSocket 연결됨');
+      debugPrint('🟢 [ChatDetail] WebSocket 연결됨');
       socket?.emit('joinRoom', {
         'roomId': roomId,
         'userType': widget.currentUserType,
@@ -253,28 +307,64 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     });
 
     socket?.on('receiveMessage', (data) {
-      debugPrint('📥 수신된 메시지: $data');
-      setState(() {
-        messages.add(data);
-      });
-      _scrollToBottom();
+      debugPrint('📥 [ChatDetail] 수신된 메시지: $data');
+      if (mounted) {
+        setState(() {
+          messages.add(data);
+        });
+        _scrollToBottom();
 
-      // ✅ 새 메시지 수신 시 자동 읽음 처리
-      markMessagesAsRead();
+        // ✅ 새 메시지 수신 시 자동 읽음 처리 (포그라운드일 때만)
+        if (!_isInBackground) {
+          markMessagesAsRead();
+        }
+      }
     });
 
     // ✅ 상대방 퇴장 알림 처리
     socket?.on('userExited', (data) {
-      setState(() {
-        if (data['userType'] == 'user') {
-          isUserExited = true;
-        } else {
-          isCorpExited = true;
-        }
-      });
+      if (mounted) {
+        setState(() {
+          if (data['userType'] == 'user') {
+            isUserExited = true;
+          } else {
+            isCorpExited = true;
+          }
+        });
+      }
     });
 
-    socket?.onDisconnect((_) => debugPrint('🔴 WebSocket 연결 해제됨'));
+    socket?.onDisconnect((reason) {
+      debugPrint('🔴 [ChatDetail] WebSocket 연결 해제됨: $reason');
+      // 서버 측 연결 해제가 아닌 경우 자동 재연결 시도
+      if (reason != 'io server disconnect' && !_isInBackground) {
+        debugPrint('🔄 [ChatDetail] 자동 재연결 대기 중...');
+      }
+    });
+
+    socket?.onReconnect((attemptNumber) {
+      debugPrint('✅ [ChatDetail] 재연결 성공 (시도 횟수: $attemptNumber)');
+      // 재연결 후 메시지 동기화
+      if (mounted && roomId != null) {
+        fetchMessages();
+      }
+    });
+
+    socket?.onReconnectAttempt((attemptNumber) {
+      debugPrint('🔄 [ChatDetail] 재연결 시도 중... ($attemptNumber번째)');
+    });
+
+    socket?.onReconnectError((error) {
+      debugPrint('❌ [ChatDetail] 재연결 오류: $error');
+    });
+
+    socket?.onReconnectFailed((_) {
+      debugPrint('❌ [ChatDetail] 재연결 실패 (최대 시도 횟수 초과)');
+    });
+
+    socket?.onError((error) {
+      debugPrint('❌ [ChatDetail] WebSocket 오류: $error');
+    });
   }
 
   void sendMessage() {
@@ -690,6 +780,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   @override
   void dispose() {
     // ✅ 리소스 정리
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     _scrollController.dispose();
     _focusNode.dispose();
