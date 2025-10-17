@@ -5,6 +5,7 @@ import 'components/top_navigation_bar_nomal_form_main.dart';
 import 'components/bottom_nv.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class JobPostListPage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
@@ -41,7 +42,29 @@ class _JobPostListPageState extends State<JobPostListPage>
 
   Future<void> _loadInitial() async {
     try {
-      final uri = Uri.parse('http://15.165.253.125:3000/job_posts?page=1&size=20');
+      // 사용자 정보 가져오기
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId');
+      final corpId = prefs.getString('corpId');
+      
+      String? currentUserId;
+      String? currentUserType;
+      
+      if (widget.currentUserType == 'user' && userId != null && userId != '-1') {
+        currentUserId = userId;
+        currentUserType = 'user';
+      } else if (widget.currentUserType == 'corp' && corpId != null && corpId != '-1') {
+        currentUserId = corpId;
+        currentUserType = 'corp';
+      }
+      
+      // API URL 구성
+      String apiUrl = 'http://15.165.253.125:3000/job_posts?page=1&size=20';
+      if (currentUserId != null && currentUserType != null) {
+        apiUrl += '&user_id=$currentUserId&user_type=$currentUserType';
+      }
+      
+      final uri = Uri.parse(apiUrl);
       final resp = await http.get(uri);
       if (resp.statusCode == 200) {
         final List data = jsonDecode(utf8.decode(resp.bodyBytes));
@@ -59,6 +82,71 @@ class _JobPostListPageState extends State<JobPostListPage>
       }
     } catch (_) {
       if (mounted) setState(() => isLoading = false);
+    }
+  }
+
+  // 게시물 숨기기 함수
+  Future<void> _hidePost(String postId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId');
+      final corpId = prefs.getString('corpId');
+      
+      String? currentUserId;
+      String? currentUserType;
+      
+      if (widget.currentUserType == 'user' && userId != null && userId != '-1') {
+        currentUserId = userId;
+        currentUserType = 'user';
+      } else if (widget.currentUserType == 'corp' && corpId != null && corpId != '-1') {
+        currentUserId = corpId;
+        currentUserType = 'corp';
+      }
+      
+      if (currentUserId == null || currentUserType == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('로그인이 필요합니다.')),
+        );
+        return;
+      }
+      
+      final response = await http.post(
+        Uri.parse('http://15.165.253.125:3000/job_posts/$postId/hide'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'user_id': currentUserId,
+          'user_type': currentUserType,
+        }),
+      );
+      
+      if (response.statusCode == 200) {
+        // 숨김 처리 성공 - 리스트에서 해당 게시물 제거
+        setState(() {
+          posts.removeWhere((post) => post['id'].toString() == postId);
+        });
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('게시물을 숨겼습니다.')),
+        );
+      } else {
+        final responseData = jsonDecode(response.body);
+        String errorMessage = '게시물 숨기기에 실패했습니다.';
+        
+        if (responseData['error'] == 'already_hidden') {
+          errorMessage = '이미 숨겨진 게시물입니다.';
+        } else if (responseData['error'] == 'post_not_found') {
+          errorMessage = '게시물을 찾을 수 없습니다.';
+        }
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(errorMessage)),
+        );
+      }
+    } catch (e) {
+      print('게시물 숨기기 오류: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('네트워크 오류가 발생했습니다.')),
+      );
     }
   }
 
@@ -853,31 +941,16 @@ class _JobPostListPageState extends State<JobPostListPage>
                     
                     SizedBox(height: 6.h),
                     
-                    // 두 번째 줄: 주소
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            localAddress,
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              color: Colors.grey[600],
-                              fontFamily: 'NotoSansKR',
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                    
                     SizedBox(height: 6.h),
                     
-                    // 세 번째 줄: 페이 정보 (왼쪽) + 시간 + 조회수 (우측 끝)
+                    // 세 번째 줄: 빈 공간 (하단 정보를 위한 여백)
+                    SizedBox(height: 8.h),
+                    
+                    // 네 번째 줄: 하단 정보 (가격, 주소, 시간, 조회수)
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        // 페이 정보 (왼쪽)
+                        // 왼쪽: 가격 정보
                         if (payInfo.isNotEmpty)
                           Text(
                             payInfo,
@@ -891,9 +964,22 @@ class _JobPostListPageState extends State<JobPostListPage>
                         else
                           const SizedBox.shrink(),
                         
-                        // 시간 + 조회수 (우측)
+                        // 오른쪽: 주소, 시간, 조회수
                         Row(
                           children: [
+                            // 주소
+                            if (localAddress.isNotEmpty) ...[
+                              Text(
+                                localAddress,
+                                style: TextStyle(
+                                  fontSize: 11.sp,
+                                  color: Colors.grey[500],
+                                  fontFamily: 'NotoSansKR',
+                                ),
+                              ),
+                              SizedBox(width: 8.w),
+                            ],
+                            // 시간
                             if (timeAgo.isNotEmpty) ...[
                               Text(
                                 timeAgo,
@@ -905,6 +991,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                               ),
                               SizedBox(width: 8.w),
                             ],
+                            // 조회수
                             Icon(
                               Icons.visibility_outlined,
                               size: 14.sp,
@@ -984,10 +1071,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
-                  // TODO: 포스트 숨기기 로직 구현
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('포스트를 숨겼습니다.')),
-                  );
+                  _hidePost(post['id'].toString());
                 },
               ),
               

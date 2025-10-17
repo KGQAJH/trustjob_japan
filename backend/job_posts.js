@@ -32,7 +32,7 @@ const upload = multer({
 // GET /job_posts - 목록
 router.get('/', async (req, res) => {
   try {
-    const { page = 1, size = 20, type, q } = req.query;
+    const { page = 1, size = 20, type, q, user_id, user_type } = req.query;
     const limit = Math.min(parseInt(size, 10) || 20, 100);
     const offset = Math.max(((parseInt(page, 10) || 1) - 1) * limit, 0);
 
@@ -40,23 +40,34 @@ router.get('/', async (req, res) => {
     const params = [];
 
     if (type) {
-      filters.push('type = ?');
+      filters.push('jp.type = ?');
       params.push(type);
     }
     if (q) {
-      filters.push('(title LIKE ? OR content LIKE ?)');
+      filters.push('(jp.title LIKE ? OR jp.content LIKE ?)');
       params.push(`%${q}%`, `%${q}%`);
     }
-    filters.push("status = 'open'");
+    filters.push("jp.status = 'open'");
+
+    // 사용자가 로그인한 경우 숨긴 게시물 제외
+    let hiddenFilter = '';
+    if (user_id && user_type && ['user', 'corp'].includes(user_type)) {
+      hiddenFilter = `AND jp.id NOT IN (
+        SELECT hp.post_id FROM hidden_posts hp 
+        WHERE hp.user_id = ? AND hp.user_type = ?
+      )`;
+      params.push(user_id, user_type);
+    }
 
     const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
     const sql = `
-      SELECT id, author_type, author_corp_id, author_user_id, type, title, location_text,
-             pay_amount, pay_unit, work_date_from, work_date_to, slots, views, created_at,
-             image_url, image_key
-      FROM job_post
+      SELECT jp.id, jp.author_type, jp.author_corp_id, jp.author_user_id, jp.type, jp.title, jp.location_text,
+             jp.pay_amount, jp.pay_unit, jp.work_date_from, jp.work_date_to, jp.slots, jp.views, jp.created_at,
+             jp.image_url, jp.image_key
+      FROM job_post jp
       ${where}
-      ORDER BY created_at DESC
+      ${hiddenFilter}
+      ORDER BY jp.created_at DESC
       LIMIT ? OFFSET ?`;
 
     const rows = await db.query(sql, [...params, limit, offset]);
@@ -389,6 +400,126 @@ router.post('/:id/apply', async (req, res) => {
     }
   } catch (e) {
     console.error('[job_posts][apply] error', e);
+    res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// POST /job_posts/:id/hide - 게시물 숨기기
+router.post('/:id/hide', async (req, res) => {
+  try {
+    const postId = req.params.id;
+    const { user_id, user_type } = req.body;
+
+    if (!user_id || !user_type) {
+      return res.status(400).json({ error: 'user_id and user_type are required' });
+    }
+
+    if (!['user', 'corp'].includes(user_type)) {
+      return res.status(400).json({ error: 'invalid user_type' });
+    }
+
+    // 게시물 존재 여부 확인
+    const [postCheck] = await db.query(
+      'SELECT id FROM job_post WHERE id = ?',
+      [postId]
+    );
+
+    if (postCheck.length === 0) {
+      return res.status(404).json({ error: 'post_not_found' });
+    }
+
+    // 이미 숨김 처리된 게시물인지 확인
+    const [existingHidden] = await db.query(
+      'SELECT id FROM hidden_posts WHERE user_id = ? AND user_type = ? AND post_id = ?',
+      [user_id, user_type, postId]
+    );
+
+    if (existingHidden.length > 0) {
+      return res.status(409).json({ error: 'already_hidden' });
+    }
+
+    // 숨김 처리
+    await db.query(
+      'INSERT INTO hidden_posts (user_id, user_type, post_id) VALUES (?, ?, ?)',
+      [user_id, user_type, postId]
+    );
+
+    console.log(`[job_posts][hide] 게시물 ${postId} 숨김 처리 완료 (${user_type}:${user_id})`);
+    res.json({ success: true, message: 'Post hidden successfully' });
+
+  } catch (e) {
+    console.error('[job_posts][hide] error', e);
+    res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// DELETE /job_posts/:id/hide - 게시물 숨김 해제
+router.delete('/:id/hide', async (req, res) => {
+  try {
+    const postId = req.params.id;
+    const { user_id, user_type } = req.body;
+
+    if (!user_id || !user_type) {
+      return res.status(400).json({ error: 'user_id and user_type are required' });
+    }
+
+    if (!['user', 'corp'].includes(user_type)) {
+      return res.status(400).json({ error: 'invalid user_type' });
+    }
+
+    // 숨김 해제
+    const [result] = await db.query(
+      'DELETE FROM hidden_posts WHERE user_id = ? AND user_type = ? AND post_id = ?',
+      [user_id, user_type, postId]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'hidden_post_not_found' });
+    }
+
+    console.log(`[job_posts][unhide] 게시물 ${postId} 숨김 해제 완료 (${user_type}:${user_id})`);
+    res.json({ success: true, message: 'Post unhidden successfully' });
+
+  } catch (e) {
+    console.error('[job_posts][unhide] error', e);
+    res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// GET /job_posts/hidden - 숨긴 게시물 목록 조회
+router.get('/hidden', async (req, res) => {
+  try {
+    const { user_id, user_type, page = 1, size = 20 } = req.query;
+
+    if (!user_id || !user_type) {
+      return res.status(400).json({ error: 'user_id and user_type are required' });
+    }
+
+    if (!['user', 'corp'].includes(user_type)) {
+      return res.status(400).json({ error: 'invalid user_type' });
+    }
+
+    const limit = Math.min(parseInt(size, 10) || 20, 100);
+    const offset = Math.max(((parseInt(page, 10) || 1) - 1) * limit, 0);
+
+    const sql = `
+      SELECT jp.id, jp.author_type, jp.author_corp_id, jp.author_user_id, jp.type, jp.title, 
+             jp.location_text, jp.pay_amount, jp.pay_unit, jp.work_date_from, jp.work_date_to, 
+             jp.slots, jp.views, jp.created_at, jp.image_url, jp.image_key, hp.hidden_at
+      FROM hidden_posts hp
+      JOIN job_post jp ON hp.post_id = jp.id
+      WHERE hp.user_id = ? AND hp.user_type = ?
+      ORDER BY hp.hidden_at DESC
+      LIMIT ? OFFSET ?
+    `;
+
+    const [rows] = await db.query(sql, [user_id, user_type, limit, offset]);
+    console.log(`[job_posts][hidden] 조회된 숨긴 게시물 수: ${rows.length}`);
+    
+    res.json(rows);
+
+  } catch (e) {
+    console.error('[job_posts][hidden] error', e);
     res.status(500).json({ error: 'internal_error' });
   }
 });
