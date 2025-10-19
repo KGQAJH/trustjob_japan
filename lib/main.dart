@@ -107,6 +107,7 @@ import 'job_post_create.dart';
 import 'job_apply_form.dart';
 import 'job_match_detail.dart';
 import 'job_review_form.dart';
+import 'proposal_history_page.dart';
 
 // Create a RouteObserver instance
 final RouteObserver<ModalRoute<void>> routeObserver =
@@ -588,7 +589,7 @@ class FigmaToCodeApp extends StatelessWidget {
                   as Map<String, dynamic>? ??
               {};
           return JobPostCreatePage(
-            currentUserType: args['currentUserType']?.toString() ?? 'corp',
+            currentUserType: args['currentUserType']?.toString() ?? 'user',
             postMode: args['postMode']?.toString() ?? '구해요',
           );
         },
@@ -614,6 +615,14 @@ class FigmaToCodeApp extends StatelessWidget {
               as Map<String, dynamic>;
           return JobReviewFormPage(
             matchId: args['matchId'] as int,
+            currentUserType: args['currentUserType']?.toString() ?? 'user',
+          );
+        },
+        '/proposal_history': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments
+                  as Map<String, dynamic>? ??
+              {};
+          return ProposalHistoryPage(
             currentUserType: args['currentUserType']?.toString() ?? 'user',
           );
         },

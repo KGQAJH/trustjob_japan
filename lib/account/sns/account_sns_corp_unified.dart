@@ -7,6 +7,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:convert';
 import 'dart:async';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// SNS 통합 회원가입 화면 (기업회원용)
 /// 구글, 네이버, 애플, 카카오에서 제공받은 정보는 자동 입력되고
@@ -748,7 +749,15 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
         if (responseData['success'] == true) {
-          // 회원가입 성공 - 완료 페이지로 이동
+          // 회원가입 성공 - corpId 저장 및 currentUserType 설정
+          final corpId = responseData['corpId']?.toString() ?? '';
+          if (corpId.isNotEmpty) {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('corpId', corpId);
+            await prefs.setString('currentUserType', 'corp'); // 🔹 currentUserType 설정 추가
+          }
+          
+          // 완료 페이지로 이동
           Navigator.pushReplacementNamed(context, '/account_corp_complete');
         } else {
           throw Exception(responseData['message'] ?? '회원가입에 실패했습니다.');

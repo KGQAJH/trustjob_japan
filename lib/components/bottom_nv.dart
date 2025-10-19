@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/match_card_all_list.dart';
 import 'package:trustjob/match_card_all_list_corp.dart';
 import 'package:trustjob/my_info_page.dart';
 import 'package:trustjob/search_main_page.dart';
 import 'package:trustjob/job_post_list.dart';
-import 'package:trustjob/job_post_create.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
@@ -88,7 +88,6 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {
-              if (selectedMenu == '데일리') return;
               final id = await _getId();
               if (id != null && id.isNotEmpty) {
                 if (currentUserType == 'corp') {
@@ -120,7 +119,6 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
-                if (selectedMenu == '서치') return;
 
                 final prefs = await SharedPreferences.getInstance();
                 final String? id = currentUserType == 'corp'
@@ -145,40 +143,98 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                   Navigator.pushReplacementNamed(context, "/login");
                 }
               }),
-          buildNavItem(
-            label: '매칭',
-            iconPath: 'assets/icon_img/navigation/nv_search.svg',
-            color: selectedMenu == '매칭' ? Colors.white : Colors.grey,
-            iconSize: iconSize,
-            fontSize: fontSize,
+          GestureDetector(
             onTap: () async {
-              if (selectedMenu == '매칭') return;
-
+              print('🔍 매칭 탭 클릭됨');
               final prefs = await SharedPreferences.getInstance();
-              final String? id = currentUserType == 'corp'
+              // SharedPreferences에서 currentUserType 가져오기
+              final String? storedUserType = prefs.getString('currentUserType');
+              final String userType = storedUserType ?? currentUserType;
+              
+              print('🔍 userType: $userType');
+              
+              final String? id = userType == 'corp'
+                  ? prefs.getString('corpId')
+                  : prefs.getString('userId');
+
+              print('🔍 id: $id');
+
+              if (id != null && id.isNotEmpty) {
+                print('🔍 JobPostListPage로 이동 시도');
+                // 회사와 개인 모두 JobPostListPage로 이동
+                try {
+                  Navigator.pushReplacementNamed(
+                    context,
+                    '/job_post_list',
+                    arguments: {
+                      'currentUserType': userType,
+                    },
+                  );
+                  print('🔍 Navigator.pushReplacementNamed 실행 완료');
+                } catch (e) {
+                  print('🔍 Navigator 오류: $e');
+                  // 대안: MaterialPageRoute 사용
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => JobPostListPage(
+                        currentUserType: userType,
+                      ),
+                    ),
+                  );
+                  print('🔍 MaterialPageRoute로 이동 시도');
+                }
+              } else {
+                print('🔍 로그인 페이지로 이동');
+                Navigator.pushReplacementNamed(context, "/login");
+              }
+            },
+            onLongPress: () async {
+              // 제안 히스토리로 이동
+              final prefs = await SharedPreferences.getInstance();
+              final String? storedUserType = prefs.getString('currentUserType');
+              final String userType = storedUserType ?? currentUserType;
+              
+              final String? id = userType == 'corp'
                   ? prefs.getString('corpId')
                   : prefs.getString('userId');
 
               if (id != null && id.isNotEmpty) {
-                if (currentUserType == 'corp') {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const JobPostCreatePage(currentUserType: 'corp'),
-                    ),
-                  );
-                } else {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const JobPostListPage(currentUserType: 'user'),
-                    ),
-                  );
-                }
+                Navigator.pushNamed(
+                  context,
+                  '/proposal_history',
+                  arguments: {
+                    'currentUserType': userType,
+                  },
+                );
               } else {
                 Navigator.pushReplacementNamed(context, "/login");
               }
             },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SvgPicture.asset(
+                  'assets/icon_img/navigation/nv_search.svg',
+                  width: iconSize,
+                  height: iconSize,
+                  colorFilter: ColorFilter.mode(
+                    selectedMenu == '매칭' ? Colors.white : Colors.grey,
+                    BlendMode.srcIn,
+                  ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  '매칭',
+                  style: TextStyle(
+                    color: selectedMenu == '매칭' ? Colors.white : Colors.grey,
+                    fontSize: fontSize,
+                    fontFamily: 'NotoSansKR',
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
           ),
           buildNavItem(
             label: '잇톡',
@@ -187,7 +243,6 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {
-              if (selectedMenu == '잇톡') return;
               final prefs = await SharedPreferences.getInstance();
               final userId = prefs.getString('userId');
               final corpId = prefs.getString('corpId');

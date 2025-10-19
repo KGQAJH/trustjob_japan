@@ -61,6 +61,9 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
     super.initState();
     _scrollController.addListener(_onScroll);
     
+    // currentUserType 확인 및 설정
+    _checkCurrentUserType();
+    
     // 위치 정보 가져오기 (약간의 지연 후 실행)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _fetchUserLocation();
@@ -71,6 +74,29 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
     _salaryFocusNode.addListener(_onFocusChange);
     _descriptionFocusNode.addListener(_onFocusChange);
     
+  }
+
+  // currentUserType 확인 및 설정
+  Future<void> _checkCurrentUserType() async {
+    final prefs = await SharedPreferences.getInstance();
+    final String? storedUserType = prefs.getString('currentUserType');
+    
+    if (storedUserType != null && storedUserType != widget.currentUserType) {
+      print('⚠️ currentUserType 불일치: widget=${widget.currentUserType}, stored=$storedUserType');
+      // SharedPreferences의 값을 우선시
+      if (mounted) {
+        setState(() {
+          // widget.currentUserType은 변경할 수 없으므로 로그만 출력
+        });
+      }
+    }
+  }
+
+  // SharedPreferences에서 currentUserType 가져오기
+  Future<String> _getCurrentUserType() async {
+    final prefs = await SharedPreferences.getInstance();
+    final String? storedUserType = prefs.getString('currentUserType');
+    return storedUserType ?? widget.currentUserType;
   }
 
   @override
@@ -232,10 +258,12 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? '';
       final corpId = prefs.getString('corpId') ?? '';
+      final String? storedUserType = prefs.getString('currentUserType');
+      final String userType = storedUserType ?? widget.currentUserType;
       
-      print('🔍 위치 정보 가져오기: userId=$userId, corpId=$corpId, currentUserType=${widget.currentUserType}');
+      print('🔍 위치 정보 가져오기: userId=$userId, corpId=$corpId, currentUserType=$userType');
       
-      if (widget.currentUserType == 'corp' && corpId.isNotEmpty) {
+      if (userType == 'corp' && corpId.isNotEmpty) {
         // 기업 정보 조회
         final response = await http.get(
           Uri.parse('http://15.165.253.125:3000/InquireCorp/$corpId'),
@@ -261,7 +289,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             }
           }
         }
-      } else if (widget.currentUserType == 'user' && userId.isNotEmpty) {
+      } else if (userType == 'user' && userId.isNotEmpty) {
         // 사용자 정보 조회
         final response = await http.get(
           Uri.parse('http://15.165.253.125:3000/InquireUser/$userId'),
@@ -395,10 +423,16 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             top: 0,
             left: 0,
             right: 0,
-            child: TopNavigationBarNomalFormMain(
-              title: widget.postMode == '도와드림' ? '도와드림' : '함께 해요',
-              currentUserType: widget.currentUserType,
-              isScrolled: _isScrolled,
+            child: FutureBuilder<String>(
+              future: _getCurrentUserType(),
+              builder: (context, snapshot) {
+                final userType = snapshot.data ?? widget.currentUserType;
+                return TopNavigationBarNomalFormMain(
+                  title: widget.postMode == '도와드림' ? '도와드림' : '함께 해요',
+                  currentUserType: userType,
+                  isScrolled: _isScrolled,
+                );
+              },
             ),
           ),
         ],
@@ -2195,9 +2229,13 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       print('📍 위치 정보: $_userLocation');
       print('🖼️ 이미지 URL: $imageUrl');
       
+      // SharedPreferences에서 currentUserType 가져오기
+      final String? storedUserType = prefs.getString('currentUserType');
+      final String userType = storedUserType ?? widget.currentUserType;
+      
       // API 요청 데이터 생성
       final Map<String, dynamic> requestData = {
-        'author_type': widget.currentUserType, // 'user' or 'corp'
+        'author_type': userType, // 'user' or 'corp'
         'author_corp_id': corpId.isNotEmpty ? corpId : null,
         'author_user_id': userId.isNotEmpty ? userId : null,
         'type': _workType, // 'short_term', 'freelancer', 'errand'

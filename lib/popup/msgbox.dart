@@ -9,6 +9,8 @@ Future<Future<Object?>?> msgbox(
   bool yesOnly,
   VoidCallback onYesPressed, {
   VoidCallback? onNoPressed,
+  String? yesText,
+  String? noText,
 }) async {
   // 1) 사용할 컨텍스트 선택 (전달된 ctx 우선)
   BuildContext? useCtx = ctx;
@@ -106,9 +108,9 @@ Future<Future<Object?>?> msgbox(
                                 borderRadius: BorderRadius.zero,
                               ),
                             ),
-                            child: const Text(
-                              "확인",
-                              style: TextStyle(
+                            child: Text(
+                              yesText ?? "확인",
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 17,
                                 fontFamily: 'NotoSansKR',
@@ -132,9 +134,9 @@ Future<Future<Object?>?> msgbox(
                                     borderRadius: BorderRadius.zero,
                                   ),
                                 ),
-                                child: const Text(
-                                  "아니오",
-                                  style: TextStyle(
+                                child: Text(
+                                  noText ?? "아니오",
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 17,
                                     fontFamily: 'NotoSansKR',
@@ -157,9 +159,9 @@ Future<Future<Object?>?> msgbox(
                                     borderRadius: BorderRadius.zero,
                                   ),
                                 ),
-                                child: const Text(
-                                  "예",
-                                  style: TextStyle(
+                                child: Text(
+                                  yesText ?? "예",
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 17,
                                     fontFamily: 'NotoSansKR',

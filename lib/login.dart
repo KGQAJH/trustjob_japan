@@ -270,6 +270,7 @@ class _LoginFormState extends State<LoginForm> {
             print('저장된 유저 ID: $userId');
             await prefs.setString('userId', userId);
             await prefs.setString('username', responseData['user']['username']);
+            await prefs.setString('currentUserType', 'user'); // 🔹 currentUserType 설정 추가
             await checkSubscription(userId); // ← ✅ 여기에 호출
             await _sendFCMTokenToServer('user', userId, '');
           } else {
@@ -278,6 +279,7 @@ class _LoginFormState extends State<LoginForm> {
             print('저장된 기업 ID: $corpId');
             await prefs.setString('corpId', corpId);
             await prefs.setString('corpname', responseData['user']['username']);
+            await prefs.setString('currentUserType', 'corp'); // 🔹 currentUserType 설정 추가
             // 로그인 시 바로 업체 정보도 SharedPreferences에 저장합니다.
             await prefs.setString(
                 'businessName', responseData['user']['business_name'] ?? "");

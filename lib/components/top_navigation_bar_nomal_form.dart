@@ -21,13 +21,12 @@ class TopNavigationBarNomalForm extends StatelessWidget {
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding ? media.viewPadding.top : baseTopPadding;
 
     return Container(
-      height: dynamicTopPadding + 48.h, // 명확한 높이 지정
+      height: dynamicTopPadding + 40.h, // 높이 조정
       child: Padding(
         padding: EdgeInsets.only(
           left: 10.w,
           top: dynamicTopPadding,
           right: 10.w,
-          bottom: 8.h, // 하단 패딩 추가
         ),
         child: Row(
           children: [

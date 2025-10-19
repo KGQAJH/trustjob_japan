@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../components/top_nv_account.dart';
 import '../components/animated_text_lines.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AccountCorpComplete extends StatefulWidget {
   const AccountCorpComplete({super.key});
@@ -19,12 +20,22 @@ class _AccountCorpCompleteState extends State<AccountCorpComplete> {
   @override
   void initState() {
     super.initState();
+    // currentUserType 설정
+    _setCurrentUserType();
+    
     // 1초 간격으로 tap/tap_act 전환
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       setState(() {
         showTapAct = !showTapAct;
       });
     });
+  }
+
+  // 회사 회원가입 완료 시 currentUserType 설정
+  Future<void> _setCurrentUserType() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('currentUserType', 'corp');
+    print('✅ 회사 회원가입 완료 - currentUserType: corp 설정됨');
   }
 
   @override

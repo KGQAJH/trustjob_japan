@@ -110,11 +110,16 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         Uri.parse("http://15.165.253.125:3000/notifications?$queryParam");
 
     final res = await http.get(url);
+    print('🔔 알림 조회 API 호출: $url');
+    print('🔔 알림 조회 응답 상태: ${res.statusCode}');
+    print('🔔 알림 조회 응답 본문: ${res.body}');
+    
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
 
       if (data['success'] == true && data['notifications'] is List) {
         final List<dynamic> list = data['notifications'];
+        print('🔔 조회된 알림 수: ${list.length}');
 
         setState(() {
           alarms = list

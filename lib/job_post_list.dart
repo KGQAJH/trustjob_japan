@@ -23,6 +23,7 @@ class _JobPostListPageState extends State<JobPostListPage>
   bool isLoading = true;
   bool _isScrolled = false;
   List<Map<String, dynamic>> posts = [];
+  Set<String> _appliedPostIds = {}; // 지원한 게시물 ID들
   
   // 필터 상태
   String selectedFilter = '전체'; // '전체', '단기 알바', '프로젝트', '심부름'
@@ -38,6 +39,13 @@ class _JobPostListPageState extends State<JobPostListPage>
       if (mounted) setState(() {});
     });
     _loadInitial();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 페이지가 다시 로드될 때마다 지원한 게시물 조회
+    _refreshAppliedPosts();
   }
 
   Future<void> _loadInitial() async {
@@ -73,15 +81,86 @@ class _JobPostListPageState extends State<JobPostListPage>
           print('📋 첫 번째 게시글 데이터: ${data[0]}');
           print('📋 첫 번째 게시글 image_url: ${data[0]['image_url']}');
         }
+        
         if (mounted) setState(() {
           posts = data.cast<Map<String, dynamic>>();
           isLoading = false;
         });
+        
+        // 지원한 게시물 확인 (게시물 로드 후)
+        if (currentUserId != null) {
+          await _loadAppliedPosts(currentUserId);
+        }
       } else {
         if (mounted) setState(() => isLoading = false);
       }
     } catch (_) {
       if (mounted) setState(() => isLoading = false);
+    }
+  }
+
+  // 지원한 게시물 새로고침
+  Future<void> _refreshAppliedPosts() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId');
+      final corpId = prefs.getString('corpId');
+      final currentUserType = prefs.getString('currentUserType') ?? 'user';
+      
+      if (userId == null && corpId == null) return;
+      
+      final currentUserId = currentUserType == 'user' ? userId : corpId;
+      if (currentUserId != null) {
+        await _loadAppliedPosts(currentUserId);
+      }
+    } catch (e) {
+      print('지원한 게시물 새로고침 오류: $e');
+    }
+  }
+
+  // 지원한 게시물 ID들 로드 (로컬 저장소 우선, 백엔드 대안)
+  Future<void> _loadAppliedPosts(String userId) async {
+    try {
+      // 1. 먼저 로컬 저장소에서 지원한 게시물 확인
+      final prefs = await SharedPreferences.getInstance();
+      final localAppliedPosts = prefs.getStringList('applied_posts_$userId') ?? [];
+      setState(() {
+        _appliedPostIds = localAppliedPosts.toSet();
+      });
+      print('📋 로컬 저장소에서 지원한 게시물 수: ${_appliedPostIds.length}');
+      print('📋 로컬 지원한 게시물 ID들: $_appliedPostIds');
+      
+      // 2. 백엔드에서도 확인 시도 (실패해도 로컬 데이터 사용)
+      try {
+        print('🔍 백엔드 지원한 게시물 조회 시도 - userId: $userId');
+        final resp = await http.get(
+          Uri.parse('http://15.165.253.125:3000/users/$userId/applications'),
+          headers: {'Content-Type': 'application/json'},
+        ).timeout(Duration(seconds: 5)); // 5초 타임아웃
+        
+        print('🔍 백엔드 API 응답 상태: ${resp.statusCode}');
+        
+        if (resp.statusCode == 200) {
+          final List data = jsonDecode(resp.body);
+          final backendAppliedPosts = data.map((app) => app['post_id'].toString()).toSet();
+          
+          // 백엔드 데이터와 로컬 데이터 병합
+          setState(() {
+            _appliedPostIds = {..._appliedPostIds, ...backendAppliedPosts};
+          });
+          
+          // 로컬 저장소 업데이트
+          await prefs.setStringList('applied_posts_$userId', _appliedPostIds.toList());
+          
+          print('📋 백엔드 + 로컬 병합 후 지원한 게시물 수: ${_appliedPostIds.length}');
+        } else {
+          print('🔍 백엔드 조회 실패, 로컬 데이터 사용: ${resp.statusCode}');
+        }
+      } catch (backendError) {
+        print('🔍 백엔드 조회 실패, 로컬 데이터 사용: $backendError');
+      }
+    } catch (e) {
+      print('지원한 게시물 로드 오류: $e');
     }
   }
 
@@ -170,12 +249,25 @@ class _JobPostListPageState extends State<JobPostListPage>
     return null; // 전체
   }
 
-  // 필터링된 게시글 가져오기
+  // 필터링된 게시글 가져오기 (지원한 게시물 제외)
   List<Map<String, dynamic>> get filteredPosts {
-    if (selectedFilter == '전체') return posts;
+    print('🔍 filteredPosts 호출 - 전체 게시물 수: ${posts.length}');
+    print('🔍 지원한 게시물 ID들: $_appliedPostIds');
+    
+    // 지원한 게시물 제외
+    List<Map<String, dynamic>> availablePosts = posts.where((p) {
+      final postId = p['id']?.toString();
+      final isApplied = _appliedPostIds.contains(postId);
+      print('🔍 게시물 ID: $postId, 지원 여부: $isApplied');
+      return postId != null && !isApplied;
+    }).toList();
+    
+    print('🔍 필터링 후 게시물 수: ${availablePosts.length}');
+    
+    if (selectedFilter == '전체') return availablePosts;
     final fType = _filterToType(selectedFilter);
-    if (fType == null) return posts;
-    return posts.where((p) => (p['type'] ?? '').toString() == fType).toList();
+    if (fType == null) return availablePosts;
+    return availablePosts.where((p) => (p['type'] ?? '').toString() == fType).toList();
   }
 
   // 주소를 시/군/구까지만 추출
@@ -760,7 +852,7 @@ class _JobPostListPageState extends State<JobPostListPage>
   }
 
   // 게시글 카드 위젯
-  Widget _buildPostCard(Map<String, dynamic> post) {
+  Widget _buildPostCard(Map<String, dynamic> post, {bool isHistory = false}) {
     final originalImageUrl = (post['image_url'] ?? '').toString();
     final imageKey = (post['image_key'] ?? '').toString();
     
@@ -784,17 +876,32 @@ class _JobPostListPageState extends State<JobPostListPage>
     final payInfo = _formatPayInfo(post);
 
     return GestureDetector(
-      onTap: () => Navigator.pushNamed(
-        context,
-        '/job_post_detail',
-        arguments: {
-          'postId': (post['id'] ?? '').toString(),
-          'currentUserType': widget.currentUserType,
-        },
-      ),
+      onTap: () async {
+        if (isHistory) {
+          // 히스토리 모드에서는 지원 상태 표시
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('이미 지원한 게시물입니다.')),
+          );
+        } else {
+          final result = await Navigator.pushNamed(
+            context,
+            '/job_post_detail',
+            arguments: {
+              'postId': (post['id'] ?? '').toString(),
+              'currentUserType': widget.currentUserType,
+            },
+          );
+          
+          // 상세 페이지에서 돌아올 때 지원 완료 여부 확인
+          if (result == true) {
+            print('🔍 지원 완료됨 (DB 저장 성공) - 지원한 게시물 새로고침');
+            await _refreshAppliedPosts();
+          }
+        }
+      },
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isHistory ? Colors.grey.shade50 : Colors.white,
           borderRadius: BorderRadius.circular(12.r),
           boxShadow: [
             BoxShadow(
@@ -803,7 +910,10 @@ class _JobPostListPageState extends State<JobPostListPage>
               offset: const Offset(0, 2),
             ),
           ],
-          border: Border.all(color: Colors.grey.shade200),
+          border: Border.all(
+            color: isHistory ? Colors.grey.shade300 : Colors.grey.shade200,
+            width: isHistory ? 2 : 1,
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -928,14 +1038,33 @@ class _JobPostListPageState extends State<JobPostListPage>
                           ),
                         ),
                         SizedBox(width: 8.w),
-                        GestureDetector(
-                          onTap: () => _showPostOptions(context, post),
-                          child: Icon(
-                            Icons.more_vert,
-                            size: 20.sp,
-                            color: Colors.grey.shade600,
+                        if (isHistory)
+                          Container(
+                            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade100,
+                              borderRadius: BorderRadius.circular(12.r),
+                              border: Border.all(color: Colors.green.shade300),
+                            ),
+                            child: Text(
+                              '지원 완료',
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'NotoSansKR',
+                                color: Colors.green.shade700,
+                              ),
+                            ),
+                          )
+                        else
+                          GestureDetector(
+                            onTap: () => _showPostOptions(context, post),
+                            child: Icon(
+                              Icons.more_vert,
+                              size: 20.sp,
+                              color: Colors.grey.shade600,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                     
@@ -1111,32 +1240,50 @@ class _JobPostListPageState extends State<JobPostListPage>
 
   // 히스토리 탭: placeholder
   Widget _buildHistoryTab() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.history, size: 80.sp, color: Colors.grey),
-          SizedBox(height: 16.h),
-          Text(
-            '지원/매칭 히스토리',
-            style: TextStyle(
-              fontSize: 20.sp,
-              fontWeight: FontWeight.bold,
-              fontFamily: 'NotoSansKR',
+    // 지원한 게시물만 필터링
+    List<Map<String, dynamic>> appliedPosts = posts.where((p) {
+      final postId = p['id']?.toString();
+      return postId != null && _appliedPostIds.contains(postId);
+    }).toList();
+    
+    if (appliedPosts.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.history, size: 80.sp, color: Colors.grey),
+            SizedBox(height: 16.h),
+            Text(
+              '지원/매칭 히스토리',
+              style: TextStyle(
+                fontSize: 20.sp,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'NotoSansKR',
+              ),
             ),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            '아직 히스토리가 없습니다.',
-            style: TextStyle(
-              fontSize: 14.sp,
-              color: Colors.grey[600],
+            SizedBox(height: 8.h),
+            Text(
+              '아직 히스토리가 없습니다.',
+              style: TextStyle(
+                fontSize: 14.sp,
+                color: Colors.grey[600],
               fontFamily: 'NotoSansKR',
             ),
           ),
         ],
       ),
     );
+    } else {
+      return ListView.separated(
+        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+        itemCount: appliedPosts.length,
+        separatorBuilder: (_, __) => SizedBox(height: 12.h),
+        itemBuilder: (context, index) {
+          final p = appliedPosts[index];
+          return _buildPostCard(p, isHistory: true);
+        },
+      );
+    }
   }
 
   // 스켈레톤 리스트 UI

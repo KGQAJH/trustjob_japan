@@ -16,6 +16,7 @@ import 'popup/popup_access.dart';
 import 'popup/popup_login.dart';
 import 'popup/popup_noti.dart'; // MarketingConsentPopup 들어있으면 사용
 import 'ads/ads_repository.dart';
+import 'services/proposal_notification_service.dart';
 
 
 
@@ -100,6 +101,9 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     final corpId = prefs.getString('corpId');
 
     if (userId != null && userId != "-1") {
+      // 제안 알림 서비스 시작
+      ProposalNotificationService.startListening(context);
+      
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => MatchCardAllList(
@@ -110,6 +114,9 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
         ),
       );
     } else if (corpId != null && corpId != "-1") {
+      // 제안 알림 서비스 시작
+      ProposalNotificationService.startListening(context);
+      
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => MatchCardAllListCorp(
