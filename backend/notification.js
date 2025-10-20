@@ -3,6 +3,49 @@ const express = require('express');
 const router = express.Router();
 const db = require('./db');
 const { checkAlarmSettings, createAndSendNotification } = require('./fcm_utils');
+const { sendNotification } = require('./utils/notify');
+
+// ✅ POST /notifications/send - 지원 알림 전송 API
+router.post('/send', async (req, res) => {
+  try {
+    const { typeCode, targetType, targetId, senderType, senderId, variables, linkUrl } = req.body;
+    
+    console.log('🔔 [알림 전송 요청]', { typeCode, targetType, targetId, senderType, senderId, variables });
+    
+    // 필수 파라미터 검증
+    if (!typeCode || !targetType || !targetId || !senderType || !senderId) {
+      return res.status(400).json({
+        success: false,
+        message: '필수 파라미터가 누락되었습니다.'
+      });
+    }
+    
+    // sendNotification 함수 호출
+    await sendNotification({
+      typeCode,
+      targetType,
+      targetId,
+      senderType,
+      senderId,
+      variables: variables || {},
+      linkUrl
+    });
+    
+    console.log('🔔 [알림 전송 성공]', { typeCode, targetType, targetId });
+    
+    res.json({
+      success: true,
+      message: '알림이 전송되었습니다.'
+    });
+    
+  } catch (error) {
+    console.error('🔔 [알림 전송 오류]', error);
+    res.status(500).json({
+      success: false,
+      message: '알림 전송 중 오류가 발생했습니다.'
+    });
+  }
+});
 
 // ✅ PATCH /notifications/:id/read → 알림 읽음 처리 (기존 코드 유지)
 router.patch('/notifications/:id/read', async (req, res) => {

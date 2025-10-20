@@ -1370,6 +1370,97 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
     }
   }
 
+  // 게시물 작성자에게 지원 알림 전송
+  Future<void> _sendNotificationToPostOwner() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId') ?? '';
+      final userName = prefs.getString('userName') ?? '사용자';
+      
+      print('🔔 [알림 전송 시작] userId: $userId, userName: $userName');
+      
+      // 게시물 정보에서 작성자 정보 가져오기
+      final postData = await _dataFuture;
+      print('🔔 [게시물 데이터] $postData');
+      
+      if (postData != null && postData['author_user_id'] != null) {
+        final postOwnerId = postData['author_user_id'].toString();
+        final postTitle = postData['title'] ?? '게시물';
+        
+        print('🔔 [User 타겟] postOwnerId: $postOwnerId, postTitle: $postTitle');
+        
+        // 알림 전송 API 호출
+        final notificationBody = {
+          'typeCode': 'job_apply',
+          'targetType': 'user', // 게시물 작성자가 user인 경우
+          'targetId': postOwnerId,
+          'senderType': 'user',
+          'senderId': userId,
+          'variables': {
+            'user': userName,
+            'postTitle': postTitle,
+          },
+          'linkUrl': '/job_post_detail?postId=${widget.postId}',
+        };
+        
+        print('🔔 [알림 요청 데이터] $notificationBody');
+        
+        final notificationResp = await http.post(
+          Uri.parse('http://15.165.253.125:3000/notifications/send'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(notificationBody),
+        );
+        
+        print('🔔 [알림 응답] 상태코드: ${notificationResp.statusCode}, 바디: ${notificationResp.body}');
+        
+        if (notificationResp.statusCode == 200) {
+          print('🔔 지원 알림 전송 성공: $userName이 $postTitle에 지원');
+        } else {
+          print('🔔 지원 알림 전송 실패: ${notificationResp.statusCode} - ${notificationResp.body}');
+        }
+      } else if (postData != null && postData['author_corp_id'] != null) {
+        // 게시물 작성자가 기업인 경우
+        final postOwnerId = postData['author_corp_id'].toString();
+        final postTitle = postData['title'] ?? '게시물';
+        
+        print('🔔 [Corp 타겟] postOwnerId: $postOwnerId, postTitle: $postTitle');
+        
+        final notificationBody = {
+          'typeCode': 'job_apply',
+          'targetType': 'corp', // 게시물 작성자가 corp인 경우
+          'targetId': postOwnerId,
+          'senderType': 'user',
+          'senderId': userId,
+          'variables': {
+            'user': userName,
+            'postTitle': postTitle,
+          },
+          'linkUrl': '/job_post_detail?postId=${widget.postId}',
+        };
+        
+        print('🔔 [알림 요청 데이터] $notificationBody');
+        
+        final notificationResp = await http.post(
+          Uri.parse('http://15.165.253.125:3000/notifications/send'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(notificationBody),
+        );
+        
+        print('🔔 [알림 응답] 상태코드: ${notificationResp.statusCode}, 바디: ${notificationResp.body}');
+        
+        if (notificationResp.statusCode == 200) {
+          print('🔔 지원 알림 전송 성공: $userName이 $postTitle에 지원');
+        } else {
+          print('🔔 지원 알림 전송 실패: ${notificationResp.statusCode} - ${notificationResp.body}');
+        }
+      } else {
+        print('🔔 [오류] 게시물 작성자 정보를 찾을 수 없음');
+      }
+    } catch (e) {
+      print('🔔 지원 알림 전송 오류: $e');
+    }
+  }
+
   // 지원하기 API 호출
   Future<void> _submitApplication(BuildContext context, String message) async {
     try {
@@ -1389,6 +1480,9 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
       
       if (!context.mounted) return;
       if (resp.statusCode == 201) {
+        // 지원 성공 시 상대방에게 알림 전송
+        await _sendNotificationToPostOwner();
+        
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('지원이 완료되었습니다! 상대방이 수락하면 자동으로 채팅방이 개설됩니다.')),
         );
@@ -1409,65 +1503,6 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
     }
   }
 
-  // 게시물 작성자에게 알림 전송 (DB 저장 성공 후)
-  Future<void> _sendNotificationToPostOwner() async {
-    try {
-      print('🔔 알림 전송 시작 - DB 저장 성공 후');
-      
-      // 게시물 정보에서 작성자 정보 가져오기
-      final data = await _dataFuture;
-      if (data == null) {
-        print('🔔 게시물 데이터 없음 - 알림 전송 중단');
-        return;
-      }
-      
-      final postOwnerId = data['user_id'] ?? data['corp_id'];
-      final postOwnerType = data['user_id'] != null ? 'user' : 'corp';
-      final postTitle = data['title'] ?? '게시물';
-      
-      print('🔔 게시물 작성자 정보 - ID: $postOwnerId, 타입: $postOwnerType');
-      
-      final prefs = await SharedPreferences.getInstance();
-      final currentUserId = prefs.getString('userId');
-      final currentCorpId = prefs.getString('corpId');
-      final currentUserType = prefs.getString('currentUserType') ?? 'user';
-      
-      // 알림 데이터 구성 (noti_page.dart와 호환되도록 수정)
-      final notificationBody = {
-        'message': '$postTitle에 새로운 지원이 접수되었습니다.',
-        'user_id': postOwnerType == 'user' ? postOwnerId : null,
-        'corp_id': postOwnerType == 'corp' ? postOwnerId : null,
-        'sender_type': currentUserType,
-        'sender_id': currentUserType == 'user' ? currentUserId : currentCorpId,
-        'link_url': '/job_post_detail?post_id=${widget.postId}&user_id=${currentUserType == 'user' ? currentUserId : currentCorpId}',
-        'type': 'job_application',
-      };
-      
-      print('🔔 알림 데이터: $notificationBody');
-      print('🔔 알림 수신자 - ID: $postOwnerId, 타입: $postOwnerType');
-      print('🔔 알림 발신자 - ID: ${currentUserType == 'user' ? currentUserId : currentCorpId}, 타입: $currentUserType');
-      
-      // 알림 전송 API 호출
-      final resp = await http.post(
-        Uri.parse('http://15.165.253.125:3000/notifications'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(notificationBody),
-      );
-      
-      print('🔔 알림 API 응답 상태: ${resp.statusCode}');
-      print('🔔 알림 API 응답 본문: ${resp.body}');
-      
-      if (resp.statusCode == 201) {
-        print('🔔 알림 전송 성공 - 상대방에게 전달됨');
-        print('🔔 수신자가 noti_page에서 확인할 수 있습니다');
-      } else {
-        print('🔔 알림 전송 실패: ${resp.body}');
-        print('🔔 백엔드 서버 상태를 확인해주세요');
-      }
-    } catch (e) {
-      print('🔔 알림 전송 오류: $e');
-    }
-  }
 
   // 로컬 저장소에 지원한 게시물 ID 저장
   Future<void> _saveAppliedPostToLocal() async {

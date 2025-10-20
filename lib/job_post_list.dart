@@ -1075,29 +1075,29 @@ class _JobPostListPageState extends State<JobPostListPage>
                     // 세 번째 줄: 빈 공간 (하단 정보를 위한 여백)
                     SizedBox(height: 8.h),
                     
-                    // 네 번째 줄: 하단 정보 (가격, 주소, 시간, 조회수)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    // 네 번째 줄: 하단 정보 2줄 배치
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // 왼쪽: 가격 정보
-                        if (payInfo.isNotEmpty)
-                          Text(
-                            payInfo,
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFFFF6B35), // 주황색
-                              fontFamily: 'NotoSansKR',
-                            ),
-                          )
-                        else
-                          const SizedBox.shrink(),
-                        
-                        // 오른쪽: 주소, 시간, 조회수
+                        // 1행: 가격  |  위치
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            // 주소
-                            if (localAddress.isNotEmpty) ...[
+                            // 가격
+                            if (payInfo.isNotEmpty)
+                              Text(
+                                payInfo,
+                                style: TextStyle(
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFFFF6B35),
+                                  fontFamily: 'NotoSansKR',
+                                ),
+                              )
+                            else
+                              const SizedBox.shrink(),
+                            // 위치
+                            if (localAddress.isNotEmpty)
                               Text(
                                 localAddress,
                                 style: TextStyle(
@@ -1105,11 +1105,18 @@ class _JobPostListPageState extends State<JobPostListPage>
                                   color: Colors.grey[500],
                                   fontFamily: 'NotoSansKR',
                                 ),
-                              ),
-                              SizedBox(width: 8.w),
-                            ],
-                            // 시간
-                            if (timeAgo.isNotEmpty) ...[
+                              )
+                            else
+                              const SizedBox.shrink(),
+                          ],
+                        ),
+                        SizedBox(height: 4.h),
+                        // 2행: 등록 시간  |  조회수
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            // 등록 시간
+                            if (timeAgo.isNotEmpty)
                               Text(
                                 timeAgo,
                                 style: TextStyle(
@@ -1117,23 +1124,27 @@ class _JobPostListPageState extends State<JobPostListPage>
                                   color: Colors.grey[500],
                                   fontFamily: 'NotoSansKR',
                                 ),
-                              ),
-                              SizedBox(width: 8.w),
-                            ],
+                              )
+                            else
+                              const SizedBox.shrink(),
                             // 조회수
-                            Icon(
-                              Icons.visibility_outlined,
-                              size: 14.sp,
-                              color: Colors.grey.shade500,
-                            ),
-                            SizedBox(width: 4.w),
-                            Text(
-                              views,
-                              style: TextStyle(
-                                fontSize: 11.sp,
-                                color: Colors.grey[500],
-                                fontFamily: 'NotoSansKR',
-                              ),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.visibility_outlined,
+                                  size: 14.sp,
+                                  color: Colors.grey.shade500,
+                                ),
+                                SizedBox(width: 4.w),
+                                Text(
+                                  views,
+                                  style: TextStyle(
+                                    fontSize: 11.sp,
+                                    color: Colors.grey[500],
+                                    fontFamily: 'NotoSansKR',
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),

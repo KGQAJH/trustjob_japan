@@ -155,6 +155,9 @@ class _JobApplyFormPageState extends State<JobApplyFormPage> {
       
       if (!context.mounted) return;
       if (resp.statusCode == 201) {
+        // 지원 성공 시 상대방에게 알림 전송
+        await _sendNotificationToPostOwner(postId);
+        
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('지원이 접수되었습니다.')),
@@ -173,6 +176,84 @@ class _JobApplyFormPageState extends State<JobApplyFormPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('오류: $e')),
       );
+    }
+  }
+
+  // 게시물 작성자에게 지원 알림 전송
+  Future<void> _sendNotificationToPostOwner(String postId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId') ?? '';
+      final userName = prefs.getString('userName') ?? '사용자';
+      
+      // 게시물 정보 조회
+      final postResp = await http.get(
+        Uri.parse('http://15.165.253.125:3000/job_posts/$postId'),
+      );
+      
+      if (postResp.statusCode == 200) {
+        final postData = jsonDecode(postResp.body);
+        final postTitle = postData['title'] ?? '게시물';
+        
+               // 게시물 작성자 정보 확인
+               if (postData['author_user_id'] != null) {
+                 final postOwnerId = postData['author_user_id'].toString();
+          
+          final notificationBody = {
+            'typeCode': 'job_apply',
+            'targetType': 'user',
+            'targetId': postOwnerId,
+            'senderType': 'user',
+            'senderId': userId,
+            'variables': {
+              'user': userName,
+              'postTitle': postTitle,
+            },
+            'linkUrl': '/job_post_detail?postId=$postId',
+          };
+          
+          final notificationResp = await http.post(
+            Uri.parse('http://15.165.253.125:3000/notifications/send'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(notificationBody),
+          );
+          
+          if (notificationResp.statusCode == 200) {
+            print('🔔 지원 알림 전송 성공: $userName이 $postTitle에 지원');
+          } else {
+            print('🔔 지원 알림 전송 실패: ${notificationResp.statusCode}');
+          }
+               } else if (postData['author_corp_id'] != null) {
+                 final postOwnerId = postData['author_corp_id'].toString();
+          
+          final notificationBody = {
+            'typeCode': 'job_apply',
+            'targetType': 'corp',
+            'targetId': postOwnerId,
+            'senderType': 'user',
+            'senderId': userId,
+            'variables': {
+              'user': userName,
+              'postTitle': postTitle,
+            },
+            'linkUrl': '/job_post_detail?postId=$postId',
+          };
+          
+          final notificationResp = await http.post(
+            Uri.parse('http://15.165.253.125:3000/notifications/send'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(notificationBody),
+          );
+          
+          if (notificationResp.statusCode == 200) {
+            print('🔔 지원 알림 전송 성공: $userName이 $postTitle에 지원');
+          } else {
+            print('🔔 지원 알림 전송 실패: ${notificationResp.statusCode}');
+          }
+        }
+      }
+    } catch (e) {
+      print('🔔 지원 알림 전송 오류: $e');
     }
   }
 

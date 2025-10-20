@@ -5,6 +5,7 @@ const AWS = require('aws-sdk');
 const multer = require('multer');
 const sharp = require('sharp');
 const { v4: uuidv4 } = require('uuid');
+const { sendNotification } = require('./utils/notify');
 
 // S3 설정
 const s3 = new AWS.S3({
@@ -29,7 +30,7 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
 });
 
-// GET /job_posts - 목록
+// GET /job_post - 목록
 router.get('/', async (req, res) => {
   try {
     const { page = 1, size = 20, type, q, user_id, user_type } = req.query;
@@ -49,15 +50,16 @@ router.get('/', async (req, res) => {
     }
     filters.push("jp.status = 'open'");
 
-    // 사용자가 로그인한 경우 숨긴 게시물 제외
+    // 사용자가 로그인한 경우 숨긴 게시물 제외 (hidden_posts 테이블이 존재할 때만)
     let hiddenFilter = '';
-    if (user_id && user_type && ['user', 'corp'].includes(user_type)) {
-      hiddenFilter = `AND jp.id NOT IN (
-        SELECT hp.post_id FROM hidden_posts hp 
-        WHERE hp.user_id = ? AND hp.user_type = ?
-      )`;
-      params.push(user_id, user_type);
-    }
+    // TODO: hidden_posts 테이블이 생성되면 주석 해제
+    // if (user_id && user_type && ['user', 'corp'].includes(user_type)) {
+    //   hiddenFilter = `AND jp.id NOT IN (
+    //     SELECT hp.post_id FROM hidden_posts hp 
+    //     WHERE hp.user_id = ? AND hp.user_type = ?
+    //   )`;
+    //   params.push(user_id, user_type);
+    // }
 
     const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
     const sql = `
@@ -71,18 +73,18 @@ router.get('/', async (req, res) => {
       LIMIT ? OFFSET ?`;
 
     const rows = await db.query(sql, [...params, limit, offset]);
-    console.log('[job_posts][list] 조회된 게시글 수:', rows[0]?.length || 0);
+    console.log('[job_post][list] 조회된 게시글 수:', rows[0]?.length || 0);
     if (rows[0] && rows[0].length > 0) {
-      console.log('[job_posts][list] 첫 번째 게시글 데이터:', JSON.stringify(rows[0][0], null, 2));
+      console.log('[job_post][list] 첫 번째 게시글 데이터:', JSON.stringify(rows[0][0], null, 2));
     }
     res.json(rows[0] || []);
   } catch (e) {
-    console.error('[job_posts][list] error', e);
+    console.error('[job_post][list] error', e);
     res.status(500).json({ error: 'internal_error' });
   }
 });
 
-// GET /job_posts/:id - 상세
+// GET /job_post/:id - 상세
 router.get('/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -101,12 +103,12 @@ router.get('/:id', async (req, res) => {
     if (!rows.length) return res.status(404).json({ error: 'not_found' });
     res.json(rows[0]);
   } catch (e) {
-    console.error('[job_posts][detail] error', e);
+    console.error('[job_post][detail] error', e);
     res.status(500).json({ error: 'internal_error' });
   }
 });
 
-// POST /job_posts - 생성 (corp 또는 user)
+// POST /job_post - 생성 (corp 또는 user)
 router.post('/', async (req, res) => {
   try {
     const {
@@ -141,7 +143,7 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'author_user_id_required' });
     }
 
-    console.log('[job_posts][create] 요청 데이터:', {
+    console.log('[job_post][create] 요청 데이터:', {
       author_type, author_corp_id, author_user_id, type, title, 
       location_text, pay_amount, pay_unit, image_url, image_key
     });
@@ -174,36 +176,36 @@ router.post('/', async (req, res) => {
       ];
     }
 
-    console.log('[job_posts][create] SQL 실행:', insertQuery);
-    console.log('[job_posts][create] Parameters:', insertParams);
+    console.log('[job_post][create] SQL 실행:', insertQuery);
+    console.log('[job_post][create] Parameters:', insertParams);
 
     const [result] = await db.query(insertQuery, insertParams);
 
-    console.log('[job_posts][create] 게시글 생성 완료, ID:', result.insertId);
+    console.log('[job_post][create] 게시글 생성 완료, ID:', result.insertId);
 
     res.status(201).json({ id: result.insertId });
   } catch (e) {
-    console.error('[job_posts][create] error', e);
+    console.error('[job_post][create] error', e);
     res.status(500).json({ error: 'internal_error' });
   }
 });
 
-// POST /job_posts/upload-image - 이미지 업로드
+// POST /job_post/upload-image - 이미지 업로드
 router.post('/upload-image', (req, res) => {
-  console.log('[job_posts][upload-image] ===== 요청 시작 =====');
+  console.log('[job_post][upload-image] ===== 요청 시작 =====');
   
   // multer 미들웨어를 명시적으로 호출
   upload.single('image')(req, res, async (err) => {
     try {
       // multer 에러 처리
       if (err) {
-        console.error('[job_posts][upload-image] Multer 에러:', err.message);
+        console.error('[job_post][upload-image] Multer 에러:', err.message);
         return res.status(400).json({ error: 'upload_error', message: err.message });
       }
 
-      console.log('[job_posts][upload-image] Multer 처리 완료');
-      console.log('[job_posts][upload-image] req.body:', req.body);
-      console.log('[job_posts][upload-image] req.file:', req.file ? {
+      console.log('[job_post][upload-image] Multer 처리 완료');
+      console.log('[job_post][upload-image] req.body:', req.body);
+      console.log('[job_post][upload-image] req.file:', req.file ? {
         fieldname: req.file.fieldname,
         originalname: req.file.originalname,
         mimetype: req.file.mimetype,
@@ -212,13 +214,13 @@ router.post('/upload-image', (req, res) => {
       
       const file = req.file;
       if (!file) {
-        console.log('[job_posts][upload-image] ❌ 파일 없음');
+        console.log('[job_post][upload-image] ❌ 파일 없음');
         return res.status(400).json({ error: 'image_file_required' });
       }
 
       const { author_id, author_type = 'user' } = req.body;
       if (!author_id) {
-        console.log('[job_posts][upload-image] ❌ author_id 없음');
+        console.log('[job_post][upload-image] ❌ author_id 없음');
         return res.status(400).json({ error: 'author_id_required' });
       }
 
@@ -226,11 +228,11 @@ router.post('/upload-image', (req, res) => {
       const timestamp = Date.now();
       const uuid = uuidv4();
       const ext = file.originalname.split('.').pop().toLowerCase();
-      const baseName = `job_posts/${author_type}/${author_id}/${timestamp}-${uuid}`;
+      const baseName = `job_post/${author_type}/${author_id}/${timestamp}-${uuid}`;
       const originalKey = `${baseName}-original.${ext}`;
       const compressedKey = `${baseName}-compressed.jpg`;
 
-      console.log('[job_posts][upload-image] 원본 파일 업로드 시작:', originalKey);
+      console.log('[job_post][upload-image] 원본 파일 업로드 시작:', originalKey);
 
       // 원본 업로드
       const originalS3 = await s3.upload({
@@ -240,8 +242,8 @@ router.post('/upload-image', (req, res) => {
         ContentType: file.mimetype,
       }).promise();
 
-      console.log('[job_posts][upload-image] 원본 업로드 완료:', originalS3.Location);
-      console.log('[job_posts][upload-image] 이미지 압축 시작');
+      console.log('[job_post][upload-image] 원본 업로드 완료:', originalS3.Location);
+      console.log('[job_post][upload-image] 이미지 압축 시작');
 
       // 이미지 압축
       const compressedBuffer = await sharp(file.buffer)
@@ -249,7 +251,7 @@ router.post('/upload-image', (req, res) => {
         .jpeg({ quality: 80 })
         .toBuffer();
 
-      console.log('[job_posts][upload-image] 압축 완료, S3 업로드 시작');
+      console.log('[job_post][upload-image] 압축 완료, S3 업로드 시작');
 
       // 압축 파일 업로드
       const compressedS3 = await s3.upload({
@@ -259,7 +261,7 @@ router.post('/upload-image', (req, res) => {
         ContentType: 'image/jpeg',
       }).promise();
 
-      console.log('[job_posts][upload-image] 압축본 업로드 완료:', compressedS3.Location);
+      console.log('[job_post][upload-image] 압축본 업로드 완료:', compressedS3.Location);
 
       res.status(200).json({
         success: true,
@@ -269,39 +271,39 @@ router.post('/upload-image', (req, res) => {
         compressedKey,
       });
     } catch (e) {
-      console.error('[job_posts][upload-image] S3 업로드 에러:', e);
+      console.error('[job_post][upload-image] S3 업로드 에러:', e);
       res.status(500).json({ error: 'internal_error', message: e.message });
     }
   });
 });
 
-// POST /job_posts/upload-image-base64 - Base64 이미지 업로드
+// POST /job_post/upload-image-base64 - Base64 이미지 업로드
 router.post('/upload-image-base64', async (req, res) => {
   try {
-    console.log('[job_posts][upload-image-base64] 요청 도착');
+    console.log('[job_post][upload-image-base64] 요청 도착');
     
     const { author_id, author_type = 'user', image_base64, filename } = req.body;
     
     if (!author_id || !image_base64 || !filename) {
-      console.log('[job_posts][upload-image-base64] ❌ 필수 파라미터 누락');
+      console.log('[job_post][upload-image-base64] ❌ 필수 파라미터 누락');
       return res.status(400).json({ error: 'missing_parameters' });
     }
 
-    console.log('[job_posts][upload-image-base64] author_id:', author_id, 'author_type:', author_type, 'filename:', filename);
+    console.log('[job_post][upload-image-base64] author_id:', author_id, 'author_type:', author_type, 'filename:', filename);
 
     // Base64 디코딩
     const buffer = Buffer.from(image_base64, 'base64');
-    console.log('[job_posts][upload-image-base64] Buffer 크기:', buffer.length);
+    console.log('[job_post][upload-image-base64] Buffer 크기:', buffer.length);
 
     // 파일 키 생성
     const timestamp = Date.now();
     const uuid = uuidv4();
     const ext = filename.split('.').pop().toLowerCase();
-    const baseName = `job_posts/${author_type}/${author_id}/${timestamp}-${uuid}`;
+    const baseName = `job_post/${author_type}/${author_id}/${timestamp}-${uuid}`;
     const originalKey = `${baseName}-original.${ext}`;
     const compressedKey = `${baseName}-compressed.jpg`;
 
-    console.log('[job_posts][upload-image-base64] 원본 파일 업로드 시작:', originalKey);
+    console.log('[job_post][upload-image-base64] 원본 파일 업로드 시작:', originalKey);
 
     // 원본 업로드
     const originalS3 = await s3.upload({
@@ -311,8 +313,8 @@ router.post('/upload-image-base64', async (req, res) => {
       ContentType: `image/${ext}`,
     }).promise();
 
-    console.log('[job_posts][upload-image-base64] 원본 업로드 완료:', originalS3.Location);
-    console.log('[job_posts][upload-image-base64] 이미지 압축 시작');
+    console.log('[job_post][upload-image-base64] 원본 업로드 완료:', originalS3.Location);
+    console.log('[job_post][upload-image-base64] 이미지 압축 시작');
 
     // 이미지 압축
     const compressedBuffer = await sharp(buffer)
@@ -320,7 +322,7 @@ router.post('/upload-image-base64', async (req, res) => {
       .jpeg({ quality: 80 })
       .toBuffer();
 
-    console.log('[job_posts][upload-image-base64] 압축 완료, S3 업로드 시작');
+    console.log('[job_post][upload-image-base64] 압축 완료, S3 업로드 시작');
 
     // 압축 파일 업로드
     const compressedS3 = await s3.upload({
@@ -330,7 +332,7 @@ router.post('/upload-image-base64', async (req, res) => {
       ContentType: 'image/jpeg',
     }).promise();
 
-    console.log('[job_posts][upload-image-base64] 압축본 업로드 완료:', compressedS3.Location);
+    console.log('[job_post][upload-image-base64] 압축본 업로드 완료:', compressedS3.Location);
 
     res.status(200).json({
       success: true,
@@ -340,17 +342,17 @@ router.post('/upload-image-base64', async (req, res) => {
       compressedKey,
     });
   } catch (e) {
-    console.error('[job_posts][upload-image-base64] 에러:', e);
+    console.error('[job_post][upload-image-base64] 에러:', e);
     res.status(500).json({ error: 'internal_error', message: e.message });
   }
 });
 
-// GET /job_posts/image/:key - 이미지 프록시 (S3 권한 문제 해결용)
+// GET /job_post/image/:key - 이미지 프록시 (S3 권한 문제 해결용)
 router.get('/image/:key', async (req, res) => {
   try {
     // URL에서 이미지 키 추출 및 디코딩
     const key = decodeURIComponent(req.params.key);
-    console.log('[job_posts][image-proxy] 요청된 이미지 키:', key);
+    console.log('[job_post][image-proxy] 요청된 이미지 키:', key);
     
     // S3에서 이미지 가져오기
     const s3Object = await s3.getObject({
@@ -373,12 +375,12 @@ router.get('/image/:key', async (req, res) => {
     // 이미지 데이터 전송
     res.send(s3Object.Body);
   } catch (e) {
-    console.error('[job_posts][image-proxy] 에러:', e);
+    console.error('[job_post][image-proxy] 에러:', e);
     res.status(404).json({ error: 'image_not_found' });
   }
 });
 
-// POST /job_posts/:id/apply - 지원 (user)
+// POST /job_post/:id/apply - 지원 (user)
 router.post('/:id/apply', async (req, res) => {
   try {
     const { id } = req.params; // post_id
@@ -391,6 +393,59 @@ router.post('/:id/apply', async (req, res) => {
          VALUES (?, ?, ?, 'applied')`,
         [id, user_id, message]
       );
+
+      // 지원 성공 시 게시물 작성자에게 알림 전송
+      try {
+        // 게시물 정보 조회
+        const [postRows] = await db.query(
+          `SELECT title, author_user_id, author_corp_id FROM job_post WHERE id = ?`,
+          [id]
+        );
+        
+        if (postRows.length > 0) {
+          const post = postRows[0];
+          const postTitle = post.title || '게시물';
+          
+          // 지원자 정보 조회
+          const [userRows] = await db.query(
+            `SELECT name FROM users WHERE id = ?`,
+            [user_id]
+          );
+          const userName = userRows.length > 0 ? userRows[0].name : '사용자';
+          
+          // 게시물 작성자가 user인 경우
+          if (post.author_user_id) {
+            await sendNotification({
+              typeCode: 'job_apply',
+              targetType: 'user',
+              targetId: post.author_user_id,
+              senderType: 'user',
+              senderId: user_id,
+              variables: { user: userName, postTitle: postTitle },
+              linkUrl: `/job_post_detail?postId=${id}`
+            });
+          }
+          
+          // 게시물 작성자가 corp인 경우
+          if (post.author_corp_id) {
+            await sendNotification({
+              typeCode: 'job_apply',
+              targetType: 'corp',
+              targetId: post.author_corp_id,
+              senderType: 'user',
+              senderId: user_id,
+              variables: { user: userName, postTitle: postTitle },
+              linkUrl: `/job_post_detail?postId=${id}`
+            });
+          }
+          
+          console.log(`🔔 지원 알림 전송 완료: ${userName}이 ${postTitle}에 지원`);
+        }
+      } catch (notificationError) {
+        console.error('🔔 지원 알림 전송 실패:', notificationError);
+        // 알림 실패해도 지원은 성공으로 처리
+      }
+
       return res.status(201).json({ id: result.insertId });
     } catch (err) {
       if (err && err.code === 'ER_DUP_ENTRY') {
@@ -399,12 +454,12 @@ router.post('/:id/apply', async (req, res) => {
       throw err;
     }
   } catch (e) {
-    console.error('[job_posts][apply] error', e);
+    console.error('[job_post][apply] error', e);
     res.status(500).json({ error: 'internal_error' });
   }
 });
 
-// POST /job_posts/:id/hide - 게시물 숨기기
+// POST /job_post/:id/hide - 게시물 숨기기
 router.post('/:id/hide', async (req, res) => {
   try {
     const postId = req.params.id;
@@ -444,16 +499,16 @@ router.post('/:id/hide', async (req, res) => {
       [user_id, user_type, postId]
     );
 
-    console.log(`[job_posts][hide] 게시물 ${postId} 숨김 처리 완료 (${user_type}:${user_id})`);
+    console.log(`[job_post][hide] 게시물 ${postId} 숨김 처리 완료 (${user_type}:${user_id})`);
     res.json({ success: true, message: 'Post hidden successfully' });
 
   } catch (e) {
-    console.error('[job_posts][hide] error', e);
+    console.error('[job_post][hide] error', e);
     res.status(500).json({ error: 'internal_error' });
   }
 });
 
-// DELETE /job_posts/:id/hide - 게시물 숨김 해제
+// DELETE /job_post/:id/hide - 게시물 숨김 해제
 router.delete('/:id/hide', async (req, res) => {
   try {
     const postId = req.params.id;
@@ -477,16 +532,16 @@ router.delete('/:id/hide', async (req, res) => {
       return res.status(404).json({ error: 'hidden_post_not_found' });
     }
 
-    console.log(`[job_posts][unhide] 게시물 ${postId} 숨김 해제 완료 (${user_type}:${user_id})`);
+    console.log(`[job_post][unhide] 게시물 ${postId} 숨김 해제 완료 (${user_type}:${user_id})`);
     res.json({ success: true, message: 'Post unhidden successfully' });
 
   } catch (e) {
-    console.error('[job_posts][unhide] error', e);
+    console.error('[job_post][unhide] error', e);
     res.status(500).json({ error: 'internal_error' });
   }
 });
 
-// GET /job_posts/hidden - 숨긴 게시물 목록 조회
+// GET /job_post/hidden - 숨긴 게시물 목록 조회
 router.get('/hidden', async (req, res) => {
   try {
     const { user_id, user_type, page = 1, size = 20 } = req.query;
@@ -514,12 +569,12 @@ router.get('/hidden', async (req, res) => {
     `;
 
     const [rows] = await db.query(sql, [user_id, user_type, limit, offset]);
-    console.log(`[job_posts][hidden] 조회된 숨긴 게시물 수: ${rows.length}`);
+    console.log(`[job_post][hidden] 조회된 숨긴 게시물 수: ${rows.length}`);
     
     res.json(rows);
 
   } catch (e) {
-    console.error('[job_posts][hidden] error', e);
+    console.error('[job_post][hidden] error', e);
     res.status(500).json({ error: 'internal_error' });
   }
 });

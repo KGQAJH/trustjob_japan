@@ -177,7 +177,7 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  min_sdk_android: 21
+  min_sdk_android: 26
   android_launcher_name: "사-잇"
 
   # 하나만 쓰면 간단: 단일 아이콘 파일 경로(권장 1024x1024)
