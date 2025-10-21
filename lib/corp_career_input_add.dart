@@ -128,7 +128,7 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                "지원자 흡연/음주/종교/특기 정보",
+                "지원자 흡연·음주·종교·특기 정보",
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,

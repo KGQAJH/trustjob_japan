@@ -304,7 +304,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
               ),
               const SizedBox(height: 30),
 
-              Text('지원자 성별/국적/나이 선택',
+              Text('지원자 성별·국적·나이 선택',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               SizedBox(height: 10),
               PopupEmCorpInfo(

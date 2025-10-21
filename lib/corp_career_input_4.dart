@@ -173,7 +173,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                "지원자 경험/MBTI/성격 정보",
+                "지원자 경험·MBTI·성격 정보",
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,

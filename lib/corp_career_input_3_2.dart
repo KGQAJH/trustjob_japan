@@ -250,7 +250,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> {
               const SizedBox(height: 30),
 
 // 본문
-              Text('지원자 형태/경력/재직기간/급여 선택',
+              Text('지원자 형태·경력·재직기간·급여 선택',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               Container(
                 color: const Color.fromARGB(255, 255, 253, 253),

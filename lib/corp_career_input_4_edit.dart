@@ -15,10 +15,12 @@ class CorpCareerInputKeyWordEdit extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  CorpCareerInputKeyWordEditState createState() => CorpCareerInputKeyWordEditState();
+  CorpCareerInputKeyWordEditState createState() =>
+      CorpCareerInputKeyWordEditState();
 }
 
-class CorpCareerInputKeyWordEditState extends State<CorpCareerInputKeyWordEdit> {
+class CorpCareerInputKeyWordEditState
+    extends State<CorpCareerInputKeyWordEdit> {
   bool _isDialogOpen = false;
 
   bool _isSaving = false;
@@ -87,7 +89,8 @@ class CorpCareerInputKeyWordEditState extends State<CorpCareerInputKeyWordEdit> 
       debugPrint('📤 전송할 데이터: $payload');
 
       final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/corp_career_input4/saveCorpKeywordData'),
+        Uri.parse(
+            'http://15.165.253.125:3000/corp_career_input4/saveCorpKeywordData'),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -122,7 +125,6 @@ class CorpCareerInputKeyWordEditState extends State<CorpCareerInputKeyWordEdit> 
       }
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -160,11 +162,18 @@ class CorpCareerInputKeyWordEditState extends State<CorpCareerInputKeyWordEdit> 
                   focusNode: _focusNode1,
                   maxLines: 5,
                   maxLength: 200,
-                  style: const TextStyle(fontSize: 15, color: Colors.black, fontFamily: 'NotoSansKR'),
+                  style: const TextStyle(
+                      fontSize: 15,
+                      color: Colors.black,
+                      fontFamily: 'NotoSansKR'),
                   decoration: InputDecoration(
-                    labelText: '키워드 소개 1을 작성해주세요!',
-                    labelStyle: const TextStyle(fontSize: 15, color: Colors.grey, fontFamily: 'NotoSansKR'),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
+                    labelText: '어떤 방향으로 성장하고 있나요?',
+                    labelStyle: const TextStyle(
+                        fontSize: 15,
+                        color: Colors.grey,
+                        fontFamily: 'NotoSansKR'),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(5)),
                     filled: true,
                     fillColor: Colors.white,
                   ),
@@ -178,11 +187,18 @@ class CorpCareerInputKeyWordEditState extends State<CorpCareerInputKeyWordEdit> 
                   focusNode: _focusNode2,
                   maxLines: 5,
                   maxLength: 200,
-                  style: const TextStyle(fontSize: 15, color: Colors.black, fontFamily: 'NotoSansKR'),
+                  style: const TextStyle(
+                      fontSize: 15,
+                      color: Colors.black,
+                      fontFamily: 'NotoSansKR'),
                   decoration: InputDecoration(
-                    labelText: '키워드 소개 2를 작성해주세요!',
-                    labelStyle: const TextStyle(fontSize: 15, color: Colors.grey, fontFamily: 'NotoSansKR'),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
+                    labelText: '일하기 좋은 환경인가요?',
+                    labelStyle: const TextStyle(
+                        fontSize: 15,
+                        color: Colors.grey,
+                        fontFamily: 'NotoSansKR'),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(5)),
                     filled: true,
                     fillColor: Colors.white,
                   ),
@@ -196,11 +212,18 @@ class CorpCareerInputKeyWordEditState extends State<CorpCareerInputKeyWordEdit> 
                   focusNode: _focusNode3,
                   maxLines: 5,
                   maxLength: 200,
-                  style: const TextStyle(fontSize: 15, color: Colors.black, fontFamily: 'NotoSansKR'),
+                  style: const TextStyle(
+                      fontSize: 15,
+                      color: Colors.black,
+                      fontFamily: 'NotoSansKR'),
                   decoration: InputDecoration(
-                    labelText: '키워드 소개 3을 작성해주세요!',
-                    labelStyle: const TextStyle(fontSize: 15, color: Colors.grey, fontFamily: 'NotoSansKR'),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
+                    labelText: '어떤 사람을 원하나요?',
+                    labelStyle: const TextStyle(
+                        fontSize: 15,
+                        color: Colors.grey,
+                        fontFamily: 'NotoSansKR'),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(5)),
                     filled: true,
                     fillColor: Colors.white,
                   ),

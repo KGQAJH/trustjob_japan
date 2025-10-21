@@ -223,7 +223,7 @@ class CorpCareerInputKeyWordIntroState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                "기업 소개/비전/ 정보",
+                "기업 소개·비전 정보",
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,

@@ -226,7 +226,7 @@ class CorpCareerInputState extends State<CorpCareerInput> {
               const SizedBox(height: 30),
 
               // 기업 정보 (종업원 수, 매출액)
-              Text('회사 직원/매출 정보',
+              Text('회사 직원·매출 정보',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               SizedBox(height: 10),
               PopupCorpInfo(

@@ -180,7 +180,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                "지원자 직책/근무지/근무일자.시간/복지 정보",
+                "지원자 직책·근무지·근무일자·시간·복지 정보",
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,

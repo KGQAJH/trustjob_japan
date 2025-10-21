@@ -200,7 +200,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                   Expanded(
                     child: UploadImg(
                       main: '',
-                      sub: "회사 전경1",
+                      sub: "회사 로고",
                       numbers: 1,
                       onImagesSelected: (paths) {
                         setState(() {
@@ -214,7 +214,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                   Expanded(
                     child: UploadImg(
                       main: '',
-                      sub: "회사 전경2",
+                      sub: "회사 전경",
                       numbers: 1,
                       onImagesSelected: (paths) {
                         setState(() {
@@ -228,7 +228,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                   Expanded(
                     child: UploadImg(
                       main: '',
-                      sub: "회사 전경3",
+                      sub: "회사 전경",
                       numbers: 1,
                       onImagesSelected: (paths) {
                         setState(() {
@@ -250,7 +250,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                   Expanded(
                     child: UploadImg(
                       main: '',
-                      sub: "회사 내부1",
+                      sub: "회사 내부",
                       numbers: 1,
                       onImagesSelected: (paths) {
                         setState(() {
@@ -264,7 +264,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                   Expanded(
                     child: UploadImg(
                       main: '',
-                      sub: "회사 내부2",
+                      sub: "회사 내부",
                       numbers: 1,
                       onImagesSelected: (paths) {
                         setState(() {
