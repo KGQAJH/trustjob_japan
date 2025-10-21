@@ -46,6 +46,7 @@ class UserEducationInputState extends State<UserEducationInput> {
       uploadedFiles.removeWhere((f) => f['fileType'] == info['fileType']);
       uploadedFiles.add(info); // education 정보 저장
     });
+    _saveCachedData(); // ✅ 자동 저장
   }
 
   int currentKey = 0;
@@ -213,6 +214,64 @@ class UserEducationInputState extends State<UserEducationInput> {
 
     print(
         "Initialized widgetGroupKeys: $widgetGroupKeys, educationData: $educationData");
+
+    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+  }
+
+  /// 캐시에서 데이터 복원
+  Future<void> _loadCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId') ?? widget.userId;
+    if (userId.isEmpty) return;
+
+    final cacheKey = 'career_input_cache_${userId}_page1';
+    final cachedJson = prefs.getString(cacheKey);
+
+    if (cachedJson != null) {
+      try {
+        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
+        setState(() {
+          // educationData 복원
+          if (data['educationData'] != null) {
+            educationData = List<Map<String, String?>>.from(
+              (data['educationData'] as List).map((item) =>
+                Map<String, String?>.from(item)
+              )
+            );
+            // widgetGroupKeys 재생성
+            widgetGroupKeys.clear();
+            for (int i = 0; i < educationData.length; i++) {
+              widgetGroupKeys.add(currentKey++);
+            }
+            groupCount = educationData.length;
+          }
+
+          // uploadedFiles 복원
+          if (data['uploadedFiles'] != null) {
+            uploadedFiles = List<Map<String, dynamic>>.from(data['uploadedFiles']);
+          }
+        });
+        debugPrint('📥 캐시 복원 완료 (page1): $cacheKey');
+      } catch (e) {
+        debugPrint('⚠️ 캐시 복원 실패: $e');
+      }
+    }
+  }
+
+  /// 캐시에 데이터 저장
+  Future<void> _saveCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId') ?? widget.userId;
+    if (userId.isEmpty) return;
+
+    final cacheKey = 'career_input_cache_${userId}_page1';
+    final data = {
+      'educationData': educationData,
+      'uploadedFiles': uploadedFiles,
+    };
+
+    await prefs.setString(cacheKey, jsonEncode(data));
+    debugPrint('💾 캐시 저장 완료 (page1): $cacheKey');
   }
 
   /// 여기에 추가 → [ 외부에서 학력/경력 데이터를 초기값으로 세팅하기 위한 메서드 ]
@@ -298,6 +357,7 @@ class UserEducationInputState extends State<UserEducationInput> {
               print("Updated level: $value");
               print("Updated educationData: $educationData");
             });
+            _saveCachedData(); // ✅ 자동 저장
           },
         ),
         ComboBox(
@@ -313,6 +373,7 @@ class UserEducationInputState extends State<UserEducationInput> {
               educationData[index]['state'] = value;
               print("Updated state: ${currentData['state']}");
             });
+            _saveCachedData(); // ✅ 자동 저장
           },
         ),
         // TextField가 포함된 CareerTextEdit을 Material로 감쌈
@@ -330,6 +391,7 @@ class UserEducationInputState extends State<UserEducationInput> {
                 educationData[index]['schoolName'] = value;
                 print("Updated educationData: $educationData");
               });
+              _saveCachedData(); // ✅ 자동 저장
             },
           ),
         ),
@@ -346,6 +408,7 @@ class UserEducationInputState extends State<UserEducationInput> {
                 print("Updated duration: $formattedDuration");
                 print("Updated educationData: $educationData");
               });
+              _saveCachedData(); // ✅ 자동 저장
             }
           },
         ),
@@ -443,8 +506,11 @@ class UserEducationInputState extends State<UserEducationInput> {
                         children: [
                           Expanded(
                             child: ElevatedButton(
-                              onPressed: () {
-                                Navigator.pop(context); // 뒤로가기
+                              onPressed: () async {
+                                await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
+                                if (mounted) {
+                                  Navigator.pop(context);
+                                }
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.grey,
@@ -463,6 +529,14 @@ class UserEducationInputState extends State<UserEducationInput> {
 
                                 // 2) 학력·경력 정보 저장
                                 await saveDataToServer();
+
+                                // ✅ 경력 입력 진행 상태 저장
+                                final prefs = await SharedPreferences.getInstance();
+                                final userId = prefs.getString('userId') ?? widget.userId;
+                                if (userId.isNotEmpty) {
+                                  await prefs.setString('career_input_progress_$userId', 'career_2');
+                                  debugPrint('📍 진행 상태 저장: career_2');
+                                }
 
                                 if (mounted) {
                                   Navigator.of(context)

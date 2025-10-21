@@ -964,10 +964,10 @@ class _UserProfileState extends State<UserProfile>
                         extendedIntroInfo['self_intro'].toString().isNotEmpty)
                       _buildDetailRowWithFallback(
                           Icons.description,
-                          "자기소개 1",
+                          "나를 한줄로 표현해 주세요!",
                           _convertToDisplayString(
                               extendedIntroInfo['self_intro']),
-                          "자기소개 1 미작성"),
+                          "나를 한줄로 표편 미작성 되었어요!"),
                     if (extendedIntroInfo['self_intro'] != null &&
                         extendedIntroInfo['self_intro'].toString().isNotEmpty &&
                         extendedIntroInfo['self_intro2'] != null &&
@@ -977,10 +977,10 @@ class _UserProfileState extends State<UserProfile>
                         extendedIntroInfo['self_intro2'].toString().isNotEmpty)
                       _buildDetailRowWithFallback(
                           Icons.description,
-                          "자기소개 2",
+                          "나의 경험·경력을 이야기해 주세요!",
                           _convertToDisplayString(
                               extendedIntroInfo['self_intro2']),
-                          "자기소개 2 미작성"),
+                          "나의 경험·경력이 미작성 되었어요!"),
                     if ((extendedIntroInfo['self_intro'] != null &&
                                 extendedIntroInfo['self_intro']
                                     .toString()
@@ -996,10 +996,10 @@ class _UserProfileState extends State<UserProfile>
                         extendedIntroInfo['self_intro3'].toString().isNotEmpty)
                       _buildDetailRowWithFallback(
                           Icons.description,
-                          "자기소개 3",
+                          "가치관·성격·일하는 방식을 이야기해 주세요!",
                           _convertToDisplayString(
                               extendedIntroInfo['self_intro3']),
-                          "자기소개 3 미작성"),
+                          "가치관·성격·일하는 방식이 미작성 되었어요!"),
                   ],
           ),
           const SizedBox(height: 50),
@@ -1197,5 +1197,3 @@ class _UserProfileState extends State<UserProfile>
     );
   }
 }
-
-

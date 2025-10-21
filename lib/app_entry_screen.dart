@@ -9,6 +9,22 @@ import 'login.dart';
 import 'match_card_all_list.dart';
 import 'match_card_all_list_corp.dart';
 import 'ads/full_overlay_ads.dart';
+import 'user_career_input_0.dart'; // ✅ 추가: 이미지 등록 페이지
+import 'user_career_input_1.dart'; // ✅ 추가: 학력 입력 페이지
+import 'user_career_input_1_2.dart'; // ✅ 추가: 경력 입력 페이지 (UserCareerInput)
+import 'user_career_input_2.dart'; // ✅ 추가: 근무위치/업종 선택 페이지
+import 'user_career_input_2_2.dart'; // ✅ 추가: 근무형태 선택 페이지
+import 'user_career_input_3.dart'; // ✅ 추가: 키워드 입력 페이지
+import 'user_career_input_3_2.dart'; // ✅ 추가: 자기소개 입력 페이지
+import 'corp_career_input_0.dart'; // ✅ 추가: 기업 이미지 등록 페이지
+import 'corp_career_input_1.dart'; // ✅ 추가: 기업 정보 입력 페이지
+import 'corp_career_input_2.dart'; // ✅ 추가: 기업 소개 입력 페이지
+import 'corp_career_input_3.dart'; // ✅ 추가: 기업 타겟 설정 페이지
+import 'corp_career_input_3_2.dart'; // ✅ 추가: 기업 타겟 설정 2 페이지
+import 'corp_career_input_4.dart'; // ✅ 추가: 기업 키워드 입력 페이지
+import 'corp_career_input_4_2.dart'; // ✅ 추가: 기업 키워드 2 페이지
+import 'corp_career_input_4_3.dart'; // ✅ 추가: 기업 키워드 3 페이지
+import 'corp_career_input_5.dart'; // ✅ 추가: 기업 자기소개 입력 페이지
 
 // ✅ 추가: 서버 모니터, 권한/로그인 팝업들
 import 'server_monitor.dart';
@@ -101,9 +117,78 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     final corpId = prefs.getString('corpId');
 
     if (userId != null && userId != "-1") {
+      // ✅ 개인 사용자 경력/학력 체크
+      try {
+        final response = await http
+            .get(
+              Uri.parse('http://15.165.253.125:3000/user-data?userId=$userId'),
+            )
+            .timeout(const Duration(seconds: 10));
+
+        if (response.statusCode == 200) {
+          final responseData = jsonDecode(response.body);
+          print("✅ 개인 사용자 데이터 응답: $responseData");
+          print("✅ hasCareer: ${responseData['hasCareer']}, hasEducation: ${responseData['hasEducation']}");
+
+          // 경력과 학력 정보
+          final hasCareer = responseData['hasCareer'] == true;
+          final hasEducation = responseData['hasEducation'] == true;
+
+          // ✅ 먼저 진행 상태 체크 (학력만 입력했거나 경력 입력 중인 경우 대응)
+          final careerProgress = prefs.getString('career_input_progress_$userId');
+
+          if (careerProgress != null) {
+            // 진행 중인 경력 입력이 있으면 이어서 작성
+            if (!mounted) return;
+            print("📍 경력 입력 진행 중 ($careerProgress) - 이어서 작성");
+            _navigateToCareerPage(userId, careerProgress);
+            return;
+          }
+
+          // 경력과 학력 정보가 모두 없는 경우 → 팝업 표시 후 경력 입력 페이지로 이동
+          if (!hasCareer && !hasEducation) {
+            if (!mounted) return;
+
+            print("🔔 경력/학력 없음 - 팝업 표시");
+
+            // 처음 시작하는 경우 - 팝업 표시
+            await showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (context) => AlertDialog(
+                title: const Text('추가 정보 입력 필요'),
+                content: const Text('추가 사항을 입력해야지 이용이 가능합니다.'),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                    },
+                    child: const Text('확인'),
+                  ),
+                ],
+              ),
+            );
+
+            if (!mounted) return;
+            print("📍 경력 입력 페이지로 이동 (처음 시작)");
+            // 경력 입력 페이지로 이동
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (_) => UserCareerImage(userId: userId),
+              ),
+            );
+            return;
+          }
+
+          print("✅ 경력/학력 있음 - 홈 화면으로 이동");
+        }
+      } catch (e) {
+        print('❌ 개인 사용자 데이터 조회 오류: $e');
+      }
+
       // 제안 알림 서비스 시작
       ProposalNotificationService.startListening(context);
-      
+
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => MatchCardAllList(
@@ -114,9 +199,77 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
         ),
       );
     } else if (corpId != null && corpId != "-1") {
+      // ✅ 기업 사용자 정보 체크
+      try {
+        final response = await http
+            .get(
+              Uri.parse('http://15.165.253.125:3000/corp-data?corpId=$corpId'),
+            )
+            .timeout(const Duration(seconds: 10));
+
+        if (response.statusCode == 200) {
+          final responseData = jsonDecode(response.body);
+          print("✅ 기업 사용자 데이터 응답: $responseData");
+          print("✅ hasCorpinformation: ${responseData['hasCorpinformation']}");
+
+          // 기업 정보
+          final hasCorpInfo = responseData['hasCorpinformation'] == true;
+
+          // ✅ 먼저 진행 상태 체크 (일부 정보만 입력했거나 입력 중인 경우 대응)
+          final corpCareerProgress = prefs.getString('corp_career_input_progress_$corpId');
+
+          if (corpCareerProgress != null) {
+            // 진행 중인 기업 정보 입력이 있으면 이어서 작성
+            if (!mounted) return;
+            print("📍 기업 경력 입력 진행 중 ($corpCareerProgress) - 이어서 작성");
+            _navigateToCorpCareerPage(corpId, corpCareerProgress);
+            return;
+          }
+
+          // 기업 정보가 입력되지 않은 경우 → 팝업 표시 후 기업 정보 입력 페이지로 이동
+          if (!hasCorpInfo) {
+            if (!mounted) return;
+
+            print("🔔 기업 정보 없음 - 팝업 표시");
+
+            // 처음 시작하는 경우 - 팝업 표시
+            await showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (context) => AlertDialog(
+                title: const Text('추가 정보 입력 필요'),
+                content: const Text('추가 사항을 입력해야지 이용이 가능합니다.'),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                    },
+                    child: const Text('확인'),
+                  ),
+                ],
+              ),
+            );
+
+            if (!mounted) return;
+            print("📍 기업 정보 입력 페이지로 이동 (처음 시작)");
+            // 기업 정보 입력 페이지로 이동
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (_) => CorpCareerImage(corpId: corpId),
+              ),
+            );
+            return;
+          }
+
+          print("✅ 기업 정보 있음 - 홈 화면으로 이동");
+        }
+      } catch (e) {
+        print('❌ 기업 사용자 데이터 조회 오류: $e');
+      }
+
       // 제안 알림 서비스 시작
       ProposalNotificationService.startListening(context);
-      
+
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => MatchCardAllListCorp(
@@ -130,6 +283,84 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
         MaterialPageRoute(builder: (_) => const LoginScreen()),
       );
     }
+  }
+
+  /// 경력 입력 진행 상태에 따라 해당 페이지로 이동 (개인 사용자)
+  void _navigateToCareerPage(String userId, String progress) {
+    Widget targetPage;
+
+    switch (progress) {
+      case 'career_0':
+        targetPage = UserCareerImage(userId: userId);
+        break;
+      case 'career_1':
+        targetPage = UserEducationInput(userId: userId);
+        break;
+      case 'career_2':
+        targetPage = const UserCareerInput(userId: ''); // ✅ 경력 입력 페이지
+        break;
+      case 'career_2_2':
+        targetPage = const UserCareerInputJob(); // ✅ 근무위치/업종 선택
+        break;
+      case 'career_2_3':
+        targetPage = const UserCareerInputJobType(); // ✅ 근무형태 선택
+        break;
+      case 'career_3':
+        targetPage = const UserCareerInputKeyWord();
+        break;
+      case 'career_3_2':
+        targetPage = const UserCareerInputSelfIntro();
+        break;
+      default:
+        // 진행 상태가 없거나 인식할 수 없는 경우 처음부터 시작
+        targetPage = UserCareerImage(userId: userId);
+    }
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => targetPage),
+    );
+  }
+
+  /// 기업 경력 입력 진행 상태에 따라 해당 페이지로 이동 (기업 사용자)
+  void _navigateToCorpCareerPage(String corpId, String progress) {
+    Widget targetPage;
+
+    switch (progress) {
+      case 'corp_0':
+        targetPage = CorpCareerImage(corpId: corpId);
+        break;
+      case 'corp_1':
+        targetPage = const CorpCareerInput(corpId: '');
+        break;
+      case 'corp_2':
+        targetPage = const CorpCareerInputData();
+        break;
+      case 'corp_3':
+        targetPage = const CorpCareerInputTarget();
+        break;
+      case 'corp_3_2':
+        targetPage = const CorpCareerInputTarget2();
+        break;
+      case 'corp_4':
+        targetPage = const CorpCareerInputKeyWord();
+        break;
+      case 'corp_4_2':
+        targetPage = const CorpCareerInputKeyWord2();
+        break;
+      case 'corp_4_3':
+        targetPage = const CorpCareerInputKeyWord3();
+        break;
+      case 'corp_5':
+        targetPage = const CorpCareerInputKeyWordIntro();
+        break;
+      default:
+        // 진행 상태가 없거나 인식할 수 없는 경우 처음부터 시작
+        targetPage = CorpCareerImage(corpId: corpId);
+    }
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => targetPage),
+    );
   }
 
   Future<void> _checkVersion() async {

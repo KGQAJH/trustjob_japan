@@ -9,8 +9,8 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'profile_user.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
-import 'user_career_input_add_2.dart';
 import 'popup/popup_state_basic.dart';
+import 'match_card_all_list.dart'; // ✅ 추가: 데일리 페이지로 이동
 
 class UserCareerbasicState extends StatefulWidget {
   const UserCareerbasicState({Key? key}) : super(key: key);
@@ -160,10 +160,10 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
                           selectedSpecialty = specialty;
                         });
 
-                        debugPrint('선택한 경험     : $smoke');
-                        debugPrint('선택한 MBTI    : $drunk');
-                        debugPrint('선택한 어필 키워드: $religion');
-                        debugPrint('선택한 어필 키워드: $specialty');
+                        debugPrint('선택한 흡연여부     : $smoke');
+                        debugPrint('선택한 음주여부    : $drunk');
+                        debugPrint('선택한 종교: $religion');
+                        debugPrint('선택한 특기: $specialty');
                       },
                     ),
                     const SizedBox(height: 50),
@@ -187,10 +187,26 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
                             child: ElevatedButton(
                               onPressed: () async {
                                 if (_isSaving) return; // 중복 클릭 방지
+                                setState(() => _isSaving = true);
+
                                 await _saveKeywordData(); // 1️⃣ 실제 서버 저장
+
+                                setState(() => _isSaving = false);
+
                                 if (mounted) {
-                                  Navigator.of(context)
-                                      .push(_createCardRoute()); // 2️⃣ 성공 시 이동
+                                  // ✅ 추가 정보 입력 완료 - 데일리 페이지로 이동
+                                  final prefs = await SharedPreferences.getInstance();
+                                  final userId = prefs.getString('userId');
+
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(
+                                      builder: (_) => MatchCardAllList(
+                                        title: "데일리",
+                                        userId: userId ?? '',
+                                        currentUserType: 'user',
+                                      ),
+                                    ),
+                                  );
                                 }
                               },
                               style: ElevatedButton.styleFrom(
@@ -200,7 +216,9 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
                                       width: 20,
                                       height: 20,
                                       child: CircularProgressIndicator(
-                                          strokeWidth: 2),
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                      ),
                                     )
                                   : const Text("저장"),
                             ),
@@ -217,30 +235,4 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
       ),
     );
   }
-
-  Route _createCardRoute() {
-    return PageRouteBuilder(
-      transitionDuration: const Duration(milliseconds: 700),
-      pageBuilder: (context, animation, secondaryAnimation) =>
-          const UserCareerState(), // 이 페이지가 있어야 함
-      transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final rotate = Tween(begin: -1.0, end: 0.0).animate(
-          CurvedAnimation(parent: animation, curve: Curves.easeInOut),
-        );
-        return AnimatedBuilder(
-          animation: rotate,
-          child: child,
-          builder: (context, child) {
-            final angle = rotate.value * 3.1416 / 2;
-            return Transform(
-              transform: Matrix4.rotationY(angle),
-              alignment: Alignment.center,
-              child: child,
-            );
-          },
-        );
-      },
-    );
-  }
 }
-

@@ -117,6 +117,52 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
   @override
   void initState() {
     super.initState();
+    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+  }
+
+  /// 캐시에서 데이터 복원
+  Future<void> _loadCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId') ?? widget.corpId;
+    if (corpId.isEmpty) return;
+
+    final cacheKey = 'corp_career_input_cache_${corpId}_page0';
+    final cachedJson = prefs.getString(cacheKey);
+
+    if (cachedJson != null) {
+      try {
+        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
+        setState(() {
+          overViewPaths = List<String>.from(data['overViewPaths'] ?? []);
+          overViewPaths2 = List<String>.from(data['overViewPaths2'] ?? []);
+          overViewPaths3 = List<String>.from(data['overViewPaths3'] ?? []);
+          inViewPaths = List<String>.from(data['inViewPaths'] ?? []);
+          inViewPaths2 = List<String>.from(data['inViewPaths2'] ?? []);
+        });
+        debugPrint('📥 캐시 복원 완료 (corp_page0): $cacheKey');
+      } catch (e) {
+        debugPrint('⚠️ 캐시 복원 실패: $e');
+      }
+    }
+  }
+
+  /// 캐시에 데이터 저장
+  Future<void> _saveCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId') ?? widget.corpId;
+    if (corpId.isEmpty) return;
+
+    final cacheKey = 'corp_career_input_cache_${corpId}_page0';
+    final data = {
+      'overViewPaths': overViewPaths,
+      'overViewPaths2': overViewPaths2,
+      'overViewPaths3': overViewPaths3,
+      'inViewPaths': inViewPaths,
+      'inViewPaths2': inViewPaths2,
+    };
+
+    await prefs.setString(cacheKey, jsonEncode(data));
+    debugPrint('💾 캐시 저장 완료 (corp_page0): $cacheKey');
   }
 
   @override
@@ -126,26 +172,26 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '이미지 등록',
+          title: '기업 정보 등록',
         ),
       ),
       body: SingleChildScrollView(
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          padding: const EdgeInsets.all(16),
           color: const Color.fromARGB(255, 255, 253, 253),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                "유저 기본 정보",
+                "우리 회사 사진 등록!",
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: Colors.black,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 30),
 
               // 🔲 첫 번째 줄 - 3개 이미지
               Row(
@@ -160,6 +206,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                         setState(() {
                           overViewPaths = paths;
                         });
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                   ),
@@ -173,6 +220,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                         setState(() {
                           overViewPaths2 = paths;
                         });
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                   ),
@@ -186,6 +234,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                         setState(() {
                           overViewPaths3 = paths;
                         });
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                   ),
@@ -207,6 +256,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                         setState(() {
                           inViewPaths = paths;
                         });
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                   ),
@@ -220,6 +270,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                         setState(() {
                           inViewPaths2 = paths;
                         });
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                   ),
@@ -233,8 +284,11 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                 children: [
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(context);
+                      onPressed: () async {
+                        await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
+                        if (mounted) {
+                          Navigator.pop(context);
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.grey,
@@ -248,6 +302,17 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                       onPressed: () async {
                         if (_isSaving) return; // 중복 클릭 방지
                         await saveDataToServer(); // 1️⃣ 실제 업로드 실행
+
+                        // ✅ 경력 입력 진행 상태 저장
+                        final prefs = await SharedPreferences.getInstance();
+                        final corpId =
+                            prefs.getString('corpId') ?? widget.corpId;
+                        if (corpId.isNotEmpty) {
+                          await prefs.setString(
+                              'corp_career_input_progress_$corpId', 'corp_1');
+                          debugPrint('📍 진행 상태 저장: corp_1');
+                        }
+
                         if (mounted) {
                           // 2️⃣ 완료 후 페이지 이동
                           Navigator.of(context).push(_createCardRoute());
@@ -276,9 +341,8 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
   Route _createCardRoute() {
     return PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 700),
-      pageBuilder: (context, animation, secondaryAnimation) =>
-          const CorpCareerInput(
-        corpId: '',
+      pageBuilder: (context, animation, secondaryAnimation) => CorpCareerInput(
+        corpId: widget.corpId,
       ), // 이동할 다음 페이지
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         final rotate = Tween(begin: -1.0, end: 0.0).animate(
@@ -300,5 +364,3 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
     );
   }
 }
-
-

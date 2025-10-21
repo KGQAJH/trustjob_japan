@@ -4,6 +4,7 @@ import 'components/input_bottom_navigation.dart';
 import 'popup/popup_work_input_1.dart'; // PopupWorkInput 파일을 import합니다.
 import 'popup/popup_work_type.dart';
 import 'user_career_input_1.dart'; //유저 1페이지
+import 'user_career_input_2.dart'; //유저 2페이지
 import 'user_career_input_3.dart'; //유저 3페이지
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
@@ -127,6 +128,13 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("근무 정보가 저장되었습니다.")),
         );
+
+        // ✅ 경력 입력 진행 상태 저장
+        if (userId.isNotEmpty) {
+          await prefs.setString('career_input_progress_$userId', 'career_3');
+          debugPrint('📍 진행 상태 저장: career_3');
+        }
+
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => const UserCareerInputKeyWord()),
@@ -150,6 +158,50 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> {
   @override
   void initState() {
     super.initState();
+    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+  }
+
+  /// 캐시에서 데이터 복원
+  Future<void> _loadCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (userId == null || userId.isEmpty) return;
+
+    final cacheKey = 'career_input_cache_${userId}_page2_3';
+    final cachedJson = prefs.getString(cacheKey);
+
+    if (cachedJson != null) {
+      try {
+        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
+        setState(() {
+          selectedWorkTypes = Set<String>.from(data['selectedWorkTypes'] ?? []);
+          _selectedWorkPeriod = data['selectedWorkPeriod'] ?? "";
+          _selectedWorkDate = data['selectedWorkDate'] ?? "";
+          _selectedWorkPay = data['selectedWorkPay'] ?? "";
+        });
+        debugPrint('📥 캐시 복원 완료 (page2_3): $cacheKey');
+      } catch (e) {
+        debugPrint('⚠️ 캐시 복원 실패: $e');
+      }
+    }
+  }
+
+  /// 캐시에 데이터 저장
+  Future<void> _saveCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (userId == null || userId.isEmpty) return;
+
+    final cacheKey = 'career_input_cache_${userId}_page2_3';
+    final data = {
+      'selectedWorkTypes': selectedWorkTypes.toList(),
+      'selectedWorkPeriod': _selectedWorkPeriod,
+      'selectedWorkDate': _selectedWorkDate,
+      'selectedWorkPay': _selectedWorkPay,
+    };
+
+    await prefs.setString(cacheKey, jsonEncode(data));
+    debugPrint('💾 캐시 저장 완료 (page2_3): $cacheKey');
   }
 
   Future<void> saveJobData() async {
@@ -199,6 +251,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> {
                         setState(() {
                           selectedWorkTypes = workType.toSet();
                         });
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                     const SizedBox(height: 20),
@@ -216,6 +269,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> {
                           _selectedWorkPay =
                               salaries.isNotEmpty ? salaries.first : "";
                         });
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                     const SizedBox(height: 50),
@@ -225,8 +279,25 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> {
                         children: [
                           Expanded(
                             child: ElevatedButton(
-                              onPressed: () {
-                                Navigator.pop(context); // 뒤로가기
+                              onPressed: () async {
+                                await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
+
+                                // ✅ 진행 상태를 이전 페이지로 되돌리기
+                                final prefs = await SharedPreferences.getInstance();
+                                final userId = prefs.getString('userId');
+                                if (userId != null && userId.isNotEmpty) {
+                                  await prefs.setString('career_input_progress_$userId', 'career_2_2');
+                                  debugPrint('📍 진행 상태 되돌림: career_2_2');
+                                }
+
+                                if (mounted) {
+                                  // ✅ 이전 페이지로 이동
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(
+                                      builder: (_) => const UserCareerInputJob(),
+                                    ),
+                                  );
+                                }
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.grey,

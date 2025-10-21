@@ -8,6 +8,7 @@ import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/add_frame.dart';
 import 'components/input_bottom_navigation.dart';
 import 'corp_career_input_3.dart'; //유저 2페이지
+import 'corp_career_input_4.dart'; // 이전 페이지
 import 'popup/popup_complete_corp.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -247,8 +248,23 @@ class CorpCareerInputKeyWord2State extends State<CorpCareerInputKeyWord2> {
                         children: [
                           Expanded(
                             child: ElevatedButton(
-                              onPressed: () {
-                                Navigator.pop(context); // 뒤로가기
+                              onPressed: () async {
+                                // ✅ 진행 상태를 이전 페이지로 되돌리기
+                                final prefs = await SharedPreferences.getInstance();
+                                final corpId = prefs.getString('corpId');
+                                if (corpId != null && corpId.isNotEmpty) {
+                                  await prefs.setString('corp_career_input_progress_$corpId', 'corp_4');
+                                  debugPrint('📍 진행 상태 되돌림: corp_4');
+                                }
+
+                                if (mounted) {
+                                  // ✅ 이전 페이지로 이동
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(
+                                      builder: (_) => CorpCareerInputKeyWord(),
+                                    ),
+                                  );
+                                }
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.grey,
@@ -262,6 +278,15 @@ class CorpCareerInputKeyWord2State extends State<CorpCareerInputKeyWord2> {
                               onPressed: () async {
                                 if (_isSaving) return; // 중복 클릭 방지
                                 await saveCorpKeywordData(); // 1️⃣ 실제 서버 저장
+
+                                // ✅ 경력 입력 진행 상태 저장
+                                final prefs = await SharedPreferences.getInstance();
+                                final corpId = prefs.getString('corpId');
+                                if (corpId != null && corpId.isNotEmpty) {
+                                  await prefs.setString('corp_career_input_progress_$corpId', 'corp_4_2');
+                                  debugPrint('📍 진행 상태 저장: corp_4_2');
+                                }
+
                                 if (mounted) {
                                   Navigator.of(context)
                                       .push(_createCardRoute()); // 2️⃣ 성공 시 이동

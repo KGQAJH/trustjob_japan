@@ -524,7 +524,10 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
           children: [
             const Text(
               "숏폼",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR'),
+              style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'NotoSansKR'),
             ),
             const SizedBox(height: 8),
             AspectRatio(
@@ -756,9 +759,10 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("자기소개1", _user['userIntro']),
-                          _buildTextItem("자기소개2", _user['userIntro2']),
-                          _buildTextItem("자기소개3", _user['userIntro3']),
+                          _buildTextItem("나를 한줄로 표현한다면!?", _user['userIntro']),
+                          _buildTextItem("나의 경험·경력은!?", _user['userIntro2']),
+                          _buildTextItem(
+                              "나의 가치관·성격·일하는 방식!?", _user['userIntro3']),
                         ],
                       ),
                     ),
@@ -927,8 +931,10 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                     SectionCard(
                       child: Text(
                         summaryText,
-                        style:
-                            const TextStyle(fontSize: 14, color: Colors.black, fontFamily: 'NotoSansKR'),
+                        style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.black,
+                            fontFamily: 'NotoSansKR'),
                       ),
                     ),
                     // (E) 관상 점수/코멘트 추가
@@ -1002,7 +1008,9 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                             ),
                             child: Text(
                               isLiked ? "찜 취소" : "찜하기",
-                              style: const TextStyle(color: Colors.white, fontFamily: 'NotoSansKR'),
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontFamily: 'NotoSansKR'),
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -1052,8 +1060,9 @@ Widget _buildTextItem(String label, String? value) => Padding(
                 style: const TextStyle(
                     fontWeight: FontWeight.bold, color: Colors.black)),
           Expanded(
-              child: Text(value ?? "-",
-                  style: const TextStyle(color: Colors.black, fontFamily: 'NotoSansKR')),
+            child: Text(value ?? "-",
+                style: const TextStyle(
+                    color: Colors.black, fontFamily: 'NotoSansKR')),
           )
         ],
       ),
@@ -1167,7 +1176,8 @@ class _RadarPainter extends CustomPainter {
       final textPainter = TextPainter(
         text: TextSpan(
           text: labels[i],
-          style: const TextStyle(color: Colors.black, fontSize: 12, fontFamily: 'NotoSansKR'),
+          style: const TextStyle(
+              color: Colors.black, fontSize: 12, fontFamily: 'NotoSansKR'),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -1259,4 +1269,3 @@ class _ScorePill extends StatelessWidget {
 }
 
 /// ✔ 상단 고정 바
-

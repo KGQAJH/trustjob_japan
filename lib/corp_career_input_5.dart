@@ -5,11 +5,12 @@ import 'components/add_frame.dart';
 import 'popup/popup_keyword.dart';
 import 'components/input_bottom_navigation.dart';
 import 'corp_career_input_3.dart'; //유저 2페이지
+import 'corp_career_input_4.dart'; // 이전 페이지
+import 'corp_career_input_4_3.dart'; // 이전 페이지
 import 'popup/popup_complete_corp.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'popup/popup_complete_corp.dart';
 
 class CorpCareerInputKeyWordIntro extends StatefulWidget {
   const CorpCareerInputKeyWordIntro({Key? key}) : super(key: key);
@@ -49,10 +50,62 @@ class CorpCareerInputKeyWordIntroState
     _focusNode2 = FocusNode();
     _focusNode3 = FocusNode();
     super.initState();
+    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+
+    // ✅ 텍스트 변경 시 자동 저장
+    _introController1.addListener(_saveCachedData);
+    _introController2.addListener(_saveCachedData);
+    _introController3.addListener(_saveCachedData);
+  }
+
+  /// 캐시에서 데이터 복원
+  Future<void> _loadCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null || corpId.isEmpty) return;
+
+    final cacheKey = 'corp_career_input_cache_${corpId}_page5';
+    final cachedJson = prefs.getString(cacheKey);
+
+    if (cachedJson != null) {
+      try {
+        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
+        setState(() {
+          _introController1.text = data['self_intro'] ?? "";
+          _introController2.text = data['self_intro2'] ?? "";
+          _introController3.text = data['self_intro3'] ?? "";
+        });
+        debugPrint('📥 캐시 복원 완료 (corp_page5): $cacheKey');
+      } catch (e) {
+        debugPrint('⚠️ 캐시 복원 실패: $e');
+      }
+    }
+  }
+
+  /// 캐시에 데이터 저장
+  Future<void> _saveCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null || corpId.isEmpty) return;
+
+    final cacheKey = 'corp_career_input_cache_${corpId}_page5';
+    final data = {
+      'self_intro': _introController1.text,
+      'self_intro2': _introController2.text,
+      'self_intro3': _introController3.text,
+    };
+
+    await prefs.setString(cacheKey, jsonEncode(data));
+    debugPrint('💾 캐시 저장 완료 (corp_page5): $cacheKey');
   }
 
   @override
   void dispose() {
+    // ✅ 리스너 제거
+    _introController1.removeListener(_saveCachedData);
+    _introController2.removeListener(_saveCachedData);
+    _introController3.removeListener(_saveCachedData);
+
     _focusNode1.dispose();
     _focusNode2.dispose();
     _focusNode3.dispose();
@@ -158,7 +211,7 @@ class CorpCareerInputKeyWordIntroState
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '이미지 등록',
+          title: '기업 정보 등록',
         ),
       ),
       body: SingleChildScrollView(
@@ -170,7 +223,7 @@ class CorpCareerInputKeyWordIntroState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                "유저 기본 정보",
+                "기업 소개/비전/ 정보",
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -178,7 +231,6 @@ class CorpCareerInputKeyWordIntroState
                   fontFamily: 'NotoSansKR',
                 ),
               ),
-              const SizedBox(height: 30),
 
 // ── 자기소개 TextField 1 ──
               Padding(
@@ -188,11 +240,16 @@ class CorpCareerInputKeyWordIntroState
                   focusNode: _focusNode1,
                   maxLines: 5,
                   maxLength: 100,
-                  style: const TextStyle(fontSize: 15, color: Colors.black, fontFamily: 'NotoSansKR'),
+                  style: const TextStyle(
+                      fontSize: 15,
+                      color: Colors.black,
+                      fontFamily: 'NotoSansKR'),
                   decoration: InputDecoration(
-                    labelText: '자기어필을 위한 소개를 작성해주세요!',
-                    labelStyle:
-                        const TextStyle(fontSize: 15, color: Colors.grey, fontFamily: 'NotoSansKR'),
+                    labelText: '어떤 방향으로 성장하고 있나요?',
+                    labelStyle: const TextStyle(
+                        fontSize: 15,
+                        color: Colors.grey,
+                        fontFamily: 'NotoSansKR'),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(5)),
                     filled: true,
@@ -209,11 +266,16 @@ class CorpCareerInputKeyWordIntroState
                   focusNode: _focusNode2,
                   maxLines: 5,
                   maxLength: 100,
-                  style: const TextStyle(fontSize: 15, color: Colors.black, fontFamily: 'NotoSansKR'),
+                  style: const TextStyle(
+                      fontSize: 15,
+                      color: Colors.black,
+                      fontFamily: 'NotoSansKR'),
                   decoration: InputDecoration(
-                    labelText: '자기어필을 위한 소개를 작성해주세요!',
-                    labelStyle:
-                        const TextStyle(fontSize: 15, color: Colors.grey, fontFamily: 'NotoSansKR'),
+                    labelText: '일하기 좋은 환경인가요?',
+                    labelStyle: const TextStyle(
+                        fontSize: 15,
+                        color: Colors.grey,
+                        fontFamily: 'NotoSansKR'),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(5)),
                     filled: true,
@@ -230,11 +292,16 @@ class CorpCareerInputKeyWordIntroState
                   focusNode: _focusNode3,
                   maxLines: 5,
                   maxLength: 100,
-                  style: const TextStyle(fontSize: 15, color: Colors.black, fontFamily: 'NotoSansKR'),
+                  style: const TextStyle(
+                      fontSize: 15,
+                      color: Colors.black,
+                      fontFamily: 'NotoSansKR'),
                   decoration: InputDecoration(
-                    labelText: '자기어필을 위한 소개를 작성해주세요!',
-                    labelStyle:
-                        const TextStyle(fontSize: 15, color: Colors.grey, fontFamily: 'NotoSansKR'),
+                    labelText: '어떤 사람을 원하나요?',
+                    labelStyle: const TextStyle(
+                        fontSize: 15,
+                        color: Colors.grey,
+                        fontFamily: 'NotoSansKR'),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(5)),
                     filled: true,
@@ -250,8 +317,27 @@ class CorpCareerInputKeyWordIntroState
                   children: [
                     Expanded(
                       child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pop(context); // 뒤로가기
+                        onPressed: () async {
+                          await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
+
+                          // ✅ 진행 상태를 이전 페이지로 되돌리기
+                          final prefs = await SharedPreferences.getInstance();
+                          final corpId = prefs.getString('corpId');
+                          if (corpId != null && corpId.isNotEmpty) {
+                            await prefs.setString(
+                                'corp_career_input_progress_$corpId',
+                                'corp_4_3');
+                            debugPrint('📍 진행 상태 되돌림: corp_4_3');
+                          }
+
+                          if (mounted) {
+                            // ✅ 이전 페이지로 이동
+                            Navigator.of(context).pushReplacement(
+                              MaterialPageRoute(
+                                builder: (_) => CorpCareerInputKeyWord3(),
+                              ),
+                            );
+                          }
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.grey,
@@ -265,6 +351,28 @@ class CorpCareerInputKeyWordIntroState
                         onPressed: () async {
                           if (_isSaving) return; // 중복 클릭 방지
                           await saveCorpKeywordData(); // 1️⃣ 실제 서버 저장
+
+                          // ✅ 경력 입력 완료 - 진행 상태 및 모든 캐시 삭제
+                          final prefs = await SharedPreferences.getInstance();
+                          final corpId = prefs.getString('corpId');
+                          if (corpId != null && corpId.isNotEmpty) {
+                            // 진행 상태 삭제
+                            await prefs
+                                .remove('corp_career_input_progress_$corpId');
+                            // 모든 페이지 캐시 삭제
+                            await prefs.remove(
+                                'corp_career_input_cache_${corpId}_page0');
+                            await prefs.remove(
+                                'corp_career_input_cache_${corpId}_page1');
+                            await prefs.remove(
+                                'corp_career_input_cache_${corpId}_page3');
+                            await prefs.remove(
+                                'corp_career_input_cache_${corpId}_page4');
+                            await prefs.remove(
+                                'corp_career_input_cache_${corpId}_page5');
+                            debugPrint('✅ 기업 경력 입력 완료 - 진행 상태 및 모든 캐시 삭제됨');
+                          }
+
                           if (mounted) {
                             Navigator.of(context)
                                 .push(_createCardRoute()); // 2️⃣ 성공 시 이동
@@ -320,5 +428,3 @@ Route _createCardRoute() {
     },
   );
 }
-
-

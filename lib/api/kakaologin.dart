@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/match_card_all_list.dart';
+import 'package:trustjob/user_career_input_0.dart'; // ✅ 추가
 
 class KakaoLoginService {
   bool _busy = false;
@@ -119,10 +120,17 @@ class KakaoLoginService {
 
           await prefs.setString('userId', userId);
           await prefs.setString('currentUserType', 'user');
+          await prefs.setBool('isLoggedIn', true); // ✅ 로그인 상태 저장
           await prefs.setStringList('unblinded_$userId', <String>[]);
 
           if (!hasEducation || !hasCareer) {
-            Navigator.pushReplacementNamed(context, '/career_user_input_0');
+            // ✅ 경력/학력 미입력 시 MaterialPageRoute 사용
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const UserCareerImage(userId: ''),
+              ),
+            );
           } else {
             Navigator.pushReplacement(
               context,

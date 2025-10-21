@@ -185,6 +185,56 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   @override
   void initState() {
     super.initState();
+    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+  }
+
+  /// 캐시에서 데이터 복원
+  Future<void> _loadCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId') ?? widget.userId;
+    if (userId.isEmpty) return;
+
+    final cacheKey = 'career_input_cache_${userId}_page0';
+    final cachedJson = prefs.getString(cacheKey);
+
+    if (cachedJson != null) {
+      try {
+        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
+        setState(() {
+          idPhotoPaths = List<String>.from(data['idPhotoPaths'] ?? []);
+          fullPhotoPaths = List<String>.from(data['fullPhotoPaths'] ?? []);
+          facePhotoPaths = List<String>.from(data['facePhotoPaths'] ?? []);
+          facePhotoPaths2 = List<String>.from(data['facePhotoPaths2'] ?? []);
+          facePhotoPaths3 = List<String>.from(data['facePhotoPaths3'] ?? []);
+          shortformVideoPath = data['shortformVideoPath'];
+          shortformVideoUrl = data['shortformVideoUrl'];
+        });
+        debugPrint('📥 캐시 복원 완료 (page0): $cacheKey');
+      } catch (e) {
+        debugPrint('⚠️ 캐시 복원 실패: $e');
+      }
+    }
+  }
+
+  /// 캐시에 데이터 저장
+  Future<void> _saveCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId') ?? widget.userId;
+    if (userId.isEmpty) return;
+
+    final cacheKey = 'career_input_cache_${userId}_page0';
+    final data = {
+      'idPhotoPaths': idPhotoPaths,
+      'fullPhotoPaths': fullPhotoPaths,
+      'facePhotoPaths': facePhotoPaths,
+      'facePhotoPaths2': facePhotoPaths2,
+      'facePhotoPaths3': facePhotoPaths3,
+      'shortformVideoPath': shortformVideoPath,
+      'shortformVideoUrl': shortformVideoUrl,
+    };
+
+    await prefs.setString(cacheKey, jsonEncode(data));
+    debugPrint('💾 캐시 저장 완료 (page0): $cacheKey');
   }
 
   @override
@@ -229,6 +279,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                         setState(() {
                           idPhotoPaths = paths;
                         });
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                   ),
@@ -243,6 +294,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                         setState(() {
                           fullPhotoPaths = paths;
                         });
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                   ),
@@ -257,6 +309,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                         setState(() {
                           facePhotoPaths = paths;
                         });
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                   ),
@@ -279,6 +332,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                         setState(() {
                           facePhotoPaths2 = paths;
                         });
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                   ),
@@ -293,6 +347,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                         setState(() {
                           facePhotoPaths3 = paths;
                         });
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                   ),
@@ -306,6 +361,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 onShortformUploaded: (file) async {
                   shortformVideoPath = file.path;
                   await _uploadShortform(file);
+                  _saveCachedData(); // ✅ 자동 저장
                 },
               ),
 
@@ -316,8 +372,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 children: [
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(context);
+                      onPressed: () async {
+                        await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
+                        if (mounted) {
+                          Navigator.pop(context);
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.grey,
@@ -331,6 +390,15 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                       onPressed: () async {
                         if (_isSaving) return; // 중복 클릭 방지
                         await saveDataToServer(); // 1️⃣ 실제 업로드 실행
+
+                        // ✅ 경력 입력 진행 상태 저장
+                        final prefs = await SharedPreferences.getInstance();
+                        final userId = prefs.getString('userId') ?? widget.userId;
+                        if (userId.isNotEmpty) {
+                          await prefs.setString('career_input_progress_$userId', 'career_1');
+                          debugPrint('📍 진행 상태 저장: career_1');
+                        }
+
                         if (mounted) {
                           // 2️⃣ 완료 후 페이지 이동
                           Navigator.of(context).push(_createCardRoute());

@@ -3,6 +3,7 @@ import 'components/add_frame.dart';
 import 'popup/popup_keyword.dart';
 import 'components/input_bottom_navigation.dart';
 import 'user_career_input_2.dart'; //유저 2페이지
+import 'user_career_input_3.dart'; //유저 3페이지
 import 'user_career_input_4.dart'; //유저 4페이지
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
@@ -48,6 +49,48 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
     _focusNode2 = FocusNode();
     _focusNode3 = FocusNode();
     super.initState();
+    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+  }
+
+  /// 캐시에서 데이터 복원
+  Future<void> _loadCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (userId == null || userId.isEmpty) return;
+
+    final cacheKey = 'career_input_cache_${userId}_page3_2';
+    final cachedJson = prefs.getString(cacheKey);
+
+    if (cachedJson != null) {
+      try {
+        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
+        setState(() {
+          _introController1.text = data['selfIntroduction1'] ?? "";
+          _introController2.text = data['selfIntroduction2'] ?? "";
+          _introController3.text = data['selfIntroduction3'] ?? "";
+        });
+        debugPrint('📥 캐시 복원 완료 (page3_2): $cacheKey');
+      } catch (e) {
+        debugPrint('⚠️ 캐시 복원 실패: $e');
+      }
+    }
+  }
+
+  /// 캐시에 데이터 저장
+  Future<void> _saveCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (userId == null || userId.isEmpty) return;
+
+    final cacheKey = 'career_input_cache_${userId}_page3_2';
+    final data = {
+      'selfIntroduction1': _introController1.text,
+      'selfIntroduction2': _introController2.text,
+      'selfIntroduction3': _introController3.text,
+    };
+
+    await prefs.setString(cacheKey, jsonEncode(data));
+    debugPrint('💾 캐시 저장 완료 (page3_2): $cacheKey');
   }
 
   @override
@@ -187,16 +230,22 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                   focusNode: _focusNode1,
                   maxLines: 5,
                   maxLength: 100,
-                  style: const TextStyle(fontSize: 15, color: Colors.black, fontFamily: 'NotoSansKR'),
+                  style: const TextStyle(
+                      fontSize: 15,
+                      color: Colors.black,
+                      fontFamily: 'NotoSansKR'),
                   decoration: InputDecoration(
-                    labelText: '자기어필을 위한 소개를 작성해주세요!',
-                    labelStyle:
-                        const TextStyle(fontSize: 15, color: Colors.grey, fontFamily: 'NotoSansKR'),
+                    labelText: '나를 한줄로 표현해 주세요!',
+                    labelStyle: const TextStyle(
+                        fontSize: 15,
+                        color: Colors.grey,
+                        fontFamily: 'NotoSansKR'),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(5)),
                     filled: true,
                     fillColor: Colors.white,
                   ),
+                  onChanged: (value) => _saveCachedData(), // ✅ 자동 저장
                 ),
               ),
 
@@ -208,16 +257,22 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                   focusNode: _focusNode2,
                   maxLines: 5,
                   maxLength: 100,
-                  style: const TextStyle(fontSize: 15, color: Colors.black, fontFamily: 'NotoSansKR'),
+                  style: const TextStyle(
+                      fontSize: 15,
+                      color: Colors.black,
+                      fontFamily: 'NotoSansKR'),
                   decoration: InputDecoration(
-                    labelText: '자기어필을 위한 소개를 작성해주세요!',
-                    labelStyle:
-                        const TextStyle(fontSize: 15, color: Colors.grey, fontFamily: 'NotoSansKR'),
+                    labelText: '나의 경험·경력을 이야기해 주세요!',
+                    labelStyle: const TextStyle(
+                        fontSize: 15,
+                        color: Colors.grey,
+                        fontFamily: 'NotoSansKR'),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(5)),
                     filled: true,
                     fillColor: Colors.white,
                   ),
+                  onChanged: (value) => _saveCachedData(), // ✅ 자동 저장
                 ),
               ),
 
@@ -229,16 +284,22 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                   focusNode: _focusNode3,
                   maxLines: 5,
                   maxLength: 100,
-                  style: const TextStyle(fontSize: 15, color: Colors.black, fontFamily: 'NotoSansKR'),
+                  style: const TextStyle(
+                      fontSize: 15,
+                      color: Colors.black,
+                      fontFamily: 'NotoSansKR'),
                   decoration: InputDecoration(
-                    labelText: '자기어필을 위한 소개를 작성해주세요!',
-                    labelStyle:
-                        const TextStyle(fontSize: 15, color: Colors.grey, fontFamily: 'NotoSansKR'),
+                    labelText: '가치관·성격·일하는 방식을 이야기해 주세요!',
+                    labelStyle: const TextStyle(
+                        fontSize: 15,
+                        color: Colors.grey,
+                        fontFamily: 'NotoSansKR'),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(5)),
                     filled: true,
                     fillColor: Colors.white,
                   ),
+                  onChanged: (value) => _saveCachedData(), // ✅ 자동 저장
                 ),
               ),
 
@@ -249,8 +310,26 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                   children: [
                     Expanded(
                       child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pop(context); // 뒤로가기
+                        onPressed: () async {
+                          await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
+
+                          // ✅ 진행 상태를 이전 페이지로 되돌리기
+                          final prefs = await SharedPreferences.getInstance();
+                          final userId = prefs.getString('userId');
+                          if (userId != null && userId.isNotEmpty) {
+                            await prefs.setString(
+                                'career_input_progress_$userId', 'career_3');
+                            debugPrint('📍 진행 상태 되돌림: career_3');
+                          }
+
+                          if (mounted) {
+                            // ✅ 이전 페이지로 이동
+                            Navigator.of(context).pushReplacement(
+                              MaterialPageRoute(
+                                builder: (_) => const UserCareerInputKeyWord(),
+                              ),
+                            );
+                          }
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.grey,
@@ -264,6 +343,31 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                         onPressed: () async {
                           if (_isSaving) return; // 중복 클릭 방지
                           await _saveKeywordData(); // 1️⃣ 실제 서버 저장
+
+                          // ✅ 경력 입력 완료 - 진행 상태 및 모든 캐시 삭제
+                          final prefs = await SharedPreferences.getInstance();
+                          final userId = prefs.getString('userId');
+                          if (userId != null && userId.isNotEmpty) {
+                            // 진행 상태 삭제
+                            await prefs.remove('career_input_progress_$userId');
+                            // 모든 페이지 캐시 삭제
+                            await prefs
+                                .remove('career_input_cache_${userId}_page0');
+                            await prefs
+                                .remove('career_input_cache_${userId}_page1');
+                            await prefs
+                                .remove('career_input_cache_${userId}_page1_2');
+                            await prefs
+                                .remove('career_input_cache_${userId}_page2_2');
+                            await prefs
+                                .remove('career_input_cache_${userId}_page2_3');
+                            await prefs
+                                .remove('career_input_cache_${userId}_page3');
+                            await prefs
+                                .remove('career_input_cache_${userId}_page3_2');
+                            debugPrint('✅ 경력 입력 완료 - 진행 상태 및 모든 캐시 삭제됨');
+                          }
+
                           if (mounted) {
                             Navigator.of(context)
                                 .push(_createCardRoute()); // 2️⃣ 성공 시 이동

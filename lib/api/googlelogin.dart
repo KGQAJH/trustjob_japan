@@ -86,11 +86,18 @@ class GoogleLoginService {
 
           // SharedPreferences 에 userId 저장
           await prefs.setString('userId', userId);
-          await prefs.setString('currentUserType', 'user'); // 🔹추가
+          await prefs.setString('currentUserType', 'user');
+          await prefs.setBool('isLoggedIn', true); // ✅ 로그인 상태 저장
 
           // 4) 학력/경력 미기재 → UserCareerInput 페이지, 있으면 메인페이지
           if (!hasEducation || !hasCareer) {
-            Navigator.pushReplacementNamed(context, '/career_user_input_0');
+            // ✅ 경력/학력 미입력 시 MaterialPageRoute 사용
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const UserCareerImage(userId: ''),
+              ),
+            );
           } else {
             Navigator.pushReplacement(
               context,

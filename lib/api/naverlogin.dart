@@ -7,6 +7,7 @@ import 'package:flutter_naver_login/interface/types/naver_token.dart';
 import 'package:flutter_naver_login/interface/types/naver_account_result.dart';
 import 'package:flutter_naver_login/interface/types/naver_login_status.dart';
 import 'package:trustjob/match_card_all_list.dart';
+import 'package:trustjob/user_career_input_0.dart'; // ✅ 추가
 
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform, kIsWeb;
@@ -117,11 +118,19 @@ class NaverLoginService {
             final bool hasCareer = data['user']['hasCareer'] ?? false;
 
             await prefs.setString('userId', userId);
-            await prefs.setString('currentUserType', 'user'); // 🔹추가
+            await prefs.setString('currentUserType', 'user');
+            await prefs.setBool('isLoggedIn', true); // ✅ 로그인 상태 저장
 
             if (!hasEducation || !hasCareer) {
-              Navigator.pushReplacementNamed(context, '/career_user_input_0');
+              // ✅ 경력/학력 미입력 시 MaterialPageRoute 사용
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const UserCareerImage(userId: ''),
+                ),
+              );
             } else {
+              // ✅ 경력/학력 완료 시 홈 화면으로 이동
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(

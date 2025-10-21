@@ -15,6 +15,9 @@ router.post("/saveCorpIntro", async (req, res) => {
         const sql = `
             INSERT INTO corp_intro (corp_id, corp_introduce, corp_different)
             VALUES (?, ?, ?)
+            ON DUPLICATE KEY UPDATE
+                corp_introduce = VALUES(corp_introduce),
+                corp_different = VALUES(corp_different)
         `;
         const [result] = await db.execute(sql, [corpId, corp_introduce, corp_different]);
 

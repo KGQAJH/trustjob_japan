@@ -8,8 +8,8 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'profile_corp.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
-import 'corp_career_input_add_2.dart';
 import 'popup/popup_state_basic.dart';
+import 'match_card_all_list_corp.dart'; // ✅ 추가: 기업 데일리 페이지로 이동
 
 class corpCareerbasicState extends StatefulWidget {
   const corpCareerbasicState({Key? key}) : super(key: key);
@@ -69,7 +69,7 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
     try {
       final res = await http.post(
         Uri.parse(
-            'http://15.165.253.125:3000/corp_career_input3/saveKeywordData'),
+            'http://15.165.253.125:3000/corp_career_input4/saveKeywordData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
@@ -116,7 +116,7 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '이미지 등록',
+          title: '기업 정보 등록',
         ),
       ),
       body: SingleChildScrollView(
@@ -128,7 +128,7 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                "유저 기본 정보",
+                "지원자 흡연/음주/종교/특기 정보",
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -159,10 +159,10 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
                           selectedSpecialty = specialty;
                         });
 
-                        debugPrint('선택한 경험     : $smoke');
-                        debugPrint('선택한 MBTI    : $drunk');
-                        debugPrint('선택한 어필 키워드: $religion');
-                        debugPrint('선택한 어필 키워드: $specialty');
+                        debugPrint('선택한 흡연여부     : $smoke');
+                        debugPrint('선택한 음주여부    : $drunk');
+                        debugPrint('선택한 종교: $religion');
+                        debugPrint('선택한 특기: $specialty');
                       },
                     ),
                     const SizedBox(height: 50),
@@ -186,10 +186,26 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
                             child: ElevatedButton(
                               onPressed: () async {
                                 if (_isSaving) return; // 중복 클릭 방지
+                                setState(() => _isSaving = true);
+
                                 await _saveKeywordData(); // 1️⃣ 실제 서버 저장
+
+                                setState(() => _isSaving = false);
+
                                 if (mounted) {
-                                  Navigator.of(context)
-                                      .push(_createCardRoute()); // 2️⃣ 성공 시 이동
+                                  // ✅ 추가 정보 입력 완료 - 기업 데일리 페이지로 이동
+                                  final prefs =
+                                      await SharedPreferences.getInstance();
+                                  final corpId = prefs.getString('corpId');
+
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(
+                                      builder: (_) => MatchCardAllListCorp(
+                                        title: "데일리",
+                                        corpId: corpId ?? '',
+                                      ),
+                                    ),
+                                  );
                                 }
                               },
                               style: ElevatedButton.styleFrom(
@@ -199,7 +215,9 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
                                       width: 20,
                                       height: 20,
                                       child: CircularProgressIndicator(
-                                          strokeWidth: 2),
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
                                     )
                                   : const Text("저장"),
                             ),
@@ -216,31 +234,4 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
       ),
     );
   }
-
-  Route _createCardRoute() {
-    return PageRouteBuilder(
-      transitionDuration: const Duration(milliseconds: 700),
-      pageBuilder: (context, animation, secondaryAnimation) =>
-          const corpCareerState(), // 이 페이지가 있어야 함
-      transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final rotate = Tween(begin: -1.0, end: 0.0).animate(
-          CurvedAnimation(parent: animation, curve: Curves.easeInOut),
-        );
-        return AnimatedBuilder(
-          animation: rotate,
-          child: child,
-          builder: (context, child) {
-            final angle = rotate.value * 3.1416 / 2;
-            return Transform(
-              transform: Matrix4.rotationY(angle),
-              alignment: Alignment.center,
-              child: child,
-            );
-          },
-        );
-      },
-    );
-  }
 }
-
-

@@ -735,9 +735,10 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           final userId = responseData['id']?.toString() ?? '';
           print('회원가입 성공! userId: $userId');
 
-          // userId를 SharedPreferences에 저장
+          // ✅ userId와 isLoggedIn을 SharedPreferences에 저장
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('userId', userId);
+          await prefs.setBool('isLoggedIn', true); // 로그인 상태 저장
 
           // 경력 입력 페이지로 이동 (user_career_input_0)
           Navigator.pushReplacementNamed(

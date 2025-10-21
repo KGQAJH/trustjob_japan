@@ -18,7 +18,8 @@ class UserCareerInputSelfIntroEdit extends StatefulWidget {
       UserCareerInputSelfIntroEditState();
 }
 
-class UserCareerInputSelfIntroEditState extends State<UserCareerInputSelfIntroEdit> {
+class UserCareerInputSelfIntroEditState
+    extends State<UserCareerInputSelfIntroEdit> {
   bool _isSaving = false;
 
   late FocusNode _focusNode1;
@@ -63,7 +64,8 @@ class UserCareerInputSelfIntroEditState extends State<UserCareerInputSelfIntroEd
     });
 
     try {
-      final url = Uri.parse('http://15.165.253.125:3000/user_career_input3/saveKeywordData');
+      final url = Uri.parse(
+          'http://15.165.253.125:3000/user_career_input3/saveKeywordData');
 
       final data = {
         'userId': widget.userId,
@@ -86,7 +88,8 @@ class UserCareerInputSelfIntroEditState extends State<UserCareerInputSelfIntroEd
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
         // 서버가 { "ok": true, "message": "저장 완료" } 형태를 반환하므로 ok 필드를 확인
-        final bool isSuccess = (responseData['ok'] == true) || (responseData['success'] == true);
+        final bool isSuccess =
+            (responseData['ok'] == true) || (responseData['success'] == true);
         if (isSuccess) {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
@@ -158,8 +161,8 @@ class UserCareerInputSelfIntroEditState extends State<UserCareerInputSelfIntroEd
                   maxLength: 100,
                   style: const TextStyle(fontSize: 15, color: Colors.black),
                   decoration: InputDecoration(
-                    labelText: '자기소개 1',
-                    hintText: '자기어필을 위한 소개를 작성해주세요!',
+                    labelText: '나를 한줄로 표현',
+                    hintText: '나를 한줄로 표현해 주세요!',
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(5)),
                     filled: true,
@@ -178,8 +181,8 @@ class UserCareerInputSelfIntroEditState extends State<UserCareerInputSelfIntroEd
                   maxLength: 100,
                   style: const TextStyle(fontSize: 15, color: Colors.black),
                   decoration: InputDecoration(
-                    labelText: '자기소개 2',
-                    hintText: '추가 자기어필을 위한 소개를 작성해주세요!',
+                    labelText: '나의 경험·경력',
+                    hintText: '나의 경험·경력을 이야기해 주세요!',
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(5)),
                     filled: true,
@@ -198,8 +201,8 @@ class UserCareerInputSelfIntroEditState extends State<UserCareerInputSelfIntroEd
                   maxLength: 100,
                   style: const TextStyle(fontSize: 15, color: Colors.black),
                   decoration: InputDecoration(
-                    labelText: '자기소개 3',
-                    hintText: '마지막 자기어필을 위한 소개를 작성해주세요!',
+                    labelText: '가치관·성격·일하는 방식',
+                    hintText: '가치관·성격·일하는 방식을 이야기해 주세요!',
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(5)),
                     filled: true,

@@ -3,6 +3,7 @@ import 'components/add_frame.dart';
 import 'popup/popup_keyword_1.dart';
 import 'components/input_bottom_navigation.dart';
 import 'user_career_input_2.dart'; //유저 2페이지
+import 'user_career_input_2_2.dart'; //유저 2-2페이지
 import 'user_career_input_4.dart'; //유저 4페이지
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
@@ -38,6 +39,48 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
   @override
   void initState() {
     super.initState();
+    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+  }
+
+  /// 캐시에서 데이터 복원
+  Future<void> _loadCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (userId == null || userId.isEmpty) return;
+
+    final cacheKey = 'career_input_cache_${userId}_page3';
+    final cachedJson = prefs.getString(cacheKey);
+
+    if (cachedJson != null) {
+      try {
+        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
+        setState(() {
+          jobExperience = List<String>.from(data['jobExperience'] ?? []);
+          mbtiList = List<String>.from(data['mbtiList'] ?? []);
+          appealList = List<String>.from(data['appealList'] ?? []);
+        });
+        debugPrint('📥 캐시 복원 완료 (page3): $cacheKey');
+      } catch (e) {
+        debugPrint('⚠️ 캐시 복원 실패: $e');
+      }
+    }
+  }
+
+  /// 캐시에 데이터 저장
+  Future<void> _saveCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (userId == null || userId.isEmpty) return;
+
+    final cacheKey = 'career_input_cache_${userId}_page3';
+    final data = {
+      'jobExperience': jobExperience,
+      'mbtiList': mbtiList,
+      'appealList': appealList,
+    };
+
+    await prefs.setString(cacheKey, jsonEncode(data));
+    debugPrint('💾 캐시 저장 완료 (page3): $cacheKey');
   }
 
   @override
@@ -160,6 +203,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
                         debugPrint('선택한 경험     : $jobExperience');
                         debugPrint('선택한 MBTI    : $mbtiList');
                         debugPrint('선택한 어필 키워드: $appealList');
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                     const SizedBox(height: 50),
@@ -169,8 +213,25 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
                         children: [
                           Expanded(
                             child: ElevatedButton(
-                              onPressed: () {
-                                Navigator.pop(context); // 뒤로가기
+                              onPressed: () async {
+                                await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
+
+                                // ✅ 진행 상태를 이전 페이지로 되돌리기
+                                final prefs = await SharedPreferences.getInstance();
+                                final userId = prefs.getString('userId');
+                                if (userId != null && userId.isNotEmpty) {
+                                  await prefs.setString('career_input_progress_$userId', 'career_2_3');
+                                  debugPrint('📍 진행 상태 되돌림: career_2_3');
+                                }
+
+                                if (mounted) {
+                                  // ✅ 이전 페이지로 이동
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(
+                                      builder: (_) => const UserCareerInputJobType(),
+                                    ),
+                                  );
+                                }
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.grey,
@@ -184,6 +245,15 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
                               onPressed: () async {
                                 if (_isSaving) return; // 중복 클릭 방지
                                 await _saveKeywordData(); // 1️⃣ 실제 서버 저장
+
+                                // ✅ 경력 입력 진행 상태 저장
+                                final prefs = await SharedPreferences.getInstance();
+                                final userId = prefs.getString('userId');
+                                if (userId != null && userId.isNotEmpty) {
+                                  await prefs.setString('career_input_progress_$userId', 'career_3_2');
+                                  debugPrint('📍 진행 상태 저장: career_3_2');
+                                }
+
                                 if (mounted) {
                                   Navigator.of(context)
                                       .push(_createCardRoute()); // 2️⃣ 성공 시 이동

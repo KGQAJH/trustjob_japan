@@ -6,6 +6,7 @@ import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/add_frame.dart';
 import 'components/input_bottom_navigation.dart';
 import 'corp_career_input_3.dart'; //유저 2페이지
+import 'corp_career_input_4.dart'; // 이전 페이지
 import 'popup/popup_complete_corp.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -167,7 +168,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '이미지 등록',
+          title: '기업 정보 등록',
         ),
       ),
       body: SingleChildScrollView(
@@ -179,14 +180,13 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                "유저 기본 정보",
+                "지원자 직책/근무지/근무일자.시간/복지 정보",
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: Colors.black,
                 ),
               ),
-              const SizedBox(height: 30),
 
               // 본문
               Container(
@@ -222,8 +222,26 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> {
                         children: [
                           Expanded(
                             child: ElevatedButton(
-                              onPressed: () {
-                                Navigator.pop(context); // 뒤로가기
+                              onPressed: () async {
+                                // ✅ 진행 상태를 이전 페이지로 되돌리기
+                                final prefs =
+                                    await SharedPreferences.getInstance();
+                                final corpId = prefs.getString('corpId');
+                                if (corpId != null && corpId.isNotEmpty) {
+                                  await prefs.setString(
+                                      'corp_career_input_progress_$corpId',
+                                      'corp_4_2');
+                                  debugPrint('📍 진행 상태 되돌림: corp_4_2');
+                                }
+
+                                if (mounted) {
+                                  // ✅ 이전 페이지로 이동
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(
+                                      builder: (_) => CorpCareerInputKeyWord(),
+                                    ),
+                                  );
+                                }
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.grey,
@@ -237,6 +255,18 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> {
                               onPressed: () async {
                                 if (_isSaving) return; // 중복 클릭 방지
                                 await _saveJobData(); // 1️⃣ 실제 서버 저장
+
+                                // ✅ 경력 입력 진행 상태 저장
+                                final prefs =
+                                    await SharedPreferences.getInstance();
+                                final corpId = prefs.getString('corpId');
+                                if (corpId != null && corpId.isNotEmpty) {
+                                  await prefs.setString(
+                                      'corp_career_input_progress_$corpId',
+                                      'corp_4_3');
+                                  debugPrint('📍 진행 상태 저장: corp_4_3');
+                                }
+
                                 if (mounted) {
                                   Navigator.of(context)
                                       .push(_createCardRoute()); // 2️⃣ 성공 시 이동
@@ -292,5 +322,3 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> {
     );
   }
 }
-
-

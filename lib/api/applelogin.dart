@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/account/sns/account_sns_apple.dart';
 import 'package:trustjob/match_card_all_list.dart';
+import 'package:trustjob/user_career_input_0.dart'; // ✅ 추가
 
 class AppleLoginService {
   Future<void> loginWithApple(BuildContext context, {String memberType = 'user'}) async {
@@ -94,11 +95,17 @@ class AppleLoginService {
           final bool hasCareer = userData['hasCareer'] ?? false;
 
           await prefs.setString('userId', userId);
-          await prefs.setString('currentUserType', 'user'); // 🔹추가
+          await prefs.setString('currentUserType', 'user');
+          await prefs.setBool('isLoggedIn', true); // ✅ 로그인 상태 저장
 
           if (!hasEducation || !hasCareer) {
-            // 학력/경력 미기재 → 입력 페이지
-            Navigator.pushReplacementNamed(context, '/career_user_input_0');
+            // ✅ 경력/학력 미입력 시 MaterialPageRoute 사용
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const UserCareerImage(userId: ''),
+              ),
+            );
           } else {
             // 다 기재됨 → 홈
             Navigator.pushReplacement(

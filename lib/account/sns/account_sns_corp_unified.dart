@@ -754,9 +754,10 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
           if (corpId.isNotEmpty) {
             final prefs = await SharedPreferences.getInstance();
             await prefs.setString('corpId', corpId);
-            await prefs.setString('currentUserType', 'corp'); // 🔹 currentUserType 설정 추가
+            await prefs.setString('currentUserType', 'corp');
+            await prefs.setBool('isLoggedIn', true); // ✅ 로그인 상태 저장
           }
-          
+
           // 완료 페이지로 이동
           Navigator.pushReplacementNamed(context, '/account_corp_complete');
         } else {

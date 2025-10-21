@@ -73,20 +73,18 @@ router.post("/saveCorpInformation", async (req, res) => {
         // [변경] INSERT 시 'category'도 함께 저장 (없으면 빈 문자열로)
          const sql = `
            INSERT INTO corp_information
-             (corp_id, employee, sales, category, jobs)
-           VALUES (?, ?, ?, ?, ?)
+             (corp_id, employee, sales, category)
+           VALUES (?, ?, ?, ?)
            ON DUPLICATE KEY UPDATE
              employee = VALUES(employee),
              sales    = VALUES(sales),
-             category = VALUES(category),
-             jobs     = VALUES(jobs)
+             category = VALUES(category)
          `;
          const [result] = await db.execute(sql, [
            corpId,
            employee ?? null,
            sales    ?? null,
-           category ?? "",
-           Array.isArray(jobs) ? jobs.join(",") : null      // "서빙,바리스타"
+           category ?? ""
          ]);
 
         res.status(200).send({ 

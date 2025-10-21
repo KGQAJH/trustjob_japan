@@ -5,6 +5,7 @@ import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/add_frame.dart';
 import 'popup/popup_corp_em_info.dart';
 import 'components/input_bottom_navigation.dart';
+import 'corp_career_input_1.dart'; // 이전 페이지
 import 'corp_career_input_2.dart'; // 이전 페이지(예시)
 import 'corp_career_input_3_2.dart'; // 다음 페이지(예시)
 import 'corp_career_input_4.dart';
@@ -56,6 +57,51 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
   @override
   void initState() {
     super.initState();
+    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+  }
+
+  /// 캐시에서 데이터 복원
+  Future<void> _loadCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null || corpId.isEmpty) return;
+
+    final cacheKey = 'corp_career_input_cache_${corpId}_page3';
+    final cachedJson = prefs.getString(cacheKey);
+
+    if (cachedJson != null) {
+      try {
+        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
+        setState(() {
+          selectedLocations =
+              List<String>.from(data['selectedLocations'] ?? []);
+          _selectedAge = List<String>.from(data['selectedAge'] ?? []);
+          _selectedGender = data['selectedGender'] ?? "";
+          _selectedNationality = data['selectedNationality'] ?? "";
+        });
+        debugPrint('📥 캐시 복원 완료 (corp_page3): $cacheKey');
+      } catch (e) {
+        debugPrint('⚠️ 캐시 복원 실패: $e');
+      }
+    }
+  }
+
+  /// 캐시에 데이터 저장
+  Future<void> _saveCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null || corpId.isEmpty) return;
+
+    final cacheKey = 'corp_career_input_cache_${corpId}_page3';
+    final data = {
+      'selectedLocations': selectedLocations,
+      'selectedAge': _selectedAge,
+      'selectedGender': _selectedGender,
+      'selectedNationality': _selectedNationality,
+    };
+
+    await prefs.setString(cacheKey, jsonEncode(data));
+    debugPrint('💾 캐시 저장 완료 (corp_page3): $cacheKey');
   }
 
   void setData(Map<String, dynamic> jobPref) {
@@ -232,7 +278,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '이미지 등록',
+          title: '기업 기본 정보',
         ),
       ),
       body: SingleChildScrollView(
@@ -243,17 +289,8 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "유저 기본 정보",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
-              const SizedBox(height: 30),
               // 업직종
-              Text('업종 선택',
+              Text('회사 위치',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               SizedBox(height: 10),
               CitySelectWrap(
@@ -262,11 +299,12 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
                   setState(() {
                     selectedLocations = newList;
                   });
+                  _saveCachedData(); // ✅ 자동 저장
                 },
               ),
               const SizedBox(height: 30),
 
-              Text('업종 선택',
+              Text('지원자 성별/국적/나이 선택',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               SizedBox(height: 10),
               PopupEmCorpInfo(
@@ -283,6 +321,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
                         : "";
                     _selectedAge = age;
                   });
+                  _saveCachedData(); // ✅ 자동 저장
                 },
               ),
               const SizedBox(height: 30),
@@ -291,8 +330,26 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
                 children: [
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(context);
+                      onPressed: () async {
+                        await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
+
+                        // ✅ 진행 상태를 이전 페이지로 되돌리기
+                        final prefs = await SharedPreferences.getInstance();
+                        final corpId = prefs.getString('corpId');
+                        if (corpId != null && corpId.isNotEmpty) {
+                          await prefs.setString(
+                              'corp_career_input_progress_$corpId', 'corp_1');
+                          debugPrint('📍 진행 상태 되돌림: corp_1');
+                        }
+
+                        if (mounted) {
+                          // ✅ 이전 페이지로 이동
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute(
+                              builder: (_) => CorpCareerInput(corpId: ''),
+                            ),
+                          );
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.grey,
@@ -306,6 +363,16 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
                       onPressed: () async {
                         if (_isSaving) return; // 중복 클릭 방지
                         await _saveJobData(); // 1️⃣ 실제 서버 저장
+
+                        // ✅ 경력 입력 진행 상태 저장
+                        final prefs = await SharedPreferences.getInstance();
+                        final corpId = prefs.getString('corpId');
+                        if (corpId != null && corpId.isNotEmpty) {
+                          await prefs.setString(
+                              'corp_career_input_progress_$corpId', 'corp_3_2');
+                          debugPrint('📍 진행 상태 저장: corp_3_2');
+                        }
+
                         if (mounted) {
                           Navigator.of(context)
                               .push(_createCardRoute()); // 2️⃣ 성공 시 이동
@@ -338,7 +405,7 @@ Route _createCardRoute() {
   return PageRouteBuilder(
     transitionDuration: const Duration(milliseconds: 700),
     pageBuilder: (context, animation, secondaryAnimation) =>
-        const CorpCareerInputKeyWord(), // 이동할 다음 페이지
+        const CorpCareerInputTarget2(), // 이동할 다음 페이지 (3_2)
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       final rotate = Tween(begin: -1.0, end: 0.0).animate(
         CurvedAnimation(parent: animation, curve: Curves.easeInOut),
@@ -360,4 +427,3 @@ Route _createCardRoute() {
 }
 
 /// 상단 고정 바 (여백)
-

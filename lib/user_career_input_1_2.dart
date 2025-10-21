@@ -6,6 +6,7 @@ import 'components/add_frame.dart';
 import 'popup/popup_add_career.dart';
 import 'components/input_bottom_navigation.dart';
 import 'user_career_input_2.dart'; // 유저 2페이지
+import 'user_career_input_1.dart'; // ✅ 추가: 학력 입력 페이지 (뒤로가기용)
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -44,6 +45,7 @@ class UserCareerInputState extends State<UserCareerInput> {
       uploadedFiles.removeWhere((f) => f['fileType'] == info['fileType']);
       uploadedFiles.add(info); // education 정보 저장
     });
+    _saveCachedData(); // ✅ 자동 저장
   }
 
   // 서버 URL
@@ -167,6 +169,58 @@ class UserCareerInputState extends State<UserCareerInput> {
   void initState() {
     super.initState();
     groupCount++; // 그룹 카운트 동기화
+    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+  }
+
+  /// 캐시에서 데이터 복원
+  Future<void> _loadCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId') ?? widget.userId;
+    if (userId.isEmpty) return;
+
+    final cacheKey = 'career_input_cache_${userId}_page1_2';
+    final cachedJson = prefs.getString(cacheKey);
+
+    if (cachedJson != null) {
+      try {
+        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
+        setState(() {
+          // 경력 데이터 복원
+          careers.clear();
+          List<dynamic> careerList = data['careers'] ?? [];
+          for (var career in careerList) {
+            careers.add({
+              'company': career['company'] ?? "",
+              'task': career['task'] ?? "",
+              'duration': career['duration'] ?? "",
+            });
+          }
+          careerCount = careers.length;
+
+          // 업로드된 파일 정보 복원
+          uploadedFiles = List<Map<String, dynamic>>.from(data['uploadedFiles'] ?? []);
+        });
+        debugPrint('📥 캐시 복원 완료 (page1_2): $cacheKey');
+      } catch (e) {
+        debugPrint('⚠️ 캐시 복원 실패: $e');
+      }
+    }
+  }
+
+  /// 캐시에 데이터 저장
+  Future<void> _saveCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId') ?? widget.userId;
+    if (userId.isEmpty) return;
+
+    final cacheKey = 'career_input_cache_${userId}_page1_2';
+    final data = {
+      'careers': careers,
+      'uploadedFiles': uploadedFiles,
+    };
+
+    await prefs.setString(cacheKey, jsonEncode(data));
+    debugPrint('💾 캐시 저장 완료 (page1_2): $cacheKey');
   }
 
   /// 여기에 추가 → [ 외부에서 학력/경력 데이터를 초기값으로 세팅하기 위한 메서드 ]
@@ -230,6 +284,7 @@ class UserCareerInputState extends State<UserCareerInput> {
           careerCount++;
         }
       });
+      _saveCachedData(); // ✅ 자동 저장
     }
   }
 
@@ -453,8 +508,25 @@ class UserCareerInputState extends State<UserCareerInput> {
                     children: [
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.pop(context); // 뒤로가기
+                          onPressed: () async {
+                            await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
+
+                            // ✅ 진행 상태를 학력 입력으로 되돌리기
+                            final prefs = await SharedPreferences.getInstance();
+                            final userId = prefs.getString('userId') ?? widget.userId;
+                            if (userId.isNotEmpty) {
+                              await prefs.setString('career_input_progress_$userId', 'career_1');
+                              debugPrint('📍 진행 상태 되돌림: career_1 (학력 입력)');
+                            }
+
+                            if (mounted) {
+                              // ✅ 학력 입력 페이지로 이동
+                              Navigator.of(context).pushReplacement(
+                                MaterialPageRoute(
+                                  builder: (_) => UserEducationInput(userId: userId),
+                                ),
+                              );
+                            }
                           },
                           style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.grey),
@@ -469,6 +541,15 @@ class UserCareerInputState extends State<UserCareerInput> {
                             await _fileKey.currentState?.uploadFilesToServer();
 
                             await saveDataToServer(); // 1️⃣ 실제 서버 저장
+
+                            // ✅ 경력 입력 진행 상태 저장
+                            final prefs = await SharedPreferences.getInstance();
+                            final userId = prefs.getString('userId') ?? widget.userId;
+                            if (userId.isNotEmpty) {
+                              await prefs.setString('career_input_progress_$userId', 'career_2_2');
+                              debugPrint('📍 진행 상태 저장: career_2_2');
+                            }
+
                             if (mounted) {
                               Navigator.of(context)
                                   .push(_createCardRoute()); // 2️⃣ 성공 시 이동
