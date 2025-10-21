@@ -544,14 +544,15 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                     ),
                     // 새로고침 버튼
                     Positioned(
-                      top: 100,
+                      top: 0,
                       right: 16,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.white,
                           foregroundColor: Colors.black,
                           elevation: 2,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 8),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),
                           ),
@@ -562,13 +563,15 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
 
                           // 현재 위치 다시 가져오기
                           final newPosition = await _getCurrentPosition();
-                          debugPrint('[새로고침] 현재 위치: lat=${newPosition?.latitude}, lng=${newPosition?.longitude}');
+                          debugPrint(
+                              '[새로고침] 현재 위치: lat=${newPosition?.latitude}, lng=${newPosition?.longitude}');
 
                           if (newPosition != null) {
                             _userLatLng = newPosition;
 
                             // 주소 업데이트
-                            final addr = await _getAddressFromLatLng(newPosition);
+                            final addr =
+                                await _getAddressFromLatLng(newPosition);
                             debugPrint('[새로고침] 주소: $addr');
 
                             // 주변 기업 재검색
@@ -585,7 +588,8 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                               });
 
                               // 플러그인 준비 대기
-                              await Future.delayed(const Duration(milliseconds: 300));
+                              await Future.delayed(
+                                  const Duration(milliseconds: 300));
 
                               // 마커 업데이트
                               try {
@@ -597,10 +601,12 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                               // 카메라 이동
                               if (_mapController != null) {
                                 try {
-                                  debugPrint('[새로고침] 카메라 이동 시작: lat=${newPosition.latitude}, lng=${newPosition.longitude}, zoom=12');
+                                  debugPrint(
+                                      '[새로고침] 카메라 이동 시작: lat=${newPosition.latitude}, lng=${newPosition.longitude}, zoom=12');
                                   await _mapController!.updateCamera(
                                     NCameraUpdate.scrollAndZoomTo(
-                                      target: NLatLng(newPosition.latitude, newPosition.longitude),
+                                      target: NLatLng(newPosition.latitude,
+                                          newPosition.longitude),
                                       zoom: 12,
                                     ),
                                   );

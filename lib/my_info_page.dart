@@ -306,14 +306,16 @@ class _MyInfoPageState extends State<MyInfoPage> {
             child: Column(
               children: [
                 SizedBox(height: navHeight),
-                const Divider(height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
+                const Divider(
+                    height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
                 Expanded(
                   child: SingleChildScrollView(
                     controller: _scrollController,
                     child: Column(
                       children: [
                         const SizedBox(height: 30),
-                        _profileInfoBox(userName: userName, companyName: companyName),
+                        _profileInfoBox(
+                            userName: userName, companyName: companyName),
                         const SizedBox(height: 24),
                         _profileStatsAndCoinBox(
                           viewCount: _viewCount, // ✅ 실제 조회수 반영
@@ -321,8 +323,11 @@ class _MyInfoPageState extends State<MyInfoPage> {
                           coin: _coin,
                         ),
                         const SizedBox(height: 24),
-                        _buildMenuItem(context, 'assets/icon_img/info/info_pen.svg',
-                            '프로필', '프로필을 수정하고 매칭률을 높혀보세요!', onTap: () async {
+                        _buildMenuItem(
+                            context,
+                            'assets/icon_img/info/info_pen.svg',
+                            '프로필',
+                            '프로필을 수정하고 매칭률을 높혀보세요!', onTap: () async {
                           debugPrint(
                               "🟡 프로필 버튼 클릭 → userId: ${widget.userId} / corpId: ${widget.corpId} / type: ${widget.currentUserType}");
 
@@ -341,7 +346,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
                             });
                           } else {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text("로그인 정보가 올바르지 않습니다.")),
+                              const SnackBar(
+                                  content: Text("로그인 정보가 올바르지 않습니다.")),
                             );
                           }
                         }),
@@ -482,8 +488,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
                               settings: RouteSettings(
                                 name: '/notic_and_event',
                                 arguments: {
-                                  'currentUserType':
-                                      widget.currentUserType, // ✅ arguments에도 포함
+                                  'currentUserType': widget
+                                      .currentUserType, // ✅ arguments에도 포함
                                 },
                               ),
                             ),
@@ -515,8 +521,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
                                 arguments: {
                                   'userId': userId,
                                   'corpId': corpId,
-                                  'currentUserType':
-                                      widget.currentUserType, // ✅ arguments에도 포함
+                                  'currentUserType': widget
+                                      .currentUserType, // ✅ arguments에도 포함
                                 },
                               ),
                             ),
@@ -668,7 +674,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                       ),
                       const SizedBox(width: 6),
                       const Text(
-                        '내가 받은 좋아요',
+                        '내가 받은 찜',
                         style: TextStyle(
                           color: Color(0xFF9D9D9D),
                           fontSize: 16,
@@ -849,5 +855,3 @@ class _MyInfoPageState extends State<MyInfoPage> {
     );
   }
 }
-
-

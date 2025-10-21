@@ -104,12 +104,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         return 'userkeyword';
       case '급여':
         return 'workinput1';
-      case '키':
-        return 'workstateKey';
-      case '체형':
-        return 'workstateKey';
-      case '얼굴':
-        return 'workstateKey';
       case '흡연':
         return 'workstate2';
       case '음주':
@@ -130,7 +124,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     _loadCorpId(); // ✅ userId 로드
 
     // 초기 검색어가 있으면 검색 실행
-    if (widget.initialSearchKeyword != null && widget.initialSearchKeyword!.isNotEmpty) {
+    if (widget.initialSearchKeyword != null &&
+        widget.initialSearchKeyword!.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         handleSearch(widget.initialSearchKeyword!);
       });
@@ -223,10 +218,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
             _buildDropdownChip('성격'),
             _buildDropdownChip('성격유형검사'),
             _buildDropdownChip('급여'),
-            _buildDropdownChip('키'),
-
-            _buildDropdownChip('체형'),
-            _buildDropdownChip('얼굴'),
             _buildDropdownChip('흡연'),
             _buildDropdownChip('음주'),
             _buildDropdownChip('종교'),
@@ -306,15 +297,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                 break;
               case 'salary':
                 _selectedFilters['급여'] = value;
-                break;
-              case 'height':
-                _selectedFilters['키'] = value;
-                break;
-              case 'body':
-                _selectedFilters['체형'] = value;
-                break;
-              case 'face':
-                _selectedFilters['얼굴'] = value;
                 break;
               case 'smoke':
                 _selectedFilters['흡연'] = value;
@@ -636,57 +618,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
             if (sal.isEmpty ||
                 !values.any(
                   (v) => sal.contains(v.toString().toLowerCase().trim()),
-                )) {
-              matches = false;
-            }
-
-          /* ---------- 키(신장) ---------- */
-          case 'height':
-          case '키': // 팝업 Map 라벨
-            final String userHeight = (user['height'] ?? '').toString();
-            if (!_matchHeight(userHeight, values)) {
-              matches = false;
-            }
-            break;
-
-          /* ---------- 체형 ---------- */
-          case 'body':
-          case '체형': // _selectedFilters 표시 라벨
-            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
-            final String body = (user['body_type'] ??
-                    user['body'] ?? // ← DB 컬럼
-                    '')
-                .toString()
-
-                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-                .toLowerCase()
-                .trim();
-
-            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-            if (body.isEmpty ||
-                !values.any(
-                  (v) => body.contains(v.toString().toLowerCase().trim()),
-                )) {
-              matches = false;
-            }
-
-          /* ---------- 얼굴 ---------- */
-          case 'face':
-          case '얼굴': // _selectedFilters 표시 라벨
-            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
-            final String face = (user['face_type'] ??
-                    user['face'] ?? // ← DB 컬럼
-                    '')
-                .toString()
-
-                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-                .toLowerCase()
-                .trim();
-
-            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-            if (face.isEmpty ||
-                !values.any(
-                  (v) => face.contains(v.toString().toLowerCase().trim()),
                 )) {
               matches = false;
             }
@@ -1066,7 +997,10 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                       ),
                       child: Text(
                         user['badge'],
-                        style: TextStyle(color: Colors.red, fontSize: 12, fontFamily: 'NotoSansKR'),
+                        style: TextStyle(
+                            color: Colors.red,
+                            fontSize: 12,
+                            fontFamily: 'NotoSansKR'),
                       ),
                     ),
                   ],
