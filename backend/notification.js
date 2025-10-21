@@ -125,13 +125,31 @@ router.get('/', async (req, res) => {
   const targetId = user_id || corp_id;
 
   try {
-    // 실제 DB에서 알림 조회
-    const [rows] = await db.query(`
-      SELECT *
-      FROM notifications
-      WHERE target_type = ? AND target_id = ?
-      ORDER BY created_at DESC
-    `, [targetType, targetId]);
+    // 실제 DB에서 알림 조회 (job_post_id 및 채팅방 정보 포함)
+    let rows;
+    try {
+      const [result] = await db.query(`
+        SELECT *, job_post_id, chat_room_id, chat_user_id, chat_corp_id
+        FROM notifications
+        WHERE target_type = ? AND target_id = ?
+        ORDER BY created_at DESC
+      `, [targetType, targetId]);
+      rows = result;
+    } catch (err) {
+      // job_post_id 또는 채팅방 정보 컬럼이 없는 경우 기존 방식으로 조회
+      if (err.code === 'ER_BAD_FIELD_ERROR' && (err.sqlMessage.includes('job_post_id') || err.sqlMessage.includes('chat_room_id'))) {
+        console.log('[알림 조회] job_post_id 또는 채팅방 정보 컬럼이 없어서 기존 방식으로 조회');
+        const [result] = await db.query(`
+          SELECT *
+          FROM notifications
+          WHERE target_type = ? AND target_id = ?
+          ORDER BY created_at DESC
+        `, [targetType, targetId]);
+        rows = result;
+      } else {
+        throw err;
+      }
+    }
 
     // ✅ 알람 설정 확인 (테이블이 없어도 오류 안나도록)
     let notificationAlarmEnabled = true;
@@ -267,6 +285,300 @@ async function createNotification(targetType, targetId, typeCode, senderId, mess
     return false;
   }
 }
+
+// ✅ 거절 처리 API (job_card 시스템)
+router.post('/reject', async (req, res) => {
+  try {
+    const { current_user_id, current_user_type, sender_id, sender_type, job_post_id } = req.body;
+    
+    console.log('🔔 [거절 처리 요청 시작]');
+    console.log('🔔 [거절 처리 요청 데이터]', { current_user_id, current_user_type, sender_id, sender_type, job_post_id });
+    
+    if (!current_user_id || !current_user_type || !sender_id || !sender_type) {
+      console.log('🔔 [거절 처리 오류] 필수 파라미터 누락');
+      return res.status(400).json({
+        success: false,
+        message: '필수 파라미터가 누락되었습니다.'
+      });
+    }
+
+    // job_apply 테이블에서 지원 상태를 'rejected'로 변경
+    console.log('🔔 [거절 처리] job_apply 상태 업데이트 시작');
+    console.log('🔔 [거절 처리] current_user_type:', current_user_type, 'sender_type:', sender_type);
+    
+    if (current_user_type === 'user' && sender_type === 'corp') {
+      // 사용자가 기업의 지원을 거절 (job_post 작성자가 사용자인 경우)
+      console.log('🔔 [거절 처리] 사용자가 기업 지원 거절');
+      console.log('🔔 [거절 처리] UPDATE job_apply SET status = "rejected" WHERE post_id = ? AND user_id = ?', [job_post_id, sender_id]);
+      
+      const [updateResult] = await db.query(
+        'UPDATE job_apply SET status = ? WHERE post_id = ? AND user_id = ?',
+        ['rejected', job_post_id, sender_id]
+      );
+      console.log('🔔 [거절 처리] job_apply 업데이트 결과:', updateResult);
+    } else if (current_user_type === 'corp' && sender_type === 'user') {
+      // 기업이 사용자의 지원을 거절 (job_post 작성자가 기업인 경우)
+      console.log('🔔 [거절 처리] 기업이 사용자 지원 거절');
+      console.log('🔔 [거절 처리] UPDATE job_apply SET status = "rejected" WHERE post_id = ? AND user_id = ?', [job_post_id, sender_id]);
+      
+      const [updateResult] = await db.query(
+        'UPDATE job_apply SET status = ? WHERE post_id = ? AND user_id = ?',
+        ['rejected', job_post_id, sender_id]
+      );
+      console.log('🔔 [거절 처리] job_apply 업데이트 결과:', updateResult);
+    }
+
+    // 거절 알림 전송
+    console.log('🔔 [거절 처리] 알림 전송 시작');
+    try {
+      await sendNotification({
+        typeCode: 'job_reject',
+        targetType: sender_type,
+        targetId: sender_id,
+        senderType: current_user_type,
+        senderId: current_user_id,
+        variables: {},
+      });
+      console.log('🔔 [거절 처리] 알림 전송 완료');
+    } catch (notificationError) {
+      console.error('🔔 [거절 처리] 알림 전송 실패:', notificationError);
+      // 알림 실패해도 거절은 성공으로 처리
+    }
+
+    console.log('🔔 [거절 처리 완료]', { current_user_id, sender_id, job_post_id });
+    
+    res.json({
+      success: true,
+      message: '거절 처리되었습니다.'
+    });
+    
+  } catch (error) {
+    console.error('🔔 [거절 처리 오류]', error);
+    console.error('🔔 [거절 처리 오류] stackTrace:', error.stack);
+    res.status(500).json({
+      success: false,
+      message: '거절 처리 중 오류가 발생했습니다.',
+      error: error.message
+    });
+  }
+});
+
+// ✅ 수락 처리 API (job_card 시스템)
+router.post('/accept', async (req, res) => {
+  try {
+    const { current_user_id, current_user_type, sender_id, sender_type, job_post_id } = req.body;
+    
+    console.log('🔔 [수락 처리 요청 시작]');
+    console.log('🔔 [수락 처리 요청 데이터]', { current_user_id, current_user_type, sender_id, sender_type, job_post_id });
+    
+    if (!current_user_id || !current_user_type || !sender_id || !sender_type) {
+      console.log('🔔 [수락 처리 오류] 필수 파라미터 누락');
+      return res.status(400).json({
+        success: false,
+        message: '필수 파라미터가 누락되었습니다.'
+      });
+    }
+
+    let chatRoomId = null;
+    let message = '수락 처리되었습니다.';
+    let chatUserId = null;
+    let chatCorpId = null;
+
+    // job_apply 테이블에서 지원 상태를 'accepted'로 변경
+    console.log('🔔 [수락 처리] job_apply 상태 업데이트 시작');
+    console.log('🔔 [수락 처리] UPDATE job_apply SET status = "accepted" WHERE post_id = ? AND user_id = ?', [job_post_id, sender_id]);
+    
+    const [updateResult] = await db.query(
+      'UPDATE job_apply SET status = ? WHERE post_id = ? AND user_id = ?',
+      ['accepted', job_post_id, sender_id]
+    );
+    
+    console.log('🔔 [수락 처리] job_apply 업데이트 결과:', updateResult);
+
+    // job_post 작성자 정보 조회
+    console.log('🔔 [수락 처리] job_post 정보 조회 시작');
+    console.log('🔔 [수락 처리] SELECT author_user_id, author_corp_id FROM job_post WHERE id = ?', [job_post_id]);
+    
+    const [postRows] = await db.query(
+      'SELECT author_user_id, author_corp_id FROM job_post WHERE id = ?',
+      [job_post_id]
+    );
+    
+    console.log('🔔 [수락 처리] job_post 조회 결과:', postRows);
+
+    if (postRows.length > 0) {
+      const post = postRows[0];
+      console.log('🔔 [수락 처리] job_post 정보:', post);
+
+      // 채팅방 생성 (job_post 작성자와 지원자 간)
+      if (post.author_user_id && post.author_corp_id) {
+        // 작성자가 사용자인 경우
+        chatUserId = post.author_user_id;
+        chatCorpId = sender_id; // 지원자는 기업
+      } else if (post.author_corp_id && post.author_user_id) {
+        // 작성자가 기업인 경우
+        chatCorpId = post.author_corp_id;
+        chatUserId = sender_id; // 지원자는 사용자
+      } else if (post.author_user_id) {
+        // 작성자가 사용자인 경우
+        chatUserId = post.author_user_id;
+        chatCorpId = sender_id;
+      } else if (post.author_corp_id) {
+        // 작성자가 기업인 경우
+        chatCorpId = post.author_corp_id;
+        chatUserId = sender_id;
+      }
+
+      if (chatUserId && chatCorpId) {
+        console.log('🔔 [수락 처리] 채팅방 생성 시작 - chatUserId:', chatUserId, 'chatCorpId:', chatCorpId);
+        
+        // 기존 채팅방 확인
+        console.log('🔔 [수락 처리] 기존 채팅방 확인');
+        const [existingRoom] = await db.query(
+          'SELECT id FROM chat_rooms WHERE corp_id = ? AND user_id = ?',
+          [chatCorpId, chatUserId]
+        );
+        
+        console.log('🔔 [수락 처리] 기존 채팅방 조회 결과:', existingRoom);
+
+        if (existingRoom.length === 0) {
+          console.log('🔔 [수락 처리] 새 채팅방 생성');
+          // 새 채팅방 생성
+          const [roomResult] = await db.query(
+            'INSERT INTO chat_rooms (corp_id, user_id, created_at) VALUES (?, ?, NOW())',
+            [chatCorpId, chatUserId]
+          );
+          chatRoomId = roomResult.insertId;
+          console.log('🔔 [수락 처리] 채팅방 생성 완료 - chatRoomId:', chatRoomId);
+
+          // 채팅방 상태 초기화
+          console.log('🔔 [수락 처리] 채팅방 상태 초기화');
+          await db.query(`
+            INSERT INTO chat_room_status (room_id, user_type, user_id, is_online, has_exited, last_read_at)
+            VALUES 
+            (?, 'user', ?, 0, 0, NOW()),
+            (?, 'corp', ?, 0, 0, NOW())
+          `, [chatRoomId, chatUserId, chatRoomId, chatCorpId]);
+          console.log('🔔 [수락 처리] 채팅방 상태 초기화 완료');
+
+          message = '매칭이 완료되었습니다! 채팅방이 생성되었습니다.';
+        } else {
+          chatRoomId = existingRoom[0].id;
+          console.log('🔔 [수락 처리] 기존 채팅방 사용 - chatRoomId:', chatRoomId);
+          message = '이미 채팅방이 존재합니다.';
+        }
+      } else {
+        console.log('🔔 [수락 처리] 채팅방 생성 불가 - chatUserId:', chatUserId, 'chatCorpId:', chatCorpId);
+      }
+    }
+
+    // 수락 알림 전송
+    console.log('🔔 [수락 처리] 알림 전송 시작');
+    try {
+      // 게시물 제목 조회
+      console.log('🔔 [수락 처리] 게시물 제목 조회 - job_post_id:', job_post_id);
+      const [postTitleRows] = await db.query(
+        'SELECT title FROM job_post WHERE id = ?',
+        [job_post_id]
+      );
+      const postTitle = postTitleRows.length > 0 ? postTitleRows[0].title : '게시물';
+      console.log('🔔 [수락 처리] 게시물 제목:', postTitle);
+      
+      // 발신자 이름 조회 (마스킹 처리)
+      let senderName = '';
+      if (current_user_type === 'user') {
+        const [userRows] = await db.query('SELECT name FROM users WHERE id = ?', [current_user_id]);
+        if (userRows.length > 0) {
+          const name = userRows[0].name;
+          senderName = name.length > 1 ? name[0] + '*'.repeat(name.length - 1) : name;
+        }
+      } else if (current_user_type === 'corp') {
+        const [corpRows] = await db.query('SELECT business_name FROM company WHERE id = ?', [current_user_id]);
+        if (corpRows.length > 0) {
+          senderName = corpRows[0].business_name; // 기업명은 마스킹 없음
+        }
+      }
+      
+      // 수락 알림 메시지 생성
+      const acceptMessage = `[${postTitle}] 작업을 ${senderName}님과 함께 하게되었어요! 😎`;
+      
+      // 채팅방 링크 생성 (chatUserId, chatCorpId는 위에서 정의됨)
+      let chatLink = '';
+      if (chatUserId && chatCorpId) {
+        chatLink = `/chat_detail?corp_id=${chatCorpId}&user_id=${chatUserId}`;
+      }
+      
+      // 채팅방 ID를 variables에 포함
+      const notificationVariables = { 
+        postTitle, 
+        senderName,
+        chatRoomId: chatRoomId || null,
+        chatUserId: chatUserId || null,
+        chatCorpId: chatCorpId || null
+      };
+      
+      // 수락한 사람에게 알림 전송
+      await sendNotification({
+        typeCode: 'job_accept',
+        targetType: sender_type,
+        targetId: sender_id,
+        senderType: current_user_type,
+        senderId: current_user_id,
+        variables: notificationVariables,
+        linkUrl: chatLink
+      });
+      
+      // 상대방에게도 알림 전송
+      const oppositeNotificationVariables = { 
+        postTitle, 
+        senderName: current_user_type === 'user' ? 
+          (await db.query('SELECT name FROM users WHERE id = ?', [current_user_id]))[0][0]?.name || '사용자' :
+          (await db.query('SELECT business_name FROM company WHERE id = ?', [current_user_id]))[0][0]?.business_name || '기업',
+        chatRoomId: chatRoomId || null,
+        chatUserId: chatUserId || null,
+        chatCorpId: chatCorpId || null
+      };
+      
+      // 상대방 이름 마스킹 처리
+      if (current_user_type === 'user') {
+        const userName = oppositeNotificationVariables.senderName;
+        oppositeNotificationVariables.senderName = userName.length > 1 ? userName[0] + '*'.repeat(userName.length - 1) : userName;
+      }
+      
+      await sendNotification({
+        typeCode: 'job_accept',
+        targetType: current_user_type,
+        targetId: current_user_id,
+        senderType: sender_type,
+        senderId: sender_id,
+        variables: oppositeNotificationVariables,
+        linkUrl: chatLink
+      });
+      
+      console.log('🔔 [수락 처리] 양방향 알림 전송 완료');
+    } catch (notificationError) {
+      console.error('🔔 [수락 처리] 알림 전송 실패:', notificationError);
+      // 알림 실패해도 수락은 성공으로 처리
+    }
+
+    console.log('🔔 [수락 처리 완료]', { current_user_id, sender_id, job_post_id, chatRoomId });
+    
+    res.json({
+      success: true,
+      message: message,
+      chat_room_id: chatRoomId
+    });
+    
+  } catch (error) {
+    console.error('🔔 [수락 처리 오류]', error);
+    console.error('🔔 [수락 처리 오류] stackTrace:', error.stack);
+    res.status(500).json({
+      success: false,
+      message: '수락 처리 중 오류가 발생했습니다.',
+      error: error.message
+    });
+  }
+});
 
 // ✅ 기존 코드 호환성을 위해 export
 module.exports = router;

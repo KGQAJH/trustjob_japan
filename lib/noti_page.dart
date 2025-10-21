@@ -1,15 +1,10 @@
 import 'package:flutter/material.dart';
-import '/components/top_navigation_bar_nomal_form.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'match_card_corp.dart';
-import 'match_card_user.dart';
-import 'chat_main_page.dart';
-import 'letterbox_main_page.dart';
-import 'components/bottom_nv.dart';
-import 'popup/msgbox.dart';
 import 'chat_detail_page.dart';
+import 'profile_user.dart';
+import 'profile_corp.dart';
 
 class ChatAlarmRedirectPage extends StatefulWidget {
   final String? userId;
@@ -35,8 +30,6 @@ class ChatAlarmRedirectPage extends StatefulWidget {
 
 class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
   List<Map<String, dynamic>> alarms = [];
-  String? _userId;
-  String? _corpId;
   bool hasUnreadMessages = false;
 
   @override
@@ -92,11 +85,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
     final prefs = await SharedPreferences.getInstance();
     final userId = widget.userId ?? prefs.getString('userId');
     final corpId = widget.corpId ?? prefs.getString('corpId');
-
-    setState(() {
-      _userId = userId;
-      _corpId = corpId;
-    });
 
     final queryParam = (userId != null && userId.isNotEmpty)
         ? 'user_id=$userId'
@@ -166,6 +154,456 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
     }
   }
 
+  // 주소를 시/군/구까지만 추출 (job_post_list.dart와 동일한 로직)
+  String _extractLocalAddress(String fullAddress) {
+    if (fullAddress.isEmpty) return '위치 정보 없음';
+    
+    // 시/군/구 추출 로직 (마지막에 오는 것을 찾음)
+    final patterns = ['시 ', '군 ', '구 '];
+    int lastIndex = -1;
+    String lastPattern = '';
+    
+    for (var pattern in patterns) {
+      final index = fullAddress.lastIndexOf(pattern);
+      if (index != -1 && index > lastIndex) {
+        lastIndex = index;
+        lastPattern = pattern;
+      }
+    }
+    
+    if (lastIndex != -1) {
+      // 공백 제거하고 반환
+      return fullAddress.substring(0, lastIndex + lastPattern.trim().length);
+    }
+    
+    return fullAddress;
+  }
+
+  // 프로필 정보 다이얼로그 표시
+  Future<void> _showProfileDialog(String senderId, String senderType, {String? jobPostId, bool showButtons = true}) async {
+    try {
+      // 상대방 프로필 정보 가져오기
+      Map<String, dynamic> profileData = {};
+      
+      if (senderType == 'user') {
+        // 사용자 프로필 정보 가져오기
+        final response = await http.get(
+          Uri.parse('http://15.165.253.125:3000/InquireUser/$senderId'),
+        );
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body);
+          if (data['success'] == true && data['data'] != null) {
+            // 사용자 데이터는 data.users에 있음
+            profileData = data['data']['users'] ?? {};
+          }
+        }
+      } else if (senderType == 'corp') {
+        // 기업 프로필 정보 가져오기
+        final response = await http.get(
+          Uri.parse('http://15.165.253.125:3000/InquireCorp/$senderId'),
+        );
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body);
+          if (data['success'] == true && data['data'] != null) {
+            // 기업 데이터는 data에 직접 있음
+            profileData = data['data'];
+          }
+        }
+      }
+
+      if (profileData.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('프로필 정보를 불러올 수 없습니다.')),
+        );
+        return;
+      }
+
+      // 프로필 정보 추출
+      String name = '';
+      String age = '';
+      String address = '';
+      String profileImage = '';
+      
+      if (senderType == 'user') {
+        name = profileData['name'] ?? '';
+        // 나이 계산 (생년월일에서)
+        if (profileData['birthdate'] != null) {
+          try {
+            final birthDate = DateTime.parse(profileData['birthdate']);
+            final now = DateTime.now();
+            age = (now.year - birthDate.year).toString();
+          } catch (e) {
+            age = '';
+          }
+        }
+        address = profileData['address'] ?? '';
+        profileImage = profileData['user_image'] ?? '';
+      } else if (senderType == 'corp') {
+        name = profileData['business_name'] ?? '';
+        age = ''; // 기업은 나이 정보 없음
+        address = profileData['address'] ?? '';
+        profileImage = ''; // 기업 로고는 별도 처리 필요
+      }
+
+      // 이름 마스킹 처리 (성**)
+      String maskedName = name;
+      if (name.length > 1) {
+        maskedName = name[0] + '*' * (name.length - 1);
+      }
+
+      // 주소 처리 (~구까지만)
+      String localAddress = _extractLocalAddress(address);
+
+      // msgbox.dart와 동일한 디자인으로 다이얼로그 표시
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext context) {
+          return Center(
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                width: MediaQuery.of(context).size.width * 0.8,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.3),
+                      offset: const Offset(0, 0),
+                      blurRadius: 24,
+                      spreadRadius: 4,
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // 프로필 사진 (원형)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+                      child: CircleAvatar(
+                        radius: 40,
+                        backgroundColor: Colors.grey[300],
+                        backgroundImage: profileImage.isNotEmpty
+                            ? NetworkImage(profileImage)
+                            : null,
+                        child: profileImage.isEmpty
+                            ? Icon(
+                                Icons.person,
+                                size: 40,
+                                color: Colors.grey[600],
+                              )
+                            : null,
+                      ),
+                    ),
+                    
+                    // 이름
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                      child: Text(
+                        maskedName,
+                        style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'NotoSansKR',
+                          color: Colors.black,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                    ),
+                    
+                    // 나이 (사용자인 경우만)
+                    if (senderType == 'user' && age.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                        child: Text(
+                          '${age}세',
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontFamily: 'NotoSansKR',
+                            fontWeight: FontWeight.normal,
+                            color: Colors.black87,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
+                      ),
+                    
+                    // 주소
+                    if (localAddress.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                        child: Text(
+                          localAddress,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontFamily: 'NotoSansKR',
+                            fontWeight: FontWeight.normal,
+                            color: Colors.black87,
+                            decoration: TextDecoration.none,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    
+                    // 거절/수락 버튼 (msgbox.dart와 동일한 스타일)
+                        if (showButtons)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: ElevatedButton(
+                                  onPressed: () {
+                                    Navigator.of(context, rootNavigator: true).pop();
+                                    // 거절 처리 로직
+                                    _handleReject(senderId, senderType, jobPostId: jobPostId);
+                                  },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.grey,
+                                      padding: const EdgeInsets.symmetric(vertical: 14),
+                                      shape: const RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.zero,
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      '거절',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 17,
+                                        fontFamily: 'NotoSansKR',
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                
+                                const SizedBox(width: 8),
+                                
+                                Expanded(
+                                  child: ElevatedButton(
+                                  onPressed: () {
+                                    Navigator.of(context, rootNavigator: true).pop();
+                                    // 수락 처리 로직
+                                    _handleAccept(senderId, senderType, jobPostId: jobPostId);
+                                  },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.black,
+                                      padding: const EdgeInsets.symmetric(vertical: 14),
+                                      shape: const RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.zero,
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      '수락',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 17,
+                                        fontFamily: 'NotoSansKR',
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (!showButtons)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: () {
+                                  Navigator.of(context, rootNavigator: true).pop();
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.black,
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.zero,
+                                  ),
+                                ),
+                                child: const Text(
+                                  '확인',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17,
+                                    fontFamily: 'NotoSansKR',
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    } catch (e) {
+      debugPrint('프로필 정보 가져오기 오류: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('프로필 정보를 불러오는 중 오류가 발생했습니다.')),
+      );
+    }
+  }
+
+  // 거절 처리
+  Future<void> _handleReject(String senderId, String senderType, {String? jobPostId}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final currentUserId = widget.userId ?? prefs.getString('userId');
+      final currentCorpId = widget.corpId ?? prefs.getString('corpId');
+      
+      if (currentUserId == null && currentCorpId == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('사용자 정보를 찾을 수 없습니다.')),
+        );
+        return;
+      }
+
+      // 현재 사용자 타입과 상대방 타입에 따라 처리
+      String currentUserType = '';
+      String currentUserIdForApi = '';
+      
+      if (currentUserId != null && currentUserId.isNotEmpty) {
+        currentUserType = 'user';
+        currentUserIdForApi = currentUserId;
+      } else if (currentCorpId != null && currentCorpId.isNotEmpty) {
+        currentUserType = 'corp';
+        currentUserIdForApi = currentCorpId;
+      }
+
+      // 거절 API 호출 (job_card 시스템)
+      debugPrint('🔔 [거절 API 호출 시작]');
+      debugPrint('🔔 [요청 데이터] current_user_id: $currentUserIdForApi, current_user_type: $currentUserType, sender_id: $senderId, sender_type: $senderType, job_post_id: $jobPostId');
+      
+      final response = await http.post(
+        Uri.parse('http://15.165.253.125:3000/notifications/reject'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'current_user_id': currentUserIdForApi,
+          'current_user_type': currentUserType,
+          'sender_id': senderId,
+          'sender_type': senderType,
+          'job_post_id': jobPostId,
+        }),
+      );
+
+      debugPrint('🔔 [거절 API 응답] statusCode: ${response.statusCode}');
+      debugPrint('🔔 [거절 API 응답] body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        debugPrint('🔔 [거절 성공] data: $data');
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('거절 처리되었습니다.')),
+        );
+        // 알림 목록 새로고침
+        _fetchAlarms();
+      } else {
+        debugPrint('🔔 [거절 API 오류] statusCode: ${response.statusCode}, body: ${response.body}');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('거절 처리 중 오류가 발생했습니다. (${response.statusCode})')),
+        );
+      }
+    } catch (e) {
+      debugPrint('🔔 [거절 처리 예외] error: $e');
+      debugPrint('🔔 [거절 처리 예외] stackTrace: ${StackTrace.current}');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('거절 처리 중 오류가 발생했습니다: $e')),
+      );
+    }
+  }
+
+  // 수락 처리
+  Future<void> _handleAccept(String senderId, String senderType, {String? jobPostId}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final currentUserId = widget.userId ?? prefs.getString('userId');
+      final currentCorpId = widget.corpId ?? prefs.getString('corpId');
+      
+      if (currentUserId == null && currentCorpId == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('사용자 정보를 찾을 수 없습니다.')),
+        );
+        return;
+      }
+
+      // 현재 사용자 타입과 상대방 타입에 따라 처리
+      String currentUserType = '';
+      String currentUserIdForApi = '';
+      
+      if (currentUserId != null && currentUserId.isNotEmpty) {
+        currentUserType = 'user';
+        currentUserIdForApi = currentUserId;
+      } else if (currentCorpId != null && currentCorpId.isNotEmpty) {
+        currentUserType = 'corp';
+        currentUserIdForApi = currentCorpId;
+      }
+
+      // 수락 API 호출 (job_card 시스템)
+      debugPrint('🔔 [수락 API 호출 시작]');
+      debugPrint('🔔 [요청 데이터] current_user_id: $currentUserIdForApi, current_user_type: $currentUserType, sender_id: $senderId, sender_type: $senderType, job_post_id: $jobPostId');
+      
+      final response = await http.post(
+        Uri.parse('http://15.165.253.125:3000/notifications/accept'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({
+          'current_user_id': currentUserIdForApi,
+          'current_user_type': currentUserType,
+          'sender_id': senderId,
+          'sender_type': senderType,
+          'job_post_id': jobPostId,
+        }),
+      );
+
+      debugPrint('🔔 [수락 API 응답] statusCode: ${response.statusCode}');
+      debugPrint('🔔 [수락 API 응답] body: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        debugPrint('🔔 [수락 성공] data: $data');
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(data['message'] ?? '수락 처리되었습니다.')),
+        );
+        
+        // 채팅방이 생성된 경우 채팅 페이지로 이동
+        if (data['chat_room_id'] != null) {
+          debugPrint('🔔 [채팅방 생성됨] chat_room_id: ${data['chat_room_id']}');
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ChatDetailPage(
+                userId: currentUserId ?? '',
+                corpId: currentCorpId ?? '',
+                currentUserType: widget.currentUserType,
+              ),
+            ),
+          );
+        }
+        
+        // 알림 목록 새로고침
+        _fetchAlarms();
+      } else {
+        debugPrint('🔔 [수락 API 오류] statusCode: ${response.statusCode}, body: ${response.body}');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('수락 처리 중 오류가 발생했습니다. (${response.statusCode})')),
+        );
+      }
+    } catch (e) {
+      debugPrint('🔔 [수락 처리 예외] error: $e');
+      debugPrint('🔔 [수락 처리 예외] stackTrace: ${StackTrace.current}');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('수락 처리 중 오류가 발생했습니다: $e')),
+      );
+    }
+  }
+
   String formatKoreanDate(String input) {
     try {
       final dt = DateTime.parse(input);
@@ -225,6 +663,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                   "http://15.165.253.125:3000/notifications/$alarmId/read"),
             );
 
+            // 채팅 상세 페이지로 이동하는 경우
             if (linkUrl != null &&
                 linkUrl.toString().contains('/chat_detail')) {
               final uri = Uri.parse(linkUrl);
@@ -246,48 +685,127 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                   widget.onUnreadChanged?.call(); // ✅ 상위 탭바 레드닷 갱신 요청
                   widget.onUnreadNotiChanged?.call(); // ✅ 알림 레드닷 갱신 요청
                 });
-                return; // ✅ 아래 matchCard 이동 막기
+                return; // ✅ 아래 프로필 다이얼로그 표시 막기
               }
             }
 
-            if (linkUrl != null && linkUrl.toString().isNotEmpty) {
-              // 예: /chat_detail?corp_id=123&user_id=456 → 이 경로는 무시
-              debugPrint('링크 URL 있음, 무시하고 match_card 이동 처리');
+            // 수락 알림인 경우 채팅방으로 이동
+            final typeCode = alarm['type_code'] ?? '';
+            if (typeCode == 'job_accept') {
+              debugPrint('🔔 [수락 알림 클릭] 채팅방으로 이동');
+              
+              // 알림 데이터에서 채팅방 정보 추출
+              final chatRoomId = alarm['chat_room_id']?.toString();
+              final chatUserId = alarm['chat_user_id']?.toString();
+              final chatCorpId = alarm['chat_corp_id']?.toString();
+              
+              debugPrint('🔔 [채팅방 정보] chatRoomId: $chatRoomId, chatUserId: $chatUserId, chatCorpId: $chatCorpId');
+              
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ChatDetailPage(
+                    userId: chatUserId ?? widget.userId ?? '',
+                    corpId: chatCorpId ?? widget.corpId ?? '',
+                    currentUserType: widget.currentUserType,
+                  ),
+                ),
+              );
+              return;
             }
-
-            // ✅ 알림을 보낸 대상 유형에 따라 이동
-            if (_corpId != null && senderType == 'user') {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => MatchUserCardFromCorp(
-                    userId: senderId,
-                    corpId: _corpId!,
-                    userData: {}, // 필요시 서버로 불러올 수 있음
-                    matchScore: {},
-                    allUsers: [],
-                    currentIndex: 0,
-                    onLike: (_) {},
-                    summaryText: '',
-                    item: {}, adType: '', viewerId: '',
+            
+            // job_apply 알림이지만 이미 수락된 경우 프로필 다이얼로그 표시 안함
+            if (typeCode == 'job_apply') {
+              final message = alarm['message'] ?? '';
+              if (message.contains('함께 하게되었어요') || message.contains('수락')) {
+                debugPrint('🔔 [이미 수락된 알림] 프로필 다이얼로그 표시 안함');
+                return;
+              }
+            }
+            
+            // job_card 관련 알림인지 확인 (더 정확한 조건)
+            final hasJobPostId = alarm['job_post_id'] != null;
+            final hasPostIdInLink = (alarm['link_url'] ?? '').contains('postId=');
+            final hasGameulInMessage = (alarm['message'] ?? '').contains('게시물');
+            final hasJobPostIdInMessage = (alarm['message'] ?? '').contains('job_post_id:');
+            
+            final isJobCardNotification = typeCode == 'job_apply' && 
+                (hasJobPostId || hasPostIdInLink || hasGameulInMessage || hasJobPostIdInMessage);
+            
+            debugPrint('🔔 [알림 구분] typeCode: $typeCode');
+            debugPrint('🔔 [알림 구분] hasJobPostId: $hasJobPostId');
+            debugPrint('🔔 [알림 구분] hasPostIdInLink: $hasPostIdInLink');
+            debugPrint('🔔 [알림 구분] hasGameulInMessage: $hasGameulInMessage');
+            debugPrint('🔔 [알림 구분] hasJobPostIdInMessage: $hasJobPostIdInMessage');
+            debugPrint('🔔 [알림 구분] isJobCardNotification: $isJobCardNotification');
+            
+            if (isJobCardNotification) {
+              // job_card 관련 알림: 프로필 다이얼로그 표시 (거절/수락 버튼 포함)
+              debugPrint('🔔 [job_card 알림] 프로필 다이얼로그 표시 (거절/수락 버튼 포함)');
+              
+              // 알림 데이터에서 job_post_id 추출
+              String? jobPostId;
+              
+              // 1. link_url에서 job_post_id 추출 시도
+              final linkUrl = alarm['link_url'] ?? '';
+              if (linkUrl.contains('postId=')) {
+                final match = RegExp(r'postId=(\d+)').firstMatch(linkUrl);
+                jobPostId = match?.group(1);
+              }
+              
+              // 2. message에서 job_post_id 추출 시도
+              if (jobPostId == null) {
+                final message = alarm['message'] ?? '';
+                if (message.contains('job_post_id:')) {
+                  final match = RegExp(r'job_post_id:(\d+)').firstMatch(message);
+                  jobPostId = match?.group(1);
+                }
+              }
+              
+              // 3. 알림 데이터에서 직접 추출 시도
+              if (jobPostId == null) {
+                jobPostId = alarm['job_post_id']?.toString();
+              }
+              
+              // 4. sender_id를 job_post_id로 사용 (fallback)
+              if (jobPostId == null) {
+                jobPostId = senderId;
+              }
+              
+              debugPrint('🔔 [job_post_id 추출] linkUrl: $linkUrl, jobPostId: $jobPostId');
+              debugPrint('🔔 [상대방 프로필] senderId: $senderId, senderType: $senderType');
+              
+              // 상대방 프로필 다이얼로그 표시 (거절/수락 버튼 포함)
+              await _showProfileDialog(senderId, senderType, jobPostId: jobPostId);
+            } else if (senderId != null && senderType != null) {
+              // 기존 업체 지원 알림: 상대방 프로필 페이지로 이동
+              debugPrint('🔔 [기존 업체 지원 알림] 상대방 프로필 페이지로 이동');
+              
+              // 기존 로직: 상대방 프로필 페이지로 이동
+              if (senderType == 'user') {
+                debugPrint('🔔 [기존 로직] 사용자 프로필 페이지로 이동');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => UserProfile(
+                      userId: senderId,
+                      currentUserType: widget.currentUserType,
+                    ),
                   ),
-                ),
-              );
-            } else if (_userId != null && senderType == 'corp') {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => MatchUserCardUnified(
-                    item: {'corpId': senderId, 'corpName': ''},
-                    userId: _userId!,
-                    allCorps: [],
-                    currentIndex: 0,
-                    adType: '',
+                );
+              } else if (senderType == 'corp') {
+                debugPrint('🔔 [기존 로직] 기업 프로필 페이지로 이동');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CorpProfile(
+                      corpId: senderId,
+                    ),
                   ),
-                ),
-              );
+                );
+              }
             } else {
-              debugPrint('⛔️ 이동 불가: $alarm');
+              debugPrint('⛔️ 알림 처리 불가: senderId=$senderId, senderType=$senderType');
             }
           },
           child: Container(

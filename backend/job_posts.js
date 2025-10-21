@@ -406,12 +406,16 @@ router.post('/:id/apply', async (req, res) => {
           const post = postRows[0];
           const postTitle = post.title || '게시물';
           
-          // 지원자 정보 조회
+          // 지원자 정보 조회 (사용자명 마스킹 처리)
           const [userRows] = await db.query(
             `SELECT name FROM users WHERE id = ?`,
             [user_id]
           );
-          const userName = userRows.length > 0 ? userRows[0].name : '사용자';
+          let userName = '사용자';
+          if (userRows.length > 0) {
+            const name = userRows[0].name;
+            userName = name.length > 1 ? name[0] + '*'.repeat(name.length - 1) : name;
+          }
           
           // 게시물 작성자가 user인 경우
           if (post.author_user_id) {
@@ -421,7 +425,7 @@ router.post('/:id/apply', async (req, res) => {
               targetId: post.author_user_id,
               senderType: 'user',
               senderId: user_id,
-              variables: { user: userName, postTitle: postTitle },
+              variables: { user: userName, postTitle: postTitle, job_post_id: id },
               linkUrl: `/job_post_detail?postId=${id}`
             });
           }
@@ -434,7 +438,7 @@ router.post('/:id/apply', async (req, res) => {
               targetId: post.author_corp_id,
               senderType: 'user',
               senderId: user_id,
-              variables: { user: userName, postTitle: postTitle },
+              variables: { user: userName, postTitle: postTitle, job_post_id: id },
               linkUrl: `/job_post_detail?postId=${id}`
             });
           }

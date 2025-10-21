@@ -33,6 +33,14 @@ async function sendNotification({
     for (const [key, val] of Object.entries(variables)) {
       message = message.replace(`{${key}}`, val);
     }
+    
+    // job_post_id 추출 (variables에서)
+    const jobPostId = variables.job_post_id || null;
+    
+    // 채팅방 정보 추출 (variables에서)
+    const chatRoomId = variables.chatRoomId || null;
+    const chatUserId = variables.chatUserId || null;
+    const chatCorpId = variables.chatCorpId || null;
 
     const nowKST = dayjs().tz('Asia/Seoul').format('YYYY-MM-DD HH:mm:ss');
 
@@ -47,20 +55,48 @@ async function sendNotification({
   if (existing) {
     console.log(`[SKIP] 중복된 알림 존재 → ${typeCode} to ${targetType}:${targetId}`);
   } else {
-    await db.query(`
-      INSERT INTO notifications 
-      (target_type, target_id, sender_type, sender_id, type_code, message, link_url, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `, [
-        targetType,
-        targetId,
-        senderType,
-        senderId,
-        typeCode,
-        message,
-        linkUrl,
-        nowKST
-      ]);
+    // job_post_id와 채팅방 정보 컬럼이 있는지 확인하고 적절한 쿼리 실행
+    try {
+      await db.query(`
+        INSERT INTO notifications 
+        (target_type, target_id, sender_type, sender_id, type_code, message, link_url, job_post_id, chat_room_id, chat_user_id, chat_corp_id, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `, [
+          targetType,
+          targetId,
+          senderType,
+          senderId,
+          typeCode,
+          message,
+          linkUrl,
+          jobPostId,
+          chatRoomId,
+          chatUserId,
+          chatCorpId,
+          nowKST
+        ]);
+    } catch (err) {
+      // job_post_id 또는 채팅방 정보 컬럼이 없는 경우 기존 방식으로 저장
+      if (err.code === 'ER_BAD_FIELD_ERROR' && (err.sqlMessage.includes('job_post_id') || err.sqlMessage.includes('chat_room_id'))) {
+        console.log('[알림 저장] job_post_id 또는 채팅방 정보 컬럼이 없어서 기존 방식으로 저장');
+        await db.query(`
+          INSERT INTO notifications 
+          (target_type, target_id, sender_type, sender_id, type_code, message, link_url, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `, [
+            targetType,
+            targetId,
+            senderType,
+            senderId,
+            typeCode,
+            message,
+            linkUrl,
+            nowKST
+          ]);
+      } else {
+        throw err;
+      }
+    }
     }
 
     // ❌ FCM 전송은 현재 제외
