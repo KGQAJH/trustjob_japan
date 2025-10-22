@@ -182,7 +182,7 @@ flutter_launcher_icons:
 
   # 하나만 쓰면 간단: 단일 아이콘 파일 경로(권장 1024x1024)
   image_path: assets/app_icon/app_icon.png   # 기본 아이콘
-  adaptive_icon_background: "#EAC14A"        # 또는 assets/app_icon/bg.png
+  adaptive_icon_background: "#A8C49A"        # 또는 assets/app_icon/bg.png
   adaptive_icon_foreground: assets/app_icon/fg.png
   adaptive_icon_monochrome: assets/app_icon/mono.png
 
