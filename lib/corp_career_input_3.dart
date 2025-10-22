@@ -364,7 +364,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
                           // ✅ 이전 페이지로 이동 (corp_career_input_2.dart)
                           Navigator.of(context).pushReplacement(
                             MaterialPageRoute(
-                              builder: (_) => const CorpCareerInputData(corpId: ''),
+                              builder: (_) => CorpCareerInputData(corpId: corpId ?? ''),
                             ),
                           );
                         }

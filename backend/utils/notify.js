@@ -17,6 +17,7 @@ async function sendNotification({
   variables = {},
   linkUrl = null
 }) {
+  console.log(`🔔 [sendNotification 시작] ${typeCode} → ${targetType}:${targetId}, sender:${senderType}:${senderId}`);
   try {
     // 1. 알림 유형 조회
     const [[typeRow]] = await db.query(`
@@ -45,16 +46,30 @@ async function sendNotification({
     const nowKST = dayjs().tz('Asia/Seoul').format('YYYY-MM-DD HH:mm:ss');
 
     // 3. 알림 저장 (in-app만)
-    const [[existing]] = await db.query(`
-    SELECT id FROM notifications
-    WHERE target_type = ? AND target_id = ?
-      AND sender_type = ? AND sender_id = ?
-      AND type_code = ?
-  `, [targetType, targetId, senderType, senderId, typeCode]);
+    // job_post_id가 있는 경우 게시물별로 중복 체크
+    let existing = null;
+    if (variables.job_post_id) {
+      const [[result]] = await db.query(`
+        SELECT id FROM notifications
+        WHERE target_type = ? AND target_id = ?
+          AND sender_type = ? AND sender_id = ?
+          AND type_code = ? AND job_post_id = ?
+      `, [targetType, targetId, senderType, senderId, typeCode, variables.job_post_id]);
+      existing = result;
+    } else {
+      const [[result]] = await db.query(`
+        SELECT id FROM notifications
+        WHERE target_type = ? AND target_id = ?
+          AND sender_type = ? AND sender_id = ?
+          AND type_code = ?
+      `, [targetType, targetId, senderType, senderId, typeCode]);
+      existing = result;
+    }
 
   if (existing) {
-    console.log(`[SKIP] 중복된 알림 존재 → ${typeCode} to ${targetType}:${targetId}`);
+    console.log(`[SKIP] 중복된 알림 존재 → ${typeCode} to ${targetType}:${targetId}, job_post_id:${variables.job_post_id}, sender:${senderType}:${senderId}, existing_id:${existing.id}`);
   } else {
+    console.log(`[NEW] 새 알림 생성 → ${typeCode} to ${targetType}:${targetId}, job_post_id:${variables.job_post_id}, sender:${senderType}:${senderId}`);
     // job_post_id와 채팅방 정보 컬럼이 있는지 확인하고 적절한 쿼리 실행
     try {
       await db.query(`
@@ -99,8 +114,29 @@ async function sendNotification({
     }
     }
 
-    // ❌ FCM 전송은 현재 제외
-    // console.log(`[FCM 생략됨] '${message}' → ${targetType}:${targetId}`);
+    // ✅ FCM 전송 활성화
+    if (typeRow.send_fcm) {
+      const { createAndSendNotification } = require('../fcm_utils');
+      
+      try {
+        const result = await createAndSendNotification(
+          targetType,
+          targetId,
+          typeCode,
+          senderId,
+          message,
+          linkUrl
+        );
+        
+        if (result.success) {
+          console.log(`[FCM 전송 완료] '${message}' → ${targetType}:${targetId}, FCM: ${result.fcmSent}`);
+        } else {
+          console.error(`[FCM 전송 실패] '${message}' → ${targetType}:${targetId}, 오류: ${result.error}`);
+        }
+      } catch (fcmError) {
+        console.error(`[FCM 전송 오류] '${message}' → ${targetType}:${targetId}`, fcmError);
+      }
+    }
 
   } catch (err) {
     console.error('[알림 전송 오류]', err);

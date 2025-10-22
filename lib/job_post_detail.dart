@@ -1320,9 +1320,11 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
     try {
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? '';
+      final corpId = prefs.getString('corpId') ?? '';
       
       final body = {
-        'user_id': userId.isNotEmpty ? int.parse(userId) : 62,
+        'user_id': userId.isNotEmpty ? int.parse(userId) : null,
+        'corp_id': corpId.isNotEmpty ? int.parse(corpId) : null,
         'message': '지원합니다.',
       };
       
@@ -1336,8 +1338,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
       if (resp.statusCode == 201) {
         print('🔍 지원 API 성공 - DB에 저장됨');
         
-        // 지원 성공 시 상대방에게 알림 전송
-        await _sendNotificationToPostOwner();
+        // 지원 성공 시 상대방에게 알림 전송 (백엔드에서 자동 처리)
         
         // 지원 상태 업데이트
         setState(() {
@@ -1466,9 +1467,11 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
     try {
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? '';
+      final corpId = prefs.getString('corpId') ?? '';
       
       final body = {
-        'user_id': userId.isNotEmpty ? int.parse(userId) : 62,
+        'user_id': userId.isNotEmpty ? int.parse(userId) : null,
+        'corp_id': corpId.isNotEmpty ? int.parse(corpId) : null,
         'message': message,
       };
       
@@ -1480,8 +1483,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
       
       if (!context.mounted) return;
       if (resp.statusCode == 201) {
-        // 지원 성공 시 상대방에게 알림 전송
-        await _sendNotificationToPostOwner();
+        // 지원 성공 시 상대방에게 알림 전송 (백엔드에서 자동 처리)
         
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('지원이 완료되었습니다! 상대방이 수락하면 자동으로 채팅방이 개설됩니다.')),

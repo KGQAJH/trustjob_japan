@@ -4,6 +4,11 @@ const router = express.Router();
 const db = require('./db');
 const { checkAlarmSettings, createAndSendNotification } = require('./fcm_utils');
 const { sendNotification } = require('./utils/notify');
+const dayjs = require('dayjs');
+const utc = require('dayjs/plugin/utc');
+const tz = require('dayjs/plugin/timezone');
+dayjs.extend(utc);
+dayjs.extend(tz);
 
 // ✅ POST /notifications/send - 지원 알림 전송 API
 router.post('/send', async (req, res) => {
@@ -328,8 +333,24 @@ router.post('/reject', async (req, res) => {
       console.log('🔔 [거절 처리] job_apply 업데이트 결과:', updateResult);
     }
 
+    // 거절 시 기존 지원 알림 삭제
+    console.log('🔔 [거절 처리] 기존 지원 알림 삭제 시작');
+    try {
+      const [deleteResult] = await db.query(`
+        DELETE FROM notifications 
+        WHERE target_type = ? AND target_id = ? 
+          AND sender_type = ? AND sender_id = ? 
+          AND type_code = 'job_apply'
+      `, [current_user_type, current_user_id, sender_type, sender_id]);
+      
+      console.log('🔔 [거절 처리] 기존 알림 삭제 결과:', deleteResult.affectedRows, '개 삭제');
+    } catch (deleteError) {
+      console.error('🔔 [거절 처리] 기존 알림 삭제 실패:', deleteError);
+      // 삭제 실패해도 거절은 성공으로 처리
+    }
+
     // 거절 알림 전송
-    console.log('🔔 [거절 처리] 알림 전송 시작');
+    console.log('🔔 [거절 처리] 거절 알림 전송 시작');
     try {
       await sendNotification({
         typeCode: 'job_reject',
@@ -339,9 +360,9 @@ router.post('/reject', async (req, res) => {
         senderId: current_user_id,
         variables: {},
       });
-      console.log('🔔 [거절 처리] 알림 전송 완료');
+      console.log('🔔 [거절 처리] 거절 알림 전송 완료');
     } catch (notificationError) {
-      console.error('🔔 [거절 처리] 알림 전송 실패:', notificationError);
+      console.error('🔔 [거절 처리] 거절 알림 전송 실패:', notificationError);
       // 알림 실패해도 거절은 성공으로 처리
     }
 
@@ -444,9 +465,10 @@ router.post('/accept', async (req, res) => {
         if (existingRoom.length === 0) {
           console.log('🔔 [수락 처리] 새 채팅방 생성');
           // 새 채팅방 생성
+          const nowKST = dayjs().tz('Asia/Seoul').format('YYYY-MM-DD HH:mm:ss');
           const [roomResult] = await db.query(
-            'INSERT INTO chat_rooms (corp_id, user_id, created_at) VALUES (?, ?, NOW())',
-            [chatCorpId, chatUserId]
+            'INSERT INTO chat_rooms (corp_id, user_id, created_at) VALUES (?, ?, ?)',
+            [chatCorpId, chatUserId, nowKST]
           );
           chatRoomId = roomResult.insertId;
           console.log('🔔 [수락 처리] 채팅방 생성 완료 - chatRoomId:', chatRoomId);
@@ -456,10 +478,38 @@ router.post('/accept', async (req, res) => {
           await db.query(`
             INSERT INTO chat_room_status (room_id, user_type, user_id, is_online, has_exited, last_read_at)
             VALUES 
-            (?, 'user', ?, 0, 0, NOW()),
-            (?, 'corp', ?, 0, 0, NOW())
-          `, [chatRoomId, chatUserId, chatRoomId, chatCorpId]);
+            (?, 'user', ?, 0, 0, ?),
+            (?, 'corp', ?, 0, 0, ?)
+          `, [chatRoomId, chatUserId, nowKST, chatRoomId, chatCorpId, nowKST]);
           console.log('🔔 [수락 처리] 채팅방 상태 초기화 완료');
+
+          // 기본 공지사항 추가
+          console.log('🔔 [수락 처리] 기본 공지사항 추가');
+          try {
+            // 기본 공지사항 타입이 있는지 확인
+            const [noticeTypeRows] = await db.query(
+              'SELECT type_code FROM chat_notice_type WHERE type_code = "welcome"'
+            );
+            
+            if (noticeTypeRows.length === 0) {
+              // 기본 공지사항 타입 생성
+              await db.query(`
+                INSERT INTO chat_notice_type (type_code, target, default_message, background_color, text_color, priority)
+                VALUES ('welcome', 'all', '매칭이 완료되었습니다! 안전한 채팅을 위해 개인정보를 보호해주세요.', '#E3F2FD', '#1976D2', 1)
+              `);
+              console.log('🔔 [수락 처리] 기본 공지사항 타입 생성 완료');
+            }
+            
+            // 공지사항 추가
+            await db.query(`
+              INSERT INTO chat_notice (chat_room_id, type_code, target_type, created_at)
+              VALUES (?, 'welcome', 'all', ?)
+            `, [chatRoomId, nowKST]);
+            console.log('🔔 [수락 처리] 기본 공지사항 추가 완료');
+          } catch (noticeError) {
+            console.error('🔔 [수락 처리] 공지사항 추가 실패:', noticeError);
+            // 공지사항 실패해도 채팅방 생성은 성공으로 처리
+          }
 
           message = '매칭이 완료되었습니다! 채팅방이 생성되었습니다.';
         } else {
