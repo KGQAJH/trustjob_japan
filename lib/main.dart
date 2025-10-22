@@ -420,7 +420,7 @@ class FigmaToCodeApp extends StatelessWidget {
         // ✅ 기업 커리어 입력 관련
         '/career_corp_input_0': (context) => const CorpCareerImage(corpId: ''),
         '/career_corp_input_1': (context) => const CorpCareerInput(corpId: ''),
-        '/career_corp_input_2': (context) => const CorpCareerInputData(),
+        '/career_corp_input_2': (context) => const CorpCareerInputData(corpId: ''),
         '/career_corp_input_3': (context) => const CorpCareerInputTarget(),
         '/career_corp_input_3_2': (context) => const CorpCareerInputTarget2(),
         '/career_corp_input_4': (context) => const CorpCareerInputKeyWord(),

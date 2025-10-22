@@ -328,7 +328,7 @@ class CorpCareerInputState extends State<CorpCareerInput> {
     return PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 700),
       pageBuilder: (context, animation, secondaryAnimation) =>
-          const CorpCareerInputData(), // 이동할 다음 페이지 (corp_2)
+          CorpCareerInputData(corpId: widget.corpId), // 이동할 다음 페이지 (corp_2)
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         final rotate = Tween(begin: -1.0, end: 0.0).animate(
           CurvedAnimation(parent: animation, curve: Curves.easeInOut),

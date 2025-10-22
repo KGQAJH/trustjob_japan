@@ -1,6 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const db = require('./db');
+const dayjs = require('dayjs');
+const utc = require('dayjs/plugin/utc');
+const tz = require('dayjs/plugin/timezone');
+dayjs.extend(utc);
+dayjs.extend(tz);
 
 // ✅ 알람 설정 확인 함수
 async function checkAlarmSettings(targetType, targetId, alarmType) {
@@ -190,16 +195,18 @@ router.post('/leave', async (req, res) => {
     // first_exit_type 기록
     const [[room]] = await db.query(`SELECT first_exit_type FROM chat_rooms WHERE id = ?`, [roomId]);
     if (!room.first_exit_type) {
-      await db.query(`UPDATE chat_rooms SET first_exit_type = ?, first_exit_at = NOW() WHERE id = ?`, [userType, roomId]);
+      const nowKST = dayjs().tz('Asia/Seoul').format('YYYY-MM-DD HH:mm:ss');
+      await db.query(`UPDATE chat_rooms SET first_exit_type = ?, first_exit_at = ? WHERE id = ?`, [userType, nowKST, roomId]);
     }
 
     // ✅ chat_room_status 테이블에 퇴장 상태 기록
+    const nowKST = dayjs().tz('Asia/Seoul').format('YYYY-MM-DD HH:mm:ss');
     await db.query(`
       INSERT INTO chat_room_status (room_id, user_type, user_id, has_exited, exited_at)
-      VALUES (?, ?, ?, 1, NOW())
+      VALUES (?, ?, ?, 1, ?)
       ON DUPLICATE KEY UPDATE
-      has_exited = 1, exited_at = NOW()
-    `, [roomId, userType, targetId]);
+      has_exited = 1, exited_at = ?
+    `, [roomId, userType, targetId, nowKST, nowKST]);
 
     res.json({ success: true, message: '퇴장 처리 완료' });
   } catch (err) {

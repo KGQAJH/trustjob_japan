@@ -235,8 +235,7 @@ class _AccountTcuState extends State<AccountTcu> {
 
   void onAllChanged(bool? val) {
     final isChecked = val ?? false;
-    final now =
-        DateTime.now().toUtc().add(const Duration(hours: 9)).toIso8601String();
+    final now = DateTime.now().toIso8601String();
 
     setState(() {
       allChecked = isChecked;
@@ -296,10 +295,7 @@ class _AccountTcuState extends State<AccountTcu> {
                   .where((e) => e['required'] == true && e['checked'] != true)
                   .isEmpty
               ? () async {
-                  final now = DateTime.now()
-                      .toUtc()
-                      .add(const Duration(hours: 9))
-                      .toIso8601String();
+                  final now = DateTime.now().toIso8601String();
 
                   final payload = {
                     'type': userType,

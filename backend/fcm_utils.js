@@ -110,7 +110,7 @@ async function sendMultipleFCMNotifications(tokens, title, body, data = {}) {
 }
 
 /**
- * 통합 알림 처리 함수 (DB 저장 + FCM 전송)
+ * FCM 전송 전용 함수 (DB 저장 없이 FCM만 전송)
  * @param {string} targetType - 'user' 또는 'corp'
  * @param {string} targetId - 대상 ID
  * @param {string} typeCode - 알림 타입 코드
@@ -123,19 +123,11 @@ async function sendMultipleFCMNotifications(tokens, title, body, data = {}) {
 async function createAndSendNotification(targetType, targetId, typeCode, senderId, message, linkUrl = null, fcmTitle = null) {
   try {
     // 1️⃣ 알람 설정 확인
-    const notificationEnabled = await checkAlarmSettings(targetType, targetId, 'notification_alarm_enabled');
     const pushEnabled = await checkAlarmSettings(targetType, targetId, 'push_alarm_enabled');
 
-    // 2️⃣ DB에 알림 저장 (알람 설정과 관계없이 항상 저장)
-    const [result] = await db.query(`
-      INSERT INTO notifications (target_type, target_id, type_code, sender_id, message, link_url, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, NOW())
-    `, [targetType, targetId, typeCode, senderId, message, linkUrl]);
-
-    const notificationId = result.insertId;
     let fcmSent = false;
 
-    // 3️⃣ FCM 푸시 알림 전송 (푸시 알람이 활성화된 경우에만)
+    // 2️⃣ FCM 푸시 알림 전송 (푸시 알람이 활성화된 경우에만)
     if (pushEnabled) {
       const fcmTokens = await getFCMTokens(targetType, targetId);
       
@@ -144,37 +136,28 @@ async function createAndSendNotification(targetType, targetId, typeCode, senderI
         
         // ✅ 모든 data 값을 string으로 변환
         const data = {
-          notification_id: String(notificationId),
           type_code: String(typeCode),
           link_url: String(linkUrl || ''),
           target_type: String(targetType),
-          target_id: String(targetId)
+          target_id: String(targetId),
+          sender_id: String(senderId)
         };
 
         const successCount = await sendMultipleFCMNotifications(fcmTokens, title, message, data);
         fcmSent = successCount > 0;
 
-        // FCM 전송 상태 업데이트
-        if (fcmSent) {
-          await db.query(`
-            UPDATE notifications SET fcm_sent = 1 WHERE id = ?
-          `, [notificationId]);
-        }
-
-        console.log(`[알림 생성 완료] ${targetType}:${targetId} - ${typeCode}, FCM: ${successCount}/${fcmTokens.length}`);
+        console.log(`[FCM 전송 완료] ${targetType}:${targetId} - ${typeCode}, FCM: ${successCount}/${fcmTokens.length}`);
       }
     }
 
     return {
       success: true,
-      notificationId,
       fcmSent,
-      notificationEnabled,
       pushEnabled
     };
 
   } catch (err) {
-    console.error('[통합 알림 처리 오류]', err);
+    console.error('[FCM 전송 오류]', err);
     return { success: false, error: err.message };
   }
 }

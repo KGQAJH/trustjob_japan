@@ -3,6 +3,11 @@ const express = require('express');
 const router = express.Router();
 const db = require('./db');
 const { sendNotification } = require('./utils/notify');  // 이제 이 줄이 작동할 것입니다
+const dayjs = require('dayjs');
+const utc = require('dayjs/plugin/utc');
+const tz = require('dayjs/plugin/timezone');
+dayjs.extend(utc);
+dayjs.extend(tz);
 
 
 // ✅ 채팅방 생성 요청 (기업 측에서 유저 찜 + 지원 완료 상태일 때만 허용)
@@ -42,12 +47,13 @@ router.post('/chat_rooms', async (req, res) => {
     const roomId = result.insertId;
 
     // ✅ chat_room_status 테이블 초기화
+    const nowKST = dayjs().tz('Asia/Seoul').format('YYYY-MM-DD HH:mm:ss');
     await db.query(`
       INSERT INTO chat_room_status (room_id, user_type, user_id, is_online, has_exited, last_read_at)
       VALUES 
-      (?, 'user', ?, 0, 0, NOW()),
-      (?, 'corp', ?, 0, 0, NOW())
-    `, [roomId, userId, roomId, corpId]);
+      (?, 'user', ?, 0, 0, ?),
+      (?, 'corp', ?, 0, 0, ?)
+    `, [roomId, userId, nowKST, roomId, corpId, nowKST]);
 
     // ✅ 자동 공지 연결 (type_code = 'greeting')
     await db.query(
@@ -109,9 +115,10 @@ router.post('/chat_messages', async (req, res) => {
       });
     }
 
+    const nowKST = dayjs().tz('Asia/Seoul').format('YYYY-MM-DD HH:mm:ss');
     const [result] = await db.query(
-      'INSERT INTO chat_messages (room_id, sender_type, message, created_at) VALUES (?, ?, ?, NOW())',
-      [roomId, senderType, message]
+      'INSERT INTO chat_messages (room_id, sender_type, message, created_at) VALUES (?, ?, ?, ?)',
+      [roomId, senderType, message, nowKST]
     );
     res.json({ success: true, messageId: result.insertId });
   } catch (err) {
@@ -196,11 +203,12 @@ router.patch('/chat_messages/mark_read', async (req, res) => {
     `, [roomId, readerType]);
 
     // ✅ last_read_at 업데이트
+    const nowKST = dayjs().tz('Asia/Seoul').format('YYYY-MM-DD HH:mm:ss');
     await db.query(`
       UPDATE chat_room_status
-      SET last_read_at = NOW()
+      SET last_read_at = ?
       WHERE room_id = ? AND user_type = ?
-    `, [roomId, readerType]);
+    `, [nowKST, roomId, readerType]);
 
     res.json({
       success: true,

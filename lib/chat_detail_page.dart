@@ -51,12 +51,31 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    fetchRoomIdAndMessages();
+    _initializeChatRoom();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       FocusScope.of(context).requestFocus(_focusNode);
       SystemChannels.textInput.invokeMethod('TextInput.show');
     });
+  }
+
+  // 채팅방 초기화 (재시도 로직 포함)
+  Future<void> _initializeChatRoom() async {
+    await fetchRoomIdAndMessages();
+    
+    // 채팅방을 찾지 못한 경우 재시도
+    if (roomId == null) {
+      debugPrint('🔄 [채팅방 초기화] 채팅방을 찾지 못해 재시도...');
+      await Future.delayed(const Duration(seconds: 2));
+      await fetchRoomIdAndMessages();
+      
+      // 여전히 찾지 못한 경우 한 번 더 재시도
+      if (roomId == null) {
+        debugPrint('🔄 [채팅방 초기화] 두 번째 재시도...');
+        await Future.delayed(const Duration(seconds: 2));
+        await fetchRoomIdAndMessages();
+      }
+    }
   }
 
   @override
@@ -99,18 +118,28 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   Future<void> fetchRoomIdAndMessages() async {
+    debugPrint('🔍 [채팅방 조회] corpId: ${widget.corpId}, userId: ${widget.userId}');
+    
     final response = await http.get(Uri.parse(
         'http://15.165.253.125:3000/chat_rooms?corpId=${widget.corpId}'));
+
+    debugPrint('🔍 [채팅방 조회] 응답 상태: ${response.statusCode}');
+    debugPrint('🔍 [채팅방 조회] 응답 본문: ${response.body}');
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
       final rooms = data['chatRooms'];
+      
+      debugPrint('🔍 [채팅방 조회] 조회된 채팅방 수: ${rooms.length}');
+      
       final targetRoom = rooms.firstWhere(
         (room) => room['user_id'].toString() == widget.userId,
         orElse: () => null,
       );
 
       if (targetRoom != null) {
+        debugPrint('🔍 [채팅방 조회] 대상 채팅방 발견: ${targetRoom['id']}');
+        
         setState(() {
           roomId = targetRoom['id'];
 
@@ -126,9 +155,14 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         await markMessagesAsRead();
         connectSocket();
 
-        debugPrint('roomId: $roomId');
-        debugPrint('targetType: ${widget.currentUserType}');
+        debugPrint('🔍 [채팅방 조회] roomId: $roomId');
+        debugPrint('🔍 [채팅방 조회] targetType: ${widget.currentUserType}');
+      } else {
+        debugPrint('⚠️ [채팅방 조회] 대상 채팅방을 찾을 수 없음');
+        debugPrint('⚠️ [채팅방 조회] userId: ${widget.userId}, rooms: $rooms');
       }
+    } else {
+      debugPrint('❌ [채팅방 조회] API 호출 실패: ${response.statusCode}');
     }
   }
 
@@ -154,26 +188,37 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
   Future<void> fetchNotices() async {
     if (roomId == null) {
-      debugPrint('⚠ roomId 없음 - 공지 조회 생략');
+      debugPrint('⚠️ [공지사항 조회] roomId 없음 - 공지 조회 생략');
       return;
     }
 
+    debugPrint('🔍 [공지사항 조회] roomId: $roomId, targetType: ${widget.currentUserType}');
+    
     final response = await http.get(Uri.parse(
       'http://15.165.253.125:3000/chat_notices/list?roomId=$roomId&targetType=${widget.currentUserType}',
     ));
+
+    debugPrint('🔍 [공지사항 조회] 응답 상태: ${response.statusCode}');
+    debugPrint('🔍 [공지사항 조회] 응답 본문: ${response.body}');
 
     if (response.statusCode == 200) {
       final body = json.decode(response.body);
       final raw = body['data'];
 
+      debugPrint('🔍 [공지사항 조회] raw 데이터: $raw');
+
       final List list = raw is List ? raw : raw.values.toList();
+
+      debugPrint('🔍 [공지사항 조회] 변환된 리스트: $list');
 
       setState(() {
         _notices = list.map((e) => ChatNotice.fromJson(e)).toList()
           ..sort((a, b) => a.priority.compareTo(b.priority));
       });
+      
+      debugPrint('🔍 [공지사항 조회] 최종 공지사항 수: ${_notices.length}');
     } else {
-      debugPrint('⚠ 공지 조회 실패');
+      debugPrint('❌ [공지사항 조회] API 호출 실패: ${response.statusCode}');
     }
   }
 
@@ -475,9 +520,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         final message = messages[index];
         final isMine = message['sender_type'] == widget.currentUserType;
 
-        DateTime utcTime = DateTime.tryParse(message['created_at'] ?? '') ??
-            DateTime.now().toUtc();
-        DateTime kstTime = utcTime.add(const Duration(hours: 9));
+        DateTime kstTime = DateTime.tryParse(message['created_at'] ?? '') ??
+            DateTime.now();
 
         final now = DateTime.now();
         final isToday = now.year == kstTime.year &&
@@ -767,7 +811,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           isUserMsg ? '[유저명] : $finalUserName' : '[업체명] : $finalCorpName';
       final content = msg['message'];
       final raw = msg['created_at'] ?? '';
-      final parsedDate = DateTime.tryParse(raw)?.add(const Duration(hours: 9));
+      final parsedDate = DateTime.tryParse(raw);
       final createdAt = parsedDate != null
           ? '${parsedDate.year}.${parsedDate.month.toString().padLeft(2, '0')}.${parsedDate.day.toString().padLeft(2, '0')} ${parsedDate.hour.toString().padLeft(2, '0')}:${parsedDate.minute.toString().padLeft(2, '0')}'
           : '';
@@ -803,6 +847,15 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                 ChatNoticeBanner(
                   notices: List.from(_notices)
                     ..sort((a, b) => a.priority.compareTo(b.priority)),
+                ),
+              ] else ...[
+                // 디버깅용: 공지사항이 없을 때 표시
+                Container(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Text(
+                    '🔍 [디버깅] 공지사항 수: ${_notices.length}, roomId: $roomId',
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
                 ),
               ],
               Expanded(child: _buildMessageView()),

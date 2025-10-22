@@ -384,14 +384,18 @@ router.get('/image/:key', async (req, res) => {
 router.post('/:id/apply', async (req, res) => {
   try {
     const { id } = req.params; // post_id
-    const { user_id, message = null } = req.body || {};
-    if (!user_id) return res.status(400).json({ error: 'user_id_required' });
+    const { user_id, corp_id, message = null } = req.body || {};
+    if (!user_id && !corp_id) return res.status(400).json({ error: 'user_id_or_corp_id_required' });
+    
+    // 지원자 정보 설정
+    const applicantId = user_id ? String(user_id) : String(corp_id);
+    const applicantType = user_id ? 'user' : 'corp';
 
     try {
       const [result] = await db.query(
-        `INSERT INTO job_apply (post_id, user_id, message, status)
-         VALUES (?, ?, ?, 'applied')`,
-        [id, user_id, message]
+        `INSERT INTO job_apply (post_id, user_id, user_type, message, status)
+         VALUES (?, ?, ?, ?, 'applied')`,
+        [id, applicantId, applicantType, message]
       );
 
       // 지원 성공 시 게시물 작성자에게 알림 전송
@@ -407,43 +411,69 @@ router.post('/:id/apply', async (req, res) => {
           const postTitle = post.title || '게시물';
           
           // 지원자 정보 조회 (사용자명 마스킹 처리)
-          const [userRows] = await db.query(
-            `SELECT name FROM users WHERE id = ?`,
-            [user_id]
-          );
-          let userName = '사용자';
-          if (userRows.length > 0) {
-            const name = userRows[0].name;
-            userName = name.length > 1 ? name[0] + '*'.repeat(name.length - 1) : name;
+          let applicantName = '지원자';
+          let userType = applicantType;
+          
+          if (applicantType === 'user') {
+            // 일반 사용자 - users 테이블에서 name 조회
+            const [userRows] = await db.query(
+              `SELECT name FROM users WHERE id = ?`,
+              [applicantId]
+            );
+            
+            if (userRows.length > 0) {
+              const name = userRows[0].name;
+              // 성만 노출하고 이름은 마스킹 (예: 김*민)
+              if (name.length > 1) {
+                applicantName = name[0] + '*'.repeat(name.length - 2) + name[name.length - 1];
+              } else {
+                applicantName = name;
+              }
+            }
+          } else if (applicantType === 'corp') {
+            // 기업 - company 테이블에서 business_name 조회
+            const [corpRows] = await db.query(
+              `SELECT business_name FROM company WHERE id = ?`,
+              [applicantId]
+            );
+            
+            if (corpRows.length > 0) {
+              applicantName = corpRows[0].business_name; // 기업명 전체 노출
+            }
           }
           
-          // 게시물 작성자가 user인 경우
+          // 게시물 작성자 타입 확인 및 알림 전송 (하나만)
+          console.log(`🔔 [게시물 작성자 확인] author_user_id:${post.author_user_id}, author_corp_id:${post.author_corp_id}`);
+          
           if (post.author_user_id) {
+            // 게시물 작성자가 user인 경우
+            console.log(`🔔 [알림 전송 시작] user → user:${post.author_user_id}, sender:${userType}:${applicantId}`);
             await sendNotification({
               typeCode: 'job_apply',
               targetType: 'user',
               targetId: post.author_user_id,
-              senderType: 'user',
-              senderId: user_id,
-              variables: { user: userName, postTitle: postTitle, job_post_id: id },
+              senderType: userType,
+              senderId: applicantId,
+              variables: { user: applicantName, postTitle: postTitle, job_post_id: id },
               linkUrl: `/job_post_detail?postId=${id}`
             });
-          }
-          
-          // 게시물 작성자가 corp인 경우
-          if (post.author_corp_id) {
+            console.log(`🔔 [알림 전송 완료] user → user:${post.author_user_id}`);
+          } else if (post.author_corp_id) {
+            // 게시물 작성자가 corp인 경우
+            console.log(`🔔 [알림 전송 시작] corp → corp:${post.author_corp_id}, sender:${userType}:${applicantId}`);
             await sendNotification({
               typeCode: 'job_apply',
               targetType: 'corp',
               targetId: post.author_corp_id,
-              senderType: 'user',
-              senderId: user_id,
-              variables: { user: userName, postTitle: postTitle, job_post_id: id },
+              senderType: userType,
+              senderId: applicantId,
+              variables: { user: applicantName, postTitle: postTitle, job_post_id: id },
               linkUrl: `/job_post_detail?postId=${id}`
             });
+            console.log(`🔔 [알림 전송 완료] corp → corp:${post.author_corp_id}`);
           }
           
-          console.log(`🔔 지원 알림 전송 완료: ${userName}이 ${postTitle}에 지원`);
+          console.log(`🔔 지원 알림 전송 완료: ${applicantName}(${userType})이 ${postTitle}에 지원`);
         }
       } catch (notificationError) {
         console.error('🔔 지원 알림 전송 실패:', notificationError);

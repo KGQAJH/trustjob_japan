@@ -119,6 +119,8 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                     'senderId': e['sender_id'],
                     'linkUrl': e['link_url'],
                     'is_read': e['is_read'], // ✔️ UI에서 회색 처리도 가능하게 함
+                    'type_code': e['type_code'], // ✅ type_code 추가
+                    'job_post_id': e['job_post_id'], // ✅ job_post_id 추가
                   })
               .toList();
         });
@@ -278,9 +280,35 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // 닫기 버튼 (우측 상단)
+                    Align(
+                      alignment: Alignment.topRight,
+                      child: Padding(
+                        padding: const EdgeInsets.all(8.0),
+                        child: GestureDetector(
+                          onTap: () {
+                            Navigator.of(context, rootNavigator: true).pop();
+                          },
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: Colors.grey[200],
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.close,
+                              size: 20,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    
                     // 프로필 사진 (원형)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                       child: CircleAvatar(
                         radius: 40,
                         backgroundColor: Colors.grey[300],
@@ -575,6 +603,10 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         // 채팅방이 생성된 경우 채팅 페이지로 이동
         if (data['chat_room_id'] != null) {
           debugPrint('🔔 [채팅방 생성됨] chat_room_id: ${data['chat_room_id']}');
+          
+          // 잠시 대기 후 채팅방으로 이동 (서버에서 채팅방이 완전히 생성될 시간을 줌)
+          await Future.delayed(const Duration(milliseconds: 1000));
+          
           Navigator.push(
             context,
             MaterialPageRoute(
@@ -714,13 +746,52 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
               return;
             }
             
-            // job_apply 알림이지만 이미 수락된 경우 프로필 다이얼로그 표시 안함
+            // job_apply 알림 처리
+            debugPrint('🔔 [알림 클릭] typeCode: $typeCode, senderId: $senderId, senderType: $senderType');
+            
             if (typeCode == 'job_apply') {
               final message = alarm['message'] ?? '';
+              
+              debugPrint('🔔 [job_apply 알림] message: $message');
+              
+              // 이미 수락된 경우 프로필 다이얼로그 표시 안함
               if (message.contains('함께 하게되었어요') || message.contains('수락')) {
                 debugPrint('🔔 [이미 수락된 알림] 프로필 다이얼로그 표시 안함');
                 return;
               }
+              
+              // 일반적인 지원 알림인 경우 프로필 다이얼로그 표시
+              debugPrint('🔔 [job_apply 알림] 프로필 다이얼로그 표시');
+              
+              // 알림 데이터에서 job_post_id 추출
+              String? jobPostId;
+              
+              // 1. link_url에서 job_post_id 추출 시도
+              final linkUrl = alarm['link_url'] ?? '';
+              if (linkUrl.contains('postId=')) {
+                final match = RegExp(r'postId=(\d+)').firstMatch(linkUrl);
+                jobPostId = match?.group(1);
+              }
+              
+              // 2. message에서 job_post_id 추출 시도
+              if (jobPostId == null) {
+                if (message.contains('job_post_id:')) {
+                  final match = RegExp(r'job_post_id:(\d+)').firstMatch(message);
+                  jobPostId = match?.group(1);
+                }
+              }
+              
+              // 3. 알림 데이터에서 직접 추출 시도
+              if (jobPostId == null) {
+                jobPostId = alarm['job_post_id']?.toString();
+              }
+              
+              debugPrint('🔔 [job_apply job_post_id 추출] linkUrl: $linkUrl, jobPostId: $jobPostId');
+              debugPrint('🔔 [job_apply 상대방 프로필] senderId: $senderId, senderType: $senderType');
+              
+              // 상대방 프로필 다이얼로그 표시 (거절/수락 버튼 포함)
+              await _showProfileDialog(senderId, senderType, jobPostId: jobPostId);
+              return; // ✅ 아래 로직 실행 방지
             }
             
             // job_card 관련 알림인지 확인 (더 정확한 조건)
@@ -777,8 +848,8 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
               
               // 상대방 프로필 다이얼로그 표시 (거절/수락 버튼 포함)
               await _showProfileDialog(senderId, senderType, jobPostId: jobPostId);
-            } else if (senderId != null && senderType != null) {
-              // 기존 업체 지원 알림: 상대방 프로필 페이지로 이동
+            } else if (senderId != null && senderType != null && typeCode != 'job_apply') {
+              // 기존 업체 지원 알림: 상대방 프로필 페이지로 이동 (job_apply 제외)
               debugPrint('🔔 [기존 업체 지원 알림] 상대방 프로필 페이지로 이동');
               
               // 기존 로직: 상대방 프로필 페이지로 이동
@@ -805,7 +876,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                 );
               }
             } else {
-              debugPrint('⛔️ 알림 처리 불가: senderId=$senderId, senderType=$senderType');
+              debugPrint('⛔️ 알림 처리 불가: senderId=$senderId, senderType=$senderType, typeCode=$typeCode');
             }
           },
           child: Container(
