@@ -208,7 +208,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
 
   Future<void> _checkUsernameDuplicate(String username) async {
     try {
-      final uri = Uri.parse('http://15.165.253.125:3000/user/check-username?username=$username');
+      final uri = Uri.parse('https://api.itlab.io.kr/user/check-username?username=$username');
       final response = await http.get(uri);
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -655,7 +655,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
 
       switch (snsType) {
         case 'kakao':
-          endpoint = 'http://15.165.253.125:3000/login_kakao/register_kakao_user';
+          endpoint = 'https://api.itlab.io.kr/login_kakao/register_kakao_user';
           requestBody = {
             'kakaoId': snsId,
             'nickname': snsUserInfo['nickname'] ?? nameController.text.trim(),
@@ -670,7 +670,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           break;
 
         case 'naver':
-          endpoint = 'http://15.165.253.125:3000/login_naver/register_naver_user';
+          endpoint = 'https://api.itlab.io.kr/login_naver/register_naver_user';
           requestBody = {
             'naverId': snsId,
             'name': nameController.text.trim(),
@@ -684,7 +684,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           break;
 
         case 'google':
-          endpoint = 'http://15.165.253.125:3000/login_google/register_google_user';
+          endpoint = 'https://api.itlab.io.kr/login_google/register_google_user';
           requestBody = {
             'email': snsUserInfo['googleEmail'] ?? snsUserInfo['email'] ?? '',
             'googleUid': snsId,
@@ -699,7 +699,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           break;
 
         case 'apple':
-          endpoint = 'http://15.165.253.125:3000/login_apple/register_apple_user';
+          endpoint = 'https://api.itlab.io.kr/login_apple/register_apple_user';
           requestBody = {
             'appleUid': snsId,
             'email': snsUserInfo['email'] ?? '',

@@ -7,7 +7,7 @@ import 'package:http/http.dart' as http;
 
 // ⚠️ Google Vision API 키를 제거하고 백엔드로 이동했습니다.
 // 백엔드 API 엔드포인트
-const String backendApiUrl = 'http://15.165.253.125:3000/vision_api/validate';
+const String backendApiUrl = 'https://api.itlab.io.kr/vision_api/validate';
 
 class UploadImg extends StatefulWidget {
   final String main; // 예: 증명사진

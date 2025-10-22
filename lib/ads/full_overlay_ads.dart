@@ -70,7 +70,7 @@ class _NetImageWithSingleSpinnerState extends State<_NetImageWithSingleSpinner> 
 
 
 class OverlayFullAdsLoader extends StatefulWidget {
-  final String endpoint; // ex) http://15.165.253.125:3000/overlay-ad
+  final String endpoint; // ex) https://api.itlab.io.kr/overlay-ad
   final String assetFallback; // 네트워크 실패 시 에셋 이미지
 
   const OverlayFullAdsLoader({

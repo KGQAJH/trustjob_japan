@@ -132,7 +132,7 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
       print('corpId: $currentCorpId');
 
       final response = await http.get(
-        Uri.parse('http://15.165.253.125:3000/daily_match/check_status?corpId=$currentCorpId&userType=corp'),
+        Uri.parse('https://api.itlab.io.kr/daily_match/check_status?corpId=$currentCorpId&userType=corp'),
       );
 
       print('check_status Response status: ${response.statusCode}');
@@ -211,7 +211,7 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
   Future<void> _cancelMatch() async {
     try {
       final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/daily_match/cancel'),
+        Uri.parse('https://api.itlab.io.kr/daily_match/cancel'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'corpId': currentCorpId,
@@ -264,7 +264,7 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
   Future<void> _loadCorpData() async {
     try {
       final response = await http.get(
-        Uri.parse('http://15.165.253.125:3000/InquireCorp/$currentCorpId'),
+        Uri.parse('https://api.itlab.io.kr/InquireCorp/$currentCorpId'),
       );
 
       if (response.statusCode == 200) {
@@ -363,7 +363,7 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
       await Future.delayed(const Duration(seconds: 3));
 
       final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/daily_match/corp'),
+        Uri.parse('https://api.itlab.io.kr/daily_match/corp'),
         headers: {'Content-Type': 'application/json; charset=UTF-8'},
         body: jsonEncode({
           'corpId': currentCorpId,

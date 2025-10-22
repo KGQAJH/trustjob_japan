@@ -195,7 +195,7 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
 
       if (settingsParam != null) {
         final settingsUrl = Uri.parse(
-            "http://15.165.253.125:3000/alarm_settings?$settingsParam");
+            "https://api.itlab.io.kr/alarm_settings?$settingsParam");
         final settingsRes = await http.get(settingsUrl);
 
         if (settingsRes.statusCode == 200) {
@@ -226,7 +226,7 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
 
       if (notifParam != null) {
         final notifUrl =
-            Uri.parse("http://15.165.253.125:3000/notifications?$notifParam");
+            Uri.parse("https://api.itlab.io.kr/notifications?$notifParam");
         final notifResponse = await http.get(notifUrl);
 
         if (notifResponse.statusCode == 200) {
@@ -267,7 +267,7 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
 
       if (settingsParam != null) {
         final settingsUrl = Uri.parse(
-            "http://15.165.253.125:3000/alarm_settings?$settingsParam");
+            "https://api.itlab.io.kr/alarm_settings?$settingsParam");
         final settingsRes = await http.get(settingsUrl);
 
         if (settingsRes.statusCode == 200) {
@@ -291,10 +291,10 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
       // 2. 채팅방 목록 및 읽지 않은 메시지 확인
       Uri? url;
       if (widget.currentUserType == 'corp' && corpId.isNotEmpty) {
-        url = Uri.parse('http://15.165.253.125:3000/chat_rooms?corpId=$corpId');
+        url = Uri.parse('https://api.itlab.io.kr/chat_rooms?corpId=$corpId');
       } else if (widget.currentUserType == 'user' && userId.isNotEmpty) {
         url = Uri.parse(
-            'http://15.165.253.125:3000/chat_rooms/user?userId=$userId');
+            'https://api.itlab.io.kr/chat_rooms/user?userId=$userId');
       } else {
         print('[오류] currentUserType에 따른 ID가 없습니다.');
         return;

@@ -192,7 +192,7 @@ class FigmaToCodeApp extends StatelessWidget {
         // ✅ 기업 커리어 입력 관련
         '/career_corp_input_0': (context) => const CorpCareerImage(corpId: ''),
         '/career_corp_input_1': (context) => const CorpCareerInput(corpId: ''),
-        '/career_corp_input_2': (context) => const CorpCareerInputData(),
+        '/career_corp_input_2': (context) => const CorpCareerInputData(corpId: ''),
         '/career_corp_input_3': (context) => const CorpCareerInputTarget(),
         '/career_corp_input_3_2': (context) => const CorpCareerInputTarget2(),
         '/career_corp_input_4': (context) => const CorpCareerInputKeyWord(),
@@ -511,7 +511,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     if (userId != null && userId != "-1") {
       // ✅ 개인회원일 경우 서버에서 경력/학력 확인
       final response = await http.get(
-        Uri.parse('http://15.165.253.125:3000/user-data?userId=$userId'),
+        Uri.parse('https://api.itlab.io.kr/user-data?userId=$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -536,7 +536,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     } else if (corpId != null && corpId != "-1") {
       // ✅ 기업회원일 경우 서버에서 기업 정보 확인
       final response = await http.get(
-        Uri.parse('http://15.165.253.125:3000/corp-data?corpId=$corpId'),
+        Uri.parse('https://api.itlab.io.kr/corp-data?corpId=$corpId'),
       );
 
       if (response.statusCode == 200) {

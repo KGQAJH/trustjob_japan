@@ -55,7 +55,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   bool _addressAutoLaunched = false; // 클래스 필드에 추가
 
 
-  final _ocrService = OcrService(serverBase: 'http://15.165.253.125:3000');
+  final _ocrService = OcrService(serverBase: 'https://api.itlab.io.kr');
 
   // 전각 공백(\u3000)까지 모두 제거한 "붙인문자열" 기준으로 선두 라벨 제거
   String _stripLeadingLabel(String? s) {
@@ -501,7 +501,7 @@ Widget _buildStepContent() {
   
     try {
       // (기존 업로드 로직 동일)
-      final uploadReq = http.MultipartRequest('POST', Uri.parse('http://15.165.253.125:3000/ocr/uploadProof'));
+      final uploadReq = http.MultipartRequest('POST', Uri.parse('https://api.itlab.io.kr/ocr/uploadProof'));
       final prefs = await SharedPreferences.getInstance();
       uploadReq.files.add(await http.MultipartFile.fromPath('file', pickedFile!.path!, filename: pickedFile!.name));
 
@@ -525,7 +525,7 @@ Widget _buildStepContent() {
 
       // OCR
       final ocrRes = await http.post(
-        Uri.parse('http://15.165.253.125:3000/ocr/inferByUrl'),
+        Uri.parse('https://api.itlab.io.kr/ocr/inferByUrl'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'fileUrl': fileUrl}), // corpId 불필요
       );
@@ -644,7 +644,7 @@ Widget _buildStepContent() {
   }
 
   Future<bool> _checkBizNoDuplicate(String digits) async {
-    final uri = Uri.parse('http://15.165.253.125:3000/company/check-bizno')
+    final uri = Uri.parse('https://api.itlab.io.kr/company/check-bizno')
         .replace(queryParameters: {'bizNo': digits});
     final res = await http.get(uri);
 

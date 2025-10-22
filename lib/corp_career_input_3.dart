@@ -214,7 +214,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
     try {
       final response = await http.post(
         Uri.parse(
-            'http://15.165.253.125:3000/corp_career_input3/saveWorkConditions'), // 실제 서버 주소
+            'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'), // 실제 서버 주소
         headers: {
           'Content-Type': 'application/json',
         },
@@ -364,7 +364,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
                           // ✅ 이전 페이지로 이동 (corp_career_input_2.dart)
                           Navigator.of(context).pushReplacement(
                             MaterialPageRoute(
-                              builder: (_) => const CorpCareerInputData(),
+                              builder: (_) => const CorpCareerInputData(corpId: ''),
                             ),
                           );
                         }

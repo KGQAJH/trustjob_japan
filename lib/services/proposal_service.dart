@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ProposalService {
-  static const String baseUrl = 'http://15.165.253.125:3000';
+  static const String baseUrl = 'https://api.itlab.io.kr';
 
   // 제안하기 API 호출
   static Future<Map<String, dynamic>> submitProposal({

@@ -275,7 +275,7 @@ class DailyMatchSuccessPopup extends StatelessWidget {
       print('matchData: $matchData');
 
       final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/daily_match/respond'),
+        Uri.parse('https://api.itlab.io.kr/daily_match/respond'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'matchId': matchId,

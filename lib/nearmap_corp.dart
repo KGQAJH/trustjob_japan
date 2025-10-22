@@ -12,7 +12,7 @@ import 'widgets/safe_network_image.dart';
 import 'dart:async';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 
-const String kApiBase = 'http://15.165.253.125:3000'; // ← 서버 주소
+const String kApiBase = 'https://api.itlab.io.kr'; // ← 서버 주소
 
 class NearbyUserScreen extends StatefulWidget {
   final String currentUserType; // ✅ 추가
@@ -437,7 +437,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
       print('│ 1️⃣ 최적화된 API 호출 시작...');
       final startTime = DateTime.now();
 
-      final uri = Uri.parse('http://15.165.253.125:3000/nearby-users').replace(
+      final uri = Uri.parse('https://api.itlab.io.kr/nearby-users').replace(
         queryParameters: {
           'lat': _corpLatLng!.latitude.toString(),
           'lng': _corpLatLng!.longitude.toString(),

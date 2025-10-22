@@ -148,7 +148,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     _inFlightForUserId = uid;
     try {
       final res = await http.post(
-        Uri.parse('http://15.165.253.125:3000/InquireUser/view'),
+        Uri.parse('https://api.itlab.io.kr/InquireUser/view'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'user_id': widget.userId}),
       );
@@ -222,7 +222,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
 
   Future<void> _fetchDetailFromServer() async {
     final url = Uri.parse(
-        "http://15.165.253.125:3000/matching_corp_user/company?corpId=${widget.corpId}");
+        "https://api.itlab.io.kr/matching_corp_user/company?corpId=${widget.corpId}");
     final res = await http.get(url);
     if (res.statusCode == 200) {
       final list = jsonDecode(res.body) as List;
@@ -406,7 +406,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
       // ✅ OpenAI로 전환 + 모델 폴백
       final response = await http.post(
         Uri.parse(
-            "http://15.165.253.125:3000/ai/summarize"), // ex) https://api.need4u.co.kr/ai/summarize
+            "https://api.itlab.io.kr/ai/summarize"), // ex) https://api.need4u.co.kr/ai/summarize
         headers: {'Content-Type': 'application/json' /* + (권장) 인증 토큰 */},
         body: jsonEncode({
           "userExp": userExp,
@@ -449,7 +449,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
       final corpId = widget.corpId;
       if (userId == null || userId.isEmpty) return;
       final url = Uri.parse(
-          "http://15.165.253.125:3000/user_apply/check?user_id=$userId&corp_id=$corpId");
+          "https://api.itlab.io.kr/user_apply/check?user_id=$userId&corp_id=$corpId");
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
@@ -482,7 +482,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     final corpId = widget.corpId;
     if (userId == null || userId.isEmpty) return;
 
-    final url = Uri.parse("http://15.165.253.125:3000/favorites_corp");
+    final url = Uri.parse("https://api.itlab.io.kr/favorites_corp");
 
     try {
       final response = await (isLiked

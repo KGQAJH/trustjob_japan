@@ -52,7 +52,7 @@ class AppleLoginService {
 
       // 3) 서버로 token/사용자 정보 전달 → 가입 여부 조회 (Google 예시와 유사한 흐름)
       const String url =
-          'http://15.165.253.125:3000/login_apple/check_apple_account';
+          'https://api.itlab.io.kr/login_apple/check_apple_account';
       // 위 URL은 예시입니다. 실제 서버 라우트에 맞춰 변경하세요.
 
       final response = await http.post(

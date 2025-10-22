@@ -266,7 +266,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       if (userType == 'corp' && corpId.isNotEmpty) {
         // 기업 정보 조회
         final response = await http.get(
-          Uri.parse('http://15.165.253.125:3000/InquireCorp/$corpId'),
+          Uri.parse('https://api.itlab.io.kr/InquireCorp/$corpId'),
         );
         
         print('📍 Corp API 응답: ${response.statusCode}');
@@ -292,7 +292,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       } else if (userType == 'user' && userId.isNotEmpty) {
         // 사용자 정보 조회
         final response = await http.get(
-          Uri.parse('http://15.165.253.125:3000/InquireUser/$userId'),
+          Uri.parse('https://api.itlab.io.kr/InquireUser/$userId'),
         );
         
         print('📍 User API 응답: ${response.statusCode}');
@@ -2132,7 +2132,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
 
       // HTTP POST 요청
       final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/job_posts/upload-image-base64'),
+        Uri.parse('https://api.itlab.io.kr/job_posts/upload-image-base64'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(requestData),
       );
@@ -2257,7 +2257,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       print('📤 게시글 등록 요청 데이터: ${jsonEncode(requestData)}');
 
       // API 호출
-      final url = Uri.parse('http://15.165.253.125:3000/job_posts');
+      final url = Uri.parse('https://api.itlab.io.kr/job_posts');
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},

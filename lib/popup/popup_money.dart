@@ -54,7 +54,7 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
     final monthParam = "$year-$monthStr";
 
     final url =
-        "http://15.165.253.125:3000/hrm/salary-detail/$userId?month=$monthParam";
+        "https://api.itlab.io.kr/hrm/salary-detail/$userId?month=$monthParam";
     try {
       final res = await http.get(Uri.parse(url));
       if (res.statusCode == 200) {

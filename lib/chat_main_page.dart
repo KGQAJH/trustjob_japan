@@ -53,9 +53,9 @@ class _ChatMainPageState extends State<ChatMainPage> {
     Uri? url;
     if (userId != null && userId.isNotEmpty) {
       url = Uri.parse(
-          'http://15.165.253.125:3000/chat_rooms/user?userId=$userId');
+          'https://api.itlab.io.kr/chat_rooms/user?userId=$userId');
     } else if (corpId != null && corpId.isNotEmpty) {
-      url = Uri.parse('http://15.165.253.125:3000/chat_rooms?corpId=$corpId');
+      url = Uri.parse('https://api.itlab.io.kr/chat_rooms?corpId=$corpId');
     } else {
       debugPrint('corpId와 userId 모두 없음.');
       return;

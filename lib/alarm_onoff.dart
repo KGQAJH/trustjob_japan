@@ -77,7 +77,7 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
       }
 
       final url =
-          Uri.parse('http://15.165.253.125:3000/alarm_settings?$queryParam');
+          Uri.parse('https://api.itlab.io.kr/alarm_settings?$queryParam');
       final response = await http.get(url);
 
       if (response.statusCode == 200) {
@@ -128,7 +128,7 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
     });
 
     try {
-      final url = Uri.parse('http://15.165.253.125:3000/alarm_settings/update');
+      final url = Uri.parse('https://api.itlab.io.kr/alarm_settings/update');
       final body = <String, dynamic>{
         'chat_alarm_enabled': _chatAlarmEnabled,
         'push_alarm_enabled': _pushAlarmEnabled,

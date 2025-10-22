@@ -65,7 +65,7 @@ class UserCareerInputSelfIntroEditState
 
     try {
       final url = Uri.parse(
-          'http://15.165.253.125:3000/user_career_input3/saveKeywordData');
+          'https://api.itlab.io.kr/user_career_input3/saveKeywordData');
 
       final data = {
         'userId': widget.userId,

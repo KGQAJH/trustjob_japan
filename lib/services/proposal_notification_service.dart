@@ -30,7 +30,7 @@ class ProposalNotificationService {
       
       // 제안받은 항목들 확인
       final response = await http.get(
-        Uri.parse('http://15.165.253.125:3000/proposals/received?receiver_id=${currentUserType == 'corp' ? corpId : userId}&receiver_type=$currentUserType'),
+        Uri.parse('https://api.itlab.io.kr/proposals/received?receiver_id=${currentUserType == 'corp' ? corpId : userId}&receiver_type=$currentUserType'),
       );
       
       if (response.statusCode == 200) {
@@ -118,7 +118,7 @@ class ProposalNotificationService {
     try {
       // 채팅방 생성 API 호출
       final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/chat_rooms'),
+        Uri.parse('https://api.itlab.io.kr/chat_rooms'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'corp_id': proposerType == 'corp' ? proposerId : receiverId,
@@ -160,7 +160,7 @@ class ProposalNotificationService {
     try {
       final proposalId = proposal['id']?.toString() ?? '';
       final response = await http.put(
-        Uri.parse('http://15.165.253.125:3000/proposals/$proposalId/reject'),
+        Uri.parse('https://api.itlab.io.kr/proposals/$proposalId/reject'),
       );
       
       if (response.statusCode == 200) {

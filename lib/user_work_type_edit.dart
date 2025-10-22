@@ -113,7 +113,7 @@ class UserWorkTypeEditState extends State<UserWorkTypeEdit> {
     });
 
     try {
-      final url = Uri.parse('http://15.165.253.125:3000/user_career_input2/saveJobData');
+      final url = Uri.parse('https://api.itlab.io.kr/user_career_input2/saveJobData');
 
       final Map<String, dynamic> jobData = {
         'userId': widget.userId,

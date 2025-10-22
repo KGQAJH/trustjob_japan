@@ -195,7 +195,7 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
 
   /// 서버 요청: /register-company
   Future<void> _sendRegisterRequest(Map<String, dynamic> data) async {
-    const apiUrl = 'http://15.165.253.125:3000/register-company';
+    const apiUrl = 'https://api.itlab.io.kr/register-company';
 
     try {
       final response = await http.post(

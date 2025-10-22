@@ -76,7 +76,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           barrierColor: Colors.transparent,
           pageBuilder: (_, __, ___) {
             return const OverlayFullAdsLoader(
-              endpoint: 'http://15.165.253.125:3000/post-ads/overlay',
+              endpoint: 'https://api.itlab.io.kr/post-ads/overlay',
             );
           },
           transitionDuration: const Duration(milliseconds: 180),
@@ -121,7 +121,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       try {
         final response = await http
             .get(
-              Uri.parse('http://15.165.253.125:3000/user-data?userId=$userId'),
+              Uri.parse('https://api.itlab.io.kr/user-data?userId=$userId'),
             )
             .timeout(const Duration(seconds: 10));
 
@@ -203,7 +203,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       try {
         final response = await http
             .get(
-              Uri.parse('http://15.165.253.125:3000/corp-data?corpId=$corpId'),
+              Uri.parse('https://api.itlab.io.kr/corp-data?corpId=$corpId'),
             )
             .timeout(const Duration(seconds: 10));
 
@@ -333,7 +333,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
         targetPage = CorpCareerInput(corpId: corpId);
         break;
       case 'corp_2':
-        targetPage = const CorpCareerInputData();
+        targetPage = const CorpCareerInputData(corpId: '');
         break;
       case 'corp_3':
         targetPage = const CorpCareerInputTarget();

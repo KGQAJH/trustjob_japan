@@ -120,7 +120,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     _inFlightForCorpId = cid;
     try {
       final res = await http.post(
-        Uri.parse('http://15.165.253.125:3000/InquireCorp/view'),
+        Uri.parse('https://api.itlab.io.kr/InquireCorp/view'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'corp_id': cid}), // ✅ 정확한 corp_id 전송
       );
@@ -160,7 +160,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     if (corpId.isEmpty) return;
 
     final url = Uri.parse(
-        "http://15.165.253.125:3000/matching_user_corp?corpId=$corpId&userId=${widget.userId}");
+        "https://api.itlab.io.kr/matching_user_corp?corpId=$corpId&userId=${widget.userId}");
 
     final res = await http.get(url);
 
@@ -187,7 +187,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     final userId = widget.userId;
     final corpId = widget.item['corpId'].toString();
     final url = Uri.parse(
-        "http://15.165.253.125:3000/matching_user_corp?userId=$userId");
+        "https://api.itlab.io.kr/matching_user_corp?userId=$userId");
 
     try {
       final response = await http.get(url);
@@ -230,7 +230,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   }
 
   Future<void> applyToFavorite() async {
-    final url = Uri.parse("http://15.165.253.125:3000/user_apply/apply");
+    final url = Uri.parse("https://api.itlab.io.kr/user_apply/apply");
     final response = await http.post(
       url,
       headers: {'Content-Type': 'application/json'},
@@ -293,7 +293,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
       // ✅ OpenAI로 전환 + 모델 폴백
       final response = await http.post(
         Uri.parse(
-            "http://15.165.253.125:3000/ai/summarize_corp"), // ex) https://api.need4u.co.kr/ai/summarize
+            "https://api.itlab.io.kr/ai/summarize_corp"), // ex) https://api.need4u.co.kr/ai/summarize
         headers: {'Content-Type': 'application/json' /* + (권장) 인증 토큰 */},
         body: jsonEncode({
           "corpIntro": corpIntro,
@@ -348,7 +348,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
       if (corpId.isEmpty) return;
 
       final url = Uri.parse(
-          "http://15.165.253.125:3000/favorites_corp/corp?corp_id=$corpId");
+          "https://api.itlab.io.kr/favorites_corp/corp?corp_id=$corpId");
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final data = jsonDecode(utf8.decode(res.bodyBytes));
@@ -388,7 +388,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     final userId = widget.userId;
     final corpId = widget.item['corpId'].toString();
     final url = Uri.parse(
-        "http://15.165.253.125:3000/user_apply/check?user_id=$userId&corp_id=$corpId");
+        "https://api.itlab.io.kr/user_apply/check?user_id=$userId&corp_id=$corpId");
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
@@ -487,7 +487,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   }
 
   Future<void> cancelApply() async {
-    final url = Uri.parse("http://15.165.253.125:3000/user_apply/apply");
+    final url = Uri.parse("https://api.itlab.io.kr/user_apply/apply");
     final response = await http.delete(
       url,
       headers: {'Content-Type': 'application/json'},

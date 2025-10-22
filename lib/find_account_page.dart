@@ -6,7 +6,7 @@ import 'components/top_navigation_bar_nomal_form.dart';
 import 'popup/msgbox.dart';
 
 const baseUrl = String.fromEnvironment('API_BASE_URL',
-    defaultValue: 'http://15.165.253.125:3000');
+    defaultValue: 'https://api.itlab.io.kr');
 
 class FindAccountPage extends StatefulWidget {
   const FindAccountPage({Key? key}) : super(key: key);

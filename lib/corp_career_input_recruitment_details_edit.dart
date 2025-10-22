@@ -104,7 +104,7 @@ class CorpCareerInputRecruitmentDetailsEditState extends State<CorpCareerInputRe
     });
 
     try {
-      final url = Uri.parse('http://15.165.253.125:3000/corp_career_input3/saveWorkConditions');
+      final url = Uri.parse('https://api.itlab.io.kr/corp_career_input3/saveWorkConditions');
 
       final data = {
         'corpId': widget.corpId,

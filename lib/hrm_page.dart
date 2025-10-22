@@ -41,7 +41,7 @@ class _HrmPageState extends State<HrmPage>
   final ScrollController _scrollController = ScrollController(); // 클래스 상단에 추가
   Map<DateTime, List<Map<String, dynamic>>> _eventDetails = {};
 
-  final String baseUrl = 'http://15.165.253.125:3000';
+  final String baseUrl = 'https://api.itlab.io.kr';
   Map<DateTime, List<String>> _events = {};
   List<Map<String, dynamic>> pendingRequests = [];
 
@@ -385,7 +385,7 @@ class _HrmPageState extends State<HrmPage>
         "${prevMonth.year}-${prevMonth.month.toString().padLeft(2, '0')}";
 
     final url =
-        "http://15.165.253.125:3000/hrm/salary-detail/$userId?month=$month";
+        "https://api.itlab.io.kr/hrm/salary-detail/$userId?month=$month";
     print("[DEBUG] 급여 상세 요청 URL: $url");
 
     try {
@@ -421,7 +421,7 @@ class _HrmPageState extends State<HrmPage>
     try {
       /// 1️⃣ 근무 상태 저장
       final statusRes = await http.post(
-        Uri.parse("http://15.165.253.125:3000/hrm/status/$userId/status"),
+        Uri.parse("https://api.itlab.io.kr/hrm/status/$userId/status"),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
           "companyId": corpId,
@@ -439,7 +439,7 @@ class _HrmPageState extends State<HrmPage>
 
       /// 2️⃣ 임금 정보 저장
       final salaryRes = await http.post(
-        Uri.parse("http://15.165.253.125:3000/hrm/salaries"),
+        Uri.parse("https://api.itlab.io.kr/hrm/salaries"),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
           "userId": userId,
@@ -474,7 +474,7 @@ class _HrmPageState extends State<HrmPage>
       }
 
       final allowanceRes = await http.post(
-        Uri.parse("http://15.165.253.125:3000/hrm/salaries/allowances"),
+        Uri.parse("https://api.itlab.io.kr/hrm/salaries/allowances"),
         headers: {"Content-Type": "application/json"},
         body: jsonEncode({
           "userId": userId,
@@ -823,7 +823,7 @@ class _HrmPageState extends State<HrmPage>
         .split('T')
         .first;
 
-    final url = "http://15.165.253.125:3000/hrm/calendar";
+    final url = "https://api.itlab.io.kr/hrm/calendar";
 
     final response = await http.post(
       Uri.parse(url),

@@ -415,7 +415,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
     try {
       // 네이버 클라우드 SMS API 호출
       final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/auth/otp/request'),
+        Uri.parse('https://api.itlab.io.kr/auth/otp/request'),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -470,7 +470,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
         // 네이버 클라우드 SMS 인증 확인
         final rawPhone = phoneController.text.replaceAll('-', '').trim();
         final response = await http.post(
-          Uri.parse('http://15.165.253.125:3000/auth/otp/verify'),
+          Uri.parse('https://api.itlab.io.kr/auth/otp/verify'),
           headers: {
             'Content-Type': 'application/json',
           },

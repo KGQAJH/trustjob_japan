@@ -116,7 +116,7 @@ List<Shadow> _kTextShadows(Color base) => [
 
 
 /// 서버 URL(https 권장)
-const String _kBaseUrl = 'http://15.165.253.125:3000'; // ← http로 고정
+const String _kBaseUrl = 'https://api.itlab.io.kr'; // ← http로 고정
 
 // 상대경로 → 절대경로 (http 유지)
 String _absHttp(String? url) {

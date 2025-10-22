@@ -52,7 +52,7 @@ class _ProfileEditCareerState extends State<ProfileEditCareer> {
     });
 
     try {
-      final url = Uri.parse('http://15.165.253.125:3000/update_user/${widget.userId}');
+      final url = Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
 
       final careerList = [{
         'company': companyController.text.trim(),

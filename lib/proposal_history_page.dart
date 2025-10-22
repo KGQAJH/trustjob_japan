@@ -57,7 +57,7 @@ class _ProposalHistoryPageState extends State<ProposalHistoryPage> {
       final proposerId = currentUserType == 'corp' ? corpId : userId;
       
       final response = await http.get(
-        Uri.parse('http://15.165.253.125:3000/proposals?proposer_id=$proposerId&proposer_type=$currentUserType'),
+        Uri.parse('https://api.itlab.io.kr/proposals?proposer_id=$proposerId&proposer_type=$currentUserType'),
       );
 
       if (response.statusCode == 200) {
@@ -355,7 +355,7 @@ class _ProposalHistoryPageState extends State<ProposalHistoryPage> {
   Future<void> _cancelProposal(String proposalId) async {
     try {
       final response = await http.delete(
-        Uri.parse('http://15.165.253.125:3000/proposals/$proposalId'),
+        Uri.parse('https://api.itlab.io.kr/proposals/$proposalId'),
       );
 
       if (response.statusCode == 200) {

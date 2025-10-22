@@ -166,7 +166,7 @@ class _UserProfileState extends State<UserProfile>
   }
 
   Future<void> fetchUserData(String userId) async {
-    final url = Uri.parse('http://15.165.253.125:3000/InquireUser/$userId');
+    final url = Uri.parse('https://api.itlab.io.kr/InquireUser/$userId');
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {

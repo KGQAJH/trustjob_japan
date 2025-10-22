@@ -170,7 +170,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   Future<void> _fetchDataFromServer() async {
     try {
       final url = Uri.parse(
-          'http://15.165.253.125:3000/matching_user_corp?userId=${widget.userId}');
+          'https://api.itlab.io.kr/matching_user_corp?userId=${widget.userId}');
       final response = await http.get(url);
 
       if (response.statusCode == 200) {
@@ -308,7 +308,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   // 신고 제출
   Future<void> _submitReport(String corpId, String reason) async {
     try {
-      final url = Uri.parse('http://15.165.253.125:3000/reports');
+      final url = Uri.parse('https://api.itlab.io.kr/reports');
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},

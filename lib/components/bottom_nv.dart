@@ -49,10 +49,10 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
 
     if (userType == 'corp') {
       url = Uri.parse(
-          "http://15.165.253.125:3000/matching_corp_user/company?corpId=$id");
+          "https://api.itlab.io.kr/matching_corp_user/company?corpId=$id");
     } else {
       url =
-          Uri.parse("http://15.165.253.125:3000/matching_user_corp?userId=$id");
+          Uri.parse("https://api.itlab.io.kr/matching_user_corp?userId=$id");
     }
 
     try {

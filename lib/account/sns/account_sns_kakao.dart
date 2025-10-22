@@ -174,7 +174,7 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
   Future<void> _sendRegisterRequest(Map<String, dynamic> data) async {
     // 실제 가입 로직은 register API로
     // 여기서는 예시로 /register_google_user 라고 가정
-    final apiUrl = 'http://15.165.253.125:3000/login_kakao/register_kakao_user';
+    final apiUrl = 'https://api.itlab.io.kr/login_kakao/register_kakao_user';
 
     try {
       final response = await http.post(

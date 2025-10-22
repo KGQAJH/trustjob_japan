@@ -49,13 +49,13 @@ class _CorpProfileState extends State<CorpProfile>
     setState(() {
       isLoading = true;
     });
-    final url = Uri.parse('http://15.165.253.125:3000/InquireCorp/$corpId');
+    final url = Uri.parse('https://api.itlab.io.kr/InquireCorp/$corpId');
 
     // corp_target 데이터를 별도로 가져오기
     Map<String, dynamic> corpTargetData = {};
     try {
       final corpTargetUrl =
-          Uri.parse('http://15.165.253.125:3000/corp_target/$corpId');
+          Uri.parse('https://api.itlab.io.kr/corp_target/$corpId');
       final corpTargetResponse = await http.get(corpTargetUrl);
       print("📡 corp_target API 응답 상태: ${corpTargetResponse.statusCode}");
       print("📡 corp_target API 응답 내용: ${corpTargetResponse.body}");

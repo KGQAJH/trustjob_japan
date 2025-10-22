@@ -72,7 +72,7 @@ class _OptionPageState extends State<OptionPage> {
         _profileHidden = 0;
       } else {
         final uri = Uri.parse(
-          'http://15.165.253.125:3000/cardhide/self_visibility'
+          'https://api.itlab.io.kr/cardhide/self_visibility'
           '?actorType=${isCorp ? 'corp' : 'user'}&id=$id',
         );
         final res = await http.get(uri);

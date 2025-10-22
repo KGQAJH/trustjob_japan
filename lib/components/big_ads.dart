@@ -8,7 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const String _kBase = 'http://15.165.253.125:3000';
+const String _kBase = 'https://api.itlab.io.kr';
 const String _kEndpoint =
     '$_kBase/post-ads?type=big&active=1&order=recent&limit=10';
 

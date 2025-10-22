@@ -115,7 +115,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
       // 2. 백엔드에서도 확인 시도 (실패해도 로컬 데이터 사용)
       try {
         final resp = await http.get(
-          Uri.parse('http://15.165.253.125:3000/job_posts/${widget.postId}/applications/$currentUserId'),
+          Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}/applications/$currentUserId'),
           headers: {'Content-Type': 'application/json'},
         ).timeout(Duration(seconds: 3)); // 3초 타임아웃
         
@@ -155,7 +155,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
 
   // 서버에서 상세 정보를 가져오는 메서드
     Future<Map<String, dynamic>?> _fetch() async {
-    final resp = await http.get(Uri.parse('http://15.165.253.125:3000/job_posts/${widget.postId}'));
+    final resp = await http.get(Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}'));
       if (resp.statusCode == 200) {
         return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
       }
@@ -391,7 +391,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
     String imageUrl = '';
     if (originalImageUrl.isNotEmpty && imageKey.isNotEmpty) {
       final encodedKey = Uri.encodeComponent(imageKey);
-      imageUrl = 'http://15.165.253.125:3000/job_posts/image/$encodedKey';
+      imageUrl = 'https://api.itlab.io.kr/job_posts/image/$encodedKey';
     }
 
     return GestureDetector(
@@ -1019,7 +1019,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
   // 주소를 좌표로 변환
   Future<NLatLng?> _addressToLatLng(String address) async {
     try {
-      final uri = Uri.parse('http://15.165.253.125:3000/map/geocode?q=${Uri.encodeComponent(address)}');
+      final uri = Uri.parse('https://api.itlab.io.kr/map/geocode?q=${Uri.encodeComponent(address)}');
       final res = await http.get(uri);
       
       if (res.statusCode == 200) {
@@ -1288,7 +1288,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
       };
       
       final resp = await http.post(
-        Uri.parse('http://15.165.253.125:3000/proposals'),
+        Uri.parse('https://api.itlab.io.kr/proposals'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
@@ -1327,7 +1327,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
       };
       
       final resp = await http.post(
-        Uri.parse('http://15.165.253.125:3000/job_posts/${widget.postId}/apply'),
+        Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}/apply'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
@@ -1406,7 +1406,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
         print('🔔 [알림 요청 데이터] $notificationBody');
         
         final notificationResp = await http.post(
-          Uri.parse('http://15.165.253.125:3000/notifications/send'),
+          Uri.parse('https://api.itlab.io.kr/notifications/send'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(notificationBody),
         );
@@ -1441,7 +1441,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
         print('🔔 [알림 요청 데이터] $notificationBody');
         
         final notificationResp = await http.post(
-          Uri.parse('http://15.165.253.125:3000/notifications/send'),
+          Uri.parse('https://api.itlab.io.kr/notifications/send'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(notificationBody),
         );
@@ -1473,7 +1473,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
       };
       
       final resp = await http.post(
-        Uri.parse('http://15.165.253.125:3000/job_posts/${widget.postId}/apply'),
+        Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}/apply'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );

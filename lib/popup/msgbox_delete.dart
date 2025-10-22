@@ -68,7 +68,7 @@ class _MsgBoxDeleteState extends State<MsgBoxDelete> {
                   try {
                     // 1️⃣ 탈퇴 요청 (정식 엔드포인트)
                     final url = Uri.parse(
-                      'http://15.165.253.125:3000/user_delete/delete-request/${widget.userId}',
+                      'https://api.itlab.io.kr/user_delete/delete-request/${widget.userId}',
                     );
                     final res = await http.post(
                       url,

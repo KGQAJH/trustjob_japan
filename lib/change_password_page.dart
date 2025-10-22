@@ -48,7 +48,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   Future<void> _fetchCredentials() async {
     try {
       final res = await http.get(
-        Uri.parse('http://15.165.253.125:3000/alluser?id=$_userId'),
+        Uri.parse('https://api.itlab.io.kr/alluser?id=$_userId'),
       );
       final data = jsonDecode(res.body);
       final user = (data['data'] as List).first;
@@ -72,7 +72,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     }
     try {
       final res = await http.post(
-        Uri.parse('http://15.165.253.125:3000/change_password'),
+        Uri.parse('https://api.itlab.io.kr/change_password'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'userId': _userId,

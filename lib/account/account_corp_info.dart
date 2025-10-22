@@ -10,7 +10,7 @@ import 'dart:async'; // ✅ Timer 클래스가 여기 정의됨
 import 'package:http/http.dart' as http;
 import '../popup/msgbox.dart';
 
-const String kApiBase = 'http://15.165.253.125:3000';
+const String kApiBase = 'https://api.itlab.io.kr';
 
 class AccountCorpInfo extends StatefulWidget {
   const AccountCorpInfo({super.key});

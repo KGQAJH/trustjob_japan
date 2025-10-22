@@ -56,7 +56,7 @@ class _AdComponentState extends State<AdComponent> {
     _loadingCorpImages.add(corpId);
     try {
       final uri = Uri.parse(
-          'http://15.165.253.125:3000/ads/company_images?corp_id=$corpId');
+          'https://api.itlab.io.kr/ads/company_images?corp_id=$corpId');
       final res = await http.get(uri, headers: {'Accept': 'application/json'});
       if (res.statusCode != 200) return const [];
       final decoded = json.decode(res.body);
@@ -86,7 +86,7 @@ class _AdComponentState extends State<AdComponent> {
   Future<List<Map<String, dynamic>>> _fetchByType(String type) async {
     try {
       final url =
-          Uri.parse('http://15.165.253.125:3000/ads/active?ad_type=$type');
+          Uri.parse('https://api.itlab.io.kr/ads/active?ad_type=$type');
       final res = await http.get(url, headers: {'Accept': 'application/json'});
 
       if (res.statusCode == 404) return []; // 광고 없음

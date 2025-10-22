@@ -128,7 +128,7 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
       String filePath, String requiredDocType) async {
     final request = http.MultipartRequest(
       'POST',
-      Uri.parse('http://15.165.253.125:3000/checkDocumentType'),
+      Uri.parse('https://api.itlab.io.kr/checkDocumentType'),
     );
 
     request.fields['requiredDocType'] = requiredDocType;
@@ -168,7 +168,7 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
         var request = http.MultipartRequest(
           'POST',
           Uri.parse(
-              'http://15.165.253.125:3000/user_career_input4/uploadFiles'), // 기존 URL 유지
+              'https://api.itlab.io.kr/user_career_input4/uploadFiles'), // 기존 URL 유지
         );
 
         request.fields['userId'] = userId;
@@ -205,7 +205,7 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
     try {
       final response = await http.get(
         Uri.parse(
-            "http://15.165.253.125:3000/getUserGrade?userId=$userId&type=user"),
+            "https://api.itlab.io.kr/getUserGrade?userId=$userId&type=user"),
       );
 
       print("API 응답 상태 코드: ${response.statusCode}");

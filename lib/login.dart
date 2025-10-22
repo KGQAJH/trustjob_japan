@@ -57,7 +57,7 @@ class LoginApp extends StatelessWidget {
 }
 
 const baseUrl = String.fromEnvironment('API_BASE_URL',
-    defaultValue: 'http://15.165.253.125:3000');
+    defaultValue: 'https://api.itlab.io.kr');
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -337,7 +337,7 @@ class _LoginFormState extends State<LoginForm> {
       print('🔍 Corp ID: $corpId');
 
       if (fcmToken != null && fcmToken.isNotEmpty) {
-        final url = 'http://15.165.253.125:3000/fcm_token/register';
+        final url = 'https://api.itlab.io.kr/fcm_token/register';
         print('🔍 요청 URL: $url');
 
         // ✅ 서버 파라미터에 맞게 수정

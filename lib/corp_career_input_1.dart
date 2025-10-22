@@ -116,7 +116,7 @@ class CorpCareerInputState extends State<CorpCareerInput> {
     try {
       final response = await http.post(
         Uri.parse(
-            'http://15.165.253.125:3000/corp_career_input1/saveCorpInformation'), // 실제 서버 주소
+            'https://api.itlab.io.kr/corp_career_input1/saveCorpInformation'), // 실제 서버 주소
         headers: {
           'Content-Type': 'application/json',
         },
@@ -328,7 +328,7 @@ class CorpCareerInputState extends State<CorpCareerInput> {
     return PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 700),
       pageBuilder: (context, animation, secondaryAnimation) =>
-          const CorpCareerInputData(), // 이동할 다음 페이지 (corp_2)
+          const CorpCareerInputData(corpId: ''), // 이동할 다음 페이지 (corp_2)
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         final rotate = Tween(begin: -1.0, end: 0.0).animate(
           CurvedAnimation(parent: animation, curve: Curves.easeInOut),

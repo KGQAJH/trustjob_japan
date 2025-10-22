@@ -78,7 +78,7 @@ class KakaoLoginService {
 
       // ✅ 서버로 가입 여부 조회
       const String url =
-          'http://15.165.253.125:3000/login_kakao/check_kakao_account';
+          'https://api.itlab.io.kr/login_kakao/check_kakao_account';
 
       final response = await http.post(
         Uri.parse(url),

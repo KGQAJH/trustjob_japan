@@ -45,14 +45,14 @@ class ServerMonitor {
         final safeCtx = _safeDialogContext();
 
         final response = await NetworkService().getRequest(
-          url: "http://15.165.253.125:3000/ping",
+          url: "https://api.itlab.io.kr/ping",
           context: safeCtx, // ✅ null 허용 가능하면 null도 OK
           timeout: const Duration(seconds: 5),
         );
 
         if (response == null && !_isShowingMaintenancePopup) {
           final retry = await NetworkService().getRequest(
-            url: "http://15.165.253.125:3000/ping",
+            url: "https://api.itlab.io.kr/ping",
             context: safeCtx,
             timeout: const Duration(seconds: 5),
           );

@@ -70,8 +70,8 @@ class _UserCareerMultipleEditState extends State<UserCareerMultipleEdit> {
 
       // 경력이 없는 경우 update_user API로 빈 배열 전송
       final url = validCareers.isEmpty
-          ? Uri.parse('http://15.165.253.125:3000/update_user/${widget.userId}')
-          : Uri.parse('http://15.165.253.125:3000/user_career_input1/career');
+          ? Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}')
+          : Uri.parse('https://api.itlab.io.kr/user_career_input1/career');
 
       final data = validCareers.isEmpty
           ? {

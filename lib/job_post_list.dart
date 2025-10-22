@@ -67,7 +67,7 @@ class _JobPostListPageState extends State<JobPostListPage>
       }
       
       // API URL 구성
-      String apiUrl = 'http://15.165.253.125:3000/job_posts?page=1&size=20';
+      String apiUrl = 'https://api.itlab.io.kr/job_posts?page=1&size=20';
       if (currentUserId != null && currentUserType != null) {
         apiUrl += '&user_id=$currentUserId&user_type=$currentUserType';
       }
@@ -134,7 +134,7 @@ class _JobPostListPageState extends State<JobPostListPage>
       try {
         print('🔍 백엔드 지원한 게시물 조회 시도 - userId: $userId');
         final resp = await http.get(
-          Uri.parse('http://15.165.253.125:3000/users/$userId/applications'),
+          Uri.parse('https://api.itlab.io.kr/users/$userId/applications'),
           headers: {'Content-Type': 'application/json'},
         ).timeout(Duration(seconds: 5)); // 5초 타임아웃
         
@@ -190,7 +190,7 @@ class _JobPostListPageState extends State<JobPostListPage>
       }
       
       final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/job_posts/$postId/hide'),
+        Uri.parse('https://api.itlab.io.kr/job_posts/$postId/hide'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'user_id': currentUserId,
@@ -861,7 +861,7 @@ class _JobPostListPageState extends State<JobPostListPage>
     if (originalImageUrl.isNotEmpty && imageKey.isNotEmpty) {
       // S3 키에 슬래시가 포함되어 있으므로 URL 인코딩
       final encodedKey = Uri.encodeComponent(imageKey);
-      imageUrl = 'http://15.165.253.125:3000/job_posts/image/$encodedKey';
+      imageUrl = 'https://api.itlab.io.kr/job_posts/image/$encodedKey';
     }
     
     print('🖼️ 게시글 ${post['id']} 원본 URL: "$originalImageUrl"');

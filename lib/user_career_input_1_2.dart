@@ -49,7 +49,7 @@ class UserCareerInputState extends State<UserCareerInput> {
   }
 
   // 서버 URL
-  final String serverUrl = "http://15.165.253.125:3000/user_career_input1";
+  final String serverUrl = "https://api.itlab.io.kr/user_career_input1";
 
   bool _isSaving = false;
 

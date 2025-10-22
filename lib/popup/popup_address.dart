@@ -28,7 +28,7 @@ class AddressWebViewPage extends StatelessWidget {
           }
         },
       )
-      ..loadRequest(Uri.parse('http://15.165.253.125:3000/postcode.html'));
+      ..loadRequest(Uri.parse('https://api.itlab.io.kr/postcode.html'));
 
     return Scaffold(
       appBar: AppBar(title: const Text("주소")),

@@ -85,7 +85,7 @@ class _TopNavigationBarNomalFormState
       final settingsParam =
           userType == 'user' ? 'user_id=$userId' : 'corp_id=$userId';
       final settingsUrl =
-          Uri.parse("http://15.165.253.125:3000/alarm_settings?$settingsParam");
+          Uri.parse("https://api.itlab.io.kr/alarm_settings?$settingsParam");
       final settingsResponse = await http.get(settingsUrl);
 
       bool notificationEnabled = true;
@@ -122,7 +122,7 @@ class _TopNavigationBarNomalFormState
         final notifParam =
             userType == 'user' ? 'user_id=$userId' : 'corp_id=$userId';
         final notifUrl =
-            Uri.parse("http://15.165.253.125:3000/notifications?$notifParam");
+            Uri.parse("https://api.itlab.io.kr/notifications?$notifParam");
         final notifResponse = await http.get(notifUrl);
 
         if (notifResponse.statusCode == 200) {
@@ -143,8 +143,8 @@ class _TopNavigationBarNomalFormState
       if (chatEnabled) {
         final chatUrl = userType == 'user'
             ? Uri.parse(
-                'http://15.165.253.125:3000/chat_rooms/user?userId=$userId')
-            : Uri.parse('http://15.165.253.125:3000/chat_rooms?corpId=$userId');
+                'https://api.itlab.io.kr/chat_rooms/user?userId=$userId')
+            : Uri.parse('https://api.itlab.io.kr/chat_rooms?corpId=$userId');
 
         final chatResponse = await http.get(chatUrl);
         if (chatResponse.statusCode == 200) {

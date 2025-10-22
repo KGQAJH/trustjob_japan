@@ -15,7 +15,7 @@ Future<void> checkBusinessRegistration({
     return;
   }
 
-  const url = 'http://15.165.253.125:3000/api/check-business-number';
+  const url = 'https://api.itlab.io.kr/api/check-business-number';
 
   try {
     final response = await http.post(

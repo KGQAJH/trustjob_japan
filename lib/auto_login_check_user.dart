@@ -67,7 +67,7 @@ class _AutoLoginScreenState extends State<AutoLoginScreen> {
       try {
         final response = await http
             .get(
-              Uri.parse('http://15.165.253.125:3000/user-data?userId=$userId'),
+              Uri.parse('https://api.itlab.io.kr/user-data?userId=$userId'),
             )
             .timeout(const Duration(seconds: 10));
 
@@ -102,7 +102,7 @@ class _AutoLoginScreenState extends State<AutoLoginScreen> {
       try {
         final response = await http
             .get(
-              Uri.parse('http://15.165.253.125:3000/corp-data?corpId=$corpId'),
+              Uri.parse('https://api.itlab.io.kr/corp-data?corpId=$corpId'),
             )
             .timeout(const Duration(seconds: 10));
 

@@ -124,7 +124,7 @@ class CorpCareerInputBasicStateEditState
 
     try {
       final url = Uri.parse(
-          'http://15.165.253.125:3000/corp_career_input4/saveCorpKeywordData');
+          'https://api.itlab.io.kr/corp_career_input4/saveCorpKeywordData');
 
       final data = {
         'corpId': widget.corpId,

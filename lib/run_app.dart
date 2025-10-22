@@ -19,7 +19,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
 
   // 스플래시 진행 중 이미지 미리 받아서 캐시에 넣기(빠른 표시)
 // 1) 베이스 URL은 서버에 맞게 한 군데에서 관리
-static const String _adsBase = 'http://15.165.253.125:3000';
+static const String _adsBase = 'https://api.itlab.io.kr';
 
 // 2) 상대경로를 절대경로로 바꿔주는 도우미
 String? _resolveUrl(String? url) {
@@ -33,7 +33,7 @@ String? _resolveUrl(String? url) {
   Future<void> _prefetchOverlayImage() async {
     try {
       final res = await http
-          .get(Uri.parse('http://15.165.253.125:3000/post-ads/overlay'))
+          .get(Uri.parse('https://api.itlab.io.kr/post-ads/overlay'))
           .timeout(const Duration(seconds: 5));
       if (res.statusCode != 200) {
         debugPrint('[Splash Prefetch] HTTP ${res.statusCode}');
@@ -79,7 +79,7 @@ String? _resolveUrl(String? url) {
         barrierColor: Colors.transparent, // 배경 그대로 보이게
         pageBuilder: (_, __, ___) {
           return const OverlayFullAdsLoader(
-            endpoint: 'http://15.165.253.125:3000/post-ads/overlay',
+            endpoint: 'https://api.itlab.io.kr/post-ads/overlay',
           );
         },
         transitionDuration: const Duration(milliseconds: 180),

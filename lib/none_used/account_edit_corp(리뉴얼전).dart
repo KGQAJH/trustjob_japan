@@ -91,7 +91,7 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
 
   Future<void> _fetchUserData() async {
     final url =
-        Uri.parse('http://15.165.253.125:3000/InquireCorp/${widget.corpId}');
+        Uri.parse('https://api.itlab.io.kr/InquireCorp/${widget.corpId}');
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
@@ -248,7 +248,7 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
 
   /// 서버 요청: /register-company
   Future<void> _sendUpdateRequest(Map<String, dynamic> data) async {
-    final apiUrl = 'http://15.165.253.125:3000/update_corp/${widget.corpId}';
+    final apiUrl = 'https://api.itlab.io.kr/update_corp/${widget.corpId}';
 
     try {
       final response = await http.post(

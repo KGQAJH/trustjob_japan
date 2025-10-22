@@ -142,7 +142,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
   Future<void> _fetchCompanies() async {
     try {
       final response =
-          await http.get(Uri.parse('http://15.165.253.125:3000/alluser'));
+          await http.get(Uri.parse('https://api.itlab.io.kr/alluser'));
 
       if (!mounted) return; // ⬅️ 추가! 페이지가 살아있을 때만 진행
 

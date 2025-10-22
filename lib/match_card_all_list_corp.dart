@@ -155,7 +155,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     _busy = true;
     try {
       final url = Uri.parse(
-        'http://15.165.253.125:3000/matching_corp_user/company?corpId=${widget.corpId}',
+        'https://api.itlab.io.kr/matching_corp_user/company?corpId=${widget.corpId}',
       );
       final response = await http.get(url);
 
@@ -282,7 +282,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
   // 신고 제출
   Future<void> _submitReport(String userId, String reason) async {
     try {
-      final url = Uri.parse('http://15.165.253.125:3000/reports');
+      final url = Uri.parse('https://api.itlab.io.kr/reports');
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},

@@ -40,7 +40,7 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
 
   Future<void> _submitEvent() async {
     final dateStr = widget.date.toIso8601String().split("T")[0];
-    final url = Uri.parse("http://15.165.253.125:3000/hrm/calendar/request");
+    final url = Uri.parse("https://api.itlab.io.kr/hrm/calendar/request");
     final startTime = _convertTo24Hour(_startHour, _startMinute, _startPeriod);
     final endTime = _convertTo24Hour(_endHour, _endMinute, _endPeriod);
 

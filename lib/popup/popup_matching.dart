@@ -25,7 +25,7 @@ class _MatchingResultPopupState extends State<MatchingResultPopup> {
     final String userId = widget.userId;
     try {
       final url = Uri.parse(
-          "http://15.165.253.125:3000/matching_user_corp?userId=$userId");
+          "https://api.itlab.io.kr/matching_user_corp?userId=$userId");
       final response = await http.get(url);
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);

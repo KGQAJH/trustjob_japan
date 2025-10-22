@@ -108,7 +108,7 @@ class _JobApplyFormPageState extends State<JobApplyFormPage> {
       };
       
       final resp = await http.post(
-        Uri.parse('http://15.165.253.125:3000/proposals'),
+        Uri.parse('https://api.itlab.io.kr/proposals'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
@@ -148,7 +148,7 @@ class _JobApplyFormPageState extends State<JobApplyFormPage> {
       };
       
       final resp = await http.post(
-        Uri.parse('http://15.165.253.125:3000/job_posts/$postId/apply'),
+        Uri.parse('https://api.itlab.io.kr/job_posts/$postId/apply'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
@@ -188,7 +188,7 @@ class _JobApplyFormPageState extends State<JobApplyFormPage> {
       
       // 게시물 정보 조회
       final postResp = await http.get(
-        Uri.parse('http://15.165.253.125:3000/job_posts/$postId'),
+        Uri.parse('https://api.itlab.io.kr/job_posts/$postId'),
       );
       
       if (postResp.statusCode == 200) {
@@ -213,7 +213,7 @@ class _JobApplyFormPageState extends State<JobApplyFormPage> {
           };
           
           final notificationResp = await http.post(
-            Uri.parse('http://15.165.253.125:3000/notifications/send'),
+            Uri.parse('https://api.itlab.io.kr/notifications/send'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode(notificationBody),
           );
@@ -240,7 +240,7 @@ class _JobApplyFormPageState extends State<JobApplyFormPage> {
           };
           
           final notificationResp = await http.post(
-            Uri.parse('http://15.165.253.125:3000/notifications/send'),
+            Uri.parse('https://api.itlab.io.kr/notifications/send'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode(notificationBody),
           );

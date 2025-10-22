@@ -130,7 +130,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
       print('userId: $currentUserId');
 
       final response = await http.get(
-        Uri.parse('http://15.165.253.125:3000/daily_match/check_status?userId=$currentUserId&userType=user'),
+        Uri.parse('https://api.itlab.io.kr/daily_match/check_status?userId=$currentUserId&userType=user'),
       );
 
       print('check_status Response status: ${response.statusCode}');
@@ -226,7 +226,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
   Future<void> _cancelMatch() async {
     try {
       final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/daily_match/cancel'),
+        Uri.parse('https://api.itlab.io.kr/daily_match/cancel'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'userId': int.parse(currentUserId ?? '0'),
@@ -280,7 +280,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
     try {
       // InquireUser API 사용 (uploaded_images, career 모두 포함)
       final response = await http.get(
-        Uri.parse('http://15.165.253.125:3000/InquireUser/$currentUserId'),
+        Uri.parse('https://api.itlab.io.kr/InquireUser/$currentUserId'),
       );
 
       if (response.statusCode == 200) {
@@ -397,7 +397,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
       await Future.delayed(const Duration(seconds: 3));
 
       final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/daily_match/user'),
+        Uri.parse('https://api.itlab.io.kr/daily_match/user'),
         headers: {'Content-Type': 'application/json; charset=UTF-8'},
         body: jsonEncode({
           'userId': int.parse(currentUserId ?? '0'),
@@ -1743,7 +1743,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
       // DB에서 저장된 위치와 비교 (간단한 로직: 주소 문자열 비교 대신 좌표 기반)
       // 여기서는 백엔드 API를 통해 주소 변환 및 비교
       final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/location/check'),
+        Uri.parse('https://api.itlab.io.kr/location/check'),
         headers: {'Content-Type': 'application/json; charset=UTF-8'},
         body: jsonEncode({
           'userId': currentUserId,
@@ -1912,7 +1912,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
   Future<void> _updateUserLocation(String newAddress, double latitude, double longitude) async {
     try {
       final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/update_user'),
+        Uri.parse('https://api.itlab.io.kr/update_user'),
         headers: {'Content-Type': 'application/json; charset=UTF-8'},
         body: jsonEncode({
           'id': currentUserId,

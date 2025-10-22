@@ -80,7 +80,7 @@ class NaverLoginService {
         );
 
         const String url =
-            'http://15.165.253.125:3000/login_naver/check_naver_account';
+            'https://api.itlab.io.kr/login_naver/check_naver_account';
         final response = await http.post(
           Uri.parse(url),
           headers: {'Content-Type': 'application/json'},

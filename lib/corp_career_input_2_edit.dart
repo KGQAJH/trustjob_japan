@@ -33,7 +33,7 @@ class CorpCareerInputDataEditState extends State<CorpCareerInputDataEdit> {
   String get corpDifferent => _secondTextController.text;
 
   // 서버 URL (백엔드 엔드포인트)
-  final String serverUrl = "http://15.165.253.125:3000/corp_career_input2";
+  final String serverUrl = "https://api.itlab.io.kr/corp_career_input2";
 
   bool _isSaving = false; // 현재 저장 중인지 여부
 
@@ -93,7 +93,7 @@ class CorpCareerInputDataEditState extends State<CorpCareerInputDataEdit> {
 
       print("[_saveCorpIntroToDatabase] http.post 직전: $requestData");
 
-      final url = Uri.parse("http://15.165.253.125:3000/update_corp/$corpId");
+      final url = Uri.parse("https://api.itlab.io.kr/update_corp/$corpId");
       print("[_saveCorpIntroToDatabase] POST 요청 보내는 중: $url");
 
       final response = await http

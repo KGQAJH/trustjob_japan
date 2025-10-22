@@ -5,7 +5,7 @@ import '/api/services/ocr_result.dart';
 
 /// OCR 업로드 + 항목 비교 유틸
 class OcrService {
-  OcrService({this.serverBase = 'http://15.165.253.125:3000'});
+  OcrService({this.serverBase = 'https://api.itlab.io.kr'});
   final String serverBase;
 
   // -------------------------

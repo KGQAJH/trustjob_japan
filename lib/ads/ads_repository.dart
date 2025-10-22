@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 /// 서버 베이스 URL은 http 유지
-const String kAdsBase = 'http://15.165.253.125:3000';
+const String kAdsBase = 'https://api.itlab.io.kr';
 
 /// 상대경로 → 절대경로 (http 그대로 유지)
 String _absHttp(String? url) {

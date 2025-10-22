@@ -63,7 +63,7 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
 
     // 기업 정보 조회 API
     final corpId = widget.corpId;
-    final url = Uri.parse('http://15.165.253.125:3000/InquireCorp/$corpId');
+    final url = Uri.parse('https://api.itlab.io.kr/InquireCorp/$corpId');
 
     try {
       final response = await http.get(url);
@@ -122,7 +122,7 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
       return;
     }
 
-    final url = Uri.parse('http://15.165.253.125:3000/user_apply/apply');
+    final url = Uri.parse('https://api.itlab.io.kr/user_apply/apply');
 
     try {
       final response = await http.post(
@@ -137,7 +137,7 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
 
       if (response.statusCode == 200) {
         // ✅ 지원 성공 → 알람 전송 요청 추가
-        final alarmUrl = Uri.parse("http://15.165.253.125:3000/alarm/notify");
+        final alarmUrl = Uri.parse("https://api.itlab.io.kr/alarm/notify");
 
         final alarmResp = await http.post(
           alarmUrl,
@@ -177,7 +177,7 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
     }
 
     final url = Uri.parse(
-        'http://15.165.253.125:3000/user_apply/check?user_id=$userId&corp_id=$corpId');
+        'https://api.itlab.io.kr/user_apply/check?user_id=$userId&corp_id=$corpId');
 
     try {
       final response = await http.get(url);

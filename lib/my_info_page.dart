@@ -64,7 +64,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     }
     try {
       final url = Uri.parse(
-        'http://15.165.253.125:3000/purchase/corp/total_balance?corp_id=$cid',
+        'https://api.itlab.io.kr/purchase/corp/total_balance?corp_id=$cid',
       );
       final res = await http.get(url);
       if (res.statusCode == 200) {
@@ -93,7 +93,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     }
     try {
       final url = Uri.parse(
-        'http://15.165.253.125:3000/purchase/user/total_balance?user_id=$cid',
+        'https://api.itlab.io.kr/purchase/user/total_balance?user_id=$cid',
       );
       final res = await http.get(url);
       if (res.statusCode == 200) {
@@ -150,7 +150,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     if (widget.userId.isEmpty) return;
     try {
       final url = Uri.parse(
-          'http://15.165.253.125:3000/InquireUser/count?user_id=${widget.userId}');
+          'https://api.itlab.io.kr/InquireUser/count?user_id=${widget.userId}');
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final json = jsonDecode(res.body);
@@ -187,7 +187,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     }
     try {
       final url = Uri.parse(
-          'http://15.165.253.125:3000/InquireCorp/count?corp_id=$cid');
+          'https://api.itlab.io.kr/InquireCorp/count?corp_id=$cid');
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final json = jsonDecode(res.body);
@@ -218,7 +218,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     if (widget.userId.isEmpty) return;
     try {
       final url = Uri.parse(
-          'http://15.165.253.125:3000/favorites_corp/count/user?user_id=${widget.userId}');
+          'https://api.itlab.io.kr/favorites_corp/count/user?user_id=${widget.userId}');
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final json = jsonDecode(res.body);
@@ -241,7 +241,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     if (cid.isEmpty || cid == '0') return;
     try {
       final url = Uri.parse(
-          'http://15.165.253.125:3000/user_apply/count/corp?corp_id=$cid');
+          'https://api.itlab.io.kr/user_apply/count/corp?corp_id=$cid');
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final json = jsonDecode(res.body);
@@ -261,7 +261,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     try {
       if (widget.currentUserType == 'corp') {
         final res = await http.get(
-          Uri.parse('http://15.165.253.125:3000/InquireCorp/${widget.corpId}'),
+          Uri.parse('https://api.itlab.io.kr/InquireCorp/${widget.corpId}'),
         );
         final json = jsonDecode(res.body);
         final userData = json['data']['users']; // ✅ userData 정의 필요
@@ -271,7 +271,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
       } else {
         final profileRes = await http.get(
           Uri.parse(
-              'http://15.165.253.125:3000/hrm/employees/user/${widget.userId}/profile'),
+              'https://api.itlab.io.kr/hrm/employees/user/${widget.userId}/profile'),
         );
 
         if (profileRes.statusCode == 200) {
@@ -282,7 +282,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
           // 🔹 유저 이미지 조회
           final userRes = await http.get(
             Uri.parse(
-                'http://15.165.253.125:3000/InquireUser/${widget.userId}'),
+                'https://api.itlab.io.kr/InquireUser/${widget.userId}'),
           );
           if (userRes.statusCode == 200) {
             final userJson = jsonDecode(userRes.body);
@@ -292,7 +292,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
           // 🔹 소속 회사명 조회
           if (corpId.isNotEmpty) {
             final corpRes = await http.get(
-              Uri.parse('http://15.165.253.125:3000/hrm/corp/$corpId/info'),
+              Uri.parse('https://api.itlab.io.kr/hrm/corp/$corpId/info'),
             );
 
             if (corpRes.statusCode == 200) {
@@ -469,7 +469,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                           //   print("📡 개인 로그인 - HRM 프로필 조회 시작");
                           //   final res = await http.get(
                           //     Uri.parse(
-                          //         'http://15.165.253.125:3000/hrm/employees/user/$uid/profile'),
+                          //         'https://api.itlab.io.kr/hrm/employees/user/$uid/profile'),
                           //   );
                           //
                           //   if (res.statusCode != 200) {

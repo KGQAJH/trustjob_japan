@@ -397,7 +397,7 @@ class _DailyWorkUserState extends State<DailyWorkUser> {
 
     try {
       final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/daily_match/cancel_work'),
+        Uri.parse('https://api.itlab.io.kr/daily_match/cancel_work'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'matchId': widget.matchId,
@@ -429,7 +429,7 @@ class _DailyWorkUserState extends State<DailyWorkUser> {
   Future<void> _requestPay() async {
     try {
       final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/daily_match/request_pay'),
+        Uri.parse('https://api.itlab.io.kr/daily_match/request_pay'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'matchId': widget.matchId,

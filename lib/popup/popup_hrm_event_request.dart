@@ -33,7 +33,7 @@ class _PopupEventRequestState extends State<PopupEventRequest>
 
   Future<void> _loadRequests() async {
     final res = await http.get(Uri.parse(
-        'http://15.165.253.125:3000/hrm/calendar/requests?corpId=${widget.corpId}'));
+        'https://api.itlab.io.kr/hrm/calendar/requests?corpId=${widget.corpId}'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       setState(() {
@@ -44,7 +44,7 @@ class _PopupEventRequestState extends State<PopupEventRequest>
 
   Future<void> _approve(int requestId) async {
     final res = await http.post(
-      Uri.parse('http://15.165.253.125:3000/hrm/calendar/approve'),
+      Uri.parse('https://api.itlab.io.kr/hrm/calendar/approve'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'requestId': requestId}),
     );
@@ -55,7 +55,7 @@ class _PopupEventRequestState extends State<PopupEventRequest>
 
   Future<void> _reject(int requestId) async {
     final res = await http.post(
-      Uri.parse('http://15.165.253.125:3000/hrm/calendar/reject'),
+      Uri.parse('https://api.itlab.io.kr/hrm/calendar/reject'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'requestId': requestId}),
     );

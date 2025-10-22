@@ -68,7 +68,7 @@ class ProposalReceivedPopup {
   static Future<void> _acceptProposal(String postId) async {
     try {
       final response = await http.put(
-        Uri.parse('http://15.165.253.125:3000/proposals/$postId/accept'),
+        Uri.parse('https://api.itlab.io.kr/proposals/$postId/accept'),
         headers: {'Content-Type': 'application/json'},
       );
       
@@ -83,7 +83,7 @@ class ProposalReceivedPopup {
   static Future<void> _rejectProposal(String postId) async {
     try {
       final response = await http.put(
-        Uri.parse('http://15.165.253.125:3000/proposals/$postId/reject'),
+        Uri.parse('https://api.itlab.io.kr/proposals/$postId/reject'),
         headers: {'Content-Type': 'application/json'},
       );
       
@@ -99,7 +99,7 @@ class ProposalReceivedPopup {
     try {
       // 제안 정보에서 제안자와 수신자 정보 가져오기
       final response = await http.get(
-        Uri.parse('http://15.165.253.125:3000/proposals/$postId'),
+        Uri.parse('https://api.itlab.io.kr/proposals/$postId'),
       );
       
       if (response.statusCode == 200) {
@@ -140,7 +140,7 @@ class ProposalReceivedPopup {
     try {
       // 채팅방 생성 API 호출
       final response = await http.post(
-        Uri.parse('http://15.165.253.125:3000/chat_rooms'),
+        Uri.parse('https://api.itlab.io.kr/chat_rooms'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'corp_id': proposerType == 'corp' ? proposerId : receiverId,

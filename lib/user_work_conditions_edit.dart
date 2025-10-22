@@ -66,7 +66,7 @@ class UserWorkConditionsEditState extends State<UserWorkConditionsEdit> {
     });
 
     try {
-      final url = Uri.parse('http://15.165.253.125:3000/user_career_input2/saveWorkConditionsData');
+      final url = Uri.parse('https://api.itlab.io.kr/user_career_input2/saveWorkConditionsData');
 
       final data = {
         'userId': widget.userId,

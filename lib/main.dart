@@ -289,7 +289,7 @@ Future<void> _updateTokenOnServer(String token) async {
       final String targetType = userId != null ? 'user' : 'corp';
       final String targetId = userId ?? corpId!;
       await http.post(
-        Uri.parse('http://15.165.253.125:3000/fcm_token/register'),
+        Uri.parse('https://api.itlab.io.kr/fcm_token/register'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'target_type': targetType,
@@ -420,7 +420,7 @@ class FigmaToCodeApp extends StatelessWidget {
         // ✅ 기업 커리어 입력 관련
         '/career_corp_input_0': (context) => const CorpCareerImage(corpId: ''),
         '/career_corp_input_1': (context) => const CorpCareerInput(corpId: ''),
-        '/career_corp_input_2': (context) => const CorpCareerInputData(),
+        '/career_corp_input_2': (context) => const CorpCareerInputData(corpId: ''),
         '/career_corp_input_3': (context) => const CorpCareerInputTarget(),
         '/career_corp_input_3_2': (context) => const CorpCareerInputTarget2(),
         '/career_corp_input_4': (context) => const CorpCareerInputKeyWord(),

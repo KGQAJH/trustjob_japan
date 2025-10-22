@@ -26,13 +26,13 @@ class _InquiryPageState extends State<QuestionsPage> {
 
   static const int _maxLen = 200;
   static const String _endpoint = String.fromEnvironment('API_BASE_URL',
-      defaultValue: 'http://15.165.253.125:3000'
+      defaultValue: 'https://api.itlab.io.kr'
           '/questions');
 
   // ✅ ENV를 쓰든 기본값을 쓰든 항상 /questions가 붙도록 분리
   static const String _baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://15.165.253.125:3000',
+    defaultValue: 'https://api.itlab.io.kr',
   );
 
   @override
