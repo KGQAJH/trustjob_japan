@@ -5,8 +5,15 @@ class PopupCorpInfo extends StatefulWidget {
     required List<String> employee,
     required List<String> sales,
   }) onChanged;
+  final List<String>? initialEmployee;
+  final List<String>? initialSales;
 
-  const PopupCorpInfo({Key? key, required this.onChanged}) : super(key: key);
+  const PopupCorpInfo({
+    Key? key,
+    required this.onChanged,
+    this.initialEmployee,
+    this.initialSales,
+  }) : super(key: key);
 
   @override
   State<PopupCorpInfo> createState() => _CorpInfoWrapState();
@@ -15,6 +22,30 @@ class PopupCorpInfo extends StatefulWidget {
 class _CorpInfoWrapState extends State<PopupCorpInfo> {
   List<String> selectedemployee = [];
   List<String> selectedsales = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _updateFromInitialValues();
+  }
+
+  @override
+  void didUpdateWidget(PopupCorpInfo oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialEmployee != oldWidget.initialEmployee ||
+        widget.initialSales != oldWidget.initialSales) {
+      _updateFromInitialValues();
+    }
+  }
+
+  void _updateFromInitialValues() {
+    if (widget.initialEmployee != null) {
+      selectedemployee = List<String>.from(widget.initialEmployee!);
+    }
+    if (widget.initialSales != null) {
+      selectedsales = List<String>.from(widget.initialSales!);
+    }
+  }
 
   Widget _buildButtonGroup({
     required String title,

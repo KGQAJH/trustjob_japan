@@ -22,6 +22,19 @@ class _WorkInputUnifiedWraptypeState extends State<WorkInputtypedWrap> {
   @override
   void initState() {
     super.initState();
+    _updateFromInitialValues();
+  }
+
+  @override
+  void didUpdateWidget(WorkInputtypedWrap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 초기값이 변경되면 업데이트
+    if (widget.initialWorkTypes != oldWidget.initialWorkTypes) {
+      _updateFromInitialValues();
+    }
+  }
+
+  void _updateFromInitialValues() {
     if (widget.initialWorkTypes != null) {
       selectedWorkType = List<String>.from(widget.initialWorkTypes!);
     }
@@ -87,7 +100,7 @@ class _WorkInputUnifiedWraptypeState extends State<WorkInputtypedWrap> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildButtonGroup(
-          title: '근무형태',
+          title: '근무형태 (최대 4개)',
           options: ['아르바이트', '인턴', '계약직', '정규직'],
           selectedValues: selectedWorkType,
           onTap: (value) {
@@ -95,7 +108,9 @@ class _WorkInputUnifiedWraptypeState extends State<WorkInputtypedWrap> {
               if (selectedWorkType.contains(value)) {
                 selectedWorkType.remove(value);
               } else {
-                selectedWorkType = [value]; // 단일 선택
+                if (selectedWorkType.length < 4) {
+                  selectedWorkType.add(value); // 최대 4개 선택
+                }
               }
               _onChangedAll();
             });

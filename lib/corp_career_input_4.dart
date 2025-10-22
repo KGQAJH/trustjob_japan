@@ -190,6 +190,9 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> {
                   children: [
                     const SizedBox(height: 20),
                     WorkInputKeyWordWrap(
+                      initialJobExperience: jobExperience,
+                      initialMbti: mbtiList,
+                      initialAppealStatus: appealList,
                       onChanged: ({
                         required List<String> job_experience,
                         required List<String> mbti,

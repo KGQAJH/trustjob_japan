@@ -20,10 +20,16 @@ router.post("/:id", async (req, res) => {
     keywords
   } = req.body;
 
+  // ✅ 배열 → CSV 문자열 변환 (JSON 형태 방지)
   function normalizeJsonInput(val) {
     if (typeof val === "string") return val;
-    if (Array.isArray(val)) return JSON.stringify(val);
-    return "[]"; // fallback
+    if (Array.isArray(val)) {
+      // ✅ 배열을 쉼표로 구분된 문자열로 변환 (JSON.stringify 대신)
+      return val.length > 0
+        ? val.map(v => String(v).trim()).filter(v => v !== "").join(",")
+        : "";
+    }
+    return ""; // fallback
   }
 
   function safeText(value) {

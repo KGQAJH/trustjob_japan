@@ -30,6 +30,21 @@ class _WorkInputKeyWordWrapState extends State<WorkInputKeyWordWrap> {
   @override
   void initState() {
     super.initState();
+    _updateFromInitialValues();
+  }
+
+  @override
+  void didUpdateWidget(WorkInputKeyWordWrap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 초기값이 변경되면 업데이트
+    if (widget.initialJobExperience != oldWidget.initialJobExperience ||
+        widget.initialMbti != oldWidget.initialMbti ||
+        widget.initialAppealStatus != oldWidget.initialAppealStatus) {
+      _updateFromInitialValues();
+    }
+  }
+
+  void _updateFromInitialValues() {
     // 초기값 설정
     selectedexperience = List<String>.from(widget.initialJobExperience ?? []);
     selectedmbti = List<String>.from(widget.initialMbti ?? []);

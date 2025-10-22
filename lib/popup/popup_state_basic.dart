@@ -7,9 +7,19 @@ class WorkInputStateWrap2 extends StatefulWidget {
     required List<String> religion,
     required List<String> specialty,
   }) onChanged;
+  final List<String>? initialSmoke;
+  final List<String>? initialDrunk;
+  final List<String>? initialReligion;
+  final List<String>? initialSpecialty;
 
-  const WorkInputStateWrap2({Key? key, required this.onChanged})
-      : super(key: key);
+  const WorkInputStateWrap2({
+    Key? key,
+    required this.onChanged,
+    this.initialSmoke,
+    this.initialDrunk,
+    this.initialReligion,
+    this.initialSpecialty,
+  }) : super(key: key);
 
   @override
   State<WorkInputStateWrap2> createState() => _WorkInputStateWrap2State();
@@ -20,6 +30,38 @@ class _WorkInputStateWrap2State extends State<WorkInputStateWrap2> {
   List<String> selectedDrunk = [];
   List<String> selectedReligion = [];
   List<String> selectedSpecialty = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _updateFromInitialValues();
+  }
+
+  @override
+  void didUpdateWidget(WorkInputStateWrap2 oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialSmoke != oldWidget.initialSmoke ||
+        widget.initialDrunk != oldWidget.initialDrunk ||
+        widget.initialReligion != oldWidget.initialReligion ||
+        widget.initialSpecialty != oldWidget.initialSpecialty) {
+      _updateFromInitialValues();
+    }
+  }
+
+  void _updateFromInitialValues() {
+    if (widget.initialSmoke != null) {
+      selectedSmoke = List<String>.from(widget.initialSmoke!);
+    }
+    if (widget.initialDrunk != null) {
+      selectedDrunk = List<String>.from(widget.initialDrunk!);
+    }
+    if (widget.initialReligion != null) {
+      selectedReligion = List<String>.from(widget.initialReligion!);
+    }
+    if (widget.initialSpecialty != null) {
+      selectedSpecialty = List<String>.from(widget.initialSpecialty!);
+    }
+  }
 
   Widget _buildButtonGroup({
     required String title,

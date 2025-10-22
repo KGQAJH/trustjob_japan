@@ -306,11 +306,17 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       });
     });
 
+    // ✅ 상대방이 보낸 메시지 수신
     socket?.on('receiveMessage', (data) {
       debugPrint('📥 [ChatDetail] 수신된 메시지: $data');
       if (mounted) {
         setState(() {
-          messages.add(data);
+          // ✅ 중복 방지: 동일 ID의 메시지가 없을 때만 추가
+          final messageId = data['id'];
+          final exists = messages.any((msg) => msg['id'] == messageId);
+          if (!exists) {
+            messages.add(data);
+          }
         });
         _scrollToBottom();
 
@@ -318,6 +324,19 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         if (!_isInBackground) {
           markMessagesAsRead();
         }
+      }
+    });
+
+    // ✅ 내가 보낸 메시지 전송 성공 확인
+    socket?.on('messageSent', (data) {
+      debugPrint('✅ [ChatDetail] 메시지 전송 성공: $data');
+      if (mounted) {
+        setState(() {
+          // ✅ 임시 메시지 제거 후 실제 메시지로 교체
+          messages.removeWhere((msg) => msg['id'] == 'temp');
+          messages.add(data);
+        });
+        _scrollToBottom();
       }
     });
 
@@ -390,6 +409,23 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       return;
     }
 
+    // ✅ 낙관적 업데이트: 메시지를 즉시 UI에 표시
+    final tempMessage = {
+      'id': 'temp', // 임시 ID
+      'room_id': roomId,
+      'sender_type': widget.currentUserType,
+      'message': msg,
+      'read': 0,
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+    };
+
+    setState(() {
+      messages.add(tempMessage);
+    });
+    _controller.clear();
+    _scrollToBottom();
+
+    // ✅ 서버로 메시지 전송
     final data = {
       'roomId': roomId,
       'sender_type': widget.currentUserType,
@@ -397,8 +433,15 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     };
 
     socket?.emit('sendMessage', data);
-    _controller.clear();
-    _scrollToBottom();
+
+    // ✅ 전송 실패 시 임시 메시지 제거 (5초 후)
+    Future.delayed(const Duration(seconds: 5), () {
+      if (mounted) {
+        setState(() {
+          messages.removeWhere((m) => m['id'] == 'temp');
+        });
+      }
+    });
   }
 
   void _scrollToBottom() {

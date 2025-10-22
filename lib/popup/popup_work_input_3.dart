@@ -100,6 +100,24 @@ class _WorkInputUnifiedWrap3State extends State<WorkInputUnifiedWrap3> {
   @override
   void initState() {
     super.initState();
+    _updateFromInitialValues();
+  }
+
+  @override
+  void didUpdateWidget(WorkInputUnifiedWrap3 oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 초기값이 변경되면 업데이트
+    if (widget.initialPositions != oldWidget.initialPositions ||
+        widget.initialLocations != oldWidget.initialLocations ||
+        widget.initialWorkDays != oldWidget.initialWorkDays ||
+        widget.initialWorkTimes != oldWidget.initialWorkTimes ||
+        widget.initialHolidays != oldWidget.initialHolidays ||
+        widget.initialBenefits != oldWidget.initialBenefits) {
+      _updateFromInitialValues();
+    }
+  }
+
+  void _updateFromInitialValues() {
     // 초기값 설정
     if (widget.initialPositions != null) {
       selectedPositions = List.from(widget.initialPositions!);
@@ -207,7 +225,7 @@ class _WorkInputUnifiedWrap3State extends State<WorkInputUnifiedWrap3> {
           },
         ),
         _buildButtonGroup(
-          title: '휴무일',
+          title: '휴무일 (최대 10개)',
           options: ['주말·공휴일', '연차 15일', '창립기념일', '하계 휴가', '출산·육아휴직'],
           selectedValues: selectedHolidays,
           onTap: (value) {
@@ -215,8 +233,8 @@ class _WorkInputUnifiedWrap3State extends State<WorkInputUnifiedWrap3> {
               if (selectedHolidays.contains(value)) {
                 selectedHolidays.remove(value);
               } else {
-                if (selectedHolidays.length < 3) {
-                  selectedHolidays.add(value);
+                if (selectedHolidays.length < 10) {
+                  selectedHolidays.add(value); // 최대 10개 선택
                 }
               }
 
@@ -225,7 +243,7 @@ class _WorkInputUnifiedWrap3State extends State<WorkInputUnifiedWrap3> {
           },
         ),
         _buildButtonGroup(
-          title: '복지',
+          title: '복지 (최대 10개)',
           options: [
             '4대 보험',
             '식대·간식',
@@ -242,8 +260,8 @@ class _WorkInputUnifiedWrap3State extends State<WorkInputUnifiedWrap3> {
               if (selectedBenefits.contains(value)) {
                 selectedBenefits.remove(value);
               } else {
-                if (selectedBenefits.length < 3) {
-                  selectedBenefits.add(value);
+                if (selectedBenefits.length < 10) {
+                  selectedBenefits.add(value); // 최대 10개 선택
                 }
               }
               _onChangedAll();

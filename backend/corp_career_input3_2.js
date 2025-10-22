@@ -48,9 +48,9 @@ router.post("/saveWorkConditions", async (req, res) => {
 
         const [result] = await db.execute(sql, [
             corpId,
-            selected_work_types,
-            selected_locations,
-            selected_jobs,
+            workTypesStr,      // ✅ 변환된 문자열 사용
+            locationsStr,      // ✅ 변환된 문자열 사용
+            jobsStr,           // ✅ 변환된 문자열 사용
             work_period,
             worker_age,
             work_date,

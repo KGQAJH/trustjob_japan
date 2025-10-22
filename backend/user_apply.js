@@ -175,4 +175,21 @@ router.get('/check', async (req, res) => {
   }
 });
 
+// ✅ 기업이 받은 지원 개수 조회 API (유저가 기업에 지원한 수)
+router.get('/count/corp', async (req, res) => {
+  try {
+    const { corp_id } = req.query;
+    if (!corp_id) {
+      return res.status(400).json({ success: false, message: 'corp_id가 필요합니다.' });
+    }
+
+    const sql = `SELECT COUNT(*) AS count FROM favorites WHERE corp_id = ?`;
+    const [[row]] = await pool.query(sql, [corp_id]);
+    res.json({ success: true, count: row.count || 0 });
+  } catch (err) {
+    console.error('❌ [ERROR] /user_apply/count/corp:', err);
+    res.status(500).json({ success: false, message: '서버 오류' });
+  }
+});
+
 module.exports = router;

@@ -117,12 +117,27 @@ const PORT = process.env.PORT || 3000;
 
 // 미들웨어 설정
 app.use(cors());
-app.use(bodyParser.json({ limit: '50mb' })); // Base64 이미지 업로드를 위해 크기 제한 증가
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+
+// ✅ 요청 타임아웃 설정 (5분)
+app.use((req, res, next) => {
+  req.setTimeout(300000); // 5분
+  res.setTimeout(300000); // 5분
+  next();
+});
+
+app.use(bodyParser.json({ limit: '100mb' })); // Base64 이미지 업로드를 위해 크기 제한 증가
+app.use(express.json({ limit: '100mb' }));
+app.use(express.urlencoded({ limit: '100mb', extended: true }));
 app.use(express.static(path.join(__dirname, "public")));
 app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '6h' }));
-app.use(fileUpload({ limits: { fileSize: 20 * 1024 * 1024 } }));
+// ✅ 파일 크기 제한을 100MB로 증가 (비디오 파일을 위해)
+app.use(fileUpload({
+  limits: { fileSize: 100 * 1024 * 1024 }, // 100MB
+  abortOnLimit: true, // 제한 초과 시 즉시 중단
+  useTempFiles: true, // 임시 파일 사용
+  tempFileDir: '/tmp/',
+  debug: false
+}));
 
 // 🔥 WebSocket 설정 (FCM 연동 포함)
 io.on("connection", (socket) => {
@@ -147,12 +162,18 @@ io.on("connection", (socket) => {
     const receiverType = sender_type === 'user' ? 'corp' : 'user';
 
     try {
-      // 1️⃣ 메시지 DB 저장
+      // 1️⃣ 메시지 DB 저장 (created_at 포함)
       const [result] = await db.query(
-        'INSERT INTO chat_messages (room_id, sender_type, message) VALUES (?, ?, ?)',
+        'INSERT INTO chat_messages (room_id, sender_type, message, created_at) VALUES (?, ?, ?, NOW())',
         [roomId, sender_type, message]
       );
       const messageId = result.insertId;
+
+      // ✅ 저장된 메시지 정보 조회 (created_at 포함)
+      const [[savedMessage]] = await db.query(
+        'SELECT id, room_id, sender_type, message, is_read, created_at FROM chat_messages WHERE id = ?',
+        [messageId]
+      );
 
       // 2️⃣ 상대방 온라인 상태 확인
       const [[receiverStatus]] = await db.query(`
@@ -166,18 +187,24 @@ io.on("connection", (socket) => {
           `UPDATE chat_messages SET is_read = 1 WHERE id = ?`,
           [messageId]
         );
+        savedMessage.is_read = 1;
       }
 
       // 4️⃣ WebSocket으로 실시간 메시지 전송
       const fullMessage = {
-        room_id: roomId,
-        sender_type,
-        message,
-        message_id: messageId,
-        read: receiverStatus?.is_online ? 1 : 0,
+        id: savedMessage.id,
+        room_id: savedMessage.room_id,
+        sender_type: savedMessage.sender_type,
+        message: savedMessage.message,
+        read: savedMessage.is_read,
+        created_at: savedMessage.created_at,
       };
 
-      io.to(roomId).emit("receiveMessage", fullMessage);
+      // ✅ 발신자를 제외한 다른 사람들에게만 전송 (broadcast)
+      socket.to(roomId).emit("receiveMessage", fullMessage);
+
+      // ✅ 발신자에게는 전송 성공 확인 메시지 전송
+      socket.emit("messageSent", fullMessage);
 
       // 🔥 5️⃣ 상대방이 오프라인이면 FCM 푸시 알림 전송
       if (!receiverStatus?.is_online) {
@@ -490,3 +517,8 @@ app.get('/ocr/env-check', (req, res) => {
 server.listen(PORT, () => {
   console.log(`[DEBUG] WebSocket 포함 서버가 http://15.165.253.125:${PORT} 에서 실행 중입니다.`);
 });
+
+// ✅ 서버 타임아웃 설정 (5분)
+server.timeout = 300000; // 5분
+server.keepAliveTimeout = 300000; // 5분
+server.headersTimeout = 310000; // 5분 10초 (keepAliveTimeout보다 조금 길게)

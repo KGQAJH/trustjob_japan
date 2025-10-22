@@ -330,7 +330,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
         targetPage = CorpCareerImage(corpId: corpId);
         break;
       case 'corp_1':
-        targetPage = const CorpCareerInput(corpId: '');
+        targetPage = CorpCareerInput(corpId: corpId);
         break;
       case 'corp_2':
         targetPage = const CorpCareerInputData();

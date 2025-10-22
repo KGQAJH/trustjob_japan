@@ -275,6 +275,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                       sub: "정면 얼굴",
                       numbers: 1,
                       imageType: 'id',
+                      initialPaths: idPhotoPaths,
                       onImagesSelected: (paths) {
                         setState(() {
                           idPhotoPaths = paths;
@@ -290,6 +291,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                       sub: "전체 몸이 보이게",
                       numbers: 1,
                       imageType: 'full',
+                      initialPaths: fullPhotoPaths,
                       onImagesSelected: (paths) {
                         setState(() {
                           fullPhotoPaths = paths;
@@ -305,6 +307,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                       sub: "셀카 또는 얼굴 중심",
                       numbers: 1,
                       imageType: 'face',
+                      initialPaths: facePhotoPaths,
                       onImagesSelected: (paths) {
                         setState(() {
                           facePhotoPaths = paths;
@@ -328,6 +331,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                       sub: "추가 사진1(셀카)",
                       numbers: 1,
                       imageType: 'face',
+                      initialPaths: facePhotoPaths2,
                       onImagesSelected: (paths) {
                         setState(() {
                           facePhotoPaths2 = paths;
@@ -343,6 +347,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                       sub: "추가 사진2(셀카)",
                       numbers: 1,
                       imageType: 'face',
+                      initialPaths: facePhotoPaths3,
                       onImagesSelected: (paths) {
                         setState(() {
                           facePhotoPaths3 = paths;

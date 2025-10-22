@@ -7,7 +7,7 @@ import 'components/career_textedit.dart';
 import 'components/input_bottom_navigation.dart';
 import 'corp_career_input_0.dart'; // 이전 페이지
 import 'corp_career_input_2.dart'; // 다음 페이지
-import 'popup/popup_select_job_1.dart'; // 업종 선택 팝업 추가
+import 'popup/popup_select_job_2.dart'; // 업태 선택 팝업 추가
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,7 +16,8 @@ import 'package:intl/intl.dart';
 import 'popup/popup_corp_info.dart';
 
 class CorpCareerInput extends StatefulWidget {
-  const CorpCareerInput({Key? key, required String corpId}) : super(key: key);
+  final String corpId; // ✅ corpId 필드 추가
+  const CorpCareerInput({Key? key, required this.corpId}) : super(key: key);
 
   @override
   // State 클래스 이름을 public으로 변경
@@ -214,7 +215,7 @@ class CorpCareerInputState extends State<CorpCareerInput> {
               Text('현재 기업의 업종 선택',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               SizedBox(height: 10),
-              JobSelectWrap(
+              JobSelectWrap2(
                 selectedJobs: selectedJobs,
                 onChanged: (newList) {
                   setState(() {
@@ -230,6 +231,9 @@ class CorpCareerInputState extends State<CorpCareerInput> {
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               SizedBox(height: 10),
               PopupCorpInfo(
+                initialEmployee:
+                    selectedemployee.isNotEmpty ? [selectedemployee] : [],
+                initialSales: selectedsales.isNotEmpty ? [selectedsales] : [],
                 onChanged: ({
                   required List<String> employee,
                   required List<String> sales,

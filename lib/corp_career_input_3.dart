@@ -1,15 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'components/progress.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/add_frame.dart';
 import 'popup/popup_corp_em_info.dart';
-import 'components/input_bottom_navigation.dart';
-import 'corp_career_input_1.dart'; // 이전 페이지
-import 'corp_career_input_2.dart'; // 이전 페이지(예시)
-import 'corp_career_input_3_2.dart'; // 다음 페이지(예시)
-import 'corp_career_input_4.dart';
-import 'components/textedit_check.dart'; // 기존의 TextEditCheck 위젯
+import 'corp_career_input_2.dart'; // 이전 페이지
+import 'corp_career_input_3_2.dart'; // 다음 페이지
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -45,6 +40,24 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
         return '3';
       case '이외 국가':
         return '4';
+      default:
+        return '';
+    }
+  }
+
+  /// 코드(0‥4) → 국적 문자열 변환
+  String _mapCodeToNationality(String code) {
+    switch (code) {
+      case '0':
+        return '한국인';
+      case '1':
+        return '중국인';
+      case '2':
+        return '일본인';
+      case '3':
+        return '미국인';
+      case '4':
+        return '이외 국가';
       default:
         return '';
     }
@@ -308,6 +321,11 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               SizedBox(height: 10),
               PopupEmCorpInfo(
+                initialGender: _selectedGender.isNotEmpty ? [_selectedGender] : [],
+                initialNationality: _selectedNationality.isNotEmpty
+                    ? [_mapCodeToNationality(_selectedNationality)]
+                    : [],
+                initialAge: _selectedAge,
                 onChanged: ({
                   required List<String> gender,
                   required List<String> career,
@@ -338,15 +356,15 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> {
                         final corpId = prefs.getString('corpId');
                         if (corpId != null && corpId.isNotEmpty) {
                           await prefs.setString(
-                              'corp_career_input_progress_$corpId', 'corp_1');
-                          debugPrint('📍 진행 상태 되돌림: corp_1');
+                              'corp_career_input_progress_$corpId', 'corp_2');
+                          debugPrint('📍 진행 상태 되돌림: corp_2');
                         }
 
                         if (mounted) {
-                          // ✅ 이전 페이지로 이동
+                          // ✅ 이전 페이지로 이동 (corp_career_input_2.dart)
                           Navigator.of(context).pushReplacement(
                             MaterialPageRoute(
-                              builder: (_) => CorpCareerInput(corpId: ''),
+                              builder: (_) => const CorpCareerInputData(),
                             ),
                           );
                         }

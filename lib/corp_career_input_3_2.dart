@@ -41,6 +41,54 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> {
   @override
   void initState() {
     super.initState();
+    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+  }
+
+  /// 캐시에서 데이터 복원
+  Future<void> _loadCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null || corpId.isEmpty) return;
+
+    final cacheKey = 'corp_career_input_cache_${corpId}_page3_2';
+    final cachedJson = prefs.getString(cacheKey);
+
+    if (cachedJson != null) {
+      try {
+        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
+        setState(() {
+          selectedJobs = List<String>.from(data['selectedJobs'] ?? []);
+          selectedWorkTypes = Set<String>.from(data['selectedWorkTypes'] ?? []);
+          _selectedWorkPeriod = data['workPeriod'] ?? "";
+          _selectedWorkDate = data['workDate'] ?? "";
+          _selectedWorkPay = data['workPay'] ?? "";
+          _selectedCareer = data['career'] ?? "";
+        });
+        debugPrint('📥 캐시 복원 완료 (corp_page3_2): $cacheKey');
+      } catch (e) {
+        debugPrint('⚠️ 캐시 복원 실패: $e');
+      }
+    }
+  }
+
+  /// 캐시에 데이터 저장
+  Future<void> _saveCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null || corpId.isEmpty) return;
+
+    final cacheKey = 'corp_career_input_cache_${corpId}_page3_2';
+    final data = {
+      'selectedJobs': selectedJobs,
+      'selectedWorkTypes': selectedWorkTypes.toList(),
+      'workPeriod': _selectedWorkPeriod,
+      'workDate': _selectedWorkDate,
+      'workPay': _selectedWorkPay,
+      'career': _selectedCareer,
+    };
+
+    await prefs.setString(cacheKey, jsonEncode(data));
+    debugPrint('💾 캐시 저장 완료 (corp_page3_2): $cacheKey');
   }
 
   void setData(Map<String, dynamic> jobPref) {
@@ -245,6 +293,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> {
                   setState(() {
                     selectedJobs = newList;
                   });
+                  _saveCachedData(); // ✅ 자동 저장
                 },
               ),
               const SizedBox(height: 30),
@@ -260,14 +309,26 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> {
                   children: [
                     const SizedBox(height: 20),
                     WorkInputtypedWrap(
+                      initialWorkTypes: selectedWorkTypes.toList(),
                       onChanged: ({required List<String> workType}) {
                         setState(() {
                           selectedWorkTypes = workType.toSet();
                         });
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                     const SizedBox(height: 20),
                     WorkInputUnified2Wrap(
+                      initialWorkPeriods: _selectedWorkPeriod.isNotEmpty
+                          ? [_selectedWorkPeriod]
+                          : [],
+                      initialStartDates: _selectedWorkDate.isNotEmpty
+                          ? [_selectedWorkDate]
+                          : [],
+                      initialSalaries:
+                          _selectedWorkPay.isNotEmpty ? [_selectedWorkPay] : [],
+                      initialCareer:
+                          _selectedCareer.isNotEmpty ? [_selectedCareer] : [],
                       onChanged: ({
                         required List<String> workPeriods,
                         required List<String> startDates,
@@ -284,6 +345,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> {
                           _selectedCareer =
                               career.isNotEmpty ? career.first : "";
                         });
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                     const SizedBox(height: 50),

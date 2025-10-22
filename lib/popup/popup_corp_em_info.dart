@@ -89,6 +89,21 @@ class _CorpEmInfoWrapState extends State<PopupEmCorpInfo> {
   @override
   void initState() {
     super.initState();
+    _updateFromInitialValues();
+  }
+
+  @override
+  void didUpdateWidget(PopupEmCorpInfo oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialGender != oldWidget.initialGender ||
+        widget.initialNationality != oldWidget.initialNationality ||
+        widget.initialAge != oldWidget.initialAge ||
+        widget.initialCareer != oldWidget.initialCareer) {
+      _updateFromInitialValues();
+    }
+  }
+
+  void _updateFromInitialValues() {
     // 초기값 설정
     if (widget.initialGender != null) {
       _selectedGender = List.from(widget.initialGender!);
@@ -125,7 +140,7 @@ class _CorpEmInfoWrapState extends State<PopupEmCorpInfo> {
           },
         ),
         _buildButtonGroup(
-          title: '지원자 국적',
+          title: '지원자 국적 (최대 3개)',
           options: ['한국인', '중국인', '일본인', '미국인', '이외 국가'],
           selectedValues: _selectedNationality,
           onTap: (value) {
@@ -133,7 +148,9 @@ class _CorpEmInfoWrapState extends State<PopupEmCorpInfo> {
               if (_selectedNationality.contains(value)) {
                 _selectedNationality.remove(value);
               } else {
-                _selectedNationality = [value]; // 단일 선택
+                if (_selectedNationality.length < 3) {
+                  _selectedNationality.add(value); // 최대 3개 선택
+                }
               }
               _onChangedAll();
             });

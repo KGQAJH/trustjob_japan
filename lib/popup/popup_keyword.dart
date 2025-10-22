@@ -40,6 +40,18 @@ class _PopupKeyWordInputState extends State<PopupKeyWordInput>
     super.initState();
     _animationController.forward();
     _fetchInitialData(); // 초기 데이터 로드
+    _updateFromInitialValues();
+  }
+
+  @override
+  void didUpdateWidget(PopupKeyWordInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialSelectedItems != oldWidget.initialSelectedItems) {
+      _updateFromInitialValues();
+    }
+  }
+
+  void _updateFromInitialValues() {
     selectedItems = widget.initialSelectedItems.toSet(); // 초기 선택 항목 반영
   }
 

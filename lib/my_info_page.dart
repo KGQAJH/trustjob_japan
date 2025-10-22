@@ -41,6 +41,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
   String userImageUrl = ''; // ← 프로필 이미지 URL 저장용
   int _viewCount = 0; // ✅ '내 프로필 조회' 실시간 카운트
   int _coin = 0; // ✅ 잔여 코인(서버에서 동기화)
+  int _likeCount = 0; // ✅ '내가 받은 찜' 카운트
 
   @override
   void initState() {
@@ -211,6 +212,51 @@ class _MyInfoPageState extends State<MyInfoPage> {
     }
   }
 
+  /// ✅ 유저가 받은 찜 개수 가져오기 (기업이 유저를 찜한 수)
+  Future<void> _fetchUserLikeCount() async {
+    if (widget.currentUserType != 'user') return;
+    if (widget.userId.isEmpty) return;
+    try {
+      final url = Uri.parse(
+          'http://15.165.253.125:3000/favorites_corp/count/user?user_id=${widget.userId}');
+      final res = await http.get(url);
+      if (res.statusCode == 200) {
+        final json = jsonDecode(res.body);
+        final int count = int.tryParse(json['count']?.toString() ?? '0') ?? 0;
+        if (!mounted) return;
+        setState(() => _likeCount = count);
+        print('🟢 유저 받은 찜 개수 = $_likeCount');
+      } else {
+        print('🟥 유저 받은 찜 개수 조회 실패 status=${res.statusCode} body=${res.body}');
+      }
+    } catch (e) {
+      print('🟥 유저 받은 찜 개수 조회 에러: $e');
+    }
+  }
+
+  /// ✅ 기업이 받은 지원 개수 가져오기 (유저가 기업에 지원한 수)
+  Future<void> _fetchCorpApplyCount() async {
+    if (widget.currentUserType != 'corp') return;
+    final String cid = (widget.corpId ?? '').toString().trim();
+    if (cid.isEmpty || cid == '0') return;
+    try {
+      final url = Uri.parse(
+          'http://15.165.253.125:3000/user_apply/count/corp?corp_id=$cid');
+      final res = await http.get(url);
+      if (res.statusCode == 200) {
+        final json = jsonDecode(res.body);
+        final int count = int.tryParse(json['count']?.toString() ?? '0') ?? 0;
+        if (!mounted) return;
+        setState(() => _likeCount = count);
+        print('🟢 기업 받은 지원 개수 = $_likeCount');
+      } else {
+        print('🟥 기업 받은 지원 개수 조회 실패 status=${res.statusCode} body=${res.body}');
+      }
+    } catch (e) {
+      print('🟥 기업 받은 지원 개수 조회 에러: $e');
+    }
+  }
+
   Future<void> fetchUserInfo() async {
     try {
       if (widget.currentUserType == 'corp') {
@@ -265,6 +311,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
     await _fetchProfileViewCountCorp();
     await _fetchCorpCoin(); // ✅ 코인도 서버에서 최신값으로
     await _fetchUserCoin(); // ✅ 코인도 서버에서 최신값으로
+    await _fetchUserLikeCount(); // ✅ 유저가 받은 찜 개수
+    await _fetchCorpApplyCount(); // ✅ 기업이 받은 지원 개수
 
     setState(() {
       isLoading = false;
@@ -319,7 +367,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                         const SizedBox(height: 24),
                         _profileStatsAndCoinBox(
                           viewCount: _viewCount, // ✅ 실제 조회수 반영
-                          likeCount: 0,
+                          likeCount: _likeCount, // ✅ 실제 찜/지원 개수 반영
                           coin: _coin,
                         ),
                         const SizedBox(height: 24),
@@ -662,7 +710,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 ],
               ),
 
-              /// ▶ 내가 받은 좋아요
+              /// ▶ 내가 받은 좋아요 / 지원한 이력서
               Column(
                 children: [
                   Row(
@@ -673,9 +721,11 @@ class _MyInfoPageState extends State<MyInfoPage> {
                         height: 20,
                       ),
                       const SizedBox(width: 6),
-                      const Text(
-                        '내가 받은 찜',
-                        style: TextStyle(
+                      Text(
+                        widget.currentUserType == 'corp'
+                            ? '지원받은 이력서'
+                            : '내가 받은 찜',
+                        style: const TextStyle(
                           color: Color(0xFF9D9D9D),
                           fontSize: 16,
                           fontWeight: FontWeight.w700,

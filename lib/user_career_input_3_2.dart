@@ -220,7 +220,6 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                   fontFamily: 'NotoSansKR',
                 ),
               ),
-              const SizedBox(height: 30),
 
 // ── 자기소개 TextField 1 ──
               Padding(

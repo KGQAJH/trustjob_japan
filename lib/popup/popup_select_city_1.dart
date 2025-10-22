@@ -75,6 +75,18 @@ class _CitySelectWrapState extends State<CitySelectWrap> {
   @override
   void initState() {
     super.initState();
+    _updateFromInitialValues();
+  }
+
+  @override
+  void didUpdateWidget(CitySelectWrap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedCities != oldWidget.selectedCities) {
+      _updateFromInitialValues();
+    }
+  }
+
+  void _updateFromInitialValues() {
     selected = [...widget.selectedCities];
   }
 

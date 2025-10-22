@@ -148,4 +148,21 @@ router.get('/corp', async (req, res) => {
   }
 });
 
+// ✅ 유저가 받은 찜 개수 조회 API (기업이 유저를 찜한 수)
+router.get('/count/user', async (req, res) => {
+  try {
+    const { user_id } = req.query;
+    if (!user_id) {
+      return res.status(400).json({ error: 'user_id가 필요합니다.' });
+    }
+
+    const sql = `SELECT COUNT(*) AS count FROM favorites_corp WHERE user_id = ?`;
+    const [[row]] = await pool.query(sql, [user_id]);
+    return res.status(200).json({ count: row.count || 0 });
+  } catch (error) {
+    console.error('[GET /favorites_corp/count/user] Error occurred:', error);
+    res.status(500).json({ error: '서버 내부 오류가 발생했습니다.' });
+  }
+});
+
 module.exports = router;

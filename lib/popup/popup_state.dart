@@ -6,9 +6,17 @@ class WorkInputStateWrap extends StatefulWidget {
     required List<String> body,
     required List<String> face,
   }) onChanged;
+  final double? initialHeight;
+  final List<String>? initialBody;
+  final List<String>? initialFace;
 
-  const WorkInputStateWrap({Key? key, required this.onChanged})
-      : super(key: key);
+  const WorkInputStateWrap({
+    Key? key,
+    required this.onChanged,
+    this.initialHeight,
+    this.initialBody,
+    this.initialFace,
+  }) : super(key: key);
 
   @override
   State<WorkInputStateWrap> createState() => _WorkInputStateWrapState();
@@ -19,6 +27,34 @@ class _WorkInputStateWrapState extends State<WorkInputStateWrap> {
 
   List<String> selectedBody = [];
   List<String> selectedFace = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _updateFromInitialValues();
+  }
+
+  @override
+  void didUpdateWidget(WorkInputStateWrap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialHeight != oldWidget.initialHeight ||
+        widget.initialBody != oldWidget.initialBody ||
+        widget.initialFace != oldWidget.initialFace) {
+      _updateFromInitialValues();
+    }
+  }
+
+  void _updateFromInitialValues() {
+    if (widget.initialHeight != null) {
+      selectedHeight = widget.initialHeight!;
+    }
+    if (widget.initialBody != null) {
+      selectedBody = List<String>.from(widget.initialBody!);
+    }
+    if (widget.initialFace != null) {
+      selectedFace = List<String>.from(widget.initialFace!);
+    }
+  }
 
   Widget _buildButtonGroup({
     required String title,

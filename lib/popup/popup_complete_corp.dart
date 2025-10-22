@@ -20,18 +20,18 @@ class CompletePopup_corp extends StatelessWidget {
   // 메인 메시지 결정
   String _getMainMessage() {
     return type == 'corp'
-        ? '업체 등록이 완료되었어요!'
+        ? '회사 등록이 완료되었어요!'
         : '회사 정보가 저장되었어요!\n추가 정보를 기입하시겠어요?';
   }
 
   // 타이틀 결정
   String _getTitle() {
-    return type == 'corp' ? '업체 티켓 등록완료!' : '티켓 등록완료!';
+    return type == 'corp' ? '업체 등록완료!' : '등록완료!';
   }
 
   // 버튼 텍스트 결정
   String _getPrimaryButtonText() {
-    return type == 'corp' ? '매칭 결과' : '프로필 확인';
+    return type == 'corp' ? '매칭 결과' : '추가정보 입력하기';
   }
 
   @override

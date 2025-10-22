@@ -176,6 +176,22 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
 │ 6. Multer 전역 에러 핸들러                                        │
 └───────────────────────────────────────────────────────────────────*/
 router.use((err, req, res, next) => {
+  console.error("🔴 [corp_career_input0] 에러 발생:", err.message);
+  console.error("🔴 에러 타입:", err.constructor.name);
+  console.error("🔴 에러 스택:", err.stack);
+
+  // busboy 관련 에러 처리
+  if (err.message && err.message.includes('Unexpected end of form')) {
+    console.error("❌ [busboy] Unexpected end of form - 파일 업로드가 중단됨");
+    console.error("   - 파일 크기가 너무 큰지 확인");
+    console.error("   - 네트워크 연결 상태 확인");
+    console.error("   - 클라이언트에서 요청을 취소했는지 확인");
+    return res.status(400).json({
+      message: "파일 업로드가 중단되었습니다. 파일 크기나 네트워크 연결을 확인해주세요.",
+      error: "FILE_UPLOAD_INTERRUPTED"
+    });
+  }
+
   if (err instanceof multer.MulterError) {
     return res.status(400).send({ message: `파일 업로드 에러: ${err.message}` });
   }

@@ -153,6 +153,54 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> {
   @override
   void initState() {
     super.initState();
+    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+  }
+
+  /// 캐시에서 데이터 복원
+  Future<void> _loadCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null || corpId.isEmpty) return;
+
+    final cacheKey = 'corp_career_input_cache_${corpId}_page4_3';
+    final cachedJson = prefs.getString(cacheKey);
+
+    if (cachedJson != null) {
+      try {
+        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
+        setState(() {
+          workpositions = List<String>.from(data['workpositions'] ?? []);
+          worklocations = List<String>.from(data['worklocations'] ?? []);
+          work_days = List<String>.from(data['work_days'] ?? []);
+          work_times = List<String>.from(data['work_times'] ?? []);
+          workholidays = List<String>.from(data['workholidays'] ?? []);
+          workbenefits = List<String>.from(data['workbenefits'] ?? []);
+        });
+        debugPrint('📥 캐시 복원 완료 (corp_page4_3): $cacheKey');
+      } catch (e) {
+        debugPrint('⚠️ 캐시 복원 실패: $e');
+      }
+    }
+  }
+
+  /// 캐시에 데이터 저장
+  Future<void> _saveCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null || corpId.isEmpty) return;
+
+    final cacheKey = 'corp_career_input_cache_${corpId}_page4_3';
+    final data = {
+      'workpositions': workpositions,
+      'worklocations': worklocations,
+      'work_days': work_days,
+      'work_times': work_times,
+      'workholidays': workholidays,
+      'workbenefits': workbenefits,
+    };
+
+    await prefs.setString(cacheKey, jsonEncode(data));
+    debugPrint('💾 캐시 저장 완료 (corp_page4_3): $cacheKey');
   }
 
   Future<void> saveJobData() async {
@@ -197,6 +245,12 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> {
                   children: [
                     const SizedBox(height: 20),
                     WorkInputUnifiedWrap3(
+                      initialPositions: workpositions,
+                      initialLocations: worklocations,
+                      initialWorkDays: work_days,
+                      initialWorkTimes: work_times,
+                      initialHolidays: workholidays,
+                      initialBenefits: workbenefits,
                       onChanged: ({
                         required List<String> positions,
                         required List<String> locations,
@@ -214,6 +268,8 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> {
                           workholidays = holidays;
                           workbenefits = benefits;
                         });
+
+                        _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
                     Padding(
@@ -223,6 +279,8 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> {
                           Expanded(
                             child: ElevatedButton(
                               onPressed: () async {
+                                await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
+
                                 // ✅ 진행 상태를 이전 페이지로 되돌리기
                                 final prefs =
                                     await SharedPreferences.getInstance();

@@ -44,6 +44,14 @@ router.post("/saveWorkConditions", async (req, res) => {
     const typesStr  = csv(work_types);
     const ageStr    = csv(age);
 
+    // ✅ work_* 필드들도 배열이면 쉼표로 구분된 문자열로 변환
+    const workPositionsStr = csv(work_positions);
+    const workLocationStr = csv(work_location);
+    const workDaysStr = csv(work_days);
+    const workTimesStr = csv(work_times);
+    const workHolidaysStr = csv(work_holidays);
+    const workBenefitsStr = csv(work_benefits);
+
     if (!corpId) {
       return res.status(400).send({ message: "필수 데이터가 누락되었습니다." });
     }
@@ -86,12 +94,12 @@ router.post("/saveWorkConditions", async (req, res) => {
       period ?? null,
       date ?? null,
       pay ?? null,
-      work_positions ?? null,
-      work_location ?? null,
-      work_days ?? null,
-      work_times ?? null,
-      work_holidays ?? null,
-      work_benefits ?? null
+      workPositionsStr,  // ✅ 변환된 문자열 사용
+      workLocationStr,   // ✅ 변환된 문자열 사용
+      workDaysStr,       // ✅ 변환된 문자열 사용
+      workTimesStr,      // ✅ 변환된 문자열 사용
+      workHolidaysStr,   // ✅ 변환된 문자열 사용
+      workBenefitsStr    // ✅ 변환된 문자열 사용
     ]);    return res.status(200).send({ message: "1차 데이터 저장 완료", id: r.insertId || corpId });
   } catch (err) {
     console.error("채용 정보 데이터 저장 중 오류 발생:", err);

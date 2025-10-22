@@ -8,8 +8,19 @@ class WorkInputUnified2Wrap extends StatefulWidget {
     required List<String> career,
   }) onChanged;
 
-  const WorkInputUnified2Wrap({Key? key, required this.onChanged})
-      : super(key: key);
+  final List<String>? initialWorkPeriods;
+  final List<String>? initialStartDates;
+  final List<String>? initialSalaries;
+  final List<String>? initialCareer;
+
+  const WorkInputUnified2Wrap({
+    Key? key,
+    required this.onChanged,
+    this.initialWorkPeriods,
+    this.initialStartDates,
+    this.initialSalaries,
+    this.initialCareer,
+  }) : super(key: key);
 
   @override
   State<WorkInputUnified2Wrap> createState() => _WorkInputUnifiedWrap2State();
@@ -20,6 +31,40 @@ class _WorkInputUnifiedWrap2State extends State<WorkInputUnified2Wrap> {
   List<String> selectedStartDates = [];
   List<String> selectedSalaries = [];
   List<String> selectedCareer = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _updateFromInitialValues();
+  }
+
+  @override
+  void didUpdateWidget(WorkInputUnified2Wrap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 초기값이 변경되면 업데이트
+    if (widget.initialWorkPeriods != oldWidget.initialWorkPeriods ||
+        widget.initialStartDates != oldWidget.initialStartDates ||
+        widget.initialSalaries != oldWidget.initialSalaries ||
+        widget.initialCareer != oldWidget.initialCareer) {
+      _updateFromInitialValues();
+    }
+  }
+
+  void _updateFromInitialValues() {
+    // 초기값 설정
+    if (widget.initialWorkPeriods != null) {
+      selectedWorkPeriods = List<String>.from(widget.initialWorkPeriods!);
+    }
+    if (widget.initialStartDates != null) {
+      selectedStartDates = List<String>.from(widget.initialStartDates!);
+    }
+    if (widget.initialSalaries != null) {
+      selectedSalaries = List<String>.from(widget.initialSalaries!);
+    }
+    if (widget.initialCareer != null) {
+      selectedCareer = List<String>.from(widget.initialCareer!);
+    }
+  }
 
   Widget _buildButtonGroup({
     required String title,

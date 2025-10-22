@@ -108,6 +108,19 @@ class _JobSelectWrapState extends State<JobSelectWrap> {
   @override
   void initState() {
     super.initState();
+    _updateFromInitialValues();
+  }
+
+  @override
+  void didUpdateWidget(JobSelectWrap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 초기값이 변경되면 업데이트
+    if (widget.selectedJobs != oldWidget.selectedJobs) {
+      _updateFromInitialValues();
+    }
+  }
+
+  void _updateFromInitialValues() {
     selected = [...widget.selectedJobs];
   }
 

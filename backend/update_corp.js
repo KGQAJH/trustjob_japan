@@ -29,7 +29,17 @@ router.post("/:id", async (req, res) => {
 
     // ✅ 유틸 함수
     const safeText = (v) => (v !== undefined && v !== null ? String(v) : "");
-    const safeJson = (v) => (v !== undefined && v !== null ? JSON.stringify(v) : null);
+    // ✅ 배열 → CSV 문자열 변환 (JSON 형태 방지)
+    const safeJson = (v) => {
+      if (v === undefined || v === null) return null;
+      if (Array.isArray(v)) {
+        // ✅ 배열을 쉼표로 구분된 문자열로 변환 (JSON.stringify 대신)
+        return v.length > 0
+          ? v.map(x => String(x).trim()).filter(x => x !== "").join(",")
+          : null;
+      }
+      return String(v);
+    };
 
     // ✅ 기본 회사 정보 업데이트
     const updateFields = [];

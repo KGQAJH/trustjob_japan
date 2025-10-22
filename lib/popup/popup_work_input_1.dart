@@ -30,6 +30,20 @@ class _WorkInputUnifiedWrapState extends State<WorkInputUnifiedWrap> {
   @override
   void initState() {
     super.initState();
+    _updateFromInitialValues();
+  }
+
+  @override
+  void didUpdateWidget(WorkInputUnifiedWrap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialPeriod != oldWidget.initialPeriod ||
+        widget.initialDate != oldWidget.initialDate ||
+        widget.initialPay != oldWidget.initialPay) {
+      _updateFromInitialValues();
+    }
+  }
+
+  void _updateFromInitialValues() {
     if (widget.initialPeriod != null && widget.initialPeriod!.isNotEmpty) {
       selectedWorkPeriods = [widget.initialPeriod!];
     }

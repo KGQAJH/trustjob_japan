@@ -40,7 +40,10 @@
       "Bash(pm2 restart:*)",
       "mcp__ide__getDiagnostics",
       "Bash(while read file)",
-      "Bash(do echo \"=== $file ===\")"
+      "Bash(do echo \"=== $file ===\")",
+      "Bash(do grep -l \"db.execute\\|db.query\" \"$file\")",
+      "Bash(xargs -I {} sh -c 'echo \"\"\"\"=== {} ===\"\"\"\"; grep -B2 \"\"\"\"db.execute\\|db.query\"\"\"\" {} | grep -E \"\"\"\"(work_|job|location|selected_)\"\"\"\" | head -3')",
+      "Bash(npx pm2:*)"
     ],
     "deny": [],
     "ask": []

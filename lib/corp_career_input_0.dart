@@ -77,21 +77,40 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
   Future<void> _uploadImages(
       List<String> imagePaths, String corpId, String fileType) async {
     for (final path in imagePaths) {
-      final request = http.MultipartRequest(
-        'POST',
-        Uri.parse('$serverUrl/uploadFiles'),
-      );
+      try {
+        final request = http.MultipartRequest(
+          'POST',
+          Uri.parse('$serverUrl/uploadFiles'),
+        );
 
-      request.fields['corpId'] = corpId; // 필드는 문자열!
-      request.fields['fileType'] = fileType; // ← 'id' | 'full' | 'face'
+        request.fields['corpId'] = corpId;
+        request.fields['fileType'] = fileType;
 
-      request.files.add(
-        await http.MultipartFile.fromPath('file', path),
-      );
+        request.files.add(
+          await http.MultipartFile.fromPath('file', path),
+        );
 
-      final response = await request.send();
-      if (response.statusCode != 200) {
-        throw Exception('$fileType 이미지 업로드 실패');
+        debugPrint('📤 [업로드 시작] $fileType: $path');
+
+        // ✅ 타임아웃 설정 (5분)
+        final response = await request.send().timeout(
+          const Duration(minutes: 5),
+          onTimeout: () {
+            debugPrint('⏱️ [타임아웃] $fileType 업로드 시간 초과');
+            throw Exception('업로드 시간이 초과되었습니다. 네트워크 연결을 확인해주세요.');
+          },
+        );
+
+        if (response.statusCode != 200) {
+          final responseBody = await response.stream.bytesToString();
+          debugPrint('❌ [업로드 실패] $fileType: ${response.statusCode} - $responseBody');
+          throw Exception('$fileType 이미지 업로드 실패: ${response.statusCode}');
+        }
+
+        debugPrint('✅ [업로드 성공] $fileType: $path');
+      } catch (e) {
+        debugPrint('🔴 [업로드 오류] $fileType: $e');
+        rethrow;
       }
     }
   }
@@ -202,6 +221,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                       main: '',
                       sub: "회사 로고",
                       numbers: 1,
+                      initialPaths: overViewPaths,
                       onImagesSelected: (paths) {
                         setState(() {
                           overViewPaths = paths;
@@ -216,6 +236,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                       main: '',
                       sub: "회사 전경",
                       numbers: 1,
+                      initialPaths: overViewPaths2,
                       onImagesSelected: (paths) {
                         setState(() {
                           overViewPaths2 = paths;
@@ -230,6 +251,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                       main: '',
                       sub: "회사 전경",
                       numbers: 1,
+                      initialPaths: overViewPaths3,
                       onImagesSelected: (paths) {
                         setState(() {
                           overViewPaths3 = paths;
@@ -252,6 +274,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                       main: '',
                       sub: "회사 내부",
                       numbers: 1,
+                      initialPaths: inViewPaths,
                       onImagesSelected: (paths) {
                         setState(() {
                           inViewPaths = paths;
@@ -266,6 +289,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                       main: '',
                       sub: "회사 내부",
                       numbers: 1,
+                      initialPaths: inViewPaths2,
                       onImagesSelected: (paths) {
                         setState(() {
                           inViewPaths2 = paths;
