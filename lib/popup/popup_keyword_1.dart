@@ -111,7 +111,7 @@ class _WorkInputKeyWordWrapState extends State<WorkInputKeyWordWrap> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildButtonGroup(
-          title: '업직종 관련 경험',
+          title: '💼 업직종 관련 경험',
           options: [
             "개발",
             "데이터 분석",
@@ -149,7 +149,7 @@ class _WorkInputKeyWordWrapState extends State<WorkInputKeyWordWrap> {
           },
         ),
         _buildButtonGroup(
-          title: 'MBTI',
+          title: '🧠 MBTI',
           options: [
             'E: 외향',
             'S: 감각',
@@ -175,7 +175,7 @@ class _WorkInputKeyWordWrapState extends State<WorkInputKeyWordWrap> {
           },
         ),
         _buildButtonGroup(
-          title: '성격',
+          title: '😊 성격',
           options: [
             '차분한',
             '쿨한',

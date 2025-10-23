@@ -26,14 +26,17 @@ redis.on('ready', () => {
   console.log('✅ Redis 준비 완료');
 });
 
-// Redis 연결 상태 확인 함수
-redis.isConnected = async function() {
+// Redis 연결 상태 확인 함수 (커스텀 메서드)
+async function isRedisConnected() {
   try {
-    await this.ping();
+    await redis.ping();
     return true;
   } catch (error) {
     return false;
   }
-};
+}
+
+// 커스텀 메서드를 Redis 인스턴스에 바인딩
+redis.isConnected = isRedisConnected;
 
 module.exports = redis;

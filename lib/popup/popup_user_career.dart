@@ -90,7 +90,7 @@ class _WorkInputStateWrapOnlySortState extends State<UserCareerOnlySort> {
       children: [
         /* ───────── 키(신장) 선택 ───────── */
         _buildButtonGroup(
-          title: '경력',
+          title: '💼경력',
           options: [
             '신입 입니다.',
             '처음 이직해요!',

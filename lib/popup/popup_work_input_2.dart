@@ -127,7 +127,7 @@ class _WorkInputUnifiedWrap2State extends State<WorkInputUnified2Wrap> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildButtonGroup(
-          title: '지원자 경력 유무',
+          title: '💼지원자 경력 유무',
           options: ['경력이있어요', '신입이에요', '상관없어요'],
           selectedValues: selectedCareer,
           onTap: (value) {
@@ -142,7 +142,7 @@ class _WorkInputUnifiedWrap2State extends State<WorkInputUnified2Wrap> {
           },
         ),
         _buildButtonGroup(
-          title: '재직기간',
+          title: '⏳재직기간',
           options: ['1개월', '2개월', '3개월', '4개월', '5개월', '6개월', '1년 이상'],
           selectedValues: selectedWorkPeriods,
           onTap: (value) {
@@ -157,7 +157,7 @@ class _WorkInputUnifiedWrap2State extends State<WorkInputUnified2Wrap> {
           },
         ),
         _buildButtonGroup(
-          title: '출근날짜',
+          title: '📆출근 가능 날짜',
           options: ['즉시 가능', '일주일 내 가능', '한달 내 가능', '상관없음'],
           selectedValues: selectedStartDates,
           onTap: (value) {
@@ -172,7 +172,7 @@ class _WorkInputUnifiedWrap2State extends State<WorkInputUnified2Wrap> {
           },
         ),
         _buildButtonGroup(
-          title: '급여',
+          title: '💰급여',
           options: ['협의', '최저시급 이상', '상관없음'],
           selectedValues: selectedSalaries,
           onTap: (value) {

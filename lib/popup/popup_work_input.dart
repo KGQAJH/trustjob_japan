@@ -58,7 +58,7 @@ class _PopupWorkInputState extends State<PopupWorkInput>
 
   Widget buildWorkingTime() {
     return ComboBox(
-      mainText: "재직기간", // 메인 텍스트
+      mainText: "⏳재직기간", // 메인 텍스트
       subText: "희망 근무기간을 선택하세요.", // 서브 텍스트
       items: [
         "1개월",
@@ -93,7 +93,7 @@ class _PopupWorkInputState extends State<PopupWorkInput>
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const Text(
-                  "출근날짜",
+                  "📆출근날짜",
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w400,
@@ -186,7 +186,7 @@ class _PopupWorkInputState extends State<PopupWorkInput>
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const Text(
-                  "급여",
+                  "💰급여",
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w400,

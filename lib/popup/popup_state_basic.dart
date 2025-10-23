@@ -123,7 +123,7 @@ class _WorkInputStateWrap2State extends State<WorkInputStateWrap2> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildButtonGroup(
-          title: '흡연 여부',
+          title: '🚬 흡연 여부',
           options: [
             "비흡연",
             "금연중",
@@ -143,7 +143,7 @@ class _WorkInputStateWrap2State extends State<WorkInputStateWrap2> {
           },
         ),
         _buildButtonGroup(
-          title: '음주 여부',
+          title: '🍺 음주 여부',
           options: [
             '안 마셔요',
             '가끔 마셔요',
@@ -162,7 +162,7 @@ class _WorkInputStateWrap2State extends State<WorkInputStateWrap2> {
           },
         ),
         _buildButtonGroup(
-          title: '종교',
+          title: '✝️ 종교',
           options: [
             "무교",
             "기독교",
@@ -185,7 +185,7 @@ class _WorkInputStateWrap2State extends State<WorkInputStateWrap2> {
           },
         ),
         _buildButtonGroup(
-          title: '특기',
+          title: '⭐ 특기',
           options: [
             "커뮤니케이션",
             "문제 해결 능력",

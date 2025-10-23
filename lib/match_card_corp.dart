@@ -677,12 +677,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("구직직종", jobStr),
-                          _buildTextItem("구직타입", typeStr),
-                          _buildTextItem("근무기간", _user['userPeriod']),
-                          _buildTextItem("근무 가능 날짜", _user['userDate']),
-                          _buildTextItem("희망연봉", _user['userPay']),
-                          _buildTextItem("직무경험", expStr),
+                          _buildTextItem("💼 구직직종", jobStr),
+                          _buildTextItem("📋 구직타입", typeStr),
+                          _buildTextItem("⏳ 근무기간", _user['userPeriod']),
+                          _buildTextItem("📆 근무 가능 날짜", _user['userDate']),
+                          _buildTextItem("💰 희망연봉", _user['userPay']),
+                          _buildTextItem("💼 직무경험", expStr),
                         ],
                       ),
                     ),
@@ -705,12 +705,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("MBTI", mbtiStr),
-                          _buildTextItem("특기", _user['specialty']),
-                          _buildTextItem("어필", appealStr),
-                          _buildTextItem("흡연여부", _user['smoke']),
-                          _buildTextItem("음주여부", _user['drunk']),
-                          _buildTextItem("종교", _user['religion']),
+                          _buildTextItem("🧠 MBTI", mbtiStr),
+                          _buildTextItem("⭐ 특기", _user['specialty']),
+                          _buildTextItem("😊 어필", appealStr),
+                          _buildTextItem("🚬 흡연여부", _user['smoke']),
+                          _buildTextItem("🍺 음주여부", _user['drunk']),
+                          _buildTextItem("✝️ 종교", _user['religion']),
                         ],
                       ),
                     ),
@@ -733,9 +733,9 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("졸업학교", _user['userSchool']),
-                          _buildTextItem("최종학력", _user['userSchoolLevel']),
-                          _buildTextItem("학력상태", _user['userSchoolState']),
+                          _buildTextItem("🏫 졸업학교", _user['userSchool']),
+                          _buildTextItem("🎓 최종학력", _user['userSchoolLevel']),
+                          _buildTextItem("📚 학력상태", _user['userSchoolState']),
                         ],
                       ),
                     ),
@@ -759,10 +759,10 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("나를 한줄로 표현한다면!?", _user['userIntro']),
-                          _buildTextItem("나의 경험·경력은!?", _user['userIntro2']),
+                          _buildTextItem("✨ 나를 한줄로 표현한다면!?", _user['userIntro']),
+                          _buildTextItem("💼 나의 경험·경력은!?", _user['userIntro2']),
                           _buildTextItem(
-                              "나의 가치관·성격·일하는 방식!?", _user['userIntro3']),
+                              "🌟 나의 가치관·성격·일하는 방식!?", _user['userIntro3']),
                         ],
                       ),
                     ),

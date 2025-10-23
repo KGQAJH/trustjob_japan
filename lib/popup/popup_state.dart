@@ -142,7 +142,7 @@ class _WorkInputStateWrapState extends State<WorkInputStateWrap> {
           ),
         ),
         _buildButtonGroup(
-          title: '체형',
+          title: '💪 체형',
           options: [
             '슬림한',
             '슬림탄탄',
@@ -165,7 +165,7 @@ class _WorkInputStateWrapState extends State<WorkInputStateWrap> {
           },
         ),
         _buildButtonGroup(
-          title: '얼굴상',
+          title: '😊 얼굴상',
           options: [
             "청순한",
             "섹시한",

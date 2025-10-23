@@ -75,15 +75,32 @@ class _WorkInputUnifiedWraptypeState extends State<WorkInputtypedWrap> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildButtonGroup(
-          title: '근무형태',
-          options: ['아르바이트', '인턴', '계약직', '정규직'],
+          title: '🧭근무형태 (최대 4개)',
+          options: [
+            '정규직',
+            '계약직',
+            '아르바이트',
+            '프리랜서',
+            '인턴',
+            '재택근무',
+            '교대근무',
+            '야간근무',
+            '탄력근무',
+            '외근',
+            '상주근무',
+            '단기근무',
+            '시간선택제',
+            '자율근무제',
+          ],
           selectedValues: selectedWorkType,
           onTap: (value) {
             setState(() {
               if (selectedWorkType.contains(value)) {
                 selectedWorkType.remove(value);
               } else {
-                selectedWorkType = [value]; // 단일 선택
+                if (selectedWorkType.length < 4) {
+                  selectedWorkType.add(value); // 최대 4개 선택
+                }
               }
               _onChangedAll();
             });
