@@ -130,4 +130,47 @@ router.post("/otp/verify", async (req, res) => {
   }
 });
 
+// SNS 로그인 유저인지 확인
+router.get("/check-sns-login/:userId", async (req, res) => {
+  try {
+    const { userId } = req.params;
+    console.log('🔍 [SNS CHECK] userId:', userId);
+
+    if (!userId) {
+      return res.status(400).json({ ok: false, error: "userId is required" });
+    }
+
+    const db = require("./db");
+    const [rows] = await db.execute(
+      `SELECT google_uid, apple_uid, kakao_uid, naver_uid FROM users WHERE id = ?`,
+      [userId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ ok: false, error: "User not found" });
+    }
+
+    const user = rows[0];
+    const isSnsLogin = !!(
+      user.google_uid ||
+      user.apple_uid ||
+      user.kakao_uid ||
+      user.naver_uid
+    );
+
+    let snsType = null;
+    if (user.kakao_uid) snsType = 'kakao';
+    else if (user.naver_uid) snsType = 'naver';
+    else if (user.google_uid) snsType = 'google';
+    else if (user.apple_uid) snsType = 'apple';
+
+    console.log('✅ [SNS CHECK] isSnsLogin:', isSnsLogin, 'snsType:', snsType);
+
+    res.json({ ok: true, isSnsLogin, snsType });
+  } catch (err) {
+    console.error("❌ [SNS CHECK] Error:", err);
+    res.status(500).json({ ok: false, error: "Server error" });
+  }
+});
+
 module.exports = router;

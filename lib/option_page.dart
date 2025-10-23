@@ -268,12 +268,49 @@ class _OptionPageState extends State<OptionPage> {
                     onTap: () async {
                       final prefs = await SharedPreferences.getInstance();
                       final uid = prefs.getString('userId') ?? widget.userId;
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ChangePasswordPage(userId: uid),
-                        ),
-                      );
+
+                      // SNS 로그인 유저인지 확인
+                      bool isSnsLogin = false;
+                      try {
+                        final response = await http.get(
+                          Uri.parse('https://api.itlab.io.kr/auth/check-sns-login/$uid'),
+                        );
+
+                        if (response.statusCode == 200) {
+                          final data = jsonDecode(response.body);
+                          isSnsLogin = data['isSnsLogin'] == true;
+                        }
+                      } catch (e) {
+                        // SNS 로그인 확인 실패 시 일반 유저로 간주
+                        isSnsLogin = false;
+                      }
+
+                      if (!mounted) return;
+
+                      if (isSnsLogin) {
+                        // SNS 로그인 유저인 경우 팝업 표시
+                        showDialog(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: const Text('비밀번호 변경 불가'),
+                            content: const Text('SNS 로그인 고객은 비밀번호 변경을 사용하실 수 없습니다.'),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text('확인'),
+                              ),
+                            ],
+                          ),
+                        );
+                      } else {
+                        // 일반 로그인 유저인 경우 비밀번호 변경 페이지로 이동
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ChangePasswordPage(userId: uid),
+                          ),
+                        );
+                      }
                     },
                   ),
                   buildDivider(),
