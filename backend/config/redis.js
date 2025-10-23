@@ -29,9 +29,12 @@ redis.on('ready', () => {
 // Redis 연결 상태 확인 함수 (커스텀 메서드)
 async function isRedisConnected() {
   try {
-    await redis.ping();
+    console.log('🔍 [Redis] 연결 상태 확인 중...');
+    const result = await redis.ping();
+    console.log('✅ [Redis] PING 성공:', result);
     return true;
   } catch (error) {
+    console.error('❌ [Redis] PING 실패:', error.message);
     return false;
   }
 }
