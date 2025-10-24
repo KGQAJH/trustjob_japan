@@ -23,12 +23,12 @@ class UserCareerUploadFileJob extends StatefulWidget {
 
 class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
   // 각 섹션별 파일 리스트
-  List<Map<String, dynamic>> employmentFiles = [];
+  List<Map<String, dynamic>> certificateFiles = [];
   List<Map<String, dynamic>> portfolioFiles = [];
 
   void setData(List<dynamic> userFiles) {
     setState(() {
-      employmentFiles.clear();
+      certificateFiles.clear();
       portfolioFiles.clear();
 
       for (var file in userFiles) {
@@ -44,8 +44,8 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
           'name': fileName,
         };
 
-        if (type == 'employment')
-          employmentFiles.add(fileData);
+        if (type == 'certificate')
+          certificateFiles.add(fileData);
         else if (type == 'portfolio') portfolioFiles.add(fileData);
       }
     });
@@ -159,7 +159,7 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
     }
 
     List<Map<String, dynamic>> allFiles = [
-      ...employmentFiles.map((file) => {'type': 'employment', ...file}),
+      ...certificateFiles.map((file) => {'type': 'certificate', ...file}),
       ...portfolioFiles.map((file) => {'type': 'portfolio', ...file}),
     ];
 
@@ -251,7 +251,7 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
           _buildFileSection(
             title: '자격증',
             addFrameText: '+ 파일/이미지 추가하기',
-            fileList: employmentFiles,
+            fileList: certificateFiles,
           ),
 
           const SizedBox(height: 20),

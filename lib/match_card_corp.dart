@@ -13,6 +13,8 @@ import 'package:video_player/video_player.dart';
 import 'chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
 import 'package:trustjob/utils/summary_cache.dart'; // ⬅️ 추가
 import 'widgets/safe_network_image.dart';
+import 'package:url_launcher/url_launcher.dart'; // ✅ 포트폴리오 다운로드용
+import 'portfolio_viewer_page.dart'; // ✅ 포트폴리오 뷰어
 
 class MatchUserCardFromCorp extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -73,6 +75,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
   bool hasUserApplied = false; // ✅ 유저가 이 기업에 지원했는가
   bool isMutualChatReady = false; // ✅ 쌍방 매칭 여부(기업찜 + 유저지원)
   late final String _cacheKey;
+  bool hasPortfolio = false; // ✅ 유저가 포트폴리오를 등록했는가
+  String? portfolioUrl; // ✅ 포트폴리오 파일 URL
 
   @override
   void initState() {
@@ -109,6 +113,10 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     _analyzeFace(); // (B) 첫 번째 이미지(userImage1)로 얼굴 분석 시도
     badgeAssets = _determineBadges(_user); // widget.userData → _user
     _checkUserApplied(); // ✅ 유저 지원 여부 체크
+
+    // ✅ 포트폴리오 정보 초기화
+    hasPortfolio = _user['hasPort'] == true;
+    portfolioUrl = _user['portfolioUrl'] ?? _user['portfolio_url'];
 
     // 🎥 숏폼 초기화
     if (widget.corpShortformUrl?.isNotEmpty ?? false) {
@@ -240,6 +248,9 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
           isLiked = found['isLiked'] ?? false;
           badgeAssets = _determineBadges(_user);
           _isLoading = false; // ✅ 데이터 세팅 완료 후 표시
+          // ✅ 포트폴리오 정보 갱신
+          hasPortfolio = found['hasPort'] == true;
+          portfolioUrl = found['portfolioUrl'] ?? found['portfolio_url'];
         });
         _analyzeFace();
 
@@ -472,6 +483,31 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
           userId: userId,
           corpId: widget.corpId.toString(),
           currentUserType: 'corp', // ✅ 기업 관점
+        ),
+      ),
+    );
+  }
+
+  /// ✅ 포트폴리오 뷰어 열기 함수
+  void _openPortfolioViewer() {
+    if (!hasPortfolio) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('포트폴리오가 등록되지 않았습니다.')),
+      );
+      return;
+    }
+
+    // 백엔드 프록시 API 사용
+    final portfolioApiUrl = 'https://api.itlab.io.kr/portfolio/download/${widget.userId}';
+
+    debugPrint('[PORTFOLIO] Opening viewer for userId=${widget.userId}');
+    debugPrint('[PORTFOLIO] API URL: $portfolioApiUrl');
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PortfolioViewerPage(
+          userId: widget.userId.toString(),
+          userName: _user['userName']?.toString() ?? '유저',
         ),
       ),
     );
@@ -803,6 +839,40 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                             style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                                 color: Colors.black,
+                                fontSize: 18),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                    // ✅ 포트폴리오 다운로드 버튼
+                    Center(
+                      child: SizedBox(
+                        height: 70,
+                        width: 56 * 6,
+                        child: ElevatedButton(
+                          onPressed: (isMutualChatReady && hasPortfolio)
+                              ? _openPortfolioViewer
+                              : null,
+                          style: ElevatedButton.styleFrom(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20), // 둥근 모서리
+                            ),
+                            backgroundColor: Colors.blue,
+                            disabledBackgroundColor: Colors.grey,
+                            foregroundColor: Colors.white,
+                            elevation: 2,
+                          ),
+                          child: Text(
+                            (isMutualChatReady && hasPortfolio)
+                                ? '포트폴리오 다운로드'
+                                : hasPortfolio
+                                    ? '해당 유저가 "지원"하지 않았어요!'
+                                    : '포트폴리오를 등록하지 않았어요',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
                                 fontSize: 18),
                           ),
                         ),

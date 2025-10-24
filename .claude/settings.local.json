@@ -46,7 +46,8 @@
       "Bash(npx pm2:*)",
       "Bash(pkill:*)",
       "Bash(redis-cli ping:*)",
-      "Bash(git push:*)"
+      "Bash(git push:*)",
+      "Bash(/tmp/update_matching_corp_user.sh)"
     ],
     "deny": [],
     "ask": []

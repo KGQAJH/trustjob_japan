@@ -358,15 +358,52 @@ router.get("/company", async (req, res) => {
         );
         const userCareerCount = careerCountResult.cnt || 0;
 
-            // (추가) 3‑2) 파일 타입별 존재 여부
+            // (추가) 3‑2) 파일 타입별 존재 여부 및 포트폴리오 URL
         const [fileRows] = await db.query(
-          `SELECT DISTINCT file_type FROM user_files WHERE user_id = ?`,
+          `SELECT file_type, original_s3_url, compressed_s3_url
+           FROM user_files WHERE user_id = ?`,
           [user.id]
         );
         const fileTypes = fileRows.map((r) => r.file_type);
         const hasGrad   = fileTypes.includes("tax");
         const hasCert   = fileTypes.includes("employment");
         const hasPort   = fileTypes.includes("portfolio");
+
+        // ✅ 포트폴리오 파일의 URL 가져오기
+        const portfolioFile = fileRows.find((r) => r.file_type === "portfolio");
+        let portfolioUrl = null;
+        if (portfolioFile) {
+          const s3Url = portfolioFile.compressed_s3_url || portfolioFile.original_s3_url;
+          console.log(`[DEBUG] Portfolio raw URL: ${s3Url}`);
+
+          if (s3Url) {
+            // URL에서 S3 키 추출
+            let s3Key = null;
+
+            if (s3Url.startsWith('http')) {
+              // 전체 URL에서 키 추출
+              // 예: https://trustjob-user-file.s3.ap-northeast-2.amazonaws.com/78-xxx.docx
+              //     → 78-xxx.docx
+              try {
+                const url = new URL(s3Url);
+                s3Key = url.pathname.substring(1); // 앞의 '/' 제거
+                console.log(`[DEBUG] Extracted S3 key from URL: ${s3Key}`);
+              } catch (e) {
+                console.error(`[ERROR] URL 파싱 실패: ${e.message}`);
+                s3Key = s3Url; // 파싱 실패 시 원본 사용
+              }
+            } else {
+              // 이미 S3 키 형식
+              s3Key = s3Url;
+            }
+
+            // Presigned URL 생성
+            if (s3Key) {
+              portfolioUrl = getPresignedUrl(s3Key);
+              console.log(`[DEBUG] Portfolio presigned URL generated: ${portfolioUrl ? 'success' : 'failed'}`);
+            }
+          }
+        }
 
         /* 🏅 뱃지 계산 */
         const hasShortform = !!corpShortformUrl;
@@ -514,6 +551,7 @@ router.get("/company", async (req, res) => {
           hasGrad: hasGrad,           // 👈 졸업증빙 여부
           hasCert: hasCert,           // 👈 자격증 여부
           hasPort: hasPort,           // 👈 포트폴리오 여부
+          portfolioUrl: portfolioUrl,  // ✅ 포트폴리오 다운로드 URL
           badge_points: badgePoints
 
         };

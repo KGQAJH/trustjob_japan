@@ -41,11 +41,9 @@ const s3 = new AWS.S3();
 // 허용된 파일 확장자 및 유형 설정
 const allowedExtensions = [".hwp", ".docx", ".xlsx", ".pdf", ".xls", ".ppt", ".pptx", ".txt", ".jpg", ".jpeg", ".png", ".gif"];
 const allowedTypes = new Set([
-      "tax",          // 4대보험
-      "employment",   // 재직증명
-      "portfolio",    // 포트폴리오
-      "education",    // 🎓 졸업(학위)증명ㄴ
+      "education",    // 🎓 졸업증명서
       "certificate",  // 📜 자격증
+      "portfolio",    // 💼 포트폴리오
     ]);
 const imageExtensions = new Set([".jpg", ".jpeg", ".png", ".gif"]); // 이미지 파일 확장자 추가
 

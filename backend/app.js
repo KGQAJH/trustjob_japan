@@ -95,6 +95,7 @@ const nearbyRoutes = require('./nearby');
 const dailyMatchingRoutes = require('./daily_matching');
 const visionApiRoutes = require('./vision_api');
 const jobPostsRoutes = require('./job_posts');
+const portfolioDownloadRoutes = require('./portfolio_download');
 
 require('./chat_cleanup_cron');
 
@@ -333,6 +334,9 @@ console.log("[DEBUG] /favorites_corp 라우트 마운트 완료.");
 
 app.use("/user_apply", userApplyRoutes);
 console.log("[DEBUG] /user_apply 라우트 마운트 완료.");
+
+app.use("/portfolio", portfolioDownloadRoutes);
+console.log("[DEBUG] /portfolio 라우트 마운트 완료.");
 
 app.use("/InquireUser", userInquiryRoutes);
 console.log("[DEBUG] /InquireUser 라우트 마운트 완료.");
