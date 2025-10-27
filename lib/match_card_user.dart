@@ -674,13 +674,15 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _buildTextItem(
-                              "기업 차별점", companyData?['corpDifferent']),
+                              "💼 우리 회사는 어떤 회사인가요?", companyData?['corpIntro']),
                           _buildTextItem(
-                              "기업 셀프소개", companyData?['corpSelfIntro']),
+                              "💎 우리 회사는 무슨 일을 하는 회사인가요?", companyData?['corpDifferent']),
                           _buildTextItem(
-                              "기업 셀프소개2", companyData?['corpSelfIntro2']),
+                              "📈 어떤 방향으로 성장하고 있나요?", companyData?['corpSelfIntro']),
                           _buildTextItem(
-                              "기업 셀프소개3", companyData?['corpSelfIntro3']),
+                              "✨ 일하기 좋은 환경인가요?", companyData?['corpSelfIntro2']),
+                          _buildTextItem(
+                              "👥 어떤 사람을 원하나요?", companyData?['corpSelfIntro3']),
                         ],
                       ),
                     ),

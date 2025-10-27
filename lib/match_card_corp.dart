@@ -795,10 +795,10 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("✨ 나를 한줄로 표현한다면!?", _user['userIntro']),
-                          _buildTextItem("💼 나의 경험·경력은!?", _user['userIntro2']),
+                          _buildTextItem("✨ 나를 한줄로 표현해 주세요!", _user['userIntro']),
+                          _buildTextItem("💼 나의 경험·경력을 이야기해 주세요!", _user['userIntro2']),
                           _buildTextItem(
-                              "🌟 나의 가치관·성격·일하는 방식!?", _user['userIntro3']),
+                              "🌟 가치관·성격·일하는 방식을 이야기해 주세요!", _user['userIntro3']),
                         ],
                       ),
                     ),
