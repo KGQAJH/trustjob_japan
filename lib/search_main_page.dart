@@ -12,10 +12,12 @@ import 'category_corp_page.dart';
 /// 상단에 탭이 있고, 하단에는 바텀 네비게이션이 있음
 class SearchMainPage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
+  final int initialTabIndex; // 초기 탭 선택 (0: 니어, 1: 검색)
 
   const SearchMainPage({
     Key? key,
     required this.currentUserType,
+    this.initialTabIndex = 0, // 기본값: 니어 탭
   }) : super(key: key);
 
   @override
@@ -31,7 +33,11 @@ class _SearchMainPageState extends State<SearchMainPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialTabIndex, // 초기 탭 설정
+    );
   }
 
   @override

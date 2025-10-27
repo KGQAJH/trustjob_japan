@@ -1100,15 +1100,21 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                     height: 200,
                     decoration: BoxDecoration(
                       border: Border.all(color: Colors.grey),
-                      image: DecorationImage(
-                        image: NetworkImage(
-                          images.length > 0
-                              ? images[0]
-                              : 'https://via.placeholder.com/400',
-                        ),
-                        fit: BoxFit.cover,
-                      ),
+                      color: Colors.grey[300],
                     ),
+                    child: images.length > 0
+                        ? Image.network(
+                            images[0],
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Center(
+                                child: Icon(Icons.image_not_supported, color: Colors.grey[600]),
+                              );
+                            },
+                          )
+                        : Center(
+                            child: Icon(Icons.image_not_supported, color: Colors.grey[600]),
+                          ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1121,30 +1127,42 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                         height: 96,
                         decoration: BoxDecoration(
                           border: Border.all(color: Colors.grey),
-                          image: DecorationImage(
-                            image: NetworkImage(
-                              images.length > 1
-                                  ? images[1]
-                                  : 'https://via.placeholder.com/400',
-                            ),
-                            fit: BoxFit.cover,
-                          ),
+                          color: Colors.grey[300],
                         ),
+                        child: images.length > 1
+                            ? Image.network(
+                                images[1],
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Center(
+                                    child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
+                                  );
+                                },
+                              )
+                            : Center(
+                                child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
+                              ),
                       ),
                       const SizedBox(height: 8),
                       Container(
                         height: 96,
                         decoration: BoxDecoration(
                           border: Border.all(color: Colors.grey),
-                          image: DecorationImage(
-                            image: NetworkImage(
-                              images.length > 2
-                                  ? images[2]
-                                  : 'https://via.placeholder.com/400',
-                            ),
-                            fit: BoxFit.cover,
-                          ),
+                          color: Colors.grey[300],
                         ),
+                        child: images.length > 2
+                            ? Image.network(
+                                images[2],
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Center(
+                                    child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
+                                  );
+                                },
+                              )
+                            : Center(
+                                child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
+                              ),
                       ),
                     ],
                   ),
@@ -1185,8 +1203,14 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                     children: [
                       Icon(Icons.category, color: Colors.blue, size: 16),
                       SizedBox(width: 4),
-                      Text(company["category"] ?? "카테고리 없음",
-                          style: TextStyle(color: Colors.black)),
+                      Expanded(
+                        child: Text(
+                          company["category"] ?? "카테고리 없음",
+                          style: TextStyle(color: Colors.black),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                        ),
+                      ),
                     ],
                   ),
                   SizedBox(height: 8),
@@ -1195,8 +1219,14 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                       Icon(Icons.not_started_outlined,
                           color: Colors.blue, size: 16),
                       SizedBox(width: 4),
-                      Text("근무형태: $worktypeText",
-                          style: TextStyle(color: Colors.black)),
+                      Expanded(
+                        child: Text(
+                          "근무형태: $worktypeText",
+                          style: TextStyle(color: Colors.black),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                        ),
+                      ),
                     ],
                   ),
                   SizedBox(height: 8),
@@ -1205,8 +1235,14 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                       Icon(Icons.date_range_outlined,
                           color: Colors.blue, size: 16),
                       SizedBox(width: 4),
-                      Text("근무기간: $workperiodText",
-                          style: TextStyle(color: Colors.black)),
+                      Expanded(
+                        child: Text(
+                          "근무기간: $workperiodText",
+                          style: TextStyle(color: Colors.black),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                        ),
+                      ),
                     ],
                   ),
                   SizedBox(height: 8),

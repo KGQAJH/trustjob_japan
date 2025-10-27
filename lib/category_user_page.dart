@@ -856,15 +856,21 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                     height: 200,
                     decoration: BoxDecoration(
                       border: Border.all(color: Colors.grey),
-                      image: DecorationImage(
-                        image: NetworkImage(
-                          images.length > 0
-                              ? images[0]
-                              : 'https://via.placeholder.com/400',
-                        ),
-                        fit: BoxFit.cover,
-                      ),
+                      color: Colors.grey[300],
                     ),
+                    child: images.length > 0
+                        ? Image.network(
+                            images[0],
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Center(
+                                child: Icon(Icons.image_not_supported, color: Colors.grey[600]),
+                              );
+                            },
+                          )
+                        : Center(
+                            child: Icon(Icons.image_not_supported, color: Colors.grey[600]),
+                          ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -877,30 +883,42 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                         height: 96,
                         decoration: BoxDecoration(
                           border: Border.all(color: Colors.grey),
-                          image: DecorationImage(
-                            image: NetworkImage(
-                              images.length > 1
-                                  ? images[1]
-                                  : 'https://via.placeholder.com/400',
-                            ),
-                            fit: BoxFit.cover,
-                          ),
+                          color: Colors.grey[300],
                         ),
+                        child: images.length > 1
+                            ? Image.network(
+                                images[1],
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Center(
+                                    child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
+                                  );
+                                },
+                              )
+                            : Center(
+                                child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
+                              ),
                       ),
                       const SizedBox(height: 8),
                       Container(
                         height: 96,
                         decoration: BoxDecoration(
                           border: Border.all(color: Colors.grey),
-                          image: DecorationImage(
-                            image: NetworkImage(
-                              images.length > 2
-                                  ? images[2]
-                                  : 'https://via.placeholder.com/400',
-                            ),
-                            fit: BoxFit.cover,
-                          ),
+                          color: Colors.grey[300],
                         ),
+                        child: images.length > 2
+                            ? Image.network(
+                                images[2],
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Center(
+                                    child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
+                                  );
+                                },
+                              )
+                            : Center(
+                                child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
+                              ),
                       ),
                     ],
                   ),
@@ -931,19 +949,14 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                       SizedBox(width: 10),
                       Icon(Icons.location_on, color: Colors.blue, size: 16),
                       SizedBox(width: 4),
-                      Text(user["region"] ?? "지역 없음",
-                          style: TextStyle(color: Colors.black)),
-                      SizedBox(width: 10),
-                      Icon(Icons.category, color: Colors.blue, size: 16),
-                      SizedBox(
-                        width: 230, // 원하는 최대 폭
+                      Expanded(
                         child: Text(
-                          formatJobs(user['jobs']),
+                          "${user["region"] ?? "지역 없음"} • ${formatJobs(user['jobs'])}",
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: Colors.black),
                         ),
-                      )
+                      ),
                     ],
                   ),
                   SizedBox(height: 8),
@@ -956,14 +969,14 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                       SizedBox(width: 10),
                       Icon(Icons.work, color: Colors.blue, size: 16),
                       SizedBox(width: 4),
-                      Text("경력: $careerText",
-                          style: TextStyle(color: Colors.black)),
-                      SizedBox(width: 10),
-                      Icon(Icons.local_airport_outlined,
-                          color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Text("국적: $nationalText",
-                          style: TextStyle(color: Colors.black)),
+                      Expanded(
+                        child: Text(
+                          "경력: $careerText • 국적: $nationalText",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Colors.black),
+                        ),
+                      ),
                     ],
                   ),
                   SizedBox(height: 8),
@@ -972,8 +985,14 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                       Icon(Icons.not_started_outlined,
                           color: Colors.blue, size: 16),
                       SizedBox(width: 4),
-                      Text("근무형태: $worktypeText",
-                          style: TextStyle(color: Colors.black)),
+                      Expanded(
+                        child: Text(
+                          "근무형태: $worktypeText",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Colors.black),
+                        ),
+                      ),
                     ],
                   ),
                   SizedBox(height: 8),
@@ -982,8 +1001,14 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                       Icon(Icons.date_range_outlined,
                           color: Colors.blue, size: 16),
                       SizedBox(width: 4),
-                      Text("근무기간: $workperiodText",
-                          style: TextStyle(color: Colors.black)),
+                      Expanded(
+                        child: Text(
+                          "근무기간: $workperiodText",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Colors.black),
+                        ),
+                      ),
                     ],
                   ),
                   SizedBox(height: 8),

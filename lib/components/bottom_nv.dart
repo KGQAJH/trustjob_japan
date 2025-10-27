@@ -6,6 +6,7 @@ import 'package:trustjob/match_card_all_list.dart';
 import 'package:trustjob/match_card_all_list_corp.dart';
 import 'package:trustjob/my_info_page.dart';
 import 'package:trustjob/search_main_page.dart';
+import 'package:trustjob/search_type.dart';
 import 'package:trustjob/job_post_list.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -119,26 +120,20 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
-
                 final prefs = await SharedPreferences.getInstance();
                 final String? id = currentUserType == 'corp'
                     ? prefs.getString('corpId')
                     : prefs.getString('userId');
 
                 if (id != null && id.isNotEmpty) {
-                  try {
-                    await fetchMatchingResults(id, currentUserType);
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => SearchMainPage(
-                          currentUserType: currentUserType,
-                        ),
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => SearchType(
+                        currentUserType: currentUserType,
                       ),
-                    );
-                  } catch (e) {
-                    print("❌ 데이터 불러오기 실패: $e");
-                  }
+                    ),
+                  );
                 } else {
                   Navigator.pushReplacementNamed(context, "/login");
                 }
