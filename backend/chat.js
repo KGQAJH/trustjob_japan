@@ -29,9 +29,9 @@ router.post('/chat_rooms', async (req, res) => {
       return res.status(403).json({ message: '채팅 조건이 충족되지 않았습니다.' });
     }
 
-    // 기존 채팅방 존재 여부
+    // 기존 채팅방 존재 여부 (매칭 기반 채팅방만)
     const [existingRoom] = await db.query(
-      'SELECT * FROM chat_rooms WHERE corp_id = ? AND user_id = ?',
+      'SELECT * FROM chat_rooms WHERE corp_id = ? AND user_id = ? AND job_post_id IS NULL',
       [corpId, userId]
     );
 
@@ -41,7 +41,7 @@ router.post('/chat_rooms', async (req, res) => {
 
     // 채팅방 생성
     const [result] = await db.query(
-      'INSERT INTO chat_rooms (corp_id, user_id, created_by_corp) VALUES (?, ?, true)',
+      'INSERT INTO chat_rooms (corp_id, user_id, job_post_id, created_by_corp) VALUES (?, ?, NULL, true)',
       [corpId, userId]
     );
     const roomId = result.insertId;

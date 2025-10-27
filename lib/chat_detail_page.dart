@@ -12,6 +12,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'communication_tab_page.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가 필요
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ChatDetailPage extends StatefulWidget {
   final String userId;
@@ -120,6 +121,52 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   Future<void> fetchRoomIdAndMessages() async {
     debugPrint('🔍 [채팅방 조회] corpId: ${widget.corpId}, userId: ${widget.userId}');
     
+    // userId가 비어있으면 처리
+    String targetUserId = widget.userId;
+    if (targetUserId.isEmpty) {
+      debugPrint('🔄 [채팅방 조회] userId가 비어있음 - 처리 시작');
+      
+      if (widget.currentUserType == 'corp') {
+        // 기업 사용자의 경우: 채팅방 목록에서 userId 조회
+        debugPrint('🔄 [채팅방 조회] 기업 사용자 - 채팅방 목록에서 userId 조회');
+        final response = await http.get(Uri.parse(
+            'https://api.itlab.io.kr/chat_rooms?corpId=${widget.corpId}'));
+        
+        if (response.statusCode == 200) {
+          final data = json.decode(response.body);
+          final rooms = data['chatRooms'];
+          
+          if (rooms.isNotEmpty) {
+            // 게시물 채팅방 우선 선택 (job_post_id가 있는 채팅방)
+            var selectedRoom = rooms.firstWhere(
+              (room) => room['job_post_id'] != null,
+              orElse: () => rooms[0], // 게시물 채팅방이 없으면 첫 번째 채팅방
+            );
+            
+            targetUserId = selectedRoom['user_id'].toString();
+            debugPrint('🔄 [채팅방 조회] 선택된 채팅방: userId=$targetUserId, job_post_id=${selectedRoom['job_post_id']}');
+          } else {
+            debugPrint('❌ [채팅방 조회] 채팅방이 없음');
+            return;
+          }
+        } else {
+          debugPrint('❌ [채팅방 조회] 채팅방 목록 조회 실패');
+          return;
+        }
+      } else {
+        // 일반 사용자의 경우: SharedPreferences에서 조회
+        debugPrint('🔄 [채팅방 조회] 일반 사용자 - SharedPreferences에서 조회');
+        final prefs = await SharedPreferences.getInstance();
+        targetUserId = prefs.getString('userId') ?? '';
+        
+        if (targetUserId.isEmpty) {
+          debugPrint('❌ [채팅방 조회] SharedPreferences에서도 userId를 찾을 수 없음');
+          return;
+        }
+        debugPrint('🔄 [채팅방 조회] SharedPreferences에서 userId 조회: $targetUserId');
+      }
+    }
+    
     final response = await http.get(Uri.parse(
         'https://api.itlab.io.kr/chat_rooms?corpId=${widget.corpId}'));
 
@@ -133,7 +180,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       debugPrint('🔍 [채팅방 조회] 조회된 채팅방 수: ${rooms.length}');
       
       final targetRoom = rooms.firstWhere(
-        (room) => room['user_id'].toString() == widget.userId,
+        (room) => room['user_id'].toString() == targetUserId,
         orElse: () => null,
       );
 
@@ -159,7 +206,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         debugPrint('🔍 [채팅방 조회] targetType: ${widget.currentUserType}');
       } else {
         debugPrint('⚠️ [채팅방 조회] 대상 채팅방을 찾을 수 없음');
-        debugPrint('⚠️ [채팅방 조회] userId: ${widget.userId}, rooms: $rooms');
+        debugPrint('⚠️ [채팅방 조회] targetUserId: $targetUserId, rooms: $rooms');
       }
     } else {
       debugPrint('❌ [채팅방 조회] API 호출 실패: ${response.statusCode}');
@@ -321,12 +368,18 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   void connectSocket() {
+    debugPrint('🔌 [ChatDetail] WebSocket 연결 시작');
+    debugPrint('🔌 [ChatDetail] roomId: $roomId');
+    debugPrint('🔌 [ChatDetail] currentUserType: ${widget.currentUserType}');
+    
     // 기존 소켓이 있으면 정리
     if (socket != null) {
+      debugPrint('🔌 [ChatDetail] 기존 소켓 정리');
       socket?.dispose();
       socket = null;
     }
 
+    debugPrint('🔌 [ChatDetail] 새 소켓 생성 중...');
     socket = IO.io('https://api.itlab.io.kr', <String, dynamic>{
       'transports': ['websocket'],
       'autoConnect': true,
@@ -340,15 +393,21 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       'forceNew': false,
       'multiplex': true,
     });
+    debugPrint('🔌 [ChatDetail] 소켓 생성 완료');
 
     socket?.onConnect((_) {
       debugPrint('🟢 [ChatDetail] WebSocket 연결됨');
+      debugPrint('🟢 [ChatDetail] roomId: $roomId');
+      debugPrint('🟢 [ChatDetail] userType: ${widget.currentUserType}');
+      debugPrint('🟢 [ChatDetail] userId: ${widget.currentUserType == 'user' ? widget.userId : widget.corpId}');
+      
       socket?.emit('joinRoom', {
         'roomId': roomId,
         'userType': widget.currentUserType,
         'userId':
             widget.currentUserType == 'user' ? widget.userId : widget.corpId,
       });
+      debugPrint('🟢 [ChatDetail] joinRoom emit 완료');
     });
 
     // ✅ 상대방이 보낸 메시지 수신
@@ -429,9 +488,17 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     socket?.onError((error) {
       debugPrint('❌ [ChatDetail] WebSocket 오류: $error');
     });
+
+    socket?.onConnectError((error) {
+      debugPrint('❌ [ChatDetail] WebSocket 연결 오류: $error');
+    });
+
+    socket?.onDisconnect((reason) {
+      debugPrint('🔴 [ChatDetail] WebSocket 연결 해제됨: $reason');
+    });
   }
 
-  void sendMessage() {
+  void sendMessage() async {
     final isUser = widget.currentUserType == 'user';
     final hasExited = (isUser && isUserExited) || (!isUser && isCorpExited);
 
@@ -454,6 +521,33 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       return;
     }
 
+    debugPrint('📤 [ChatDetail] 메시지 전송 시작: $msg');
+    debugPrint('📤 [ChatDetail] roomId: $roomId');
+    debugPrint('📤 [ChatDetail] sender_type: ${widget.currentUserType}');
+    debugPrint('📤 [ChatDetail] socket 상태: ${socket?.connected}');
+
+    // ✅ WebSocket 연결 상태 확인 및 재연결
+    if (socket == null || !socket!.connected) {
+      debugPrint('🔄 [ChatDetail] WebSocket 연결되지 않음 - 재연결 시도');
+      connectSocket();
+      
+      // 재연결 대기 (최대 5초)
+      for (int i = 0; i < 10; i++) {
+        await Future.delayed(const Duration(milliseconds: 500));
+        debugPrint('🔄 [ChatDetail] 연결 대기 중... (${i + 1}/10) - socket: ${socket?.connected}');
+        
+        if (socket != null && socket!.connected) {
+          debugPrint('✅ [ChatDetail] WebSocket 재연결 성공');
+          break;
+        }
+      }
+      
+      if (socket == null || !socket!.connected) {
+        debugPrint('❌ [ChatDetail] WebSocket 재연결 실패 - 메시지 전송 불가');
+        return;
+      }
+    }
+
     // ✅ 낙관적 업데이트: 메시지를 즉시 UI에 표시
     final tempMessage = {
       'id': 'temp', // 임시 ID
@@ -461,7 +555,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       'sender_type': widget.currentUserType,
       'message': msg,
       'read': 0,
-      'created_at': DateTime.now().toUtc().toIso8601String(),
+      'created_at': DateTime.now().toIso8601String(), // 로컬 시간 사용
     };
 
     setState(() {
@@ -477,10 +571,12 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       'message': msg,
     };
 
+    debugPrint('📤 [ChatDetail] WebSocket emit 시작: $data');
     socket?.emit('sendMessage', data);
+    debugPrint('📤 [ChatDetail] WebSocket emit 완료');
 
-    // ✅ 전송 실패 시 임시 메시지 제거 (5초 후)
-    Future.delayed(const Duration(seconds: 5), () {
+    // ✅ 전송 실패 시 임시 메시지 제거 (30초 후)
+    Future.delayed(const Duration(seconds: 30), () {
       if (mounted) {
         setState(() {
           messages.removeWhere((m) => m['id'] == 'temp');
@@ -520,9 +616,24 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         final message = messages[index];
         final isMine = message['sender_type'] == widget.currentUserType;
 
-        DateTime kstTime = DateTime.tryParse(message['created_at'] ?? '') ??
-            DateTime.now();
+        // 시간 파싱 (UTC를 KST로 변환)
+        DateTime kstTime;
+        try {
+          final rawTime = message['created_at'] ?? '';
+          if (rawTime.isEmpty) {
+            kstTime = DateTime.now();
+          } else {
+            // UTC 시간을 파싱하고 KST로 변환
+            final utcTime = DateTime.parse(rawTime);
+            // UTC를 KST로 변환 (UTC + 9시간)
+            kstTime = utcTime.add(const Duration(hours: 9));
+          }
+        } catch (e) {
+          debugPrint('🕐 [시간 파싱 오류] $e');
+          kstTime = DateTime.now();
+        }
 
+        // 현재 시간과 비교 (로컬 시간 사용)
         final now = DateTime.now();
         final isToday = now.year == kstTime.year &&
             now.month == kstTime.month &&

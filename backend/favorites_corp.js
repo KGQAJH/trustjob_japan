@@ -33,15 +33,15 @@ router.post('/', async (req, res) => {
 
     if (alreadyApplied.length > 0) {
       // ✅ 채팅방 중복 여부 확인
-      const [existingRoom] = await pool.query(
-        `SELECT id FROM chat_rooms WHERE corp_id = ? AND user_id = ?`,
-        [corp_id, user_id]
-      );
+        const [existingRoom] = await pool.query(
+          `SELECT id FROM chat_rooms WHERE corp_id = ? AND user_id = ? AND job_post_id IS NULL`,
+          [corp_id, user_id]
+        );
 
       if (existingRoom.length === 0) {
         const [roomResult] = await pool.query(`
-          INSERT INTO chat_rooms (corp_id, user_id, created_at)
-          VALUES (?, ?, NOW())
+          INSERT INTO chat_rooms (corp_id, user_id, job_post_id, created_at)
+          VALUES (?, ?, NULL, NOW())
         `, [corp_id, user_id]);
 
         const roomId = roomResult.insertId;

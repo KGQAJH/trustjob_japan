@@ -183,14 +183,23 @@ class _ChatMainPageState extends State<ChatMainPage> {
   String formatKoreanDate(String input) {
     try {
       final dt = DateTime.parse(input);
+      // UTC를 KST로 변환 (UTC + 9시간)
+      final kstTime = dt.add(const Duration(hours: 9));
       final now = DateTime.now();
-      final koreanWeekday = ['월', '화', '수', '목', '금', '토', '일'][dt.weekday - 1];
-      final amPm = dt.hour < 12 ? '오전' : '오후';
-      final hour = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
-      final minute = dt.minute.toString().padLeft(2, '0');
-      final showYear = dt.year != now.year;
-      final yearPart = showYear ? '${dt.year % 100}년 ' : '';
-      return '$yearPart${dt.month}월 ${dt.day}일($koreanWeekday) $amPm $hour시 $minute분';
+      
+      // 디버깅 로그
+      debugPrint('🕐 [채팅목록] 원본: $input');
+      debugPrint('🕐 [채팅목록] 현재: ${now.year}-${now.month}-${now.day}');
+      debugPrint('🕐 [채팅목록] 변환: ${kstTime.year}-${kstTime.month}-${kstTime.day}');
+      
+      // 채팅방 목록은 항상 날짜+시간 형식으로 표시
+      final koreanWeekday = ['월', '화', '수', '목', '금', '토', '일'][kstTime.weekday - 1];
+      final amPm = kstTime.hour < 12 ? '오전' : '오후';
+      final hour = kstTime.hour % 12 == 0 ? 12 : kstTime.hour % 12;
+      final minute = kstTime.minute.toString().padLeft(2, '0');
+      final showYear = kstTime.year != now.year;
+      final yearPart = showYear ? '${kstTime.year % 100}년 ' : '';
+      return '$yearPart${kstTime.month}월 ${kstTime.day}일($koreanWeekday) $amPm $hour시 $minute분';
     } catch (_) {
       return input;
     }
@@ -211,7 +220,8 @@ class _ChatMainPageState extends State<ChatMainPage> {
         final isUser = widget.currentUserType == 'user';
         final displayName = isUser ? corpName : userName;
         final lastMessage = room['last_message'] ?? '채팅방이 개설되었어요! 🎉';
-        final rawTimestamp = room['last_time'] ?? room['created_at'];
+        final rawTimestamp = room['updated_at'] ?? room['last_time'] ?? room['created_at'];
+        debugPrint('🕐 [채팅목록] roomId: ${room['id']}, rawTimestamp: $rawTimestamp');
         final timestamp = formatKoreanDate(rawTimestamp);
         final unreadCount = room['unread_count'] ?? 0;
 
