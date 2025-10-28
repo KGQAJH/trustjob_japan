@@ -14,7 +14,8 @@ router.post('/activate', async (req, res) => {
       message: 'corp_id_required'
     });
   }
-  if (!['A','B','C','D','E','F'].includes(ad_type)) {
+  const validTypes = ['A','B','C','D','E','F','SEARCH_A','SEARCH_B','SEARCH_C'];
+  if (!validTypes.includes(ad_type)) {
     return res.status(400).json({ success:false, message:'invalid_ad_type' });
   }
 
@@ -43,19 +44,19 @@ router.post('/activate', async (req, res) => {
                 message: 'active_ad_exists'      // 이미 다른 광고 보유
               });
             }
-            /* === 같은 ad_type → 기간 연장 === */
+            /* === 같은 ad_type → 기간 연장 (7일) === */
             await conn.query(`
               UPDATE corp_active_ads
                  SET activated_at = NOW(3),
-                     expires_at   = DATE_ADD(NOW(), INTERVAL 30 DAY)
+                     expires_at   = DATE_ADD(NOW(), INTERVAL 7 DAY)
                WHERE corp_id = ? AND ad_type = ?`,
               [corp_id, ad_type]
             );
           } else {
-            /* ③ 새 광고 등록 (ad_type UNIQUE → 다른 기업 선점 시 1062) */
+            /* ③ 새 광고 등록 (ad_type UNIQUE → 다른 기업 선점 시 1062, 7일 유지) */
             await conn.query(`
               INSERT INTO corp_active_ads (corp_id, ad_type, activated_at, expires_at)
-              VALUES (?, ?, NOW(3), DATE_ADD(NOW(), INTERVAL 30 DAY))`,
+              VALUES (?, ?, NOW(3), DATE_ADD(NOW(), INTERVAL 7 DAY))`,
               [corp_id, ad_type]
             );
           }
@@ -124,7 +125,10 @@ router.get("/active", async (req, res) => {
            WHEN 'A' THEN 0
            WHEN 'B' THEN 1
            WHEN 'C' THEN 2
-           ELSE 3
+           WHEN 'SEARCH_A' THEN 3
+           WHEN 'SEARCH_B' THEN 4
+           WHEN 'SEARCH_C' THEN 5
+           ELSE 6
          END,
          ca.activated_at DESC            -- 같은 타입 내 최근순
       `, params);

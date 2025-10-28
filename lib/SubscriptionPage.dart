@@ -39,11 +39,17 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   bool isBPurchased = false;
   bool isCPurchased = false;
   bool isSearchPurchased = false; // ✅ 검색 열기 활성 여부
+  bool isSearchAPurchased = false; // ✅ 서치A 광고
+  bool isSearchBPurchased = false; // ✅ 서치B 광고
+  bool isSearchCPurchased = false; // ✅ 서치C 광고
 
   // 🔒 이미 다른 기업이 사용 중인지
   bool isALocked = false;
   bool isBLocked = false;
   bool isCLocked = false;
+  bool isSearchALocked = false;
+  bool isSearchBLocked = false;
+  bool isSearchCLocked = false;
 
   int userCoin = 0; // 보유 코인 (서버에서 가져옴)
   final userId = "123"; // 예제 user_id
@@ -74,30 +80,51 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     {
       'name': '검색 열기',
       'icon': Icons.lock_open,
-      'desc': '잠긴 콘텐츠 열기',
-      'cost': 3000,
+      'desc': '유저 검색 기능 오픈(7일)',
+      'cost': 3500,
       'product_id': 'search_unlock',
     },
     {
       'name': 'A광고',
       'icon': Icons.star,
       'desc': '기업 광고 등록하기',
-      'cost': 3600,
+      'cost': 7000,
       'product_id': 'corp_ad_A',
     },
     {
       'name': 'B광고',
       'icon': Icons.star,
       'desc': '기업 광고 등록하기2',
-      'cost': 2400,
+      'cost': 4000,
       'product_id': 'corp_ad_B',
     },
     {
       'name': 'C광고',
       'icon': Icons.star,
       'desc': '기업 광고 등록하기3',
-      'cost': 1500,
+      'cost': 2000,
       'product_id': 'corp_ad_C',
+    },
+    {
+      'name': '서치A광고',
+      'icon': Icons.search,
+      'desc': '검색 페이지 프리미엄 광고',
+      'cost': 3500,
+      'product_id': 'corp_ad_search_a',
+    },
+    {
+      'name': '서치B광고',
+      'icon': Icons.search,
+      'desc': '검색 페이지 프리미엄 광고2',
+      'cost': 2000,
+      'product_id': 'corp_ad_search_b',
+    },
+    {
+      'name': '서치C광고',
+      'icon': Icons.search,
+      'desc': '검색 페이지 프리미엄 광고3',
+      'cost': 1000,
+      'product_id': 'corp_ad_search_c',
     },
   ];
 
@@ -129,14 +156,20 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
     try {
       final resultA = await checkAPurchased(corpId);
-      final resultB = await checkBPurchased(corpId); // ★ 추가
-      final resultC = await checkCPurchased(corpId); // ★ 추가
-      final resultSearch = await checkSearchPurchased(corpId); // ✅
+      final resultB = await checkBPurchased(corpId);
+      final resultC = await checkCPurchased(corpId);
+      final resultSearch = await checkSearchPurchased(corpId);
+      final resultSearchA = await checkSearchAdPurchased(corpId, 'SEARCH_A');
+      final resultSearchB = await checkSearchAdPurchased(corpId, 'SEARCH_B');
+      final resultSearchC = await checkSearchAdPurchased(corpId, 'SEARCH_C');
       setState(() {
         isAPurchased = resultA;
-        isBPurchased = resultB; // ★ 추가
-        isCPurchased = resultC; // ★ 추가
-        isSearchPurchased = resultSearch; // ✅
+        isBPurchased = resultB;
+        isCPurchased = resultC;
+        isSearchPurchased = resultSearch;
+        isSearchAPurchased = resultSearchA;
+        isSearchBPurchased = resultSearchB;
+        isSearchCPurchased = resultSearchC;
       });
     } catch (e) {
       print("❌ 광고 구매 여부 로딩 실패: $e");
@@ -146,6 +179,20 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   Future<bool> checkSearchPurchased(String corpId) async {
     final res = await http.get(Uri.parse(
       'https://api.itlab.io.kr/purchase/corp/check_purchase?corp_id=$corpId&usage_type=검색 열기',
+    ));
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
+      return data['purchased'] == true;
+    }
+    return false;
+  }
+
+  Future<bool> checkSearchAdPurchased(String corpId, String adType) async {
+    final usageType = adType == 'SEARCH_A' ? '서치A광고'
+        : adType == 'SEARCH_B' ? '서치B광고'
+        : '서치C광고';
+    final res = await http.get(Uri.parse(
+      'https://api.itlab.io.kr/purchase/corp/check_purchase?corp_id=$corpId&usage_type=$usageType',
     ));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
@@ -205,12 +252,18 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       _exists('A'),
       _exists('B'),
       _exists('C'),
+      _exists('SEARCH_A'),
+      _exists('SEARCH_B'),
+      _exists('SEARCH_C'),
     ]);
     if (!mounted) return;
     setState(() {
       isALocked = results[0];
       isBLocked = results[1];
       isCLocked = results[2];
+      isSearchALocked = results[3];
+      isSearchBLocked = results[4];
+      isSearchCLocked = results[5];
     });
   }
 
@@ -228,15 +281,28 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     if (corpId == null) return;
 
     final orderId = DateTime.now().millisecondsSinceEpoch.toString();
+    String usageType = '';
+    if (item['product_id'] == 'search_unlock') {
+      usageType = '검색 열기';
+    } else if (item['product_id'] == 'corp_ad_search_a') {
+      usageType = '서치A광고';
+    } else if (item['product_id'] == 'corp_ad_search_b') {
+      usageType = '서치B광고';
+    } else if (item['product_id'] == 'corp_ad_search_c') {
+      usageType = '서치C광고';
+    } else if (item['product_id'] == 'corp_ad_A') {
+      usageType = 'A광고';
+    } else if (item['product_id'] == 'corp_ad_B') {
+      usageType = 'B광고';
+    } else {
+      usageType = 'C광고';
+    }
+
     final body = {
       'corp_id': corpId,
       'product_id': item['product_id'],
       'use_quantity': cost,
-      'usage_type': item['product_id'] == 'search_unlock'
-          ? '검색 열기'
-          : (item['product_id'] == 'corp_ad_A'
-              ? 'A광고'
-              : (item['product_id'] == 'corp_ad_B' ? 'B광고' : 'C광고')),
+      'usage_type': usageType,
       'order_id': orderId,
       'receipt': 'manual-$orderId',
     };
@@ -249,25 +315,36 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       );
       final data = jsonDecode(res.body);
       if (res.statusCode == 200 && data['success'] == true) {
-        // 광고 활성화 요청 (A/B 둘 다)
-        await http.post(
-          Uri.parse('https://api.itlab.io.kr/ads/activate'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'corp_id': corpId,
-            'ad_type': item['product_id'] == 'corp_ad_A'
-                ? 'A'
-                : item['product_id'] == 'corp_ad_B'
-                    ? 'B'
-                    : 'C',
-          }),
-        );
+        // 광고 활성화 요청
+        if (item['product_id'] != 'search_unlock') {
+          String adType = '';
+          if (item['product_id'] == 'corp_ad_A') adType = 'A';
+          else if (item['product_id'] == 'corp_ad_B') adType = 'B';
+          else if (item['product_id'] == 'corp_ad_C') adType = 'C';
+          else if (item['product_id'] == 'corp_ad_search_a') adType = 'SEARCH_A';
+          else if (item['product_id'] == 'corp_ad_search_b') adType = 'SEARCH_B';
+          else if (item['product_id'] == 'corp_ad_search_c') adType = 'SEARCH_C';
+
+          if (adType.isNotEmpty) {
+            await http.post(
+              Uri.parse('https://api.itlab.io.kr/ads/activate'),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'corp_id': corpId,
+                'ad_type': adType,
+              }),
+            );
+          }
+        }
 
         setState(() {
           userCoin -= cost;
           if (item['product_id'] == 'corp_ad_A') isAPurchased = true;
-          if (item['product_id'] == 'corp_ad_B') isBPurchased = true; // ★
-          if (item['product_id'] == 'corp_ad_C') isCPurchased = true; // ★
+          if (item['product_id'] == 'corp_ad_B') isBPurchased = true;
+          if (item['product_id'] == 'corp_ad_C') isCPurchased = true;
+          if (item['product_id'] == 'corp_ad_search_a') isSearchAPurchased = true;
+          if (item['product_id'] == 'corp_ad_search_b') isSearchBPurchased = true;
+          if (item['product_id'] == 'corp_ad_search_c') isSearchCPurchased = true;
         });
 
         // 2️⃣ 서버 기준 최신 잔액 동기화
@@ -744,7 +821,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       child: Column(
         children: items.map((item) {
           final bool isDisabled = (item['product_id'] == 'search_unlock' &&
-                  isSearchPurchased) || // ✅
+                  isSearchPurchased) ||
+              (item['product_id'] == 'corp_ad_search_a' &&
+                  (isSearchAPurchased || isSearchALocked)) ||
+              (item['product_id'] == 'corp_ad_search_b' &&
+                  (isSearchBPurchased || isSearchBLocked)) ||
+              (item['product_id'] == 'corp_ad_search_c' &&
+                  (isSearchCPurchased || isSearchCLocked)) ||
               (item['product_id'] == 'corp_ad_A' &&
                   (isAPurchased || isALocked)) ||
               (item['product_id'] == 'corp_ad_B' &&

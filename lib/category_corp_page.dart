@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'components/big_ads2.dart';
+import 'components/ads_company_search.dart';
 import 'profile_corp.dart';
 import 'nearmap.dart';
 import 'components/bottom_nv.dart';
@@ -171,13 +172,60 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        _buildSortChips(),
-        SizedBox(height: 10),
-        AdSlider2(),
-        SizedBox(height: 10),
-        Expanded(child: _buildCompanyList()),
+    return _buildScrollView();
+  }
+
+  Widget _buildScrollView() {
+    // 검색 전: 빈 화면 + 안내 문구
+    if (!_hasSearched) {
+      return CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(child: _buildSortChips()),
+          SliverToBoxAdapter(child: SizedBox(height: 10)),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: const AdComponentSearch(corpId: '', userId: ''),
+            ),
+          ),
+          SliverToBoxAdapter(child: SizedBox(height: 10)),
+          SliverFillRemaining(
+            child: Center(
+              child: Text(
+                '검색을 진행해 주세요',
+                style: TextStyle(
+                    color: Colors.black54, fontSize: 16, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(child: SizedBox(height: 10)),
+          SliverToBoxAdapter(child: AdSlider2()),
+        ],
+      );
+    }
+
+    final filtered = _getFilteredCompanyList();
+
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(child: _buildSortChips()),
+        SliverToBoxAdapter(child: SizedBox(height: 10)),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: const AdComponentSearch(corpId: '', userId: ''),
+          ),
+        ),
+        SliverToBoxAdapter(child: SizedBox(height: 10)),
+        SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (context, index) => _buildCompanyCard(filtered[index], index),
+            childCount: filtered.length,
+          ),
+        ),
+        SliverToBoxAdapter(child: SizedBox(height: 10)),
+        SliverToBoxAdapter(child: AdSlider2()),
+        SliverToBoxAdapter(child: SizedBox(height: 20)),
       ],
     );
   }
@@ -365,18 +413,8 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   }
 
   /// 회사 목록 출력: 선택된 필터 조건에 따라 _companyList를 필터링합니다.
-  Widget _buildCompanyList() {
-    // 검색 전: 빈 화면 + 안내 문구
-    if (!_hasSearched) {
-      return Center(
-        child: Text(
-          '검색을 진행해 주세요',
-          style: TextStyle(
-              color: Colors.black54, fontSize: 16, fontWeight: FontWeight.w500),
-        ),
-      );
-    }
-    final List<Map<String, dynamic>> filtered = _companyList.where((corp) {
+  List<Map<String, dynamic>> _getFilteredCompanyList() {
+    return _companyList.where((corp) {
       bool matches = true;
 
       // 1) 단일·다중 값 모두 처리할 수 있게 변환
@@ -1000,13 +1038,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
 
       return matches;
     }).toList();
-
-    // 실제 UI는 아래 리스트를 사용
-    return ListView.builder(
-      itemCount: filtered.length,
-      padding: EdgeInsets.zero, // 기본 top padding 제거
-      itemBuilder: (_, i) => _buildCompanyCard(filtered[i], i),
-    );
   }
 
   Widget _buildCompanyCard(Map<String, dynamic> company, int index) {

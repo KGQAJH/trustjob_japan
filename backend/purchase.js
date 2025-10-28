@@ -331,15 +331,15 @@ router.post('/corp/use', async (req, res) => {
         conn.release();
         return res.status(400).json({ success: false, message: '잔여 코인 부족' });      }
 
-      // ✅ 기간형 기능(기업) 활성/연장 (30일) — 정규화된 featureType 사용
+      // ✅ 기간형 기능(기업) 활성/연장 (7일) — 정규화된 featureType 사용
       if (featureType) {
         const [r] = await conn.query(
           `INSERT INTO corp_active_features (corp_id, feature_type, activated_at, expires_at)
-           VALUES (?, ?, NOW(), DATE_ADD(NOW(), INTERVAL 30 DAY))
+           VALUES (?, ?, NOW(), DATE_ADD(NOW(), INTERVAL 7 DAY))
            ON DUPLICATE KEY UPDATE
              expires_at = CASE
-               WHEN expires_at > NOW() THEN DATE_ADD(expires_at, INTERVAL 30 DAY)
-               ELSE DATE_ADD(NOW(), INTERVAL 30 DAY)
+               WHEN expires_at > NOW() THEN DATE_ADD(expires_at, INTERVAL 7 DAY)
+               ELSE DATE_ADD(NOW(), INTERVAL 7 DAY)
              END,
              activated_at = COALESCE(activated_at, NOW())`,
           [corp_id, featureType]

@@ -42,6 +42,12 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   bool isDPurchased = false;
   bool isEPurchased = false;
   bool isFPurchased = false;
+  bool isSearchAPurchased = false;
+  bool isSearchBPurchased = false;
+  bool isSearchCPurchased = false;
+  bool isSearchDPurchased = false;
+  bool isSearchEPurchased = false;
+  bool isSearchFPurchased = false;
 
   // 🔒 이미 다른 기업이 사용 중인지
   bool isALocked = false;
@@ -50,6 +56,12 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   bool isDLocked = false;
   bool isELocked = false;
   bool isFLocked = false;
+  bool isSearchALocked = false;
+  bool isSearchBLocked = false;
+  bool isSearchCLocked = false;
+  bool isSearchDLocked = false;
+  bool isSearchELocked = false;
+  bool isSearchFLocked = false;
 
   int userCoin = 0; // 보유 코인 (서버에서 가져옴)
   final userId = "123"; // 예제 user_id
@@ -81,43 +93,85 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
       'name': 'A광고',
       'icon': Icons.star,
       'desc': '개인 광고 등록하기',
-      'cost': 300,
+      'cost': 700,
       'product_id': 'user_ad_A',
     },
     {
       'name': 'B광고',
       'icon': Icons.star,
       'desc': '개인 광고 등록하기2',
-      'cost': 300,
+      'cost': 700,
       'product_id': 'user_ad_B',
     },
     {
       'name': 'C광고',
       'icon': Icons.star,
       'desc': '개인 광고 등록하기3',
-      'cost': 180,
+      'cost': 400,
       'product_id': 'user_ad_C',
     },
     {
       'name': 'D광고',
       'icon': Icons.star,
       'desc': '기업 광고 등록하기3',
-      'cost': 180,
+      'cost': 400,
       'product_id': 'user_ad_D',
     },
     {
       'name': 'E광고',
       'icon': Icons.star,
       'desc': '개인 광고 등록하기3',
-      'cost': 100,
+      'cost': 200,
       'product_id': 'user_ad_E',
     },
     {
       'name': 'F광고',
       'icon': Icons.star,
       'desc': '개인 광고 등록하기3',
-      'cost': 100,
+      'cost': 200,
       'product_id': 'user_ad_F',
+    },
+    {
+      'name': '서치A광고',
+      'icon': Icons.search,
+      'desc': '검색 페이지 프리미엄 광고',
+      'cost': 350,
+      'product_id': 'user_ad_search_a',
+    },
+    {
+      'name': '서치B광고',
+      'icon': Icons.search,
+      'desc': '검색 페이지 프리미엄 광고2',
+      'cost': 350,
+      'product_id': 'user_ad_search_b',
+    },
+    {
+      'name': '서치C광고',
+      'icon': Icons.search,
+      'desc': '검색 페이지 프리미엄 광고3',
+      'cost': 200,
+      'product_id': 'user_ad_search_c',
+    },
+    {
+      'name': '서치D광고',
+      'icon': Icons.search,
+      'desc': '검색 페이지 프리미엄 광고4',
+      'cost': 200,
+      'product_id': 'user_ad_search_d',
+    },
+    {
+      'name': '서치E광고',
+      'icon': Icons.search,
+      'desc': '검색 페이지 프리미엄 광고5',
+      'cost': 100,
+      'product_id': 'user_ad_search_e',
+    },
+    {
+      'name': '서치F광고',
+      'icon': Icons.search,
+      'desc': '검색 페이지 프리미엄 광고6',
+      'cost': 100,
+      'product_id': 'user_ad_search_f',
     },
   ];
 
@@ -146,18 +200,30 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
     try {
       final resultA = await checkAPurchased(userId);
-      final resultB = await checkBPurchased(userId); // ★ 추가
-      final resultC = await checkCPurchased(userId); // ★ 추가
-      final resultD = await checkDPurchased(userId); // ★ 추가
-      final resultE = await checkEPurchased(userId); // ★ 추가
-      final resultF = await checkFPurchased(userId); // ★ 추가
+      final resultB = await checkBPurchased(userId);
+      final resultC = await checkCPurchased(userId);
+      final resultD = await checkDPurchased(userId);
+      final resultE = await checkEPurchased(userId);
+      final resultF = await checkFPurchased(userId);
+      final resultSearchA = await checkSearchAdPurchased(userId, 'SEARCH_A');
+      final resultSearchB = await checkSearchAdPurchased(userId, 'SEARCH_B');
+      final resultSearchC = await checkSearchAdPurchased(userId, 'SEARCH_C');
+      final resultSearchD = await checkSearchAdPurchased(userId, 'SEARCH_D');
+      final resultSearchE = await checkSearchAdPurchased(userId, 'SEARCH_E');
+      final resultSearchF = await checkSearchAdPurchased(userId, 'SEARCH_F');
       setState(() {
         isAPurchased = resultA;
-        isBPurchased = resultB; // ★ 추가
-        isCPurchased = resultC; // ★ 추가
-        isDPurchased = resultD; // ★ 추가
-        isEPurchased = resultE; // ★ 추가
-        isFPurchased = resultF; // ★ 추가
+        isBPurchased = resultB;
+        isCPurchased = resultC;
+        isDPurchased = resultD;
+        isEPurchased = resultE;
+        isFPurchased = resultF;
+        isSearchAPurchased = resultSearchA;
+        isSearchBPurchased = resultSearchB;
+        isSearchCPurchased = resultSearchC;
+        isSearchDPurchased = resultSearchD;
+        isSearchEPurchased = resultSearchE;
+        isSearchFPurchased = resultSearchF;
       });
     } catch (e) {
       print("❌ 광고 구매 여부 로딩 실패: $e");
@@ -223,6 +289,12 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
       _exists('D'),
       _exists('E'),
       _exists('F'),
+      _exists('SEARCH_A'),
+      _exists('SEARCH_B'),
+      _exists('SEARCH_C'),
+      _exists('SEARCH_D'),
+      _exists('SEARCH_E'),
+      _exists('SEARCH_F'),
     ]);
     if (!mounted) return;
     setState(() {
@@ -232,6 +304,12 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
       isDLocked = results[3];
       isELocked = results[4];
       isFLocked = results[5];
+      isSearchALocked = results[6];
+      isSearchBLocked = results[7];
+      isSearchCLocked = results[8];
+      isSearchDLocked = results[9];
+      isSearchELocked = results[10];
+      isSearchFLocked = results[11];
     });
   }
 
@@ -257,14 +335,27 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
       'user_ad_D': 'D',
       'user_ad_E': 'E',
       'user_ad_F': 'F',
+      'user_ad_search_a': 'SEARCH_A',
+      'user_ad_search_b': 'SEARCH_B',
+      'user_ad_search_c': 'SEARCH_C',
+      'user_ad_search_d': 'SEARCH_D',
+      'user_ad_search_e': 'SEARCH_E',
+      'user_ad_search_f': 'SEARCH_F',
     };
     final String adType = adMap[item['product_id']] ?? '';
+
+    String usageType = '';
+    if (adType.startsWith('SEARCH_')) {
+      usageType = '서치${adType.substring(7)}광고'; // SEARCH_A -> 서치A광고
+    } else {
+      usageType = '$adType광고';
+    }
 
     final body = {
       'user_id': userId,
       'product_id': item['product_id'],
       'use_quantity': cost,
-      'usage_type': '$adType광고', // A광고 ~ F광고
+      'usage_type': usageType, // A광고 ~ F광고, 서치광고
       'order_id': orderId,
       'receipt': 'manual-$orderId',
     };
@@ -290,11 +381,17 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
         setState(() {
           userCoin -= cost;
           if (item['product_id'] == 'user_ad_A') isAPurchased = true;
-          if (item['product_id'] == 'user_ad_B') isBPurchased = true; // ★
-          if (item['product_id'] == 'user_ad_C') isCPurchased = true; // ★
-          if (item['product_id'] == 'user_ad_D') isDPurchased = true; // ★
-          if (item['product_id'] == 'user_ad_E') isEPurchased = true; // ★
-          if (item['product_id'] == 'user_ad_F') isFPurchased = true; // ★
+          if (item['product_id'] == 'user_ad_B') isBPurchased = true;
+          if (item['product_id'] == 'user_ad_C') isCPurchased = true;
+          if (item['product_id'] == 'user_ad_D') isDPurchased = true;
+          if (item['product_id'] == 'user_ad_E') isEPurchased = true;
+          if (item['product_id'] == 'user_ad_F') isFPurchased = true;
+          if (item['product_id'] == 'user_ad_search_a') isSearchAPurchased = true;
+          if (item['product_id'] == 'user_ad_search_b') isSearchBPurchased = true;
+          if (item['product_id'] == 'user_ad_search_c') isSearchCPurchased = true;
+          if (item['product_id'] == 'user_ad_search_d') isSearchDPurchased = true;
+          if (item['product_id'] == 'user_ad_search_e') isSearchEPurchased = true;
+          if (item['product_id'] == 'user_ad_search_f') isSearchFPurchased = true;
         });
 
         // 2️⃣ 서버 기준 최신 잔액 동기화
@@ -559,6 +656,24 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     return false;
   }
 
+  Future<bool> checkSearchAdPurchased(String userId, String adType) async {
+    String usageType = '';
+    if (adType == 'SEARCH_A') usageType = '서치A광고';
+    else if (adType == 'SEARCH_B') usageType = '서치B광고';
+    else if (adType == 'SEARCH_C') usageType = '서치C광고';
+    else if (adType == 'SEARCH_D') usageType = '서치D광고';
+    else if (adType == 'SEARCH_E') usageType = '서치E광고';
+    else usageType = '서치F광고';
+
+    final res = await http.get(Uri.parse(
+        'https://api.itlab.io.kr/purchase/user/check_purchase?user_id=$userId&usage_type=$usageType'));
+    if (res.statusCode == 200) {
+      final data = jsonDecode(res.body);
+      return data['purchased'] == true;
+    }
+    return false;
+  }
+
   // ───────────────────────── UI ───────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
@@ -782,6 +897,12 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
         children: items.map((item) {
           final String productId = item['product_id'];
           final bool isDisabled =
+              (productId == 'user_ad_search_a' && (isSearchAPurchased || isSearchALocked)) ||
+              (productId == 'user_ad_search_b' && (isSearchBPurchased || isSearchBLocked)) ||
+              (productId == 'user_ad_search_c' && (isSearchCPurchased || isSearchCLocked)) ||
+              (productId == 'user_ad_search_d' && (isSearchDPurchased || isSearchDLocked)) ||
+              (productId == 'user_ad_search_e' && (isSearchEPurchased || isSearchELocked)) ||
+              (productId == 'user_ad_search_f' && (isSearchFPurchased || isSearchFLocked)) ||
               (productId == 'user_ad_A' && (isAPurchased || isALocked)) ||
                   (productId == 'user_ad_B' && (isBPurchased || isBLocked)) ||
                   (productId == 'user_ad_C' && (isCPurchased || isCLocked)) ||

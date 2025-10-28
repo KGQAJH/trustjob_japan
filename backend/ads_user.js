@@ -11,7 +11,8 @@ router.post('/activate', async (req, res) => {
     if (!user_id) {
       return res.status(400).json({ success:false, message:'user_id_required' });
     }
-    if (!['A','B','C','D','E','F'].includes(ad_type)) {
+    const validTypes = ['A','B','C','D','E','F','SEARCH_A','SEARCH_B','SEARCH_C','SEARCH_D','SEARCH_E','SEARCH_F'];
+    if (!validTypes.includes(ad_type)) {
       return res.status(400).json({ success:false, message:'invalid_ad_type' });
     }
 
@@ -37,19 +38,19 @@ router.post('/activate', async (req, res) => {
           message: 'active_ad_exists'
         });
       }
-      /* 같은 광고 → 기간 연장 */
+      /* 같은 광고 → 기간 연장 (24시간) */
       await conn.query(
         `UPDATE user_active_ads
             SET activated_at = NOW(3),
-                expires_at   = DATE_ADD(NOW(), INTERVAL 30 DAY)
+                expires_at   = DATE_ADD(NOW(), INTERVAL 24 HOUR)
           WHERE user_id = ? AND ad_type = ?`,
         [user_id, ad_type]
       );
     } else {
-      /* 새 광고 삽입 (다른 유저 선점 시 1062) */
+      /* 새 광고 삽입 (다른 유저 선점 시 1062, 24시간 유지) */
       await conn.query(
         `INSERT INTO user_active_ads (user_id, ad_type, activated_at, expires_at)
-         VALUES (?, ?, NOW(3), DATE_ADD(NOW(), INTERVAL 30 DAY))`,
+         VALUES (?, ?, NOW(3), DATE_ADD(NOW(), INTERVAL 24 HOUR))`,
         [user_id, ad_type]
       );
     }
@@ -117,7 +118,13 @@ router.get("/active", async (req, res) => {
                 WHEN 'D' THEN 3
                 WHEN 'E' THEN 4
                 WHEN 'F' THEN 5
-                ELSE 6
+                WHEN 'SEARCH_A' THEN 6
+                WHEN 'SEARCH_B' THEN 7
+                WHEN 'SEARCH_C' THEN 8
+                WHEN 'SEARCH_D' THEN 9
+                WHEN 'SEARCH_E' THEN 10
+                WHEN 'SEARCH_F' THEN 11
+                ELSE 12
                END,
                ua.activated_at DESC
             `, params);
