@@ -354,8 +354,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
             child: Column(
               children: [
                 SizedBox(height: navHeight),
-                const Divider(
-                    height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
                 Expanded(
                   child: SingleChildScrollView(
                     controller: _scrollController,

@@ -369,53 +369,106 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
       return [];
     }
 
+    // 검색 반경을 점진적으로 확장 (5km → 10km → 15km → 20km)
+    final radiusList = [5, 10, 15, 20];
+    final targetCount = 5; // 목표 기업 수
+
     try {
-      debugPrint('🔍 [니어 탭] 최적화된 API 호출 시작...');
-      final startTime = DateTime.now();
+      for (final radius in radiusList) {
+        debugPrint('🔍 [니어 탭] 검색 반경: ${radius}km로 시도...');
+        final startTime = DateTime.now();
 
-      final uri = Uri.parse('https://api.itlab.io.kr/nearby-corps').replace(
-        queryParameters: {
-          'lat': _userLatLng!.latitude.toString(),
-          'lng': _userLatLng!.longitude.toString(),
-          'radius': '5',
-          'limit': '5',
-        },
-      );
+        final uri = Uri.parse('https://api.itlab.io.kr/nearby-corps').replace(
+          queryParameters: {
+            'lat': _userLatLng!.latitude.toString(),
+            'lng': _userLatLng!.longitude.toString(),
+            'radius': radius.toString(),
+            'limit': targetCount.toString(),
+          },
+        );
 
-      final res = await http.get(uri);
+        final res = await http.get(uri);
 
-      if (res.statusCode != 200) {
-        debugPrint('❌ API 호출 실패: ${res.statusCode}');
-        return [];
+        if (res.statusCode != 200) {
+          debugPrint('⚠️ ${radius}km 검색 실패, 다음 반경 시도...');
+          continue;
+        }
+
+        final responseData = json.decode(res.body);
+        final elapsed = DateTime.now().difference(startTime).inMilliseconds;
+
+        debugPrint('✅ [니어 탭] API 응답 성공: ${elapsed}ms');
+        debugPrint('📊 반환된 기업 수: ${responseData['meta']['returned']}개');
+        debugPrint('📊 총 주변 기업: ${responseData['meta']['total']}개');
+
+        final List data = responseData['data'] ?? [];
+
+        if (data.length >= targetCount) {
+          debugPrint('✅ ${radius}km에서 ${data.length}개 발견! 검색 완료');
+
+          return data.map<Map<String, dynamic>>((corp) {
+            return <String, dynamic>{
+              'corpId': corp['corpId'],
+              'corp_id': corp['corpId'],
+              'corpName': corp['corpName'],
+              'corpAdrees': corp['address'],
+              'address': corp['address'],
+              'category': corp['category'],
+              'corp_images': corp['corp_images'] ?? [],
+              'short_form_url': corp['short_form_url'],
+              'corpLocations': corp['corpLocations'],
+              'corpJobs': corp['corpJobs'],
+              'corpWorkTypes': corp['corpWorkTypes'],
+              'workPay': corp['workPay'],
+              'careerNoPref': corp['careerNoPref'],
+              'workerAge': corp['workerAge'],
+              'genderNoPref': corp['genderNoPref'],
+              'nationalityNoPref': corp['nationalityNoPref'],
+              'latLng': LatLng(
+                (corp['lat'] as num).toDouble(),
+                (corp['lng'] as num).toDouble(),
+              ),
+              'distance': corp['distance'],
+            };
+          }).toList();
+        } else {
+          debugPrint('⚠️ ${radius}km에서 ${data.length}개만 발견, 반경 확장...');
+
+          // 마지막 반경인 경우, 찾은 만큼이라도 반환
+          if (radius == radiusList.last && data.isNotEmpty) {
+            debugPrint('ℹ️ 최대 반경(${radius}km) 도달, ${data.length}개 반환');
+
+            return data.map<Map<String, dynamic>>((corp) {
+              return <String, dynamic>{
+                'corpId': corp['corpId'],
+                'corp_id': corp['corpId'],
+                'corpName': corp['corpName'],
+                'corpAdrees': corp['address'],
+                'address': corp['address'],
+                'category': corp['category'],
+                'corp_images': corp['corp_images'] ?? [],
+                'short_form_url': corp['short_form_url'],
+                'corpLocations': corp['corpLocations'],
+                'corpJobs': corp['corpJobs'],
+                'corpWorkTypes': corp['corpWorkTypes'],
+                'workPay': corp['workPay'],
+                'careerNoPref': corp['careerNoPref'],
+                'workerAge': corp['workerAge'],
+                'genderNoPref': corp['genderNoPref'],
+                'nationalityNoPref': corp['nationalityNoPref'],
+                'latLng': LatLng(
+                  (corp['lat'] as num).toDouble(),
+                  (corp['lng'] as num).toDouble(),
+                ),
+                'distance': corp['distance'],
+              };
+            }).toList();
+          }
+        }
       }
 
-      final responseData = json.decode(res.body);
-      final elapsed = DateTime.now().difference(startTime).inMilliseconds;
-
-      debugPrint('✅ [니어 탭] API 응답 성공: ${elapsed}ms');
-      debugPrint('📊 반환된 기업 수: ${responseData['meta']['returned']}개');
-      debugPrint('📊 총 주변 기업: ${responseData['meta']['total']}개');
-
-      final List data = responseData['data'] ?? [];
-
-      // 서버에서 이미 좌표를 포함하여 반환하므로 변환 불필요
-      return data.map<Map<String, dynamic>>((corp) {
-        return {
-          'corpId': corp['corpId'],
-          'corpName': corp['corpName'],
-          'address': corp['address'],
-          'category': corp['category'],
-          'corp_images': corp['corp_images'] ?? [],
-          'short_form_url': corp['short_form_url'],
-          'corpLocations': corp['corpLocations'],
-          'corpJobs': corp['corpJobs'],
-          'latLng': LatLng(
-            (corp['lat'] as num).toDouble(),
-            (corp['lng'] as num).toDouble(),
-          ),
-          'distance': corp['distance'], // 거리 정보 (미터)
-        };
-      }).toList();
+      debugPrint('❌ 모든 반경에서 충분한 기업을 찾지 못함');
+      return [];
     } catch (e) {
       debugPrint('❌ _fetchNearbyCorps 오류: $e');
       return [];

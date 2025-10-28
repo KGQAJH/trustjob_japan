@@ -588,6 +588,44 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
       return '선택 안함'; // 또는 '-'
     }
 
+    String formatAddressToDistrict(String? address) {
+      if (address == null || address.isEmpty) return '-';
+
+      // 주소를 공백으로 분리
+      final parts = address.trim().split(' ');
+      if (parts.isEmpty) return '-';
+
+      String cityPart = '';
+      String districtPart = '';
+
+      // 첫 번째 부분 (시/도)
+      if (parts.isNotEmpty) {
+        final first = parts[0];
+        // "서울특별시" -> "서울", "경기도" -> "경기", "부산광역시" -> "부산"
+        cityPart = first
+            .replaceAll('특별시', '')
+            .replaceAll('광역시', '')
+            .replaceAll('도', '');
+      }
+
+      // 두 번째 부분부터 "구"가 포함된 부분 찾기
+      for (int i = 1; i < parts.length; i++) {
+        if (parts[i].contains('구')) {
+          districtPart = parts[i];
+          break;
+        }
+      }
+
+      // 결과 조합
+      if (cityPart.isNotEmpty && districtPart.isNotEmpty) {
+        return '$cityPart $districtPart 거주';
+      } else if (cityPart.isNotEmpty) {
+        return '$cityPart 거주';
+      } else {
+        return address; // 파싱 실패 시 원본 반환
+      }
+    }
+
     if (_isLoading) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
@@ -690,7 +728,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                           _buildTextItem("이름", _user['userName']),
                           _buildTextItem("성별", genderToString(_user['gender'])),
                           _buildTextItem("나이", _user['age']?.toString()),
-                          _buildTextItem("거주지", _user['address']),
+                          _buildTextItem("거주지", formatAddressToDistrict(_user['address'])),
                         ],
                       ),
                     ),

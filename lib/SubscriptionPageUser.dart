@@ -69,9 +69,12 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   }
 
   final coinProducts = [
-    {'name': '300코인', 'productId': 'coin_300'},
-    {'name': '600코인', 'productId': 'coin_600'},
-    {'name': '1,200코인', 'productId': 'coin_1200'},
+    {'name': '150씨앗', 'productId': 'coin_300'},
+    {'name': '300씨앗', 'productId': 'coin_600'},
+    {'name': '700씨앗', 'productId': 'coin_1200'},
+    {'name': '1,500씨앗', 'productId': 'coin_2400'},
+    {'name': '3,500씨앗', 'productId': 'coin_5000'},
+    {'name': '8,000씨앗', 'productId': 'coin_10000'},
   ];
   final purchasableItems = [
     {
@@ -237,7 +240,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     final cost = item['cost'] as int;
     if (userCoin < cost) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('코인이 부족합니다.')));
+          .showSnackBar(const SnackBar(content: Text('씨앗이 부족합니다.')));
       return;
     }
 
@@ -577,31 +580,32 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                  const SizedBox(height: 16),
-                  _buildCoinStatus(),
-                  const Divider(height: 40, thickness: 2),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      '티켓 상품',
-                      style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black),
-                    ),
-                  ),
-                  _buildGridCoinButtons(coinProducts),
-                  const Divider(height: 40, thickness: 2),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      '티켓으로 구매 가능한 상품',
-                      style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black),
-                    ),
-                  ),
+                        const SizedBox(height: 16),
+                        _buildCoinStatus(),
+                        const Divider(height: 40, thickness: 2),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 16),
+                          child: Text(
+                            '씨앗 상품',
+                            style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        _buildGridCoinButtons(coinProducts),
+                        const Divider(height: 40, thickness: 2),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 16),
+                          child: Text(
+                            '씨앗으로 구매 가능한 상품',
+                            style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black),
+                          ),
+                        ),
                         _buildItemGridButtons(purchasableItems, _buyItem),
                         const SizedBox(height: 30),
                       ],
@@ -641,7 +645,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
             left: 0,
             right: 0,
             child: TopNavigationBarNomalForm(
-              title: "코인 결제",
+              title: "씨앗 결제",
               onBack: () => Navigator.pop(context),
             ),
           ),
@@ -654,6 +658,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     return Padding(
       padding: const EdgeInsets.only(left: 16, right: 16), // top padding X
       child: GridView.count(
+        padding: EdgeInsets.zero,
         physics: const NeverScrollableScrollPhysics(),
         shrinkWrap: true,
         crossAxisCount: 3,
@@ -668,9 +673,12 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
           // productId → 파일명 매핑
           final pngMap = {
-            'coin_300': 'assets/icon_img/2000coin.png',
-            'coin_600': 'assets/icon_img/4000coin.png',
-            'coin_1200': 'assets/icon_img/6000coin.png',
+            'coin_300': 'assets/icon_img/level1.png',
+            'coin_600': 'assets/icon_img/level2.png',
+            'coin_1200': 'assets/icon_img/level3.png',
+            'coin_2400': 'assets/icon_img/level4.png',
+            'coin_5000': 'assets/icon_img/level5.png',
+            'coin_10000': 'assets/icon_img/level6.png',
           };
 
           final imagePath = pngMap[productId] ?? 'assets/images/default.png';
@@ -725,7 +733,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
       child: Column(
         children: [
           const Text(
-            "보유 티켓",
+            "보유 씨앗",
             style: TextStyle(fontSize: 16, color: Colors.black),
           ),
           Text(
@@ -799,7 +807,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
                 style: const TextStyle(fontSize: 12),
               ),
               trailing: Text(
-                '${item['cost']} 코인',
+                '${item['cost']} 씨앗',
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
@@ -816,4 +824,3 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 }
 
 /// 상단 고정 바 위젯 정의
-

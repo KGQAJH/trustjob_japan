@@ -425,7 +425,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   }
 
   Future<List<Map<String, dynamic>>> _fetchNearbyUsers() async {
-    print('┌─ _fetchNearbyUsers 시작 (최적화 버전) ─┐');
+    print('┌─ _fetchNearbyUsers 시작 (점진적 확장 버전) ─┐');
 
     if (_corpLatLng == null) {
       print('│ ❌ 기업 위치 정보 없음');
@@ -433,62 +433,118 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
       return [];
     }
 
+    // 검색 반경을 점진적으로 확장 (5km → 10km → 15km → 20km)
+    final radiusList = [5, 10, 15, 20];
+    final targetCount = 5; // 목표 유저 수
+
     try {
-      print('│ 1️⃣ 최적화된 API 호출 시작...');
-      final startTime = DateTime.now();
+      for (final radius in radiusList) {
+        print('│ 🔍 검색 반경: ${radius}km로 시도...');
+        final startTime = DateTime.now();
 
-      final uri = Uri.parse('https://api.itlab.io.kr/nearby-users').replace(
-        queryParameters: {
-          'lat': _corpLatLng!.latitude.toString(),
-          'lng': _corpLatLng!.longitude.toString(),
-          'radius': '5',
-          'limit': '5',
-        },
-      );
+        final uri = Uri.parse('https://api.itlab.io.kr/nearby-users').replace(
+          queryParameters: {
+            'lat': _corpLatLng!.latitude.toString(),
+            'lng': _corpLatLng!.longitude.toString(),
+            'radius': radius.toString(),
+            'limit': targetCount.toString(),
+          },
+        );
 
-      print('│ URL: $uri');
+        print('│ URL: $uri');
 
-      final res = await http.get(uri);
-      print('│ 응답 상태 코드: ${res.statusCode}');
+        final res = await http.get(uri);
+        print('│ 응답 상태 코드: ${res.statusCode}');
 
-      if (res.statusCode != 200) {
-        print('│ ❌ 서버 응답 실패');
-        print('└─ _fetchNearbyUsers 실패 완료 ─┘');
-        return [];
+        if (res.statusCode != 200) {
+          print('│ ⚠️ ${radius}km 검색 실패, 다음 반경 시도...');
+          continue;
+        }
+
+        final responseData = json.decode(res.body);
+        final elapsed = DateTime.now().difference(startTime).inMilliseconds;
+
+        print('│ ✅ API 응답 성공: ${elapsed}ms');
+        print('│ 📊 반환된 유저 수: ${responseData['meta']['returned']}명');
+        print('│ 📊 총 주변 유저: ${responseData['meta']['total']}명');
+
+        final List data = responseData['data'] ?? [];
+
+        if (data.length >= targetCount) {
+          print('│ ✅ ${radius}km에서 ${data.length}명 발견! 검색 완료');
+
+          final result = data.map<Map<String, dynamic>>((user) {
+            return <String, dynamic>{
+              'userId': user['userId'],
+              'id': user['userId'],
+              'name': user['name'],
+              'address': user['address'],
+              'birthdate': user['birthdate'],
+              'gender': user['gender'],
+              'images': user['images'] ?? [],
+              'userLocations': user['userLocations'],
+              'userJobs': user['userJobs'],
+              'userWorkTypes': user['userWorkTypes'],
+              'userPay': user['userPay'],
+              'userPeriod': user['userPeriod'],
+              'userDate': user['userDate'],
+              'job_experience': user['job_experience'],
+              'appeal_status': user['appeal_status'],
+              'matchScore': user['matchScore'] ?? <String, dynamic>{},
+              'latLng': LatLng(
+                (user['lat'] as num).toDouble(),
+                (user['lng'] as num).toDouble(),
+              ),
+              'distance': user['distance'],
+            };
+          }).toList();
+
+          print('│ 최종 유저 수: ${result.length}');
+          print('└─ _fetchNearbyUsers 완료 ─┘');
+          return result;
+        } else {
+          print('│ ⚠️ ${radius}km에서 ${data.length}명만 발견, 반경 확장...');
+
+          // 마지막 반경인 경우, 찾은 만큼이라도 반환
+          if (radius == radiusList.last && data.isNotEmpty) {
+            print('│ ℹ️ 최대 반경(${radius}km) 도달, ${data.length}명 반환');
+
+            final result = data.map<Map<String, dynamic>>((user) {
+              return <String, dynamic>{
+                'userId': user['userId'],
+                'id': user['userId'],
+                'name': user['name'],
+                'address': user['address'],
+                'birthdate': user['birthdate'],
+                'gender': user['gender'],
+                'images': user['images'] ?? [],
+                'userLocations': user['userLocations'],
+                'userJobs': user['userJobs'],
+                'userWorkTypes': user['userWorkTypes'],
+                'userPay': user['userPay'],
+                'userPeriod': user['userPeriod'],
+                'userDate': user['userDate'],
+                'job_experience': user['job_experience'],
+                'appeal_status': user['appeal_status'],
+                'matchScore': user['matchScore'] ?? <String, dynamic>{},
+                'latLng': LatLng(
+                  (user['lat'] as num).toDouble(),
+                  (user['lng'] as num).toDouble(),
+                ),
+                'distance': user['distance'],
+              };
+            }).toList();
+
+            print('│ 최종 유저 수: ${result.length}');
+            print('└─ _fetchNearbyUsers 완료 ─┘');
+            return result;
+          }
+        }
       }
 
-      final responseData = json.decode(res.body);
-      final elapsed = DateTime.now().difference(startTime).inMilliseconds;
-
-      print('│ ✅ API 응답 성공: ${elapsed}ms');
-      print('│ 📊 반환된 유저 수: ${responseData['meta']['returned']}명');
-      print('│ 📊 총 주변 유저: ${responseData['meta']['total']}명');
-
-      final List data = responseData['data'] ?? [];
-
-      // 서버에서 이미 좌표를 포함하여 반환하므로 변환 불필요
-      final result = data.map<Map<String, dynamic>>((user) {
-        return {
-          'userId': user['userId'],
-          'name': user['name'],
-          'address': user['address'],
-          'birthdate': user['birthdate'],
-          'gender': user['gender'],
-          'images': user['images'] ?? [],
-          'userLocations': user['userLocations'],
-          'userJobs': user['userJobs'],
-          'latLng': LatLng(
-            (user['lat'] as num).toDouble(),
-            (user['lng'] as num).toDouble(),
-          ),
-          'distance': user['distance'], // 거리 정보 (미터)
-        };
-      }).toList();
-
-      print('│ 최종 유저 수: ${result.length}');
+      print('│ ❌ 모든 반경에서 충분한 유저를 찾지 못함');
       print('└─ _fetchNearbyUsers 완료 ─┘');
-
-      return result;
+      return [];
     } catch (e, st) {
       print('│ ❌ _fetchNearbyUsers 예외 발생');
       print('│ 에러: $e');
@@ -613,14 +669,29 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                       top: 60,
                       left: 16,
                       right: 16,
-                      child: Text(
-                        _currentAddress ?? '현재 위치를 불러오는 중...',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _currentAddress ?? '현재 위치를 불러오는 중...',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            '실제 유저의 위치가 아닙니다.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.red,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     // 새로고침 버튼

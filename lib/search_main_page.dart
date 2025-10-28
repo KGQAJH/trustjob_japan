@@ -62,7 +62,7 @@ class _SearchMainPageState extends State<SearchMainPage>
             title: '서치',
             currentUserType: widget.currentUserType,
             tabs: const [
-              Tab(text: '니어'),
+              Tab(text: '주변'),
               Tab(text: '검색'),
             ],
             tabController: _tabController,
@@ -76,7 +76,8 @@ class _SearchMainPageState extends State<SearchMainPage>
               // 검색 탭(index 1)일 때만 검색창 표시
               if (_tabController.index == 1) {
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   color: Colors.white,
                   child: TextField(
                     controller: _searchController,

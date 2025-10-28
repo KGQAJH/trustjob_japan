@@ -79,6 +79,24 @@ function calculateDistance(lat1, lon1, lat2, lon2) {
 }
 
 /**
+ * 개인정보 보호를 위한 좌표 랜덤화
+ * 실제 위치에서 ±1km 이내의 랜덤한 위치 반환
+ */
+function randomizeCoordinates(lat, lng) {
+  // 1도 ≈ 111km이므로 1km ≈ 0.009도
+  const maxOffset = 0.009;
+
+  // -maxOffset ~ +maxOffset 사이의 랜덤 값
+  const latOffset = (Math.random() * 2 - 1) * maxOffset;
+  const lngOffset = (Math.random() * 2 - 1) * maxOffset;
+
+  return {
+    lat: lat + latOffset,
+    lng: lng + lngOffset
+  };
+}
+
+/**
  * GET /nearby-corps
  *
  * 기업 주변 검색 (유저용)
@@ -115,7 +133,13 @@ router.get('/nearby-corps', async (req, res) => {
         cm.address AS address,
         ci.category AS category,
         ct.jobs AS corpJobs,
-        ct.locations AS corpLocations
+        ct.locations AS corpLocations,
+        ct.work_types AS corpWorkTypes,
+        ct.pay AS workPay,
+        ct.career AS careerNoPref,
+        ct.age AS workerAge,
+        ct.gender AS genderNoPref,
+        ct.nationality AS nationalityNoPref
       FROM corp_target ct
       LEFT JOIN company cm ON cm.id = ct.corp_id
       LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id
@@ -155,6 +179,12 @@ router.get('/nearby-corps', async (req, res) => {
           corp_images,
           corpLocations: corp.corpLocations,
           corpJobs: corp.corpJobs,
+          corpWorkTypes: corp.corpWorkTypes,
+          workPay: corp.workPay,
+          careerNoPref: corp.careerNoPref,
+          workerAge: corp.workerAge,
+          genderNoPref: corp.genderNoPref,
+          nationalityNoPref: corp.nationalityNoPref,
           lat: coords.lat,
           lng: coords.lng,
           distance: Math.round(distance) // 미터
@@ -234,9 +264,15 @@ router.get('/nearby-users', async (req, res) => {
         u.birthdate,
         u.gender,
         p.jobs AS userJobs,
-        p.locations AS userLocations
+        p.locations AS userLocations,
+        p.work_types AS userWorkTypes,
+        p.pay AS userPay,
+        p.period AS userPeriod,
+        p.date AS userDate,
+        k.job_experience
       FROM users u
       LEFT JOIN job_preferences p ON u.id = p.user_id
+      LEFT JOIN user_keywords k ON u.id = k.user_id
       WHERE COALESCE(u.profile_hidden, 0) = 0
     `);
 
@@ -265,6 +301,9 @@ router.get('/nearby-users', async (req, res) => {
         const { getPresignedUrl } = require('./getPresignedUrl');
         const images = imgRows.map(img => getPresignedUrl(img.compressed_s3_key || img.s3_key));
 
+        // 개인정보 보호를 위해 좌표 랜덤화 (실제 위치에서 ±1km 이내)
+        const randomizedCoords = randomizeCoordinates(coords.lat, coords.lng);
+
         return {
           userId: user.userId,
           name: user.name,
@@ -274,8 +313,13 @@ router.get('/nearby-users', async (req, res) => {
           images,
           userLocations: user.userLocations,
           userJobs: user.userJobs,
-          lat: coords.lat,
-          lng: coords.lng,
+          userWorkTypes: user.userWorkTypes,
+          userPay: user.userPay,
+          userPeriod: user.userPeriod,
+          userDate: user.userDate,
+          job_experience: user.job_experience,
+          lat: randomizedCoords.lat,  // 랜덤화된 좌표
+          lng: randomizedCoords.lng,  // 랜덤화된 좌표
           distance: Math.round(distance) // 미터
         };
       })

@@ -26,7 +26,7 @@ class AllCompletePopup extends StatelessWidget {
 
   // 타이틀 결정
   String _getTitle() {
-    return type == 'corp' ? '업체 티켓 등록완료!' : '개인 정보 등록완료!';
+    return type == 'corp' ? '업체 등록완료!' : '개인 정보 등록완료!';
   }
 
   @override

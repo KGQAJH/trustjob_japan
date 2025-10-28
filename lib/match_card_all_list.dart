@@ -574,15 +574,59 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       if (_isLoading) {
         return _buildGridView(list, blind: blind);
       }
-      return const Center(
-        child: Text(
-          '현재 지원한 기업이 없습니다. 기업을 찾아보세요.',
-          style: TextStyle(
-            fontSize: 16,
-            color: Colors.grey,
-            fontFamily: 'NotoSansKR',
+      // 빈 상태일 때도 하단 광고 컴포넌트 표시
+      return CustomScrollView(
+        controller: _scrollController,
+        slivers: [
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 400,
+              child: Center(
+                child: Text(
+                  '지원 리스트가 없습니다',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.grey,
+                    fontFamily: 'NotoSansKR',
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+              child: AdSliderDb(),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: const CommunityPosts(),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: const AdComponent(
+                corpId: '',
+                userId: '',
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: const SearchNearbyButton(),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: const CardAds(),
+            ),
+          ),
+        ],
       );
     }
     return _buildGridView(list, blind: blind);
@@ -612,6 +656,12 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: const CommunityPosts(),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: const AdComponent(
               corpId: '',
               userId: '',
@@ -621,19 +671,13 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: const CommunityPosts(),
+            child: const SearchNearbyButton(),
           ),
         ),
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: const CardAds(),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: const SearchNearbyButton(),
           ),
         ),
       ],

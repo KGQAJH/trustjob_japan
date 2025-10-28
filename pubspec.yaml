@@ -166,6 +166,13 @@ flutter:
     - assets/icon_img/gicjob/type_one_time.png
     - assets/icon_img/gicjob/me.png
     - assets/icon_img/gicjob/with.png
+    - assets/icon_img/level1.png
+    - assets/icon_img/level2.png
+    - assets/icon_img/level3.png
+    - assets/icon_img/level4.png
+    - assets/icon_img/level5.png
+    - assets/icon_img/level6.png
+
     #- assets/location.png
 
   fonts:

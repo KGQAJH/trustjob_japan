@@ -460,9 +460,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                   child: TabBarView(
                     controller: _tabController,
                     children: [
-                      _buildSection(displayRecommended),
-                      _buildSection(appliedList),
-                      _buildSection(likedList),
+                      _buildSection(displayRecommended, '추천할 항목이 없습니다'),
+                      _buildSection(appliedList, '지원 리스트가 없습니다'),
+                      _buildSection(likedList, '찜 목록이 없습니다'),
                     ],
                   ),
                 ),
@@ -521,17 +521,62 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     );
   }
 
-  Widget _buildSection(List<Map<String, dynamic>> list) {
+  Widget _buildSection(List<Map<String, dynamic>> list, String emptyMessage) {
     if (list.isEmpty) {
-      return const Center(
-        child: Text(
-          '표시할 지원자가 없습니다.',
-          style: TextStyle(
-            fontSize: 16,
-            color: Colors.grey,
-            fontFamily: 'NotoSansKR',
+      // 빈 상태일 때도 하단 광고 컴포넌트 표시
+      return CustomScrollView(
+        controller: _scrollController,
+        slivers: [
+          SliverToBoxAdapter(
+            child: SizedBox(
+              height: 400.h,
+              child: Center(
+                child: Text(
+                  emptyMessage,
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    color: Colors.grey,
+                    fontFamily: 'NotoSansKR',
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 16.h),
+              child: const AdSliderDb(),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+              child: const CommunityPostsCorp(),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+              child: const AdComponentUser(
+                userId: '',
+                corpId: '',
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+              child: const SearchNearbyButtonCorp(),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+              child: const CardAds(),
+            ),
+          ),
+          SliverToBoxAdapter(child: SizedBox(height: 40.h)),
+        ],
       );
     }
 
@@ -560,6 +605,12 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+            child: const CommunityPostsCorp(),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
             child: const AdComponentUser(
               userId: '',
               corpId: '',
@@ -569,19 +620,13 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-            child: const CommunityPostsCorp(),
+            child: const SearchNearbyButtonCorp(),
           ),
         ),
         SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
             child: const CardAds(),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-            child: const SearchNearbyButtonCorp(),
           ),
         ),
         SliverToBoxAdapter(child: SizedBox(height: 40.h)),

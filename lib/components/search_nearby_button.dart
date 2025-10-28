@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:trustjob/nearmap.dart';
+import 'package:trustjob/search_type.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 /// 주변 검색으로 이동 버튼
 ///
 /// • 기존 광고 카드(폭:가로 2칸, childAspectRatio=0.50)의 **높이를 2 배**로 계산해 만듭니다.
 /// • 배경은 흰색, 테두리 검은색(2 px)
-/// • 가운데에 지도 아이콘, 아래에 “주변 검색으로 이동” 텍스트
-/// • 탭하면 `NearMap()` 페이지로 `Navigator.push`
+/// • 가운데에 지도 아이콘, 아래에 "주변 검색으로 이동" 텍스트
+/// • 탭하면 `SearchType()` 페이지로 `Navigator.push`
 class SearchNearbyButton extends StatelessWidget {
   const SearchNearbyButton({Key? key}) : super(key: key);
 
@@ -36,8 +36,8 @@ class SearchNearbyButton extends StatelessWidget {
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(
-            builder: (_) => const NearbyCorpsScreen(
-                  currentUserType: '',
+            builder: (_) => const SearchType(
+                  currentUserType: 'user',
                 )),
       ),
       child: Container(

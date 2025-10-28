@@ -186,23 +186,17 @@ class _TopNavigationBarNomalFormState
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 40.w,
-                        child: const BackActButton(),
+                  Padding(
+                    padding: EdgeInsets.only(left: 8.w),
+                    child: Text(
+                      widget.title,
+                      style: TextStyle(
+                        fontFamily: 'NotoSansKR',
+                        fontSize: 23.sp,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
                       ),
-                      SizedBox(width: 8.w),
-                      Text(
-                        widget.title,
-                        style: TextStyle(
-                          fontFamily: 'NotoSansKR',
-                          fontSize: 23.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                   Row(
                     children: [

@@ -152,23 +152,17 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  SizedBox(
-                    width: 40.w,
-                    child: BackActButton(onPressed: () => Navigator.pop(context)),
+              Padding(
+                padding: EdgeInsets.only(left: 8.w),
+                child: Text(
+                  '잇톡',
+                  style: TextStyle(
+                    fontFamily: 'NotoSansKR',
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
                   ),
-                  SizedBox(width: 8.w),
-                  Text(
-                    '잇톡',
-                    style: TextStyle(
-                      fontFamily: 'NotoSansKR',
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
-                  ),
-                ],
+                ),
               ),
               IconButton(
                 icon: const Icon(Icons.settings, color: Colors.black),
@@ -177,8 +171,6 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
             ],
           ),
         ),
-        SizedBox(height: 4.h),
-        Container(height: 1, color: Colors.black),
       ],
     );
   }
