@@ -498,7 +498,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     }
 
     // 백엔드 프록시 API 사용
-    final portfolioApiUrl = 'https://api.itlab.io.kr/portfolio/download/${widget.userId}';
+    final portfolioApiUrl =
+        'https://api.itlab.io.kr/portfolio/download/${widget.userId}';
 
     debugPrint('[PORTFOLIO] Opening viewer for userId=${widget.userId}');
     debugPrint('[PORTFOLIO] API URL: $portfolioApiUrl');
@@ -725,10 +726,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("이름", _user['userName']),
-                          _buildTextItem("성별", genderToString(_user['gender'])),
-                          _buildTextItem("나이", _user['age']?.toString()),
-                          _buildTextItem("거주지", formatAddressToDistrict(_user['address'])),
+                          _buildTextItem("👤 이름", _user['userName']),
+                          _buildTextItem(
+                              "🧑 성별", genderToString(_user['gender'])),
+                          _buildTextItem("🎂 나이", _user['age']?.toString()),
+                          _buildTextItem("📍 거주지",
+                              formatAddressToDistrict(_user['address'])),
                         ],
                       ),
                     ),
@@ -833,10 +836,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("✨ 나를 한줄로 표현해 주세요!", _user['userIntro']),
-                          _buildTextItem("💼 나의 경험·경력을 이야기해 주세요!", _user['userIntro2']),
                           _buildTextItem(
-                              "🌟 가치관·성격·일하는 방식을 이야기해 주세요!", _user['userIntro3']),
+                              "✨ 나를 한줄로 표현해 주세요!", _user['userIntro']),
+                          _buildTextItem(
+                              "💼 나의 경험·경력을 이야기해 주세요!", _user['userIntro2']),
+                          _buildTextItem("🌟 가치관·성격·일하는 방식을 이야기해 주세요!",
+                              _user['userIntro3']),
                         ],
                       ),
                     ),

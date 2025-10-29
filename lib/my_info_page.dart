@@ -186,8 +186,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
       return;
     }
     try {
-      final url = Uri.parse(
-          'https://api.itlab.io.kr/InquireCorp/count?corp_id=$cid');
+      final url =
+          Uri.parse('https://api.itlab.io.kr/InquireCorp/count?corp_id=$cid');
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final json = jsonDecode(res.body);
@@ -281,8 +281,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
 
           // 🔹 유저 이미지 조회
           final userRes = await http.get(
-            Uri.parse(
-                'https://api.itlab.io.kr/InquireUser/${widget.userId}'),
+            Uri.parse('https://api.itlab.io.kr/InquireUser/${widget.userId}'),
           );
           if (userRes.statusCode == 200) {
             final userJson = jsonDecode(userRes.body);
@@ -755,7 +754,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
             child: Row(
               children: [
                 const Text(
-                  '잔여 코인 수량',
+                  '잔여 씨앗 수량',
                   style: TextStyle(
                     color: Color(0xFF9D9D9D),
                     fontSize: 16,
@@ -765,8 +764,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 const Spacer(),
                 Row(
                   children: [
-                    SvgPicture.asset('assets/icon_img/info/info_coin.svg',
-                        width: 20, height: 20),
                     const SizedBox(width: 8),
                     Text(
                       '${formatNumber(coin)}개',

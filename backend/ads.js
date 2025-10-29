@@ -107,6 +107,8 @@ router.get("/active", async (req, res) => {
           ct.work_types                     AS corpWorkTypes,
           ct.date                           AS workDate,
           ct.pay                            AS workPay,
+          ct.pay                            AS salary,
+          ct.pay                            AS corpSalary,
           ct.period                         AS workPeriod,
           ct.age                            AS workAge,
           ck.appeal_status                  AS corpAppeal,
@@ -132,7 +134,18 @@ router.get("/active", async (req, res) => {
          END,
          ca.activated_at DESC            -- 같은 타입 내 최근순
       `, params);
-  
+
+      // ★ 디버그: 급여 데이터 확인
+      if (rows.length > 0) {
+        console.log('📊 광고 데이터 샘플:', {
+          corpName: rows[0].corpName,
+          category: rows[0].category,
+          workPay: rows[0].workPay,
+          salary: rows[0].salary,
+          corpSalary: rows[0].corpSalary
+        });
+      }
+
       // presigned-URL 3장 생성 (allcorp.js 와 동일 로직)
       const imgSQL = `
         SELECT compressed_s3_key

@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 import 'components/top_navigation_bar_nomal_form_main.dart';
 import 'components/bottom_nv.dart';
 import 'nearmap.dart';
 import 'nearmap_corp.dart';
 import 'category_user_page.dart';
 import 'category_corp_page.dart';
+import 'SubscriptionPage.dart';
 
 /// 통합 검색 페이지 (니어 + 검색)
 /// 상단에 탭이 있고, 하단에는 바텀 네비게이션이 있음
@@ -29,6 +32,9 @@ class _SearchMainPageState extends State<SearchMainPage>
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   String _currentSearchKeyword = '';
+  bool _hasSearchUnlock = false;
+  bool _isCheckingAccess = true;
+  String? _corpId;
 
   @override
   void initState() {
@@ -38,6 +44,59 @@ class _SearchMainPageState extends State<SearchMainPage>
       vsync: this,
       initialIndex: widget.initialTabIndex, // 초기 탭 설정
     );
+    if (widget.currentUserType == 'corp') {
+      _checkSearchAccess();
+    } else {
+      _isCheckingAccess = false;
+    }
+  }
+
+  Future<void> _checkSearchAccess() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final corpId = prefs.getString('corpId');
+
+      if (corpId == null || corpId.isEmpty) {
+        setState(() {
+          _isCheckingAccess = false;
+          _hasSearchUnlock = false;
+        });
+        return;
+      }
+
+      setState(() {
+        _corpId = corpId;
+      });
+
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/purchase/corp/check_purchase?corp_id=$corpId&usage_type=검색 열기'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (mounted) {
+          setState(() {
+            _hasSearchUnlock = data['purchased'] ?? false;
+            _isCheckingAccess = false;
+          });
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _hasSearchUnlock = false;
+            _isCheckingAccess = false;
+          });
+        }
+      }
+    } catch (e) {
+      print('검색 접근 권한 확인 오류: $e');
+      if (mounted) {
+        setState(() {
+          _hasSearchUnlock = false;
+          _isCheckingAccess = false;
+        });
+      }
+    }
   }
 
   @override
@@ -118,6 +177,7 @@ class _SearchMainPageState extends State<SearchMainPage>
           Expanded(
             child: TabBarView(
               controller: _tabController,
+              physics: const NeverScrollableScrollPhysics(), // 탭 스와이프 비활성화 (지도 제스처 충돌 방지)
               children: [
                 // 첫 번째 탭: 니어 (지도)
                 _buildNearTab(),
@@ -144,7 +204,17 @@ class _SearchMainPageState extends State<SearchMainPage>
   /// 검색 탭 (카테고리 뷰)
   Widget _buildSearchTab() {
     if (widget.currentUserType == 'corp') {
-      // 기업은 유저 검색
+      // 기업은 유저 검색 - 검색 열기 구매 확인
+      if (_isCheckingAccess) {
+        return const Center(
+          child: CircularProgressIndicator(),
+        );
+      }
+
+      if (!_hasSearchUnlock) {
+        return _buildSearchLockScreen();
+      }
+
       return CategoryUserPage(
         key: ValueKey(_currentSearchKeyword),
         initialSearchKeyword: _currentSearchKeyword,
@@ -156,6 +226,89 @@ class _SearchMainPageState extends State<SearchMainPage>
         initialSearchKeyword: _currentSearchKeyword,
       );
     }
+  }
+
+  /// 검색 잠금 화면
+  Widget _buildSearchLockScreen() {
+    return Container(
+      color: Colors.white,
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.lock_outline,
+              size: 80,
+              color: Colors.grey[400],
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              '검색 기능이 잠겨있습니다',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 48),
+              child: Text(
+                '필요한 인재를 직접 찾아보세요\n검색 열기 구매 시 7일간 무제한 검색 가능',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                  height: 1.5,
+                ),
+              ),
+            ),
+            const SizedBox(height: 32),
+            ElevatedButton(
+              onPressed: () async {
+                final prefs = await SharedPreferences.getInstance();
+                final corpId = prefs.getString('corpId') ?? '';
+                final userId = prefs.getString('userId') ?? '';
+
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => SubscriptionPage(
+                      userId: userId,
+                      corpId: corpId,
+                      currentUserType: 'corp',
+                    ),
+                  ),
+                );
+
+                // 캐시샵에서 돌아온 후 다시 확인
+                if (result == true || result == null) {
+                  _checkSearchAccess();
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.orange,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 48,
+                  vertical: 16,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                '검색 열기 구매하기',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   /// 검색 수행
