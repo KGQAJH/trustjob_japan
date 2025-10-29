@@ -528,25 +528,51 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
   // ────────────────────────────────────────────────────────────────────────────
   Future<void> _loadProducts() async {
+    debugPrint('📦 [PRODUCTS] 상품 정보 로딩 시작');
     debugPrint('[05] _loadProducts 호출');
 
-    final ids = {'coin_2000'};
+    final ids = {
+      'seed_1200',
+      'seed_2200',
+      'seed_4900',
+      'seed_9900',
+      'seed_19900',
+      'seed_49000'
+    };
+    debugPrint('📦 [PRODUCTS] 요청할 상품 ID: $ids');
+
     final response = await _iap.queryProductDetails(ids);
 
     debugPrint('[06] queryProductDetails 결과'
         ' found=${response.productDetails.map((e) => e.id).toList()}'
         ' notFound=${response.notFoundIDs.toList()}');
 
+    if (response.productDetails.isEmpty) {
+      debugPrint('⚠️ [PRODUCTS] 경고: 로딩된 상품이 없습니다!');
+      debugPrint('⚠️ [PRODUCTS] 에뮬레이터에서는 정상 동작하지 않습니다.');
+      debugPrint('⚠️ [PRODUCTS] 실제 기기 또는 TestFlight에서 테스트하세요.');
+    } else {
+      debugPrint('✅ [PRODUCTS] ${response.productDetails.length}개 상품 로딩 성공');
+      for (var p in response.productDetails) {
+        debugPrint('  - ${p.id}: ${p.title} (${p.price})');
+      }
+    }
+
     setState(() {
       _products = response.productDetails;
       _loading = false;
     });
+    debugPrint('📦 [PRODUCTS] 상품 로딩 완료 (_products.length=${_products.length})');
   }
 
   void _buy(ProductDetails pd) {
+    debugPrint('💰 [BUY] 구매 시도 시작');
     debugPrint('[07] _buy → ${pd.id}');
+    debugPrint('  - 상품명: ${pd.title}');
+    debugPrint('  - 가격: ${pd.price}');
     final param = PurchaseParam(productDetails: pd);
     _iap.buyConsumable(purchaseParam: param, autoConsume: false);
+    debugPrint('💰 [BUY] buyConsumable 호출 완료');
   }
 
   // ───────────────────────── 구매 콜백 ─────────────────────────────────────────
@@ -851,7 +877,14 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           final price = priceMap[productId] ?? '₩0';
 
           return GestureDetector(
-            onTap: pd != null ? () => _buy(pd) : null,
+            onTap: pd != null
+                ? () {
+                    debugPrint('🔵 [CLICK] 씨앗 버튼 클릭: $name ($productId)');
+                    _buy(pd);
+                  }
+                : () {
+                    debugPrint('🔴 [CLICK] 씨앗 버튼 클릭 실패: 상품 정보 없음 ($productId)');
+                  },
             child: Container(
               decoration: BoxDecoration(
                 color: pd != null ? Colors.orange[50] : Colors.grey[300],
