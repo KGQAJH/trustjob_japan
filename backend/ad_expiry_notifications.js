@@ -140,7 +140,11 @@ cron.schedule('*/5 * * * *', async () => {
           SELECT ft.token
           FROM fcm_tokens ft
           INNER JOIN users u ON CAST(u.id AS CHAR) = CAST(ft.target_id AS CHAR)
-          WHERE ft.target_type = ? AND ft.is_active = 1 AND u.deleted_at IS NULL
+          LEFT JOIN alarm_settings als ON als.target_type = 'user' AND CAST(als.target_id AS CHAR) = CAST(ft.target_id AS CHAR)
+          WHERE ft.target_type = ?
+            AND ft.is_active = 1
+            AND u.deleted_at IS NULL
+            AND (als.push_alarm_enabled = 1 OR als.push_alarm_enabled IS NULL)
         `, ['user']);
 
         const fcmTokens = tokens.map(row => row.token);
@@ -348,12 +352,15 @@ cron.schedule('*/5 * * * *', async () => {
 
       // ③ 전체 기업에게 브로드캐스트
       try {
-        // 기업 타입의 FCM 토큰 조회
+        // 기업 타입의 FCM 토큰 조회 (푸쉬 알람이 활성화된 기업만)
         const [tokens] = await pool.query(`
           SELECT ft.token
           FROM fcm_tokens ft
           INNER JOIN company c ON CAST(c.id AS CHAR) = CAST(ft.target_id AS CHAR)
-          WHERE ft.target_type = ? AND ft.is_active = 1
+          LEFT JOIN alarm_settings als ON als.target_type = 'corp' AND CAST(als.target_id AS CHAR) = CAST(ft.target_id AS CHAR)
+          WHERE ft.target_type = ?
+            AND ft.is_active = 1
+            AND (als.push_alarm_enabled = 1 OR als.push_alarm_enabled IS NULL)
         `, ['corp']);
 
         const fcmTokens = tokens.map(row => row.token);
