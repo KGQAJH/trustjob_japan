@@ -16,13 +16,12 @@ const TIME_LIMITED = {
 
 // 상품별 코인 수량 매핑
 const productCoinMap = {
-  'coin_2000': 2000,
-  'coin_4000': 4000,
-  'coin_6000': 6000,
-  'coin_10000': 10000,
-  'coin_20000': 20000,
-  'coin_30000': 30000,
-  'coin_60000': 60000,
+  'seed_1200': 150,
+  'seed_2200': 300,
+  'seed_4900': 700,
+  'seed_9900': 1500,
+  'seed_19900': 3500,
+  'seed_49000': 8000,
 };
 
 // -----------------------------
@@ -81,8 +80,8 @@ router.post('/user/use', async (req, res) => {
       // 기존 코인에서 차감
         const [rows] = await pool.query(
             `SELECT * FROM user_consumable_purchases
-             WHERE user_id = ? AND product_id LIKE 'coin_%' AND remaining > 0
-             ORDER BY purchased_at ASC`,   // 🔵 모든 coin_xxx 행에서 오래된 순으로 차감
+             WHERE user_id = ? AND product_id LIKE 'seed_%' AND remaining > 0
+             ORDER BY purchased_at ASC`,   // 🔵 모든 seed_xxx 행에서 오래된 순으로 차감
             [user_id]                      // 🔵 파라미터는 user_id만
           );
 
@@ -307,7 +306,7 @@ router.post('/corp/use', async (req, res) => {
       // 기존 코인에서 차감
       const [rows] = await conn.query(
            `SELECT * FROM corp_consumable_purchases
-            WHERE corp_id = ? AND product_id LIKE 'coin_%' AND remaining > 0
+            WHERE corp_id = ? AND product_id LIKE 'seed_%' AND remaining > 0
              ORDER BY purchased_at ASC`,
             [corp_id]                      // 🔵 파라미터는 corp_id만
           );
