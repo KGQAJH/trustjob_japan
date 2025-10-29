@@ -98,6 +98,7 @@ const jobPostsRoutes = require('./job_posts');
 const portfolioDownloadRoutes = require('./portfolio_download');
 
 require('./chat_cleanup_cron');
+require('./ad_expiry_notifications');
 
 // Express 앱 설정
 const app = express();
