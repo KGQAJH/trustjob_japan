@@ -90,86 +90,98 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   ];
   final purchasableItems = [
     {
-      'name': 'A광고',
+      'name': '🔥 탑 쇼케이스A(1일)',
       'icon': Icons.star,
-      'desc': '개인 광고 등록하기',
+      'desc':
+          '"오늘의 주인공, 바로 나!"\n\n🔹 메인 최상단 1번 슬롯\n🔹 급한 취업! 빠른 매칭!\n🔹 즉시 기업 시선 확보\n🔹 최고 노출 효과',
       'cost': 700,
       'product_id': 'user_ad_A',
     },
     {
-      'name': 'B광고',
+      'name': '🔥 탑 쇼케이스B(1일)',
       'icon': Icons.star,
-      'desc': '개인 광고 등록하기2',
+      'desc':
+          '"오늘의 주인공, 바로 나!"\n\n🔹 메인 최상단 2번 슬롯\n🔹 급한 취업! 빠른 매칭!\n🔹 즉시 기업 시선 확보\n🔹 최고 노출 효과',
       'cost': 700,
       'product_id': 'user_ad_B',
     },
     {
-      'name': 'C광고',
+      'name': '⭐ 쇼케이스C(1일)',
       'icon': Icons.star,
-      'desc': '개인 광고 등록하기3',
+      'desc':
+          '"기회는 준비된 사람에게 옵니다"\n\n🔹 메인 중간 3번 슬롯\n🔹 안정적인 노출 효과\n🔹 경쟁률 대비 효율적\n🔹 부담 없는 가격',
       'cost': 400,
       'product_id': 'user_ad_C',
     },
     {
-      'name': 'D광고',
+      'name': '⭐ 쇼케이스D(1일)',
       'icon': Icons.star,
-      'desc': '기업 광고 등록하기3',
+      'desc':
+          '"기회는 준비된 사람에게 옵니다"\n\n🔹 메인 중간 4번 슬롯\n🔹 안정적인 노출 효과\n🔹 경쟁률 대비 효율적\n🔹 부담 없는 가격',
       'cost': 400,
       'product_id': 'user_ad_D',
     },
     {
-      'name': 'E광고',
+      'name': '🌱 라이트 쇼케이스E(1일)',
       'icon': Icons.star,
-      'desc': '개인 광고 등록하기3',
+      'desc':
+          '"한 번쯤 나도 주목받아볼까?"\n\n🔹 메인 하단 5번 슬롯\n🔹 입문자 추천 상품\n🔹 가벼운 시작 가능\n🔹 최소 비용 광고',
       'cost': 200,
       'product_id': 'user_ad_E',
     },
     {
-      'name': 'F광고',
+      'name': '🌱 라이트 쇼케이스F(1일)',
       'icon': Icons.star,
-      'desc': '개인 광고 등록하기3',
+      'desc':
+          '"한 번쯤 나도 주목받아볼까?"\n\n🔹 메인 하단 6번 슬롯\n🔹 입문자 추천 상품\n🔹 가벼운 시작 가능\n🔹 최소 비용 광고',
       'cost': 200,
       'product_id': 'user_ad_F',
     },
     {
-      'name': '서치A광고',
+      'name': '🥇검색 프리미어A(1일)',
       'icon': Icons.search,
-      'desc': '검색 페이지 프리미엄 광고',
+      'desc':
+          '"검색 최상단의 주인공 자리"\n\n🔹 검색 페이지 최상단 1번 슬롯\n🔹 기업이 가장 먼저 보는 프로필\n🔹 당일 지원/연락률 극대화\n🔹 프리미엄 검색 광고',
       'cost': 350,
       'product_id': 'user_ad_search_a',
     },
     {
-      'name': '서치B광고',
+      'name': '🥇검색 프리미어B(1일)',
       'icon': Icons.search,
-      'desc': '검색 페이지 프리미엄 광고2',
+      'desc':
+          '"검색 최상단의 주인공 자리"\n\n🔹 검색 페이지 최상단 2번 슬롯\n🔹 기업이 가장 먼저 보는 프로필\n🔹 당일 지원/연락률 극대화\n🔹 프리미엄 검색 광고',
       'cost': 350,
       'product_id': 'user_ad_search_b',
     },
     {
-      'name': '서치C광고',
+      'name': '🎯 검색 부스터C(1일)',
       'icon': Icons.search,
-      'desc': '검색 페이지 프리미엄 광고3',
+      'desc':
+          '"경쟁자보다 앞서서 노출!"\n\n🔹 검색 페이지 중간 3번 슬롯\n🔹 안정적 노출 확보\n🔹 클릭률 우수\n🔹 가격 대비 효율 최고',
       'cost': 200,
       'product_id': 'user_ad_search_c',
     },
     {
-      'name': '서치D광고',
+      'name': '🎯 검색 부스터D(1일)',
       'icon': Icons.search,
-      'desc': '검색 페이지 프리미엄 광고4',
+      'desc':
+          '"경쟁자보다 앞서서 노출!"\n\n🔹 검색 페이지 중간 4번 슬롯\n🔹 안정적 노출 확보\n🔹 클릭률 우수\n🔹 가격 대비 효율 최고',
       'cost': 200,
       'product_id': 'user_ad_search_d',
     },
     {
-      'name': '서치E광고',
+      'name': '🔍 검색 추천E(1일)',
       'icon': Icons.search,
-      'desc': '검색 페이지 프리미엄 광고5',
+      'desc':
+          '"발견 확률을 자연스럽게 올린다"\n\n🔹 검색 페이지 하단 5번 슬롯\n🔹 합리적인 가격\n🔹 기본 노출 보장\n🔹 가벼운 시작 가능',
       'cost': 100,
       'product_id': 'user_ad_search_e',
     },
     {
-      'name': '서치F광고',
+      'name': '🔍 검색 추천F(1일)',
       'icon': Icons.search,
-      'desc': '검색 페이지 프리미엄 광고6',
+      'desc':
+          '"발견 확률을 자연스럽게 올린다"\n\n🔹 검색 페이지 하단 6번 슬롯\n🔹 합리적인 가격\n🔹 기본 노출 보장\n🔹 가벼운 시작 가능',
       'cost': 100,
       'product_id': 'user_ad_search_f',
     },
@@ -315,6 +327,35 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
   /// 상품 구매 처리 (코인 차감)
   Future<void> _buyItem(Map<String, dynamic> item) async {
+    final String productId = item['product_id'];
+
+    // ✅ 중복 구매 방지: 이미 구매했거나 잠긴 광고인지 확인
+    final bool isAlreadyPurchasedOrLocked =
+        (productId == 'user_ad_A' && (isAPurchased || isALocked)) ||
+            (productId == 'user_ad_B' && (isBPurchased || isBLocked)) ||
+            (productId == 'user_ad_C' && (isCPurchased || isCLocked)) ||
+            (productId == 'user_ad_D' && (isDPurchased || isDLocked)) ||
+            (productId == 'user_ad_E' && (isEPurchased || isELocked)) ||
+            (productId == 'user_ad_F' && (isFPurchased || isFLocked)) ||
+            (productId == 'user_ad_search_a' &&
+                (isSearchAPurchased || isSearchALocked)) ||
+            (productId == 'user_ad_search_b' &&
+                (isSearchBPurchased || isSearchBLocked)) ||
+            (productId == 'user_ad_search_c' &&
+                (isSearchCPurchased || isSearchCLocked)) ||
+            (productId == 'user_ad_search_d' &&
+                (isSearchDPurchased || isSearchDLocked)) ||
+            (productId == 'user_ad_search_e' &&
+                (isSearchEPurchased || isSearchELocked)) ||
+            (productId == 'user_ad_search_f' &&
+                (isSearchFPurchased || isSearchFLocked));
+
+    if (isAlreadyPurchasedOrLocked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('이미 구매했거나 다른 유저가 사용 중인 광고입니다.')));
+      return;
+    }
+
     final cost = item['cost'] as int;
     if (userCoin < cost) {
       ScaffoldMessenger.of(context)
@@ -386,12 +427,18 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
           if (item['product_id'] == 'user_ad_D') isDPurchased = true;
           if (item['product_id'] == 'user_ad_E') isEPurchased = true;
           if (item['product_id'] == 'user_ad_F') isFPurchased = true;
-          if (item['product_id'] == 'user_ad_search_a') isSearchAPurchased = true;
-          if (item['product_id'] == 'user_ad_search_b') isSearchBPurchased = true;
-          if (item['product_id'] == 'user_ad_search_c') isSearchCPurchased = true;
-          if (item['product_id'] == 'user_ad_search_d') isSearchDPurchased = true;
-          if (item['product_id'] == 'user_ad_search_e') isSearchEPurchased = true;
-          if (item['product_id'] == 'user_ad_search_f') isSearchFPurchased = true;
+          if (item['product_id'] == 'user_ad_search_a')
+            isSearchAPurchased = true;
+          if (item['product_id'] == 'user_ad_search_b')
+            isSearchBPurchased = true;
+          if (item['product_id'] == 'user_ad_search_c')
+            isSearchCPurchased = true;
+          if (item['product_id'] == 'user_ad_search_d')
+            isSearchDPurchased = true;
+          if (item['product_id'] == 'user_ad_search_e')
+            isSearchEPurchased = true;
+          if (item['product_id'] == 'user_ad_search_f')
+            isSearchFPurchased = true;
         });
 
         // 2️⃣ 서버 기준 최신 잔액 동기화
@@ -658,12 +705,18 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
   Future<bool> checkSearchAdPurchased(String userId, String adType) async {
     String usageType = '';
-    if (adType == 'SEARCH_A') usageType = '서치A광고';
-    else if (adType == 'SEARCH_B') usageType = '서치B광고';
-    else if (adType == 'SEARCH_C') usageType = '서치C광고';
-    else if (adType == 'SEARCH_D') usageType = '서치D광고';
-    else if (adType == 'SEARCH_E') usageType = '서치E광고';
-    else usageType = '서치F광고';
+    if (adType == 'SEARCH_A')
+      usageType = '서치A광고';
+    else if (adType == 'SEARCH_B')
+      usageType = '서치B광고';
+    else if (adType == 'SEARCH_C')
+      usageType = '서치C광고';
+    else if (adType == 'SEARCH_D')
+      usageType = '서치D광고';
+    else if (adType == 'SEARCH_E')
+      usageType = '서치E광고';
+    else
+      usageType = '서치F광고';
 
     final res = await http.get(Uri.parse(
         'https://api.itlab.io.kr/purchase/user/check_purchase?user_id=$userId&usage_type=$usageType'));
@@ -896,19 +949,24 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
       child: Column(
         children: items.map((item) {
           final String productId = item['product_id'];
-          final bool isDisabled =
-              (productId == 'user_ad_search_a' && (isSearchAPurchased || isSearchALocked)) ||
-              (productId == 'user_ad_search_b' && (isSearchBPurchased || isSearchBLocked)) ||
-              (productId == 'user_ad_search_c' && (isSearchCPurchased || isSearchCLocked)) ||
-              (productId == 'user_ad_search_d' && (isSearchDPurchased || isSearchDLocked)) ||
-              (productId == 'user_ad_search_e' && (isSearchEPurchased || isSearchELocked)) ||
-              (productId == 'user_ad_search_f' && (isSearchFPurchased || isSearchFLocked)) ||
+          final bool isDisabled = (productId == 'user_ad_search_a' &&
+                  (isSearchAPurchased || isSearchALocked)) ||
+              (productId == 'user_ad_search_b' &&
+                  (isSearchBPurchased || isSearchBLocked)) ||
+              (productId == 'user_ad_search_c' &&
+                  (isSearchCPurchased || isSearchCLocked)) ||
+              (productId == 'user_ad_search_d' &&
+                  (isSearchDPurchased || isSearchDLocked)) ||
+              (productId == 'user_ad_search_e' &&
+                  (isSearchEPurchased || isSearchELocked)) ||
+              (productId == 'user_ad_search_f' &&
+                  (isSearchFPurchased || isSearchFLocked)) ||
               (productId == 'user_ad_A' && (isAPurchased || isALocked)) ||
-                  (productId == 'user_ad_B' && (isBPurchased || isBLocked)) ||
-                  (productId == 'user_ad_C' && (isCPurchased || isCLocked)) ||
-                  (productId == 'user_ad_D' && (isDPurchased || isDLocked)) ||
-                  (productId == 'user_ad_E' && (isEPurchased || isELocked)) ||
-                  (productId == 'user_ad_F' && (isFPurchased || isFLocked));
+              (productId == 'user_ad_B' && (isBPurchased || isBLocked)) ||
+              (productId == 'user_ad_C' && (isCPurchased || isCLocked)) ||
+              (productId == 'user_ad_D' && (isDPurchased || isDLocked)) ||
+              (productId == 'user_ad_E' && (isEPurchased || isELocked)) ||
+              (productId == 'user_ad_F' && (isFPurchased || isFLocked));
 
           return Container(
             margin: const EdgeInsets.symmetric(vertical: 6),

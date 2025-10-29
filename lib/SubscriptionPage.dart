@@ -80,49 +80,56 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     {
       'name': '검색 열기',
       'icon': Icons.lock_open,
-      'desc': '유저 검색 기능 오픈(7일)',
+      'desc':
+          '"필요한 인재를 직접 찾아보세요"\n\n🔹 유저 검색 기능 활성화\n🔹 7일간 무제한 검색\n🔹 조건별 필터링 가능\n🔹 적극적 채용에 필수',
       'cost': 3500,
       'product_id': 'search_unlock',
     },
     {
-      'name': 'A광고',
+      'name': '🚀 프론티어 광고(7일)',
       'icon': Icons.star,
-      'desc': '기업 광고 등록하기',
+      'desc':
+          '"오늘의 첫 만남을 독점하세요"\n\n🔹 메인 첫 화면 최상단 노출\n🔹 자동 슬라이드로 높은 주목도 확보\n🔹 업종 무관, 지원자 유입 극대화\n🔹 최고의 프리미엄 광고',
       'cost': 7000,
       'product_id': 'corp_ad_A',
     },
     {
-      'name': 'B광고',
+      'name': '🌟 프라임 광고(7일)',
       'icon': Icons.star,
-      'desc': '기업 광고 등록하기2',
+      'desc':
+          '“눈에 띄는 자리가 곧 기회입니다”\n\n🔹 메인 슬라이드 2번째 위치\n🔹 적정 노출 + 안정적인 지원 흐름\n🔹 예산 대비 가장 효율적\n🔹 노출 순위 고정 보장',
       'cost': 4000,
       'product_id': 'corp_ad_B',
     },
     {
-      'name': 'C광고',
+      'name': '🔹 베이직 광고(7일)',
       'icon': Icons.star,
-      'desc': '기업 광고 등록하기3',
+      'desc':
+          '“가장 합리적인 메인 노출”\n\n🔹 슬라이드 3번째 위치\n🔹 가성비 최고의 광고 상품\n🔹 구직자 경험 고려된 노출 주기',
       'cost': 2000,
       'product_id': 'corp_ad_C',
     },
     {
-      'name': '서치A광고',
+      'name': '🔥 핫스팟 광고(7일)',
       'icon': Icons.search,
-      'desc': '검색 페이지 프리미엄 광고',
+      'desc':
+          '"바로 이 업종의 핵심 인재와 연결"\n\n🔹 검색 페이지 최상단 노출\n🔹 업종별 타겟팅 최적화\n🔹 메인 대비 50% 특가\n🔹 지원 직결 유입 극대화',
       'cost': 3500,
       'product_id': 'corp_ad_search_a',
     },
     {
-      'name': '서치B광고',
+      'name': '💡 노멀 스팟 광고(7일)',
       'icon': Icons.search,
-      'desc': '검색 페이지 프리미엄 광고2',
+      'desc':
+          '"필요한 사람에게 정확히 도달하세요"\n\n🔹 검색 페이지 2번째 노출\n🔹 안정적인 지원자 유입\n🔹 메인 대비 50% 특가\n🔹 효율형 광고의 정석',
       'cost': 2000,
       'product_id': 'corp_ad_search_b',
     },
     {
-      'name': '서치C광고',
+      'name': '🌱 라이트 스팟 광고(7일)',
       'icon': Icons.search,
-      'desc': '검색 페이지 프리미엄 광고3',
+      'desc':
+          '"작은 시작이 큰 채용을 만듭니다"\n\n🔹 검색 페이지 3번째 노출\n🔹 최소 비용 최대 효율\n🔹 메인 대비 50% 특가\n🔹 합리적 가격의 검색 광고',
       'cost': 1000,
       'product_id': 'corp_ad_search_c',
     },
@@ -188,9 +195,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   }
 
   Future<bool> checkSearchAdPurchased(String corpId, String adType) async {
-    final usageType = adType == 'SEARCH_A' ? '서치A광고'
-        : adType == 'SEARCH_B' ? '서치B광고'
-        : '서치C광고';
+    final usageType = adType == 'SEARCH_A'
+        ? '서치A광고'
+        : adType == 'SEARCH_B'
+            ? '서치B광고'
+            : '서치C광고';
     final res = await http.get(Uri.parse(
       'https://api.itlab.io.kr/purchase/corp/check_purchase?corp_id=$corpId&usage_type=$usageType',
     ));
@@ -269,6 +278,27 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
   /// 상품 구매 처리 (코인 차감)
   Future<void> _buyItem(Map<String, dynamic> item) async {
+    final String productId = item['product_id'];
+
+    // ✅ 중복 구매 방지: 이미 구매했거나 잠긴 광고인지 확인
+    final bool isAlreadyPurchasedOrLocked =
+        (productId == 'search_unlock' && isSearchPurchased) ||
+            (productId == 'corp_ad_A' && (isAPurchased || isALocked)) ||
+            (productId == 'corp_ad_B' && (isBPurchased || isBLocked)) ||
+            (productId == 'corp_ad_C' && (isCPurchased || isCLocked)) ||
+            (productId == 'corp_ad_search_a' &&
+                (isSearchAPurchased || isSearchALocked)) ||
+            (productId == 'corp_ad_search_b' &&
+                (isSearchBPurchased || isSearchBLocked)) ||
+            (productId == 'corp_ad_search_c' &&
+                (isSearchCPurchased || isSearchCLocked));
+
+    if (isAlreadyPurchasedOrLocked) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('이미 구매했거나 다른 기업이 사용 중인 광고입니다.')));
+      return;
+    }
+
     final cost = item['cost'] as int;
     if (userCoin < cost) {
       ScaffoldMessenger.of(context)
@@ -318,12 +348,18 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         // 광고 활성화 요청
         if (item['product_id'] != 'search_unlock') {
           String adType = '';
-          if (item['product_id'] == 'corp_ad_A') adType = 'A';
-          else if (item['product_id'] == 'corp_ad_B') adType = 'B';
-          else if (item['product_id'] == 'corp_ad_C') adType = 'C';
-          else if (item['product_id'] == 'corp_ad_search_a') adType = 'SEARCH_A';
-          else if (item['product_id'] == 'corp_ad_search_b') adType = 'SEARCH_B';
-          else if (item['product_id'] == 'corp_ad_search_c') adType = 'SEARCH_C';
+          if (item['product_id'] == 'corp_ad_A')
+            adType = 'A';
+          else if (item['product_id'] == 'corp_ad_B')
+            adType = 'B';
+          else if (item['product_id'] == 'corp_ad_C')
+            adType = 'C';
+          else if (item['product_id'] == 'corp_ad_search_a')
+            adType = 'SEARCH_A';
+          else if (item['product_id'] == 'corp_ad_search_b')
+            adType = 'SEARCH_B';
+          else if (item['product_id'] == 'corp_ad_search_c')
+            adType = 'SEARCH_C';
 
           if (adType.isNotEmpty) {
             await http.post(
@@ -342,9 +378,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           if (item['product_id'] == 'corp_ad_A') isAPurchased = true;
           if (item['product_id'] == 'corp_ad_B') isBPurchased = true;
           if (item['product_id'] == 'corp_ad_C') isCPurchased = true;
-          if (item['product_id'] == 'corp_ad_search_a') isSearchAPurchased = true;
-          if (item['product_id'] == 'corp_ad_search_b') isSearchBPurchased = true;
-          if (item['product_id'] == 'corp_ad_search_c') isSearchCPurchased = true;
+          if (item['product_id'] == 'corp_ad_search_a')
+            isSearchAPurchased = true;
+          if (item['product_id'] == 'corp_ad_search_b')
+            isSearchBPurchased = true;
+          if (item['product_id'] == 'corp_ad_search_c')
+            isSearchCPurchased = true;
         });
 
         // 2️⃣ 서버 기준 최신 잔액 동기화
@@ -820,20 +859,20 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: items.map((item) {
-          final bool isDisabled = (item['product_id'] == 'search_unlock' &&
-                  isSearchPurchased) ||
-              (item['product_id'] == 'corp_ad_search_a' &&
-                  (isSearchAPurchased || isSearchALocked)) ||
-              (item['product_id'] == 'corp_ad_search_b' &&
-                  (isSearchBPurchased || isSearchBLocked)) ||
-              (item['product_id'] == 'corp_ad_search_c' &&
-                  (isSearchCPurchased || isSearchCLocked)) ||
-              (item['product_id'] == 'corp_ad_A' &&
-                  (isAPurchased || isALocked)) ||
-              (item['product_id'] == 'corp_ad_B' &&
-                  (isBPurchased || isBLocked)) ||
-              (item['product_id'] == 'corp_ad_C' &&
-                  (isCPurchased || isCLocked));
+          final bool isDisabled =
+              (item['product_id'] == 'search_unlock' && isSearchPurchased) ||
+                  (item['product_id'] == 'corp_ad_search_a' &&
+                      (isSearchAPurchased || isSearchALocked)) ||
+                  (item['product_id'] == 'corp_ad_search_b' &&
+                      (isSearchBPurchased || isSearchBLocked)) ||
+                  (item['product_id'] == 'corp_ad_search_c' &&
+                      (isSearchCPurchased || isSearchCLocked)) ||
+                  (item['product_id'] == 'corp_ad_A' &&
+                      (isAPurchased || isALocked)) ||
+                  (item['product_id'] == 'corp_ad_B' &&
+                      (isBPurchased || isBLocked)) ||
+                  (item['product_id'] == 'corp_ad_C' &&
+                      (isCPurchased || isCLocked));
 
           return Container(
             margin: const EdgeInsets.symmetric(vertical: 6),

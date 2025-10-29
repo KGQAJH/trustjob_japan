@@ -61,42 +61,42 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   ];
   final purchasableItems = [
     {
-      'name': 'A광고',
+      'name': '🔥 탑 쇼케이스',
       'icon': Icons.star,
       'desc': '개인 광고 등록하기',
       'cost': 300,
       'product_id': 'user_ad_A',
     },
     {
-      'name': 'B광고',
+      'name': '🔥 탑 쇼케이스',
       'icon': Icons.star,
       'desc': '개인 광고 등록하기2',
       'cost': 300,
       'product_id': 'user_ad_B',
     },
     {
-      'name': 'C광고',
+      'name': '⭐ 쇼케이스',
       'icon': Icons.star,
       'desc': '개인 광고 등록하기3',
       'cost': 180,
       'product_id': 'user_ad_C',
     },
     {
-      'name': 'D광고',
+      'name': '⭐ 쇼케이스',
       'icon': Icons.star,
       'desc': '기업 광고 등록하기3',
       'cost': 180,
       'product_id': 'user_ad_D',
     },
     {
-      'name': 'E광고',
+      'name': '🌱 라이트 쇼케이스',
       'icon': Icons.star,
       'desc': '개인 광고 등록하기3',
       'cost': 100,
       'product_id': 'user_ad_E',
     },
     {
-      'name': 'F광고',
+      'name': '🌱 라이트 쇼케이스',
       'icon': Icons.star,
       'desc': '개인 광고 등록하기3',
       'cost': 100,
