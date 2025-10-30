@@ -409,7 +409,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     return Scaffold(
       backgroundColor: Colors.white,
       bottomNavigationBar: const BottomNavigationBarWidget(
-        selectedMenu: '메인',
+        selectedMenu: '데일리',
         currentUserType: 'corp',
       ),
       body: Stack(

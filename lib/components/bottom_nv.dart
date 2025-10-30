@@ -89,6 +89,9 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {
+              // 같은 메뉴 클릭 시 무시
+              if (selectedMenu == '데일리') return;
+
               final id = await _getId();
               if (id != null && id.isNotEmpty) {
                 if (currentUserType == 'corp') {
@@ -120,6 +123,9 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
+                // 같은 메뉴 클릭 시 무시
+                if (selectedMenu == '서치') return;
+
                 final prefs = await SharedPreferences.getInstance();
                 final String? id = currentUserType == 'corp'
                     ? prefs.getString('corpId')
@@ -140,14 +146,17 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               }),
           GestureDetector(
             onTap: () async {
+              // 같은 메뉴 클릭 시 무시
+              if (selectedMenu == '매칭') return;
+
               print('🔍 매칭 탭 클릭됨');
               final prefs = await SharedPreferences.getInstance();
               // SharedPreferences에서 currentUserType 가져오기
               final String? storedUserType = prefs.getString('currentUserType');
               final String userType = storedUserType ?? currentUserType;
-              
+
               print('🔍 userType: $userType');
-              
+
               final String? id = userType == 'corp'
                   ? prefs.getString('corpId')
                   : prefs.getString('userId');
@@ -238,6 +247,9 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
             iconSize: iconSize,
             fontSize: fontSize,
             onTap: () async {
+              // 같은 메뉴 클릭 시 무시
+              if (selectedMenu == '잇톡') return;
+
               final prefs = await SharedPreferences.getInstance();
               final userId = prefs.getString('userId');
               final corpId = prefs.getString('corpId');
@@ -265,6 +277,9 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               iconSize: iconSize,
               fontSize: fontSize,
               onTap: () async {
+                // 같은 메뉴 클릭 시 무시
+                if (selectedMenu == 'MY') return;
+
                 final prefs = await SharedPreferences.getInstance();
                 final String? userId = prefs.getString('userId');
                 final String? corpId = prefs.getString('corpId');

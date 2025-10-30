@@ -433,7 +433,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     return Scaffold(
       backgroundColor: Colors.white,
       bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: '메인',
+        selectedMenu: '데일리',
         currentUserType: widget.currentUserType,
       ),
       body: Stack(
