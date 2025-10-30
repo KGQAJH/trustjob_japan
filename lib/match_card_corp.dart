@@ -88,6 +88,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     isLiked = widget.userData['isLiked'] ?? widget.isLiked;
     _user = widget.userData ?? {};
     _score = widget.matchScore ?? {};
+
+    // ✅ age 없으면 birthdate로 계산
+    if (_user['age'] == null && _user['birthdate'] != null) {
+      _user['age'] = _calcAge(_user['birthdate']);
+    }
+
     _logProfileViewOnce(); // ✅ 최초 진입 시 1회 증가
 
     // 필요한 값이 없으면 API 호출
@@ -730,7 +736,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                           _buildTextItem("👤 이름", _user['userName']),
                           _buildTextItem(
                               "🧑 성별", genderToString(_user['gender'])),
-                          _buildTextItem("🎂 나이", _user['age']?.toString()),
+                          _buildTextItem("🎂 나이",
+                              _user['age'] != null ? '${_user['age']}세' : null),
                           _buildTextItem("📍 거주지",
                               formatAddressToDistrict(_user['address'])),
                         ],
