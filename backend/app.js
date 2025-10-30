@@ -505,10 +505,10 @@ console.log("[DEBUG] /vision_api 라우트 마운트 완료.");
 app.use('/job_posts', jobPostsRoutes);
 console.log("[DEBUG] /job_posts 라우트 마운트 완료.");
 
-// 기본 라우트
-app.get("/", (req, res) => {
-    res.send("Node.js 서버가 정상적으로 작동하고 있습니다.");
-});
+// 기본 라우트 - index.html 제공은 express.static이 자동으로 처리
+// app.get("/", (req, res) => {
+//     res.send("Node.js 서버가 정상적으로 작동하고 있습니다.");
+// });
 
 app.get('/ocr/env-check', (req, res) => {
   res.json({
