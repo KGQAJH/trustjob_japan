@@ -10,6 +10,7 @@ import 'face.dart'; // face.dart 파일 (관상 로직) import
 import 'package:path_provider/path_provider.dart'; // 임시 디렉토리
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
 import 'package:video_player/video_player.dart';
+import 'components/watermarked_image.dart';
 import 'chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
 import 'package:trustjob/utils/summary_cache.dart'; // ⬅️ 추가
 import 'widgets/safe_network_image.dart';
@@ -1145,7 +1146,7 @@ Widget _buildImage(String? imageUrl) => SizedBox(
       width: double.infinity, // 가로 꽉 채우기
       height: 400,
       child: imageUrl != null && imageUrl.isNotEmpty
-          ? SafeNetworkImage(
+          ? WatermarkedNetworkImage(
               imageUrl: imageUrl,
               width: double.infinity,
               height: 400,

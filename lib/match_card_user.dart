@@ -5,9 +5,9 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
+import 'components/watermarked_image.dart';
 import 'chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
 import 'package:trustjob/utils/summary_cache.dart'; // ⬅️ 추가
-import 'widgets/safe_network_image.dart';
 
 class MatchUserCardUnified extends StatefulWidget {
   final Map<String, dynamic> item;
@@ -407,10 +407,8 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
         width: double.infinity, // 가로 꽉 채우기
         height: 400,
         child: imageUrl != null && imageUrl.isNotEmpty
-            ? SafeNetworkImage(
+            ? WatermarkedNetworkImage(
                 imageUrl: imageUrl,
-                width: double.infinity,
-                height: 400,
                 fit: BoxFit.cover,
                 errorWidget: Container(
                   color: Colors.grey[300],

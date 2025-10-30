@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart'; // ← 추가
 import 'package:http/http.dart' as http;
 import 'package:trustjob/match_card_user.dart'; // (2) 경로 맞춰서
+import 'package:trustjob/components/watermarked_image.dart';
 import 'package:trustjob/widgets/safe_network_image.dart';
 
 class PopupInfoMiniCorp extends StatelessWidget {
@@ -181,7 +182,7 @@ class PopupInfoMiniCorp extends StatelessWidget {
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: SafeNetworkImage(
+      child: WatermarkedNetworkImage(
         imageUrl: url,
         width: double.infinity,
         height: 220,

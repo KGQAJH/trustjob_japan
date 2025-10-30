@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:trustjob/components/ads_company.dart';
 import 'components/big_ads2.dart';
 import 'components/ads_user_search.dart';
+import 'components/watermarked_image.dart';
 import 'profile_corp.dart';
 import 'nearmap.dart';
 import 'components/bottom_nv.dart';
@@ -892,14 +893,12 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                       color: Colors.grey[300],
                     ),
                     child: images.length > 0
-                        ? Image.network(
-                            images[0],
+                        ? WatermarkedNetworkImage(
+                            imageUrl: images[0],
                             fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Center(
-                                child: Icon(Icons.image_not_supported, color: Colors.grey[600]),
-                              );
-                            },
+                            errorWidget: Center(
+                              child: Icon(Icons.image_not_supported, color: Colors.grey[600]),
+                            ),
                           )
                         : Center(
                             child: Icon(Icons.image_not_supported, color: Colors.grey[600]),
@@ -919,14 +918,12 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                           color: Colors.grey[300],
                         ),
                         child: images.length > 1
-                            ? Image.network(
-                                images[1],
+                            ? WatermarkedNetworkImage(
+                                imageUrl: images[1],
                                 fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return Center(
-                                    child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
-                                  );
-                                },
+                                errorWidget: Center(
+                                  child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
+                                ),
                               )
                             : Center(
                                 child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
@@ -940,14 +937,12 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                           color: Colors.grey[300],
                         ),
                         child: images.length > 2
-                            ? Image.network(
-                                images[2],
+                            ? WatermarkedNetworkImage(
+                                imageUrl: images[2],
                                 fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return Center(
-                                    child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
-                                  );
-                                },
+                                errorWidget: Center(
+                                  child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
+                                ),
                               )
                             : Center(
                                 child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),

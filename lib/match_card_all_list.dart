@@ -13,6 +13,7 @@ import 'components/big_ads.dart'; // AdSlider import
 import 'components/community_posts.dart';
 import 'components/ads_card.dart';
 import 'components/search_nearby_button.dart';
+import 'components/watermarked_image.dart';
 import 'widgets/safe_network_image.dart';
 import 'dart:async';
 import 'components/ads_company.dart';
@@ -1016,7 +1017,7 @@ class _CardBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (imageUrl.isNotEmpty) {
-      return SafeNetworkImage(
+      return WatermarkedNetworkImage(
         imageUrl: imageUrl,
         fit: BoxFit.cover,
         placeholder: Container(color: Colors.black12),

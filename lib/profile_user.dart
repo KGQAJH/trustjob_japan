@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'components/bottom_nv.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 추가
+import 'components/watermarked_image.dart';
 import 'hrm_page.dart';
 import 'user_profile_edit_page.dart';
 import 'profile_edit_basic_info.dart';
@@ -514,16 +515,16 @@ class _UserProfileState extends State<UserProfile>
           height: screenHeight * 0.4,
           color: Colors.grey[300],
           child: (userImageUrl.isNotEmpty)
-              ? Image.network(
-                  userImageUrl,
+              ? WatermarkedNetworkImage(
+                  imageUrl: userImageUrl,
+                  width: screenWidth,
+                  height: screenHeight * 0.4,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Icon(
-                      Icons.person,
-                      size: screenWidth * 0.4,
-                      color: Colors.grey,
-                    );
-                  },
+                  errorWidget: Icon(
+                    Icons.person,
+                    size: screenWidth * 0.4,
+                    color: Colors.grey,
+                  ),
                 )
               : Icon(
                   Icons.person,

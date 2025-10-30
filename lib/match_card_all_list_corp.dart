@@ -16,6 +16,7 @@ import 'components/ads_user.dart';
 import 'components/big_ads.dart';
 import 'components/community_posts_corp.dart';
 import 'components/search_nearby_button_corp.dart';
+import 'components/watermarked_image.dart';
 import 'string_list_parser.dart';
 import 'widgets/safe_network_image.dart';
 
@@ -898,7 +899,7 @@ class _UserCardBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (imageUrl != null && imageUrl!.isNotEmpty) {
-      return SafeNetworkImage(
+      return WatermarkedNetworkImage(
         imageUrl: imageUrl!,
         fit: BoxFit.cover,
         placeholder: Container(color: Colors.black12),

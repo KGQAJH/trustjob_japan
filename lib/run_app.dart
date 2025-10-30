@@ -89,20 +89,17 @@ String? _resolveUrl(String? url) {
     }
 
     // 광고 종료 후 다음 화면으로 이동 (이때는 광고 다시 띄우지 않음)
+    // 즉시 전환하여 스플래시 이미지가 끊기지 않고 연결되도록 함
     if (!mounted) return;
-
-  // 팝 직후 같은 프레임에서 pushReplacement를 호출하면 빈 프레임이 보일 수 있습니다.
-  // 다음 프레임에 이동하여 깜빡임 제거
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => const AppEntryScreen(
-            showAdOnEnter: false, // 스플래시에서 이미 광고 처리
-          ),
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) => const AppEntryScreen(
+          showAdOnEnter: false, // 스플래시에서 이미 광고 처리
         ),
-      );
-    });
+        transitionDuration: Duration.zero, // 애니메이션 없이 즉시 전환
+        reverseTransitionDuration: Duration.zero,
+      ),
+    );
   }
 
 
