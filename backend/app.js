@@ -96,6 +96,8 @@ const dailyMatchingRoutes = require('./daily_matching');
 const visionApiRoutes = require('./vision_api');
 const jobPostsRoutes = require('./job_posts');
 const portfolioDownloadRoutes = require('./portfolio_download');
+const adminRoutes = require('./admin');
+const ipWhitelist = require('./middleware/ip_whitelist');
 
 require('./chat_cleanup_cron');
 require('./ad_expiry_notifications');
@@ -117,6 +119,9 @@ const io = socketIo(server, {
 });
 const PORT = process.env.PORT || 3000;
 
+// Socket.io 객체를 app에 저장 (관리자 페이지에서 접속자 수 확인용)
+app.set('io', io);
+
 // 미들웨어 설정
 app.use(cors());
 
@@ -132,6 +137,7 @@ app.use(express.json({ limit: '100mb' }));
 app.use(express.urlencoded({ limit: '100mb', extended: true }));
 app.use(express.static(path.join(__dirname, "public")));
 app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '6h' }));
+app.use('/assets', express.static(path.join(__dirname, '../assets'), { maxAge: '6h' }));
 // ✅ 파일 크기 제한을 100MB로 증가 (비디오 파일을 위해)
 app.use(fileUpload({
   limits: { fileSize: 100 * 1024 * 1024 }, // 100MB
@@ -504,6 +510,10 @@ console.log("[DEBUG] /vision_api 라우트 마운트 완료.");
 // 게시물 API 마운트
 app.use('/job_posts', jobPostsRoutes);
 console.log("[DEBUG] /job_posts 라우트 마운트 완료.");
+
+// 관리자 페이지 (IP 화이트리스트 적용)
+app.use('/admin', ipWhitelist, adminRoutes);
+console.log("[DEBUG] /admin 라우트 마운트 완료 (IP 화이트리스트 적용).");
 
 // 기본 라우트 - index.html 제공은 express.static이 자동으로 처리
 // app.get("/", (req, res) => {
