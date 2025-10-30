@@ -5,7 +5,7 @@ const db = require('./db');
 const path = require('path');
 const multer = require('multer');
 const fs = require('fs').promises;
-const { sendBroadcastNotification } = require('./utils/send_push');
+const { sendMultipleFCMNotifications } = require('./fcm_utils');
 
 // Multer 설정 (광고 이미지 업로드용)
 const storage = multer.diskStorage({
@@ -169,29 +169,27 @@ router.post('/push', async (req, res) => {
 
     console.log(`[ADMIN] 푸시 전송 시작: ${tokens.length}개 토큰`);
 
-    // FCM 전송 (배치 처리)
-    const batchSize = 500; // FCM은 한 번에 500개까지
+    // FCM 전송 (순차 처리)
     let successCount = 0;
     let failCount = 0;
 
-    for (let i = 0; i < tokens.length; i += batchSize) {
-      const batch = tokens.slice(i, i + batchSize);
+    // sendMultipleFCMNotifications 사용 (내부적으로 순차 처리)
+    try {
+      successCount = await sendMultipleFCMNotifications(
+        tokens,
+        title,
+        body,
+        {
+          type: 'admin_broadcast',
+          timestamp: new Date().toISOString()
+        }
+      );
+      failCount = tokens.length - successCount;
 
-      try {
-        await sendBroadcastNotification({
-          title,
-          body,
-          tokens: batch,
-          data: {
-            type: 'admin_broadcast',
-            timestamp: new Date().toISOString()
-          }
-        });
-        successCount += batch.length;
-      } catch (err) {
-        console.error(`[ADMIN] 배치 ${i}-${i + batchSize} 전송 실패:`, err);
-        failCount += batch.length;
-      }
+      console.log(`[ADMIN] 푸시 전송 완료: 성공 ${successCount}개, 실패 ${failCount}개`);
+    } catch (err) {
+      console.error(`[ADMIN] 푸시 전송 실패:`, err);
+      failCount = tokens.length;
     }
 
     res.json({
