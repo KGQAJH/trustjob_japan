@@ -199,6 +199,15 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     'seed_49000': 8000,
   };
 
+  final Map<String, String> productNameMap = {
+    'seed_1200': '150씨앗',
+    'seed_2200': '300씨앗',
+    'seed_4900': '700씨앗',
+    'seed_9900': '1,500씨앗',
+    'seed_19900': '3,500씨앗',
+    'seed_49000': '8,000씨앗',
+  };
+
   // ────────────────────────────────────────────────────────────────────────────
   @override
   void initState() {
@@ -644,8 +653,9 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
       }
 
       if (mounted) {
+        final productName = productNameMap[p.productID] ?? p.productID;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${p.productID} 구매 완료')),
+          SnackBar(content: Text('$productName 구매 완료')),
         );
       }
     }

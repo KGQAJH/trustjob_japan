@@ -314,6 +314,9 @@ class SecureGuard extends StatefulWidget {
 }
 
 class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
+  DateTime? _pausedTime;
+  static const Duration _autoReloadThreshold = Duration(minutes: 15);
+
   @override
   void initState() {
     super.initState();
@@ -327,10 +330,61 @@ class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+  void didChangeAppLifecycleState(AppLifecycleState state) async {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+      // 백그라운드로 진입 시 시간 기록
+      _pausedTime = DateTime.now();
+      print('📱 앱이 백그라운드로 진입: $_pausedTime');
+    } else if (state == AppLifecycleState.resumed) {
+      // 화면 보호 재적용
       ScreenProtector.preventScreenshotOn();
       ScreenProtector.protectDataLeakageOn();
+
+      // ServerMonitor에 앱 복귀 알림 (에러 팝업 방지)
+      ServerMonitor().notifyAppResumed();
+
+      // 백그라운드에서 돌아왔을 때 시간 체크
+      if (_pausedTime != null) {
+        final elapsed = DateTime.now().difference(_pausedTime!);
+        print('📱 앱이 포그라운드로 복귀: 경과 시간 ${elapsed.inSeconds}초');
+
+        // 일정 시간 이상 백그라운드에 있었다면 자동 재시작
+        if (elapsed > _autoReloadThreshold) {
+          print('⚠️ 백그라운드 ${elapsed.inMinutes}분 경과 - 자동 재시작');
+          await _autoReloadApp();
+        } else {
+          print('✅ 백그라운드 시간이 짧아 정상 복귀');
+        }
+
+        _pausedTime = null;
+      }
+    }
+  }
+
+  Future<void> _autoReloadApp() async {
+    try {
+      // 서버 연결 확인
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/ping'),
+      ).timeout(const Duration(seconds: 5));
+
+      if (response.statusCode == 200) {
+        // 서버 정상 - AppEntryScreen으로 이동
+        if (!mounted) return;
+
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => const AppEntryScreen(showAdOnEnter: false),
+          ),
+          (route) => false,
+        );
+        print('✅ 자동 재시작 완료 - AppEntryScreen으로 이동');
+      } else {
+        print('⚠️ 서버 응답 오류: ${response.statusCode} - 재시작 취소');
+      }
+    } catch (e) {
+      print('⚠️ 서버 연결 확인 실패: $e - 재시작 취소');
+      // 연결 실패 시 재시작하지 않음 (팝업도 표시하지 않음)
     }
   }
 
