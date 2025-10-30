@@ -114,28 +114,27 @@ async function sendNotification({
     }
     }
 
-    // ✅ FCM 전송 활성화
+    // ✅ FCM 전송 활성화 (비동기 처리 - await 제거)
     if (typeRow.send_fcm) {
       const { createAndSendNotification } = require('../fcm_utils');
-      
-      try {
-        const result = await createAndSendNotification(
-          targetType,
-          targetId,
-          typeCode,
-          senderId,
-          message,
-          linkUrl
-        );
-        
+
+      // 비동기로 FCM 전송 (응답 대기하지 않음)
+      createAndSendNotification(
+        targetType,
+        targetId,
+        typeCode,
+        senderId,
+        message,
+        linkUrl
+      ).then(result => {
         if (result.success) {
           console.log(`[FCM 전송 완료] '${message}' → ${targetType}:${targetId}, FCM: ${result.fcmSent}`);
         } else {
           console.error(`[FCM 전송 실패] '${message}' → ${targetType}:${targetId}, 오류: ${result.error}`);
         }
-      } catch (fcmError) {
+      }).catch(fcmError => {
         console.error(`[FCM 전송 오류] '${message}' → ${targetType}:${targetId}`, fcmError);
-      }
+      });
     }
 
   } catch (err) {

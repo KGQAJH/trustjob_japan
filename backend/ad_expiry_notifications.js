@@ -47,18 +47,21 @@ cron.schedule('*/10 * * * *', async () => {
 
       // ③ 원래 소유자에게 즉시 알림 전송
       try {
-        const tokens = await getFCMTokens(user_id, 'user');
+        const tokens = await getFCMTokens('user', user_id);
 
         if (tokens.length > 0) {
-          const hasAlarm = await checkAlarmSettings(user_id, 'user');
+          const hasAlarm = await checkAlarmSettings('user', user_id, 'push_alarm_enabled');
 
           if (hasAlarm) {
-            await sendFCMNotification(
-              tokens,
-              '광고 기한이 종료 되었어요!',
-              '재구매를 하여 나를 기업에게 소개해 보세요!',
-              { type: 'ad_expired', ad_type }
-            );
+            // tokens 배열의 각 토큰에 대해 개별 전송
+            for (const token of tokens) {
+              await sendFCMNotification(
+                token,
+                '광고 기한이 종료 되었어요!',
+                '재구매를 하여 나를 기업에게 소개해 보세요!',
+                { type: 'ad_expired', ad_type }
+              );
+            }
             console.log(`[광고 만료 알림] 전송 성공 - user_id: ${user_id}, ad_type: ${ad_type}`);
           } else {
             console.log(`[광고 만료 알림] 알림 설정 꺼짐 - user_id: ${user_id}`);
