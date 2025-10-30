@@ -3,6 +3,7 @@ import 'package:trustjob/auto_login_check_user.dart';
 import 'components/top_navigation_bar_nomal_form_info.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'components/watermarked_image.dart';
 import 'hrm_page.dart';
 import 'components/bottom_nv.dart';
 import 'none_used/account_edit_corp(리뉴얼전).dart';
@@ -495,18 +496,16 @@ class _CorpProfileState extends State<CorpProfile>
           height: screenHeight * 0.4,
           color: Colors.grey[300],
           child: (corpImageUrl.isNotEmpty)
-              ? Image.network(
-                  corpImageUrl,
+              ? WatermarkedNetworkImage(
+                  imageUrl: corpImageUrl,
+                  width: screenWidth,
+                  height: screenHeight * 0.4,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    debugPrint('❌ 이미지 로딩 오류: $error');
-
-                    return Icon(
-                      Icons.business,
-                      size: screenWidth * 0.4,
-                      color: Colors.grey,
-                    );
-                  },
+                  errorWidget: Icon(
+                    Icons.business,
+                    size: screenWidth * 0.4,
+                    color: Colors.grey,
+                  ),
                 )
               : Icon(
                   Icons.business,

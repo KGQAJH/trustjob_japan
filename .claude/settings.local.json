@@ -47,7 +47,8 @@
       "Bash(pkill:*)",
       "Bash(redis-cli ping:*)",
       "Bash(git push:*)",
-      "Bash(/tmp/update_matching_corp_user.sh)"
+      "Bash(/tmp/update_matching_corp_user.sh)",
+      "Bash(xargs:*)"
     ],
     "deny": [],
     "ask": []

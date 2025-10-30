@@ -29,9 +29,9 @@ router.post('/chat_rooms', async (req, res) => {
       return res.status(403).json({ message: '채팅 조건이 충족되지 않았습니다.' });
     }
 
-    // 기존 채팅방 존재 여부 (매칭 기반 채팅방만)
+    // 기존 채팅방 존재 여부
     const [existingRoom] = await db.query(
-      'SELECT * FROM chat_rooms WHERE corp_id = ? AND user_id = ? AND job_post_id IS NULL',
+      'SELECT * FROM chat_rooms WHERE corp_id = ? AND user_id = ?',
       [corpId, userId]
     );
 
@@ -41,7 +41,7 @@ router.post('/chat_rooms', async (req, res) => {
 
     // 채팅방 생성
     const [result] = await db.query(
-      'INSERT INTO chat_rooms (corp_id, user_id, job_post_id, created_by_corp) VALUES (?, ?, NULL, true)',
+      'INSERT INTO chat_rooms (corp_id, user_id, created_by_corp) VALUES (?, ?, true)',
       [corpId, userId]
     );
     const roomId = result.insertId;
@@ -115,10 +115,11 @@ router.post('/chat_messages', async (req, res) => {
       });
     }
 
-    const nowKST = dayjs().tz('Asia/Seoul').format('YYYY-MM-DD HH:mm:ss');
+    // UTC 시간으로 저장 (국제 표준)
+    const nowUTC = dayjs().utc().format('YYYY-MM-DD HH:mm:ss');
     const [result] = await db.query(
       'INSERT INTO chat_messages (room_id, sender_type, message, created_at) VALUES (?, ?, ?, ?)',
-      [roomId, senderType, message, nowKST]
+      [roomId, senderType, message, nowUTC]
     );
     res.json({ success: true, messageId: result.insertId });
   } catch (err) {

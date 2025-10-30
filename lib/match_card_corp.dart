@@ -10,6 +10,7 @@ import 'face.dart'; // face.dart 파일 (관상 로직) import
 import 'package:path_provider/path_provider.dart'; // 임시 디렉토리
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
 import 'package:video_player/video_player.dart';
+import 'components/watermarked_image.dart';
 import 'chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
 import 'package:trustjob/utils/summary_cache.dart'; // ⬅️ 추가
 import 'widgets/safe_network_image.dart';
@@ -87,6 +88,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     isLiked = widget.userData['isLiked'] ?? widget.isLiked;
     _user = widget.userData ?? {};
     _score = widget.matchScore ?? {};
+
+    // ✅ age 없으면 birthdate로 계산
+    if (_user['age'] == null && _user['birthdate'] != null) {
+      _user['age'] = _calcAge(_user['birthdate']);
+    }
+
     _logProfileViewOnce(); // ✅ 최초 진입 시 1회 증가
 
     // 필요한 값이 없으면 API 호출
@@ -498,7 +505,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
     }
 
     // 백엔드 프록시 API 사용
-    final portfolioApiUrl = 'https://api.itlab.io.kr/portfolio/download/${widget.userId}';
+    final portfolioApiUrl =
+        'https://api.itlab.io.kr/portfolio/download/${widget.userId}';
 
     debugPrint('[PORTFOLIO] Opening viewer for userId=${widget.userId}');
     debugPrint('[PORTFOLIO] API URL: $portfolioApiUrl');
@@ -586,6 +594,44 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
       if (value == 1) return '남성';
       if (value == 2) return '여성';
       return '선택 안함'; // 또는 '-'
+    }
+
+    String formatAddressToDistrict(String? address) {
+      if (address == null || address.isEmpty) return '-';
+
+      // 주소를 공백으로 분리
+      final parts = address.trim().split(' ');
+      if (parts.isEmpty) return '-';
+
+      String cityPart = '';
+      String districtPart = '';
+
+      // 첫 번째 부분 (시/도)
+      if (parts.isNotEmpty) {
+        final first = parts[0];
+        // "서울특별시" -> "서울", "경기도" -> "경기", "부산광역시" -> "부산"
+        cityPart = first
+            .replaceAll('특별시', '')
+            .replaceAll('광역시', '')
+            .replaceAll('도', '');
+      }
+
+      // 두 번째 부분부터 "구"가 포함된 부분 찾기
+      for (int i = 1; i < parts.length; i++) {
+        if (parts[i].contains('구')) {
+          districtPart = parts[i];
+          break;
+        }
+      }
+
+      // 결과 조합
+      if (cityPart.isNotEmpty && districtPart.isNotEmpty) {
+        return '$cityPart $districtPart 거주';
+      } else if (cityPart.isNotEmpty) {
+        return '$cityPart 거주';
+      } else {
+        return address; // 파싱 실패 시 원본 반환
+      }
     }
 
     if (_isLoading) {
@@ -687,10 +733,13 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("이름", _user['userName']),
-                          _buildTextItem("성별", genderToString(_user['gender'])),
-                          _buildTextItem("나이", _user['age']?.toString()),
-                          _buildTextItem("거주지", _user['address']),
+                          _buildTextItem("👤 이름", _user['userName']),
+                          _buildTextItem(
+                              "🧑 성별", genderToString(_user['gender'])),
+                          _buildTextItem("🎂 나이",
+                              _user['age'] != null ? '${_user['age']}세' : null),
+                          _buildTextItem("📍 거주지",
+                              formatAddressToDistrict(_user['address'])),
                         ],
                       ),
                     ),
@@ -795,10 +844,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("✨ 나를 한줄로 표현한다면!?", _user['userIntro']),
-                          _buildTextItem("💼 나의 경험·경력은!?", _user['userIntro2']),
                           _buildTextItem(
-                              "🌟 나의 가치관·성격·일하는 방식!?", _user['userIntro3']),
+                              "✨ 나를 한줄로 표현해 주세요!", _user['userIntro']),
+                          _buildTextItem(
+                              "💼 나의 경험·경력을 이야기해 주세요!", _user['userIntro2']),
+                          _buildTextItem("🌟 가치관·성격·일하는 방식을 이야기해 주세요!",
+                              _user['userIntro3']),
                         ],
                       ),
                     ),
@@ -1102,7 +1153,7 @@ Widget _buildImage(String? imageUrl) => SizedBox(
       width: double.infinity, // 가로 꽉 채우기
       height: 400,
       child: imageUrl != null && imageUrl.isNotEmpty
-          ? SafeNetworkImage(
+          ? WatermarkedNetworkImage(
               imageUrl: imageUrl,
               width: double.infinity,
               height: 400,

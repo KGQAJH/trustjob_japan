@@ -96,9 +96,9 @@ const dailyMatchingRoutes = require('./daily_matching');
 const visionApiRoutes = require('./vision_api');
 const jobPostsRoutes = require('./job_posts');
 const portfolioDownloadRoutes = require('./portfolio_download');
-const jobReviewRoutes = require('./job_review');
 
 require('./chat_cleanup_cron');
+require('./ad_expiry_notifications');
 
 // Express 앱 설정
 const app = express();
@@ -163,23 +163,13 @@ io.on("connection", (socket) => {
     const { roomId, sender_type, message } = data;
     const receiverType = sender_type === 'user' ? 'corp' : 'user';
 
-    console.log('📨 [WebSocket] 메시지 수신:', { roomId, sender_type, message });
-
     try {
       // 1️⃣ 메시지 DB 저장 (created_at 포함)
-      console.log('💾 [WebSocket] DB 저장 시작:', { roomId, sender_type, message });
-      
-      // DB 연결 상태 확인
-      if (!db) {
-        throw new Error('DB 연결이 없습니다');
-      }
-      
       const [result] = await db.query(
         'INSERT INTO chat_messages (room_id, sender_type, message, created_at) VALUES (?, ?, ?, NOW())',
         [roomId, sender_type, message]
       );
       const messageId = result.insertId;
-      console.log('✅ [WebSocket] DB 저장 완료:', { messageId, affectedRows: result.affectedRows });
 
       // ✅ 저장된 메시지 정보 조회 (created_at 포함)
       const [[savedMessage]] = await db.query(
@@ -248,13 +238,6 @@ io.on("connection", (socket) => {
 
     } catch (error) {
       console.error("❌ [WebSocket 메시지 저장 실패]", error);
-      console.error('❌ [WebSocket] 오류 상세:', {
-        message: error.message,
-        code: error.code,
-        sqlState: error.sqlState,
-        sqlMessage: error.sqlMessage
-      });
-      socket.emit('messageError', { error: '메시지 전송 실패' });
     }
   });
 
@@ -522,14 +505,10 @@ console.log("[DEBUG] /vision_api 라우트 마운트 완료.");
 app.use('/job_posts', jobPostsRoutes);
 console.log("[DEBUG] /job_posts 라우트 마운트 완료.");
 
-// 리뷰 API 마운트
-app.use('/', jobReviewRoutes);
-console.log("[DEBUG] /job_review 라우트 마운트 완료.");
-
-// 기본 라우트
-app.get("/", (req, res) => {
-    res.send("Node.js 서버가 정상적으로 작동하고 있습니다.");
-});
+// 기본 라우트 - index.html 제공은 express.static이 자동으로 처리
+// app.get("/", (req, res) => {
+//     res.send("Node.js 서버가 정상적으로 작동하고 있습니다.");
+// });
 
 app.get('/ocr/env-check', (req, res) => {
   res.json({

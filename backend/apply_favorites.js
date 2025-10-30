@@ -40,9 +40,9 @@ async function ensureChatIfBothFavorited(user_id, corp_id) {
   const corpFavorited = await hasCorpFavorited(user_id, corp_id);
   if (!(userApplied && corpFavorited)) return;
 
-  // 채팅방 중복 체크 (매칭 기반 채팅방만)
+  // 채팅방 중복 체크
   const [existingRoom] = await pool.query(
-    `SELECT id FROM chat_rooms WHERE corp_id = ? AND user_id = ? AND job_post_id IS NULL`,
+    `SELECT id FROM chat_rooms WHERE corp_id = ? AND user_id = ?`,
     [corp_id, user_id]
   );
 
@@ -50,7 +50,7 @@ async function ensureChatIfBothFavorited(user_id, corp_id) {
 
   if (!roomId) {
     const [roomResult] = await pool.query(
-      `INSERT INTO chat_rooms (corp_id, user_id, job_post_id, created_at) VALUES (?, ?, NULL, NOW())`,
+      `INSERT INTO chat_rooms (corp_id, user_id, created_at) VALUES (?, ?, NOW())`,
       [corp_id, user_id]
     );
     roomId = roomResult.insertId;

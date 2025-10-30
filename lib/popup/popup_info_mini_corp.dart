@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart'; // ← 추가
 import 'package:http/http.dart' as http;
 import 'package:trustjob/match_card_user.dart'; // (2) 경로 맞춰서
+import 'package:trustjob/components/watermarked_image.dart';
 import 'package:trustjob/widgets/safe_network_image.dart';
 
 class PopupInfoMiniCorp extends StatelessWidget {
@@ -42,20 +43,20 @@ class PopupInfoMiniCorp extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              // ─── 기업 이미지(최대 3장) ───────────────
-              _imageStrip(
-                corp['corp_images'],
-              ),
+              // ─── 기업 이미지 ───────────────
+              _imageStrip(corp['corp_images']),
               const SizedBox(height: 24),
-              // ─── 기본 정보 ───────────────────────────
-              _infoRow('주소', corp['corpAdrees']),
-              _infoRow('카테고리', corp['category']),
-              _infoRow('직무', corp['corpJobs']),
+              // ─── 기업 정보 ───────────────────────────
+              _infoRow('💼 모집 직종', corp['corpJobs']),
+              _infoRow('🧭 근무 형태', corp['corpWorkTypes']),
+              _infoRow('📍 근무 위치', corp['corpLocations']),
+              _infoRow('💰 급여', corp['workPay']),
+              _infoRow('💼 경력 무관 여부', corp['careerNoPref']),
+              _infoRow('👥 희망 나이대', corp['workerAge']),
+              _infoRow('⚧️ 희망 성별', corp['genderNoPref']),
+              _infoRow('🌍 희망 국적', corp['nationalityNoPref']),
               const SizedBox(height: 16),
 
-              // 기타 필요한 추가 정보···
-              // Text(corp['corpIntro'] ?? ''),
-              // ...
               Align(
                 alignment: Alignment.center,
                 child: ElevatedButton(
@@ -149,7 +150,7 @@ class PopupInfoMiniCorp extends StatelessWidget {
     final value = _formatListish(raw);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Text(
         '$label : $value',
         style: const TextStyle(
@@ -161,23 +162,33 @@ class PopupInfoMiniCorp extends StatelessWidget {
     );
   }
 
-  Widget _imageStrip(List<dynamic>? urls) {
-    if (urls == null || urls.isEmpty) {
+  Widget _imageStrip(dynamic imagesLike) {
+    List<String> urls = [];
+
+    if (imagesLike is List) {
+      urls = imagesLike.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+    } else if (imagesLike is String && imagesLike.isNotEmpty) {
+      urls = [imagesLike];
+    }
+
+    if (urls.isEmpty) {
       return const Text(
         '등록된 이미지 없음',
         style: TextStyle(fontSize: 12, color: Colors.grey),
       );
     }
-    final url = urls.first; // ← 첫 번째 이미지만 사용
+
+    final url = urls.first; // 첫 번째 이미지만 사용
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: SafeNetworkImage(
+      child: WatermarkedNetworkImage(
         imageUrl: url,
-        width: double.infinity, // 다이얼로그 가로폭을 그대로 사용
-        height: 220, // 원하는 높이 (예: 220)
+        width: double.infinity,
+        height: 220,
         fit: BoxFit.cover,
       ),
     );
   }
+
 }

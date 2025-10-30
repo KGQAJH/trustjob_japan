@@ -480,10 +480,14 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
+          // 스플래시 이미지를 배경으로 유지
           Positioned.fill(
             child: Image.asset('assets/app_splash.png', fit: BoxFit.cover),
           ),
-          // 필요시 위에 초기 UI 위젯을 쌓습니다.
+          // 로딩 중임을 나타내는 인디케이터 (선택사항)
+          // const Center(
+          //   child: CircularProgressIndicator(color: Colors.white),
+          // ),
         ],
       ),
     );

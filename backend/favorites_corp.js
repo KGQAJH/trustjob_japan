@@ -12,6 +12,14 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'user_id와 corp_id는 필수입니다.' });
     }
 
+    // ✅ 중복 찜 확인
+    const [existingFavorite] = await pool.query(
+      'SELECT 1 FROM favorites_corp WHERE user_id = ? AND corp_id = ?',
+      [user_id, corp_id]
+    );
+
+    const isNewFavorite = existingFavorite.length === 0;
+
     const sql = `INSERT INTO favorites_corp (user_id, corp_id)
                  VALUES (?, ?)
                  ON DUPLICATE KEY UPDATE created_at = CURRENT_TIMESTAMP`;
@@ -25,6 +33,20 @@ router.post('/', async (req, res) => {
     const [[corpRow]] = await pool.query(`SELECT business_name FROM company WHERE id = ?`, [corp_id]);
     const corpName = corpRow?.business_name || '기업';
 
+    // ✅ 새로운 찜인 경우에만 알림 발송
+    if (isNewFavorite) {
+      await sendNotification({
+        typeCode: 'corp_favorite',
+        targetType: 'user',
+        targetId: user_id,
+        senderType: 'corp',
+        senderId: corp_id,
+        variables: { corp: corpName },
+        linkUrl: `/user_profile?id=${user_id}`
+      });
+      console.log(`[기업 찜 알림 전송] 기업:${corp_id}(${corpName}) → 유저:${user_id}(${userName})`);
+    }
+
     // ✅ 유저가 이미 지원했는지 확인
     const [alreadyApplied] = await pool.query(
       'SELECT 1 FROM favorites WHERE user_id = ? AND corp_id = ?',
@@ -33,15 +55,15 @@ router.post('/', async (req, res) => {
 
     if (alreadyApplied.length > 0) {
       // ✅ 채팅방 중복 여부 확인
-        const [existingRoom] = await pool.query(
-          `SELECT id FROM chat_rooms WHERE corp_id = ? AND user_id = ? AND job_post_id IS NULL`,
-          [corp_id, user_id]
-        );
+      const [existingRoom] = await pool.query(
+        `SELECT id FROM chat_rooms WHERE corp_id = ? AND user_id = ?`,
+        [corp_id, user_id]
+      );
 
       if (existingRoom.length === 0) {
         const [roomResult] = await pool.query(`
-          INSERT INTO chat_rooms (corp_id, user_id, job_post_id, created_at)
-          VALUES (?, ?, NULL, NOW())
+          INSERT INTO chat_rooms (corp_id, user_id, created_at)
+          VALUES (?, ?, NOW())
         `, [corp_id, user_id]);
 
         const roomId = roomResult.insertId;

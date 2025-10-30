@@ -1,0 +1,254 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+
+class JobMatchDetailPage extends StatefulWidget {
+  final int matchId;
+  final Map<String, dynamic> matchData;
+  final String currentUserType; // 'user' or 'corp'
+
+  const JobMatchDetailPage({
+    super.key,
+    required this.matchId,
+    required this.matchData,
+    required this.currentUserType,
+  });
+
+  @override
+  State<JobMatchDetailPage> createState() => _JobMatchDetailPageState();
+}
+
+class _JobMatchDetailPageState extends State<JobMatchDetailPage> {
+  Map<String, dynamic>? reviewStats;
+  bool isLoadingStats = true;
+  final String serverUrl = "https://api.itlab.io.kr";
+
+  @override
+  void initState() {
+    super.initState();
+    _loadReviewStats();
+  }
+
+  Future<void> _loadReviewStats() async {
+    try {
+      // 상대방의 타입과 ID 가져오기
+      final targetType = widget.currentUserType == 'user' ? 'corp' : 'user';
+      final targetId = widget.currentUserType == 'user'
+          ? widget.matchData['corp_id']
+          : widget.matchData['user_id'];
+
+      final response = await http.get(
+        Uri.parse('$serverUrl/job_review/stats/$targetType/$targetId'),
+      );
+
+      if (response.statusCode == 200) {
+        final result = jsonDecode(response.body);
+        if (result['success'] == true) {
+          if (mounted) {
+            setState(() {
+              reviewStats = result['stats'];
+              isLoadingStats = false;
+            });
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('[리뷰 통계 조회 오류] $e');
+      if (mounted) {
+        setState(() {
+          isLoadingStats = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        title: const Text('매칭 상세'),
+        backgroundColor: Colors.white,
+        elevation: 0,
+        foregroundColor: Colors.black,
+      ),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: EdgeInsets.all(20.r),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('매칭 ID: ${widget.matchId}',
+                  style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR')),
+              SizedBox(height: 8.h),
+              Text('상태/결제 진행 UI 구성 예정',
+                  style: TextStyle(fontSize: 16.sp, fontFamily: 'NotoSansKR', fontWeight: FontWeight.w600)),
+              SizedBox(height: 30.h),
+
+              // 리뷰 통계 섹션
+              _buildReviewStatsSection(),
+
+              SizedBox(height: 30.h),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {},
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.black),
+                  child: Text(
+                    '결제 진행',
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'NotoSansKR',
+                    ),
+                  ),
+                ),
+              )
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // 리뷰 라벨 (상대방 타입에 따라 다름)
+  List<String> get reviewLabels {
+    if (widget.currentUserType == 'user') {
+      // 유저가 보는 것 = 기업의 리뷰
+      return [
+        '해야할 일에 대해 자세히 설명해줬어요!',
+        '잇톡 응답이 빨라요!',
+        '페이 지급이 빨라요!',
+        '친절해요!',
+        '약속된 시간을 잘 지켜요!',
+      ];
+    } else {
+      // 기업이 보는 것 = 유저의 리뷰
+      return [
+        '친절해요!',
+        '잇톡 응답이 빨라요!',
+        '일잘러에요!',
+        '근무 시간을 잘 지켜요!',
+        '다음에도 일을 맡기고 싶어요!',
+      ];
+    }
+  }
+
+  Widget _buildReviewStatsSection() {
+    if (isLoadingStats) {
+      return Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 20.h),
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: Colors.black,
+          ),
+        ),
+      );
+    }
+
+    if (reviewStats == null || reviewStats!['totalReviews'] == 0) {
+      return Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(16.r),
+        decoration: BoxDecoration(
+          color: Colors.grey[100],
+          borderRadius: BorderRadius.circular(8.r),
+        ),
+        child: Text(
+          '아직 받은 리뷰가 없습니다.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontFamily: 'NotoSansKR',
+            color: Colors.grey[600],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '받은 리뷰',
+          style: TextStyle(
+            fontSize: 18.sp,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'NotoSansKR',
+            color: Colors.black,
+          ),
+        ),
+        SizedBox(height: 16.h),
+        if (widget.currentUserType == 'user') ...[
+          // 유저가 보는 것 = 기업이 받은 리뷰 (판매자 평가 항목)
+          _buildReviewItem(reviewLabels[0], reviewStats!['sellerDetailed']),
+          SizedBox(height: 8.h),
+          _buildReviewItem(reviewLabels[1], reviewStats!['sellerResponse']),
+          SizedBox(height: 8.h),
+          _buildReviewItem(reviewLabels[2], reviewStats!['sellerPayment']),
+          SizedBox(height: 8.h),
+          _buildReviewItem(reviewLabels[3], reviewStats!['sellerKind']),
+          SizedBox(height: 8.h),
+          _buildReviewItem(reviewLabels[4], reviewStats!['sellerTimekeeping']),
+        ] else ...[
+          // 기업이 보는 것 = 유저가 받은 리뷰 (구매자 평가 항목)
+          _buildReviewItem(reviewLabels[0], reviewStats!['buyerKind']),
+          SizedBox(height: 8.h),
+          _buildReviewItem(reviewLabels[1], reviewStats!['buyerResponse']),
+          SizedBox(height: 8.h),
+          _buildReviewItem(reviewLabels[2], reviewStats!['buyerSkilled']),
+          SizedBox(height: 8.h),
+          _buildReviewItem(reviewLabels[3], reviewStats!['buyerPunctual']),
+          SizedBox(height: 8.h),
+          _buildReviewItem(reviewLabels[4], reviewStats!['buyerRehire']),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildReviewItem(String label, int count) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(8.r),
+        border: Border.all(color: Colors.grey[200]!, width: 1),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontFamily: 'NotoSansKR',
+                color: Colors.black87,
+              ),
+            ),
+          ),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+            decoration: BoxDecoration(
+              color: count > 0 ? Colors.black : Colors.grey[300],
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'NotoSansKR',
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+

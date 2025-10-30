@@ -154,13 +154,25 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
   }
 
   // 서버에서 상세 정보를 가져오는 메서드
-    Future<Map<String, dynamic>?> _fetch() async {
-    final resp = await http.get(Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}'));
-      if (resp.statusCode == 200) {
-        return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
-      }
-      return null;
+  Future<Map<String, dynamic>?> _fetch() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = widget.currentUserType == 'user'
+        ? prefs.getString('userId')
+        : prefs.getString('corp_id');
+
+    // user_id와 user_type을 쿼리 파라미터로 추가
+    final uri = Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}')
+        .replace(queryParameters: {
+      if (userId != null && userId.isNotEmpty) 'user_id': userId,
+      if (widget.currentUserType.isNotEmpty) 'user_type': widget.currentUserType,
+    });
+
+    final resp = await http.get(uri);
+    if (resp.statusCode == 200) {
+      return jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
     }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +239,12 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
                       
                       // 게시물 등록자 정보
                       _buildAuthorInfo(data),
-                      
+
+                      SizedBox(height: 20.h),
+
+                      // 리뷰 통계 섹션 (항상 표시, 데이터 없으면 0으로 표시)
+                      _buildReviewStats(data['reviewStats'], data['author_type']),
+
                       SizedBox(height: 100.h), // 하단 버튼을 위한 여백
                     ],
                   ),
@@ -327,6 +344,15 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
                           ),
                         );
                       } else {
+                        // applyInfo로 거래 상태 확인
+                        final applyInfo = data?['applyInfo'] as Map<String, dynamic>?;
+                        final applyStatus = applyInfo?['status']?.toString();
+
+                        // 지원이 수락되어 거래 중인 경우
+                        if (applyStatus == 'accepted') {
+                          return _buildTransactionButtons(applyInfo!);
+                        }
+
                         // 지원하기 버튼 (지원 상태에 따라 다르게 표시)
                         if (_hasApplied) {
                           // 이미 지원한 경우 - 비활성화 버튼
@@ -1531,6 +1557,409 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
     } catch (e) {
       print('로컬 저장소 저장 오류: $e');
     }
+  }
+
+  // 거래 버튼 (페이 요청/지급 또는 거래 취소)
+  Widget _buildTransactionButtons(Map<String, dynamic> applyInfo) {
+    final applyId = applyInfo['id'];
+    final paymentRequestedByWorker = applyInfo['paymentRequestedByWorker'] == true;
+    final paymentConfirmedByEmployer = applyInfo['paymentConfirmedByEmployer'] == true;
+    final cancelRequestedByWorker = applyInfo['cancelRequestedByWorker'] == true;
+    final cancelRequestedByEmployer = applyInfo['cancelRequestedByEmployer'] == true;
+
+    final isWorker = widget.currentUserType == 'user';
+
+    return Row(
+      children: [
+        // 거래 취소 버튼
+        Expanded(
+          child: ElevatedButton(
+            onPressed: () => _handleCancelTransaction(applyId),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+            ),
+            child: Text(
+              isWorker
+                  ? (cancelRequestedByWorker ? '취소 대기 중' : '거래 취소')
+                  : (cancelRequestedByEmployer ? '취소 대기 중' : '거래 취소'),
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'NotoSansKR',
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+        SizedBox(width: 12.w),
+        // 페이 요청/지급 버튼
+        Expanded(
+          child: ElevatedButton(
+            onPressed: isWorker
+                ? () => _handleRequestPayment(applyId)
+                : () => _handleConfirmPayment(applyId),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.black,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+            ),
+            child: Text(
+              isWorker
+                  ? (paymentRequestedByWorker ? '요청 완료' : '페이 요청')
+                  : (paymentConfirmedByEmployer ? '지급 완료' : '페이 지급'),
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'NotoSansKR',
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // 페이 요청 (지원자)
+  Future<void> _handleRequestPayment(int applyId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId');
+
+      final response = await http.post(
+        Uri.parse('https://api.itlab.io.kr/job_posts/apply/$applyId/request-payment'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'user_id': userId,
+          'user_type': 'user',
+        }),
+      );
+
+      if (!mounted) return;
+
+      final result = jsonDecode(response.body);
+
+      if (result['success'] == true) {
+        // 거래 완료된 경우 리뷰 페이지로 이동
+        if (result['completed'] == true) {
+          _navigateToReviewPage();
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('페이 요청이 완료되었습니다. 상대방이 확인하면 거래가 완료됩니다.')),
+          );
+          // 페이지 새로고침
+          setState(() {
+            _dataFuture = _fetch();
+          });
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result['error'] ?? '페이 요청에 실패했습니다.')),
+        );
+      }
+    } catch (e) {
+      debugPrint('[페이 요청 오류] $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('서버 연결에 실패했습니다.')),
+        );
+      }
+    }
+  }
+
+  // 페이 지급 확인 (구매자)
+  Future<void> _handleConfirmPayment(int applyId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final corpId = prefs.getString('corp_id');
+
+      final response = await http.post(
+        Uri.parse('https://api.itlab.io.kr/job_posts/apply/$applyId/confirm-payment'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'user_id': corpId,
+          'user_type': 'corp',
+        }),
+      );
+
+      if (!mounted) return;
+
+      final result = jsonDecode(response.body);
+
+      if (result['success'] == true) {
+        // 거래 완료된 경우 리뷰 페이지로 이동
+        if (result['completed'] == true) {
+          _navigateToReviewPage();
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('페이 지급 확인이 완료되었습니다. 상대방이 요청하면 거래가 완료됩니다.')),
+          );
+          // 페이지 새로고침
+          setState(() {
+            _dataFuture = _fetch();
+          });
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result['error'] ?? '페이 지급 확인에 실패했습니다.')),
+        );
+      }
+    } catch (e) {
+      debugPrint('[페이 지급 확인 오류] $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('서버 연결에 실패했습니다.')),
+        );
+      }
+    }
+  }
+
+  // 거래 취소
+  Future<void> _handleCancelTransaction(int applyId) async {
+    // 확인 다이얼로그 표시
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('거래 취소'),
+        content: const Text('정말 거래를 취소하시겠습니까?\n양측 모두 취소를 요청하면 거래가 취소됩니다.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('아니오'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('예', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = widget.currentUserType == 'user'
+          ? prefs.getString('userId')
+          : prefs.getString('corp_id');
+
+      final response = await http.post(
+        Uri.parse('https://api.itlab.io.kr/job_posts/apply/$applyId/cancel-transaction'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'user_id': userId,
+          'user_type': widget.currentUserType,
+        }),
+      );
+
+      if (!mounted) return;
+
+      final result = jsonDecode(response.body);
+
+      if (result['success'] == true) {
+        if (result['cancelled'] == true) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('거래가 취소되었습니다.')),
+          );
+          // 페이지 새로고침
+          setState(() {
+            _dataFuture = _fetch();
+            _hasApplied = false; // 지원 상태 초기화
+          });
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('거래 취소 요청이 완료되었습니다. 상대방도 취소를 요청하면 거래가 취소됩니다.')),
+          );
+          // 페이지 새로고침
+          setState(() {
+            _dataFuture = _fetch();
+          });
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result['error'] ?? '거래 취소에 실패했습니다.')),
+        );
+      }
+    } catch (e) {
+      debugPrint('[거래 취소 오류] $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('서버 연결에 실패했습니다.')),
+        );
+      }
+    }
+  }
+
+  // 리뷰 페이지로 이동
+  void _navigateToReviewPage() async {
+    final data = await _dataFuture;
+    if (data == null || !mounted) return;
+
+    // 상대방 이름 가져오기
+    String targetUsername = '';
+    if (widget.currentUserType == 'user') {
+      targetUsername = data['author_corp_name']?.toString() ?? '상대방';
+    } else {
+      targetUsername = data['author_user_name']?.toString() ?? '상대방';
+    }
+
+    if (!mounted) return;
+
+    // 리뷰 페이지로 이동
+    final result = await Navigator.pushNamed(
+      context,
+      '/job_review_form',
+      arguments: {
+        'matchId': data['applyInfo']?['id'],
+        'currentUserType': widget.currentUserType,
+        'targetUsername': targetUsername,
+      },
+    );
+
+    // 리뷰 작성 후 돌아오면 페이지 새로고침
+    if (result == true && mounted) {
+      setState(() {
+        _dataFuture = _fetch();
+      });
+    }
+  }
+
+  // 리뷰 통계 섹션 빌드
+  Widget _buildReviewStats(Map<String, dynamic>? stats, String? authorType) {
+    // stats가 null이면 빈 객체로 처리
+    final reviewStats = stats ?? {};
+
+    // 기업 작성자(구매자) - 판매자가 남긴 리뷰
+    final isCorpAuthor = authorType == 'corp';
+
+    final labels = isCorpAuthor
+        ? [
+            '해야할 일에 대해 자세히 설명해줬어요!',
+            '잇톡 응답이 빨라요!',
+            '페이 지급이 빨라요!',
+            '친절해요!',
+            '약속된 시간을 잘 지켜요!',
+          ]
+        : [
+            '친절해요!',
+            '잇톡 응답이 빨라요!',
+            '일잘러에요!',
+            '근무 시간을 잘 지켜요!',
+            '다음에도 일을 맡기고 싶어요!',
+          ];
+
+    final counts = isCorpAuthor
+        ? [
+            reviewStats['sellerDetailed'] ?? 0,
+            reviewStats['sellerResponse'] ?? 0,
+            reviewStats['sellerPayment'] ?? 0,
+            reviewStats['sellerKind'] ?? 0,
+            reviewStats['sellerTimekeeping'] ?? 0,
+          ]
+        : [
+            reviewStats['buyerKind'] ?? 0,
+            reviewStats['buyerResponse'] ?? 0,
+            reviewStats['buyerSkilled'] ?? 0,
+            reviewStats['buyerPunctual'] ?? 0,
+            reviewStats['buyerRehire'] ?? 0,
+          ];
+
+    final totalReviews = reviewStats['totalReviews'] ?? 0;
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 20.r),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                '받은 리뷰',
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.black,
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                decoration: BoxDecoration(
+                  color: Colors.black,
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Text(
+                  '$totalReviews',
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'NotoSansKR',
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 16.h),
+          // 리뷰 항목 항상 표시 (데이터 없으면 0으로 표시)
+          ...List.generate(labels.length, (index) {
+            return Padding(
+              padding: EdgeInsets.only(bottom: 8.h),
+              child: _buildReviewItem(labels[index], counts[index]),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReviewItem(String label, int count) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(8.r),
+        border: Border.all(color: Colors.grey[200]!, width: 1),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontFamily: 'NotoSansKR',
+                color: Colors.black87,
+              ),
+            ),
+          ),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+            decoration: BoxDecoration(
+              color: count > 0 ? Colors.black : Colors.grey[300],
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'NotoSansKR',
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
 }

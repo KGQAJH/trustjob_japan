@@ -51,14 +51,14 @@ router.post('/apply', async (req, res) => {
       const corpName = corpRow?.business_name || '기업';
 
       const [existingRoom] = await pool.query(
-        `SELECT id FROM chat_rooms WHERE corp_id = ? AND user_id = ? AND job_post_id IS NULL`,
+        `SELECT id FROM chat_rooms WHERE corp_id = ? AND user_id = ?`,
         [corp_id, user_id]
       );
 
       if (existingRoom.length === 0) {
         const [newRoom] = await pool.query(`
-          INSERT INTO chat_rooms (corp_id, user_id, job_post_id, created_at)
-          VALUES (?, ?, NULL, NOW())
+          INSERT INTO chat_rooms (corp_id, user_id, created_at)
+          VALUES (?, ?, NOW())
         `, [corp_id, user_id]);
         const roomId = newRoom.insertId;
 
@@ -118,9 +118,9 @@ router.delete('/apply', async (req, res) => {
       [user_id, corp_id]
     );
 
-    // ✅ 채팅방 ID 조회 (매칭 기반 채팅방만)
+    // ✅ 채팅방 ID 조회
     const [[room]] = await pool.query(
-      `SELECT id FROM chat_rooms WHERE user_id = ? AND corp_id = ? AND job_post_id IS NULL`,
+      `SELECT id FROM chat_rooms WHERE user_id = ? AND corp_id = ?`,
       [user_id, corp_id]
     );
 

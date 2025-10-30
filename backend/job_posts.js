@@ -88,20 +88,114 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    
+    const { user_id, user_type } = req.query; // 현재 사용자 정보 (선택적)
+
     // 조회수 증가
     await db.query(
       `UPDATE job_post SET views = views + 1 WHERE id = ?`,
       [id]
     );
-    
+
     // 게시글 조회
     const [rows] = await db.query(
       `SELECT * FROM job_post WHERE id = ? LIMIT 1`,
       [id]
     );
     if (!rows.length) return res.status(404).json({ error: 'not_found' });
-    res.json(rows[0]);
+
+    const post = rows[0];
+
+    // 작성자의 리뷰 통계 조회
+    let reviewStats = null;
+    if (post.author_type === 'corp' && post.author_corp_id) {
+      // 기업 작성자 - 구매자로서 받은 리뷰 (판매자가 남긴 리뷰)
+      const [stats] = await db.query(
+        `SELECT
+          SUM(seller_detailed) as sellerDetailed,
+          SUM(seller_response) as sellerResponse,
+          SUM(seller_payment) as sellerPayment,
+          SUM(seller_kind) as sellerKind,
+          SUM(seller_timekeeping) as sellerTimekeeping,
+          COUNT(*) as totalReviews
+        FROM job_review
+        WHERE target_type = 'corp' AND target_id = ?`,
+        [post.author_corp_id]
+      );
+
+      const result = stats[0] || {};
+      reviewStats = {
+        sellerDetailed: parseInt(result.sellerDetailed) || 0,
+        sellerResponse: parseInt(result.sellerResponse) || 0,
+        sellerPayment: parseInt(result.sellerPayment) || 0,
+        sellerKind: parseInt(result.sellerKind) || 0,
+        sellerTimekeeping: parseInt(result.sellerTimekeeping) || 0,
+        totalReviews: parseInt(result.totalReviews) || 0
+      };
+    } else if (post.author_type === 'user' && post.author_user_id) {
+      // 유저 작성자 - 판매자로서 받은 리뷰 (구매자가 남긴 리뷰)
+      const [stats] = await db.query(
+        `SELECT
+          SUM(buyer_kind) as buyerKind,
+          SUM(buyer_response) as buyerResponse,
+          SUM(buyer_skilled) as buyerSkilled,
+          SUM(buyer_punctual) as buyerPunctual,
+          SUM(buyer_rehire) as buyerRehire,
+          COUNT(*) as totalReviews
+        FROM job_review
+        WHERE target_type = 'user' AND target_id = ?`,
+        [post.author_user_id]
+      );
+
+      const result = stats[0] || {};
+      reviewStats = {
+        buyerKind: parseInt(result.buyerKind) || 0,
+        buyerResponse: parseInt(result.buyerResponse) || 0,
+        buyerSkilled: parseInt(result.buyerSkilled) || 0,
+        buyerPunctual: parseInt(result.buyerPunctual) || 0,
+        buyerRehire: parseInt(result.buyerRehire) || 0,
+        totalReviews: parseInt(result.totalReviews) || 0
+      };
+    }
+
+    // 현재 사용자의 지원 상태 조회 (user_id와 user_type이 제공된 경우)
+    let applyInfo = null;
+    if (user_id && user_type) {
+      let query;
+      let params;
+
+      if (user_type === 'user') {
+        query = `SELECT id, status, payment_requested_by_worker, payment_confirmed_by_employer,
+                 cancel_requested_by_worker, cancel_requested_by_employer, transaction_status
+                 FROM job_apply WHERE post_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 1`;
+        params = [id, user_id];
+      } else if (user_type === 'corp') {
+        query = `SELECT id, status, payment_requested_by_worker, payment_confirmed_by_employer,
+                 cancel_requested_by_worker, cancel_requested_by_employer, transaction_status
+                 FROM job_apply WHERE post_id = ? AND corp_id = ? ORDER BY created_at DESC LIMIT 1`;
+        params = [id, user_id];
+      }
+
+      if (query) {
+        const [applyRows] = await db.query(query, params);
+        if (applyRows.length > 0) {
+          applyInfo = {
+            id: applyRows[0].id,
+            status: applyRows[0].status,
+            paymentRequestedByWorker: applyRows[0].payment_requested_by_worker === 1,
+            paymentConfirmedByEmployer: applyRows[0].payment_confirmed_by_employer === 1,
+            cancelRequestedByWorker: applyRows[0].cancel_requested_by_worker === 1,
+            cancelRequestedByEmployer: applyRows[0].cancel_requested_by_employer === 1,
+            transactionStatus: applyRows[0].transaction_status
+          };
+        }
+      }
+    }
+
+    res.json({
+      ...post,
+      reviewStats,
+      applyInfo
+    });
   } catch (e) {
     console.error('[job_post][detail] error', e);
     res.status(500).json({ error: 'internal_error' });
@@ -609,6 +703,262 @@ router.get('/hidden', async (req, res) => {
 
   } catch (e) {
     console.error('[job_post][hidden] error', e);
+    res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ✅ 페이 요청 (지원자)
+router.post('/apply/:applyId/request-payment', async (req, res) => {
+  try {
+    const { applyId } = req.params;
+    const { user_id, user_type } = req.body;
+
+    if (user_type !== 'user') {
+      return res.status(403).json({ error: '지원자만 페이 요청할 수 있습니다.' });
+    }
+
+    // 지원 정보 확인
+    const [[apply]] = await db.query(
+      'SELECT * FROM job_apply WHERE id = ? AND user_id = ? AND status = ?',
+      [applyId, user_id, 'accepted']
+    );
+
+    if (!apply) {
+      return res.status(404).json({ error: '승인된 지원 정보를 찾을 수 없습니다.' });
+    }
+
+    // 페이 요청 업데이트
+    await db.query(
+      'UPDATE job_apply SET payment_requested_by_worker = 1 WHERE id = ?',
+      [applyId]
+    );
+
+    // 양측 모두 확인했는지 체크
+    const [[updated]] = await db.query(
+      'SELECT payment_requested_by_worker, payment_confirmed_by_employer FROM job_apply WHERE id = ?',
+      [applyId]
+    );
+
+    let completed = false;
+    if (updated.payment_requested_by_worker && updated.payment_confirmed_by_employer) {
+      // 거래 완료 처리
+      await db.query(
+        'UPDATE job_apply SET transaction_status = ?, completed_at = NOW() WHERE id = ?',
+        ['completed', applyId]
+      );
+      completed = true;
+    }
+
+    // 알림 전송 (구매자에게)
+    const [[post]] = await db.query('SELECT * FROM job_post WHERE id = ?', [apply.post_id]);
+    if (post && post.author_corp_id) {
+      await sendNotification({
+        typeCode: 'payment_requested',
+        targetType: 'corp',
+        targetId: post.author_corp_id,
+        senderType: 'user',
+        senderId: user_id,
+        variables: { post_title: post.title },
+        linkUrl: `/job_post/${post.id}`
+      });
+    }
+
+    res.json({ success: true, completed });
+
+  } catch (e) {
+    console.error('[job_post][request-payment] error', e);
+    res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ✅ 페이 지급 확인 (구매자)
+router.post('/apply/:applyId/confirm-payment', async (req, res) => {
+  try {
+    const { applyId } = req.params;
+    const { user_id, user_type } = req.body;
+
+    if (user_type !== 'corp') {
+      return res.status(403).json({ error: '구매자만 페이 지급 확인할 수 있습니다.' });
+    }
+
+    // 지원 정보 확인
+    const [[apply]] = await db.query(
+      'SELECT ja.*, jp.author_corp_id FROM job_apply ja JOIN job_post jp ON ja.post_id = jp.id WHERE ja.id = ? AND ja.status = ?',
+      [applyId, 'accepted']
+    );
+
+    if (!apply || apply.author_corp_id !== user_id) {
+      return res.status(404).json({ error: '승인된 지원 정보를 찾을 수 없습니다.' });
+    }
+
+    // 페이 지급 확인 업데이트
+    await db.query(
+      'UPDATE job_apply SET payment_confirmed_by_employer = 1 WHERE id = ?',
+      [applyId]
+    );
+
+    // 양측 모두 확인했는지 체크
+    const [[updated]] = await db.query(
+      'SELECT payment_requested_by_worker, payment_confirmed_by_employer FROM job_apply WHERE id = ?',
+      [applyId]
+    );
+
+    let completed = false;
+    if (updated.payment_requested_by_worker && updated.payment_confirmed_by_employer) {
+      // 거래 완료 처리
+      await db.query(
+        'UPDATE job_apply SET transaction_status = ?, completed_at = NOW() WHERE id = ?',
+        ['completed', applyId]
+      );
+      completed = true;
+    }
+
+    // 알림 전송 (지원자에게)
+    const [[post]] = await db.query('SELECT * FROM job_post WHERE id = ?', [apply.post_id]);
+    if (post) {
+      await sendNotification({
+        typeCode: 'payment_confirmed',
+        targetType: 'user',
+        targetId: apply.user_id,
+        senderType: 'corp',
+        senderId: user_id,
+        variables: { post_title: post.title },
+        linkUrl: `/job_post/${post.id}`
+      });
+    }
+
+    res.json({ success: true, completed });
+
+  } catch (e) {
+    console.error('[job_post][confirm-payment] error', e);
+    res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ✅ 거래 취소 요청
+router.post('/apply/:applyId/cancel-transaction', async (req, res) => {
+  try {
+    const { applyId } = req.params;
+    const { user_id, user_type } = req.body;
+
+    if (!['user', 'corp'].includes(user_type)) {
+      return res.status(400).json({ error: 'invalid user_type' });
+    }
+
+    // 지원 정보 확인
+    const [[apply]] = await db.query(
+      'SELECT ja.*, jp.author_corp_id FROM job_apply ja JOIN job_post jp ON ja.post_id = jp.id WHERE ja.id = ? AND ja.status = ?',
+      [applyId, 'accepted']
+    );
+
+    if (!apply) {
+      return res.status(404).json({ error: '승인된 지원 정보를 찾을 수 없습니다.' });
+    }
+
+    // 권한 확인
+    if (user_type === 'user' && apply.user_id !== user_id) {
+      return res.status(403).json({ error: '권한이 없습니다.' });
+    }
+    if (user_type === 'corp' && apply.author_corp_id !== user_id) {
+      return res.status(403).json({ error: '권한이 없습니다.' });
+    }
+
+    // 취소 요청 업데이트
+    const field = user_type === 'user' ? 'cancel_requested_by_worker' : 'cancel_requested_by_employer';
+    await db.query(
+      `UPDATE job_apply SET ${field} = 1 WHERE id = ?`,
+      [applyId]
+    );
+
+    // 양측 모두 취소 요청했는지 체크
+    const [[updated]] = await db.query(
+      'SELECT cancel_requested_by_worker, cancel_requested_by_employer FROM job_apply WHERE id = ?',
+      [applyId]
+    );
+
+    let cancelled = false;
+    if (updated.cancel_requested_by_worker && updated.cancel_requested_by_employer) {
+      // 거래 취소 처리 - status를 applied로 되돌림
+      await db.query(
+        `UPDATE job_apply SET
+          transaction_status = 'cancelled',
+          status = 'applied',
+          payment_requested_by_worker = 0,
+          payment_confirmed_by_employer = 0,
+          cancel_requested_by_worker = 0,
+          cancel_requested_by_employer = 0
+        WHERE id = ?`,
+        [applyId]
+      );
+      cancelled = true;
+    }
+
+    // 알림 전송 (상대방에게)
+    const [[post]] = await db.query('SELECT * FROM job_post WHERE id = ?', [apply.post_id]);
+    if (post) {
+      const targetType = user_type === 'user' ? 'corp' : 'user';
+      const targetId = user_type === 'user' ? apply.author_corp_id : apply.user_id;
+
+      await sendNotification({
+        typeCode: 'cancel_requested',
+        targetType,
+        targetId,
+        senderType: user_type,
+        senderId: user_id,
+        variables: { post_title: post.title },
+        linkUrl: `/job_post/${post.id}`
+      });
+    }
+
+    res.json({ success: true, cancelled });
+
+  } catch (e) {
+    console.error('[job_post][cancel-transaction] error', e);
+    res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// ✅ 지원 상태 조회 (거래 진행 상태 포함)
+router.get('/apply/:applyId/status', async (req, res) => {
+  try {
+    const { applyId } = req.params;
+
+    const [[apply]] = await db.query(
+      `SELECT
+        ja.*,
+        jp.title as post_title,
+        jp.author_corp_id,
+        jp.author_user_id
+      FROM job_apply ja
+      JOIN job_post jp ON ja.post_id = jp.id
+      WHERE ja.id = ?`,
+      [applyId]
+    );
+
+    if (!apply) {
+      return res.status(404).json({ error: '지원 정보를 찾을 수 없습니다.' });
+    }
+
+    res.json({
+      success: true,
+      apply: {
+        id: apply.id,
+        post_id: apply.post_id,
+        post_title: apply.post_title,
+        user_id: apply.user_id,
+        status: apply.status,
+        transaction_status: apply.transaction_status,
+        payment_requested_by_worker: apply.payment_requested_by_worker,
+        payment_confirmed_by_employer: apply.payment_confirmed_by_employer,
+        cancel_requested_by_worker: apply.cancel_requested_by_worker,
+        cancel_requested_by_employer: apply.cancel_requested_by_employer,
+        completed_at: apply.completed_at,
+        created_at: apply.created_at
+      }
+    });
+
+  } catch (e) {
+    console.error('[job_post][apply-status] error', e);
     res.status(500).json({ error: 'internal_error' });
   }
 });

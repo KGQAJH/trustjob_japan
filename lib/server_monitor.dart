@@ -12,6 +12,7 @@ class ServerMonitor {
 
   Timer? _timer;
   bool _isShowingMaintenancePopup = false;
+  DateTime? _lastResumedTime;
 
   BuildContext? _safeDialogContext() {
     // 항상 루트 네비게이터 기준으로 overlay → context를 우선 사용
@@ -28,6 +29,19 @@ class ServerMonitor {
     return route?.barrierLabel == 'overlay_ads';
   }
 
+  /// 앱이 백그라운드에서 복귀했음을 알림
+  void notifyAppResumed() {
+    _lastResumedTime = DateTime.now();
+    print('📱 ServerMonitor: 앱 복귀 시간 기록 $_lastResumedTime');
+  }
+
+  /// 최근에 앱이 복귀했는지 확인 (2분 이내)
+  bool _isRecentlyResumed() {
+    if (_lastResumedTime == null) return false;
+    final elapsed = DateTime.now().difference(_lastResumedTime!);
+    return elapsed < const Duration(minutes: 2);
+  }
+
   /// 서버 상태를 주기적으로 확인하고, 실패 시 점검 팝업을 띄운다.
   void startMonitoring({
     BuildContext? context, // ✅ 받아도 무시(하위 호환용)
@@ -40,6 +54,12 @@ class ServerMonitor {
         final isEventPopupActive = prefs.getBool('event_popup_active') ?? false;
         if (isEventPopupActive) return;
         if (_isOverlayDialogActive()) return;
+
+        // 백그라운드 복귀 직후에는 에러 팝업 띄우지 않음
+        if (_isRecentlyResumed()) {
+          print('📱 ServerMonitor: 최근 복귀 상태 - 모니터링 스킵');
+          return;
+        }
 
         // ✅ 안전 컨텍스트 확보(네트워크 서비스에서 토스트/팝업 등에 쓰일 수 있음)
         final safeCtx = _safeDialogContext();

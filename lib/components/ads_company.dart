@@ -29,6 +29,11 @@ class _AdComponentState extends State<AdComponent> {
   // 슬라이드 위치: corpId -> index
   final Map<int, int> _currentPage = {};
 
+  // ★ 자동 슬라이드 추가
+  final PageController _cardPageController = PageController();
+  Timer? _autoSlideTimer;
+  int _currentCardIndex = 0;
+
   // ── 리스트·JSON → 쉼표 구분 문자열 ─────────────────────────────
   String _formatList(dynamic raw) {
     if (raw is List) return raw.join(', ');
@@ -47,6 +52,13 @@ class _AdComponentState extends State<AdComponent> {
     super.initState();
     _fetchAds(); // 첫 로딩
     _loadUserId(); // ★ 추가
+  }
+
+  @override
+  void dispose() {
+    _autoSlideTimer?.cancel();
+    _cardPageController.dispose();
+    super.dispose();
   }
 
   Future<List<String>> _fetchCompanyImages(int corpId) async {
@@ -85,8 +97,7 @@ class _AdComponentState extends State<AdComponent> {
 
   Future<List<Map<String, dynamic>>> _fetchByType(String type) async {
     try {
-      final url =
-          Uri.parse('https://api.itlab.io.kr/ads/active?ad_type=$type');
+      final url = Uri.parse('https://api.itlab.io.kr/ads/active?ad_type=$type');
       final res = await http.get(url, headers: {'Accept': 'application/json'});
 
       if (res.statusCode == 404) return []; // 광고 없음
@@ -132,18 +143,84 @@ class _AdComponentState extends State<AdComponent> {
       bAds.sort(_dateDesc);
       cAds.sort(_dateDesc);
 
-      // ③ 합치기: A 먼저, 그다음 B, 그다음 C
+      // ③ 합치기: A 먼저, 그다음 B, 그다음 C (빈 슬롯은 플레이스홀더 추가)
       final seen = <String>{};
       final ordered = <Map<String, dynamic>>[];
 
-      for (final ad in [...aAds, ...bAds, ...cAds]) {
-        final key = '${ad['corpId']}'; // 문자열 키 통일
-        if (seen.add(key)) ordered.add(ad);
+      // A 슬롯 (프론티어)
+      if (aAds.isNotEmpty) {
+        for (final ad in aAds) {
+          final key = '${ad['corpId']}';
+          if (seen.add(key)) ordered.add(ad);
+        }
+      } else {
+        // 빈 슬롯 플레이스홀더
+        ordered.add({
+          'isPlaceholder': true,
+          'adType': 'A',
+          'slotName': '🚀 프론티어 광고',
+          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
+        });
       }
+
+      // B 슬롯 (프라임)
+      if (bAds.isNotEmpty) {
+        for (final ad in bAds) {
+          final key = '${ad['corpId']}';
+          if (seen.add(key)) ordered.add(ad);
+        }
+      } else {
+        ordered.add({
+          'isPlaceholder': true,
+          'adType': 'B',
+          'slotName': '💎 프라임 광고',
+          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
+        });
+      }
+
+      // C 슬롯 (베이직)
+      if (cAds.isNotEmpty) {
+        for (final ad in cAds) {
+          final key = '${ad['corpId']}';
+          if (seen.add(key)) ordered.add(ad);
+        }
+      } else {
+        ordered.add({
+          'isPlaceholder': true,
+          'adType': 'C',
+          'slotName': '🌟 베이직 광고',
+          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
+        });
+      }
+
       if (!mounted) return;
 
-      setState(() => ads = ordered);
+      // ★ 디버그: 급여 데이터 확인
+      if (ordered.isNotEmpty) {
+        debugPrint('📊 광고 데이터 샘플: ${ordered[0]}');
+        debugPrint('급여 필드들: salary=${ordered[0]['salary']}, corpSalary=${ordered[0]['corpSalary']}, workPay=${ordered[0]['workPay']}');
+      }
+
+      setState(() {
+        ads = ordered;
+        _currentCardIndex = 0;
+      });
       debugPrint('▶ ads length = ${ads.length}');
+
+      // ★ 자동 슬라이드 타이머 시작 (광고가 2개 이상일 때만)
+      _autoSlideTimer?.cancel();
+      if (ads.length > 1) {
+        _autoSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+          if (!mounted || ads.isEmpty) return;
+          final next = (_currentCardIndex + 1) % ads.length;
+          _cardPageController.animateToPage(
+            next,
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.easeInOut,
+          );
+          setState(() => _currentCardIndex = next);
+        });
+      }
     } finally {
       if (mounted) {
         setState(() => _loading = false);
@@ -153,8 +230,105 @@ class _AdComponentState extends State<AdComponent> {
     }
   }
 
+  // ── 텍스트 아이템 빌더 (라벨 + 값) ──
+  Widget _buildTextItem(String label, String? value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2.0),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text("$label: ",
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                    fontSize: 12)),
+            Expanded(
+                child: Text(value ?? "-",
+                    style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 12),
+                    overflow: TextOverflow.ellipsis)),
+          ],
+        ),
+      );
+
+  /// 빈 슬롯 플레이스홀더 카드
+  Widget _buildPlaceholderCard(Map<String, dynamic> placeholder) {
+    final cardWidth = MediaQuery.of(context).size.width - 20;
+    final slotName = placeholder['slotName'] ?? '광고 슬롯';
+    final slotDesc = placeholder['slotDesc'] ?? '현재 비어있는 광고 슬롯입니다.';
+
+    return Container(
+      width: cardWidth,
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+            color: Colors.grey.shade300, width: 2, style: BorderStyle.solid),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // 빈 슬롯 아이콘
+          Icon(
+            Icons.business_outlined,
+            size: 48,
+            color: Colors.grey.shade400,
+          ),
+          const SizedBox(height: 12),
+          // 슬롯 이름
+          Text(
+            slotName,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey.shade700,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          // 설명
+          Text(
+            slotDesc,
+            style: TextStyle(
+              fontSize: 13,
+              color: Colors.grey.shade600,
+              height: 1.5,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          // 안내 텍스트
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade200,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              '📢 현재 비어있는 슬롯입니다',
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey.shade700,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// 단일 광고 카드
   Widget _buildAdCard(Map<String, dynamic> ad, int index) {
+    // ★ 플레이스홀더 체크
+    final isPlaceholder = ad['isPlaceholder'] == true;
+
+    if (isPlaceholder) {
+      return _buildPlaceholderCard(ad);
+    }
+
     final images = (ad['corp_images'] as List?)?.cast<String>() ?? [];
     final company = ad;
     final corpId = '${company['corpId'] ?? company['corp_id'] ?? ''}'; // ★ ② 대비
@@ -311,47 +485,23 @@ class _AdComponentState extends State<AdComponent> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(Icons.location_on,
-                          color: Colors.blue, size: 14),
-                      const SizedBox(width: 2),
-                      Expanded(
-                        child: Text(company['corpAdrees'] ?? '지역 없음',
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.black),
-                            overflow: TextOverflow.ellipsis),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(Icons.category, color: Colors.blue, size: 14),
-                      const SizedBox(width: 2),
-                      Expanded(
-                        child: Text(company['category'] ?? '카테고리 없음',
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.black),
-                            overflow: TextOverflow.ellipsis),
-                      ),
-                    ],
-                  ),
-                  if ((company['badge'] ?? '').isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.red.shade100,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        company['badge'],
-                        style: const TextStyle(color: Colors.red, fontSize: 10),
-                      ),
-                    ),
-                  ],
+                  // 모집 직종
+                  _buildTextItem("💼 모집 직종",
+                      company['category'] ??
+                      (company['corpJobs'] is List
+                          ? (company['corpJobs'] as List).join(', ')
+                          : company['corpJobs']?.toString())),
+                  // 근무형태
+                  _buildTextItem("🧭 근무 형태",
+                      workTypeText.isNotEmpty ? workTypeText : null),
+                  // 근무 위치
+                  _buildTextItem("📍 근무 위치", company['corpAdrees']),
+                  // 급여
+                  _buildTextItem(
+                      "💰 급여",
+                      company['salary']?.toString() ??
+                          company['corpSalary']?.toString() ??
+                          company['workPay']?.toString()),
                 ],
               ),
             ),
@@ -368,15 +518,37 @@ class _AdComponentState extends State<AdComponent> {
     // 광고가 없거나 로딩 중이면 아무것도 렌더링하지 않음
     if (_loading || ads.isEmpty) return const SizedBox.shrink();
 
-    // 새 카드 레이아웃 사용 (1/2 크기)
+    // ★ PageView로 변경 + 자동 슬라이드
     return SizedBox(
-      height: 210, // 카드 높이 = 이미지 100  텍스트  마진
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        scrollDirection: Axis.horizontal,
-        itemCount: ads.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) => _buildAdCard(ads[i], i), // ★ index 추가
+      height: 250, // 카드 높이 + 인디케이터 (하단 정보 증가로 높이 조정)
+      child: Stack(
+        children: [
+          PageView.builder(
+            controller: _cardPageController,
+            onPageChanged: (i) => setState(() => _currentCardIndex = i),
+            itemCount: ads.length,
+            itemBuilder: (_, i) => Center(
+              child: _buildAdCard(ads[i], i),
+            ),
+          ),
+          // 페이지 인디케이터 (우측 하단)
+          if (ads.length > 1)
+            Positioned(
+              right: 16,
+              bottom: 8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${_currentCardIndex + 1} / ${ads.length}',
+                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

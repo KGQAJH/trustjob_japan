@@ -5,9 +5,9 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
+import 'components/watermarked_image.dart';
 import 'chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
 import 'package:trustjob/utils/summary_cache.dart'; // ⬅️ 추가
-import 'widgets/safe_network_image.dart';
 
 class MatchUserCardUnified extends StatefulWidget {
   final Map<String, dynamic> item;
@@ -407,10 +407,8 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
         width: double.infinity, // 가로 꽉 채우기
         height: 400,
         child: imageUrl != null && imageUrl.isNotEmpty
-            ? SafeNetworkImage(
+            ? WatermarkedNetworkImage(
                 imageUrl: imageUrl,
-                width: double.infinity,
-                height: 400,
                 fit: BoxFit.cover,
                 errorWidget: Container(
                   color: Colors.grey[300],
@@ -674,13 +672,15 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _buildTextItem(
-                              "기업 차별점", companyData?['corpDifferent']),
+                              "💼 우리 회사는 어떤 회사인가요?", companyData?['corpIntro']),
                           _buildTextItem(
-                              "기업 셀프소개", companyData?['corpSelfIntro']),
+                              "💎 우리 회사는 무슨 일을 하는 회사인가요?", companyData?['corpDifferent']),
                           _buildTextItem(
-                              "기업 셀프소개2", companyData?['corpSelfIntro2']),
+                              "📈 어떤 방향으로 성장하고 있나요?", companyData?['corpSelfIntro']),
                           _buildTextItem(
-                              "기업 셀프소개3", companyData?['corpSelfIntro3']),
+                              "✨ 일하기 좋은 환경인가요?", companyData?['corpSelfIntro2']),
+                          _buildTextItem(
+                              "👥 어떤 사람을 원하나요?", companyData?['corpSelfIntro3']),
                         ],
                       ),
                     ),

@@ -1,0 +1,106 @@
+{
+  "identifier" : "Products",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "6738493521",
+      "localizations" : [
+        {
+          "description" : "150씨앗",
+          "displayName" : "150씨앗",
+          "locale" : "ko"
+        }
+      ],
+      "productID" : "seed_1200",
+      "referenceName" : "150씨앗",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : false,
+      "internalID" : "6738493522",
+      "localizations" : [
+        {
+          "description" : "300씨앗",
+          "displayName" : "300씨앗",
+          "locale" : "ko"
+        }
+      ],
+      "productID" : "seed_2200",
+      "referenceName" : "300씨앗",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "6738493523",
+      "localizations" : [
+        {
+          "description" : "700씨앗",
+          "displayName" : "700씨앗",
+          "locale" : "ko"
+        }
+      ],
+      "productID" : "seed_4900",
+      "referenceName" : "700씨앗",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : false,
+      "internalID" : "6738493524",
+      "localizations" : [
+        {
+          "description" : "1,500씨앗",
+          "displayName" : "1,500씨앗",
+          "locale" : "ko"
+        }
+      ],
+      "productID" : "seed_9900",
+      "referenceName" : "1,500씨앗",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "19.99",
+      "familyShareable" : false,
+      "internalID" : "6738493525",
+      "localizations" : [
+        {
+          "description" : "3,500씨앗",
+          "displayName" : "3,500씨앗",
+          "locale" : "ko"
+        }
+      ],
+      "productID" : "seed_19900",
+      "referenceName" : "3,500씨앗",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "49.99",
+      "familyShareable" : false,
+      "internalID" : "6738493526",
+      "localizations" : [
+        {
+          "description" : "8,000씨앗",
+          "displayName" : "8,000씨앗",
+          "locale" : "ko"
+        }
+      ],
+      "productID" : "seed_49000",
+      "referenceName" : "8,000씨앗",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6738493520",
+    "_developerTeamID" : "KRYDQ3SHPV",
+    "_lastSynchronizedDate" : 743871600.0
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

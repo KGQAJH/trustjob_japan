@@ -19,6 +19,7 @@ class AdComponentUser extends StatefulWidget {
 
 class _AdComponentUserState extends State<AdComponentUser> {
   final List<Map<String, dynamic>> _ads = [];
+  List<List<Map<String, dynamic>>> _adPages = []; // ★ 2개씩 묶은 페이지
   bool _loading = true;
   String? _corpId;
 
@@ -30,6 +31,11 @@ class _AdComponentUserState extends State<AdComponentUser> {
 
   /// userId -> 현재 페이지 인덱스 (슬라이드 위치)
   final Map<int, int> _currentPage = {};
+
+  // ★ 자동 슬라이드 추가
+  final PageController _cardPageController = PageController();
+  Timer? _autoSlideTimer;
+  int _currentCardIndex = 0;
 
   // ── 리스트·JSON → 쉼표 구분 문자열 ─────────────────────────────
   String _formatList(dynamic raw) {
@@ -50,6 +56,13 @@ class _AdComponentUserState extends State<AdComponentUser> {
     _corpId = widget.corpId; // 우선 위젯 값 사용
     _fetchAds(); // 첫 로딩
     _loadCorpId(); // (옵션) 비어있을 때만 보강
+  }
+
+  @override
+  void dispose() {
+    _autoSlideTimer?.cancel();
+    _cardPageController.dispose();
+    super.dispose();
   }
 
   Future<List<String>> _fetchUserImages(int userId) async {
@@ -185,22 +198,136 @@ class _AdComponentUserState extends State<AdComponentUser> {
       eAds.sort(_dateDesc);
       fAds.sort(_dateDesc);
 
-      // ③ 합치기: A 먼저, 그다음 B, 그다음 C
+      // ③ 합치기: A → B → C → D → E → F (빈 슬롯은 플레이스홀더 추가)
       final seen = <String>{};
       final ordered = <Map<String, dynamic>>[];
 
-      for (final ad in [...aAds, ...bAds, ...cAds, ...dAds, ...eAds, ...fAds]) {
-        final key = '${ad['userId']}'; // ✅ userId 로 dedup
-        if (seen.add(key)) ordered.add(ad);
+      // A 슬롯 (탑 쇼케이스A)
+      if (aAds.isNotEmpty) {
+        for (final ad in aAds) {
+          final key = '${ad['userId']}';
+          if (seen.add(key)) ordered.add(ad);
+        }
+      } else {
+        ordered.add({
+          'isPlaceholder': true,
+          'adType': 'A',
+          'slotName': '🔥 탑 쇼케이스A',
+          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
+        });
       }
+
+      // B 슬롯
+      if (bAds.isNotEmpty) {
+        for (final ad in bAds) {
+          final key = '${ad['userId']}';
+          if (seen.add(key)) ordered.add(ad);
+        }
+      } else {
+        ordered.add({
+          'isPlaceholder': true,
+          'adType': 'B',
+          'slotName': '🔥 탑 쇼케이스B',
+          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
+        });
+      }
+
+      // C 슬롯
+      if (cAds.isNotEmpty) {
+        for (final ad in cAds) {
+          final key = '${ad['userId']}';
+          if (seen.add(key)) ordered.add(ad);
+        }
+      } else {
+        ordered.add({
+          'isPlaceholder': true,
+          'adType': 'C',
+          'slotName': '🌟 쇼케이스C',
+          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
+        });
+      }
+
+      // D 슬롯
+      if (dAds.isNotEmpty) {
+        for (final ad in dAds) {
+          final key = '${ad['userId']}';
+          if (seen.add(key)) ordered.add(ad);
+        }
+      } else {
+        ordered.add({
+          'isPlaceholder': true,
+          'adType': 'D',
+          'slotName': '🌟 쇼케이스D',
+          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
+        });
+      }
+
+      // E 슬롯
+      if (eAds.isNotEmpty) {
+        for (final ad in eAds) {
+          final key = '${ad['userId']}';
+          if (seen.add(key)) ordered.add(ad);
+        }
+      } else {
+        ordered.add({
+          'isPlaceholder': true,
+          'adType': 'E',
+          'slotName': '💚 라이트E',
+          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
+        });
+      }
+
+      // F 슬롯
+      if (fAds.isNotEmpty) {
+        for (final ad in fAds) {
+          final key = '${ad['userId']}';
+          if (seen.add(key)) ordered.add(ad);
+        }
+      } else {
+        ordered.add({
+          'isPlaceholder': true,
+          'adType': 'F',
+          'slotName': '💚 라이트F',
+          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
+        });
+      }
+
       if (!mounted) return;
+
+      // ④ 광고를 2개씩 묶어서 페이지로 그룹화
+      final pages = <List<Map<String, dynamic>>>[];
+      for (int i = 0; i < ordered.length; i += 2) {
+        final page = <Map<String, dynamic>>[];
+        page.add(ordered[i]);
+        if (i + 1 < ordered.length) {
+          page.add(ordered[i + 1]);
+        }
+        pages.add(page);
+      }
 
       setState(() {
         _ads
           ..clear()
           ..addAll(ordered);
+        _adPages = pages;
+        _currentCardIndex = 0;
       });
-      debugPrint('▶ ads length = ${_ads.length}');
+      debugPrint('▶ ads length = ${_ads.length}, pages = ${pages.length}');
+
+      // ★ 자동 슬라이드 타이머 시작 (페이지가 2개 이상일 때만)
+      _autoSlideTimer?.cancel();
+      if (pages.length > 1) {
+        _autoSlideTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+          if (!mounted || _adPages.isEmpty) return;
+          final next = (_currentCardIndex + 1) % _adPages.length;
+          _cardPageController.animateToPage(
+            next,
+            duration: const Duration(milliseconds: 500),
+            curve: Curves.easeInOut,
+          );
+          setState(() => _currentCardIndex = next);
+        });
+      }
     } finally {
       if (mounted) {
         setState(() => _loading = false);
@@ -210,8 +337,121 @@ class _AdComponentUserState extends State<AdComponentUser> {
     }
   }
 
+  // ── 텍스트 아이템 빌더 (라벨 + 값) ──
+  Widget _buildTextItem(String label, String? value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2.0),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text("$label: ",
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                    fontSize: 12)),
+            Expanded(
+                child: Text(value ?? "-",
+                    style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 12),
+                    overflow: TextOverflow.ellipsis)),
+          ],
+        ),
+      );
+
+  /// 페이지 빌더 (최대 2개 광고를 가로로 배치)
+  Widget _buildAdPage(List<Map<String, dynamic>> adsInPage) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: adsInPage.asMap().entries.map((entry) {
+        final globalIndex = _ads.indexOf(entry.value);
+        final ad = entry.value;
+        return _buildAdCard(
+          ad,
+          globalIndex,
+          ad['adType'] as String,
+        );
+      }).toList(),
+    );
+  }
+
+  /// 빈 슬롯 플레이스홀더 카드
+  Widget _buildPlaceholderCard(Map<String, dynamic> placeholder) {
+    final slotName = placeholder['slotName'] ?? '광고 슬롯';
+    final slotDesc = placeholder['slotDesc'] ?? '현재 비어있는 광고 슬롯입니다.';
+
+    return Container(
+      width: 180,
+      height: 380,
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade300, width: 2),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.person_outline,
+            size: 64,
+            color: Colors.grey.shade400,
+          ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              slotName,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: Colors.grey.shade700,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              slotDesc,
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.grey.shade600,
+                height: 1.5,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade200,
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Text(
+              '📢 비어있는 슬롯',
+              style: TextStyle(
+                fontSize: 11,
+                color: Colors.grey.shade700,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildAdCard(
       Map<String, dynamic> user, int index, String adTypeParam) {
+    // ★ 플레이스홀더 체크
+    final isPlaceholder = user['isPlaceholder'] == true;
+
+    if (isPlaceholder) {
+      return _buildPlaceholderCard(user);
+    }
+
     // ★ adType 전달(파라미터와 이름 충돌 방지)
     final String adType = (user['adType'] as String?) ?? adTypeParam; // 'A'~'F'
     final userId = user['userId'];
@@ -385,72 +625,17 @@ class _AdComponentUserState extends State<AdComponentUser> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            const Icon(Icons.location_on,
-                                size: 14, color: Colors.blue),
-                            const SizedBox(width: 2),
-                            Expanded(
-                              child: Text(
-                                user['address'] ?? '주소 없음',
-                                style: const TextStyle(
-                                    fontSize: 12, color: Colors.black),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            const Icon(Icons.cake,
-                                size: 14, color: Colors.pink),
-                            const SizedBox(width: 2),
-                            Text(
-                              age > 0 ? '$age세' : '생년월일 없음',
-                              style: const TextStyle(
-                                  fontSize: 12, color: Colors.black),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(Icons.work,
-                                size: 14, color: Colors.orange),
-                            const SizedBox(width: 2),
-                            Expanded(
-                              child: Text(
-                                (user['jobs'] as List?)?.join(', ') ??
-                                    '직무 정보 없음',
-                                style: const TextStyle(
-                                    fontSize: 12, color: Colors.black),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(Icons.schedule,
-                                size: 14, color: Colors.green),
-                            const SizedBox(width: 2),
-                            Expanded(
-                              child: Text(
-                                (user['work_types'] as List?)?.join(', ') ??
-                                    '근무형태 없음',
-                                style: const TextStyle(
-                                    fontSize: 12, color: Colors.black),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
+                        // 나이
+                        _buildTextItem("🎂 나이", age > 0 ? '$age세' : null),
+                        // 구직 직종
+                        _buildTextItem("💼 구직 직종",
+                            (user['jobs'] as List?)?.join(', ')),
+                        // 구직 타입 (근무형태)
+                        _buildTextItem("🧭 구직 타입",
+                            (user['work_types'] as List?)?.join(', ')),
+                        // 직무경험
+                        _buildTextItem("📊 직무경험",
+                            user['job_experience']?.toString()),
                       ],
                     ),
                   ),
@@ -469,22 +654,39 @@ class _AdComponentUserState extends State<AdComponentUser> {
   @override
   Widget build(BuildContext context) {
     // 광고가 없거나 로딩 중이면 아무것도 렌더링하지 않음
-    if (_loading || _ads.isEmpty) return const SizedBox.shrink();
+    if (_loading || _adPages.isEmpty) return const SizedBox.shrink();
 
-    // 새 카드 레이아웃 사용 (1/2 크기)
+    // ★ PageView로 변경 + 자동 슬라이드 (2개씩 가로 배치)
     return SizedBox(
-      height: 390, // 카드 높이 = 이미지 100  텍스트  마진
-      width: 420,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        scrollDirection: Axis.horizontal,
-        itemCount: _ads.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) => _buildAdCard(
-          _ads[i], // Map user
-          i, // index
-          _ads[i]['adType'] as String, // 'A' ~ 'F'
-        ),
+      height: 400, // 카드 높이 + 인디케이터
+      child: Stack(
+        children: [
+          PageView.builder(
+            controller: _cardPageController,
+            onPageChanged: (i) => setState(() => _currentCardIndex = i),
+            itemCount: _adPages.length,
+            itemBuilder: (_, i) => Center(
+              child: _buildAdPage(_adPages[i]),
+            ),
+          ),
+          // 페이지 인디케이터 (우측 하단)
+          if (_adPages.length > 1)
+            Positioned(
+              right: 16,
+              bottom: 8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${_currentCardIndex + 1} / ${_adPages.length}',
+                  style: const TextStyle(color: Colors.white, fontSize: 14),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
