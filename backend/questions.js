@@ -38,11 +38,42 @@ const s3 = new AWS.S3();
 console.log('[S3] region=', AWS_REGION, ' bucket=', S3_BUCKET_NAME);
 
 // POST /questions  ────────────── 여기부터 (교체) ──────────────
-router.post('/', upload.array('images', 5), async (req, res) => {
+router.post('/', (req, res, next) => {
+  console.log('[questions] Request received:', {
+    contentType: req.headers['content-type'],
+    contentLength: req.headers['content-length'],
+    method: req.method,
+    url: req.url
+  });
+
+  upload.array('images', 5)(req, res, (err) => {
+    if (err) {
+      console.error('[questions] multer error:', {
+        message: err.message,
+        code: err.code,
+        name: err.name,
+        stack: err.stack
+      });
+      if (err instanceof multer.MulterError) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({ success: false, message: 'File too large (max 10MB)' });
+        }
+        if (err.code === 'LIMIT_FILE_COUNT') {
+          return res.status(400).json({ success: false, message: 'Too many files (max 5)' });
+        }
+        return res.status(400).json({ success: false, message: `Upload error: ${err.message}` });
+      }
+      return res.status(500).json({ success: false, message: 'Server error during file upload' });
+    }
+    console.log('[questions] Multer parsing successful, files:', req.files?.length || 0);
+    next();
+  });
+}, async (req, res) => {
   // 1) 입력 정규화
   const rawUserId = (req.body?.userId ?? '').toString().trim();
   const rawCorpId = (req.body?.corpId ?? '').toString().trim();
   const message   = (req.body?.message ?? '').toString().trim();
+  const email     = (req.body?.email ?? '').toString().trim();
   const userIdStr = rawUserId.length ? rawUserId : null;   // questions.user_id  ← VARCHAR(100)
   const corpIdStr = rawCorpId.length ? rawCorpId : null;   // questions.corp_id  ← VARCHAR(100)
   const userIdInt = /^\d+$/.test(rawUserId) ? parseInt(rawUserId, 10) : null; // uploaded_images_question.user_id ← INT
@@ -61,10 +92,10 @@ router.post('/', upload.array('images', 5), async (req, res) => {
   try {
     await conn.beginTransaction();
 
-    // 2) 질문 저장 (VARCHAR 컬럼)
+    // 2) 질문 저장 (VARCHAR 컬럼) - 이메일도 함께 저장
     const [insQ] = await conn.query(
-      'INSERT INTO questions (user_id, corp_id, message) VALUES (?, ?, ?)',
-      [userIdStr, corpIdStr, message]
+      'INSERT INTO questions (user_id, corp_id, message, email) VALUES (?, ?, ?, ?)',
+      [userIdStr, corpIdStr, message, email || null]
     );
     const questionId = insQ.insertId;
 
@@ -93,13 +124,14 @@ router.post('/', upload.array('images', 5), async (req, res) => {
 
       await conn.query(
         `INSERT INTO uploaded_images_question
-         (corp_id, user_id, question_id,
+         (corp_id, user_id, question_id, email,
           original_name, s3_key, s3_url, compressed_s3_key, compressed_s3_url, saved_name, compressed_path)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           corpIdInt,                     // INT or NULL
           userIdInt,                     // INT or NULL
           questionId,                    // INT
+          email || null,                 // email
           f.originalname,
           keyOriginal,                   // s3_key
           s3UrlOriginal,                 // s3_url

@@ -1,4 +1,6 @@
-// fcm_broadcast.js - 전체 공지 시스템
+// fcm_broadcast.js - FCM 브로드캐스트 기능
+// 전체 유저/기업에게 공지사항 푸시 알림 일괄 전송
+// POST /fcm/broadcast - 대상 유형(user/corp/all) 선택하여 브로드캐스트
 const express = require('express');
 const router = express.Router();
 const db = require('./db');

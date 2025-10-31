@@ -1,4 +1,6 @@
-// fcm_utils.js - FCM 푸시 알림 통합 유틸리티 (fetch 사용)
+// fcm_utils.js - FCM 푸시 알림 통합 유틸리티
+// FCM Proxy 서버를 통해 알림 전송 (Firebase 서비스 계정 파일 불필요)
+// 알람 설정 확인, FCM 토큰 조회, 푸시 알림 전송 기능 제공
 const db = require('./db');
 
 // 🔥 FCM 설정

@@ -1,4 +1,6 @@
-// fcm_message.js - 새 테이블 구조에 맞게 전면 수정
+// fcm_message.js - FCM 메시지 관련 API
+// 특정 유저/기업에게 개별 푸시 알림 전송
+// POST /fcm/send - 알람 설정 확인 후 FCM 토큰으로 푸시 발송
 const express = require('express');
 const router = express.Router();
 const db = require('./db');

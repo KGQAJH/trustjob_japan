@@ -18,6 +18,7 @@ class QuestionsPage extends StatefulWidget {
 
 class _InquiryPageState extends State<QuestionsPage> {
   final _controller = TextEditingController();
+  final _emailController = TextEditingController();
   bool _isSending = false;
   final ImagePicker _picker = ImagePicker();
   final List<XFile> _images = [];
@@ -71,6 +72,17 @@ class _InquiryPageState extends State<QuestionsPage> {
                       mainAxisAlignment: MainAxisAlignment.center, // ✅ 세로 중앙 정렬
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        // ✅ 이메일 입력 필드
+                        TextField(
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          decoration: const InputDecoration(
+                            border: OutlineInputBorder(),
+                            labelText: '이메일 주소',
+                            hintText: 'example@email.com',
+                          ),
+                        ),
+                        const SizedBox(height: 16),
                         // ✅ 회색 영역 전체 터치 → 이미지 등록 (버튼/아이콘 제거)
                         GestureDetector(
                           onTap: (_images.length < _maxImages && !_isSending)
@@ -274,8 +286,10 @@ class _InquiryPageState extends State<QuestionsPage> {
 
       final uid = widget.userId.trim();
       final cid = (_corpId ?? '').trim();
+      final email = _emailController.text.trim();
       if (uid.isNotEmpty) req.fields['userId'] = uid;
       if (cid.isNotEmpty) req.fields['corpId'] = cid;
+      if (email.isNotEmpty) req.fields['email'] = email;
       req.fields['message'] = msg;
 
       // 선택된 이미지가 있다면 첨부
