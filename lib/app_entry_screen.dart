@@ -33,6 +33,7 @@ import 'popup/popup_login.dart';
 import 'popup/popup_noti.dart'; // MarketingConsentPopup 들어있으면 사용
 import 'ads/ads_repository.dart';
 import 'services/proposal_notification_service.dart';
+import 'services/socket_service.dart'; // ✅ 글로벌 Socket.io 서비스
 
 
 
@@ -47,13 +48,15 @@ class AppEntryScreen extends StatefulWidget {
 class _AppEntryScreenState extends State<AppEntryScreen> {
   bool? isLoggedIn;
 
-
   @override
   void initState() {
     super.initState();
 
     // ✅ 앱 실행 시 버전 체크
     _checkVersion();
+
+    // ✅ 앱 실행 시 글로벌 Socket.io 연결 (동시접속자 추적용)
+    SocketService().initialize();
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final prefs = await SharedPreferences.getInstance();
@@ -92,7 +95,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       await _checkLoginStatus();
     });
   }
-
 
   Future<void> _checkLoginStatus() async {
     final prefs = await SharedPreferences.getInstance();

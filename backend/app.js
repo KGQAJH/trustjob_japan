@@ -132,6 +132,10 @@ app.use((req, res, next) => {
   next();
 });
 
+// ✅ Questions 라우트를 body parser 앞에 등록 (multer가 스트림을 먼저 처리하도록)
+app.use('/questions', Questions);
+console.log("[DEBUG] /questions 라우트 마운트 완료 (body parser 이전).");
+
 app.use(bodyParser.json({ limit: '100mb' })); // Base64 이미지 업로드를 위해 크기 제한 증가
 app.use(express.json({ limit: '100mb' }));
 app.use(express.urlencoded({ limit: '100mb', extended: true }));
@@ -150,6 +154,43 @@ app.use(fileUpload({
 // 🔥 WebSocket 설정 (FCM 연동 포함)
 io.on("connection", (socket) => {
   console.log("🟢 WebSocket 연결됨:", socket.id);
+
+  // ✅ 글로벌 사용자 접속 추적 (관리자 대시보드용)
+  socket.on("user_online", async ({ userId, corpId, type }) => {
+    // 소켓에 사용자 정보 저장
+    socket.data = {
+      ...socket.data,
+      globalUser: true,
+      userId: userId || socket.data?.userId,
+      corpId: corpId || socket.data?.corpId,
+      userType: type
+    };
+
+    console.log(`👤 사용자 온라인: ${type} - ${userId || corpId} (Socket: ${socket.id})`);
+
+    // 📊 DAU(Daily Active Users) 기록 - 하루에 한 번만 INSERT
+    try {
+      const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+
+      if (type === 'user' && userId) {
+        await db.query(`
+          INSERT INTO daily_active_users (user_id, user_type, access_date)
+          VALUES (?, 'user', ?)
+          ON DUPLICATE KEY UPDATE created_at = created_at
+        `, [userId, today]);
+        console.log(`📊 DAU 기록: 유저 ${userId} (${today})`);
+      } else if (type === 'corp' && corpId) {
+        await db.query(`
+          INSERT INTO daily_active_users (corp_id, user_type, access_date)
+          VALUES (?, 'corp', ?)
+          ON DUPLICATE KEY UPDATE created_at = created_at
+        `, [corpId, today]);
+        console.log(`📊 DAU 기록: 기업 ${corpId} (${today})`);
+      }
+    } catch (error) {
+      console.error('❌ DAU 기록 실패:', error);
+    }
+  });
 
   socket.on("joinRoom", async ({ roomId, userType, userId }) => {
     socket.join(roomId);
@@ -468,8 +509,7 @@ console.log("[DEBUG] /change_password 라우트 마운트 완료.");
 app.use('/user_delete', userDelete);
 console.log("[DEBUG] /user_delete 라우트 마운트 완료.");
 
-app.use('/questions', Questions);
-console.log("[DEBUG] /questions 라우트 마운트 완료.");
+// Questions 라우트는 위에서 이미 등록됨 (body parser 이전)
 
 app.use('/ai', Ai);
 console.log("[DEBUG] /ai 라우트 마운트 완료.");

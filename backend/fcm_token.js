@@ -1,4 +1,6 @@
-// fcm_token.js - 중복 토큰 처리 개선
+// fcm_token.js - FCM 토큰 관리 API
+// 앱에서 FCM 토큰 등록/삭제/조회 기능 제공
+// 중복 토큰 방지 및 디바이스별 토큰 관리
 const express = require('express');
 const router = express.Router();
 const db = require('./db');

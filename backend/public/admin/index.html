@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Trustjob 관리자 페이지</title>
+  <title>사잇 관리자 페이지</title>
   <style>
     * {
       margin: 0;
@@ -284,7 +284,7 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1>🎯 Trustjob 관리자</h1>
+      <h1>🎯 사잇 관리자</h1>
       <p>애플리케이션 운영 관리 도구</p>
     </div>
 
@@ -294,6 +294,7 @@
       <button class="tab" onclick="switchTab('ads')">🎨 광고 관리</button>
       <button class="tab" onclick="switchTab('users')">👥 유저 관리</button>
       <button class="tab" onclick="switchTab('companies')">🏢 기업 관리</button>
+      <button class="tab" onclick="switchTab('questions')">💬 문의하기</button>
       <button class="tab" onclick="switchTab('logs')">📋 로그</button>
     </div>
 
@@ -307,8 +308,38 @@
           <div class="loading">로딩 중...</div>
         </div>
 
-        <h2 style="margin-top: 30px;">최근 활동</h2>
-        <div id="recentActivity" class="loading">데이터 로딩 중...</div>
+        <h2 style="margin-top: 30px;">📊 상세 통계 <button class="refresh-btn" onclick="loadDetailedStats()">🔄 새로고침</button></h2>
+        <div style="clear: both; margin-bottom: 20px;"></div>
+
+        <!-- 0. DAU (Daily Active Users) -->
+        <div style="background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+          <h3 style="margin-top: 0;">👥 일주일치 DAU (Daily Active Users)</h3>
+          <div id="dailyActiveUsers" class="loading">데이터 로딩 중...</div>
+        </div>
+
+        <!-- 1. 일주일치 가입자 수 -->
+        <div style="background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+          <h3 style="margin-top: 0;">📈 일주일치 가입자 수</h3>
+          <div id="weeklySignups" class="loading">데이터 로딩 중...</div>
+        </div>
+
+        <!-- 2. 일주일치 결제 금액 -->
+        <div style="background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+          <h3 style="margin-top: 0;">💰 일주일치 결제 금액</h3>
+          <div id="weeklyPayments" class="loading">데이터 로딩 중...</div>
+        </div>
+
+        <!-- 3. 현재 활성화된 광고 -->
+        <div style="background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+          <h3 style="margin-top: 0;">📢 현재 활성화된 광고</h3>
+          <div id="activeAds" class="loading">데이터 로딩 중...</div>
+        </div>
+
+        <!-- 4. 현재 활성화된 카드 -->
+        <div style="background: white; padding: 20px; margin-bottom: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+          <h3 style="margin-top: 0;">🎴 현재 활성화된 카드</h3>
+          <div id="activeCards" class="loading">데이터 로딩 중...</div>
+        </div>
       </div>
 
       <!-- 푸시 알림 탭 -->
@@ -359,46 +390,66 @@
 
       <!-- 유저 관리 탭 -->
       <div id="users" class="tab-content">
-        <h2>👥 최근 가입 유저 <button class="refresh-btn" onclick="loadUsers()">🔄 새로고침</button></h2>
-        <div style="clear: both;"></div>
+        <h2>👥 유저 관리 <button class="refresh-btn" onclick="loadUserTable()">🔄 새로고침</button></h2>
+        <div style="clear: both; margin-bottom: 20px;"></div>
 
-        <table class="table" id="usersTable">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>이름</th>
-              <th>전화번호</th>
-              <th>이메일</th>
-              <th>가입일</th>
-              <th>상태</th>
-            </tr>
-          </thead>
-          <tbody id="usersBody">
-            <tr><td colspan="6" class="loading">로딩 중...</td></tr>
-          </tbody>
-        </table>
+        <div class="form-group">
+          <label>조회할 유저 테이블 선택</label>
+          <select id="userTableSelect" onchange="loadUserTable()">
+            <option value="">테이블을 선택하세요...</option>
+          </select>
+        </div>
+
+        <div id="userTableInfo" style="margin-bottom: 10px; color: #6c757d; font-size: 0.9em;"></div>
+
+        <div id="userTableContainer" style="overflow-x: auto;">
+          <table class="table" id="usersTable">
+            <thead id="usersTableHead">
+              <tr><th>테이블을 선택하세요</th></tr>
+            </thead>
+            <tbody id="usersBody">
+              <tr><td class="loading">테이블을 선택하면 데이터가 표시됩니다</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <!-- 기업 관리 탭 -->
       <div id="companies" class="tab-content">
-        <h2>🏢 최근 가입 기업 <button class="refresh-btn" onclick="loadCompanies()">🔄 새로고침</button></h2>
-        <div style="clear: both;"></div>
+        <h2>🏢 기업 관리 <button class="refresh-btn" onclick="loadCompanyTable()">🔄 새로고침</button></h2>
+        <div style="clear: both; margin-bottom: 20px;"></div>
 
-        <table class="table" id="companiesTable">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>기업명</th>
-              <th>전화번호</th>
-              <th>이메일</th>
-              <th>가입일</th>
-              <th>상태</th>
-            </tr>
-          </thead>
-          <tbody id="companiesBody">
-            <tr><td colspan="6" class="loading">로딩 중...</td></tr>
-          </tbody>
-        </table>
+        <div class="form-group">
+          <label>조회할 기업 테이블 선택</label>
+          <select id="companyTableSelect" onchange="loadCompanyTable()">
+            <option value="">테이블을 선택하세요...</option>
+          </select>
+        </div>
+
+        <div id="companyTableInfo" style="margin-bottom: 10px; color: #6c757d; font-size: 0.9em;"></div>
+
+        <div id="companyTableContainer" style="overflow-x: auto;">
+          <table class="table" id="companiesTable">
+            <thead id="companiesTableHead">
+              <tr><th>테이블을 선택하세요</th></tr>
+            </thead>
+            <tbody id="companiesBody">
+              <tr><td class="loading">테이블을 선택하면 데이터가 표시됩니다</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 문의하기 탭 -->
+      <div id="questions" class="tab-content">
+        <h2>💬 문의하기 <button class="refresh-btn" onclick="loadQuestions()">🔄 새로고침</button></h2>
+        <div style="clear: both; margin-bottom: 20px;"></div>
+
+        <div id="questionsInfo" style="margin-bottom: 15px; color: #666;"></div>
+
+        <div id="questionsList" style="margin-top: 20px;">
+          <div class="loading">로딩 중...</div>
+        </div>
       </div>
 
       <!-- 로그 탭 -->
@@ -437,18 +488,22 @@
       // 탭별 데이터 로드
       if (tabName === 'dashboard') loadStats();
       if (tabName === 'ads') loadAds();
-      if (tabName === 'users') loadUsers();
-      if (tabName === 'companies') loadCompanies();
+      if (tabName === 'users') initUserTables();
+      if (tabName === 'companies') initCompanyTables();
+      if (tabName === 'questions') loadQuestions();
       if (tabName === 'logs') loadLogs();
     }
 
     // 통계 로드
     async function loadStats() {
       try {
-        const [stats, online] = await Promise.all([
+        const [stats, online, dauStats] = await Promise.all([
           fetch(`${API_BASE}/stats`).then(r => r.json()),
-          fetch(`${API_BASE}/online`).then(r => r.json())
+          fetch(`${API_BASE}/online`).then(r => r.json()),
+          fetch(`${API_BASE}/daily-active-users`).then(r => r.json())
         ]);
+
+        const todayDAU = dauStats.today || { users: 0, companies: 0, total: 0 };
 
         const statsGrid = document.getElementById('statsGrid');
         statsGrid.innerHTML = `
@@ -468,6 +523,14 @@
             <h3>오늘 가입 기업</h3>
             <div class="value">${stats.todayCompanies.toLocaleString()}</div>
           </div>
+          <div class="stat-card" style="background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);">
+            <h3>오늘 접속 유저 (DAU)</h3>
+            <div class="value">${todayDAU.users.toLocaleString()}</div>
+          </div>
+          <div class="stat-card" style="background: linear-gradient(135deg, #fd79a8 0%, #fdcb6e 100%);">
+            <h3>오늘 접속 기업 (DAU)</h3>
+            <div class="value">${todayDAU.companies.toLocaleString()}</div>
+          </div>
           <div class="stat-card">
             <h3>진행 중인 매칭</h3>
             <div class="value">${stats.activeMatches.toLocaleString()}</div>
@@ -476,11 +539,22 @@
             <h3>오늘 생성 채팅</h3>
             <div class="value">${stats.todayChats.toLocaleString()}</div>
           </div>
+          <div class="stat-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+            <h3>FCM 토큰 수</h3>
+            <div class="value">${(stats.fcmTotalTokens || 0).toLocaleString()}</div>
+          </div>
+          <div class="stat-card" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+            <h3>오늘 발송 알림</h3>
+            <div class="value">${(stats.todayNotifications || 0).toLocaleString()}</div>
+          </div>
           <div class="stat-card" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
             <h3>동시 접속자</h3>
             <div class="value">${online.online.toLocaleString()}</div>
           </div>
         `;
+
+        // 상세 통계 로드
+        loadDetailedStats();
       } catch (error) {
         console.error('통계 로드 실패:', error);
         document.getElementById('statsGrid').innerHTML = '<div class="alert alert-error">통계 로드 실패</div>';
@@ -606,61 +680,201 @@
       }
     }
 
-    // 유저 목록 로드
-    async function loadUsers() {
+    // ========================================
+    // 유저/기업 테이블 관리 (새로운 함수들)
+    // ========================================
+
+    // 유저 테이블 초기화
+    async function initUserTables() {
       try {
-        const response = await fetch(`${API_BASE}/users?limit=50`);
+        const response = await fetch(`${API_BASE}/user-tables`);
         const data = await response.json();
 
-        const tbody = document.getElementById('usersBody');
+        const select = document.getElementById('userTableSelect');
+        select.innerHTML = '<option value="">테이블을 선택하세요...</option>';
 
-        if (data.users.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6">유저가 없습니다.</td></tr>';
-          return;
-        }
-
-        tbody.innerHTML = data.users.map(user => `
-          <tr>
-            <td>${user.id}</td>
-            <td>${user.name || '-'}</td>
-            <td>${user.phone || '-'}</td>
-            <td>${user.email || '-'}</td>
-            <td>${new Date(user.created_at).toLocaleDateString('ko-KR')}</td>
-            <td>${user.profile_hidden ? '숨김' : '활성'}</td>
-          </tr>
-        `).join('');
+        data.tables.forEach(table => {
+          const option = document.createElement('option');
+          option.value = table.value;
+          option.textContent = table.label;
+          option.setAttribute('data-description', table.description);
+          select.appendChild(option);
+        });
       } catch (error) {
-        console.error('유저 로드 실패:', error);
-        document.getElementById('usersBody').innerHTML = '<tr><td colspan="6" class="alert alert-error">로드 실패</td></tr>';
+        console.error('유저 테이블 목록 로드 실패:', error);
       }
     }
 
-    // 기업 목록 로드
-    async function loadCompanies() {
+    // 기업 테이블 초기화
+    async function initCompanyTables() {
       try {
-        const response = await fetch(`${API_BASE}/companies?limit=50`);
+        const response = await fetch(`${API_BASE}/company-tables`);
         const data = await response.json();
 
-        const tbody = document.getElementById('companiesBody');
+        const select = document.getElementById('companyTableSelect');
+        select.innerHTML = '<option value="">테이블을 선택하세요...</option>';
 
-        if (data.companies.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6">기업이 없습니다.</td></tr>';
+        data.tables.forEach(table => {
+          const option = document.createElement('option');
+          option.value = table.value;
+          option.textContent = table.label;
+          option.setAttribute('data-description', table.description);
+          select.appendChild(option);
+        });
+      } catch (error) {
+        console.error('기업 테이블 목록 로드 실패:', error);
+      }
+    }
+
+    // 유저 테이블 데이터 로드
+    async function loadUserTable() {
+      const select = document.getElementById('userTableSelect');
+      const tableName = select.value;
+
+      if (!tableName) {
+        document.getElementById('usersBody').innerHTML = '<tr><td class="loading">테이블을 선택하세요</td></tr>';
+        document.getElementById('usersTableHead').innerHTML = '<tr><th>테이블을 선택하세요</th></tr>';
+        document.getElementById('userTableInfo').innerHTML = '';
+        return;
+      }
+
+      const description = select.options[select.selectedIndex].getAttribute('data-description');
+      document.getElementById('userTableInfo').innerHTML = `📋 ${description}`;
+      document.getElementById('usersBody').innerHTML = '<tr><td class="loading">로딩 중...</td></tr>';
+
+      try {
+        const response = await fetch(`${API_BASE}/table-data/${tableName}?limit=50`);
+        const data = await response.json();
+
+        // 테이블 헤더 생성
+        const thead = document.getElementById('usersTableHead');
+        thead.innerHTML = '<tr>' + data.columns.map(col =>
+          `<th title="${col.type}">${col.name}${col.key === 'PRI' ? ' 🔑' : ''}</th>`
+        ).join('') + '</tr>';
+
+        // 테이블 데이터 생성
+        const tbody = document.getElementById('usersBody');
+
+        if (data.rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="' + data.columns.length + '">데이터가 없습니다.</td></tr>';
           return;
         }
 
-        tbody.innerHTML = data.companies.map(company => `
-          <tr>
-            <td>${company.id}</td>
-            <td>${company.corpName || '-'}</td>
-            <td>${company.corpPhone || '-'}</td>
-            <td>${company.corpEmail || '-'}</td>
-            <td>${new Date(company.created_at).toLocaleDateString('ko-KR')}</td>
-            <td>${company.profile_hidden ? '숨김' : '활성'}</td>
-          </tr>
-        `).join('');
+        // 파일 다운로드 가능한 테이블 목록
+        const fileTablesConfig = {
+          'uploaded_shortforms': 'compressed_s3_url',
+          'uploaded_images': 'compressed_s3_url',
+          'uploaded_images_corp': 'compressed_s3_url',
+          'user_files': 'original_s3_url'
+        };
+        const isFileTable = fileTablesConfig[tableName];
+        const fileColumn = isFileTable ? fileTablesConfig[tableName] : null;
+        const hasIdColumn = data.columns.some(c => c.name === 'id');
+
+        tbody.innerHTML = data.rows.map(row =>
+          '<tr>' + data.columns.map(col => {
+            let value = row[col.name];
+            if (value === null) return '<td style="color: #999;">NULL</td>';
+            if (col.type.includes('date') || col.type.includes('time')) {
+              value = new Date(value).toLocaleString('ko-KR');
+            }
+
+            // 파일 URL 컬럼에 다운로드 버튼 추가
+            if (isFileTable && col.name === fileColumn && value && hasIdColumn) {
+              const shortUrl = typeof value === 'string' && value.length > 50 ? value.substring(0, 50) + '...' : value;
+              return `<td>
+                ${escapeHtml(String(shortUrl))}
+                <br><button class="refresh-btn" style="margin-top: 5px; font-size: 11px;" onclick="downloadFile('${tableName}', '${row.id}')">📥 다운로드</button>
+              </td>`;
+            }
+
+            if (typeof value === 'string' && value.length > 100) {
+              value = value.substring(0, 100) + '...';
+            }
+            return `<td>${escapeHtml(String(value))}</td>`;
+          }).join('') + '</tr>'
+        ).join('');
+
+        document.getElementById('userTableInfo').innerHTML += ` | 총 ${data.total.toLocaleString()}개 레코드 (최대 50개 표시)`;
       } catch (error) {
-        console.error('기업 로드 실패:', error);
-        document.getElementById('companiesBody').innerHTML = '<tr><td colspan="6" class="alert alert-error">로드 실패</td></tr>';
+        console.error('테이블 데이터 로드 실패:', error);
+        document.getElementById('usersBody').innerHTML = '<tr><td class="alert alert-error">로드 실패: ' + error.message + '</td></tr>';
+      }
+    }
+
+    // 기업 테이블 데이터 로드
+    async function loadCompanyTable() {
+      const select = document.getElementById('companyTableSelect');
+      const tableName = select.value;
+
+      if (!tableName) {
+        document.getElementById('companiesBody').innerHTML = '<tr><td class="loading">테이블을 선택하세요</td></tr>';
+        document.getElementById('companiesTableHead').innerHTML = '<tr><th>테이블을 선택하세요</th></tr>';
+        document.getElementById('companyTableInfo').innerHTML = '';
+        return;
+      }
+
+      const description = select.options[select.selectedIndex].getAttribute('data-description');
+      document.getElementById('companyTableInfo').innerHTML = `📋 ${description}`;
+      document.getElementById('companiesBody').innerHTML = '<tr><td class="loading">로딩 중...</td></tr>';
+
+      try {
+        const response = await fetch(`${API_BASE}/table-data/${tableName}?limit=50`);
+        const data = await response.json();
+
+        // 테이블 헤더 생성
+        const thead = document.getElementById('companiesTableHead');
+        thead.innerHTML = '<tr>' + data.columns.map(col =>
+          `<th title="${col.type}">${col.name}${col.key === 'PRI' ? ' 🔑' : ''}</th>`
+        ).join('') + '</tr>';
+
+        // 테이블 데이터 생성
+        const tbody = document.getElementById('companiesBody');
+
+        if (data.rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="' + data.columns.length + '">데이터가 없습니다.</td></tr>';
+          return;
+        }
+
+        // 파일 다운로드 가능한 테이블 목록
+        const fileTablesConfig = {
+          'uploaded_shortforms': 'compressed_s3_url',
+          'uploaded_images': 'compressed_s3_url',
+          'uploaded_images_corp': 'compressed_s3_url',
+          'user_files': 'original_s3_url'
+        };
+        const isFileTable = fileTablesConfig[tableName];
+        const fileColumn = isFileTable ? fileTablesConfig[tableName] : null;
+        const hasIdColumn = data.columns.some(c => c.name === 'id');
+
+        tbody.innerHTML = data.rows.map(row =>
+          '<tr>' + data.columns.map(col => {
+            let value = row[col.name];
+            if (value === null) return '<td style="color: #999;">NULL</td>';
+            if (col.type.includes('date') || col.type.includes('time')) {
+              value = new Date(value).toLocaleString('ko-KR');
+            }
+
+            // 파일 URL 컬럼에 다운로드 버튼 추가
+            if (isFileTable && col.name === fileColumn && value && hasIdColumn) {
+              const shortUrl = typeof value === 'string' && value.length > 50 ? value.substring(0, 50) + '...' : value;
+              return `<td>
+                ${escapeHtml(String(shortUrl))}
+                <br><button class="refresh-btn" style="margin-top: 5px; font-size: 11px;" onclick="downloadFile('${tableName}', '${row.id}')">📥 다운로드</button>
+              </td>`;
+            }
+
+            if (typeof value === 'string' && value.length > 100) {
+              value = value.substring(0, 100) + '...';
+            }
+            return `<td>${escapeHtml(String(value))}</td>`;
+          }).join('') + '</tr>'
+        ).join('');
+
+        document.getElementById('companyTableInfo').innerHTML += ` | 총 ${data.total.toLocaleString()}개 레코드 (최대 50개 표시)`;
+      } catch (error) {
+        console.error('테이블 데이터 로드 실패:', error);
+        document.getElementById('companiesBody').innerHTML = '<tr><td class="alert alert-error">로드 실패: ' + error.message + '</td></tr>';
       }
     }
 
@@ -688,10 +902,699 @@
       }
     }
 
+    // 상세 통계 로드
+    async function loadDetailedStats() {
+      try {
+        // 모든 통계 API 병렬 호출
+        const [dauStats, weeklyStats, activeAds, activeCards] = await Promise.all([
+          fetch(`${API_BASE}/daily-active-users`).then(r => r.json()),
+          fetch(`${API_BASE}/weekly-stats`).then(r => r.json()),
+          fetch(`${API_BASE}/active-ads`).then(r => r.json()),
+          fetch(`${API_BASE}/active-cards`).then(r => r.json())
+        ]);
+
+        // 0. DAU (Daily Active Users)
+        displayDAU(dauStats);
+
+        // 1. 일주일치 가입자 수
+        displayWeeklySignups(weeklyStats);
+
+        // 2. 일주일치 결제 금액
+        displayWeeklyPayments(weeklyStats);
+
+        // 3. 현재 활성화된 광고
+        displayActiveAds(activeAds);
+
+        // 4. 현재 활성화된 카드
+        displayActiveCards(activeCards);
+      } catch (error) {
+        console.error('상세 통계 로드 실패:', error);
+      }
+    }
+
+    // DAU (Daily Active Users) 표시
+    function displayDAU(data) {
+      const div = document.getElementById('dailyActiveUsers');
+      if (!data.success || !data.dau) {
+        div.innerHTML = '<div class="alert alert-error">데이터 로드 실패</div>';
+        return;
+      }
+
+      const dau = data.dau;
+      const maxTotal = Math.max(...dau.map(d => d.total), 1);
+      const totalUsers = dau.reduce((sum, d) => sum + d.users, 0);
+      const totalCompanies = dau.reduce((sum, d) => sum + d.companies, 0);
+      const totalAll = dau.reduce((sum, d) => sum + d.total, 0);
+
+      // 꺾은선 그래프용 포인트 계산
+      const linePoints = dau.map((day, idx) => {
+        const x = (idx / (dau.length - 1)) * 100;
+        const y = 100 - ((day.total / maxTotal) * 100);
+        return `${x},${y}`;
+      }).join(' ');
+
+      // 월별 통계 데이터
+      const monthlyLastMonth = data.monthly?.lastMonth || { users: 0, companies: 0, total: 0 };
+      const monthlyThisMonth = data.monthly?.thisMonth || { users: 0, companies: 0, total: 0 };
+
+      div.innerHTML = `
+        <div style="position: relative; display: flex; gap: 15px; align-items: flex-end; height: 250px; padding: 10px 0; border-bottom: 2px solid #333;">
+          <!-- SVG 꺾은선 그래프 -->
+          <svg style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;">
+            <polyline
+              points="${linePoints}"
+              fill="none"
+              stroke="#00b894"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              style="filter: drop-shadow(0 2px 4px rgba(0,184,148,0.3));"
+            />
+            ${dau.map((day, idx) => {
+              const x = (idx / (dau.length - 1)) * 100;
+              const y = 100 - ((day.total / maxTotal) * 100);
+              return `<circle cx="${x}%" cy="${y}%" r="5" fill="#00b894" stroke="white" stroke-width="2" style="filter: drop-shadow(0 2px 3px rgba(0,184,148,0.4));"/>`;
+            }).join('')}
+          </svg>
+
+          <!-- 막대 그래프 -->
+          ${dau.map(day => {
+            const userHeight = (day.users / maxTotal) * 200;
+            const companyHeight = (day.companies / maxTotal) * 200;
+            return `
+              <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; z-index: 2;">
+                <div style="display: flex; gap: 3px; align-items: flex-end; height: 200px;">
+                  <div style="position: relative; width: 40%;">
+                    <div style="
+                      height: ${userHeight}px;
+                      background: linear-gradient(180deg, #00b894 0%, #00cec9 100%);
+                      border-radius: 4px 4px 0 0;
+                      transition: all 0.3s;
+                      cursor: pointer;
+                      position: relative;
+                    " title="유저: ${day.users.toLocaleString()}명">
+                      ${day.users > 0 ? `<span style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: bold; color: #00b894;">${day.users}</span>` : ''}
+                    </div>
+                  </div>
+                  <div style="position: relative; width: 40%;">
+                    <div style="
+                      height: ${companyHeight}px;
+                      background: linear-gradient(180deg, #fd79a8 0%, #fdcb6e 100%);
+                      border-radius: 4px 4px 0 0;
+                      transition: all 0.3s;
+                      cursor: pointer;
+                      position: relative;
+                    " title="기업: ${day.companies.toLocaleString()}개">
+                      ${day.companies > 0 ? `<span style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: bold; color: #fd79a8;">${day.companies}</span>` : ''}
+                    </div>
+                  </div>
+                </div>
+                <div style="font-size: 11px; color: #666; text-align: center; white-space: nowrap;">
+                  ${day.date.substring(5)}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- 주간 합계 -->
+        <div style="display: flex; justify-content: space-around; margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+          <div style="text-align: center;">
+            <div style="font-size: 12px; color: #666; margin-bottom: 5px;">👤 총 유저 접속 (6일)</div>
+            <div style="font-size: 24px; font-weight: bold; color: #00b894;">${totalUsers.toLocaleString()}</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="font-size: 12px; color: #666; margin-bottom: 5px;">🏢 총 기업 접속 (6일)</div>
+            <div style="font-size: 24px; font-weight: bold; color: #fd79a8;">${totalCompanies.toLocaleString()}</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="font-size: 12px; color: #666; margin-bottom: 5px;">📊 전체 접속 (6일)</div>
+            <div style="font-size: 24px; font-weight: bold; color: #333;">${totalAll.toLocaleString()}</div>
+          </div>
+        </div>
+
+        <!-- 월별 통계 -->
+        <div style="margin-top: 20px; padding: 15px; background: linear-gradient(135deg, #00b894 0%, #00cec9 100%); border-radius: 8px; color: white;">
+          <h4 style="margin: 0 0 15px 0; font-size: 14px; opacity: 0.9;">📅 월별 DAU</h4>
+          <div style="display: flex; justify-content: space-around;">
+            <div style="text-align: center; background: rgba(255,255,255,0.15); padding: 12px 20px; border-radius: 8px; flex: 1; margin: 0 5px;">
+              <div style="font-size: 11px; opacity: 0.9; margin-bottom: 5px;">📆 지난달 (전체)</div>
+              <div style="font-size: 20px; font-weight: bold;">
+                👤 ${monthlyLastMonth.users.toLocaleString()}
+                🏢 ${monthlyLastMonth.companies.toLocaleString()}
+              </div>
+              <div style="font-size: 16px; margin-top: 3px; opacity: 0.8;">총 ${monthlyLastMonth.total.toLocaleString()}명</div>
+            </div>
+            <div style="text-align: center; background: rgba(255,255,255,0.25); padding: 12px 20px; border-radius: 8px; flex: 1; margin: 0 5px;">
+              <div style="font-size: 11px; opacity: 0.9; margin-bottom: 5px;">📆 이번달 (현재까지)</div>
+              <div style="font-size: 20px; font-weight: bold;">
+                👤 ${monthlyThisMonth.users.toLocaleString()}
+                🏢 ${monthlyThisMonth.companies.toLocaleString()}
+              </div>
+              <div style="font-size: 16px; margin-top: 3px; opacity: 0.8;">총 ${monthlyThisMonth.total.toLocaleString()}명</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: center; gap: 20px; margin-top: 15px; font-size: 12px;">
+          <div style="display: flex; align-items: center; gap: 5px;">
+            <div style="width: 16px; height: 16px; background: linear-gradient(180deg, #00b894 0%, #00cec9 100%); border-radius: 3px;"></div>
+            <span>유저</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 5px;">
+            <div style="width: 16px; height: 16px; background: linear-gradient(180deg, #fd79a8 0%, #fdcb6e 100%); border-radius: 3px;"></div>
+            <span>기업</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 5px;">
+            <div style="width: 20px; height: 3px; background: #00b894; border-radius: 2px;"></div>
+            <span>전체 추세</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // 일주일치 가입자 수 표시 (막대 + 꺾은선 그래프)
+    function displayWeeklySignups(data) {
+      const div = document.getElementById('weeklySignups');
+      if (!data.success || !data.signups) {
+        div.innerHTML = '<div class="alert alert-error">데이터 로드 실패</div>';
+        return;
+      }
+
+      const signups = data.signups;
+      const maxTotal = Math.max(...signups.map(d => d.total), 1);
+      const totalUsers = signups.reduce((sum, d) => sum + d.users, 0);
+      const totalCompanies = signups.reduce((sum, d) => sum + d.companies, 0);
+      const totalAll = signups.reduce((sum, d) => sum + d.total, 0);
+
+      // 꺾은선 그래프용 포인트 계산
+      const linePoints = signups.map((day, idx) => {
+        const x = (idx / (signups.length - 1)) * 100; // 0~100%
+        const y = 100 - ((day.total / maxTotal) * 100); // 아래에서 위로
+        return `${x},${y}`;
+      }).join(' ');
+
+      // 월별 통계 데이터
+      const monthlyLastMonth = data.monthly?.lastMonth?.signups || { users: 0, companies: 0, total: 0 };
+      const monthlyThisMonth = data.monthly?.thisMonth?.signups || { users: 0, companies: 0, total: 0 };
+
+      div.innerHTML = `
+        <div style="position: relative; display: flex; gap: 15px; align-items: flex-end; height: 250px; padding: 10px 0; border-bottom: 2px solid #333;">
+          <!-- SVG 꺾은선 그래프 -->
+          <svg style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;">
+            <polyline
+              points="${linePoints}"
+              fill="none"
+              stroke="#ff6b6b"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              style="filter: drop-shadow(0 2px 4px rgba(255,107,107,0.3));"
+            />
+            ${signups.map((day, idx) => {
+              const x = (idx / (signups.length - 1)) * 100;
+              const y = 100 - ((day.total / maxTotal) * 100);
+              return `<circle cx="${x}%" cy="${y}%" r="5" fill="#ff6b6b" stroke="white" stroke-width="2" style="filter: drop-shadow(0 2px 3px rgba(255,107,107,0.4));"/>`;
+            }).join('')}
+          </svg>
+
+          <!-- 막대 그래프 -->
+          ${signups.map(day => {
+            const userHeight = (day.users / maxTotal) * 200;
+            const companyHeight = (day.companies / maxTotal) * 200;
+            return `
+              <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; z-index: 2;">
+                <div style="display: flex; gap: 3px; align-items: flex-end; height: 200px;">
+                  <div style="position: relative; width: 40%;">
+                    <div style="
+                      height: ${userHeight}px;
+                      background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+                      border-radius: 4px 4px 0 0;
+                      transition: all 0.3s;
+                      cursor: pointer;
+                      position: relative;
+                    " title="유저: ${day.users.toLocaleString()}명">
+                      ${day.users > 0 ? `<span style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: bold; color: #667eea;">${day.users}</span>` : ''}
+                    </div>
+                  </div>
+                  <div style="position: relative; width: 40%;">
+                    <div style="
+                      height: ${companyHeight}px;
+                      background: linear-gradient(180deg, #f093fb 0%, #f5576c 100%);
+                      border-radius: 4px 4px 0 0;
+                      transition: all 0.3s;
+                      cursor: pointer;
+                      position: relative;
+                    " title="기업: ${day.companies.toLocaleString()}개">
+                      ${day.companies > 0 ? `<span style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: bold; color: #f5576c;">${day.companies}</span>` : ''}
+                    </div>
+                  </div>
+                </div>
+                <div style="font-size: 11px; color: #666; text-align: center; white-space: nowrap;">
+                  ${day.date.substring(5)}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- 주간 합계 -->
+        <div style="display: flex; justify-content: space-around; margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+          <div style="text-align: center;">
+            <div style="font-size: 12px; color: #666; margin-bottom: 5px;">👤 총 유저 (6일)</div>
+            <div style="font-size: 24px; font-weight: bold; color: #667eea;">${totalUsers.toLocaleString()}</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="font-size: 12px; color: #666; margin-bottom: 5px;">🏢 총 기업 (6일)</div>
+            <div style="font-size: 24px; font-weight: bold; color: #f5576c;">${totalCompanies.toLocaleString()}</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="font-size: 12px; color: #666; margin-bottom: 5px;">📊 전체 (6일)</div>
+            <div style="font-size: 24px; font-weight: bold; color: #333;">${totalAll.toLocaleString()}</div>
+          </div>
+        </div>
+
+        <!-- 월별 통계 -->
+        <div style="margin-top: 20px; padding: 15px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 8px; color: white;">
+          <h4 style="margin: 0 0 15px 0; font-size: 14px; opacity: 0.9;">📅 월별 가입자 수</h4>
+          <div style="display: flex; justify-content: space-around;">
+            <div style="text-align: center; background: rgba(255,255,255,0.15); padding: 12px 20px; border-radius: 8px; flex: 1; margin: 0 5px;">
+              <div style="font-size: 11px; opacity: 0.9; margin-bottom: 5px;">📆 지난달 (전체)</div>
+              <div style="font-size: 20px; font-weight: bold;">
+                👤 ${monthlyLastMonth.users.toLocaleString()}
+                🏢 ${monthlyLastMonth.companies.toLocaleString()}
+              </div>
+              <div style="font-size: 16px; margin-top: 3px; opacity: 0.8;">총 ${monthlyLastMonth.total.toLocaleString()}명</div>
+            </div>
+            <div style="text-align: center; background: rgba(255,255,255,0.25); padding: 12px 20px; border-radius: 8px; flex: 1; margin: 0 5px;">
+              <div style="font-size: 11px; opacity: 0.9; margin-bottom: 5px;">📆 이번달 (현재까지)</div>
+              <div style="font-size: 20px; font-weight: bold;">
+                👤 ${monthlyThisMonth.users.toLocaleString()}
+                🏢 ${monthlyThisMonth.companies.toLocaleString()}
+              </div>
+              <div style="font-size: 16px; margin-top: 3px; opacity: 0.8;">총 ${monthlyThisMonth.total.toLocaleString()}명</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: center; gap: 20px; margin-top: 15px; font-size: 12px;">
+          <div style="display: flex; align-items: center; gap: 5px;">
+            <div style="width: 16px; height: 16px; background: linear-gradient(180deg, #667eea 0%, #764ba2 100%); border-radius: 3px;"></div>
+            <span>유저</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 5px;">
+            <div style="width: 16px; height: 16px; background: linear-gradient(180deg, #f093fb 0%, #f5576c 100%); border-radius: 3px;"></div>
+            <span>기업</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 5px;">
+            <div style="width: 20px; height: 3px; background: #ff6b6b; border-radius: 2px;"></div>
+            <span>전체 추세</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // 일주일치 결제 금액 표시 (막대 + 꺾은선 그래프)
+    function displayWeeklyPayments(data) {
+      const div = document.getElementById('weeklyPayments');
+      if (!data.success || !data.payments) {
+        div.innerHTML = '<div class="alert alert-error">데이터 로드 실패</div>';
+        return;
+      }
+
+      const payments = data.payments;
+      const maxTotal = Math.max(...payments.map(d => d.total), 1);
+      const totalUsers = payments.reduce((sum, d) => sum + d.users, 0);
+      const totalCompanies = payments.reduce((sum, d) => sum + d.companies, 0);
+      const totalAll = payments.reduce((sum, d) => sum + d.total, 0);
+
+      // 꺾은선 그래프용 포인트 계산
+      const linePoints = payments.map((day, idx) => {
+        const x = (idx / (payments.length - 1)) * 100;
+        const y = 100 - ((day.total / maxTotal) * 100);
+        return `${x},${y}`;
+      }).join(' ');
+
+      // 월별 통계 데이터
+      const monthlyLastMonth = data.monthly?.lastMonth?.payments || { users: 0, companies: 0, total: 0 };
+      const monthlyThisMonth = data.monthly?.thisMonth?.payments || { users: 0, companies: 0, total: 0 };
+
+      div.innerHTML = `
+        <div style="position: relative; display: flex; gap: 15px; align-items: flex-end; height: 250px; padding: 10px 0; border-bottom: 2px solid #333;">
+          <!-- SVG 꺾은선 그래프 -->
+          <svg style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;">
+            <polyline
+              points="${linePoints}"
+              fill="none"
+              stroke="#ffd700"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              style="filter: drop-shadow(0 2px 4px rgba(255,215,0,0.4));"
+            />
+            ${payments.map((day, idx) => {
+              const x = (idx / (payments.length - 1)) * 100;
+              const y = 100 - ((day.total / maxTotal) * 100);
+              return `<circle cx="${x}%" cy="${y}%" r="5" fill="#ffd700" stroke="white" stroke-width="2" style="filter: drop-shadow(0 2px 3px rgba(255,215,0,0.5));"/>`;
+            }).join('')}
+          </svg>
+
+          <!-- 막대 그래프 -->
+          ${payments.map(day => {
+            const userHeight = (day.users / maxTotal) * 200;
+            const companyHeight = (day.companies / maxTotal) * 200;
+            return `
+              <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; z-index: 2;">
+                <div style="display: flex; gap: 3px; align-items: flex-end; height: 200px;">
+                  <div style="position: relative; width: 40%;">
+                    <div style="
+                      height: ${userHeight}px;
+                      background: linear-gradient(180deg, #11998e 0%, #38ef7d 100%);
+                      border-radius: 4px 4px 0 0;
+                      transition: all 0.3s;
+                      cursor: pointer;
+                      position: relative;
+                    " title="유저 결제: ${day.users.toLocaleString()}원">
+                      ${day.users > 0 ? `<span style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: bold; color: #11998e; white-space: nowrap;">${(day.users / 1000).toFixed(0)}k</span>` : ''}
+                    </div>
+                  </div>
+                  <div style="position: relative; width: 40%;">
+                    <div style="
+                      height: ${companyHeight}px;
+                      background: linear-gradient(180deg, #fa709a 0%, #fee140 100%);
+                      border-radius: 4px 4px 0 0;
+                      transition: all 0.3s;
+                      cursor: pointer;
+                      position: relative;
+                    " title="기업 결제: ${day.companies.toLocaleString()}원">
+                      ${day.companies > 0 ? `<span style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: bold; color: #fa709a; white-space: nowrap;">${(day.companies / 1000).toFixed(0)}k</span>` : ''}
+                    </div>
+                  </div>
+                </div>
+                <div style="font-size: 11px; color: #666; text-align: center; white-space: nowrap;">
+                  ${day.date.substring(5)}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- 주간 합계 -->
+        <div style="display: flex; justify-content: space-around; margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+          <div style="text-align: center;">
+            <div style="font-size: 12px; color: #666; margin-bottom: 5px;">👤 유저 결제 (6일)</div>
+            <div style="font-size: 24px; font-weight: bold; color: #11998e;">${totalUsers.toLocaleString()}원</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="font-size: 12px; color: #666; margin-bottom: 5px;">🏢 기업 결제 (6일)</div>
+            <div style="font-size: 24px; font-weight: bold; color: #fa709a;">${totalCompanies.toLocaleString()}원</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="font-size: 12px; color: #666; margin-bottom: 5px;">💰 전체 결제 (6일)</div>
+            <div style="font-size: 24px; font-weight: bold; color: #333;">${totalAll.toLocaleString()}원</div>
+          </div>
+        </div>
+
+        <!-- 월별 통계 -->
+        <div style="margin-top: 20px; padding: 15px; background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); border-radius: 8px; color: white;">
+          <h4 style="margin: 0 0 15px 0; font-size: 14px; opacity: 0.9;">💰 월별 결제 금액</h4>
+          <div style="display: flex; justify-content: space-around;">
+            <div style="text-align: center; background: rgba(255,255,255,0.15); padding: 12px 20px; border-radius: 8px; flex: 1; margin: 0 5px;">
+              <div style="font-size: 11px; opacity: 0.9; margin-bottom: 5px;">📆 지난달 (전체)</div>
+              <div style="font-size: 20px; font-weight: bold;">
+                👤 ${monthlyLastMonth.users.toLocaleString()}원
+                🏢 ${monthlyLastMonth.companies.toLocaleString()}원
+              </div>
+              <div style="font-size: 16px; margin-top: 3px; opacity: 0.8;">총 ${monthlyLastMonth.total.toLocaleString()}원</div>
+            </div>
+            <div style="text-align: center; background: rgba(255,255,255,0.25); padding: 12px 20px; border-radius: 8px; flex: 1; margin: 0 5px;">
+              <div style="font-size: 11px; opacity: 0.9; margin-bottom: 5px;">📆 이번달 (현재까지)</div>
+              <div style="font-size: 20px; font-weight: bold;">
+                👤 ${monthlyThisMonth.users.toLocaleString()}원
+                🏢 ${monthlyThisMonth.companies.toLocaleString()}원
+              </div>
+              <div style="font-size: 16px; margin-top: 3px; opacity: 0.8;">총 ${monthlyThisMonth.total.toLocaleString()}원</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: center; gap: 20px; margin-top: 15px; font-size: 12px;">
+          <div style="display: flex; align-items: center; gap: 5px;">
+            <div style="width: 16px; height: 16px; background: linear-gradient(180deg, #11998e 0%, #38ef7d 100%); border-radius: 3px;"></div>
+            <span>유저</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 5px;">
+            <div style="width: 16px; height: 16px; background: linear-gradient(180deg, #fa709a 0%, #fee140 100%); border-radius: 3px;"></div>
+            <span>기업</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 5px;">
+            <div style="width: 20px; height: 3px; background: #ffd700; border-radius: 2px;"></div>
+            <span>전체 추세</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // 현재 활성화된 광고 표시
+    function displayActiveAds(data) {
+      const div = document.getElementById('activeAds');
+      if (!data.success) {
+        div.innerHTML = '<div class="alert alert-error">데이터 로드 실패</div>';
+        return;
+      }
+
+      const adTypeNames = {
+        'match_card_all_list': '데일리 카드',
+        'match_card_all_list_corp': '데일리 카드 (기업)',
+        'category_user_page': '카테고리 유저',
+        'category_corp_page': '카테고리 기업'
+      };
+
+      let html = `
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          <!-- 유저 광고 -->
+          <div>
+            <h4 style="margin-top: 0; color: #3498db;">👤 유저 광고 (총 ${data.userAds.total}개)</h4>
+      `;
+
+      if (data.userAds.total === 0) {
+        html += '<p>활성화된 유저 광고가 없습니다.</p>';
+      } else {
+        for (const [adType, ads] of Object.entries(data.userAds.byType)) {
+          html += `
+            <div style="margin-bottom: 15px; padding: 10px; background: #f8f9fa; border-radius: 5px;">
+              <strong>${adTypeNames[adType] || adType}</strong> (${ads.length}개)
+              <ul style="margin: 5px 0 0 0; padding-left: 20px; font-size: 0.9em;">
+                ${ads.slice(0, 5).map(ad => `
+                  <li>${ad.userName || 'ID: ' + ad.userId} - 남은 시간: <span style="color: #e74c3c;">${ad.timeLeft}</span></li>
+                `).join('')}
+                ${ads.length > 5 ? `<li style="color: #999;">... 외 ${ads.length - 5}개</li>` : ''}
+              </ul>
+            </div>
+          `;
+        }
+      }
+
+      html += `
+          </div>
+
+          <!-- 기업 광고 -->
+          <div>
+            <h4 style="margin-top: 0; color: #2ecc71;">🏢 기업 광고 (총 ${data.corpAds.total}개)</h4>
+      `;
+
+      if (data.corpAds.total === 0) {
+        html += '<p>활성화된 기업 광고가 없습니다.</p>';
+      } else {
+        for (const [adType, ads] of Object.entries(data.corpAds.byType)) {
+          html += `
+            <div style="margin-bottom: 15px; padding: 10px; background: #f8f9fa; border-radius: 5px;">
+              <strong>${adTypeNames[adType] || adType}</strong> (${ads.length}개)
+              <ul style="margin: 5px 0 0 0; padding-left: 20px; font-size: 0.9em;">
+                ${ads.slice(0, 5).map(ad => `
+                  <li>${ad.corpName || 'ID: ' + ad.corpId} - 남은 시간: <span style="color: #e74c3c;">${ad.timeLeft}</span></li>
+                `).join('')}
+                ${ads.length > 5 ? `<li style="color: #999;">... 외 ${ads.length - 5}개</li>` : ''}
+              </ul>
+            </div>
+          `;
+        }
+      }
+
+      html += `
+          </div>
+        </div>
+      `;
+
+      div.innerHTML = html;
+    }
+
+    // 현재 활성화된 카드 표시
+    function displayActiveCards(data) {
+      const div = document.getElementById('activeCards');
+      if (!data.success) {
+        div.innerHTML = '<div class="alert alert-error">데이터 로드 실패</div>';
+        return;
+      }
+
+      div.innerHTML = `
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px; text-align: center;">
+            <h4 style="margin: 0 0 10px 0;">👤 유저 카드</h4>
+            <div style="font-size: 2.5em; font-weight: bold;">${data.userCards.toLocaleString()}</div>
+          </div>
+          <div style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 20px; border-radius: 8px; text-align: center;">
+            <h4 style="margin: 0 0 10px 0;">🏢 기업 카드</h4>
+            <div style="font-size: 2.5em; font-weight: bold;">${data.corpCards.toLocaleString()}</div>
+          </div>
+          <div style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); color: white; padding: 20px; border-radius: 8px; text-align: center;">
+            <h4 style="margin: 0 0 10px 0;">🎴 총 카드</h4>
+            <div style="font-size: 2.5em; font-weight: bold;">${data.totalCards.toLocaleString()}</div>
+          </div>
+        </div>
+        <p style="margin-top: 15px; color: #666; font-size: 0.9em;">
+          * 활성화된 카드: 삭제되지 않고, 필수 프로필 정보가 완성된 카드만 집계됩니다.
+        </p>
+      `;
+    }
+
     function escapeHtml(text) {
       const div = document.createElement('div');
       div.textContent = text;
       return div.innerHTML;
+    }
+
+    // 파일 다운로드 핸들러
+    function downloadFile(tableName, id) {
+      try {
+        window.open(`${API_BASE}/download-file/${tableName}/${id}`, '_blank');
+      } catch (error) {
+        console.error('파일 다운로드 실패:', error);
+        alert('파일 다운로드에 실패했습니다.');
+      }
+    }
+
+    // 문의하기 로드
+    async function loadQuestions() {
+      try {
+        const response = await fetch(`${API_BASE}/questions?limit=100`);
+        const data = await response.json();
+
+        const questionsInfo = document.getElementById('questionsInfo');
+        const questionsList = document.getElementById('questionsList');
+
+        questionsInfo.innerHTML = `📋 총 ${data.total}개의 문의 (최대 100개 표시)`;
+
+        if (data.questions.length === 0) {
+          questionsList.innerHTML = '<p style="text-align: center; color: #999;">문의가 없습니다.</p>';
+          return;
+        }
+
+        // 게시판 형태로 문의 표시
+        questionsList.innerHTML = data.questions.map(q => {
+          const date = new Date(q.created_at).toLocaleString('ko-KR');
+          const author = q.user_name ? `👤 ${q.user_name}` : q.corp_name ? `🏢 ${q.corp_name}` : '익명';
+
+          // ID 표시
+          const idDisplay = q.user_id
+            ? `<span style="color: #999; font-size: 13px;">ID: ${escapeHtml(q.user_id)}</span>`
+            : q.corp_id
+            ? `<span style="color: #999; font-size: 13px;">ID: ${escapeHtml(q.corp_id)}</span>`
+            : '';
+
+          // 이메일 표시
+          const emailDisplay = q.email
+            ? `<span style="color: #666; font-size: 13px;">📧 ${escapeHtml(q.email)}</span>`
+            : '';
+
+          // 이미지 갤러리 생성
+          const imageGallery = q.images && q.images.length > 0
+            ? `<div style="display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
+                ${q.images.map(img => `
+                  <div style="position: relative;">
+                    <img src="${img.presigned_url || img.compressed_s3_url}"
+                         alt="문의 이미지"
+                         style="width: 150px; height: 150px; object-fit: cover; border-radius: 8px; cursor: pointer;"
+                         onclick="window.open('${img.presigned_url || img.compressed_s3_url}', '_blank')">
+                  </div>
+                `).join('')}
+              </div>`
+            : '';
+
+          // 상태에 따른 버튼 표시
+          const statusButton = q.status === 'completed'
+            ? `<button class="refresh-btn" style="background: #4CAF50; border-color: #4CAF50; cursor: default;" disabled>✅ 답변완료</button>`
+            : `<button class="refresh-btn" style="background: #FF9800; border-color: #FF9800;" onclick="updateQuestionStatus(${q.id}, 'completed')">⏳ 확인필요</button>`;
+
+          return `
+            <div style="border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; margin-bottom: 16px; background: white;">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+                <div>
+                  <div style="margin-bottom: 4px;">
+                    <span style="font-weight: bold; color: #333;">${author}</span>
+                    ${idDisplay ? `<span style="margin-left: 8px;">${idDisplay}</span>` : ''}
+                  </div>
+                  <div style="display: flex; gap: 12px; align-items: center;">
+                    <span style="color: #999; font-size: 14px;">${date}</span>
+                    ${emailDisplay}
+                  </div>
+                </div>
+                ${statusButton}
+              </div>
+              ${imageGallery}
+              <div style="color: #666; line-height: 1.6; white-space: pre-wrap; margin-top: ${q.images.length > 0 ? '12px' : '0'};">${escapeHtml(q.message)}</div>
+            </div>
+          `;
+        }).join('');
+      } catch (error) {
+        console.error('문의 목록 로드 실패:', error);
+        document.getElementById('questionsList').innerHTML =
+          '<div class="alert alert-error">로드 실패: ' + error.message + '</div>';
+      }
+    }
+
+    // 문의 삭제
+    async function deleteQuestion(id) {
+      if (!confirm('이 문의를 삭제하시겠습니까?')) return;
+
+      try {
+        const response = await fetch(`${API_BASE}/questions/${id}`, {
+          method: 'DELETE'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+          alert('삭제되었습니다.');
+          loadQuestions(); // 목록 새로고침
+        } else {
+          throw new Error(data.error || '삭제 실패');
+        }
+      } catch (error) {
+        console.error('삭제 실패:', error);
+        alert('삭제 실패: ' + error.message);
+      }
+    }
+
+    async function updateQuestionStatus(id, status) {
+      try {
+        const response = await fetch(`${API_BASE}/questions/${id}/status`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ status })
+        });
+        const data = await response.json();
+
+        if (data.success) {
+          loadQuestions(); // 목록 새로고침
+        } else {
+          throw new Error(data.error || '상태 업데이트 실패');
+        }
+      } catch (error) {
+        console.error('상태 업데이트 실패:', error);
+        alert('상태 업데이트 실패: ' + error.message);
+      }
     }
 
     // 페이지 로드 시 대시보드 로드
