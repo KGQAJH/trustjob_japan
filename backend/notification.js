@@ -483,29 +483,15 @@ router.post('/accept', async (req, res) => {
           `, [chatRoomId, chatUserId, nowKST, chatRoomId, chatCorpId, nowKST]);
           console.log('🔔 [수락 처리] 채팅방 상태 초기화 완료');
 
-          // 기본 공지사항 추가
+          // 기본 공지사항 추가 (all_time)
           console.log('🔔 [수락 처리] 기본 공지사항 추가');
           try {
-            // 기본 공지사항 타입이 있는지 확인
-            const [noticeTypeRows] = await db.query(
-              'SELECT type_code FROM chat_notice_type WHERE type_code = "welcome"'
-            );
-            
-            if (noticeTypeRows.length === 0) {
-              // 기본 공지사항 타입 생성
-              await db.query(`
-                INSERT INTO chat_notice_type (type_code, target, default_message, background_color, text_color, priority)
-                VALUES ('welcome', 'all', '매칭이 완료되었습니다! 안전한 채팅을 위해 개인정보를 보호해주세요.', '#E3F2FD', '#1976D2', 1)
-              `);
-              console.log('🔔 [수락 처리] 기본 공지사항 타입 생성 완료');
-            }
-            
-            // 공지사항 추가
+            // all_time 공지사항 추가
             await db.query(`
               INSERT INTO chat_notice (chat_room_id, type_code, target_type, created_at)
-              VALUES (?, 'welcome', 'all', ?)
+              VALUES (?, 'all_time', 'all', ?)
             `, [chatRoomId, nowKST]);
-            console.log('🔔 [수락 처리] 기본 공지사항 추가 완료');
+            console.log('🔔 [수락 처리] all_time 공지사항 추가 완료');
           } catch (noticeError) {
             console.error('🔔 [수락 처리] 공지사항 추가 실패:', noticeError);
             // 공지사항 실패해도 채팅방 생성은 성공으로 처리
@@ -540,7 +526,8 @@ router.post('/accept', async (req, res) => {
         const [userRows] = await db.query('SELECT name FROM users WHERE id = ?', [current_user_id]);
         if (userRows.length > 0) {
           const name = userRows[0].name;
-          senderName = name.length > 1 ? name[0] + '*'.repeat(name.length - 1) : name;
+          // 첫 글자만 표시하고 나머지는 * 처리
+          senderName = name.length > 0 ? name[0] + '**' : name;
         }
       } else if (current_user_type === 'corp') {
         const [corpRows] = await db.query('SELECT business_name FROM company WHERE id = ?', [current_user_id]);
@@ -590,9 +577,10 @@ router.post('/accept', async (req, res) => {
       };
       
       // 상대방 이름 마스킹 처리
-      if (current_user_type === 'user') {
+      if (sender_type === 'user') {
         const userName = oppositeNotificationVariables.senderName;
-        oppositeNotificationVariables.senderName = userName.length > 1 ? userName[0] + '*'.repeat(userName.length - 1) : userName;
+        // 첫 글자만 표시하고 나머지는 ** 처리
+        oppositeNotificationVariables.senderName = userName.length > 0 ? userName[0] + '**' : userName;
       }
       
       await sendNotification({
@@ -611,12 +599,14 @@ router.post('/accept', async (req, res) => {
       // 알림 실패해도 수락은 성공으로 처리
     }
 
-    console.log('🔔 [수락 처리 완료]', { current_user_id, sender_id, job_post_id, chatRoomId });
-    
+    console.log('🔔 [수락 처리 완료]', { current_user_id, sender_id, job_post_id, chatRoomId, chatUserId, chatCorpId });
+
     res.json({
       success: true,
       message: message,
-      chat_room_id: chatRoomId
+      chat_room_id: chatRoomId,
+      chat_user_id: chatUserId,
+      chat_corp_id: chatCorpId
     });
     
   } catch (error) {

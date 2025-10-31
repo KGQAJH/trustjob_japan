@@ -55,10 +55,10 @@ router.post('/chat_rooms', async (req, res) => {
       (?, 'corp', ?, 0, 0, ?)
     `, [roomId, userId, nowKST, roomId, corpId, nowKST]);
 
-    // ✅ 자동 공지 연결 (type_code = 'greeting')
+    // ✅ 자동 공지 연결 (type_code = 'all_time')
     await db.query(
       'INSERT INTO chat_notice (chat_room_id, type_code, target_type) VALUES (?, ?, ?)',
-      [roomId, 'greeting', 'all']
+      [roomId, 'all_time', 'all']
     );
 
     // 이름 조회
@@ -152,20 +152,24 @@ router.get('/chat_rooms', async (req, res) => {
   const corpId = req.query.corpId;
   try {
     const [rooms] = await db.query(
-      `SELECT r.*, 
+      `SELECT r.*,
+              u.name as user_name,
+              c.business_name as corp_name,
               (SELECT message FROM chat_messages m WHERE m.room_id = r.id ORDER BY created_at DESC LIMIT 1) AS last_message,
               (SELECT created_at FROM chat_messages m WHERE m.room_id = r.id ORDER BY created_at DESC LIMIT 1) AS last_time,
-              (SELECT COUNT(*) FROM chat_messages m 
+              (SELECT COUNT(*) FROM chat_messages m
                WHERE m.room_id = r.id AND m.sender_type = 'user' AND m.is_read = 0) AS unread_count
-       FROM chat_rooms r 
+       FROM chat_rooms r
+       LEFT JOIN users u ON r.user_id = u.id
+       LEFT JOIN company c ON r.corp_id = c.id
        WHERE r.corp_id = ?
          AND NOT EXISTS (
-           SELECT 1 FROM chat_room_status s 
+           SELECT 1 FROM chat_room_status s
            WHERE s.room_id = r.id AND s.user_type = 'corp' AND s.has_exited = 1
          )`,
       [corpId]
     );
-    res.json(rooms);
+    res.json({ chatRooms: rooms });
   } catch (err) {
     console.error('[채팅방 목록 오류]', err);
     res.status(500).json({ message: '서버 오류' });

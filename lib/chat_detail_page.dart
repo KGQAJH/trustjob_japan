@@ -119,7 +119,14 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
   Future<void> fetchRoomIdAndMessages() async {
     debugPrint('🔍 [채팅방 조회] corpId: ${widget.corpId}, userId: ${widget.userId}');
-    
+
+    // corpId나 userId가 비어있는 경우 오류 처리
+    if (widget.corpId.isEmpty || widget.userId.isEmpty) {
+      debugPrint('❌ [채팅방 조회] corpId 또는 userId가 비어있음');
+      debugPrint('❌ corpId: "${widget.corpId}", userId: "${widget.userId}"');
+      return;
+    }
+
     final response = await http.get(Uri.parse(
         'https://api.itlab.io.kr/chat_rooms?corpId=${widget.corpId}'));
 
@@ -128,10 +135,20 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
+
+      // chatRooms가 null이거나 없는 경우 처리
+      if (data == null || data['chatRooms'] == null) {
+        debugPrint('❌ [채팅방 조회] chatRooms 데이터가 없음: $data');
+        return;
+      }
+
       final rooms = data['chatRooms'];
-      
+
       debugPrint('🔍 [채팅방 조회] 조회된 채팅방 수: ${rooms.length}');
-      
+      if (rooms.length > 0) {
+        debugPrint('🔍 [채팅방 조회] 첫 번째 채팅방 데이터: ${rooms[0]}');
+      }
+
       final targetRoom = rooms.firstWhere(
         (room) => room['user_id'].toString() == widget.userId,
         orElse: () => null,
@@ -139,7 +156,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
       if (targetRoom != null) {
         debugPrint('🔍 [채팅방 조회] 대상 채팅방 발견: ${targetRoom['id']}');
-        
+        debugPrint('🔍 [채팅방 조회] 대상 채팅방 전체 데이터: $targetRoom');
+
         setState(() {
           roomId = targetRoom['id'];
 
@@ -150,19 +168,23 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           corpName = targetRoom['corp_name'] ?? '기업';
         });
 
+        debugPrint('🔍 [채팅방 조회] roomId 설정 완료: $roomId');
+        debugPrint('🔍 [채팅방 조회] userName: $userName, corpName: $corpName');
+
         await fetchNotices();
         await fetchMessages();
         await markMessagesAsRead();
         connectSocket();
 
-        debugPrint('🔍 [채팅방 조회] roomId: $roomId');
         debugPrint('🔍 [채팅방 조회] targetType: ${widget.currentUserType}');
       } else {
         debugPrint('⚠️ [채팅방 조회] 대상 채팅방을 찾을 수 없음');
-        debugPrint('⚠️ [채팅방 조회] userId: ${widget.userId}, rooms: $rooms');
+        debugPrint('⚠️ [채팅방 조회] 찾으려는 userId: ${widget.userId}');
+        debugPrint('⚠️ [채팅방 조회] 전체 rooms 데이터: $rooms');
       }
     } else {
       debugPrint('❌ [채팅방 조회] API 호출 실패: ${response.statusCode}');
+      debugPrint('❌ [채팅방 조회] 응답 본문: ${response.body}');
     }
   }
 

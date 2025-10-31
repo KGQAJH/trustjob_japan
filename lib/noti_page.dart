@@ -603,16 +603,31 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         // 채팅방이 생성된 경우 채팅 페이지로 이동
         if (data['chat_room_id'] != null) {
           debugPrint('🔔 [채팅방 생성됨] chat_room_id: ${data['chat_room_id']}');
-          
+
+          // 서버 응답에서 채팅방 정보 추출
+          final chatUserId = data['chat_user_id']?.toString() ?? '';
+          final chatCorpId = data['chat_corp_id']?.toString() ?? '';
+
+          debugPrint('🔔 [채팅방 이동] userId: $chatUserId, corpId: $chatCorpId');
+
+          // chatUserId와 chatCorpId가 비어있지 않은지 확인
+          if (chatUserId.isEmpty || chatCorpId.isEmpty) {
+            debugPrint('❌ [채팅방 이동 실패] userId 또는 corpId가 비어있음');
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('채팅방 정보를 불러올 수 없습니다.')),
+            );
+            return;
+          }
+
           // 잠시 대기 후 채팅방으로 이동 (서버에서 채팅방이 완전히 생성될 시간을 줌)
-          await Future.delayed(const Duration(milliseconds: 1000));
-          
+          await Future.delayed(const Duration(milliseconds: 1500));
+
           Navigator.push(
             context,
             MaterialPageRoute(
               builder: (_) => ChatDetailPage(
-                userId: currentUserId ?? '',
-                corpId: currentCorpId ?? '',
+                userId: chatUserId,
+                corpId: chatCorpId,
                 currentUserType: widget.currentUserType,
               ),
             ),

@@ -27,14 +27,15 @@ class _JobPostListPageState extends State<JobPostListPage>
   
   // 필터 상태
   String selectedFilter = '전체'; // '전체', '단기 알바', '프로젝트', '심부름'
-  
+  String historyFilter = '모두'; // '모두', '진행 중', '완료', '취소'
+
   // 플로팅 버튼 팝업 상태
   bool _showPostModePopup = false; // 게시글 모드 선택 팝업 표시 여부
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     _tabController.addListener(() {
       if (mounted) setState(() {});
     });
@@ -401,7 +402,8 @@ class _JobPostListPageState extends State<JobPostListPage>
                     child: TabBarView(
                       controller: _tabController,
                       children: [
-                        _buildListTab(),
+                        _buildListTab('도와드림'),
+                        _buildListTab('함께해요'),
                         _buildHistoryTab(),
                       ],
                     ),
@@ -411,8 +413,8 @@ class _JobPostListPageState extends State<JobPostListPage>
             ),
           ),
 
-          // 스크롤 그라데이션 (리스트 탭에서만, 필터 탭 밑에 표시)
-          if (_isScrolled && _tabController.index == 0)
+          // 스크롤 그라데이션 (도와드림/함께해요/히스토리 탭에서 표시, 필터 탭 밑에 표시)
+          if (_isScrolled && (_tabController.index == 0 || _tabController.index == 1 || _tabController.index == 2))
             Positioned(
               top: navHeight + filterHeight,
               left: 0,
@@ -443,7 +445,8 @@ class _JobPostListPageState extends State<JobPostListPage>
               title: '직잡',
               currentUserType: widget.currentUserType,
               tabs: const [
-                Tab(text: '리스트'),
+                Tab(text: '도와드림'),
+                Tab(text: '함께해요'),
                 Tab(text: '히스토리'),
               ],
               tabController: _tabController,
@@ -451,8 +454,8 @@ class _JobPostListPageState extends State<JobPostListPage>
             ),
           ),
           
-          // 고정 플로팅 버튼 (리스트 탭에서만 표시, 우측 하단)
-          if (_tabController.index == 0)
+          // 고정 플로팅 버튼 (도와드림/함께해요 탭에서만 표시, 우측 하단)
+          if (_tabController.index == 0 || _tabController.index == 1)
             Positioned(
               right: 5.w,
               bottom: 5.h,
@@ -500,7 +503,7 @@ class _JobPostListPageState extends State<JobPostListPage>
             ),
 
           // 게시글 모드 선택 말풍선 (애니메이션 적용)
-          if (_tabController.index == 0)
+          if (_tabController.index == 0 || _tabController.index == 1)
             AnimatedPositioned(
               duration: const Duration(milliseconds: 250),
               curve: Curves.easeOutBack,
@@ -773,19 +776,25 @@ class _JobPostListPageState extends State<JobPostListPage>
   }
 
   // 리스트 탭: 로딩 시 스켈레톤, 이후 placeholder
-  Widget _buildListTab() {
+  Widget _buildListTab(String tabMode) {
     if (isLoading) {
       return _buildSkeletonList();
     }
+
+    // 탭 모드에 따라 게시물 필터링
+    List<Map<String, dynamic>> tabFilteredPosts = filteredPosts.where((p) {
+      final postMode = (p['post_mode'] ?? '').toString();
+      return postMode == tabMode;
+    }).toList();
 
     return Column(
       children: [
         // 필터 탭
         _buildFilterTabs(),
-        
+
         // 게시글 리스트
         Expanded(
-          child: filteredPosts.isEmpty
+          child: tabFilteredPosts.isEmpty
               ? Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -839,10 +848,10 @@ class _JobPostListPageState extends State<JobPostListPage>
                 )
               : ListView.separated(
                   padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-                  itemCount: filteredPosts.length,
+                  itemCount: tabFilteredPosts.length,
                   separatorBuilder: (_, __) => SizedBox(height: 12.h),
                   itemBuilder: (context, index) {
-                    final p = filteredPosts[index];
+                    final p = tabFilteredPosts[index];
                     return _buildPostCard(p);
                   },
                 ),
@@ -1249,52 +1258,119 @@ class _JobPostListPageState extends State<JobPostListPage>
     );
   }
 
+  // 히스토리 필터 탭 위젯
+  Widget _buildHistoryFilterTabs() {
+    final filters = ['모두', '진행 중', '완료', '취소'];
+
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+      child: Row(
+        children: filters.map((filter) {
+          final isSelected = historyFilter == filter;
+          return Padding(
+            padding: EdgeInsets.only(right: 8.w),
+            child: GestureDetector(
+              onTap: () {
+                setState(() {
+                  historyFilter = filter;
+                });
+              },
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: isSelected ? Colors.black : Colors.white,
+                  borderRadius: BorderRadius.circular(20.r),
+                  border: Border.all(
+                    color: isSelected ? Colors.black : Colors.grey.shade300,
+                    width: 1,
+                  ),
+                ),
+                child: Text(
+                  filter,
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                    fontFamily: 'NotoSansKR',
+                    color: isSelected ? Colors.white : Colors.grey.shade700,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
   // 히스토리 탭: placeholder
   Widget _buildHistoryTab() {
     // 지원한 게시물만 필터링
     List<Map<String, dynamic>> appliedPosts = posts.where((p) {
       final postId = p['id']?.toString();
-      return postId != null && _appliedPostIds.contains(postId);
+      if (postId == null || !_appliedPostIds.contains(postId)) return false;
+
+      // 히스토리 필터 적용
+      if (historyFilter == '모두') return true;
+
+      final status = (p['application_status'] ?? 'applied').toString();
+      switch (historyFilter) {
+        case '진행 중':
+          return status == 'applied' || status == 'accepted';
+        case '완료':
+          return status == 'completed';
+        case '취소':
+          return status == 'cancelled' || status == 'rejected';
+        default:
+          return true;
+      }
     }).toList();
-    
-    if (appliedPosts.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.history, size: 80.sp, color: Colors.grey),
-            SizedBox(height: 16.h),
-            Text(
-              '지원/매칭 히스토리',
-              style: TextStyle(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'NotoSansKR',
-              ),
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              '아직 히스토리가 없습니다.',
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: Colors.grey[600],
-              fontFamily: 'NotoSansKR',
-            ),
-          ),
-        ],
-      ),
+
+    return Column(
+      children: [
+        // 히스토리 필터 탭
+        _buildHistoryFilterTabs(),
+
+        // 히스토리 리스트
+        Expanded(
+          child: appliedPosts.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.history, size: 80.sp, color: Colors.grey),
+                      SizedBox(height: 16.h),
+                      Text(
+                        '지원/매칭 히스토리',
+                        style: TextStyle(
+                          fontSize: 20.sp,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'NotoSansKR',
+                        ),
+                      ),
+                      SizedBox(height: 8.h),
+                      Text(
+                        '아직 히스토리가 없습니다.',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          color: Colors.grey[600],
+                          fontFamily: 'NotoSansKR',
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : ListView.separated(
+                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                  itemCount: appliedPosts.length,
+                  separatorBuilder: (_, __) => SizedBox(height: 12.h),
+                  itemBuilder: (context, index) {
+                    final p = appliedPosts[index];
+                    return _buildPostCard(p, isHistory: true);
+                  },
+                ),
+        ),
+      ],
     );
-    } else {
-      return ListView.separated(
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-        itemCount: appliedPosts.length,
-        separatorBuilder: (_, __) => SizedBox(height: 12.h),
-        itemBuilder: (context, index) {
-          final p = appliedPosts[index];
-          return _buildPostCard(p, isHistory: true);
-        },
-      );
-    }
   }
 
   // 스켈레톤 리스트 UI

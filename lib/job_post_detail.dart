@@ -26,6 +26,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
   late Future<Map<String, dynamic>?> _dataFuture;
   double _scrollOffset = 0.0;
   bool _hasApplied = false; // 지원 여부 상태
+  final Map<String, NLatLng?> _geocodeCache = {}; // 지오코딩 캐시
 
   @override
   void initState() {
@@ -1042,12 +1043,17 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
     );
   }
 
-  // 주소를 좌표로 변환
+  // 주소를 좌표로 변환 (캐싱 적용)
   Future<NLatLng?> _addressToLatLng(String address) async {
+    // 캐시에 있으면 바로 반환
+    if (_geocodeCache.containsKey(address)) {
+      return _geocodeCache[address];
+    }
+
     try {
       final uri = Uri.parse('https://api.itlab.io.kr/map/geocode?q=${Uri.encodeComponent(address)}');
       final res = await http.get(uri);
-      
+
       if (res.statusCode == 200) {
         final json = jsonDecode(res.body);
         final addresses = json['addresses'];
@@ -1055,13 +1061,17 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
           final x = double.tryParse(addresses[0]['x'] ?? ''); // 경도
           final y = double.tryParse(addresses[0]['y'] ?? ''); // 위도
           if (x != null && y != null) {
-            return NLatLng(y, x); // NLatLng(위도, 경도) 순서
+            final latLng = NLatLng(y, x); // NLatLng(위도, 경도) 순서
+            _geocodeCache[address] = latLng; // 캐시에 저장
+            return latLng;
           }
         }
       }
+      _geocodeCache[address] = null; // 실패 시에도 캐시에 null 저장
       return null;
     } catch (e) {
       print('지오코딩 오류: $e');
+      _geocodeCache[address] = null; // 오류 시에도 캐시에 null 저장
       return null;
     }
   }

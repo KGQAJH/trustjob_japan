@@ -208,6 +208,20 @@ router.post('/leave', async (req, res) => {
       has_exited = 1, exited_at = ?
     `, [roomId, userType, targetId, nowKST, nowKST]);
 
+    // ✅ exit 공지 추가 (중복 방지)
+    const [existingExitNotice] = await db.query(`
+      SELECT 1 FROM chat_notice
+      WHERE chat_room_id = ? AND type_code = 'exit' AND target_type = ?
+    `, [roomId, userType]);
+
+    if (existingExitNotice.length === 0) {
+      await db.query(`
+        INSERT INTO chat_notice (chat_room_id, type_code, target_type, created_at)
+        VALUES (?, 'exit', ?, ?)
+      `, [roomId, userType, nowKST]);
+      console.log(`✅ [채팅방 나가기] exit 공지 추가 완료 - roomId: ${roomId}, userType: ${userType}`);
+    }
+
     res.json({ success: true, message: '퇴장 처리 완료' });
   } catch (err) {
     console.error('[POST /chat_rooms/leave] 오류:', err);

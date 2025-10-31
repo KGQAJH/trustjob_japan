@@ -62,11 +62,21 @@ router.get('/', async (req, res) => {
     // }
 
     const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+
+    // user_id가 있는 경우 지원 상태 정보도 함께 조회
+    let joinClause = '';
+    let selectClause = 'jp.id, jp.author_type, jp.author_corp_id, jp.author_user_id, jp.type, jp.title, jp.location_text, jp.pay_amount, jp.pay_unit, jp.work_date_from, jp.work_date_to, jp.slots, jp.views, jp.created_at, jp.image_url, jp.image_key, jp.post_mode';
+
+    if (user_id && user_type) {
+      joinClause = `LEFT JOIN job_apply ja ON jp.id = ja.post_id AND ja.user_id = ? AND ja.user_type = ?`;
+      selectClause += ', ja.status as application_status';
+      params.push(user_id, user_type);
+    }
+
     const sql = `
-      SELECT jp.id, jp.author_type, jp.author_corp_id, jp.author_user_id, jp.type, jp.title, jp.location_text,
-             jp.pay_amount, jp.pay_unit, jp.work_date_from, jp.work_date_to, jp.slots, jp.views, jp.created_at,
-             jp.image_url, jp.image_key
+      SELECT ${selectClause}
       FROM job_post jp
+      ${joinClause}
       ${where}
       ${hiddenFilter}
       ORDER BY jp.created_at DESC
@@ -517,12 +527,8 @@ router.post('/:id/apply', async (req, res) => {
             
             if (userRows.length > 0) {
               const name = userRows[0].name;
-              // 성만 노출하고 이름은 마스킹 (예: 김*민)
-              if (name.length > 1) {
-                applicantName = name[0] + '*'.repeat(name.length - 2) + name[name.length - 1];
-              } else {
-                applicantName = name;
-              }
+              // 첫 글자만 표시하고 나머지는 ** 처리 (예: 신**)
+              applicantName = name.length > 0 ? name[0] + '**' : name;
             }
           } else if (applicantType === 'corp') {
             // 기업 - company 테이블에서 business_name 조회
