@@ -398,6 +398,7 @@ class FigmaToCodeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      debugShowCheckedModeBanner: false, // 디버그 배너 제거 (애플 심사 요구사항)
       useInheritedMediaQuery: true,
       navigatorKey: AppNavigator.key, // ✅ 전역 루트 네비게이터 키로 통일
       theme: ThemeData.light().copyWith(
