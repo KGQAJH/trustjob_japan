@@ -3,6 +3,7 @@ import Flutter
 import Firebase  // Firebase 초기화를 위해 추가
 import NMapsMap   // 디버그용: SDK의 clientId 읽기 (없어도 빌드는 됨)
 import NidThirdPartyLogin   // 네이버 로그인 플러그인
+import AppTrackingTransparency  // ATT 프레임워크 추가
 
 
 @main
@@ -77,6 +78,28 @@ import NidThirdPartyLogin   // 네이버 로그인 플러그인
     print("DEBUG Naver SDK Config: clientId=\(naverClientId), urlScheme=\(naverUrlScheme)")
 
     GeneratedPluginRegistrant.register(with: self)
+
+    // ATT (App Tracking Transparency) 권한 요청
+    // iOS 14.5 이상에서 앱이 시작되고 UI가 표시된 후 권한 요청
+    if #available(iOS 14.5, *) {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+        ATTrackingManager.requestTrackingAuthorization { status in
+          switch status {
+          case .authorized:
+            print("ATT: 사용자가 추적을 허용했습니다")
+          case .denied:
+            print("ATT: 사용자가 추적을 거부했습니다")
+          case .notDetermined:
+            print("ATT: 사용자가 아직 결정하지 않았습니다")
+          case .restricted:
+            print("ATT: 추적이 제한되어 있습니다")
+          @unknown default:
+            print("ATT: 알 수 없는 상태입니다")
+          }
+        }
+      }
+    }
+
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
     // ✅ 네이버 로그인 URL 스킴 처리 추가
