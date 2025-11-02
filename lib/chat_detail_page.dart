@@ -128,7 +128,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     }
 
     final response = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/chat_rooms?corpId=${widget.corpId}'));
+        'https://api.itlab.io.kr/chat_rooms?corpId=${widget.corpId}&userId=${widget.userId}'));
 
     debugPrint('🔍 [채팅방 조회] 응답 상태: ${response.statusCode}');
     debugPrint('🔍 [채팅방 조회] 응답 본문: ${response.body}');
@@ -149,10 +149,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         debugPrint('🔍 [채팅방 조회] 첫 번째 채팅방 데이터: ${rooms[0]}');
       }
 
-      final targetRoom = rooms.firstWhere(
-        (room) => room['user_id'].toString() == widget.userId,
-        orElse: () => null,
-      );
+      // userId를 쿼리 파라미터로 전달했으므로 정확한 채팅방이 반환됨
+      final targetRoom = rooms.isNotEmpty ? rooms[0] : null;
 
       if (targetRoom != null) {
         debugPrint('🔍 [채팅방 조회] 대상 채팅방 발견: ${targetRoom['id']}');

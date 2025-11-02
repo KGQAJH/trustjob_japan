@@ -6,6 +6,7 @@ import 'components/bottom_nv.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'my_job_posts_page.dart';
 
 class JobPostListPage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
@@ -711,6 +712,83 @@ class _JobPostListPageState extends State<JobPostListPage>
                               SizedBox(height: 1.h),
                               Text(
                                 '지금 당장 도움이 필요할 때!',
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w400,
+                                  fontFamily: 'NotoSansKR',
+                                  color: Colors.grey[600],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // 구분선
+                Divider(height: 1, color: Colors.grey.shade300),
+                // 내 작성글
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    setState(() {
+                      _showPostModePopup = false;
+                    });
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => MyJobPostsPage(
+                          currentUserType: widget.currentUserType,
+                        ),
+                      ),
+                    ).then((_) {
+                      _loadInitial();
+                    });
+                  },
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 12.r, vertical: 6.r),
+                    child: Row(
+                      children: [
+                        // 내 작성글 아이콘
+                        Container(
+                          width: 40.w,
+                          height: 40.w,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.grey.shade600,
+                              width: 2,
+                            ),
+                          ),
+                          child: Center(
+                            child: Icon(
+                              Icons.history,
+                              size: 24.sp,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 8.w),
+                        // 텍스트 영역
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '내 작성글',
+                                style: TextStyle(
+                                  fontSize: 15.sp,
+                                  fontWeight: FontWeight.w700,
+                                  fontFamily: 'NotoSansKR',
+                                  color: Colors.black,
+                                ),
+                              ),
+                              SizedBox(height: 1.h),
+                              Text(
+                                '작성한 게시글을 확인해봐요!',
                                 style: TextStyle(
                                   fontSize: 12.sp,
                                   fontWeight: FontWeight.w400,

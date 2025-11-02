@@ -3,8 +3,8 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'chat_detail_page.dart';
-import 'profile_user.dart';
-import 'profile_corp.dart';
+import 'match_card_corp.dart';
+import 'match_card_user.dart';
 
 class ChatAlarmRedirectPage extends StatefulWidget {
   final String? userId;
@@ -207,8 +207,8 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         if (response.statusCode == 200) {
           final data = jsonDecode(response.body);
           if (data['success'] == true && data['data'] != null) {
-            // 기업 데이터는 data에 직접 있음
-            profileData = data['data'];
+            // 기업 데이터는 data.users에 있음
+            profileData = data['data']['users'] ?? {};
           }
         }
       }
@@ -244,7 +244,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         name = profileData['business_name'] ?? '';
         age = ''; // 기업은 나이 정보 없음
         address = profileData['address'] ?? '';
-        profileImage = ''; // 기업 로고는 별도 처리 필요
+        profileImage = profileData['corp_image'] ?? ''; // 기업 로고 presigned URL
       }
 
       // 이름 마스킹 처리 (성**)
@@ -667,6 +667,84 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
     }
   }
 
+  // 유저 카드로 이동 (기업이 유저를 볼 때)
+  Future<void> _navigateToUserCard(String userId) async {
+    try {
+      // 유저 데이터 가져오기
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/InquireUser/$userId'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          final userData = data['data']['users'] ?? {};
+
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => MatchUserCardFromCorp(
+                userData: userData,
+                matchScore: {}, // 빈 매치 스코어
+                userId: userId,
+                corpId: widget.corpId ?? '',
+                allUsers: [], // 빈 리스트
+                currentIndex: 0,
+                onLike: (liked) {}, // 빈 콜백
+                isLiked: false,
+                summaryText: '',
+                item: userData,
+                adType: '',
+                viewerId: widget.corpId ?? '',
+              ),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('🔔 [유저 카드 이동 오류] $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('카드를 불러오는데 실패했습니다.')),
+      );
+    }
+  }
+
+  // 기업 카드로 이동 (유저가 기업을 볼 때)
+  Future<void> _navigateToCorpCard(String corpId) async {
+    try {
+      // 기업 데이터 가져오기
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/InquireCorp/$corpId'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          final corpData = data['data']['users'] ?? {};
+
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => MatchUserCardUnified(
+                item: corpData,
+                userId: widget.userId ?? '',
+                allCorps: [], // 빈 리스트
+                currentIndex: 0,
+                corpId: corpId,
+                adType: '',
+              ),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('🔔 [기업 카드 이동 오류] $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('카드를 불러오는데 실패했습니다.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -864,31 +942,22 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
               // 상대방 프로필 다이얼로그 표시 (거절/수락 버튼 포함)
               await _showProfileDialog(senderId, senderType, jobPostId: jobPostId);
             } else if (senderId != null && senderType != null && typeCode != 'job_apply') {
-              // 기존 업체 지원 알림: 상대방 프로필 페이지로 이동 (job_apply 제외)
-              debugPrint('🔔 [기존 업체 지원 알림] 상대방 프로필 페이지로 이동');
-              
-              // 기존 로직: 상대방 프로필 페이지로 이동
+              // 업체 지원 알림: match_card로 이동
+              debugPrint('🔔 [업체 지원 알림] match_card로 이동');
+
+              // match_card로 이동
               if (senderType == 'user') {
-                debugPrint('🔔 [기존 로직] 사용자 프로필 페이지로 이동');
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => UserProfile(
-                      userId: senderId,
-                      currentUserType: widget.currentUserType,
-                    ),
-                  ),
-                );
+                // 기업이 유저 카드를 봐야 함 - MatchUserCardFromCorp
+                debugPrint('🔔 [apply] 유저가 기업에 지원 → MatchUserCardFromCorp로 이동');
+
+                // 유저 데이터를 가져와서 match_card로 이동
+                _navigateToUserCard(senderId);
               } else if (senderType == 'corp') {
-                debugPrint('🔔 [기존 로직] 기업 프로필 페이지로 이동');
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => CorpProfile(
-                      corpId: senderId,
-                    ),
-                  ),
-                );
+                // 유저가 기업 카드를 봐야 함 - MatchUserCardUnified
+                debugPrint('🔔 [apply] 기업이 유저에 지원 → MatchUserCardUnified로 이동');
+
+                // 기업 데이터를 가져와서 match_card로 이동
+                _navigateToCorpCard(senderId);
               }
             } else {
               debugPrint('⛔️ 알림 처리 불가: senderId=$senderId, senderType=$senderType, typeCode=$typeCode');

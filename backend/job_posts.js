@@ -33,7 +33,7 @@ const upload = multer({
 // GET /job_post - 목록
 router.get('/', async (req, res) => {
   try {
-    const { page = 1, size = 20, type, q, user_id, user_type } = req.query;
+    const { page = 1, size = 20, type, q, user_id, user_type, author_id, author_type } = req.query;
     const limit = Math.min(parseInt(size, 10) || 20, 100);
     const offset = Math.max(((parseInt(page, 10) || 1) - 1) * limit, 0);
 
@@ -48,7 +48,20 @@ router.get('/', async (req, res) => {
       filters.push('(jp.title LIKE ? OR jp.content LIKE ?)');
       params.push(`%${q}%`, `%${q}%`);
     }
-    filters.push("jp.status = 'open'");
+
+    // 내 작성글 필터링
+    if (author_id && author_type) {
+      if (author_type === 'corp') {
+        filters.push("jp.author_type = 'corp' AND jp.author_corp_id = ?");
+        params.push(author_id);
+      } else if (author_type === 'user') {
+        filters.push("jp.author_type = 'user' AND jp.author_user_id = ?");
+        params.push(author_id);
+      }
+    } else {
+      // 내 작성글이 아니면 'open' 상태만 표시
+      filters.push("jp.status = 'open'");
+    }
 
     // 사용자가 로그인한 경우 숨긴 게시물 제외 (hidden_posts 테이블이 존재할 때만)
     let hiddenFilter = '';
@@ -61,17 +74,18 @@ router.get('/', async (req, res) => {
     //   params.push(user_id, user_type);
     // }
 
-    const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
-
     // user_id가 있는 경우 지원 상태 정보도 함께 조회
     let joinClause = '';
-    let selectClause = 'jp.id, jp.author_type, jp.author_corp_id, jp.author_user_id, jp.type, jp.title, jp.location_text, jp.pay_amount, jp.pay_unit, jp.work_date_from, jp.work_date_to, jp.slots, jp.views, jp.created_at, jp.image_url, jp.image_key, jp.post_mode';
+    let selectClause = 'jp.id, jp.author_type, jp.author_corp_id, jp.author_user_id, jp.type, jp.title, jp.location_text, jp.pay_amount, jp.pay_unit, jp.work_date_from, jp.work_date_to, jp.slots, jp.views, jp.created_at, jp.image_url, jp.image_key, jp.post_mode, jp.status';
+    let joinParams = [];
 
     if (user_id && user_type) {
       joinClause = `LEFT JOIN job_apply ja ON jp.id = ja.post_id AND ja.user_id = ? AND ja.user_type = ?`;
       selectClause += ', ja.status as application_status';
-      params.push(user_id, user_type);
+      joinParams = [user_id, user_type];
     }
+
+    const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
 
     const sql = `
       SELECT ${selectClause}
@@ -82,7 +96,7 @@ router.get('/', async (req, res) => {
       ORDER BY jp.created_at DESC
       LIMIT ? OFFSET ?`;
 
-    const rows = await db.query(sql, [...params, limit, offset]);
+    const rows = await db.query(sql, [...joinParams, ...params, limit, offset]);
     console.log('[job_post][list] 조회된 게시글 수:', rows[0]?.length || 0);
     if (rows[0] && rows[0].length > 0) {
       console.log('[job_post][list] 첫 번째 게시글 데이터:', JSON.stringify(rows[0][0], null, 2));
@@ -232,7 +246,8 @@ router.post('/', async (req, res) => {
       work_date_to = null,
       slots = 1,
       image_url = null,
-      image_key = null
+      image_key = null,
+      post_mode = '도와드림'
     } = req.body || {};
 
     if (!type || !title || !content) {
@@ -256,13 +271,13 @@ router.post('/', async (req, res) => {
     let insertQuery = `INSERT INTO job_post (
       author_type, author_corp_id, author_user_id, type, title, content, category_id,
       location_text, latitude, longitude, pay_amount, pay_unit, work_date_from, work_date_to,
-      slots, status
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open')`;
-    
+      slots, post_mode, status
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open')`;
+
     let insertParams = [
       author_type, author_corp_id, author_user_id, type, title, content, category_id,
       location_text, latitude, longitude, pay_amount, pay_unit, work_date_from, work_date_to,
-      slots
+      slots, post_mode
     ];
 
     // image_url과 image_key가 있으면 쿼리에 추가
@@ -270,13 +285,13 @@ router.post('/', async (req, res) => {
       insertQuery = `INSERT INTO job_post (
         author_type, author_corp_id, author_user_id, type, title, content, category_id,
         location_text, latitude, longitude, pay_amount, pay_unit, work_date_from, work_date_to,
-        slots, image_url, image_key, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open')`;
-      
+        slots, image_url, image_key, post_mode, status
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open')`;
+
       insertParams = [
         author_type, author_corp_id, author_user_id, type, title, content, category_id,
         location_text, latitude, longitude, pay_amount, pay_unit, work_date_from, work_date_to,
-        slots, image_url, image_key
+        slots, image_url, image_key, post_mode
       ];
     }
 
@@ -965,6 +980,36 @@ router.get('/apply/:applyId/status', async (req, res) => {
 
   } catch (e) {
     console.error('[job_post][apply-status] error', e);
+    res.status(500).json({ error: 'internal_error' });
+  }
+});
+
+// PATCH /:id/status - 게시글 상태 변경 (작성자만 가능)
+router.patch('/:id/status', async (req, res) => {
+  try {
+    const postId = req.params.id;
+    const { status } = req.body;
+
+    // 상태 값 검증
+    const validStatuses = ['open', 'closed', 'completed'];
+    if (!status || !validStatuses.includes(status)) {
+      return res.status(400).json({ error: 'invalid_status' });
+    }
+
+    // 게시글 상태 업데이트
+    await db.execute(
+      'UPDATE job_posts SET status = ?, updated_at = NOW() WHERE id = ?',
+      [status, postId]
+    );
+
+    res.json({
+      success: true,
+      status: status,
+      message: '상태가 변경되었습니다.'
+    });
+
+  } catch (e) {
+    console.error('[job_post][status] error', e);
     res.status(500).json({ error: 'internal_error' });
   }
 });

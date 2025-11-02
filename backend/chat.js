@@ -12,7 +12,7 @@ dayjs.extend(tz);
 
 // ✅ 채팅방 생성 요청 (기업 측에서 유저 찜 + 지원 완료 상태일 때만 허용)
 router.post('/chat_rooms', async (req, res) => {
-  const { userId, corpId } = req.body;
+  const { userId, corpId, jobPostId, roomType = 'general' } = req.body;
 
   try {
     // 양방향 찜 여부 확인
@@ -29,20 +29,20 @@ router.post('/chat_rooms', async (req, res) => {
       return res.status(403).json({ message: '채팅 조건이 충족되지 않았습니다.' });
     }
 
-    // 기존 채팅방 존재 여부
+    // 기존 채팅방 존재 여부 (room_type과 job_post_id 포함)
     const [existingRoom] = await db.query(
-      'SELECT * FROM chat_rooms WHERE corp_id = ? AND user_id = ?',
-      [corpId, userId]
+      'SELECT * FROM chat_rooms WHERE corp_id = ? AND user_id = ? AND room_type = ? AND (job_post_id = ? OR (job_post_id IS NULL AND ? IS NULL))',
+      [corpId, userId, roomType, jobPostId, jobPostId]
     );
 
     if (existingRoom.length) {
       return res.json({ success: true, roomId: existingRoom[0].id });
     }
 
-    // 채팅방 생성
+    // 채팅방 생성 (job_post_id와 room_type 포함)
     const [result] = await db.query(
-      'INSERT INTO chat_rooms (corp_id, user_id, created_by_corp) VALUES (?, ?, true)',
-      [corpId, userId]
+      'INSERT INTO chat_rooms (corp_id, user_id, job_post_id, room_type, created_by_corp) VALUES (?, ?, ?, ?, true)',
+      [corpId, userId, jobPostId, roomType]
     );
     const roomId = result.insertId;
 
@@ -149,10 +149,9 @@ router.get('/chat_messages', async (req, res) => {
 
 // ✅ 채팅방 목록 (기업용)
 router.get('/chat_rooms', async (req, res) => {
-  const corpId = req.query.corpId;
+  const { corpId, userId } = req.query;
   try {
-    const [rooms] = await db.query(
-      `SELECT r.*,
+    let query = `SELECT r.*,
               u.name as user_name,
               c.business_name as corp_name,
               (SELECT message FROM chat_messages m WHERE m.room_id = r.id ORDER BY created_at DESC LIMIT 1) AS last_message,
@@ -162,14 +161,24 @@ router.get('/chat_rooms', async (req, res) => {
        FROM chat_rooms r
        LEFT JOIN users u ON r.user_id = u.id
        LEFT JOIN company c ON r.corp_id = c.id
-       WHERE r.corp_id = ?
-         AND NOT EXISTS (
+       WHERE r.corp_id = ?`;
+
+    const params = [corpId];
+
+    // userId가 제공된 경우 특정 채팅방만 조회
+    if (userId) {
+      query += ` AND r.user_id = ?`;
+      params.push(userId);
+    } else {
+      // userId가 없으면 퇴장하지 않은 모든 채팅방 조회
+      query += ` AND NOT EXISTS (
            SELECT 1 FROM chat_room_status s
            WHERE s.room_id = r.id AND s.user_type = 'corp' AND s.has_exited = 1
-         )`,
-      [corpId]
-    );
-    res.json({ chatRooms: rooms });
+         )`;
+    }
+
+    const [rooms] = await db.query(query, params);
+    res.json({ success: true, chatRooms: rooms });
   } catch (err) {
     console.error('[채팅방 목록 오류]', err);
     res.status(500).json({ message: '서버 오류' });

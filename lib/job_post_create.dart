@@ -10,11 +10,13 @@ import 'dart:io';
 
 class JobPostCreatePage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
-  final String postMode; // '함께해요' or '도와드림'
+  final String postMode; // '함께해요' or '도와드림' or '수정'
+  final String? postId; // 수정 모드일 때 게시글 ID
   const JobPostCreatePage({
-    super.key, 
+    super.key,
     required this.currentUserType,
     this.postMode = '함께해요', // 기본값: 함께해요
+    this.postId, // 수정 모드일 때 전달
   });
 
   @override
@@ -35,6 +37,10 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
   File? _selectedImage; // 선택된 이미지
   bool _agreedToTerms = false; // 동의 체크
   String _userLocation = ''; // 사용자 위치 정보
+
+  // 수정 모드에서 기존 이미지 정보 저장
+  String? _existingImageUrl;
+  String? _existingImageKey;
   
   // 스텝 3 상태 관리
   bool _workStyleExpanded = true; // 근무 형태 탭 박스 열림 상태
@@ -60,20 +66,25 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    
+
     // currentUserType 확인 및 설정
     _checkCurrentUserType();
-    
+
     // 위치 정보 가져오기 (약간의 지연 후 실행)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _fetchUserLocation();
+
+      // 수정 모드일 때 기존 게시글 데이터 로드
+      if (widget.postMode == '수정' && widget.postId != null) {
+        _loadPostData();
+      }
     });
-    
+
     // 포커스 리스너 추가
     _titleFocusNode.addListener(_onFocusChange);
     _salaryFocusNode.addListener(_onFocusChange);
     _descriptionFocusNode.addListener(_onFocusChange);
-    
+
   }
 
   // currentUserType 확인 및 설정
@@ -260,28 +271,28 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       final corpId = prefs.getString('corpId') ?? '';
       final String? storedUserType = prefs.getString('currentUserType');
       final String userType = storedUserType ?? widget.currentUserType;
-      
+
       print('🔍 위치 정보 가져오기: userId=$userId, corpId=$corpId, currentUserType=$userType');
-      
+
       if (userType == 'corp' && corpId.isNotEmpty) {
         // 기업 정보 조회
         final response = await http.get(
           Uri.parse('https://api.itlab.io.kr/InquireCorp/$corpId'),
         );
-        
+
         print('📍 Corp API 응답: ${response.statusCode}');
-        
+
         if (response.statusCode == 200) {
           final json = jsonDecode(response.body);
           // my_info_page.dart와 동일한 구조로 파싱
           final userData = json['data']?['users'];
           if (userData != null) {
             // address 필드 사용 (location_text보다 우선)
-            final location = userData['address']?.toString() ?? 
+            final location = userData['address']?.toString() ??
                            userData['location_text']?.toString() ?? '';
-            
+
             print('✅ Corp 위치 정보: $location');
-            
+
             if (mounted) {
               setState(() {
                 _userLocation = location;
@@ -294,20 +305,20 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
         final response = await http.get(
           Uri.parse('https://api.itlab.io.kr/InquireUser/$userId'),
         );
-        
+
         print('📍 User API 응답: ${response.statusCode}');
-        
+
         if (response.statusCode == 200) {
           final json = jsonDecode(response.body);
           // my_info_page.dart와 동일한 구조로 파싱
           final userData = json['data']?['users'];
           if (userData != null) {
             // address 필드 사용 (location_text보다 우선)
-            final location = userData['address']?.toString() ?? 
+            final location = userData['address']?.toString() ??
                            userData['location_text']?.toString() ?? '';
-            
+
             print('✅ User 위치 정보: $location');
-            
+
             if (mounted) {
               setState(() {
                 _userLocation = location;
@@ -318,6 +329,110 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       }
     } catch (e) {
       print('❌ 사용자 위치 정보 가져오기 실패: $e');
+    }
+  }
+
+  // 수정 모드일 때 기존 게시글 데이터 로드
+  Future<void> _loadPostData() async {
+    try {
+      print('🔄 수정 모드: 게시글 데이터 로드 시작 - postId: ${widget.postId}');
+
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId') ?? '';
+      final corpId = prefs.getString('corpId') ?? '';
+      final String? storedUserType = prefs.getString('currentUserType');
+      final String userType = storedUserType ?? widget.currentUserType;
+
+      // API 호출하여 게시글 데이터 가져오기
+      final url = Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}?user_id=${userType == 'user' ? userId : ''}&user_type=$userType&corp_id=${userType == 'corp' ? corpId : ''}');
+      final response = await http.get(url);
+
+      print('📡 게시글 조회 응답: ${response.statusCode}');
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
+        print('✅ 게시글 데이터 로드 성공: $data');
+
+        if (mounted) {
+          setState(() {
+            // Step 1: 작업 유형
+            _workType = data['type']?.toString() ?? '';
+
+            // Step 2: 제목
+            _titleController.text = data['title']?.toString() ?? '';
+
+            // Step 3: 상세 정보
+            _workStyle = data['work_style']?.toString() ?? '';
+            _workDays = data['work_days']?.toString() ?? '';
+
+            // 수정 모드에서는 모든 드롭다운을 자동으로 열어둠
+            if (_workStyle.isNotEmpty) {
+              _workStyleExpanded = true;
+            }
+            if (_workDays.isNotEmpty) {
+              _workDaysExpanded = true;
+            }
+
+            // 날짜 파싱
+            final workDateFrom = data['work_date_from']?.toString();
+            if (workDateFrom != null && workDateFrom.isNotEmpty) {
+              try {
+                _startDate = DateTime.parse(workDateFrom);
+                _dateExpanded = true; // 날짜가 있으면 드롭다운 열기
+              } catch (e) {
+                print('⚠️ 날짜 파싱 실패: $e');
+              }
+            }
+
+            // 급여 정보 (DB enum → 한글 변환)
+            final payUnit = data['pay_unit']?.toString() ?? '';
+            switch (payUnit) {
+              case 'hour':
+                _salaryType = '시급';
+                break;
+              case 'day':
+                _salaryType = '일급';
+                break;
+              case 'task':
+                _salaryType = '건당';
+                break;
+              default:
+                _salaryType = '시급';
+            }
+
+            // 급여 금액 (콤마 포맷팅)
+            final payAmount = data['pay_amount'];
+            if (payAmount != null) {
+              final amount = payAmount.toString().replaceAllMapped(
+                RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+                (Match m) => '${m[1]},',
+              );
+              _salaryController.text = amount;
+              _salaryExpanded = true; // 급여가 있으면 드롭다운 열기
+            }
+
+            // Step 4: 이미지는 URL만 있으면 로드 (선택사항)
+            final imageUrl = data['image_url']?.toString();
+            if (imageUrl != null && imageUrl.isNotEmpty) {
+              // 이미지 URL이 있지만 File로 로드는 하지 않음 (편집 시 새 이미지 선택 가능)
+              print('ℹ️ 기존 이미지 URL: $imageUrl (새 이미지 선택 시 교체됨)');
+            }
+
+            // Step 5: 설명
+            _descriptionController.text = data['content']?.toString() ?? '';
+
+            // Step 6: 동의는 기본적으로 체크 안 함 (재동의 필요)
+            _agreedToTerms = false;
+
+            print('✅ 모든 폼 데이터 로드 완료');
+          });
+        }
+      } else {
+        print('❌ 게시글 데이터 로드 실패: ${response.statusCode}');
+        print('응답 내용: ${response.body}');
+      }
+    } catch (e) {
+      print('❌ 게시글 데이터 로드 오류: $e');
     }
   }
 
@@ -427,8 +542,12 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
               future: _getCurrentUserType(),
               builder: (context, snapshot) {
                 final userType = snapshot.data ?? widget.currentUserType;
+                // 수정 모드일 때는 "수정하기", 그 외에는 기존대로 표시
+                final String title = widget.postMode == '수정'
+                    ? '수정하기'
+                    : (widget.postMode == '도와드림' ? '도와드림' : '함께 해요');
                 return TopNavigationBarNomalFormMain(
-                  title: widget.postMode == '도와드림' ? '도와드림' : '함께 해요',
+                  title: title,
                   currentUserType: userType,
                   isScrolled: _isScrolled,
                 );
@@ -931,11 +1050,16 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
 
   // 날짜 선택 (TableCalendar)
   Widget _buildDateSelection() {
+    // 수정 모드에서 과거 날짜를 처리하기 위해 firstDay를 동적으로 설정
+    final DateTime firstDay = _startDate != null && _startDate!.isBefore(DateTime.now())
+        ? _startDate!
+        : DateTime.now();
+
     return AbsorbPointer(
       absorbing: false,
       child: TableCalendar(
         locale: 'ko_KR',
-        firstDay: DateTime.now(),
+        firstDay: firstDay,
         lastDay: DateTime.now().add(const Duration(days: 365)),
         focusedDay: _startDate ?? DateTime.now(),
         selectedDayPredicate: (day) => _startDate != null && isSameDay(_startDate!, day),
@@ -2249,39 +2373,50 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
         'slots': 1,
         'image_url': imageUrl,
         'image_key': imageKey,
+        'post_mode': widget.postMode, // '도와드림' or '함께해요'
         // 추가 정보를 content에 JSON 형식으로 포함
         'work_style': _workStyle,
         'work_days': _workDays,
       };
 
-      print('📤 게시글 등록 요청 데이터: ${jsonEncode(requestData)}');
+      print('📤 게시글 ${widget.postMode == '수정' ? '수정' : '등록'} 요청 데이터: ${jsonEncode(requestData)}');
 
-      // API 호출
-      final url = Uri.parse('https://api.itlab.io.kr/job_posts');
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(requestData),
-      );
+      // API 호출 (수정 모드일 때는 PUT, 신규 등록일 때는 POST)
+      final bool isEditMode = widget.postMode == '수정' && widget.postId != null;
+      final url = isEditMode
+          ? Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}')
+          : Uri.parse('https://api.itlab.io.kr/job_posts');
+
+      final response = isEditMode
+          ? await http.put(
+              url,
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode(requestData),
+            )
+          : await http.post(
+              url,
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode(requestData),
+            );
 
       Navigator.pop(context); // 로딩 다이얼로그 닫기
 
-      if (response.statusCode == 201) {
+      if (response.statusCode == 200 || response.statusCode == 201) {
         final result = jsonDecode(response.body);
-        print('✅ 게시글 등록 성공: ID ${result['id']}');
-        
+        print('✅ 게시글 ${isEditMode ? '수정' : '등록'} 성공: ID ${result['id'] ?? widget.postId}');
+
         if (!mounted) return;
-        
+
         // 성공 메시지
-      ScaffoldMessenger.of(context).showSnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('게시글이 등록되었습니다!'),
+            content: Text(isEditMode ? '게시글이 수정되었습니다!' : '게시글이 등록되었습니다!'),
             backgroundColor: Colors.green,
           ),
-      );
-        
+        );
+
         // 이전 화면으로 돌아가기
-      Navigator.pop(context);
+        Navigator.pop(context);
       } else {
         print('❌ 서버 응답 오류: ${response.statusCode}');
         print('응답 내용: ${response.body}');

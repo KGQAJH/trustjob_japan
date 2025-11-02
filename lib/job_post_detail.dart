@@ -10,7 +10,13 @@ import 'popup/msgbox.dart';
 class JobPostDetailPage extends StatefulWidget {
   final String postId;
   final String currentUserType; // 'user' or 'corp'
-  const JobPostDetailPage({super.key, required this.postId, required this.currentUserType});
+  final bool isMyPost; // 내 작성글 여부
+  const JobPostDetailPage({
+    super.key,
+    required this.postId,
+    required this.currentUserType,
+    this.isMyPost = false,
+  });
 
   @override
   State<JobPostDetailPage> createState() => _JobPostDetailPageState();
@@ -318,7 +324,39 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
                       final isAuthor = data != null ? _checkIsAuthor(data) : false;
                       
                       if (isAuthor) {
-                        // 작성자: 수정하기
+                        // 작성자: applyInfo 먼저 확인 (거래 중인지)
+                        final applyInfo = data?['applyInfo'] as Map<String, dynamic>?;
+                        final applyStatus = applyInfo?['status']?.toString();
+
+                        // 거래 중인 경우 (지원이 수락된 상태)
+                        if (applyStatus == 'accepted') {
+                          return _buildTransactionButtons(applyInfo!);
+                        }
+
+                        // 거래가 완료된 경우
+                        if (applyStatus == 'completed') {
+                          return ElevatedButton(
+                            onPressed: null,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.grey.shade400,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                            ),
+                            child: Text(
+                              '거래가 종료된 글입니다',
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'NotoSansKR',
+                                color: Colors.white,
+                              ),
+                            ),
+                          );
+                        }
+
+                        // 거래 중이 아닌 경우, 수정하기 버튼만 표시
                         return ElevatedButton(
                           onPressed: () {
                             Navigator.pushNamed(context, '/job_post_create', arguments: {
@@ -1970,6 +2008,165 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
         ],
       ),
     );
+  }
+
+  // 모집 마감
+  Future<void> _closeRecruitment() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('모집 마감'),
+        content: const Text('모집을 마감하시겠습니까?\n마감 후에도 다시 모집할 수 있습니다.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('마감', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    try {
+      final response = await http.patch(
+        Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}/status'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'status': 'closed'}),
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('모집이 마감되었습니다.')),
+        );
+        setState(() {
+          _dataFuture = _fetch();
+        });
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('모집 마감에 실패했습니다.')),
+        );
+      }
+    } catch (e) {
+      debugPrint('[모집 마감 오류] $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('서버 연결에 실패했습니다.')),
+        );
+      }
+    }
+  }
+
+  // 다시 모집
+  Future<void> _reopenRecruitment() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('다시 모집'),
+        content: const Text('다시 모집을 시작하시겠습니까?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('확인', style: TextStyle(color: Colors.blue)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    try {
+      final response = await http.patch(
+        Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}/status'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'status': 'open'}),
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('다시 모집을 시작했습니다.')),
+        );
+        setState(() {
+          _dataFuture = _fetch();
+        });
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('다시 모집에 실패했습니다.')),
+        );
+      }
+    } catch (e) {
+      debugPrint('[다시 모집 오류] $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('서버 연결에 실패했습니다.')),
+        );
+      }
+    }
+  }
+
+  // 완료하기
+  Future<void> _completePost() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('완료하기'),
+        content: const Text('게시글을 완료 처리하시겠습니까?\n완료 후에는 다시 되돌릴 수 없습니다.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('완료', style: TextStyle(color: Colors.green)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    try {
+      final response = await http.patch(
+        Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}/status'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'status': 'completed'}),
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('게시글이 완료되었습니다.')),
+        );
+        setState(() {
+          _dataFuture = _fetch();
+        });
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('완료 처리에 실패했습니다.')),
+        );
+      }
+    } catch (e) {
+      debugPrint('[완료 처리 오류] $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('서버 연결에 실패했습니다.')),
+        );
+      }
+    }
   }
 
 }

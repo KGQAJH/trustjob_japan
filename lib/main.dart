@@ -645,6 +645,7 @@ class FigmaToCodeApp extends StatelessWidget {
           return JobPostCreatePage(
             currentUserType: args['currentUserType']?.toString() ?? 'user',
             postMode: args['postMode']?.toString() ?? '구해요',
+            postId: args['postId']?.toString(),
           );
         },
         // '/job_apply_form': (context) { // 사용하지 않는 페이지
