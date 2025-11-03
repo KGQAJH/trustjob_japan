@@ -3,6 +3,7 @@ const express = require("express");
 const router = express.Router();
 const db = require("./db");
 const AWS = require("aws-sdk");
+const matchingV2 = require("./matching_utils_v2"); // ✅ 개선된 매칭 알고리즘 v2.0
 
 // 환경 변수 검증
 const {
@@ -120,73 +121,67 @@ function parseMbti(val) {
 
 
 /* ──────────────────────────────────────────
-+   1. 메인 매칭 함수 (완성본)
++   1. 메인 매칭 함수 (개선 v2.0 - 가중치 기반)
 +────────────────────────────────────────── */
 function computeMatchScore(user, corp, userCareerCount, badgePoints = 0) {
-  let score = 0;
- 
-
-  const detailScores = {
-    location: 0,
-    mbti: 0,
-    career: 0,
-    job: 0,
-    workType: 0,
-    appeal: 0,
-    jobExp: 0,
+  // ✅ v2.0 가중치 기반 매칭 점수 계산
+  const userDataForV2 = {
+    userLocations: user.userLocations,
+    selectedJobs: user.userJobs,
+    pay: user.userPay,
+    birthdate: user.birthdate,
+    work_types: user.userWorkTypes,
+    careerCount: userCareerCount,
+    period: user.userPeriod,
+    mbti: user.userMbti,
+    appeal: user.userAppeal,
+    job_experience: user.userExp,
+    gender: user.gender,
+    nationality: user.nationality,
+    education_level: user.userSchoolLevel,
+    smoke: user.smoke,
+    drunk: user.drunk,
+    religion: user.religion,
+    height: user.height,
+    body: user.body,
+    face: user.face,
   };
- 
-  /* (1) 경력 */
-  let careerScore = 2;
-  if (userCareerCount >= 3) careerScore = 5;
-  else if (userCareerCount === 2) careerScore = 4;
-  else if (userCareerCount === 1) careerScore = 3;
-  score += careerScore;
-  detailScores.career = careerScore;
 
-  /* (2) 위치 */
-  const locScore = arrayMatchScore(user.userLocations, corp.corpLocations);
-  score += locScore;
-  detailScores.location = locScore;
+  const corpDataForV2 = {
+    corpLocations: corp.corpLocations,
+    selectedJobs: corp.corpJobs,
+    pay: corp.workPay,
+    target_age: corp.workerAge,
+    work_types: corp.corpWorkTypes,
+    career_pref: corp.careerNoPref,
+    period: corp.workPeriod,
+    mbti: corp.corpMbti,
+    appeal: corp.corpAppeal,
+    job_experience: corp.corpExp,
+    target_gender: corp.genderNoPref,
+    target_nationality: corp.nationalityNoPref,
+    education_requirement: corp.education_requirement,
+    smoke: corp.corpSmoke,
+    drunk: corp.corpDrunk,
+    religion: corp.corpReligion,
+    height: corp.corpHeight,
+    body: corp.corpBody,
+    face: corp.corpFace,
+  };
 
-  /* (3) 직무 */
-  const jobScore = arrayMatchScore(user.userJobs, corp.corpJobs);
-  score += jobScore;
-  detailScores.job = jobScore;
-
-  /* (4) 근무 형태 */
-  const workTypeScore = arrayMatchScore(
-    user.userWorkTypes,
-    corp.corpWorkTypes
+  // 새 알고리즘으로 점수 계산
+  const matchResult = matchingV2.computeWeightedMatchScore(
+    userDataForV2,
+    corpDataForV2,
+    badgePoints
   );
-  score += workTypeScore;
-  detailScores.workType = workTypeScore;
 
-  /* (5) MBTI */
-  const mbtiScore = mbtiMatchScore(user.userMbti, corp.corpMbti);
-  score += mbtiScore;
-  detailScores.mbti = mbtiScore;
-
-  /* (6) 어필 키워드 */
-  const appealScore = arrayMatchScore(user.userAppeal, corp.corpAppeal);
-  score += appealScore;
-  detailScores.appeal = appealScore;
-
-  /* (7) 직무-경험 키워드 */
-  const jobExpScore = arrayMatchScore(user.userExp, corp.corpExp);
-  score += jobExpScore;
-  detailScores.jobExp = jobExpScore;
-
-  /* (8) 배지 가산점 */
-  score += badgePoints; // 0 ~ 13
-
-    /* ✅ 여기서 한눈에 보기 위한 LOG 추가 */
   console.log(
-    `[MATCH] computeMatchScore → userId ${user.id} | corpId ${corp.corp_id} | total ${score}`,
-    detailScores
+    `[MATCH V2] corpId ${corp.corp_id} | userId ${user.id} | total ${matchResult.total}`,
+    matchResult.detail
   );
 
-  return { total: score, detail: detailScores };
+  return matchResult;
 }
 
 /**
@@ -250,16 +245,18 @@ router.get("/company", async (req, res) => {
   }
 
   try {
-    // 1) 특정 기업 정보 가져오기
+    // 1) 특정 기업 정보 가져오기 - v2.0 추가 필드 포함
     const [corpRows] = await db.query(`
       SELECT
-        ct.id AS target_id,        -- 필요 시 사용
+        ct.id AS target_id,
         ci.corp_id AS corp_id,
         cm.business_name AS corpName,
         ci.category AS category,
+        ct.age AS workerAge,
         ct.career            AS careerNoPref,
         ct.gender            AS genderNoPref,
         ct.nationality       AS nationalityNoPref,
+        NULL                 AS education_requirement,
         ct.jobs              AS corpJobs,
         ct.locations         AS corpLocations,
         ct.work_types        AS corpWorkTypes,
@@ -269,15 +266,19 @@ router.get("/company", async (req, res) => {
         ck.appeal_status AS corpAppeal,
         ck.job_experience AS corpExp,
         ck.mbti AS corpMbti,
+        ck.height AS corpHeight,
+        ck.body AS corpBody,
+        ck.face AS corpFace,
+        ck.smoke AS corpSmoke,
+        ck.drunk AS corpDrunk,
+        ck.religion AS corpReligion,
         cr.corp_introduce AS corpIntro,
         cr.corp_different AS corpDifferent
       FROM corp_target ct
       LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
-      LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id 
+      LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id
       LEFT JOIN corp_intro cr ON cr.corp_id = ct.corp_id
-      LEFT JOIN company         cm ON cm.id       = ct.corp_id   -- ★ 추가
-
-
+      LEFT JOIN company cm ON cm.id = ct.corp_id
       WHERE ct.corp_id = ?
       LIMIT 1
     `, [corpId]);

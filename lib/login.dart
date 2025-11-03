@@ -3,7 +3,7 @@ import 'package:trustjob/api/googlelogin.dart';
 import 'package:trustjob/api/applelogin.dart';
 import 'package:trustjob/api/naverlogin.dart';
 import 'package:trustjob/api/kakaologin.dart';
-import 'components/big_ads.dart'; // AdSlider import
+import 'components/big_ads3.dart'; // AdSlider3 import
 import 'function/account_act_btn.dart'; // 회원가입 버튼 import
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/member_select.dart';
@@ -123,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(
                           children: [
                             SizedBox(height: 25.h),
-                            AdSliderDb(),
+                            AdSlider3(),
                             SizedBox(height: 5.h),
                             MemberTypeSelector(
                               personalText: '개인회원',

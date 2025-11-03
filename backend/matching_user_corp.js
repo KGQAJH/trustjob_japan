@@ -3,6 +3,7 @@ const express = require("express");
 const router = express.Router();
 const db = require("./db");
 const AWS = require("aws-sdk");
+const matchingV2 = require("./matching_utils_v2"); // ✅ 개선된 매칭 알고리즘 v2.0
 
 router.use(express.json());
 
@@ -113,67 +114,67 @@ function parseMbti(val) {
 
 
 /* ──────────────────────────────────────────
-+   1. 메인 매칭 함수 (완성본)
++   1. 메인 매칭 함수 (개선 v2.0 - 가중치 기반)
 +────────────────────────────────────────── */
 function computeMatchScore(user, corp, userCareerCount, badgePoints = 0) {
-  let score = 0;
- 
-
-  const detailScores = {
-    location: 0,
-    mbti: 0,
-    career: 0,
-    job: 0,
-    workType: 0,
-    appeal: 0,
-    jobExp: 0,
+  // ✅ v2.0 가중치 기반 매칭 점수 계산
+  const userDataForV2 = {
+    userLocations: user.userLocations,
+    selectedJobs: user.userJobs,
+    pay: user.userPay,
+    birthdate: user.birthdate,
+    work_types: user.userWorkTypes,
+    careerCount: userCareerCount,
+    period: user.userPeriod,
+    mbti: user.userMbti,
+    appeal: user.userAppeal,
+    job_experience: user.userExp,
+    gender: user.gender,
+    nationality: user.nationality,
+    education_level: user.education_level,
+    smoke: user.smoke,
+    drunk: user.drunk,
+    religion: user.religion,
+    height: user.height,
+    body: user.body,
+    face: user.face,
   };
- 
-  /* (1) 경력 */
-  let careerScore = 2;
-  if (userCareerCount >= 3) careerScore = 5;
-  else if (userCareerCount === 2) careerScore = 4;
-  else if (userCareerCount === 1) careerScore = 3;
-  score += careerScore;
-  detailScores.career = careerScore;
 
-  /* (2) 위치 */
-  const locScore = arrayMatchScore(user.userLocations, corp.corpLocations);
-  score += locScore;
-  detailScores.location = locScore;
+  const corpDataForV2 = {
+    corpLocations: corp.corpLocations,
+    selectedJobs: corp.corpJobs,
+    pay: corp.workPay,
+    target_age: corp.workerAge,
+    work_types: corp.corpWorkTypes,
+    career_pref: corp.careerNoPref,
+    period: corp.workPeriod,
+    mbti: corp.corpMbti,
+    appeal: corp.corpAppeal,
+    job_experience: corp.corpExp,
+    target_gender: corp.genderNoPref,
+    target_nationality: corp.nationalityNoPref,
+    education_requirement: corp.education_requirement,
+    smoke: corp.corpSmoke,
+    drunk: corp.corpDrunk,
+    religion: corp.corpReligion,
+    height: corp.corpHeight,
+    body: corp.corpBody,
+    face: corp.corpFace,
+  };
 
-  /* (3) 직무 */
-  const jobScore = arrayMatchScore(user.userJobs, corp.corpJobs);
-  score += jobScore;
-  detailScores.job = jobScore;
-
-  /* (4) 근무 형태 */
-  const workTypeScore = arrayMatchScore(
-    user.userWorkTypes,
-    corp.corpWorkTypes
+  // 새 알고리즘으로 점수 계산
+  const matchResult = matchingV2.computeWeightedMatchScore(
+    userDataForV2,
+    corpDataForV2,
+    badgePoints
   );
-  score += workTypeScore;
-  detailScores.workType = workTypeScore;
 
-  /* (5) MBTI */
-  const mbtiScore = mbtiMatchScore(user.userMbti, corp.corpMbti);
-  score += mbtiScore;
-  detailScores.mbti = mbtiScore;
+  console.log(
+    `[MATCH V2] userId ${user.id} | corpId ${corp.corp_id} | total ${matchResult.total}`,
+    matchResult.detail
+  );
 
-  /* (6) 어필 키워드 */
-  const appealScore = arrayMatchScore(user.userAppeal, corp.corpAppeal);
-  score += appealScore;
-  detailScores.appeal = appealScore;
-
-  /* (7) 직무-경험 키워드 */
-  const jobExpScore = arrayMatchScore(user.userExp, corp.corpExp);
-  score += jobExpScore;
-  detailScores.jobExp = jobExpScore;
-
-  /* (8) 배지 가산점 */
-  score += badgePoints; // 0 ~ 13
-
-  return { total: score, detail: detailScores };
+  return matchResult;
 }
 
 /**
@@ -260,9 +261,9 @@ router.get("/", async (req, res) => {
   }
 
   try {
-    // 1) 유저 정보 가져오기
+    // 1) 유저 정보 가져오기 (gender, nationality 추가)
     const [userRows] = await db.query(
-      "SELECT id, birthdate FROM users WHERE id = ?",
+      "SELECT id, birthdate, gender, nationality FROM users WHERE id = ?",
       [userId]
     );
     if (userRows.length === 0) {
@@ -270,12 +271,19 @@ router.get("/", async (req, res) => {
     }
     const userBase = userRows[0];
 
-    // 2) user_keywords
+    // 2) user_keywords (생활습관 및 외모 정보 추가)
     const [keywordRows] = await db.query(
-      "SELECT appeal_status, job_experience, mbti, self_intro FROM user_keywords WHERE user_id = ?",
+      "SELECT appeal_status, job_experience, mbti, self_intro, height, body, face, smoke, drunk, religion FROM user_keywords WHERE user_id = ?",
       [userId]
     );
     const userKeywords = keywordRows[0] || {};
+
+    // 2-2) user_education (학력 정보)
+    const [eduRows] = await db.query(
+      "SELECT level FROM user_education WHERE user_id = ? ORDER BY created_at DESC LIMIT 1",
+      [userId]
+    );
+    const userEdu = eduRows[0] || {};
 
     // 3) job_preferences
     const [prefRows] = await db.query(
@@ -303,6 +311,7 @@ router.get("/", async (req, res) => {
       id: userBase.id,
       birthdate: userBase.birthdate,
       gender: userBase.gender,
+      nationality: userBase.nationality,
       userMbti: userKeywords.mbti || null,
       userExp: userKeywords.job_experience || null,
       userAppeal: userKeywords.appeal_status || null,
@@ -313,29 +322,37 @@ router.get("/", async (req, res) => {
       userPay: userPref.pay || null,
       userPeriod: userPref.period || null,
       userDate: userPref.date || null,
-      badge_points,        // ★ 추가
+      education_level: userEdu.level || null,
+      height: userKeywords.height || null,
+      body: userKeywords.body || null,
+      face: userKeywords.face || null,
+      smoke: userKeywords.smoke || null,
+      drunk: userKeywords.drunk || null,
+      religion: userKeywords.religion || null,
+      badge_points,
 
       lat: null,
       lng: null,
     };
 
-    // 5) 기업 목록 조회 (모든 기업)
+    // 5) 기업 목록 조회 (모든 기업) - v2.0 추가 필드 포함
     const [corpRows] = await db.query(`
-      SELECT 
-        ct.id AS target_id,        -- 필요 시 사용
+      SELECT
+        ct.id AS target_id,
         ci.corp_id AS corp_id,
         cm.business_name AS corpName,
         cm.representative_name AS representativeName,
         cm.companyphonenumber AS companyPhonenumber,
         cm.address AS corpAdrees,
         COALESCE(cm.profile_hidden,0) AS corpHidden,
-        ci.category AS category,   -- 업체 직종
+        ci.category AS category,
         ci.employee AS employee,
         ci.sales AS sales,
         ct.age AS workerAge,
         ct.career            AS careerNoPref,
         ct.gender            AS genderNoPref,
         ct.nationality       AS nationalityNoPref,
+        NULL                 AS education_requirement,
         ct.jobs              AS corpJobs,
         ct.locations         AS corpLocations,
         ct.work_types        AS corpWorkTypes,
