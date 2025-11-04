@@ -115,8 +115,8 @@ List<Shadow> _kTextShadows(Color base) => [
 ];
 
 
-/// 서버 URL(https 권장)
-const String _kBaseUrl = 'https://api.itlab.io.kr'; // ← http로 고정
+/// 서버 URL
+const String _kBaseUrl = 'http://15.165.253.125:3000'; // 운영 서버
 
 // 상대경로 → 절대경로 (http 유지)
 String _absHttp(String? url) {
@@ -225,9 +225,29 @@ class _AdCard extends StatelessWidget {
     if (t == null || a == null || a.isEmpty) return;
 
     if (t == 'url') {
-      final uri = Uri.parse(a); // ← 원본 유지 (http 허용)
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      try {
+        final uri = Uri.parse(a);
+        // URL 유효성 검증
+        if (!uri.hasScheme) {
+          print('⚠️ Invalid URL (no scheme): $a');
+          return;
+        }
+
+        print('🔗 Opening URL: $uri');
+
+        // canLaunchUrl 체크 없이 바로 실행 (더 안정적)
+        final launched = await launchUrl(
+          uri,
+          mode: LaunchMode.externalApplication,
+        );
+
+        if (!launched) {
+          print('❌ Failed to launch URL: $uri');
+        } else {
+          print('✅ Successfully launched URL');
+        }
+      } catch (e) {
+        print('❌ Error launching URL: $e');
       }
       return;
     }

@@ -279,6 +279,37 @@
     .refresh-btn:hover {
       background: #218838;
     }
+
+    .ad-component-tab {
+      padding: 15px 25px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 1em;
+      font-weight: 600;
+      color: #6c757d;
+      border-bottom: 3px solid transparent;
+      transition: all 0.3s;
+    }
+
+    .ad-component-tab:hover {
+      color: #667eea;
+      background: #f8f9fa;
+    }
+
+    .ad-component-tab.active {
+      color: #667eea;
+      border-bottom-color: #667eea;
+    }
+
+    .ad-component-section {
+      display: none;
+      animation: fadeIn 0.3s;
+    }
+
+    .ad-component-section.active {
+      display: block;
+    }
   </style>
 </head>
 <body>
@@ -292,6 +323,7 @@
       <button class="tab active" onclick="switchTab('dashboard')">📊 대시보드</button>
       <button class="tab" onclick="switchTab('push')">📢 푸시 알림</button>
       <button class="tab" onclick="switchTab('ads')">🎨 광고 관리</button>
+      <button class="tab" onclick="switchTab('panel_ads')">🖼️ 광고관리2</button>
       <button class="tab" onclick="switchTab('users')">👥 유저 관리</button>
       <button class="tab" onclick="switchTab('companies')">🏢 기업 관리</button>
       <button class="tab" onclick="switchTab('questions')">💬 문의하기</button>
@@ -373,17 +405,320 @@
 
       <!-- 광고 관리 탭 -->
       <div id="ads" class="tab-content">
-        <h2>🎨 Big Ads 이미지 관리 <button class="refresh-btn" onclick="loadAds()">🔄 새로고침</button></h2>
-        <div style="clear: both; margin-bottom: 20px;"></div>
+        <h2>🎨 Big Ads 컴포넌트별 광고 관리</h2>
+        <p style="color: #666; margin-bottom: 20px;">각 big_ads 컴포넌트별로 광고를 등록하고 관리할 수 있습니다. 이미지는 자동으로 최적 크기로 조정됩니다.</p>
 
-        <div class="form-group">
-          <label>새 이미지 업로드</label>
-          <input type="file" id="adImage" accept="image/*">
-          <button onclick="uploadAd()" class="btn btn-primary" style="margin-top: 10px;">📤 업로드</button>
+        <!-- 컴포넌트 선택 탭 -->
+        <div style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #e9ecef;">
+          <button class="ad-component-tab active" onclick="switchAdComponent('big_ads')" data-target="big_ads">
+            📱 big_ads (데일리 카드)
+          </button>
+          <button class="ad-component-tab" onclick="switchAdComponent('big_ads2')" data-target="big_ads2">
+            📱 big_ads2 (카테고리)
+          </button>
+          <button class="ad-component-tab" onclick="switchAdComponent('big_ads3')" data-target="big_ads3">
+            📱 big_ads3 (로그인)
+          </button>
         </div>
 
-        <div id="adsAlert"></div>
-        <div id="adsGrid" class="ads-grid">
+        <!-- big_ads 섹션 -->
+        <div id="ad_big_ads" class="ad-component-section active">
+          <h3>📱 big_ads - 데일리 카드 광고</h3>
+          <p style="color: #666; font-size: 14px;">match_card_all_list, match_card_all_list_corp에서 사용됩니다.</p>
+
+          <div class="ad-upload-form" style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+            <form id="form_big_ads" onsubmit="createBigAd(event, 'big_ads')">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <!-- 왼쪽: 업로드 폼 -->
+                <div>
+                  <div class="form-group">
+                    <label>🖼️ 이미지 선택 *</label>
+                    <input type="file" id="image_big_ads" accept="image/*" required onchange="previewImage('big_ads')">
+                    <small style="color: #666;">권장 크기: 가로 390px × 세로 170px (자동 조정됩니다)</small>
+                  </div>
+
+                  <div class="form-group">
+                    <label>제목 *</label>
+                    <input type="text" id="title_big_ads" placeholder="광고 제목" required>
+                  </div>
+
+                  <div class="form-group">
+                    <label>설명</label>
+                    <textarea id="summary_big_ads" placeholder="광고 설명 (선택)"></textarea>
+                  </div>
+
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="form-group">
+                      <label>시작 시간 *</label>
+                      <input type="datetime-local" id="start_at_big_ads" required>
+                    </div>
+                    <div class="form-group">
+                      <label>종료 시간 *</label>
+                      <input type="datetime-local" id="end_at_big_ads" required>
+                    </div>
+                  </div>
+
+                  <button type="submit" class="btn btn-primary" style="width: 100%;">📤 광고 등록하기</button>
+                </div>
+
+                <!-- 오른쪽: 미리보기 -->
+                <div>
+                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (390 × 170px)</label>
+                  <div id="preview_big_ads" style="width: 390px; height: 170px; border: 2px dashed #ccc; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden; position: relative;">
+                    <span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>
+                  </div>
+                  <canvas id="canvas_big_ads" style="display: none;"></canvas>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div id="alert_big_ads"></div>
+
+          <h4>등록된 광고 목록 <button class="refresh-btn" onclick="loadBigAds('big_ads')">🔄 새로고침</button></h4>
+          <div style="clear: both;"></div>
+          <div id="list_big_ads" class="ads-grid" style="margin-top: 15px;">
+            <div class="loading">로딩 중...</div>
+          </div>
+        </div>
+
+        <!-- big_ads2 섹션 -->
+        <div id="ad_big_ads2" class="ad-component-section">
+          <h3>📱 big_ads2 - 카테고리 광고</h3>
+          <p style="color: #666; font-size: 14px;">category_user_page, category_corp_page에서 사용됩니다.</p>
+
+          <div class="ad-upload-form" style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+            <form id="form_big_ads2" onsubmit="createBigAd(event, 'big_ads2')">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                  <div class="form-group">
+                    <label>🖼️ 이미지 선택 *</label>
+                    <input type="file" id="image_big_ads2" accept="image/*" required onchange="previewImage('big_ads2')">
+                    <small style="color: #666;">권장 크기: 가로 390px × 세로 170px (자동 조정됩니다)</small>
+                  </div>
+
+                  <div class="form-group">
+                    <label>제목 *</label>
+                    <input type="text" id="title_big_ads2" placeholder="광고 제목" required>
+                  </div>
+
+                  <div class="form-group">
+                    <label>설명</label>
+                    <textarea id="summary_big_ads2" placeholder="광고 설명 (선택)"></textarea>
+                  </div>
+
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="form-group">
+                      <label>시작 시간 *</label>
+                      <input type="datetime-local" id="start_at_big_ads2" required>
+                    </div>
+                    <div class="form-group">
+                      <label>종료 시간 *</label>
+                      <input type="datetime-local" id="end_at_big_ads2" required>
+                    </div>
+                  </div>
+
+                  <button type="submit" class="btn btn-primary" style="width: 100%;">📤 광고 등록하기</button>
+                </div>
+
+                <div>
+                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (390 × 170px)</label>
+                  <div id="preview_big_ads2" style="width: 390px; height: 170px; border: 2px dashed #ccc; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden;">
+                    <span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>
+                  </div>
+                  <canvas id="canvas_big_ads2" style="display: none;"></canvas>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div id="alert_big_ads2"></div>
+
+          <h4>등록된 광고 목록 <button class="refresh-btn" onclick="loadBigAds('big_ads2')">🔄 새로고침</button></h4>
+          <div style="clear: both;"></div>
+          <div id="list_big_ads2" class="ads-grid" style="margin-top: 15px;">
+            <div class="loading">로딩 중...</div>
+          </div>
+        </div>
+
+        <!-- big_ads3 섹션 -->
+        <div id="ad_big_ads3" class="ad-component-section">
+          <h3>📱 big_ads3 - 로그인 광고</h3>
+          <p style="color: #666; font-size: 14px;">login.dart에서 사용됩니다.</p>
+
+          <div class="ad-upload-form" style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+            <form id="form_big_ads3" onsubmit="createBigAd(event, 'big_ads3')">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                  <div class="form-group">
+                    <label>🖼️ 이미지 선택 *</label>
+                    <input type="file" id="image_big_ads3" accept="image/*" required onchange="previewImage('big_ads3')">
+                    <small style="color: #666;">권장 크기: 가로 390px × 세로 170px (자동 조정됩니다)</small>
+                  </div>
+
+                  <div class="form-group">
+                    <label>제목 *</label>
+                    <input type="text" id="title_big_ads3" placeholder="광고 제목" required>
+                  </div>
+
+                  <div class="form-group">
+                    <label>설명</label>
+                    <textarea id="summary_big_ads3" placeholder="광고 설명 (선택)"></textarea>
+                  </div>
+
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="form-group">
+                      <label>시작 시간 *</label>
+                      <input type="datetime-local" id="start_at_big_ads3" required>
+                    </div>
+                    <div class="form-group">
+                      <label>종료 시간 *</label>
+                      <input type="datetime-local" id="end_at_big_ads3" required>
+                    </div>
+                  </div>
+
+                  <button type="submit" class="btn btn-primary" style="width: 100%;">📤 광고 등록하기</button>
+                </div>
+
+                <div>
+                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (390 × 170px)</label>
+                  <div id="preview_big_ads3" style="width: 390px; height: 170px; border: 2px dashed #ccc; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden;">
+                    <span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>
+                  </div>
+                  <canvas id="canvas_big_ads3" style="display: none;"></canvas>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div id="alert_big_ads3"></div>
+
+          <h4>등록된 광고 목록 <button class="refresh-btn" onclick="loadBigAds('big_ads3')">🔄 새로고침</button></h4>
+          <div style="clear: both;"></div>
+          <div id="list_big_ads3" class="ads-grid" style="margin-top: 15px;">
+            <div class="loading">로딩 중...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 광고관리2 탭 (패널 광고) -->
+      <div id="panel_ads" class="tab-content">
+        <h2>🖼️ 패널 광고 관리 (CardAds)</h2>
+        <p style="color: #666; margin-bottom: 20px;">2×2 그리드로 표시되는 패널 광고를 관리합니다. 최대 4개까지 노출됩니다.</p>
+
+        <div class="ad-upload-form" style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+          <form id="form_panel_ads" onsubmit="createPanelAd(event)">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+              <!-- 왼쪽: 업로드 폼 -->
+              <div>
+                <div class="form-group">
+                  <label>📍 표시 위치 *</label>
+                  <select id="display_order_panel" required style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+                    <option value="">위치를 선택하세요</option>
+                    <option value="1">1번 (좌측 상단)</option>
+                    <option value="2">2번 (우측 상단)</option>
+                    <option value="3">3번 (좌측 하단)</option>
+                    <option value="4">4번 (우측 하단)</option>
+                  </select>
+                  <small style="color: #666;">2x2 그리드에서 광고가 표시될 위치를 선택하세요</small>
+                </div>
+
+                <div class="form-group">
+                  <label>🖼️ 이미지 선택 *</label>
+                  <input type="file" id="image_panel" accept="image/*" required onchange="previewPanelImage()">
+                  <small style="color: #666;">권장 크기: 세로형 이미지 (자동 조정됩니다)</small>
+                </div>
+
+                <div class="form-group">
+                  <label>제목 *</label>
+                  <input type="text" id="title_panel" placeholder="광고 제목" required>
+                </div>
+
+                <div class="form-group">
+                  <label>설명</label>
+                  <textarea id="summary_panel" placeholder="광고 설명 (선택)"></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label>제목 색상</label>
+                  <input type="color" id="title_color_panel" value="#FFFFFF">
+                </div>
+
+                <div class="form-group">
+                  <label>제목 폰트 크기 (px)</label>
+                  <input type="number" id="title_font_size_panel" value="18" min="12" max="32">
+                </div>
+
+                <div class="form-group">
+                  <label>설명 색상</label>
+                  <input type="color" id="summary_color_panel" value="#CCCCCC">
+                </div>
+
+                <div class="form-group">
+                  <label>설명 폰트 크기 (px)</label>
+                  <input type="number" id="summary_font_size_panel" value="14" min="10" max="24">
+                </div>
+
+                <div class="form-group">
+                  <label>배경 색상</label>
+                  <input type="color" id="font_bg_color_panel" value="#000000">
+                </div>
+
+                <div class="form-group">
+                  <label>배경 투명도 (0-1)</label>
+                  <input type="number" id="font_bg_opacity_panel" value="0.5" min="0" max="1" step="0.1">
+                </div>
+
+                <div class="form-group">
+                  <label>텍스트 그림자</label>
+                  <input type="checkbox" id="shadow_panel" checked>
+                </div>
+
+                <div class="form-group">
+                  <label>액션 타입</label>
+                  <select id="act_type_panel">
+                    <option value="">없음</option>
+                    <option value="url">외부 링크</option>
+                    <option value="route">앱 내 라우트</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label>액션 값</label>
+                  <input type="text" id="action_panel" placeholder="URL 또는 라우트 경로">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                  <div class="form-group">
+                    <label>시작 시간 *</label>
+                    <input type="datetime-local" id="start_at_panel" required>
+                  </div>
+                  <div class="form-group">
+                    <label>종료 시간 *</label>
+                    <input type="datetime-local" id="end_at_panel" required>
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">📤 패널 광고 등록하기</button>
+              </div>
+
+              <!-- 오른쪽: 미리보기 -->
+              <div>
+                <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기</label>
+                <div id="preview_panel" style="width: 180px; height: 360px; border: 2px dashed #ccc; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden; position: relative; margin: 0 auto;">
+                  <span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>
+                </div>
+                <canvas id="canvas_panel" style="display: none;"></canvas>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div id="alert_panel"></div>
+
+        <h4>등록된 패널 광고 목록 <button class="refresh-btn" onclick="loadPanelAds()">🔄 새로고침</button></h4>
+        <div style="clear: both;"></div>
+        <div id="list_panel" class="ads-grid" style="margin-top: 15px;">
           <div class="loading">로딩 중...</div>
         </div>
       </div>
@@ -487,7 +822,8 @@
 
       // 탭별 데이터 로드
       if (tabName === 'dashboard') loadStats();
-      if (tabName === 'ads') loadAds();
+      if (tabName === 'ads') loadBigAds('big_ads');
+      if (tabName === 'panel_ads') loadPanelAds();
       if (tabName === 'users') initUserTables();
       if (tabName === 'companies') initCompanyTables();
       if (tabName === 'questions') loadQuestions();
@@ -595,52 +931,100 @@
       }
     }
 
-    // 광고 목록 로드
-    async function loadAds() {
-      try {
-        const response = await fetch(`${API_BASE}/ads`);
-        const data = await response.json();
+    // ========================================
+    // Big Ads 컴포넌트별 광고 관리 (신규)
+    // ========================================
 
-        const adsGrid = document.getElementById('adsGrid');
+    // 컴포넌트 탭 전환
+    function switchAdComponent(target) {
+      // 모든 탭 비활성화
+      document.querySelectorAll('.ad-component-tab').forEach(tab => tab.classList.remove('active'));
+      document.querySelectorAll('.ad-component-section').forEach(section => section.classList.remove('active'));
 
-        if (data.ads.length === 0) {
-          adsGrid.innerHTML = '<p>등록된 광고 이미지가 없습니다.</p>';
-          return;
-        }
+      // 선택한 탭 활성화
+      event.target.classList.add('active');
+      document.getElementById(`ad_${target}`).classList.add('active');
 
-        adsGrid.innerHTML = data.ads.map(ad => `
-          <div class="ad-card">
-            <img src="${ad.url}" alt="${ad.filename}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22150%22%3E%3Crect fill=%22%23ddd%22 width=%22200%22 height=%22150%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 fill=%22%23999%22%3ENo Image%3C/text%3E%3C/svg%3E'">
-            <div class="ad-info">
-              <p><strong>${ad.filename}</strong></p>
-              <button class="btn btn-danger" onclick="deleteAd('${ad.filename}')" style="width: 100%; margin-top: 10px;">🗑️ 삭제</button>
-            </div>
-          </div>
-        `).join('');
-      } catch (error) {
-        console.error('광고 로드 실패:', error);
-        document.getElementById('adsGrid').innerHTML = '<div class="alert alert-error">광고 로드 실패</div>';
-      }
+      // 광고 목록 로드
+      loadBigAds(target);
     }
 
-    // 광고 업로드
-    async function uploadAd() {
-      const fileInput = document.getElementById('adImage');
+    // 이미지 미리보기 및 자동 리사이징
+    function previewImage(target) {
+      const fileInput = document.getElementById(`image_${target}`);
       const file = fileInput.files[0];
+      const previewDiv = document.getElementById(`preview_${target}`);
+      const canvas = document.getElementById(`canvas_${target}`);
 
-      if (!file) {
-        alert('이미지를 선택하세요.');
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          // 캔버스에 390 × 170 크기로 리사이징
+          const targetWidth = 390;
+          const targetHeight = 170;
+
+          canvas.width = targetWidth;
+          canvas.height = targetHeight;
+
+          const ctx = canvas.getContext('2d');
+
+          // 비율 유지하면서 캔버스에 맞추기
+          const scale = Math.max(targetWidth / img.width, targetHeight / img.height);
+          const x = (targetWidth / 2) - (img.width / 2) * scale;
+          const y = (targetHeight / 2) - (img.height / 2) * scale;
+
+          ctx.drawImage(img, x, y, img.width * scale, img.height * scale);
+
+          // 미리보기 표시
+          previewDiv.innerHTML = `<img src="${canvas.toDataURL()}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px;">`;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 광고 생성
+    async function createBigAd(event, target) {
+      event.preventDefault();
+
+      const fileInput = document.getElementById(`image_${target}`);
+      const canvas = document.getElementById(`canvas_${target}`);
+      const alertDiv = document.getElementById(`alert_${target}`);
+
+      if (!fileInput.files[0]) {
+        alertDiv.innerHTML = '<div class="alert alert-error">❌ 이미지를 선택하세요</div>';
         return;
       }
 
-      const formData = new FormData();
-      formData.append('image', file);
-
-      const alertDiv = document.getElementById('adsAlert');
-      alertDiv.innerHTML = '<div class="loading">업로드 중...</div>';
+      alertDiv.innerHTML = '<div class="loading">등록 중...</div>';
 
       try {
-        const response = await fetch(`${API_BASE}/ads/upload`, {
+        // 원본 파일 사용 (Canvas 대신)
+        const file = fileInput.files[0];
+
+        // 파일 크기 제한 체크 (5MB)
+        const maxSize = 5 * 1024 * 1024; // 5MB
+        if (file.size > maxSize) {
+          alertDiv.innerHTML = `<div class="alert alert-error">❌ 파일 크기가 너무 큽니다 (${(file.size / 1024 / 1024).toFixed(2)}MB). 5MB 이하 파일을 선택해주세요.</div>`;
+          return;
+        }
+
+        console.log('파일 업로드 시작:', file.name, file.size, 'bytes', `(${(file.size / 1024).toFixed(1)} KB)`);
+
+        const formData = new FormData();
+        formData.append('image', file);
+        formData.append('target_component', target);
+        formData.append('title', document.getElementById(`title_${target}`).value);
+        formData.append('summary', document.getElementById(`summary_${target}`).value);
+        formData.append('start_at', document.getElementById(`start_at_${target}`).value);
+        formData.append('end_at', document.getElementById(`end_at_${target}`).value);
+
+        console.log('FormData 생성 완료. 서버로 전송 중...');
+
+        const response = await fetch(`${API_BASE}/big-ads/create`, {
           method: 'POST',
           body: formData
         });
@@ -648,29 +1032,283 @@
         const result = await response.json();
 
         if (response.ok) {
-          alertDiv.innerHTML = '<div class="alert alert-success">✅ 업로드 완료!</div>';
-          fileInput.value = '';
-          loadAds();
+          alertDiv.innerHTML = '<div class="alert alert-success">✅ 광고 등록 완료!</div>';
+          document.getElementById(`form_${target}`).reset();
+          document.getElementById(`preview_${target}`).innerHTML = '<span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>';
+          // Canvas 초기화
+          canvas.width = 0;
+          canvas.height = 0;
+          loadBigAds(target);
         } else {
-          alertDiv.innerHTML = `<div class="alert alert-error">❌ ${result.error}</div>`;
+          alertDiv.innerHTML = `<div class="alert alert-error">❌ ${result.error || '등록 실패'}</div>`;
+          console.error('서버 응답 오류:', result);
         }
       } catch (error) {
-        console.error('업로드 실패:', error);
-        alertDiv.innerHTML = '<div class="alert alert-error">❌ 업로드 실패</div>';
+        console.error('광고 생성 실패:', error);
+        alertDiv.innerHTML = `<div class="alert alert-error">❌ 광고 생성 실패: ${error.message}</div>`;
+      }
+    }
+
+    // 광고 목록 로드
+    async function loadBigAds(target) {
+      const listDiv = document.getElementById(`list_${target}`);
+      listDiv.innerHTML = '<div class="loading">로딩 중...</div>';
+
+      try {
+        const response = await fetch(`${API_BASE}/big-ads?target=${target}`);
+        const data = await response.json();
+
+        if (!data.success || data.ads.length === 0) {
+          listDiv.innerHTML = '<p>등록된 광고가 없습니다.</p>';
+          return;
+        }
+
+        listDiv.innerHTML = data.ads.map(ad => {
+          const now = new Date();
+          const startAt = new Date(ad.start_at);
+          const endAt = new Date(ad.end_at);
+          const isActive = now >= startAt && now <= endAt;
+
+          return `
+            <div class="ad-card" style="border: 2px solid ${isActive ? '#28a745' : '#e9ecef'};">
+              <img src="${ad.image_url}" alt="${ad.title}" style="width: 100%; height: 150px; object-fit: cover;">
+              <div class="ad-info">
+                <p><strong>${escapeHtml(ad.title)}</strong></p>
+                <p style="font-size: 12px; color: #666;">
+                  ${isActive ? '<span style="color: #28a745;">✅ 활성</span>' : '<span style="color: #999;">⏸️ 비활성</span>'}
+                </p>
+                <p style="font-size: 11px; color: #999;">
+                  ${new Date(ad.start_at).toLocaleString('ko-KR')}<br>
+                  ~ ${new Date(ad.end_at).toLocaleString('ko-KR')}
+                </p>
+                <button class="btn btn-danger" onclick="deleteBigAd(${ad.id}, '${target}')" style="width: 100%; margin-top: 10px;">🗑️ 삭제</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (error) {
+        console.error('광고 목록 로드 실패:', error);
+        listDiv.innerHTML = '<div class="alert alert-error">광고 목록 로드 실패</div>';
       }
     }
 
     // 광고 삭제
-    async function deleteAd(filename) {
-      if (!confirm(`"${filename}"을(를) 삭제하시겠습니까?`)) return;
+    async function deleteBigAd(id, target) {
+      if (!confirm('이 광고를 삭제하시겠습니까?')) return;
 
       try {
-        const response = await fetch(`${API_BASE}/ads/${filename}`, {
+        const response = await fetch(`${API_BASE}/big-ads/${id}`, {
           method: 'DELETE'
         });
 
         if (response.ok) {
-          loadAds();
+          loadBigAds(target);
+        } else {
+          alert('삭제 실패');
+        }
+      } catch (error) {
+        console.error('삭제 실패:', error);
+        alert('삭제 실패');
+      }
+    }
+
+    // ========================================
+    // 패널 광고 관리 (post-ads API 사용)
+    // ========================================
+
+    // 패널 광고 이미지 미리보기
+    function previewPanelImage() {
+      const file = document.getElementById('image_panel').files[0];
+      const preview = document.getElementById('preview_panel');
+
+      if (!file) {
+        preview.innerHTML = '<span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        preview.innerHTML = `<img src="${e.target.result}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px;" alt="미리보기">`;
+      };
+      reader.onerror = function() {
+        preview.innerHTML = '<span style="color: #f00;">이미지 로드 실패</span>';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 패널 광고 등록
+    async function createPanelAd(event) {
+      event.preventDefault();
+
+      const form = document.getElementById('form_panel_ads');
+      const alertDiv = document.getElementById('alert_panel');
+      alertDiv.innerHTML = '<div class="alert alert-info">등록 중...</div>';
+
+      try {
+        const file = document.getElementById('image_panel').files[0];
+        if (!file) {
+          alertDiv.innerHTML = '<div class="alert alert-error">이미지를 선택하세요.</div>';
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append('image', file);
+        formData.append('ads_type', 'panel');
+        formData.append('display_order', document.getElementById('display_order_panel').value);
+        formData.append('title', document.getElementById('title_panel').value);
+        formData.append('summary', document.getElementById('summary_panel').value);
+        formData.append('title_color', document.getElementById('title_color_panel').value);
+        formData.append('title_font_size', document.getElementById('title_font_size_panel').value);
+        formData.append('summary_color', document.getElementById('summary_color_panel').value);
+        formData.append('summary_font_size', document.getElementById('summary_font_size_panel').value);
+        formData.append('font_bg_color', document.getElementById('font_bg_color_panel').value);
+        formData.append('font_bg_opacity', document.getElementById('font_bg_opacity_panel').value);
+        formData.append('shadow', document.getElementById('shadow_panel').checked ? '1' : '0');
+        formData.append('act_type', document.getElementById('act_type_panel').value);
+        formData.append('action', document.getElementById('action_panel').value);
+        formData.append('start_at', document.getElementById('start_at_panel').value);
+        formData.append('end_at', document.getElementById('end_at_panel').value);
+
+        const response = await fetch(`${API_BASE}/post-ads`, {
+          method: 'POST',
+          body: formData
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+          alertDiv.innerHTML = '<div class="alert alert-success">✅ 패널 광고가 등록되었습니다!</div>';
+          form.reset();
+          document.getElementById('preview_panel').innerHTML = '<span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>';
+          loadPanelAds();
+        } else {
+          alertDiv.innerHTML = `<div class="alert alert-error">❌ 등록 실패: ${result.error || '알 수 없는 오류'}</div>`;
+        }
+      } catch (error) {
+        console.error('등록 실패:', error);
+        alertDiv.innerHTML = '<div class="alert alert-error">❌ 서버 오류가 발생했습니다.</div>';
+      }
+    }
+
+    // 패널 광고 목록 로드
+    async function loadPanelAds() {
+      const listDiv = document.getElementById('list_panel');
+      listDiv.innerHTML = '<div class="loading">로딩 중...</div>';
+
+      try {
+        const response = await fetch(`${API_BASE}/post-ads?type=panel&active=0`);
+        const data = await response.json();
+
+        if (!data.items || data.items.length === 0) {
+          listDiv.innerHTML = '<p>등록된 패널 광고가 없습니다.</p>';
+          return;
+        }
+
+        listDiv.innerHTML = data.items.map(ad => {
+          const now = new Date();
+          const startAt = new Date(ad.start_at);
+          const endAt = new Date(ad.end_at);
+          const isActive = now >= startAt && now <= endAt;
+
+          const positionLabel = ad.display_order <= 4
+            ? `📍 ${ad.display_order}번 위치`
+            : '위치 미지정';
+
+          // KST 시간 형식으로 변환
+          const kstOptions = {
+            timeZone: 'Asia/Seoul',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+          };
+          const startKST = startAt.toLocaleString('ko-KR', kstOptions);
+          const endKST = endAt.toLocaleString('ko-KR', kstOptions);
+
+          return `
+            <div class="ad-card" style="border: 2px solid ${isActive ? '#28a745' : '#e9ecef'};">
+              <img src="${ad.image_url}"
+                   alt="${escapeHtml(ad.title)}"
+                   style="width: 100%; height: 200px; object-fit: cover; background: #f0f0f0;"
+                   onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+              <div style="display: none; width: 100%; height: 200px; background: #f0f0f0; align-items: center; justify-content: center; color: #999;">
+                <span>이미지 로드 실패</span>
+              </div>
+              <div class="ad-info">
+                <p><strong>${escapeHtml(ad.title)}</strong></p>
+                ${ad.summary ? `<p style="font-size: 12px; color: #666;">${escapeHtml(ad.summary)}</p>` : ''}
+                <p style="font-size: 11px; color: #007bff; font-weight: 600;">${positionLabel}</p>
+                <p style="font-size: 12px; color: #666;">
+                  ${isActive ? '<span style="color: #28a745;">✅ 활성</span>' : '<span style="color: #999;">⏸️ 비활성</span>'}
+                </p>
+                <p style="font-size: 11px; color: #999;">
+                  ${startKST}<br>
+                  ~ ${endKST}
+                </p>
+                <button class="btn ${isActive ? 'btn-warning' : 'btn-success'}"
+                        onclick="togglePanelAdActive(${ad.id}, ${isActive})"
+                        style="width: 100%; margin-top: 10px;">
+                  ${isActive ? '⏸️ 비활성화' : '▶️ 활성화'}
+                </button>
+                <button class="btn btn-danger" onclick="deletePanelAd(${ad.id})" style="width: 100%; margin-top: 5px;">🗑️ 삭제</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (error) {
+        console.error('패널 광고 목록 로드 실패:', error);
+        listDiv.innerHTML = '<div class="alert alert-error">광고 목록 로드 실패</div>';
+      }
+    }
+
+    // 패널 광고 활성/비활성 토글
+    async function togglePanelAdActive(id, isCurrentlyActive) {
+      const now = new Date();
+      let start_at, end_at;
+
+      if (isCurrentlyActive) {
+        // 비활성화: 종료 시간을 과거로 설정
+        const pastDate = new Date(now.getTime() - 86400000); // 1일 전
+        start_at = new Date(pastDate.getTime() - 86400000).toISOString().slice(0, 19).replace('T', ' ');
+        end_at = pastDate.toISOString().slice(0, 19).replace('T', ' ');
+      } else {
+        // 활성화: 현재부터 30일 후까지
+        start_at = now.toISOString().slice(0, 19).replace('T', ' ');
+        const futureDate = new Date(now.getTime() + (30 * 86400000));
+        end_at = futureDate.toISOString().slice(0, 19).replace('T', ' ');
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/post-ads/${id}/active`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ start_at, end_at })
+        });
+
+        if (response.ok) {
+          loadPanelAds();
+        } else {
+          alert('상태 변경 실패');
+        }
+      } catch (error) {
+        console.error('상태 변경 실패:', error);
+        alert('상태 변경 실패');
+      }
+    }
+
+    // 패널 광고 삭제
+    async function deletePanelAd(id) {
+      if (!confirm('이 패널 광고를 삭제하시겠습니까?')) return;
+
+      try {
+        const response = await fetch(`${API_BASE}/post-ads/${id}`, {
+          method: 'DELETE'
+        });
+
+        if (response.ok) {
+          loadPanelAds();
         } else {
           alert('삭제 실패');
         }

@@ -186,8 +186,8 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   Future<void> _fetchCompanyDetail() async {
     final userId = widget.userId;
     final corpId = widget.item['corpId'].toString();
-    final url = Uri.parse(
-        "https://api.itlab.io.kr/matching_user_corp?userId=$userId");
+    final url =
+        Uri.parse("https://api.itlab.io.kr/matching_user_corp?userId=$userId");
 
     try {
       final response = await http.get(url);
@@ -424,16 +424,19 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
       );
 
   Widget _buildTextItem(String label, String? value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4.0),
-        child: Row(
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("$label: ",
+            if (label.isNotEmpty)
+              Text(label,
+                  style: TextStyle(
+                      fontWeight: FontWeight.bold, color: Colors.black)),
+            if (label.isNotEmpty) const SizedBox(height: 6),
+            Text(value ?? "-",
+                softWrap: true,
                 style: TextStyle(
-                    fontWeight: FontWeight.bold, color: Colors.black)),
-            Expanded(
-                child:
-                    Text(value ?? "-", style: TextStyle(color: Colors.black, fontFamily: 'NotoSansKR'))),
+                    color: Colors.black, fontFamily: 'NotoSansKR')),
           ],
         ),
       );
@@ -441,9 +444,10 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   Widget _buildRadarChart(Map<String, dynamic> scores) {
     final keys = scores.keys.toList();
     final values = scores.values.map((v) => (v as num).toDouble()).toList();
+    final koreanLabels = keys.map((k) => _prettyKey(k)).toList();
     return CustomPaint(
       size: Size(300, 300),
-      painter: _RadarPainter(keys, values,
+      painter: _RadarPainter(koreanLabels, values,
           seriesColor: const Color.fromARGB(255, 35, 147, 245)),
     );
   }
@@ -536,7 +540,8 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildImageSection(corpImage1),
+                    if (corpImage1 != null && corpImage1.isNotEmpty)
+                      _buildImageSection(corpImage1),
                     if (badgeAssets.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -578,9 +583,11 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    _buildImageSection(corpImage2),
-                    const SizedBox(height: 10),
+                    if (corpImage2 != null && corpImage2.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _buildImageSection(corpImage2),
+                      const SizedBox(height: 10),
+                    ],
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
@@ -619,9 +626,11 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    _buildImageSection(corpImage3),
-                    const SizedBox(height: 10),
+                    if (corpImage3 != null && corpImage3.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _buildImageSection(corpImage3),
+                      const SizedBox(height: 10),
+                    ],
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
@@ -653,9 +662,11 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    _buildImageSection(corpImage4),
-                    const SizedBox(height: 10),
+                    if (corpImage4 != null && corpImage4.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _buildImageSection(corpImage4),
+                      const SizedBox(height: 10),
+                    ],
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
@@ -673,19 +684,22 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         children: [
                           _buildTextItem(
                               "💼 우리 회사는 어떤 회사인가요?", companyData?['corpIntro']),
-                          _buildTextItem(
-                              "💎 우리 회사는 무슨 일을 하는 회사인가요?", companyData?['corpDifferent']),
-                          _buildTextItem(
-                              "📈 어떤 방향으로 성장하고 있나요?", companyData?['corpSelfIntro']),
-                          _buildTextItem(
-                              "✨ 일하기 좋은 환경인가요?", companyData?['corpSelfIntro2']),
-                          _buildTextItem(
-                              "👥 어떤 사람을 원하나요?", companyData?['corpSelfIntro3']),
+                          _buildTextItem("💎 우리 회사는 무슨 일을 하는 회사인가요?",
+                              companyData?['corpDifferent']),
+                          _buildTextItem("📈 어떤 방향으로 성장하고 있나요?",
+                              companyData?['corpSelfIntro']),
+                          _buildTextItem("✨ 일하기 좋은 환경인가요?",
+                              companyData?['corpSelfIntro2']),
+                          _buildTextItem("👥 어떤 사람을 원하나요?",
+                              companyData?['corpSelfIntro3']),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    _buildImageSection(corpImage5),
+                    if (corpImage5 != null && corpImage5.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _buildImageSection(corpImage5),
+                      const SizedBox(height: 10),
+                    ],
                     const SizedBox(height: 15),
                     Center(
                       child: SizedBox(
@@ -758,7 +772,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // Top3
-                            const Text("상위 항목 Top 3",
+                            const Text("상위 항목 Top 3개",
                                 style: TextStyle(
                                     fontSize: 14, fontWeight: FontWeight.bold)),
                             const SizedBox(height: 6),
@@ -824,8 +838,10 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                     SectionCard(
                       child: Text(
                         summaryText,
-                        style:
-                            const TextStyle(fontSize: 14, color: Colors.black, fontFamily: 'NotoSansKR'),
+                        style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.black,
+                            fontFamily: 'NotoSansKR'),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -841,7 +857,9 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                             ),
                             child: Text(
                               isApplied ? "지원 취소" : "지원하기",
-                              style: const TextStyle(color: Colors.white, fontFamily: 'NotoSansKR'),
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontFamily: 'NotoSansKR'),
                             ),
                           ),
                         ],
@@ -866,6 +884,8 @@ class SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(minHeight: 100),
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.fromLTRB(18, 16, 16, 16), // 좌측 살짝 더 여유
       decoration: BoxDecoration(
@@ -1005,6 +1025,18 @@ String _prettyKey(String k) {
       return '직무';
     case 'appeal':
       return '어필';
+    case 'salary':
+      return '급여';
+    case 'age':
+      return '나이';
+    case 'period':
+      return '근무기간';
+    case 'gender':
+      return '성별';
+    case 'nationality':
+      return '국적';
+    case 'education':
+      return '학력';
     default:
       return k;
   }
@@ -1055,4 +1087,3 @@ class _ScorePill extends StatelessWidget {
 }
 
 /// ✔ 상단 고정 바
-

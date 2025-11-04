@@ -23,6 +23,7 @@ const makeAbsolute = (url) => {
 const rowToPayload = (row) => ({
   id: row.id,
   ads_type: row.ads_type,                 // overlay | big | panel | item
+  target_component: row.target_component ?? null,  // big_ads | big_ads2 | big_ads3 | all
   image_url: makeAbsolute(row.image_url),
   title: row.title,
   summary: row.summary ?? null,                      // DB에 summary 컬럼이 없으므로 null로 통일
@@ -43,6 +44,7 @@ const rowToPayload = (row) => ({
  * GET /post-ads
  * 공용 리스트 조회
  *   - ?type=overlay|big|panel|item (옵션)
+ *   - ?target=big_ads|big_ads2|big_ads3 (옵션)
  *   - ?active=1|0 (기본 1 → 현재 시간(start_at~end_at) 범위만)
  *   - ?limit=10 (1~50)
  *   - ?offset=0
@@ -51,14 +53,16 @@ const rowToPayload = (row) => ({
 router.get('/', async (req, res) => {
   try {
     const type = (req.query.type || '').trim().toLowerCase();          // optional
+    const target = (req.query.target || '').trim().toLowerCase();      // optional: big_ads, big_ads2, big_ads3
     const limit = Math.max(1, Math.min(parseInt(req.query.limit || '10', 10), 50));
     const offset = Math.max(0, parseInt(req.query.offset || '0', 10));
     const activeOnly = (req.query.active ?? '1') === '1';
     const order = (req.query.order || 'recent').toLowerCase();
 
-    let orderBy = 'start_at DESC';
-    if (order === 'oldest') orderBy = 'start_at ASC';
-    if (order === 'id') orderBy = 'id DESC';
+    let orderBy = 'display_order ASC, start_at DESC';
+    if (order === 'oldest') orderBy = 'display_order ASC, start_at ASC';
+    if (order === 'id') orderBy = 'display_order ASC, id DESC';
+    if (order === 'recent') orderBy = 'display_order ASC, start_at DESC';
 
     const where = [];
     const params = [];
@@ -67,6 +71,13 @@ router.get('/', async (req, res) => {
       where.push('ads_type = ?');
       params.push(type);
     }
+
+    // target_component 필터링: 특정 컴포넌트 or 'all'
+    if (target) {
+      where.push('(target_component = ? OR target_component = ?)');
+      params.push(target, 'all');
+    }
+
     if (activeOnly) {
       where.push(`${NOW_EXPR} BETWEEN start_at AND end_at`);
     }
@@ -74,7 +85,7 @@ router.get('/', async (req, res) => {
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const sql = `
       SELECT
-        id, ads_type, image_url, title, summary,
+        id, ads_type, target_component, image_url, title, summary,
         title_color, title_font_size,
         summary_color, summary_font_size,
         font_bg_color, font_bg_opacity,
@@ -113,7 +124,7 @@ router.get('/overlay', async (_req, res) => {
   try {
     const [rows] = await db.query(`
       SELECT
-        id, ads_type, image_url, title, summary,
+        id, ads_type, target_component, image_url, title, summary,
         title_color, title_font_size,
         summary_color, summary_font_size,
         font_bg_color, font_bg_opacity,

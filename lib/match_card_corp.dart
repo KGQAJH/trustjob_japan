@@ -677,7 +677,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildImage(_user['userImage1']),
+                    if (_user['userImage1'] != null && _user['userImage1'].toString().isNotEmpty)
+                      _buildImage(_user['userImage1']),
                     if (badgeAssets.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -744,9 +745,11 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       ),
                     ),
 
-                    const SizedBox(height: 10),
-                    _buildImage(_user['userImage2']),
-                    const SizedBox(height: 10),
+                    if (_user['userImage2'] != null && _user['userImage2'].toString().isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _buildImage(_user['userImage2']),
+                      const SizedBox(height: 10),
+                    ],
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
@@ -771,9 +774,11 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    _buildImage(_user['userImage3']),
-                    const SizedBox(height: 10),
+                    if (_user['userImage3'] != null && _user['userImage3'].toString().isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _buildImage(_user['userImage3']),
+                      const SizedBox(height: 10),
+                    ],
 
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -799,9 +804,11 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    _buildImage(_user['userImage4']),
-                    const SizedBox(height: 10),
+                    if (_user['userImage4'] != null && _user['userImage4'].toString().isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _buildImage(_user['userImage4']),
+                      const SizedBox(height: 10),
+                    ],
 
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -825,9 +832,11 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                       ),
                     ),
 
-                    const SizedBox(height: 10),
-                    _buildImage(_user['userImage5']),
-                    const SizedBox(height: 10),
+                    if (_user['userImage5'] != null && _user['userImage5'].toString().isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _buildImage(_user['userImage5']),
+                      const SizedBox(height: 10),
+                    ],
 
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -947,7 +956,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                         height: 300,
                         child: CustomPaint(
                           painter: _RadarPainter(
-                            detailScores.keys.toList(),
+                            detailScores.keys.map((k) => _prettyKey(k)).toList(),
                             detailScores.values.map<double>((v) {
                               if (v is num) return v.toDouble();
                               return 0.0;
@@ -984,7 +993,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // Top3
-                            const Text("상위 항목 Top 3",
+                            const Text("상위 항목 Top 3개",
                                 style: TextStyle(
                                     fontSize: 14, fontWeight: FontWeight.bold)),
                             const SizedBox(height: 6),
@@ -1172,19 +1181,19 @@ Widget _buildImage(String? imageUrl) => SizedBox(
     );
 
 Widget _buildTextItem(String label, String? value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Row(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (label.isNotEmpty)
-            Text("$label: ",
+            Text(label,
                 style: const TextStyle(
                     fontWeight: FontWeight.bold, color: Colors.black)),
-          Expanded(
-            child: Text(value ?? "-",
-                style: const TextStyle(
-                    color: Colors.black, fontFamily: 'NotoSansKR')),
-          )
+          if (label.isNotEmpty) const SizedBox(height: 6),
+          Text(value ?? "-",
+              softWrap: true,
+              style: const TextStyle(
+                  color: Colors.black, fontFamily: 'NotoSansKR')),
         ],
       ),
     );
@@ -1197,6 +1206,8 @@ class SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(minHeight: 100),
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.fromLTRB(18, 16, 16, 16), // 좌측 살짝 더 여유
       decoration: BoxDecoration(
@@ -1340,6 +1351,18 @@ String _prettyKey(String k) {
       return '직무';
     case 'appeal':
       return '어필';
+    case 'salary':
+      return '급여';
+    case 'age':
+      return '나이';
+    case 'period':
+      return '근무기간';
+    case 'gender':
+      return '성별';
+    case 'nationality':
+      return '국적';
+    case 'education':
+      return '학력';
     default:
       return k;
   }

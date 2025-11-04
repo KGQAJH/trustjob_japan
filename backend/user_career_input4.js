@@ -2,7 +2,8 @@
 const express = require("express");
 const multer = require("multer");
 const path = require("path");
-const { v4: uuidv4 } = require("uuid");
+const crypto = require("crypto");
+const uuidv4 = () => crypto.randomUUID();
 const AWS = require("aws-sdk");
 const db = require("./db");
 const sharp = require("sharp"); // sharp 라이브러리 추가
