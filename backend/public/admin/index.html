@@ -327,6 +327,7 @@
       <button class="tab" onclick="switchTab('panel_ads')">🖼️ 광고관리2</button>
       <button class="tab" onclick="switchTab('users')">👥 유저 관리</button>
       <button class="tab" onclick="switchTab('companies')">🏢 기업 관리</button>
+      <button class="tab" onclick="switchTab('reports')">🚨 신고 관리</button>
       <button class="tab" onclick="switchTab('questions')">💬 문의하기</button>
       <button class="tab" onclick="switchTab('logs')">📋 로그</button>
     </div>
@@ -906,6 +907,113 @@
         </div>
       </div>
 
+      <!-- 신고 관리 탭 -->
+      <div id="reports" class="tab-content">
+        <h2>🚨 신고 관리 <button class="refresh-btn" onclick="loadReportStats()">🔄 새로고침</button></h2>
+        <div style="clear: both; margin-bottom: 20px;"></div>
+
+        <!-- 신고 통계 -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h3>총 신고 수</h3>
+            <div class="value" id="totalReports">-</div>
+          </div>
+          <div class="stat-card">
+            <h3>신고된 대상 수</h3>
+            <div class="value" id="totalReported">-</div>
+          </div>
+          <div class="stat-card">
+            <h3>숨김 처리된 대상</h3>
+            <div class="value" id="hiddenCount">-</div>
+          </div>
+          <div class="stat-card">
+            <h3>신고자 수</h3>
+            <div class="value" id="totalReporters">-</div>
+          </div>
+        </div>
+
+        <!-- 타입별 통계 -->
+        <h3 style="margin-top: 30px; margin-bottom: 15px;">📊 타입별 통계</h3>
+        <div style="overflow-x: auto; margin-bottom: 30px;">
+          <table class="table" id="reportTypeStatsTable">
+            <thead>
+              <tr>
+                <th>타입</th>
+                <th>신고된 대상 수</th>
+                <th>총 신고 횟수</th>
+                <th>숨김 처리</th>
+              </tr>
+            </thead>
+            <tbody id="reportTypeStatsBody">
+              <tr><td colspan="4" class="loading">로딩 중...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 신고 목록 필터 -->
+        <h3 style="margin-top: 30px; margin-bottom: 15px;">🔍 신고 목록</h3>
+        <div style="display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;">
+          <div class="form-group" style="flex: 1; min-width: 200px;">
+            <label>신고 대상 타입</label>
+            <select id="reportedTypeFilter" onchange="loadReports()">
+              <option value="">전체</option>
+              <option value="user">유저</option>
+              <option value="corp">기업</option>
+            </select>
+          </div>
+          <div class="form-group" style="flex: 1; min-width: 200px;">
+            <label>신고 대상 ID</label>
+            <input type="text" id="reportedIdFilter" placeholder="ID 입력...">
+          </div>
+          <div class="form-group" style="flex: 1; min-width: 200px;">
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" onclick="searchReportsByTarget()" style="width: 100%;">검색</button>
+          </div>
+        </div>
+
+        <!-- 신고 목록 테이블 -->
+        <div style="overflow-x: auto; margin-bottom: 30px;">
+          <table class="table" id="reportsTable">
+            <thead>
+              <tr>
+                <th>신고 ID</th>
+                <th>신고자</th>
+                <th>신고 대상</th>
+                <th>유저 ID</th>
+                <th>기업 ID</th>
+                <th>사유</th>
+                <th>신고 시간</th>
+                <th>관리</th>
+              </tr>
+            </thead>
+            <tbody id="reportsBody">
+              <tr><td colspan="8" class="loading">로딩 중...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 숨김 처리된 대상 목록 -->
+        <h3 style="margin-top: 30px; margin-bottom: 15px;">🚫 숨김 처리된 대상</h3>
+        <div style="overflow-x: auto;">
+          <table class="table" id="hiddenTargetsTable">
+            <thead>
+              <tr>
+                <th>타입</th>
+                <th>대상 ID</th>
+                <th>유저 ID</th>
+                <th>기업 ID</th>
+                <th>신고 횟수</th>
+                <th>숨김 처리 시간</th>
+                <th>관리</th>
+              </tr>
+            </thead>
+            <tbody id="hiddenTargetsBody">
+              <tr><td colspan="7" class="loading">로딩 중...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- 문의하기 탭 -->
       <div id="questions" class="tab-content">
         <h2>💬 문의하기 <button class="refresh-btn" onclick="loadQuestions()">🔄 새로고침</button></h2>
@@ -958,6 +1066,7 @@
       if (tabName === 'panel_ads') loadPanelAds();
       if (tabName === 'users') initUserTables();
       if (tabName === 'companies') initCompanyTables();
+      if (tabName === 'reports') loadReportStats();
       if (tabName === 'questions') loadQuestions();
       if (tabName === 'logs') loadLogs();
     }
@@ -2597,6 +2706,215 @@
       setTimeout(() => {
         alertDiv.innerHTML = '';
       }, 3000);
+    }
+
+    // ==================== 신고 관리 ====================
+
+    // 신고 통계 로드
+    async function loadReportStats() {
+      try {
+        const response = await fetch('/reports/statistics');
+        if (!response.ok) throw new Error('통계 조회 실패');
+
+        const data = await response.json();
+
+        if (data.success) {
+          // 통계 카드 업데이트
+          document.getElementById('totalReports').textContent = data.data.summary.total_reports || 0;
+          document.getElementById('totalReported').textContent = data.data.summary.total_reported || 0;
+          document.getElementById('hiddenCount').textContent = data.data.summary.hidden_count || 0;
+          document.getElementById('totalReporters').textContent = data.data.summary.total_reporters || 0;
+
+          // 타입별 통계 테이블 업데이트
+          const typeStatsBody = document.getElementById('reportTypeStatsBody');
+          if (data.data.by_type && data.data.by_type.length > 0) {
+            typeStatsBody.innerHTML = data.data.by_type.map(item => `
+              <tr>
+                <td>${item.target_type === 'user' ? '👤 유저' : '🏢 기업'}</td>
+                <td>${item.count || 0}</td>
+                <td>${item.total_reports || 0}</td>
+                <td>${item.hidden_count || 0}</td>
+              </tr>
+            `).join('');
+          } else {
+            typeStatsBody.innerHTML = '<tr><td colspan="4">통계 데이터가 없습니다</td></tr>';
+          }
+        }
+
+        // 신고 목록 및 숨김 대상 목록도 로드
+        await loadReports();
+        await loadHiddenTargets();
+      } catch (error) {
+        console.error('신고 통계 로드 오류:', error);
+        alert('신고 통계를 불러오는데 실패했습니다.');
+      }
+    }
+
+    // 신고 목록 로드
+    async function loadReports() {
+      try {
+        const reportedType = document.getElementById('reportedTypeFilter').value;
+        const reportedId = document.getElementById('reportedIdFilter').value.trim();
+
+        let url = '/reports?';
+        const params = new URLSearchParams();
+
+        // 특정 대상 검색
+        if (reportedType && reportedId) {
+          params.append('target_type', reportedType);
+          params.append('target_id', reportedId);
+        } else {
+          // 전체 목록 (최근 100개)
+          params.append('limit', '100');
+        }
+
+        url += params.toString();
+
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('신고 목록 조회 실패');
+
+        const data = await response.json();
+        const reportsBody = document.getElementById('reportsBody');
+
+        if (data.success && data.data && data.data.length > 0) {
+          reportsBody.innerHTML = data.data.map(report => {
+            const reporterLabel = report.reporter_type === 'user' ? '👤 유저' : '🏢 기업';
+            const reportedLabel = report.reported_type === 'user' ? '👤 유저' : '🏢 기업';
+            const createdAt = new Date(report.created_at).toLocaleString('ko-KR');
+
+            return `
+              <tr>
+                <td>${report.report_id}</td>
+                <td>${reporterLabel}<br><small>${report.reporter_id}</small></td>
+                <td>${reportedLabel}<br><small>${report.reported_id}</small></td>
+                <td><small>${report.user_id || '-'}</small></td>
+                <td><small>${report.corp_id || '-'}</small></td>
+                <td style="max-width: 200px; white-space: pre-wrap;">${report.reason}</td>
+                <td><small>${createdAt}</small></td>
+                <td>
+                  <button class="btn btn-danger" onclick="deleteReport(${report.report_id})" style="padding: 5px 10px; font-size: 0.85em;">
+                    삭제
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        } else {
+          reportsBody.innerHTML = '<tr><td colspan="8">신고 내역이 없습니다</td></tr>';
+        }
+      } catch (error) {
+        console.error('신고 목록 로드 오류:', error);
+        document.getElementById('reportsBody').innerHTML = '<tr><td colspan="8" class="error">신고 목록을 불러오는데 실패했습니다</td></tr>';
+      }
+    }
+
+    // 특정 대상 신고 검색
+    async function searchReportsByTarget() {
+      const reportedType = document.getElementById('reportedTypeFilter').value;
+      const reportedId = document.getElementById('reportedIdFilter').value.trim();
+
+      if (!reportedType || !reportedId) {
+        alert('신고 대상 타입과 ID를 모두 입력해주세요.');
+        return;
+      }
+
+      await loadReports();
+    }
+
+    // 숨김 처리된 대상 목록 로드
+    async function loadHiddenTargets() {
+      try {
+        const response = await fetch('/reports/hidden');
+        if (!response.ok) throw new Error('숨김 대상 조회 실패');
+
+        const data = await response.json();
+        const hiddenBody = document.getElementById('hiddenTargetsBody');
+
+        if (data.success && data.data && data.data.length > 0) {
+          hiddenBody.innerHTML = data.data.map(item => {
+            const typeLabel = item.target_type === 'user' ? '👤 유저' : '🏢 기업';
+            const hiddenAt = item.hidden_at ? new Date(item.hidden_at).toLocaleString('ko-KR') : '-';
+
+            return `
+              <tr>
+                <td>${typeLabel}</td>
+                <td>${item.target_id}</td>
+                <td><small>${item.user_id || '-'}</small></td>
+                <td><small>${item.corp_id || '-'}</small></td>
+                <td><strong>${item.report_count}</strong></td>
+                <td><small>${hiddenAt}</small></td>
+                <td>
+                  <button class="btn btn-primary" onclick="unhideTarget('${item.target_type}', '${item.target_id}')" style="padding: 5px 10px; font-size: 0.85em;">
+                    숨김 해제
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        } else {
+          hiddenBody.innerHTML = '<tr><td colspan="7">숨김 처리된 대상이 없습니다</td></tr>';
+        }
+      } catch (error) {
+        console.error('숨김 대상 로드 오류:', error);
+        document.getElementById('hiddenTargetsBody').innerHTML = '<tr><td colspan="7" class="error">숨김 대상 목록을 불러오는데 실패했습니다</td></tr>';
+      }
+    }
+
+    // 신고 삭제
+    async function deleteReport(reportId) {
+      if (!confirm('이 신고를 삭제하시겠습니까?')) return;
+
+      try {
+        const response = await fetch(`/reports/${reportId}`, {
+          method: 'DELETE'
+        });
+
+        if (!response.ok) throw new Error('신고 삭제 실패');
+
+        const data = await response.json();
+
+        if (data.success) {
+          alert('신고가 삭제되었습니다.');
+          await loadReportStats();
+        } else {
+          alert(data.message || '신고 삭제에 실패했습니다.');
+        }
+      } catch (error) {
+        console.error('신고 삭제 오류:', error);
+        alert('신고 삭제 중 오류가 발생했습니다.');
+      }
+    }
+
+    // 숨김 해제
+    async function unhideTarget(targetType, targetId) {
+      if (!confirm(`이 ${targetType === 'user' ? '유저' : '기업'}의 숨김을 해제하시겠습니까?`)) return;
+
+      try {
+        const response = await fetch('/reports/unhide', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            target_type: targetType,
+            target_id: targetId
+          })
+        });
+
+        if (!response.ok) throw new Error('숨김 해제 실패');
+
+        const data = await response.json();
+
+        if (data.success) {
+          alert('숨김이 해제되었습니다.');
+          await loadReportStats();
+        } else {
+          alert(data.message || '숨김 해제에 실패했습니다.');
+        }
+      } catch (error) {
+        console.error('숨김 해제 오류:', error);
+        alert('숨김 해제 중 오류가 발생했습니다.');
+      }
     }
 
     // ==================== 페이지 로드 ====================
