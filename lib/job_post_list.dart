@@ -10,7 +10,12 @@ import 'my_job_posts_page.dart';
 
 class JobPostListPage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
-  const JobPostListPage({super.key, required this.currentUserType});
+  final bool showBottomNav; // ✅ 바텀 네비게이션바 표시 여부
+  const JobPostListPage({
+    super.key,
+    required this.currentUserType,
+    this.showBottomNav = true, // ✅ 기본값은 true (기존 동작 유지)
+  });
 
   @override
   State<JobPostListPage> createState() => _JobPostListPageState();
@@ -378,10 +383,12 @@ class _JobPostListPageState extends State<JobPostListPage>
 
     return Scaffold(
       backgroundColor: Colors.white,
-      bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: '매칭',
-        currentUserType: widget.currentUserType,
-      ),
+      bottomNavigationBar: widget.showBottomNav
+          ? BottomNavigationBarWidget(
+              selectedMenu: '매칭',
+              currentUserType: widget.currentUserType,
+            )
+          : null, // ✅ MainContainer에서 사용 시 바텀바 숨김
       body: Stack(
         children: [
           // 본문

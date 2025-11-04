@@ -28,10 +28,12 @@ class MatchCardAllListCorp extends StatefulWidget {
     super.key,
     required this.title,
     required this.corpId,
+    this.showBottomNav = true, // ✅ 기본값은 true (기존 동작 유지)
   });
 
   final String title;
   final String corpId;
+  final bool showBottomNav; // ✅ 바텀 네비게이션바 표시 여부
 
   @override
   State<MatchCardAllListCorp> createState() => _MatchCardAllListCorpState();
@@ -224,10 +226,12 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
 
     return Scaffold(
       backgroundColor: Colors.white,
-      bottomNavigationBar: const BottomNavigationBarWidget(
-        selectedMenu: '데일리',
-        currentUserType: 'corp',
-      ),
+      bottomNavigationBar: widget.showBottomNav
+          ? const BottomNavigationBarWidget(
+              selectedMenu: '데일리',
+              currentUserType: 'corp',
+            )
+          : null, // ✅ MainContainer에서 사용 시 바텀바 숨김
       body: Stack(
         children: [
           // 스크롤 컨텐츠 (네비게이션 높이만큼 padding 추가)

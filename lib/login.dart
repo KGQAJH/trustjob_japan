@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:io'; // ✅ Platform 체크를 위해 추가
 import 'package:trustjob/api/googlelogin.dart';
 import 'package:trustjob/api/applelogin.dart';
 import 'package:trustjob/api/naverlogin.dart';
@@ -10,8 +11,7 @@ import 'components/member_select.dart';
 import 'dart:convert'; // JSON 처리를 위한 import
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'match_card_all_list.dart';
-import 'match_card_all_list_corp.dart';
+import 'main_container.dart'; // ✅ 바텀바 고정 컨테이너
 import 'user_career_input_0.dart';
 import 'corp_career_input_0.dart';
 import 'components/sns_login_btn.dart';
@@ -33,24 +33,10 @@ class LoginApp extends StatelessWidget {
       home: const LoginScreen(),
       routes: {
         '/login': (context) => const LoginScreen(),
-
-        '/user_career_input_0': (context) => UserCareerImage(
-              userId: '',
-            ),
+        '/user_career_input_0': (context) => UserCareerImage(userId: ''),
         '/home_data_user': (context) => const MainPage(),
-        '/corp_career_input_0': (context) => CorpCareerImage(
-              corpId: '',
-            ),
-        '/match_card_all_list': (context) {
-          final args =
-              (ModalRoute.of(context)?.settings.arguments as Map?) ?? {};
-          return MatchCardAllList(
-            title: args['title']?.toString() ?? '데일리',
-            currentUserType: args['currentUserType']?.toString() ?? 'user',
-            userId: args['userId']?.toString() ?? '',
-          );
-        },
-        // 필요한 다른 라우트 추가
+        '/corp_career_input_0': (context) => CorpCareerImage(corpId: ''),
+        // MainContainer 사용으로 인해 개별 페이지 라우트는 제거
       },
     );
   }
@@ -412,13 +398,13 @@ class _LoginFormState extends State<LoginForm> {
             return; // ★ 더 실행하지 말고 즉시 종료
           }
 
-          // 기업 정보가 이미 있으면 매칭 리스트로
-          print("기업 정보 있음 → 매칭 리스트로 이동");
+          // 기업 정보가 이미 있으면 메인 컨테이너로
+          print("기업 정보 있음 → 메인 컨테이너로 이동");
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
-              builder: (_) => MatchCardAllListCorp(
-                title: "데일리",
-                corpId: corpId,
+              builder: (_) => const MainContainer(
+                currentUserType: 'corp',
+                initialIndex: 0, // 데일리 탭
               ),
             ),
           );
@@ -457,13 +443,12 @@ class _LoginFormState extends State<LoginForm> {
           return;
         }
 
-        print("경력 또는 학력 정보 있음 → 매칭 리스트로 이동");
+        print("경력 또는 학력 정보 있음 → 메인 컨테이너로 이동");
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
-            builder: (_) => MatchCardAllList(
-              title: "데일리",
-              userId: userId,
+            builder: (_) => const MainContainer(
               currentUserType: 'user',
+              initialIndex: 0, // 데일리 탭
             ),
           ),
         );
@@ -693,16 +678,19 @@ class _SnsLoginState extends State<SnsLogin> {
 
                 SizedBox(height: 12.h),
 
-                snsLoginButton(
-                  asset: 'assets/login_icon/apple.svg',
-                  text: 'Apple로 시작하기',
-                  backgroundColor: Colors.black,
-                  textColor: Colors.white,
-                  iconSize: 44.sp, // ← 원하는 크기로 설정
-                  onPressed: () => _appleLoginService.loginWithApple(context,
-                      memberType: memberType),
-                ),
-                SizedBox(height: 12.h),
+                // ✅ Apple 로그인 버튼 - iOS에서만 표시
+                if (Platform.isIOS) ...[
+                  snsLoginButton(
+                    asset: 'assets/login_icon/apple.svg',
+                    text: 'Apple로 시작하기',
+                    backgroundColor: Colors.black,
+                    textColor: Colors.white,
+                    iconSize: 44.sp, // ← 원하는 크기로 설정
+                    onPressed: () => _appleLoginService.loginWithApple(context,
+                        memberType: memberType),
+                  ),
+                  SizedBox(height: 12.h),
+                ],
 
                 snsLoginButton(
                   asset: 'assets/login_icon/kakao.svg',

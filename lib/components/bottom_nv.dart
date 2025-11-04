@@ -2,12 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:trustjob/match_card_all_list.dart';
-import 'package:trustjob/match_card_all_list_corp.dart';
-import 'package:trustjob/my_info_page.dart';
-import 'package:trustjob/search_main_page.dart';
-import 'package:trustjob/search_type.dart';
-import 'package:trustjob/job_post_list.dart';
+import 'package:trustjob/main_container.dart'; // ✅ MainContainer 사용
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
@@ -35,6 +30,19 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
     super.initState();
     selectedMenu = widget.selectedMenu;
     currentUserType = widget.currentUserType;
+  }
+
+  // ✅ MainContainer로 이동하여 일관된 애니메이션 적용
+  void _navigateToMainContainer(int tabIndex) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MainContainer(
+          currentUserType: currentUserType,
+          initialIndex: tabIndex,
+        ),
+      ),
+    );
   }
 
   Future<String?> _getId() async {
@@ -76,12 +84,15 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
     double iconSize = 25;
     double fontSize = 12;
 
-    return BottomAppBar(
-      color: const Color.fromARGB(255, 0, 0, 0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    // Hero 위젯으로 감싸서 페이지 전환 시 바텀 네비게이션바는 고정
+    return Hero(
+      tag: 'bottom_navigation_bar', // 모든 페이지에서 동일한 태그 사용
+      child: BottomAppBar(
+        color: const Color.fromARGB(255, 0, 0, 0),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           buildNavItem(
             label: '데일리',
             iconPath: 'assets/icon_img/navigation/nv_card.svg',
@@ -94,23 +105,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
 
               final id = await _getId();
               if (id != null && id.isNotEmpty) {
-                if (currentUserType == 'corp') {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          MatchCardAllListCorp(title: "데일리", corpId: id),
-                    ),
-                  );
-                } else {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => MatchCardAllList(
-                          title: "데일리", userId: id, currentUserType: 'user'),
-                    ),
-                  );
-                }
+                _navigateToMainContainer(0); // ✅ 데일리 탭 (index 0)
               } else {
                 Navigator.pushReplacementNamed(context, "/login");
               }
@@ -126,20 +121,9 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                 // 같은 메뉴 클릭 시 무시
                 if (selectedMenu == '서치') return;
 
-                final prefs = await SharedPreferences.getInstance();
-                final String? id = currentUserType == 'corp'
-                    ? prefs.getString('corpId')
-                    : prefs.getString('userId');
-
+                final id = await _getId();
                 if (id != null && id.isNotEmpty) {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => SearchType(
-                        currentUserType: currentUserType,
-                      ),
-                    ),
-                  );
+                  _navigateToMainContainer(1); // ✅ 서치 탭 (index 1)
                 } else {
                   Navigator.pushReplacementNamed(context, "/login");
                 }
@@ -149,47 +133,10 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               // 같은 메뉴 클릭 시 무시
               if (selectedMenu == '매칭') return;
 
-              print('🔍 매칭 탭 클릭됨');
-              final prefs = await SharedPreferences.getInstance();
-              // SharedPreferences에서 currentUserType 가져오기
-              final String? storedUserType = prefs.getString('currentUserType');
-              final String userType = storedUserType ?? currentUserType;
-
-              print('🔍 userType: $userType');
-
-              final String? id = userType == 'corp'
-                  ? prefs.getString('corpId')
-                  : prefs.getString('userId');
-
-              print('🔍 id: $id');
-
+              final id = await _getId();
               if (id != null && id.isNotEmpty) {
-                print('🔍 JobPostListPage로 이동 시도');
-                // 회사와 개인 모두 JobPostListPage로 이동
-                try {
-                  Navigator.pushReplacementNamed(
-                    context,
-                    '/job_post_list',
-                    arguments: {
-                      'currentUserType': userType,
-                    },
-                  );
-                  print('🔍 Navigator.pushReplacementNamed 실행 완료');
-                } catch (e) {
-                  print('🔍 Navigator 오류: $e');
-                  // 대안: MaterialPageRoute 사용
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => JobPostListPage(
-                        currentUserType: userType,
-                      ),
-                    ),
-                  );
-                  print('🔍 MaterialPageRoute로 이동 시도');
-                }
+                _navigateToMainContainer(2); // ✅ 매칭 탭 (index 2)
               } else {
-                print('🔍 로그인 페이지로 이동');
                 Navigator.pushReplacementNamed(context, "/login");
               }
             },
@@ -250,21 +197,9 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               // 같은 메뉴 클릭 시 무시
               if (selectedMenu == '잇톡') return;
 
-              final prefs = await SharedPreferences.getInstance();
-              final userId = prefs.getString('userId');
-              final corpId = prefs.getString('corpId');
               final id = await _getId();
-
               if (id != null && id.isNotEmpty) {
-                Navigator.pushReplacementNamed(
-                  context,
-                  '/communication_main',
-                  arguments: {
-                    'userId': userId ?? '',
-                    'corpId': corpId ?? '',
-                    'currentUserType': currentUserType,
-                  },
-                );
+                _navigateToMainContainer(3); // ✅ 잇톡 탭 (index 3)
               } else {
                 Navigator.pushReplacementNamed(context, "/login");
               }
@@ -280,48 +215,17 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                 // 같은 메뉴 클릭 시 무시
                 if (selectedMenu == 'MY') return;
 
-                final prefs = await SharedPreferences.getInstance();
-                final String? userId = prefs.getString('userId');
-                final String? corpId = prefs.getString('corpId');
-
-                if (userId != null && userId.isNotEmpty) {
-                  // ✅ 유저일 경우
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => MyInfoPage(
-                        userId: userId,
-                        corpId: '',
-                        corpName: '',
-                        profileImageUrl: '',
-                        coin: 0,
-                        currentUserType: 'user',
-                      ),
-                    ),
-                  );
-                } else if (corpId != null && corpId.isNotEmpty) {
-                  // ✅ 기업일 경우
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => MyInfoPage(
-                        userId: '',
-                        corpId: corpId,
-                        corpName: '',
-                        profileImageUrl: '',
-                        coin: 0,
-                        currentUserType: 'corp',
-                      ),
-                    ),
-                  );
+                final id = await _getId();
+                if (id != null && id.isNotEmpty) {
+                  _navigateToMainContainer(4); // ✅ MY 탭 (index 4)
                 } else {
-                  // ✅ 로그인 정보 없을 경우
                   Navigator.pushReplacementNamed(context, "/login");
                 }
               }),
         ],
       ),
-    );
+    ),
+    ); // Hero 위젯 닫기
   }
 
   Widget buildNavItem({

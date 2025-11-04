@@ -16,11 +16,13 @@ import 'SubscriptionPage.dart';
 class SearchMainPage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
   final int initialTabIndex; // 초기 탭 선택 (0: 니어, 1: 검색)
+  final bool showBottomNav; // 바텀 네비게이션 표시 여부
 
   const SearchMainPage({
     Key? key,
     required this.currentUserType,
     this.initialTabIndex = 0, // 기본값: 니어 탭
+    this.showBottomNav = true, // 기본값: true (하위 호환성)
   }) : super(key: key);
 
   @override
@@ -110,10 +112,12 @@ class _SearchMainPageState extends State<SearchMainPage>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: '서치',
-        currentUserType: widget.currentUserType,
-      ),
+      bottomNavigationBar: widget.showBottomNav
+          ? BottomNavigationBarWidget(
+              selectedMenu: '서치',
+              currentUserType: widget.currentUserType,
+            )
+          : null,
       body: Column(
         children: [
           // 상단 네비게이션 바 + 탭
@@ -121,12 +125,11 @@ class _SearchMainPageState extends State<SearchMainPage>
             title: '서치',
             currentUserType: widget.currentUserType,
             tabs: const [
-              Tab(text: '주변'),
-              Tab(text: '검색'),
+              Tab(text: '근처'),
+              Tab(text: '직접 검색'),
             ],
             tabController: _tabController,
             isScrolled: false,
-            onBack: () => Navigator.pop(context),
           ),
 
           // 검색 입력창 (검색 탭에서만 표시)

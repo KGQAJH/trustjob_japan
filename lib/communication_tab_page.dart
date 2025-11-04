@@ -17,6 +17,7 @@ class CommunicationHubPage extends StatefulWidget {
   final String corpId;
   final String currentUserType;
   final bool fromChatExit;
+  final bool showBottomNav; // ✅ 바텀 네비게이션바 표시 여부
 
   const CommunicationHubPage({
     super.key,
@@ -24,6 +25,7 @@ class CommunicationHubPage extends StatefulWidget {
     required this.corpId,
     required this.currentUserType,
     this.fromChatExit = false,
+    this.showBottomNav = true, // ✅ 기본값은 true (기존 동작 유지)
   });
 
   @override
@@ -405,15 +407,17 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
           ),
         ],
       ),
-      bottomNavigationBar: widget.currentUserType == 'corp'
-          ? corp_nav.BottomNavigationBarWidget(
-              selectedMenu: '잇톡',
-              currentUserType: 'corp',
-            )
-          : user_nav.BottomNavigationBarWidget(
-              selectedMenu: '잇톡',
-              currentUserType: 'user',
-            ),
+      bottomNavigationBar: widget.showBottomNav
+          ? (widget.currentUserType == 'corp'
+              ? corp_nav.BottomNavigationBarWidget(
+                  selectedMenu: '잇톡',
+                  currentUserType: 'corp',
+                )
+              : user_nav.BottomNavigationBarWidget(
+                  selectedMenu: '잇톡',
+                  currentUserType: 'user',
+                ))
+          : null, // ✅ MainContainer에서 사용 시 바텀바 숨김
     );
   }
 }

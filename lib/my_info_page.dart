@@ -18,6 +18,7 @@ class MyInfoPage extends StatefulWidget {
   final String profileImageUrl;
   final int coin;
   final String currentUserType;
+  final bool showBottomNav; // ✅ 바텀 네비게이션바 표시 여부
 
   const MyInfoPage({
     super.key,
@@ -27,6 +28,7 @@ class MyInfoPage extends StatefulWidget {
     required this.profileImageUrl,
     required this.coin,
     required this.currentUserType,
+    this.showBottomNav = true, // ✅ 기본값은 true (기존 동작 유지)
   });
 
   @override
@@ -618,10 +620,12 @@ class _MyInfoPageState extends State<MyInfoPage> {
           ),
         ],
       ),
-      bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: 'MY',
-        currentUserType: widget.currentUserType,
-      ),
+      bottomNavigationBar: widget.showBottomNav
+          ? BottomNavigationBarWidget(
+              selectedMenu: 'MY',
+              currentUserType: widget.currentUserType,
+            )
+          : null, // ✅ MainContainer에서 사용 시 바텀바 숨김
     );
   }
 

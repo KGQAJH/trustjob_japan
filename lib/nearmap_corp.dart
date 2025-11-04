@@ -66,7 +66,98 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   @override
   void initState() {
     super.initState();
-    _init();
+    _checkAndInit();
+  }
+
+  // ✅ 최초 1회만 자동 호출, 이후에는 수동 새로고침만 가능
+  Future<void> _checkAndInit() async {
+    final prefs = await SharedPreferences.getInstance();
+    final hasAutoLoaded = prefs.getBool('nearmap_corp_auto_loaded') ?? false;
+
+    if (!hasAutoLoaded) {
+      // 최초 진입 시에만 자동 로드
+      await _init();
+      await prefs.setBool('nearmap_corp_auto_loaded', true);
+    } else {
+      // 캐시된 데이터 불러오기 시도
+      final hasCache = await _loadCachedData();
+      // 캐시가 없으면 _init() 호출
+      if (!hasCache) {
+        await _init();
+      }
+    }
+  }
+
+  // ✅ 캐시된 데이터 불러오기 (캐시 존재 여부 반환)
+  Future<bool> _loadCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final cachedData = prefs.getString('nearmap_corp_cached_data');
+    final cachedAddress = prefs.getString('nearmap_corp_cached_address');
+    final cachedLat = prefs.getDouble('nearmap_corp_cached_lat');
+    final cachedLng = prefs.getDouble('nearmap_corp_cached_lng');
+
+    if (cachedData != null && cachedLat != null && cachedLng != null) {
+      try {
+        final List<dynamic> decoded = json.decode(cachedData);
+        final List<Map<String, dynamic>> users = decoded.map((item) {
+          return {
+            ...Map<String, dynamic>.from(item),
+            'latLng': LatLng(
+              (item['lat'] as num).toDouble(),
+              (item['lng'] as num).toDouble(),
+            ),
+          };
+        }).toList();
+
+        setState(() {
+          _corpLatLng = LatLng(cachedLat, cachedLng);
+          _currentAddress = cachedAddress;
+          _pickedUsers = users;
+          _users = users;
+          _visibleMarkerCount = users.length;
+          _loading = false;
+        });
+
+        // 지도에 마커 반영
+        await _syncMapMarkers();
+        if (_mapController != null && _corpLatLng != null) {
+          await _mapController!.updateCamera(
+            NCameraUpdate.scrollAndZoomTo(
+              target: NLatLng(_corpLatLng!.latitude, _corpLatLng!.longitude),
+              zoom: 12,
+            ),
+          );
+        }
+        return true; // ✅ 캐시 데이터 로드 성공
+      } catch (e) {
+        print('캐시 데이터 로드 오류: $e');
+        setState(() => _loading = false);
+        return false; // ✅ 캐시 데이터 로드 실패
+      }
+    } else {
+      setState(() => _loading = false);
+      return false; // ✅ 캐시 데이터 없음
+    }
+  }
+
+  // ✅ 데이터를 캐시에 저장
+  Future<void> _saveCachedData(
+      List<Map<String, dynamic>> users, String? address, LatLng? latLng) async {
+    if (latLng == null) return;
+
+    final prefs = await SharedPreferences.getInstance();
+
+    // LatLng 객체를 제외한 데이터만 저장
+    final usersForCache = users.map((user) {
+      final Map<String, dynamic> copy = Map.from(user);
+      copy.remove('latLng'); // LatLng 객체 제거
+      return copy;
+    }).toList();
+
+    await prefs.setString('nearmap_corp_cached_data', json.encode(usersForCache));
+    await prefs.setString('nearmap_corp_cached_address', address ?? '');
+    await prefs.setDouble('nearmap_corp_cached_lat', latLng.latitude);
+    await prefs.setDouble('nearmap_corp_cached_lng', latLng.longitude);
   }
 
   Future<void> _init() async {
@@ -120,6 +211,10 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
           _users = users;
           _visibleMarkerCount = users.length;
         });
+
+        // ✅ 캐시에 저장
+        await _saveCachedData(users, addr, _corpLatLng);
+
         print('✅ STEP 4 완료: 상태 업데이트 완료');
         print('🏠 _currentAddress = $_currentAddress');
         print('👥 _pickedUsers.length = ${_pickedUsers.length}');
@@ -675,10 +770,27 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                           Text(
                             _currentAddress ?? '현재 위치를 불러오는 중...',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: Colors.black87,
+                              color: Colors.white, // ✅ 흰색으로 변경
+                              shadows: const [ // ✅ 더 강한 드롭섀도우 효과
+                                Shadow(
+                                  offset: Offset(0, 0),
+                                  blurRadius: 8.0,
+                                  color: Colors.black87,
+                                ),
+                                Shadow(
+                                  offset: Offset(2.0, 2.0),
+                                  blurRadius: 6.0,
+                                  color: Colors.black54,
+                                ),
+                                Shadow(
+                                  offset: Offset(-2.0, -2.0),
+                                  blurRadius: 6.0,
+                                  color: Colors.black54,
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -689,6 +801,13 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                               color: Colors.red,
+                              shadows: [ // ✅ 드롭섀도우 추가
+                                Shadow(
+                                  offset: Offset(1.0, 1.0),
+                                  blurRadius: 2.0,
+                                  color: Colors.white,
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -700,13 +819,13 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                       right: 16,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
+                          backgroundColor: Colors.white.withOpacity(0.5), // ✅ 불투명도 50%
                           foregroundColor: Colors.black,
-                          elevation: 2,
+                          elevation: 0, // ✅ 드롭섀도우 제거
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 8),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(0), // ✅ 정사각형 (둥글기 0)
                           ),
                         ),
                         onPressed: () async {
@@ -733,6 +852,9 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                                 _visibleMarkerCount = users.length;
                                 _loading = false;
                               });
+
+                              // ✅ 캐시에 저장
+                              await _saveCachedData(users, addr, newPosition);
 
                               // 플러그인 준비 대기
                               await Future.delayed(

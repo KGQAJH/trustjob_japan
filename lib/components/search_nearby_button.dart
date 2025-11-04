@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:trustjob/search_type.dart';
+import 'package:trustjob/search_main_page.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 /// 주변 검색으로 이동 버튼
@@ -36,8 +36,9 @@ class SearchNearbyButton extends StatelessWidget {
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(
-            builder: (_) => const SearchType(
+            builder: (_) => const SearchMainPage(
                   currentUserType: 'user',
+                  initialTabIndex: 0, // 근처 탭
                 )),
       ),
       child: Container(

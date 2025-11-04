@@ -1,0 +1,239 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trustjob/match_card_all_list.dart';
+import 'package:trustjob/match_card_all_list_corp.dart';
+import 'package:trustjob/search_main_page.dart';
+import 'package:trustjob/job_post_list.dart';
+import 'package:trustjob/communication_tab_page.dart';
+import 'package:trustjob/my_info_page.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+/// 바텀 네비게이션바를 고정하고 콘텐츠만 슬라이드 애니메이션으로 전환하는 메인 컨테이너
+class MainContainer extends StatefulWidget {
+  final String currentUserType; // 'user' or 'corp'
+  final int initialIndex; // 초기 선택 인덱스 (0: 데일리, 1: 서치, 2: 매칭, 3: 잇톡, 4: MY)
+
+  const MainContainer({
+    Key? key,
+    required this.currentUserType,
+    this.initialIndex = 0,
+  }) : super(key: key);
+
+  @override
+  _MainContainerState createState() => _MainContainerState();
+}
+
+class _MainContainerState extends State<MainContainer> {
+  late int _currentIndex;
+  String? _userId;
+  String? _corpId;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex;
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _userId = prefs.getString('userId');
+      _corpId = prefs.getString('corpId');
+      _isLoading = false;
+    });
+  }
+
+  void _onNavItemTapped(int index) {
+    if (_currentIndex == index) return; // 같은 메뉴 클릭 시 무시
+
+    setState(() {
+      _currentIndex = index;
+    });
+  }
+
+  Widget _getCurrentPage() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final id = widget.currentUserType == 'user' ? _userId : _corpId;
+
+    if (id == null || id.isEmpty) {
+      // 로그인 정보가 없으면 로그인 페이지로 이동
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Navigator.of(context).pushReplacementNamed('/login');
+      });
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    // ✅ 각 페이지를 로드하되, showBottomNav: false로 바텀바 숨김
+    Widget page;
+    switch (_currentIndex) {
+      case 0: // 데일리
+        page = widget.currentUserType == 'corp'
+            ? MatchCardAllListCorp(
+                title: "데일리",
+                corpId: id,
+                showBottomNav: false, // ✅ MainContainer의 바텀바 사용
+              )
+            : MatchCardAllList(
+                title: "데일리",
+                userId: id,
+                currentUserType: 'user',
+                showBottomNav: false, // ✅ MainContainer의 바텀바 사용
+              );
+        break;
+
+      case 1: // 서치
+        page = SearchMainPage(
+          currentUserType: widget.currentUserType,
+          initialTabIndex: 0, // 근처 탭
+          showBottomNav: false, // ✅ MainContainer의 바텀바 사용
+        );
+        break;
+
+      case 2: // 매칭
+        page = JobPostListPage(
+          currentUserType: widget.currentUserType,
+          showBottomNav: false, // ✅ MainContainer의 바텀바 사용
+        );
+        break;
+
+      case 3: // 잇톡
+        page = CommunicationHubPage(
+          userId: _userId ?? '',
+          corpId: _corpId ?? '',
+          currentUserType: widget.currentUserType,
+          showBottomNav: false, // ✅ MainContainer의 바텀바 사용
+        );
+        break;
+
+      case 4: // MY
+        page = MyInfoPage(
+          userId: widget.currentUserType == 'user' ? id : '',
+          corpId: widget.currentUserType == 'corp' ? id : '',
+          corpName: '',
+          profileImageUrl: '',
+          coin: 0,
+          currentUserType: widget.currentUserType,
+          showBottomNav: false, // ✅ MainContainer의 바텀바 사용
+        );
+        break;
+
+      default:
+        return const Center(child: Text('알 수 없는 페이지'));
+    }
+
+    // ✅ showBottomNav: false로 각 페이지의 바텀바가 숨겨져 있으므로 그대로 반환
+    return page;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // 바텀 네비게이션바 높이 계산 (SafeArea 패딩 포함)
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
+    final navBarHeight = 60.0 + bottomPadding;
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          // 콘텐츠 영역 (애니메이션 적용) - 바텀바 영역만큼 하단 패딩
+          Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: navBarHeight), // ✅ 바텀바 높이만큼 하단 패딩
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                transitionBuilder: (Widget child, Animation<double> animation) {
+                  // 왼쪽에서 오른쪽으로 슬라이드
+                  final offsetAnimation = Tween<Offset>(
+                    begin: const Offset(1.0, 0.0),
+                    end: Offset.zero,
+                  ).animate(CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeInOut,
+                  ));
+
+                  return SlideTransition(
+                    position: offsetAnimation,
+                    child: child,
+                  );
+                },
+                child: Container(
+                  key: ValueKey<int>(_currentIndex), // 페이지가 바뀔 때마다 애니메이션 트리거
+                  child: _getCurrentPage(),
+                ),
+              ),
+            ),
+          ),
+
+          // 바텀 네비게이션바 (고정) - 항상 최상단에 표시
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _buildBottomNavigationBar(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomNavigationBar() {
+    const List<String> labels = ['데일리', '서치', '매칭', '잇톡', 'MY'];
+    const List<String> iconPaths = [
+      'assets/icon_img/navigation/nv_card.svg',
+      'assets/icon_img/navigation/nv_map.svg',
+      'assets/icon_img/navigation/nv_search.svg',
+      'assets/icon_img/navigation/nv_noti_and_chat.svg',
+      'assets/icon_img/navigation/nv_my.svg',
+    ];
+
+    return Container(
+      color: const Color.fromARGB(255, 0, 0, 0),
+      child: SafeArea(
+        top: false, // 상단은 SafeArea 적용 안 함
+        child: Container(
+          height: 60,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: List.generate(5, (index) {
+              final isSelected = _currentIndex == index;
+              return GestureDetector(
+                onTap: () => _onNavItemTapped(index),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SvgPicture.asset(
+                      iconPaths[index],
+                      width: 25,
+                      height: 25,
+                      colorFilter: ColorFilter.mode(
+                        isSelected ? Colors.white : Colors.grey,
+                        BlendMode.srcIn,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      labels[index],
+                      style: TextStyle(
+                        color: isSelected ? Colors.white : Colors.grey,
+                        fontSize: 12,
+                        fontFamily: 'NotoSansKR',
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+}
