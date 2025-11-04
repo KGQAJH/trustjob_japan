@@ -126,6 +126,7 @@ class _SearchMainPageState extends State<SearchMainPage>
             ],
             tabController: _tabController,
             isScrolled: false,
+            onBack: () => Navigator.pop(context),
           ),
 
           // 검색 입력창 (검색 탭에서만 표시)

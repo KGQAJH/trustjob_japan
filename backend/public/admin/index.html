@@ -322,6 +322,7 @@
     <div class="tabs">
       <button class="tab active" onclick="switchTab('dashboard')">📊 대시보드</button>
       <button class="tab" onclick="switchTab('push')">📢 푸시 알림</button>
+      <button class="tab" onclick="switchTab('community')">📝 커뮤니티 관리</button>
       <button class="tab" onclick="switchTab('ads')">🎨 광고 관리</button>
       <button class="tab" onclick="switchTab('panel_ads')">🖼️ 광고관리2</button>
       <button class="tab" onclick="switchTab('users')">👥 유저 관리</button>
@@ -403,6 +404,91 @@
         </form>
       </div>
 
+      <!-- 커뮤니티 관리 탭 -->
+      <div id="community" class="tab-content">
+        <h2>📝 커뮤니티 게시글 관리</h2>
+        <div id="communityAlert"></div>
+
+        <!-- 유저/기업 탭 전환 -->
+        <div style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #e9ecef;">
+          <button class="ad-component-tab active" onclick="switchCommunityType('user')" data-target="user">
+            👤 유저용 게시글
+          </button>
+          <button class="ad-component-tab" onclick="switchCommunityType('corp')" data-target="corp">
+            🏢 기업용 게시글
+          </button>
+        </div>
+
+        <!-- 게시글 목록 -->
+        <div id="community-list" style="margin-bottom: 30px;"></div>
+
+        <!-- 게시글 작성/수정 폼 -->
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-top: 30px;">
+          <h3 id="community-form-title">✏️ 새 게시글 작성</h3>
+          <form id="communityForm" onsubmit="saveCommunityPost(event)">
+            <input type="hidden" id="communityId" value="">
+            <input type="hidden" id="communityType" value="user">
+
+            <div class="form-group">
+              <label>제목 <span id="titleCount" style="color: #999;">(0/200자)</span></label>
+              <input
+                type="text"
+                id="communityTitle"
+                placeholder="게시글 제목을 입력하세요"
+                maxlength="200"
+                oninput="updateCharCount('communityTitle', 'titleCount', 200)"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>내용 <span id="snippetCount" style="color: #999;">(0/5000자)</span></label>
+              <textarea
+                id="communitySnippet"
+                placeholder="게시글 내용을 입력하세요. 마크다운 형식 지원: **굵게**, • 불릿 포인트"
+                rows="10"
+                maxlength="5000"
+                oninput="updateCharCount('communitySnippet', 'snippetCount', 5000); updatePreview()"
+                required></textarea>
+              <small style="color: #666; display: block; margin-top: 5px;">
+                💡 <strong>마크다운 지원:</strong> **텍스트**로 굵게 표시, • 로 불릿 포인트
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label>표시 순서 (낮을수록 위에 표시)</label>
+              <input type="number" id="communityOrder" value="0" min="0">
+            </div>
+
+            <div class="form-group">
+              <label>
+                <input type="checkbox" id="communityActive" checked>
+                활성화
+              </label>
+            </div>
+
+            <!-- 미리보기 -->
+            <div class="form-group">
+              <label>📱 미리보기</label>
+              <div id="community-preview" style="
+                background: white;
+                padding: 15px;
+                border-radius: 10px;
+                border: 1px solid #ddd;
+                min-height: 100px;
+              ">
+                <div id="preview-title" style="font-size: 14px; font-weight: 600; color: #000; margin-bottom: 8px;"></div>
+                <div id="preview-snippet" style="font-size: 12px; color: #000; white-space: pre-wrap; line-height: 1.5;"></div>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+              <button type="submit" class="btn btn-primary">💾 저장하기</button>
+              <button type="button" class="btn" onclick="resetCommunityForm()">🔄 초기화</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
       <!-- 광고 관리 탭 -->
       <div id="ads" class="tab-content">
         <h2>🎨 Big Ads 컴포넌트별 광고 관리</h2>
@@ -456,6 +542,21 @@
                       <label>종료 시간 *</label>
                       <input type="datetime-local" id="end_at_big_ads" required>
                     </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label>🔗 액션 타입</label>
+                    <select id="act_type_big_ads">
+                      <option value="">없음</option>
+                      <option value="url">외부 링크 (URL)</option>
+                      <option value="route">앱 내 라우트</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label>📍 액션 값</label>
+                    <input type="text" id="action_big_ads" placeholder="예: https://naver.com 또는 /route-name">
+                    <small style="color: #666;">URL 예시: https://naver.com | 라우트 예시: /home</small>
                   </div>
 
                   <button type="submit" class="btn btn-primary" style="width: 100%;">📤 광고 등록하기</button>
@@ -518,6 +619,21 @@
                     </div>
                   </div>
 
+                  <div class="form-group">
+                    <label>🔗 액션 타입</label>
+                    <select id="act_type_big_ads2">
+                      <option value="">없음</option>
+                      <option value="url">외부 링크 (URL)</option>
+                      <option value="route">앱 내 라우트</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label>📍 액션 값</label>
+                    <input type="text" id="action_big_ads2" placeholder="예: https://naver.com 또는 /route-name">
+                    <small style="color: #666;">URL 예시: https://naver.com | 라우트 예시: /home</small>
+                  </div>
+
                   <button type="submit" class="btn btn-primary" style="width: 100%;">📤 광고 등록하기</button>
                 </div>
 
@@ -575,6 +691,21 @@
                       <label>종료 시간 *</label>
                       <input type="datetime-local" id="end_at_big_ads3" required>
                     </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label>🔗 액션 타입</label>
+                    <select id="act_type_big_ads3">
+                      <option value="">없음</option>
+                      <option value="url">외부 링크 (URL)</option>
+                      <option value="route">앱 내 라우트</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label>📍 액션 값</label>
+                    <input type="text" id="action_big_ads3" placeholder="예: https://naver.com 또는 /route-name">
+                    <small style="color: #666;">URL 예시: https://naver.com | 라우트 예시: /home</small>
                   </div>
 
                   <button type="submit" class="btn btn-primary" style="width: 100%;">📤 광고 등록하기</button>
@@ -822,6 +953,7 @@
 
       // 탭별 데이터 로드
       if (tabName === 'dashboard') loadStats();
+      if (tabName === 'community') loadCommunityPosts('user');
       if (tabName === 'ads') loadBigAds('big_ads');
       if (tabName === 'panel_ads') loadPanelAds();
       if (tabName === 'users') initUserTables();
@@ -1021,6 +1153,16 @@
         formData.append('summary', document.getElementById(`summary_${target}`).value);
         formData.append('start_at', document.getElementById(`start_at_${target}`).value);
         formData.append('end_at', document.getElementById(`end_at_${target}`).value);
+
+        // 액션 타입과 액션 값 추가
+        const actTypeElement = document.getElementById(`act_type_${target}`);
+        const actionElement = document.getElementById(`action_${target}`);
+        if (actTypeElement && actTypeElement.value) {
+          formData.append('act_type', actTypeElement.value);
+        }
+        if (actionElement && actionElement.value) {
+          formData.append('action', actionElement.value);
+        }
 
         console.log('FormData 생성 완료. 서버로 전송 중...');
 
@@ -2234,6 +2376,230 @@
         alert('상태 업데이트 실패: ' + error.message);
       }
     }
+
+    // ==================== 커뮤니티 관리 ====================
+
+    let currentCommunityType = 'user';
+
+    // 커뮤니티 타입 전환 (유저/기업)
+    function switchCommunityType(type) {
+      currentCommunityType = type;
+      document.getElementById('communityType').value = type;
+
+      // 탭 버튼 활성화 상태 변경
+      document.querySelectorAll('[data-target="user"], [data-target="corp"]').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      event.target.classList.add('active');
+
+      // 게시글 목록 다시 로드
+      loadCommunityPosts(type);
+
+      // 폼 초기화
+      resetCommunityForm();
+    }
+
+    // 게시글 목록 로드
+    async function loadCommunityPosts(type = 'user') {
+      try {
+        const response = await fetch(`/community-posts/admin`);
+        if (!response.ok) throw new Error('게시글 로드 실패');
+
+        const posts = await response.json();
+        const filteredPosts = posts.filter(p => p.post_type === type);
+
+        const listDiv = document.getElementById('community-list');
+        if (filteredPosts.length === 0) {
+          listDiv.innerHTML = `<p style="text-align: center; color: #999; padding: 20px;">게시글이 없습니다.</p>`;
+          return;
+        }
+
+        listDiv.innerHTML = filteredPosts.map(post => `
+          <div style="
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid ${post.is_active ? '#ddd' : '#ff9800'};
+            margin-bottom: 15px;
+          ">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+              <div style="flex: 1;">
+                <strong style="font-size: 16px;">${escapeHtml(post.title)}</strong>
+                <div style="color: #999; font-size: 12px; margin-top: 5px;">
+                  순서: ${post.display_order} |
+                  상태: ${post.is_active ? '✅ 활성' : '⏸️ 비활성'} |
+                  작성: ${new Date(post.created_at).toLocaleDateString('ko-KR')}
+                </div>
+              </div>
+              <div style="display: flex; gap: 5px;">
+                <button onclick="editCommunityPost(${post.id})" class="refresh-btn" style="background: #4CAF50; border-color: #4CAF50;">수정</button>
+                <button onclick="deleteCommunityPost(${post.id})" class="refresh-btn" style="background: #f44336; border-color: #f44336;">삭제</button>
+              </div>
+            </div>
+            <div style="color: #666; font-size: 13px; white-space: pre-wrap; max-height: 100px; overflow: hidden;">
+              ${escapeHtml(post.snippet.substring(0, 200))}${post.snippet.length > 200 ? '...' : ''}
+            </div>
+          </div>
+        `).join('');
+      } catch (error) {
+        console.error('게시글 로드 오류:', error);
+        showCommunityAlert('게시글을 불러오는데 실패했습니다.', 'error');
+      }
+    }
+
+    // 게시글 저장
+    async function saveCommunityPost(event) {
+      event.preventDefault();
+
+      const id = document.getElementById('communityId').value;
+      const data = {
+        post_type: document.getElementById('communityType').value,
+        title: document.getElementById('communityTitle').value,
+        snippet: document.getElementById('communitySnippet').value,
+        display_order: parseInt(document.getElementById('communityOrder').value) || 0,
+        is_active: document.getElementById('communityActive').checked
+      };
+
+      try {
+        const url = id ? `/community-posts/${id}` : `/community-posts`;
+        const method = id ? 'PUT' : 'POST';
+
+        const response = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || '저장 실패');
+        }
+
+        const result = await response.json();
+        showCommunityAlert(id ? '게시글이 수정되었습니다.' : '게시글이 생성되었습니다.', 'success');
+
+        // 목록 새로고침 및 폼 초기화
+        await loadCommunityPosts(currentCommunityType);
+        resetCommunityForm();
+      } catch (error) {
+        console.error('저장 오류:', error);
+        showCommunityAlert('저장 실패: ' + error.message, 'error');
+      }
+    }
+
+    // 게시글 수정 폼 로드
+    async function editCommunityPost(id) {
+      try {
+        const response = await fetch(`/community-posts/${id}`);
+        if (!response.ok) throw new Error('게시글 조회 실패');
+
+        const post = await response.json();
+
+        document.getElementById('communityId').value = post.id;
+        document.getElementById('communityType').value = post.post_type;
+        document.getElementById('communityTitle').value = post.title;
+        document.getElementById('communitySnippet').value = post.snippet;
+        document.getElementById('communityOrder').value = post.display_order;
+        document.getElementById('communityActive').checked = post.is_active;
+
+        // 글자수 업데이트
+        updateCharCount('communityTitle', 'titleCount', 200);
+        updateCharCount('communitySnippet', 'snippetCount', 5000);
+
+        // 미리보기 업데이트
+        updatePreview();
+
+        // 폼 제목 변경
+        document.getElementById('community-form-title').textContent = '✏️ 게시글 수정';
+
+        // 폼으로 스크롤
+        document.getElementById('communityForm').scrollIntoView({ behavior: 'smooth' });
+      } catch (error) {
+        console.error('게시글 조회 오류:', error);
+        showCommunityAlert('게시글을 불러오는데 실패했습니다.', 'error');
+      }
+    }
+
+    // 게시글 삭제
+    async function deleteCommunityPost(id) {
+      if (!confirm('정말 이 게시글을 삭제하시겠습니까?')) return;
+
+      try {
+        const response = await fetch(`/community-posts/${id}`, {
+          method: 'DELETE'
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || '삭제 실패');
+        }
+
+        showCommunityAlert('게시글이 삭제되었습니다.', 'success');
+        await loadCommunityPosts(currentCommunityType);
+      } catch (error) {
+        console.error('삭제 오류:', error);
+        showCommunityAlert('삭제 실패: ' + error.message, 'error');
+      }
+    }
+
+    // 폼 초기화
+    function resetCommunityForm() {
+      document.getElementById('communityForm').reset();
+      document.getElementById('communityId').value = '';
+      document.getElementById('communityType').value = currentCommunityType;
+      document.getElementById('community-form-title').textContent = '✏️ 새 게시글 작성';
+
+      updateCharCount('communityTitle', 'titleCount', 200);
+      updateCharCount('communitySnippet', 'snippetCount', 5000);
+      updatePreview();
+    }
+
+    // 글자수 업데이트
+    function updateCharCount(inputId, countId, maxLength) {
+      const input = document.getElementById(inputId);
+      const count = document.getElementById(countId);
+      const currentLength = input.value.length;
+      count.textContent = `(${currentLength}/${maxLength}자)`;
+
+      // 글자수 초과 시 색상 변경
+      if (currentLength >= maxLength * 0.9) {
+        count.style.color = '#ff9800';
+      } else {
+        count.style.color = '#999';
+      }
+    }
+
+    // 미리보기 업데이트 (마크다운 스타일 적용)
+    function updatePreview() {
+      const title = document.getElementById('communityTitle').value;
+      const snippet = document.getElementById('communitySnippet').value;
+
+      document.getElementById('preview-title').textContent = title || '(제목을 입력하세요)';
+
+      // 간단한 마크다운 렌더링
+      let renderedSnippet = snippet || '(내용을 입력하세요)';
+
+      // **텍스트** → <strong>텍스트</strong>
+      renderedSnippet = renderedSnippet.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+      // 줄바꿈을 <br>로 변환하지 않고 pre-wrap으로 처리
+      document.getElementById('preview-snippet').innerHTML = renderedSnippet;
+    }
+
+    // 알림 표시
+    function showCommunityAlert(message, type = 'info') {
+      const alertDiv = document.getElementById('communityAlert');
+      alertDiv.innerHTML = `
+        <div class="alert ${type === 'success' ? 'alert-success' : 'alert-error'}">
+          ${message}
+        </div>
+      `;
+      setTimeout(() => {
+        alertDiv.innerHTML = '';
+      }, 3000);
+    }
+
+    // ==================== 페이지 로드 ====================
 
     // 페이지 로드 시 대시보드 로드
     window.onload = () => {

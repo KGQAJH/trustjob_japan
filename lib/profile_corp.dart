@@ -354,7 +354,10 @@ class _CorpProfileState extends State<CorpProfile>
           : Column(
               children: [
                 TopNavigationBarNomalFormInfo(
-                    title: "정보", currentUserType: 'corp'),
+                  title: "정보",
+                  currentUserType: 'corp',
+                  onBack: () => Navigator.pop(context),
+                ),
 
                 // ✅ 커스텀 TabBar 사용
                 Container(

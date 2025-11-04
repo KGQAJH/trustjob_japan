@@ -17,12 +17,14 @@ class TopNavigationBarNomalFormInfo extends StatefulWidget {
   final String title;
   final String currentUserType; // 'user' or 'corp'
   final bool isScrolled; // Scroll state for gradient effect
+  final VoidCallback? onBack;
 
   const TopNavigationBarNomalFormInfo({
     Key? key,
     required this.title,
     required this.currentUserType,
     this.isScrolled = false,
+    this.onBack,
   }) : super(key: key);
 
   @override
@@ -179,17 +181,26 @@ class _TopNavigationBarNomalFormState
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Padding(
-                padding: EdgeInsets.only(left: 8.w),
-                child: Text(
-                  widget.title,
-                  style: TextStyle(
-                    fontFamily: 'NotoSansKR',
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
+              Row(
+                children: [
+                  if (widget.onBack != null)
+                    SizedBox(
+                      width: 40.w,
+                      child: BackActButton(onPressed: widget.onBack),
+                    )
+                  else
+                    SizedBox(width: 8.w),
+                  SizedBox(width: 8.w),
+                  Text(
+                    widget.title,
+                    style: TextStyle(
+                      fontFamily: 'NotoSansKR',
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
                   ),
-                ),
+                ],
               ),
               Row(
                 children: [

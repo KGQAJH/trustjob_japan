@@ -421,7 +421,11 @@ class _UserProfileState extends State<UserProfile>
         ),
         backgroundColor: Colors.white,
         body: Column(children: [
-          TopNavigationBarNomalFormInfo(title: "내 정보", currentUserType: 'user'),
+          TopNavigationBarNomalFormInfo(
+            title: "내 정보",
+            currentUserType: 'user',
+            onBack: () => Navigator.pop(context),
+          ),
           Container(
             color: Colors.white,
             child: TabBar(

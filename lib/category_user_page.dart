@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
 import 'match_card_corp.dart';
 import 'popup/popup_sort.dart';
 import 'dart:async';
+import 'components/top_navigation_bar_nomal_form.dart';
 
 class CategoryUserPage extends StatefulWidget {
   final Function(String)? onSearchChanged;
@@ -173,6 +174,12 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     if (!_hasSearched) {
       return CustomScrollView(
         slivers: [
+          SliverToBoxAdapter(
+            child: TopNavigationBarNomalForm(
+              title: "유저 검색",
+              onBack: () => Navigator.pop(context),
+            ),
+          ),
           SliverToBoxAdapter(child: _buildSortChips()),
           SliverToBoxAdapter(child: SizedBox(height: 10)),
           SliverToBoxAdapter(
@@ -201,6 +208,12 @@ class _CategoryUserPageState extends State<CategoryUserPage>
 
     return CustomScrollView(
       slivers: [
+        SliverToBoxAdapter(
+          child: TopNavigationBarNomalForm(
+            title: "유저 검색",
+            onBack: () => Navigator.pop(context),
+          ),
+        ),
         SliverToBoxAdapter(child: _buildSortChips()),
         SliverToBoxAdapter(child: SizedBox(height: 10)),
         SliverToBoxAdapter(

@@ -20,6 +20,7 @@ class TopNavigationBarNomalFormMain extends StatefulWidget {
   final List<Tab>? tabs; // Optional tab list
   final TabController? tabController; // Optional tab controller
   final bool isScrolled; // Scroll state for gradient effect
+  final VoidCallback? onBack;
 
   const TopNavigationBarNomalFormMain({
     Key? key,
@@ -29,6 +30,7 @@ class TopNavigationBarNomalFormMain extends StatefulWidget {
     this.tabs,
     this.tabController,
     this.isScrolled = false,
+    this.onBack,
   }) : super(key: key);
 
   @override
@@ -186,17 +188,26 @@ class _TopNavigationBarNomalFormState
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Padding(
-                    padding: EdgeInsets.only(left: 8.w),
-                    child: Text(
-                      widget.title,
-                      style: TextStyle(
-                        fontFamily: 'NotoSansKR',
-                        fontSize: 23.sp,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
+                  Row(
+                    children: [
+                      if (widget.onBack != null)
+                        SizedBox(
+                          width: 40.w,
+                          child: BackActButton(onPressed: widget.onBack),
+                        )
+                      else
+                        SizedBox(width: 8.w),
+                      SizedBox(width: 8.w),
+                      Text(
+                        widget.title,
+                        style: TextStyle(
+                          fontFamily: 'NotoSansKR',
+                          fontSize: 23.sp,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                   Row(
                     children: [

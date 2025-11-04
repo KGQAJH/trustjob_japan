@@ -83,6 +83,7 @@ const userDelete = require('./user_delete');
 const Questions = require('./questions');
 const Ai = require('./ai');
 const CardHide = require('./cardhide');
+const communityPostsRoutes = require('./routes/community_posts');
 const overlayAdsRouter = require('./post_ads');
 const Map = require('./map');
 const fileUpload = require('express-fileupload');
@@ -519,6 +520,8 @@ app.use('/ai', Ai);
 console.log("[DEBUG] /ai 라우트 마운트 완료.");
 
 app.use('/cardhide', CardHide);
+app.use('/community-posts', communityPostsRoutes);
+console.log("[DEBUG] /community-posts 라우트 마운트 완료.");
 console.log("[DEBUG] /cardhide 라우트 마운트 완료.");
 
 app.use('/post-ads', overlayAdsRouter);
