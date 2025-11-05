@@ -67,11 +67,15 @@ router.post('/', async (req, res) => {
     }
 
     /* ───── 3) 새 비밀번호로 업데이트 ───── */
+    // ✅ 새 비밀번호 해시화
+    const hashedNewPassword = await bcrypt.hash(newPassword, 10);
+    console.log('[CHANGE_PW] 🔐 새 비밀번호 해시화 완료');
+
     await pool.query(
           'UPDATE users SET password = ? WHERE id = ?',
-          [newPassword, userId],          // ⭐ 입력값 그대로 저장
+          [hashedNewPassword, userId],    // ✅ 해시화된 비밀번호 저장
         );
-        console.log('[CHANGE_PW] 📝 평문 비밀번호로 업데이트 완료 (userId:', userId, ')');
+        console.log('[CHANGE_PW] 📝 해시 비밀번호로 업데이트 완료 (userId:', userId, ')');
 
     return res.json({ success: true, message: '비밀번호가 정상적으로 변경되었습니다.' });
   } catch (err) {

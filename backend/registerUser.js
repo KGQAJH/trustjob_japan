@@ -2,6 +2,7 @@
 const express = require("express");
 const router = express.Router();
 const db = require("./db");
+const bcrypt = require("bcrypt");
 
 
 
@@ -25,6 +26,10 @@ router.post("/user", async (req, res) => {
         message: "이미 사용 중인 휴대폰 번호입니다.",
       });
     }
+
+    // ✅ 1.5. 비밀번호 해시화
+    const hashedPassword = await bcrypt.hash(data.password, 10);
+    console.log("[DEBUG] 비밀번호 해시화 완료");
 
     // ✅ 2. 사용자 등록
     const query = `
@@ -64,7 +69,7 @@ router.post("/user", async (req, res) => {
       data.phone,
       data.certified_date,
       data.username,
-      data.password,
+      hashedPassword, // ✅ 해시화된 비밀번호 저장
       data.address,
       data.detailed_address,
       data.created_at,
