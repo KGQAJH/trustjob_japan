@@ -130,13 +130,34 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
     try {
       print("[INFO] OCR 검증 시작: $requiredDocType - $filePath");
 
+      // ✅ 파일 존재 확인
+      final file = File(filePath);
+      if (!await file.exists()) {
+        print("[ERROR] 파일이 존재하지 않습니다: $filePath");
+        return false;
+      }
+
+      // ✅ 파일을 메모리에 로드 (fromPath 대신 fromBytes 사용)
+      final fileBytes = await file.readAsBytes();
+      final fileName = filePath.split('/').last;
+
+      print("[INFO] 파일 크기: ${fileBytes.length} bytes");
+
       final request = http.MultipartRequest(
         'POST',
         Uri.parse('https://api.itlab.io.kr/checkDocumentType'),
       );
 
       request.fields['requiredDocType'] = requiredDocType;
-      request.files.add(await http.MultipartFile.fromPath('file', filePath));
+
+      // ✅ fromPath 대신 fromBytes 사용 (더 안정적)
+      request.files.add(http.MultipartFile.fromBytes(
+        'file',
+        fileBytes,
+        filename: fileName,
+      ));
+
+      print("[INFO] OCR API 요청 전송 중...");
 
       // ✅ OCR은 시간이 오래 걸리므로 60초 타임아웃
       final response = await request.send().timeout(
