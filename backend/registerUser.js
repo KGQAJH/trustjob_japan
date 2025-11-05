@@ -16,8 +16,11 @@ router.post("/user", async (req, res) => {
   }
 
   try {
-    // ✅ 1. 중복 phone 확인
-    const [phoneRows] = await db.query("SELECT id FROM users WHERE phone = ?", [data.phone]);
+    // ✅ 1. 중복 phone 확인 (탈퇴한 사용자는 제외)
+    const [phoneRows] = await db.query(
+      "SELECT id FROM users WHERE phone = ? AND deleted_at IS NULL",
+      [data.phone]
+    );
     if (phoneRows.length > 0) {
       return res.status(409).json({
         success: false,
