@@ -127,22 +127,46 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
 
   Future<bool> _analyzeDocumentType(
       String filePath, String requiredDocType) async {
-    final request = http.MultipartRequest(
-      'POST',
-      Uri.parse('https://api.itlab.io.kr/checkDocumentType'),
-    );
+    try {
+      print("[INFO] OCR 검증 시작: $requiredDocType - $filePath");
 
-    request.fields['requiredDocType'] = requiredDocType;
-    request.files.add(await http.MultipartFile.fromPath('file', filePath));
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('https://api.itlab.io.kr/checkDocumentType'),
+      );
 
-    final response = await request.send();
-    final responseBody = await response.stream.bytesToString();
+      request.fields['requiredDocType'] = requiredDocType;
+      request.files.add(await http.MultipartFile.fromPath('file', filePath));
 
-    if (response.statusCode == 200) {
-      final result = jsonDecode(responseBody);
-      return result['isValid'] as bool;
-    } else {
-      print("서버 오류: ${response.reasonPhrase}");
+      // ✅ OCR은 시간이 오래 걸리므로 60초 타임아웃
+      final response = await request.send().timeout(
+        const Duration(seconds: 60),
+        onTimeout: () {
+          throw TimeoutException('OCR 검증 타임아웃 (60초 초과)');
+        },
+      );
+
+      final responseBody = await response.stream.bytesToString();
+      print("[INFO] OCR 응답 상태: ${response.statusCode}");
+      print("[INFO] OCR 응답 내용: $responseBody");
+
+      if (response.statusCode == 200) {
+        final result = jsonDecode(responseBody);
+        final isValid = result['isValid'] as bool;
+        print("[INFO] OCR 검증 결과: $isValid");
+
+        // 디버깅: 추출된 텍스트 확인
+        if (result.containsKey('extractedText')) {
+          print("[DEBUG] 추출된 텍스트: ${result['extractedText']}");
+        }
+
+        return isValid;
+      } else {
+        print("[ERROR] OCR 서버 오류 (${response.statusCode}): $responseBody");
+        return false;
+      }
+    } catch (e) {
+      print("[ERROR] OCR 검증 중 에러 발생: $e");
       return false;
     }
   }
