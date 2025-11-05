@@ -309,6 +309,158 @@ router.post('/', async (req, res) => {
   }
 });
 
+// PUT /job_post/:id - 게시글 수정
+router.put('/:id', async (req, res) => {
+  try {
+    const postId = req.params.id;
+    const {
+      type,
+      title,
+      content,
+      category_id = null,
+      location_text = null,
+      latitude = null,
+      longitude = null,
+      pay_amount = null,
+      pay_unit = null,
+      work_date_from = null,
+      work_date_to = null,
+      slots = 1,
+      image_url = null,
+      image_key = null,
+      work_style = null,
+      work_days = null
+    } = req.body || {};
+
+    if (!type || !title || !content) {
+      return res.status(400).json({ error: 'missing_required_fields' });
+    }
+
+    console.log('[job_post][update] 게시글 수정 요청 - ID:', postId);
+    console.log('[job_post][update] 요청 데이터:', {
+      type, title, location_text, pay_amount, pay_unit,
+      image_url, image_key, work_style, work_days
+    });
+
+    // 기존 게시글 정보 조회 (이미지 삭제를 위해)
+    const [existingPosts] = await db.query(
+      'SELECT image_key FROM job_post WHERE id = ?',
+      [postId]
+    );
+
+    if (existingPosts.length === 0) {
+      return res.status(404).json({ error: 'post_not_found' });
+    }
+
+    const existingPost = existingPosts[0];
+
+    // 새 이미지가 업로드되었고, 기존 이미지가 있으면 S3에서 삭제
+    if (image_key && existingPost.image_key && image_key !== existingPost.image_key) {
+      try {
+        console.log('[job_post][update] 기존 이미지 삭제 시도 - Key:', existingPost.image_key);
+        await s3.deleteObject({
+          Bucket: S3_BUCKET_NAME,
+          Key: existingPost.image_key
+        }).promise();
+        console.log('[job_post][update] 기존 이미지 삭제 완료');
+      } catch (deleteErr) {
+        console.error('[job_post][update] 기존 이미지 삭제 실패:', deleteErr);
+        // 이미지 삭제 실패해도 업데이트는 계속 진행
+      }
+    }
+
+    // UPDATE 쿼리 구성
+    const updateFields = [];
+    const updateParams = [];
+
+    updateFields.push('type = ?', 'title = ?', 'content = ?');
+    updateParams.push(type, title, content);
+
+    if (category_id !== null) {
+      updateFields.push('category_id = ?');
+      updateParams.push(category_id);
+    }
+
+    if (location_text !== null) {
+      updateFields.push('location_text = ?');
+      updateParams.push(location_text);
+    }
+
+    if (latitude !== null) {
+      updateFields.push('latitude = ?');
+      updateParams.push(latitude);
+    }
+
+    if (longitude !== null) {
+      updateFields.push('longitude = ?');
+      updateParams.push(longitude);
+    }
+
+    if (pay_amount !== null) {
+      updateFields.push('pay_amount = ?');
+      updateParams.push(pay_amount);
+    }
+
+    if (pay_unit !== null) {
+      updateFields.push('pay_unit = ?');
+      updateParams.push(pay_unit);
+    }
+
+    if (work_date_from !== null) {
+      updateFields.push('work_date_from = ?');
+      updateParams.push(work_date_from);
+    }
+
+    if (work_date_to !== null) {
+      updateFields.push('work_date_to = ?');
+      updateParams.push(work_date_to);
+    }
+
+    if (slots !== null) {
+      updateFields.push('slots = ?');
+      updateParams.push(slots);
+    }
+
+    if (work_style !== null) {
+      updateFields.push('work_style = ?');
+      updateParams.push(work_style);
+    }
+
+    if (work_days !== null) {
+      updateFields.push('work_days = ?');
+      updateParams.push(work_days);
+    }
+
+    // 이미지 필드 업데이트 (새 이미지가 있을 때만)
+    if (image_url !== null) {
+      updateFields.push('image_url = ?');
+      updateParams.push(image_url);
+    }
+
+    if (image_key !== null) {
+      updateFields.push('image_key = ?');
+      updateParams.push(image_key);
+    }
+
+    // WHERE 절에 사용할 postId 추가
+    updateParams.push(postId);
+
+    const updateQuery = `UPDATE job_post SET ${updateFields.join(', ')} WHERE id = ?`;
+
+    console.log('[job_post][update] SQL 실행:', updateQuery);
+    console.log('[job_post][update] Parameters:', updateParams);
+
+    await db.query(updateQuery, updateParams);
+
+    console.log('[job_post][update] 게시글 수정 완료 - ID:', postId);
+
+    res.status(200).json({ success: true, id: postId });
+  } catch (e) {
+    console.error('[job_post][update] error', e);
+    res.status(500).json({ error: 'internal_error' });
+  }
+});
+
 // POST /job_post/upload-image - 이미지 업로드
 router.post('/upload-image', (req, res) => {
   console.log('[job_post][upload-image] ===== 요청 시작 =====');

@@ -366,12 +366,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             _workDays = data['work_days']?.toString() ?? '';
 
             // 수정 모드에서는 모든 드롭다운을 자동으로 열어둠
-            if (_workStyle.isNotEmpty) {
-              _workStyleExpanded = true;
-            }
-            if (_workDays.isNotEmpty) {
-              _workDaysExpanded = true;
-            }
+            _workStyleExpanded = true;
+            _workDaysExpanded = true;
 
             // 날짜 파싱
             final workDateFrom = data['work_date_from']?.toString();
@@ -411,20 +407,25 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
               _salaryExpanded = true; // 급여가 있으면 드롭다운 열기
             }
 
-            // Step 4: 이미지는 URL만 있으면 로드 (선택사항)
-            final imageUrl = data['image_url']?.toString();
-            if (imageUrl != null && imageUrl.isNotEmpty) {
-              // 이미지 URL이 있지만 File로 로드는 하지 않음 (편집 시 새 이미지 선택 가능)
-              print('ℹ️ 기존 이미지 URL: $imageUrl (새 이미지 선택 시 교체됨)');
+            // Step 4: 이미지 정보 저장 (수정 시 기존 이미지 삭제를 위해)
+            _existingImageUrl = data['image_url']?.toString();
+            _existingImageKey = data['image_key']?.toString();
+            if (_existingImageUrl != null && _existingImageUrl!.isNotEmpty) {
+              print('ℹ️ 기존 이미지 저장: URL=$_existingImageUrl, Key=$_existingImageKey');
             }
 
             // Step 5: 설명
             _descriptionController.text = data['content']?.toString() ?? '';
 
-            // Step 6: 동의는 기본적으로 체크 안 함 (재동의 필요)
-            _agreedToTerms = false;
+            // Step 6: 동의는 수정 모드에서 자동으로 체크
+            _agreedToTerms = true;
 
             print('✅ 모든 폼 데이터 로드 완료');
+            print('  - 근무형태: $_workStyle');
+            print('  - 근무요일: $_workDays');
+            print('  - 날짜: $_startDate');
+            print('  - 급여타입: $_salaryType');
+            print('  - 급여금액: ${_salaryController.text}');
           });
         }
       } else {
@@ -1234,9 +1235,12 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
         _buildImageUploadArea(),
         
         SizedBox(height: 16.h),
-        
-        // 선택된 사진 미리보기
-        if (_selectedImage != null) _buildImagePreview(),
+
+        // 선택된 사진 미리보기 (새 이미지 또는 기존 이미지)
+        if (_selectedImage != null)
+          _buildImagePreview()
+        else if (_existingImageUrl != null && _existingImageUrl!.isNotEmpty)
+          _buildExistingImagePreview(),
       ],
     );
   }
@@ -1624,7 +1628,67 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
     );
   }
 
-  // 이미지 확대 팝업
+  // 기존 이미지 미리보기 (수정 모드)
+  Widget _buildExistingImagePreview() {
+    return GestureDetector(
+      onTap: () => _showExistingImagePopup(),
+      child: Stack(
+        children: [
+          Container(
+            width: double.infinity,
+            height: 200.h,
+            child: Image.network(
+              _existingImageUrl!,
+              width: double.infinity,
+              height: double.infinity,
+              fit: BoxFit.cover,
+              loadingBuilder: (context, child, loadingProgress) {
+                if (loadingProgress == null) return child;
+                return Center(
+                  child: CircularProgressIndicator(
+                    value: loadingProgress.expectedTotalBytes != null
+                        ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
+                        : null,
+                  ),
+                );
+              },
+              errorBuilder: (context, error, stackTrace) {
+                return Center(
+                  child: Icon(
+                    Icons.broken_image,
+                    size: 50.sp,
+                    color: Colors.grey,
+                  ),
+                );
+              },
+            ),
+          ),
+          // 이미지 변경 버튼
+          Positioned(
+            top: 8.h,
+            right: 8.w,
+            child: GestureDetector(
+              onTap: _pickImage,
+              child: Container(
+                padding: EdgeInsets.all(8.r),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.6),
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                child: Icon(
+                  Icons.edit,
+                  color: Colors.white,
+                  size: 20.sp,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 이미지 확대 팝업 (새 이미지)
   void _showImagePopup() {
     showDialog(
       context: context,
@@ -1643,6 +1707,56 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                   maxScale: 4.0,
                   child: Image.file(
                     _selectedImage!,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+              // 닫기 버튼
+              Positioned(
+                top: 40.h,
+                right: 20.w,
+                child: GestureDetector(
+                  onTap: () => Navigator.of(context).pop(),
+                  child: Container(
+                    padding: EdgeInsets.all(8.r),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.5),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.close,
+                      color: Colors.white,
+                      size: 24.sp,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // 기존 이미지 확대 팝업 (수정 모드)
+  void _showExistingImagePopup() {
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (BuildContext context) {
+        return Dialog(
+          backgroundColor: Colors.black,
+          child: Stack(
+            children: [
+              // 확대된 이미지
+              Center(
+                child: InteractiveViewer(
+                  panEnabled: true,
+                  boundaryMargin: EdgeInsets.all(20.r),
+                  minScale: 0.5,
+                  maxScale: 4.0,
+                  child: Image.network(
+                    _existingImageUrl!,
                     fit: BoxFit.contain,
                   ),
                 ),
