@@ -138,7 +138,8 @@ class _ProfileEditBasicInfoState extends State<ProfileEditBasicInfo> {
     });
 
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
+      final url =
+          Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
 
       final data = {
         'name': nameController.text.trim(),
@@ -236,7 +237,9 @@ class _ProfileEditBasicInfoState extends State<ProfileEditBasicInfo> {
                       readOnly: true,
                       decoration: InputDecoration(
                         labelText: '생년월일',
-                        hintText: _formatDate(birthDate).isEmpty ? '생년월일을 선택하세요' : _formatDate(birthDate),
+                        hintText: _formatDate(birthDate).isEmpty
+                            ? '생년월일을 선택하세요'
+                            : _formatDate(birthDate),
                         border: const OutlineInputBorder(),
                         suffixIcon: const Icon(Icons.calendar_today),
                       ),
@@ -248,14 +251,18 @@ class _ProfileEditBasicInfoState extends State<ProfileEditBasicInfo> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('성별', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        const Text('성별',
+                            style: TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            _buildToggleButton('남자', 'male', selectedGender, (val) {
+                            _buildToggleButton('남자', 'male', selectedGender,
+                                (val) {
                               setState(() => selectedGender = val);
                             }),
-                            _buildToggleButton('여자', 'female', selectedGender, (val) {
+                            _buildToggleButton('여자', 'female', selectedGender,
+                                (val) {
                               setState(() => selectedGender = val);
                             }),
                           ],
@@ -268,14 +275,18 @@ class _ProfileEditBasicInfoState extends State<ProfileEditBasicInfo> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('국적', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        const Text('국적',
+                            style: TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            _buildToggleButton('국내', 'domestic', selectedNationality, (val) {
+                            _buildToggleButton(
+                                '국내', 'domestic', selectedNationality, (val) {
                               setState(() => selectedNationality = val);
                             }),
-                            _buildToggleButton('외국인', 'foreigner', selectedNationality, (val) {
+                            _buildToggleButton(
+                                '외국인', 'foreigner', selectedNationality, (val) {
                               setState(() => selectedNationality = val);
                             }),
                           ],
@@ -338,7 +349,8 @@ class _ProfileEditBasicInfoState extends State<ProfileEditBasicInfo> {
                           ),
                         ),
                         child: _isSaving
-                            ? const CircularProgressIndicator(color: Colors.white)
+                            ? const CircularProgressIndicator(
+                                color: Colors.white)
                             : const Text(
                                 '저장하기',
                                 style: TextStyle(
@@ -359,4 +371,3 @@ class _ProfileEditBasicInfoState extends State<ProfileEditBasicInfo> {
     );
   }
 }
-

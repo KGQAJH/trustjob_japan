@@ -1,29 +1,28 @@
 const express = require('express');
-const multer = require('multer');
 const fs = require('fs');
 const axios = require('axios');
 const FormData = require('form-data');
 
 const router = express.Router();
-const upload = multer({ dest: 'uploads/' });
 
 const NAVER_OCR_URL = 'https://ak61j0jeqg.apigw.ntruss.com/custom/v1/45584/4d26c632f16e46b1aa5c4bd8ab64d963c48cb27cbe3bcbf6b2933fb4cacc0cde/general';
 const NAVER_OCR_SECRET = 'dUVJdFh4THdFb3hRb3NhVFFuUVhnUXdpSlRRR3N1WUE=';
 
-router.post('/', upload.single('file'), async (req, res) => {
+router.post('/', async (req, res) => {
   let filePath = null;
 
   try {
-    // ✅ 파일 및 필수 파라미터 검증
-    if (!req.file) {
+    // ✅ 파일 및 필수 파라미터 검증 (express-fileupload 방식)
+    if (!req.files || !req.files.file) {
       console.error('[ERROR] 파일이 업로드되지 않았습니다');
       return res.status(400).json({ isValid: false, error: '파일이 필요합니다' });
     }
 
-    filePath = req.file.path;
+    const file = req.files.file;
+    filePath = file.tempFilePath;
     const { requiredDocType } = req.body;
 
-    console.log(`[INFO] OCR 검증 요청: ${requiredDocType}, 파일: ${req.file.originalname}`);
+    console.log(`[INFO] OCR 검증 요청: ${requiredDocType}, 파일: ${file.name}`);
 
     if (!requiredDocType) {
       console.error('[ERROR] requiredDocType이 누락되었습니다');
@@ -35,10 +34,10 @@ router.post('/', upload.single('file'), async (req, res) => {
     form.append('file', fs.createReadStream(filePath));
 
     // 파일 확장자 감지
-    const fileExtension = req.file.originalname.split('.').pop().toLowerCase();
+    const fileExtension = file.name.split('.').pop().toLowerCase();
     const format = ['pdf'].includes(fileExtension) ? 'pdf' : 'jpg';
 
-    console.log(`[INFO] 파일 형식: ${format}, 크기: ${req.file.size} bytes`);
+    console.log(`[INFO] 파일 형식: ${format}, 크기: ${file.size} bytes`);
 
     form.append('message', JSON.stringify({
       version: "V2",

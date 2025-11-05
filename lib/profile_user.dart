@@ -343,9 +343,9 @@ class _UserProfileState extends State<UserProfile>
         return '남성';
       case 'female':
         return '여성';
-      case '1':
+      case '0':
         return '남성';
-      case '2':
+      case '1':
         return '여성';
       default:
         return value.toString();
@@ -355,18 +355,22 @@ class _UserProfileState extends State<UserProfile>
   /// 국적 표시 변환
   String _convertNationalityToDisplayString(dynamic value) {
     if (value == null) return '';
-    String nationality = value.toString().toLowerCase();
-    switch (nationality) {
+    String nationality = value.toString();
+
+    // 소문자로 변환해서 체크
+    String nationalityLower = nationality.toLowerCase();
+
+    switch (nationalityLower) {
       case 'domestic':
-        return '국내';
-      case 'foreigner':
-        return '외국인';
       case '0':
-        return '국내';
+      case '대한민국':
+        return '대한민국';
+      case 'foreigner':
       case '1':
-        return '외국인';
+        return '외국인'; // 기본값, 실제로는 국가명이 저장되어야 함
       default:
-        return value.toString();
+        // 외국인인 경우 실제 국가명 반환 (예: '미국', '일본', '중국' 등)
+        return nationality;
     }
   }
 

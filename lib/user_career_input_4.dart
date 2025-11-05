@@ -25,6 +25,44 @@ class UserCareerUploadFile extends StatefulWidget {
 class UserCareerUploadFileState extends State<UserCareerUploadFile> {
   // 각 섹션별 파일 리스트
   List<Map<String, dynamic>> educationFiles = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFiles();
+  }
+
+  Future<void> _loadFiles() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+
+    if (userId == null) {
+      setState(() {
+        isLoading = false;
+      });
+      return;
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/user_career_input4/files?userId=$userId'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          setData(data['files']);
+        }
+      }
+    } catch (e) {
+      print("[ERROR] 파일 목록 로드 실패: $e");
+    }
+
+    setState(() {
+      isLoading = false;
+    });
+  }
 
   void setData(List<dynamic> userFiles) {
     setState(() {
@@ -39,13 +77,64 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
             : file['original_name'];
 
         final fileData = {
+          'id': file['id'], // 서버 파일 ID 추가
           'path': file['original_s3_url'],
           'name': fileName,
         };
 
-        if (type == 'education') educationFiles.add(fileData);
+        if (type == 'education') {
+          educationFiles.add(fileData);
+        }
       }
     });
+  }
+
+  Future<void> _deleteFile(Map<String, dynamic> file, List<Map<String, dynamic>> targetList, int index) async {
+    final fileId = file['id'];
+
+    // 서버에 저장된 파일인 경우 (id가 있음)
+    if (fileId != null) {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId');
+
+      if (userId == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("로그인이 필요합니다.")),
+        );
+        return;
+      }
+
+      try {
+        final response = await http.delete(
+          Uri.parse('https://api.itlab.io.kr/user_career_input4/files/$fileId?userId=$userId'),
+        );
+
+        if (response.statusCode == 200) {
+          setState(() {
+            targetList.removeAt(index);
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("파일이 삭제되었습니다.")),
+          );
+          // 삭제 후 파일 목록 새로고침
+          await _loadFiles();
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("파일 삭제에 실패했습니다.")),
+          );
+        }
+      } catch (e) {
+        print("[ERROR] 파일 삭제 중 에러: $e");
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("파일 삭제 중 오류가 발생했습니다.")),
+        );
+      }
+    } else {
+      // 아직 서버에 업로드되지 않은 파일 (로컬에서만 제거)
+      setState(() {
+        targetList.removeAt(index);
+      });
+    }
   }
 
   Future<void> _pickImage(
@@ -204,8 +293,11 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
       ...educationFiles.map((file) => {'type': 'education', ...file}),
     ];
 
+    // ✅ 이미 서버에 업로드된 파일(id가 있는 파일)은 제외하고 새 파일만 업로드
+    allFiles = allFiles.where((file) => file['id'] == null).toList();
+
     if (allFiles.isEmpty) {
-      print("[INFO] 업로드할 파일이 없습니다.");
+      print("[INFO] 업로드할 새 파일이 없습니다. (이미 업로드된 파일만 있음)");
       return;
     }
 
@@ -281,10 +373,14 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("$successCount개 파일이 성공적으로 업로드되었습니다.")),
         );
+        // 업로드 성공 후 파일 목록 새로고침
+        await _loadFiles();
       } else if (successCount > 0 && failCount > 0) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("$successCount개 성공, $failCount개 실패")),
         );
+        // 일부 성공 시에도 새로고침
+        await _loadFiles();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("파일 업로드에 실패했습니다.")),
@@ -383,11 +479,7 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          fileList.removeAt(index);
-                        });
-                      },
+                      onTap: () => _deleteFile(file, fileList, index),
                       child: Container(
                         width: 16,
                         height: 16,
@@ -411,7 +503,7 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
         const SizedBox(height: 15),
         AddFrame(
           text: addFrameText,
-          limit: 3,
+          limit: 1, // 졸업증명서는 1개만 등록 가능
           currentCount: fileList.length,
           onAddFrame: () {
             if (title == "포트폴리오") {
