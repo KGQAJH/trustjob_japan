@@ -112,6 +112,32 @@ router.get("/check-username", async (req, res) => {
   }
 });
 
+// ✅ [3] 전화번호 중복 체크 (GET /register/user/check-phone?phone=01012345678)
+router.get("/check-phone", async (req, res) => {
+  const { phone } = req.query;
+
+  console.log("[LOG] 전화번호 중복 체크 요청:", phone);
+
+  if (!phone) {
+    return res.status(400).json({ success: false, message: "전화번호가 필요합니다" });
+  }
+
+  const query = "SELECT COUNT(*) AS count FROM users WHERE phone = ? AND deleted_at IS NULL";
+
+  try {
+    const [results] = await db.query(query, [phone]);
+
+    console.log("[LOG] DB 응답 결과:", results);
+    const isDuplicate = results[0].count > 0;
+    console.log("[LOG] 전화번호 중복 여부:", isDuplicate);
+
+    res.json({ success: true, duplicate: isDuplicate });
+  } catch (err) {
+    console.error("[ERROR] 전화번호 중복 체크 실패:", err);
+    res.status(500).json({ success: false, message: "DB 오류" });
+  }
+});
+
 
 
 

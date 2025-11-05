@@ -299,23 +299,55 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
 
       case 5:
         focusLabel.value = '얼마 안남았어요!\n휴대폰 번호를 입력해주세요!';
-        return TextField(
-          controller: phoneController,
-          focusNode: phoneFocusNode,
-          style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
-          cursorColor: Colors.black, // 커서 색상
-          keyboardType: TextInputType.phone,
-          inputFormatters: [PhoneNumberFormatter()], // ✅ 숫자만 허용
-          decoration: const InputDecoration(labelText: '휴대폰 번호'),
-          onChanged: (_) => setState(() {}), // ✅
-          onSubmitted: (_) {
-            if (phoneController.text.replaceAll('-', '').trim().length >= 10) {
-              setState(() => stepIndex++);
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                authFocusNode.requestFocus();
-              });
-            }
-          },
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: phoneController,
+              focusNode: phoneFocusNode,
+              style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
+              cursorColor: Colors.black, // 커서 색상
+              keyboardType: TextInputType.phone,
+              inputFormatters: [PhoneNumberFormatter()], // ✅ 숫자만 허용
+              decoration: const InputDecoration(labelText: '휴대폰 번호'),
+              onChanged: (_) {
+                setState(() {
+                  errorMessage = null; // 입력 시 에러 메시지 초기화
+                });
+              },
+              onSubmitted: (_) async {
+                if (phoneController.text.replaceAll('-', '').trim().length >= 10) {
+                  // 중복 체크
+                  final isDuplicate = await checkPhoneDuplicate();
+                  if (isDuplicate) {
+                    setState(() {
+                      errorMessage = '이미 가입된 휴대폰 번호입니다.\n다른 번호를 입력해주세요.';
+                    });
+                  } else {
+                    setState(() {
+                      errorMessage = null;
+                      stepIndex++;
+                    });
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      authFocusNode.requestFocus();
+                    });
+                  }
+                }
+              },
+            ),
+            if (errorMessage != null && stepIndex == 5)
+              Padding(
+                padding: EdgeInsets.only(top: 8.h),
+                child: Text(
+                  errorMessage!,
+                  style: TextStyle(
+                    color: Colors.red,
+                    fontSize: 16.sp,
+                    fontFamily: 'NotoSansKR',
+                  ),
+                ),
+              ),
+          ],
         );
 
       case 6:
@@ -525,6 +557,34 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
     await prefs.setString('certified_date', DateTime.now().toIso8601String());
   }
 
+  // ✅ 전화번호 중복 체크 함수
+  Future<bool> checkPhoneDuplicate() async {
+    final rawPhone = phoneController.text.replaceAll('-', '').trim();
+
+    try {
+      final uri = Uri.parse(
+          'https://api.itlab.io.kr/user/check-phone?phone=$rawPhone');
+      final response = await http.get(uri);
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        final isDuplicate = decoded['duplicate'] == true;
+
+        if (kDebugMode) {
+          debugPrint('[PHONE_CHECK] 전화번호: $rawPhone, 중복 여부: $isDuplicate');
+        }
+
+        return isDuplicate;
+      } else {
+        if (kDebugMode) debugPrint('[PHONE_CHECK] 서버 오류: ${response.statusCode}');
+        return false; // 오류 시 진행 허용 (사용자 경험 우선)
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('[PHONE_CHECK] 예외 발생: $e');
+      return false; // 오류 시 진행 허용
+    }
+  }
+
   Widget _buildBottomButtons() {
     final isLastStep = stepIndex == 6;
     final isAuthCodeValid = authCodeController.text.trim().length == 6;
@@ -606,6 +666,24 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                           });
                         }
                       } else {
+                        // ✅ Step 5 (전화번호 입력)에서 Step 6으로 이동 전 중복 체크
+                        if (stepIndex == 5) {
+                          final isDuplicate = await checkPhoneDuplicate();
+
+                          if (isDuplicate) {
+                            // 중복된 전화번호인 경우
+                            setState(() {
+                              errorMessage = '이미 가입된 휴대폰 번호입니다.\n다른 번호를 입력해주세요.';
+                            });
+                            return;
+                          } else {
+                            // 중복 아님 - 다음 단계로 진행
+                            setState(() {
+                              errorMessage = null; // 에러 메시지 초기화
+                            });
+                          }
+                        }
+
                         final nextStep = stepIndex + 1;
                         setState(() {
                           stepIndex = nextStep;
