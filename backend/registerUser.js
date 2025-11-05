@@ -2,6 +2,7 @@
 const express = require("express");
 const router = express.Router();
 const db = require("./db");
+const bcrypt = require("bcrypt");
 
 
 
@@ -15,8 +16,11 @@ router.post("/user", async (req, res) => {
   }
 
   try {
-    // ✅ 1. 중복 phone 확인
-    const [phoneRows] = await db.query("SELECT id FROM users WHERE phone = ?", [data.phone]);
+    // ✅ 1. 중복 phone 확인 (탈퇴한 사용자는 제외)
+    const [phoneRows] = await db.query(
+      "SELECT id FROM users WHERE phone = ? AND deleted_at IS NULL",
+      [data.phone]
+    );
     if (phoneRows.length > 0) {
       return res.status(409).json({
         success: false,
@@ -25,6 +29,10 @@ router.post("/user", async (req, res) => {
         message: "이미 사용 중인 휴대폰 번호입니다.",
       });
     }
+
+    // ✅ 1.5. 비밀번호 해시화
+    const hashedPassword = await bcrypt.hash(data.password, 10);
+    console.log("[DEBUG] 비밀번호 해시화 완료");
 
     // ✅ 2. 사용자 등록
     const query = `
@@ -64,7 +72,7 @@ router.post("/user", async (req, res) => {
       data.phone,
       data.certified_date,
       data.username,
-      data.password,
+      hashedPassword, // ✅ 해시화된 비밀번호 저장
       data.address,
       data.detailed_address,
       data.created_at,
@@ -103,6 +111,32 @@ router.get("/check-username", async (req, res) => {
     res.json({ success: true, duplicate: isDuplicate });
   } catch (err) {
     console.error("[ERROR] 중복 아이디 체크 실패:", err);
+    res.status(500).json({ success: false, message: "DB 오류" });
+  }
+});
+
+// ✅ [3] 전화번호 중복 체크 (GET /register/user/check-phone?phone=01012345678)
+router.get("/check-phone", async (req, res) => {
+  const { phone } = req.query;
+
+  console.log("[LOG] 전화번호 중복 체크 요청:", phone);
+
+  if (!phone) {
+    return res.status(400).json({ success: false, message: "전화번호가 필요합니다" });
+  }
+
+  const query = "SELECT COUNT(*) AS count FROM users WHERE phone = ? AND deleted_at IS NULL";
+
+  try {
+    const [results] = await db.query(query, [phone]);
+
+    console.log("[LOG] DB 응답 결과:", results);
+    const isDuplicate = results[0].count > 0;
+    console.log("[LOG] 전화번호 중복 여부:", isDuplicate);
+
+    res.json({ success: true, duplicate: isDuplicate });
+  } catch (err) {
+    console.error("[ERROR] 전화번호 중복 체크 실패:", err);
     res.status(500).json({ success: false, message: "DB 오류" });
   }
 });

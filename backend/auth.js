@@ -44,7 +44,7 @@ router.post("/otp/request", async (req, res) => {
 
     // SMS 발송
     console.log('📱 [OTP] SMS 발송 시작...');
-    await sendSms(phone, `[사잇]] 인증번호: ${otp}`);
+    await sendSms(phone, `[사잇] 인증번호: ${otp}`);
     console.log('✅ [OTP] SMS 발송 완료');
 
     res.json({ ok: true });

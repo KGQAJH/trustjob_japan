@@ -528,7 +528,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                         if (!mounted) return;
                         await Future.delayed(const Duration(milliseconds: 100));
                         WidgetsBinding.instance.addPostFrameCallback((_) {
-                          Navigator.pushNamed(context, '/account_complete');
+                          Navigator.pushNamed(context, '/account_user_complete');
                         });
                       } else {
                         final isPhoneDup = result["phoneDuplicate"] == true;

@@ -5,6 +5,7 @@ const db = require("./db");                 // mysql2/promise 풀
 const router = express.Router();
 const crypto = require("crypto");
 const uuidv4 = () => crypto.randomUUID();
+const bcrypt = require("bcrypt");
 
 // 유틸
 const toMySQLDateTime = (d) => {
@@ -140,7 +141,7 @@ router.post("/", async (req, res) => {
 
     // 기본 정규화
     const username = normUser(b.username || "");
-    const password = (b.password || "").trim(); // ⚠️ 실제 서비스에서는 해시 필수
+    const rawPassword = (b.password || "").trim();
     const corp_name = (b.corp_name || b.business_name || b.name || "").trim(); // ← 들어오는 어떤 키든 받되 내부 변수는 corp_name으로 통일
     const representative_name = (b.representative_name || b.ceo_name || "").trim();
     const business_number = onlyDigits(b.business_number || "");
@@ -158,12 +159,16 @@ router.post("/", async (req, res) => {
     const gps_terms = !!b.gps_terms;
     const terms_agree_time = b.terms_agree_time ? new Date(b.terms_agree_time) : new Date();
 
-    if (!username || !password) {
+    if (!username || !rawPassword) {
       return res.status(400).json({ success: false, message: "username/password는 필수입니다." });
     }
     if (!corp_name || !business_number) {
       return res.status(400).json({ success: false, message: "상호(회사명)/사업자번호는 필수입니다." });
     }
+
+    // ✅ 비밀번호 해시화
+    const hashedPassword = await bcrypt.hash(rawPassword, 10);
+    console.log("[DEBUG] 기업 비밀번호 해시화 완료");
 
     // 아이디 중복 (동일 회사면 업데이트 허용)
     const [u] = await db.query("SELECT id FROM company WHERE username = ? LIMIT 1", [username]);
@@ -189,7 +194,7 @@ router.post("/", async (req, res) => {
            terms_agree_time = ?
          WHERE id = ?`,
         [
-          username, password,
+          username, hashedPassword, // ✅ 해시화된 비밀번호
           corp_name, representative_name,                        // ← JS 변수는 corp_name
           address, detailed_address, proof_file,
           contact_name, contact_phone, contact_birthdate ? toMySQLDateTime(contact_birthdate) : null,
@@ -209,7 +214,7 @@ router.post("/", async (req, res) => {
           service_terms, information_terms, gps_terms, terms_agree_time)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
-          username, password,
+          username, hashedPassword, // ✅ 해시화된 비밀번호
           corp_name, representative_name, business_number,        // ← JS 변수는 corp_name
           address, detailed_address, proof_file,
           contact_name, contact_phone, contact_birthdate ? toMySQLDateTime(contact_birthdate) : null,

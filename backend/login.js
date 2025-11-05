@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const mysql = require("mysql2/promise"); // Promise 기반으로 사용
+const bcrypt = require("bcrypt");
 
 // MySQL 연결 풀 생성
 const pool = mysql.createPool({
@@ -79,8 +80,32 @@ router.post("/", async (req, res) => {
         });
       }
 
-      // 평문 비밀번호 비교 (실제 운영에서는 해시 사용 권장)
-      if (password === user.password) {
+      // ✅ 비밀번호 검증 (bcrypt 해시 또는 평문 지원 - 점진적 마이그레이션)
+      let isPasswordValid = false;
+
+      if (user.password && user.password.startsWith('$2')) {
+        // bcrypt 해시된 비밀번호
+        isPasswordValid = await bcrypt.compare(password, user.password);
+        console.log("[개인] bcrypt 해시 비밀번호 검증:", isPasswordValid);
+      } else {
+        // 평문 비밀번호 (기존 사용자)
+        if (password === user.password) {
+          isPasswordValid = true;
+          console.log("[개인] 평문 비밀번호 일치 - 자동 해시화 진행");
+
+          // ✅ 로그인 성공 시 자동으로 해시화 (점진적 마이그레이션)
+          try {
+            const hashedPassword = await bcrypt.hash(password, 10);
+            await pool.query('UPDATE users SET password = ? WHERE id = ?', [hashedPassword, user.id]);
+            console.log(`[마이그레이션] 사용자 ${user.id} 비밀번호 해시화 완료`);
+          } catch (hashError) {
+            console.error("[개인] 비밀번호 해시화 실패:", hashError);
+            // 해시화 실패해도 로그인은 허용
+          }
+        }
+      }
+
+      if (isPasswordValid) {
         console.log("[개인] 로그인 성공");
         return res.json({
           success: true,
@@ -156,8 +181,32 @@ router.post("/corp", async (req, res) => {
         });
       }
 
-      // 비밀번호 검증 (평문 비교)
-      if (password === user.password) {
+      // ✅ 비밀번호 검증 (bcrypt 해시 또는 평문 지원 - 점진적 마이그레이션)
+      let isPasswordValid = false;
+
+      if (user.password && user.password.startsWith('$2')) {
+        // bcrypt 해시된 비밀번호
+        isPasswordValid = await bcrypt.compare(password, user.password);
+        console.log("[기업] bcrypt 해시 비밀번호 검증:", isPasswordValid);
+      } else {
+        // 평문 비밀번호 (기존 사용자)
+        if (password === user.password) {
+          isPasswordValid = true;
+          console.log("[기업] 평문 비밀번호 일치 - 자동 해시화 진행");
+
+          // ✅ 로그인 성공 시 자동으로 해시화 (점진적 마이그레이션)
+          try {
+            const hashedPassword = await bcrypt.hash(password, 10);
+            await pool.query('UPDATE company SET password = ? WHERE id = ?', [hashedPassword, user.id]);
+            console.log(`[마이그레이션] 기업 ${user.id} 비밀번호 해시화 완료`);
+          } catch (hashError) {
+            console.error("[기업] 비밀번호 해시화 실패:", hashError);
+            // 해시화 실패해도 로그인은 허용
+          }
+        }
+      }
+
+      if (isPasswordValid) {
         console.log("[기업] 로그인 성공");
         return res.json({
           success: true,
