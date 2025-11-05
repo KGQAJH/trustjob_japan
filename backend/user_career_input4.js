@@ -159,7 +159,14 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
         });
     } catch (error) {
         console.error("[ERROR] 파일 업로드 중 오류 발생:", error);
-        res.status(500).send({ message: "서버 오류 발생", error });
+        console.error("[ERROR] Error name:", error.name);
+        console.error("[ERROR] Error message:", error.message);
+        console.error("[ERROR] Error stack:", error.stack);
+        res.status(500).send({
+            message: "서버 오류 발생",
+            error: error.message,
+            errorType: error.name
+        });
     }
 });
 
