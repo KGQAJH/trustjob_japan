@@ -108,7 +108,7 @@ class UserCareerInputStateState extends State<UserCareerState> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '이미지 등록',
+          title: '구직자 상세정보',
         ),
       ),
       body: SingleChildScrollView(
@@ -119,14 +119,6 @@ class UserCareerInputStateState extends State<UserCareerState> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "유저 기본 정보",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
               const SizedBox(height: 30),
 
               // 본문
@@ -235,5 +227,3 @@ class UserCareerInputStateState extends State<UserCareerState> {
     );
   }
 }
-
-

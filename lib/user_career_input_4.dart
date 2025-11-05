@@ -402,17 +402,12 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFFF3F3F3),
+      color: const Color.fromARGB(255, 255, 253, 253),
       padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min, // 🔹 shrink-wrap!
         children: [
-          // (선택) 헤더
-          Padding(
-            padding: const EdgeInsets.all(16),
-          ),
-
           const SizedBox(height: 30),
 
           // 1) 졸업증명서
@@ -422,7 +417,7 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
             fileList: educationFiles,
           ),
 
-          const SizedBox(height: 50), // 하단 여유
+          const SizedBox(height: 20), // 하단 여유
         ],
       ),
     );
@@ -436,12 +431,14 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
+        Center(
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.black,
+            ),
           ),
         ),
         const SizedBox(height: 10),

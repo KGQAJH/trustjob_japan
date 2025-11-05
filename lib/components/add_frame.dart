@@ -20,46 +20,103 @@ class AddFrame extends StatelessWidget {
     if (currentCount >= limit) {
       return const SizedBox.shrink(); // 빈 공간을 반환하여 버튼 숨김
     }
-    return SizedBox(
-      width: 360,
-      height: 60,
-      child: Stack(
-        children: [
-          Positioned(
-            left: 30,
-            width: 300,
-            top: 12,
-            height: 35,
-            child: GestureDetector(
-              onTap: currentCount < limit ? onAddFrame : null, // 초과 시 null
-              child: Container(
-                decoration: BoxDecoration(
-                  color: currentCount < limit
-                      ? Colors.white
-                      : Colors.grey[300], // 초과 시 회색
-                  border: Border.all(
-                    color: const Color(0xffc2c2c2),
-                    width: 1,
-                  ),
+
+    // 경력 추가 버튼인지 파일 추가 버튼인지 구분
+    final isCareerButton = text.contains('경력');
+    final isFileButton = text.contains('파일') || text.contains('이미지');
+
+    // 경력 추가: 검은색 배경 스타일
+    if (isCareerButton) {
+      return Container(
+        width: double.infinity,
+        height: 48,
+        margin: const EdgeInsets.symmetric(vertical: 8),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: currentCount < limit ? onAddFrame : null,
+            child: Container(
+              decoration: BoxDecoration(
+                color: currentCount < limit
+                    ? Colors.black
+                    : Colors.grey[400],
+              ),
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.add,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      text,
+                      style: const TextStyle(
+                        decoration: TextDecoration.none,
+                        fontSize: 15,
+                        color: Colors.white,
+                        fontFamily: 'NotoSansKR',
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
-                child: Center(
-                  child: Text(
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // 파일/이미지 추가 또는 기본: 흰색 배경 + 회색 테두리
+    return Container(
+      width: double.infinity,
+      height: 48,
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: currentCount < limit ? onAddFrame : null,
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(
+                color: const Color(0xFFC2C2C2),
+                width: 1,
+                strokeAlign: BorderSide.strokeAlignInside,
+              ),
+            ),
+            child: Center(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isFileButton ? Icons.upload_file : Icons.add,
+                    color: currentCount < limit
+                        ? Colors.black
+                        : Colors.grey[400],
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
                     text,
                     style: TextStyle(
                       decoration: TextDecoration.none,
                       fontSize: 15,
                       color: currentCount < limit
-                          ? const Color(0xffc2c2c2)
-                          : Colors.grey,
+                          ? Colors.black
+                          : Colors.grey[400],
                       fontFamily: 'NotoSansKR',
                       fontWeight: FontWeight.normal,
                     ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

@@ -104,7 +104,6 @@ class _WorkInputStateWrap2State extends State<WorkInputStateWrap2> {
             );
           }).toList(),
         ),
-        const SizedBox(height: 24),
       ],
     );
   }
@@ -142,6 +141,7 @@ class _WorkInputStateWrap2State extends State<WorkInputStateWrap2> {
             });
           },
         ),
+        const SizedBox(height: 30),
         _buildButtonGroup(
           title: '🍺 음주 여부',
           options: [
@@ -161,6 +161,7 @@ class _WorkInputStateWrap2State extends State<WorkInputStateWrap2> {
             });
           },
         ),
+        const SizedBox(height: 30),
         _buildButtonGroup(
           title: '✝️ 종교',
           options: [
@@ -184,6 +185,7 @@ class _WorkInputStateWrap2State extends State<WorkInputStateWrap2> {
             });
           },
         ),
+        const SizedBox(height: 30),
         _buildButtonGroup(
           title: '⭐ 특기',
           options: [

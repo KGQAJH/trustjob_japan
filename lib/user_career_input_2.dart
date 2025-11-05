@@ -149,7 +149,8 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
         final data = jsonDecode(cachedJson) as Map<String, dynamic>;
         setState(() {
           selectedJobs = List<String>.from(data['selectedJobs'] ?? []);
-          selectedLocations = List<String>.from(data['selectedLocations'] ?? []);
+          selectedLocations =
+              List<String>.from(data['selectedLocations'] ?? []);
         });
         debugPrint('📥 캐시 복원 완료 (page2_2): $cacheKey');
       } catch (e) {
@@ -206,7 +207,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '이미지 등록',
+          title: '구직자 상세정보',
         ),
       ),
       body: SingleChildScrollView(
@@ -217,16 +218,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "유저 기본 정보",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
-              const SizedBox(height: 30),
-
               // 근무위치
               Text('근무위치',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
@@ -242,10 +233,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
               ),
               const SizedBox(height: 30),
 
-              // 업직종
-              Text('업종 선택',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              SizedBox(height: 10),
               JobSelectWrap(
                 selectedJobs: selectedJobs,
                 onChanged: (newList) {
@@ -255,7 +242,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
                   _saveCachedData(); // ✅ 자동 저장
                 },
               ),
-              const SizedBox(height: 30),
 
               // ✅ 버튼 추가: 스크롤 내리면 함께 따라감
               Row(
@@ -269,7 +255,8 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
                         final prefs = await SharedPreferences.getInstance();
                         final userId = prefs.getString('userId');
                         if (userId != null && userId.isNotEmpty) {
-                          await prefs.setString('career_input_progress_$userId', 'career_2');
+                          await prefs.setString(
+                              'career_input_progress_$userId', 'career_2');
                           debugPrint('📍 진행 상태 되돌림: career_2 (경력 입력)');
                         }
 
@@ -299,7 +286,8 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
                         final prefs = await SharedPreferences.getInstance();
                         final userId = prefs.getString('userId');
                         if (userId != null && userId.isNotEmpty) {
-                          await prefs.setString('career_input_progress_$userId', 'career_2_3');
+                          await prefs.setString(
+                              'career_input_progress_$userId', 'career_2_3');
                           debugPrint('📍 진행 상태 저장: career_2_3');
                         }
 
@@ -355,5 +343,3 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
     );
   }
 }
-
-

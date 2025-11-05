@@ -180,7 +180,7 @@ class CorpCareerInputKeyWord2State extends State<CorpCareerInputKeyWord2> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '이미지 등록',
+          title: '구직자 상세정보',
         ),
       ),
       body: SingleChildScrollView(
@@ -191,14 +191,6 @@ class CorpCareerInputKeyWord2State extends State<CorpCareerInputKeyWord2> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "유저 기본 정보",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
               const SizedBox(height: 30),
 
               // 본문
@@ -250,10 +242,13 @@ class CorpCareerInputKeyWord2State extends State<CorpCareerInputKeyWord2> {
                             child: ElevatedButton(
                               onPressed: () async {
                                 // ✅ 진행 상태를 이전 페이지로 되돌리기
-                                final prefs = await SharedPreferences.getInstance();
+                                final prefs =
+                                    await SharedPreferences.getInstance();
                                 final corpId = prefs.getString('corpId');
                                 if (corpId != null && corpId.isNotEmpty) {
-                                  await prefs.setString('corp_career_input_progress_$corpId', 'corp_4');
+                                  await prefs.setString(
+                                      'corp_career_input_progress_$corpId',
+                                      'corp_4');
                                   debugPrint('📍 진행 상태 되돌림: corp_4');
                                 }
 
@@ -280,10 +275,13 @@ class CorpCareerInputKeyWord2State extends State<CorpCareerInputKeyWord2> {
                                 await saveCorpKeywordData(); // 1️⃣ 실제 서버 저장
 
                                 // ✅ 경력 입력 진행 상태 저장
-                                final prefs = await SharedPreferences.getInstance();
+                                final prefs =
+                                    await SharedPreferences.getInstance();
                                 final corpId = prefs.getString('corpId');
                                 if (corpId != null && corpId.isNotEmpty) {
-                                  await prefs.setString('corp_career_input_progress_$corpId', 'corp_4_2');
+                                  await prefs.setString(
+                                      'corp_career_input_progress_$corpId',
+                                      'corp_4_2');
                                   debugPrint('📍 진행 상태 저장: corp_4_2');
                                 }
 
@@ -342,5 +340,3 @@ class CorpCareerInputKeyWord2State extends State<CorpCareerInputKeyWord2> {
     );
   }
 }
-
-

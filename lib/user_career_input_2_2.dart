@@ -217,7 +217,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '이미지 등록',
+          title: '구직자 상세정보',
         ),
       ),
       body: SingleChildScrollView(
@@ -228,16 +228,6 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "유저 기본 정보",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
-              const SizedBox(height: 30),
-
               // 본문
               Container(
                 color: const Color.fromARGB(255, 255, 253, 253),
@@ -254,7 +244,6 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> {
                         _saveCachedData(); // ✅ 자동 저장
                       },
                     ),
-                    const SizedBox(height: 20),
                     WorkInputUnifiedWrap(
                       onChanged: ({
                         required List<String> workPeriods,
@@ -283,10 +272,13 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> {
                                 await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
 
                                 // ✅ 진행 상태를 이전 페이지로 되돌리기
-                                final prefs = await SharedPreferences.getInstance();
+                                final prefs =
+                                    await SharedPreferences.getInstance();
                                 final userId = prefs.getString('userId');
                                 if (userId != null && userId.isNotEmpty) {
-                                  await prefs.setString('career_input_progress_$userId', 'career_2_2');
+                                  await prefs.setString(
+                                      'career_input_progress_$userId',
+                                      'career_2_2');
                                   debugPrint('📍 진행 상태 되돌림: career_2_2');
                                 }
 
@@ -294,7 +286,8 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> {
                                   // ✅ 이전 페이지로 이동
                                   Navigator.of(context).pushReplacement(
                                     MaterialPageRoute(
-                                      builder: (_) => const UserCareerInputJob(),
+                                      builder: (_) =>
+                                          const UserCareerInputJob(),
                                     ),
                                   );
                                 }
@@ -366,5 +359,3 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> {
     );
   }
 }
-
-

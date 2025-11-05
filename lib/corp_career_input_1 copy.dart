@@ -385,7 +385,7 @@ class CorpCareerInputState extends State<CorpCareerInput> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '이미지 등록',
+          title: '구직자 상세정보',
         ),
       ),
       body: SingleChildScrollView(
@@ -396,14 +396,6 @@ class CorpCareerInputState extends State<CorpCareerInput> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "유저 기본 정보",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
               const SizedBox(height: 16),
               Container(
                 width: double.infinity,
@@ -415,7 +407,7 @@ class CorpCareerInputState extends State<CorpCareerInput> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 30),
 
                     // 📌 동적 위젯 리스트 렌더링
                     ...(widgetGroupKeys.isNotEmpty
@@ -508,5 +500,3 @@ class CorpCareerInputState extends State<CorpCareerInput> {
     }
   }
 }
-
-
