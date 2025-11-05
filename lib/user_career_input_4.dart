@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -158,37 +159,94 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
       ...educationFiles.map((file) => {'type': 'education', ...file}),
     ];
 
+    if (allFiles.isEmpty) {
+      print("[INFO] 업로드할 파일이 없습니다.");
+      return;
+    }
+
+    int successCount = 0;
+    int failCount = 0;
+
     try {
       for (var file in allFiles) {
-        var request = http.MultipartRequest(
-          'POST',
-          Uri.parse(
-              'https://api.itlab.io.kr/user_career_input4/uploadFiles'), // 기존 URL 유지
-        );
+        try {
+          // ✅ 파일 존재 여부 확인
+          final filePath = file['path'] as String?;
+          if (filePath == null || filePath.isEmpty) {
+            print("[ERROR] 파일 경로가 없습니다: ${file['name']}");
+            failCount++;
+            continue;
+          }
 
-        request.fields['userId'] = userId;
-        request.fields['fileType'] = file['type'];
-        request.files.add(await http.MultipartFile.fromPath(
-          'file',
-          file['path'],
-        ));
+          final fileObject = File(filePath);
+          if (!await fileObject.exists()) {
+            print("[ERROR] 파일이 존재하지 않습니다: $filePath");
+            failCount++;
+            continue;
+          }
 
-        var response = await request.send();
-        final responseBody = await response.stream.bytesToString();
+          // ✅ 파일 크기 확인 (10MB 제한)
+          final fileSize = await fileObject.length();
+          if (fileSize > 10 * 1024 * 1024) {
+            print("[ERROR] 파일 크기가 10MB를 초과합니다: ${file['name']} (${fileSize} bytes)");
+            failCount++;
+            continue;
+          }
 
-        if (response.statusCode == 200) {
-          final result = jsonDecode(responseBody);
-          print("${file['name']} 업로드 성공: S3 URL - ${result['s3Url']}");
-        } else {
-          print("${file['name']} 업로드 실패: ${response.reasonPhrase}");
+          print("[INFO] 업로드 시작: ${file['name']} (${fileSize} bytes)");
+
+          var request = http.MultipartRequest(
+            'POST',
+            Uri.parse('https://api.itlab.io.kr/user_career_input4/uploadFiles'),
+          );
+
+          request.fields['userId'] = userId;
+          request.fields['fileType'] = file['type'];
+          request.files.add(await http.MultipartFile.fromPath(
+            'file',
+            filePath,
+          ));
+
+          // ✅ 타임아웃 설정 (30초)
+          var response = await request.send().timeout(
+            const Duration(seconds: 30),
+            onTimeout: () {
+              throw TimeoutException('업로드 타임아웃: ${file['name']}');
+            },
+          );
+
+          final responseBody = await response.stream.bytesToString();
+
+          if (response.statusCode == 200) {
+            final result = jsonDecode(responseBody);
+            print("[SUCCESS] ${file['name']} 업로드 성공: ${result['s3Url']}");
+            successCount++;
+          } else {
+            print("[ERROR] ${file['name']} 업로드 실패 (${response.statusCode}): $responseBody");
+            failCount++;
+          }
+        } catch (fileError) {
+          print("[ERROR] ${file['name']} 업로드 중 에러: $fileError");
+          failCount++;
         }
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("파일이 성공적으로 업로드되었습니다.")),
-      );
+      // ✅ 결과 메시지
+      if (successCount > 0 && failCount == 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("$successCount개 파일이 성공적으로 업로드되었습니다.")),
+        );
+      } else if (successCount > 0 && failCount > 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("$successCount개 성공, $failCount개 실패")),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("파일 업로드에 실패했습니다.")),
+        );
+      }
     } catch (e) {
-      print("파일 업로드 중 오류 발생: $e");
+      print("[ERROR] 파일 업로드 중 오류 발생: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("파일 업로드에 실패했습니다.")),
       );
