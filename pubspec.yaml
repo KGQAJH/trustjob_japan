@@ -172,6 +172,7 @@ flutter:
     - assets/icon_img/level4.png
     - assets/icon_img/level5.png
     - assets/icon_img/level6.png
+    - assets/nearmap.png
 
     #- assets/location.png
 

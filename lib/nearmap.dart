@@ -1,15 +1,12 @@
 import 'dart:convert';
 import 'dart:math';
-import 'package:flutter/foundation.dart';
+import 'dart:ui';
 
-import 'components/bottom_nv.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter_svg/flutter_svg.dart'; // ← SVG 로더
 import 'popup/popup_info_mini_corp.dart';
-import 'function/searching_radar_loader.dart';
 import 'widgets/safe_network_image.dart';
 import 'dart:async';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
@@ -35,7 +32,8 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
   String? _currentAddress;
 
   final Random _rng = Random();
-  bool _loading = true;
+  bool _loading = false;
+  bool _hasSearched = false; // ✅ 검색 시작 여부
   LatLng? _userLatLng;
   List<Map<String, dynamic>> _pickedCorps = [];
   int _visibleMarkerCount = 0;
@@ -67,26 +65,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
   @override
   void initState() {
     super.initState();
-    _checkAndInit();
-  }
-
-  // ✅ 최초 1회만 자동 호출, 이후에는 수동 새로고침만 가능
-  Future<void> _checkAndInit() async {
-    final prefs = await SharedPreferences.getInstance();
-    final hasAutoLoaded = prefs.getBool('nearmap_auto_loaded') ?? false;
-
-    if (!hasAutoLoaded) {
-      // 최초 진입 시에만 자동 로드
-      await _init();
-      await prefs.setBool('nearmap_auto_loaded', true);
-    } else {
-      // 캐시된 데이터 불러오기 시도
-      final hasCache = await _loadCachedData();
-      // 캐시가 없으면 _init() 호출
-      if (!hasCache) {
-        await _init();
-      }
-    }
+    // ✅ 자동 검색 제거 - 사용자가 버튼 클릭 시에만 검색
   }
 
   // ✅ 캐시된 데이터 불러오기 (캐시 존재 여부 반환)
@@ -164,6 +143,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
   Future<void> _init() async {
     setState(() {
       _loading = true;
+      _hasSearched = true; // ✅ 검색 시작됨
       _visibleMarkerCount = 0; // 💡 초기화
     });
 
@@ -623,21 +603,220 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
       color: const Color(0xFFF4F6FA),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          if (_loading) {
-            // ✅ 배경 포함한 로딩 화면
-            return Stack(
+          // ✅ 검색 시작 전: 검색 완료 레이아웃 + 지도에 버튼 표시
+          if (!_hasSearched) {
+            final double listH = MediaQuery.of(context).size.height * 0.25;
+            return Column(
               children: [
-                const Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                SizedBox(
+                  height: max(200.0, constraints.maxHeight - listH),
+                  child: Stack(
                     children: [
-                      SearchingRadarLoader(color: Colors.black),
-                      SizedBox(height: 50),
-                      Text(
-                        '주변 회사를 불러오는 중...',
-                        style: TextStyle(fontSize: 14, color: Colors.black),
+                      // 배경 이미지
+                      Positioned.fill(
+                        child: Image.asset(
+                          'assets/nearmap.png',
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            // 이미지 로드 실패 시 대체 배경
+                            return Container(
+                              color: const Color(0xFFE8EDF3),
+                              child: Center(
+                                child: Icon(
+                                  Icons.map_outlined,
+                                  size: 100,
+                                  color: Colors.grey[300],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      // 흐림 효과
+                      Positioned.fill(
+                        child: BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+                          child: Container(
+                            color: Colors.white.withOpacity(0.2),
+                          ),
+                        ),
+                      ),
+                      // 중앙 검색 버튼
+                      Center(
+                        child: ElevatedButton.icon(
+                          onPressed: () async {
+                            await _init();
+                          },
+                          icon: const Icon(Icons.search, size: 24),
+                          label: const Text(
+                            '주변 검색',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.orange,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 32,
+                              vertical: 16,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(30),
+                            ),
+                            elevation: 8,
+                          ),
+                        ),
                       ),
                     ],
+                  ),
+                ),
+                // 하단 안내 메시지
+                SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      boxShadow: [
+                        BoxShadow(
+                            blurRadius: 10,
+                            spreadRadius: 2,
+                            offset: Offset(0, -2),
+                            color: Color(0x22000000))
+                      ],
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                    height: listH,
+                    child: const Center(
+                      child: Text(
+                        '검색 버튼을 클릭하여 주변 기업을 찾아보세요!',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.black87,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }
+
+          if (_loading) {
+            // ✅ 세련된 로딩 화면
+            final double listH = MediaQuery.of(context).size.height * 0.25;
+            return Column(
+              children: [
+                SizedBox(
+                  height: max(200.0, constraints.maxHeight - listH),
+                  child: Stack(
+                    children: [
+                      // 배경 이미지
+                      Positioned.fill(
+                        child: Image.asset(
+                          'assets/nearmap.png',
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              color: const Color(0xFFE8EDF3),
+                            );
+                          },
+                        ),
+                      ),
+                      // 어두운 오버레이
+                      Positioned.fill(
+                        child: Container(
+                          color: Colors.black.withOpacity(0.5),
+                        ),
+                      ),
+                      // 로딩 인디케이터 + 메시지
+                      Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(20),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withOpacity(0.2),
+                                    blurRadius: 10,
+                                    spreadRadius: 2,
+                                  ),
+                                ],
+                              ),
+                              child: const Column(
+                                children: [
+                                  SizedBox(
+                                    width: 50,
+                                    height: 50,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 4,
+                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.orange),
+                                    ),
+                                  ),
+                                  SizedBox(height: 20),
+                                  Text(
+                                    '주변 기업을 검색하고 있습니다',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                  SizedBox(height: 8),
+                                  Text(
+                                    '잠시만 기다려주세요...',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.black54,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // 하단 안내 메시지
+                SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      boxShadow: [
+                        BoxShadow(
+                            blurRadius: 10,
+                            spreadRadius: 2,
+                            offset: Offset(0, -2),
+                            color: Color(0x22000000))
+                      ],
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                    height: listH,
+                    child: const Center(
+                      child: Text(
+                        '검색 버튼을 클릭하여 주변 기업을 찾아보세요!',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.black87,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -803,6 +982,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
               // 하단에는 리스트를 분리해서 배치 (겹치지 않음)
               SafeArea(
                 top: false,
+                bottom: false,
                 child: _BottomCorpList(
                   corps: _pickedCorps.length <= 5
                       ? _pickedCorps
@@ -845,6 +1025,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
     }
 
     // 미니 팝업 열기 (이미 사용 중인 팝업 위젯에 맞춰 import 필요)
+    if (!mounted) return;
     showDialog(
       context: context,
       builder: (_) => PopupInfoMiniCorp(corp: corp),
@@ -903,8 +1084,8 @@ class _BottomCorpList extends StatelessWidget {
         ],
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      height: h, // ✅ 동적 높이 (지도의 3/4와 맞물려 겹침 방지)
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      height: h,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: corps.length,
@@ -920,15 +1101,17 @@ class _BottomCorpList extends StatelessWidget {
               : null;
           return GestureDetector(
             onTap: () => onTapItem(corp),
-            child: Container(
+            child: SizedBox(
               width: 180,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0x11000000)),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
+              height: h - 16, // ✅ 패딩(8*2)을 제외한 높이
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0x11000000)),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
@@ -944,9 +1127,9 @@ class _BottomCorpList extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                     child: Text(
                       name,
                       maxLines: 1,
@@ -956,7 +1139,7 @@ class _BottomCorpList extends StatelessWidget {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
                     child: Text(
                       category,
                       maxLines: 1,
@@ -967,6 +1150,7 @@ class _BottomCorpList extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
             ),
           );
         },

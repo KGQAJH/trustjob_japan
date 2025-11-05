@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const pool = require("./db");
 const AWS = require("aws-sdk");
+const https = require("https");
 
 // ───────────────────────── 공용 헬퍼 ─────────────────────────
 // usage_type 정규화: 공백/언더바 제거, 문자열화
@@ -12,6 +13,93 @@ const TIME_LIMITED = {
   '검색열기': 'SEARCH_UNLOCK',
   '채팅열기': 'CHAT_UNLOCK',
 };
+
+// ───────────────────────── Apple 영수증 검증 ─────────────────────────
+/**
+ * Apple 영수증 검증 함수
+ * 1. 먼저 프로덕션 환경에서 검증 시도
+ * 2. 샌드박스 영수증(21007 에러)인 경우 샌드박스 환경에서 재검증
+ */
+async function verifyAppleReceipt(receiptData) {
+  // 프로덕션 URL
+  const PRODUCTION_URL = 'https://buy.itunes.apple.com/verifyReceipt';
+  // 샌드박스 URL
+  const SANDBOX_URL = 'https://sandbox.itunes.apple.com/verifyReceipt';
+
+  // 먼저 프로덕션에서 검증 시도
+  const productionResult = await sendVerificationRequest(PRODUCTION_URL, receiptData);
+
+  // 프로덕션 검증 성공
+  if (productionResult.status === 0) {
+    return { success: true, data: productionResult, environment: 'production' };
+  }
+
+  // 21007 = 샌드박스 영수증이 프로덕션에서 사용됨
+  if (productionResult.status === 21007) {
+    console.log('📝 샌드박스 영수증 감지, 샌드박스 환경에서 재검증...');
+    const sandboxResult = await sendVerificationRequest(SANDBOX_URL, receiptData);
+
+    if (sandboxResult.status === 0) {
+      return { success: true, data: sandboxResult, environment: 'sandbox' };
+    }
+
+    return { success: false, error: '샌드박스 검증 실패', status: sandboxResult.status };
+  }
+
+  // 기타 에러
+  return { success: false, error: '영수증 검증 실패', status: productionResult.status };
+}
+
+/**
+ * Apple 서버에 영수증 검증 요청 전송
+ */
+function sendVerificationRequest(url, receiptData) {
+  return new Promise((resolve, reject) => {
+    const requestBody = {
+      'receipt-data': receiptData,
+      'exclude-old-transactions': true
+    };
+
+    // 공유 비밀키가 있으면 추가 (구독형 앱의 경우 필수)
+    if (process.env.APPLE_SHARED_SECRET) {
+      requestBody.password = process.env.APPLE_SHARED_SECRET;
+    }
+
+    const postData = JSON.stringify(requestBody);
+
+    const options = {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(postData)
+      }
+    };
+
+    const req = https.request(url, options, (res) => {
+      let data = '';
+
+      res.on('data', (chunk) => {
+        data += chunk;
+      });
+
+      res.on('end', () => {
+        try {
+          const result = JSON.parse(data);
+          resolve(result);
+        } catch (e) {
+          reject(new Error('영수증 검증 응답 파싱 실패'));
+        }
+      });
+    });
+
+    req.on('error', (error) => {
+      reject(error);
+    });
+
+    req.write(postData);
+    req.end();
+  });
+}
 
 
 // 상품별 코인 수량 매핑
@@ -29,24 +117,66 @@ const productCoinMap = {
 router.post('/user', async (req, res) => {
   const { user_id, product_id, order_id, receipt } = req.body;
 
-  if (!user_id || !product_id || !order_id) {
-    return res.status(400).json({ success:false, message:'필수 값 누락' });
+  if (!user_id || !product_id || !order_id || !receipt) {
+    return res.status(400).json({ success:false, message:'필수 값 누락 (user_id, product_id, order_id, receipt 필요)' });
   }
 
   const coinAmount = productCoinMap[product_id] || 0;
 
+  if (coinAmount === 0) {
+    return res.status(400).json({ success: false, message: '유효하지 않은 상품 ID' });
+  }
+
   try {
-    await pool.query(
-      `INSERT INTO user_consumable_purchases 
-        (user_id, product_id, order_id, quantity, remaining, receipt)
-       VALUES (?, ?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE receipt=VALUES(receipt)`,
-      [user_id, product_id, order_id, coinAmount, coinAmount, receipt]
+    // 1. Apple 서버에서 영수증 검증
+    console.log(`📝 영수증 검증 시작: user_id=${user_id}, product_id=${product_id}, order_id=${order_id}`);
+    const verificationResult = await verifyAppleReceipt(receipt);
+
+    if (!verificationResult.success) {
+      console.error('❌ 영수증 검증 실패:', verificationResult);
+      return res.status(400).json({
+        success: false,
+        message: '영수증 검증 실패',
+        error: verificationResult.error,
+        status: verificationResult.status
+      });
+    }
+
+    console.log(`✅ 영수증 검증 성공 (환경: ${verificationResult.environment})`);
+
+    // 2. 중복 구매 확인 (transaction_id로 체크)
+    const transactionId = verificationResult.data.receipt?.in_app?.[0]?.transaction_id ||
+                         verificationResult.data.latest_receipt_info?.[0]?.transaction_id ||
+                         order_id;
+
+    const [existingPurchase] = await pool.query(
+      `SELECT id FROM user_consumable_purchases WHERE order_id = ?`,
+      [transactionId]
     );
-    return res.json({ success: true });
+
+    if (existingPurchase.length > 0) {
+      console.log('⚠️  이미 처리된 구매:', transactionId);
+      return res.json({ success: true, message: '이미 처리된 구매입니다' });
+    }
+
+    // 3. 구매 내역 저장
+    await pool.query(
+      `INSERT INTO user_consumable_purchases
+        (user_id, product_id, order_id, quantity, remaining, receipt)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [user_id, product_id, transactionId, coinAmount, coinAmount, receipt]
+    );
+
+    console.log(`✅ 구매 저장 완료: ${coinAmount} 코인 지급`);
+
+    return res.json({
+      success: true,
+      coins_added: coinAmount,
+      environment: verificationResult.environment
+    });
   } catch (e) {
-    console.error("❌ 개인 구매 저장 실패:", e);
-    return res.status(500).json({ success: false });
+    console.error("❌ 개인 구매 처리 실패:", e);
+    return res.status(500).json({ success: false, message: '구매 처리 중 오류 발생', error: e.message });
   }
 });
 
@@ -65,17 +195,46 @@ router.post('/user/use', async (req, res) => {
         return res.status(400).json({ success: false, message: '구매 시 order_id, receipt 필요' });
       }
 
-      // 코인 구매 기록
-      await pool.query(
-        `INSERT INTO user_consumable_purchases 
-          (user_id, product_id, order_id, quantity, remaining, receipt)
-         VALUES (?, ?, ?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE 
-           quantity = quantity + VALUES(quantity),
-           remaining = remaining + VALUES(remaining),
-           receipt = VALUES(receipt)`,
-        [user_id, product_id, order_id, use_quantity, use_quantity, receipt]
+      // 1. Apple 서버에서 영수증 검증
+      console.log(`📝 [/user/use] 영수증 검증 시작: user_id=${user_id}, product_id=${product_id}`);
+      const verificationResult = await verifyAppleReceipt(receipt);
+
+      if (!verificationResult.success) {
+        console.error('❌ 영수증 검증 실패:', verificationResult);
+        return res.status(400).json({
+          success: false,
+          message: '영수증 검증 실패',
+          error: verificationResult.error,
+          status: verificationResult.status
+        });
+      }
+
+      console.log(`✅ 영수증 검증 성공 (환경: ${verificationResult.environment})`);
+
+      // 2. transaction_id 추출
+      const transactionId = verificationResult.data.receipt?.in_app?.[0]?.transaction_id ||
+                           verificationResult.data.latest_receipt_info?.[0]?.transaction_id ||
+                           order_id;
+
+      // 3. 중복 구매 확인
+      const [existingPurchase] = await pool.query(
+        `SELECT id FROM user_consumable_purchases WHERE order_id = ?`,
+        [transactionId]
       );
+
+      if (existingPurchase.length > 0) {
+        console.log('⚠️  이미 처리된 구매:', transactionId);
+        // 이미 처리된 경우에도 성공 반환 (중복 구매 방지)
+      } else {
+        // 4. 코인 구매 기록
+        await pool.query(
+          `INSERT INTO user_consumable_purchases
+            (user_id, product_id, order_id, quantity, remaining, receipt)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [user_id, product_id, transactionId, coinAmount, coinAmount, receipt]
+        );
+        console.log(`✅ 구매 저장 완료: ${coinAmount} 코인 지급`);
+      }
     } else {
       // 기존 코인에서 차감
         const [rows] = await pool.query(
