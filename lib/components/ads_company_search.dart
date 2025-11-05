@@ -237,9 +237,7 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
                     fontSize: 12)),
             Expanded(
                 child: Text(value ?? "-",
-                    style: const TextStyle(
-                        color: Colors.black,
-                        fontSize: 12),
+                    style: const TextStyle(color: Colors.black, fontSize: 12),
                     overflow: TextOverflow.ellipsis)),
           ],
         ),
@@ -392,7 +390,7 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(4),
                           child: SizedBox(
-                            height: 100,
+                            height: 230, // 전체 높이의 2/3 (375 * 2/3 = 250)
                             child: FutureBuilder<List<String>>(
                               // 서버에서 최대 3장(corp_images)만 받은 경우가 많으므로
                               // 1장 이하일 땐 전체 이미지 지연 로딩
@@ -475,11 +473,12 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
                   ),
                   const SizedBox(height: 4),
                   // 모집 직종
-                  _buildTextItem("💼 모집 직종",
+                  _buildTextItem(
+                      "💼 모집 직종",
                       company['category'] ??
-                      (company['corpJobs'] is List
-                          ? (company['corpJobs'] as List).join(', ')
-                          : company['corpJobs']?.toString())),
+                          (company['corpJobs'] is List
+                              ? (company['corpJobs'] as List).join(', ')
+                              : company['corpJobs']?.toString())),
                   // 근무형태
                   _buildTextItem("🧭 근무 형태",
                       workTypeText.isNotEmpty ? workTypeText : null),
@@ -509,7 +508,7 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
 
     // ★ PageView로 변경 + 자동 슬라이드
     return SizedBox(
-      height: 250, // 카드 높이 + 인디케이터 (하단 정보 증가로 높이 조정)
+      height: 375, // 카드 높이 + 인디케이터 (250 * 1.5 = 375)
       child: Stack(
         children: [
           PageView.builder(

@@ -108,7 +108,7 @@ router.post('/reset_password', async (req, res) => {
     await db.query(updateQuery, [hashedPassword, userId]);
 
     // SMS로 임시 비밀번호 발송
-    const smsMessage = `[TrustJob] 임시 비밀번호: ${tempPassword}\n로그인 후 반드시 비밀번호를 변경해주세요.`;
+    const smsMessage = `[사잇] 임시 비밀번호: ${tempPassword}\n로그인 후 반드시 비밀번호를 변경해주세요.`;
 
     try {
       await sendSms(phone, smsMessage);

@@ -10,6 +10,7 @@ const fs = require('fs').promises;
 const os = require('os');
 const { sendMultipleFCMNotifications } = require('./fcm_utils');
 const AWS = require('aws-sdk');
+const sharp = require('sharp');
 
 // AWS S3 설정
 const s3 = new AWS.S3({
@@ -1217,6 +1218,437 @@ router.put('/questions/:id/status', async (req, res) => {
   } catch (error) {
     console.error('[ADMIN] 문의 상태 업데이트 실패:', error);
     res.status(500).json({ error: '문의 상태 업데이트 실패', message: error.message });
+  }
+});
+
+// ========================================
+// 9. Big Ads 컴포넌트별 광고 관리 (post_ads 테이블 기반)
+// ========================================
+
+/**
+ * GET /admin/big-ads - 컴포넌트별 광고 목록 조회
+ * ?target=big_ads|big_ads2|big_ads3 (필수)
+ */
+router.get('/big-ads', async (req, res) => {
+  try {
+    const target = req.query.target;
+
+    if (!['big_ads', 'big_ads2', 'big_ads3'].includes(target)) {
+      return res.status(400).json({ error: 'target 파라미터가 필요합니다 (big_ads, big_ads2, big_ads3)' });
+    }
+
+    const [ads] = await db.query(
+      `SELECT
+        id, ads_type, target_component, image_url, title, summary,
+        title_color, title_font_size, summary_color, summary_font_size,
+        font_bg_color, font_bg_opacity, shadow,
+        start_at, end_at, act_type, action, created_at, updated_at
+      FROM post_ads
+      WHERE ads_type = 'big' AND (target_component = ? OR target_component = 'all')
+      ORDER BY created_at DESC
+      LIMIT 50`,
+      [target]
+    );
+
+    res.json({ success: true, ads, count: ads.length });
+  } catch (error) {
+    console.error('[ADMIN] big-ads 목록 조회 실패:', error);
+    res.status(500).json({ error: '광고 목록 조회 실패', message: error.message });
+  }
+});
+
+/**
+ * POST /admin/big-ads/create - 새 광고 생성 (이미지 업로드 + DB 저장)
+ */
+const uploadBigAd = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = /jpeg|jpg|png|gif|webp/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const mimetype = allowedTypes.test(file.mimetype);
+    if (extname && mimetype) {
+      cb(null, true);
+    } else {
+      cb(new Error('이미지 파일만 업로드 가능합니다.'));
+    }
+  }
+});
+
+router.post('/big-ads/create', (req, res, next) => {
+  uploadBigAd.single('image')(req, res, (err) => {
+    if (err) {
+      console.error('[ADMIN] Multer 에러:', err.message);
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({ error: '파일 크기가 너무 큽니다 (최대 10MB)' });
+      }
+      return res.status(400).json({ error: err.message || '파일 업로드 실패' });
+    }
+    next();
+  });
+}, async (req, res) => {
+  try {
+    console.log('[ADMIN] big-ads/create 요청 받음');
+    console.log('[ADMIN] req.file:', req.file ? `${req.file.originalname} (${req.file.size} bytes)` : 'null');
+    console.log('[ADMIN] req.body:', req.body);
+
+    if (!req.file) {
+      return res.status(400).json({ error: '이미지 파일을 선택하세요.' });
+    }
+
+    const {
+      target_component,
+      title,
+      summary,
+      title_color = '#FFFFFF',
+      title_font_size = 18,
+      summary_color = '#FFFFFF',
+      summary_font_size = 14,
+      font_bg_color = '#000000',
+      font_bg_opacity = 0.2,
+      shadow = 1,
+      start_at,
+      end_at,
+      act_type,
+      action
+    } = req.body;
+
+    // 필수 파라미터 검증
+    if (!target_component || !['big_ads', 'big_ads2', 'big_ads3', 'all'].includes(target_component)) {
+      return res.status(400).json({ error: 'target_component가 필요합니다 (big_ads, big_ads2, big_ads3, all)' });
+    }
+    if (!title) {
+      return res.status(400).json({ error: 'title이 필요합니다' });
+    }
+    if (!start_at || !end_at) {
+      return res.status(400).json({ error: 'start_at, end_at이 필요합니다' });
+    }
+
+    // 한국 시간(KST)을 UTC로 변환
+    // 입력된 시간은 datetime-local에서 오므로 브라우저의 로컬 시간(한국)입니다.
+    // 예: "2025-11-04T14:00" (한국 시간 14시) -> UTC로 변환하여 DB에 저장
+    const kstToUtc = (kstDatetimeString) => {
+      // 입력: "2025-11-04T14:00" 형식
+      // KST(UTC+9) 시간으로 해석하고 UTC로 변환
+      const date = new Date(kstDatetimeString + '+09:00');
+      // MySQL DATETIME 형식으로 반환: "YYYY-MM-DD HH:MM:SS"
+      return date.toISOString().slice(0, 19).replace('T', ' ');
+    };
+
+    const start_at_utc = kstToUtc(start_at);
+    const end_at_utc = kstToUtc(end_at);
+
+    console.log('[ADMIN] 시간 변환: KST -> UTC');
+    console.log('[ADMIN] start_at (입력):', start_at, '-> (UTC):', start_at_utc);
+    console.log('[ADMIN] end_at (입력):', end_at, '-> (UTC):', end_at_utc);
+
+    // 이미지를 390x170으로 리사이징
+    console.log('[ADMIN] 이미지 리사이징 시작 (390x170)');
+    const resizedBuffer = await sharp(req.file.buffer)
+      .resize(390, 170, {
+        fit: 'cover',
+        position: 'center'
+      })
+      .jpeg({ quality: 85 })
+      .toBuffer();
+
+    console.log('[ADMIN] 리사이징 완료:', resizedBuffer.length, 'bytes');
+
+    // S3에 리사이징된 이미지 업로드
+    const fileName = `big_ads/${target_component}/${Date.now()}_${Math.random().toString(36).substring(7)}.jpg`;
+
+    console.log('[ADMIN] S3 업로드 시작:', fileName);
+
+    const s3Params = {
+      Bucket: process.env.AWS_S3_BUCKET_NAME,
+      Key: fileName,
+      Body: resizedBuffer,
+      ContentType: 'image/jpeg'
+      // ACL 제거: 버킷이 ACL을 지원하지 않음 (Bucket Policy 사용)
+    };
+
+    const uploadResult = await s3.upload(s3Params).promise();
+    const imageUrl = uploadResult.Location;
+
+    console.log('[ADMIN] S3 업로드 완료:', imageUrl);
+
+    // DB에 광고 정보 저장 (UTC 시간 사용)
+    const [result] = await db.query(
+      `INSERT INTO post_ads (
+        ads_type, target_component, image_url, title, summary,
+        title_color, title_font_size, summary_color, summary_font_size,
+        font_bg_color, font_bg_opacity, shadow,
+        start_at, end_at, act_type, action
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        'big', target_component, imageUrl, title, summary || null,
+        title_color, title_font_size, summary_color, summary_font_size,
+        font_bg_color, font_bg_opacity, shadow,
+        start_at_utc, end_at_utc, act_type || null, action || null
+      ]
+    );
+
+    console.log('[ADMIN] big-ads 생성 완료:', result.insertId);
+
+    res.json({
+      success: true,
+      message: '광고 생성 완료',
+      ad: {
+        id: result.insertId,
+        target_component,
+        image_url: imageUrl,
+        title
+      }
+    });
+  } catch (error) {
+    console.error('[ADMIN] big-ads 생성 실패:', error);
+    res.status(500).json({ error: '광고 생성 실패', message: error.message });
+  }
+});
+
+/**
+ * DELETE /admin/big-ads/:id - 광고 삭제
+ */
+router.delete('/big-ads/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // 광고 정보 조회 (S3 이미지 삭제용)
+    const [[ad]] = await db.query('SELECT image_url FROM post_ads WHERE id = ?', [id]);
+
+    if (!ad) {
+      return res.status(404).json({ error: '광고를 찾을 수 없습니다' });
+    }
+
+    // S3에서 이미지 삭제 시도 (선택적)
+    try {
+      const imageUrl = ad.image_url;
+      if (imageUrl && imageUrl.includes('amazonaws.com')) {
+        const urlParts = new URL(imageUrl);
+        const key = urlParts.pathname.substring(1); // 맨 앞의 '/' 제거
+        await s3.deleteObject({
+          Bucket: process.env.AWS_S3_BUCKET_NAME,
+          Key: key
+        }).promise();
+        console.log('[ADMIN] S3 이미지 삭제:', key);
+      }
+    } catch (s3Error) {
+      console.warn('[ADMIN] S3 이미지 삭제 실패 (무시):', s3Error.message);
+    }
+
+    // DB에서 광고 삭제
+    await db.query('DELETE FROM post_ads WHERE id = ?', [id]);
+
+    console.log('[ADMIN] big-ads 삭제 완료:', id);
+
+    res.json({ success: true, message: '광고 삭제 완료', id });
+  } catch (error) {
+    console.error('[ADMIN] big-ads 삭제 실패:', error);
+    res.status(500).json({ error: '광고 삭제 실패', message: error.message });
+  }
+});
+
+// ========================================
+// 패널 광고 (post-ads) API
+// ========================================
+
+// Multer 설정 (패널 광고용)
+const panelUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('이미지 파일만 업로드 가능합니다.'));
+    }
+  }
+});
+
+// POST /admin/post-ads - 패널 광고 등록
+router.post('/post-ads', panelUpload.single('image'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: '이미지 파일을 선택하세요.' });
+    }
+
+    const {
+      ads_type, display_order, title, summary, title_color, title_font_size,
+      summary_color, summary_font_size, font_bg_color, font_bg_opacity,
+      shadow, act_type, action, start_at, end_at
+    } = req.body;
+
+    console.log('[ADMIN] 패널 광고 등록 시작:', { title, ads_type });
+
+    // 한국 시간(KST)을 UTC로 변환
+    // 입력된 시간은 datetime-local에서 오므로 브라우저의 로컬 시간(한국)입니다.
+    // 예: "2025-11-04T14:00" (한국 시간 14시) -> UTC로 변환하여 DB에 저장
+    const kstToUtc = (kstDatetimeString) => {
+      // 입력: "2025-11-04T14:00" 형식
+      // KST(UTC+9) 시간으로 해석하고 UTC로 변환
+      const date = new Date(kstDatetimeString + '+09:00');
+      // MySQL DATETIME 형식으로 반환: "YYYY-MM-DD HH:MM:SS"
+      return date.toISOString().slice(0, 19).replace('T', ' ');
+    };
+
+    const start_at_utc = kstToUtc(start_at);
+    const end_at_utc = kstToUtc(end_at);
+
+    console.log('[ADMIN] 시간 변환: KST -> UTC');
+    console.log('[ADMIN] start_at (입력):', start_at, '-> (UTC):', start_at_utc);
+    console.log('[ADMIN] end_at (입력):', end_at, '-> (UTC):', end_at_utc);
+
+    // S3에 이미지 업로드
+    const timestamp = Date.now();
+    const ext = path.extname(req.file.originalname);
+    const filename = `panel-ads-${timestamp}${ext}`;
+    const s3Key = `ads/panel/${filename}`;
+
+    const uploadParams = {
+      Bucket: process.env.AWS_S3_BUCKET_NAME,  // trustjob-company-image 사용
+      Key: s3Key,
+      Body: req.file.buffer,
+      ContentType: req.file.mimetype
+      // ACL 제거: 버킷이 ACL을 지원하지 않음 (Bucket Policy 사용)
+    };
+
+    const s3Result = await s3.upload(uploadParams).promise();
+    const imageUrl = s3Result.Location;
+
+    console.log('[ADMIN] S3 업로드 완료:', imageUrl);
+
+    // DB에 저장
+    const sql = `
+      INSERT INTO post_ads (
+        ads_type, target_component, display_order, image_url, title, summary,
+        title_color, title_font_size, summary_color, summary_font_size,
+        font_bg_color, font_bg_opacity, shadow,
+        act_type, action, start_at, end_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `;
+
+    const [result] = await db.query(sql, [
+      ads_type, 'all', display_order ? parseInt(display_order) : 99,
+      imageUrl, title, summary || null,
+      title_color, parseFloat(title_font_size),
+      summary_color, parseFloat(summary_font_size),
+      font_bg_color, parseFloat(font_bg_opacity),
+      shadow === '1' ? 1 : 0,
+      act_type || null, action || null,
+      start_at_utc, end_at_utc  // UTC 변환된 시간 사용
+    ]);
+
+    console.log('[ADMIN] 패널 광고 등록 완료:', result.insertId);
+
+    res.json({
+      success: true,
+      message: '패널 광고가 등록되었습니다.',
+      id: result.insertId,
+      imageUrl
+    });
+  } catch (error) {
+    console.error('[ADMIN] 패널 광고 등록 실패:', error);
+    res.status(500).json({ error: '패널 광고 등록 실패', message: error.message });
+  }
+});
+
+// GET /admin/post-ads - 패널 광고 목록 조회 (관리자용)
+router.get('/post-ads', async (req, res) => {
+  try {
+    const type = (req.query.type || 'panel').trim();
+    const activeFilter = req.query.active; // '0' = 모두, '1' = 활성만
+
+    let sql = `
+      SELECT
+        id, ads_type, target_component, display_order, image_url, title, summary,
+        title_color, title_font_size, summary_color, summary_font_size,
+        font_bg_color, font_bg_opacity, shadow,
+        act_type, action, start_at, end_at
+      FROM post_ads
+      WHERE ads_type = ?
+    `;
+    const params = [type];
+
+    if (activeFilter === '1') {
+      sql += ` AND NOW() BETWEEN start_at AND end_at`;
+    }
+
+    sql += ` ORDER BY display_order ASC, start_at DESC`;
+
+    const [rows] = await db.query(sql, params);
+
+    res.json({
+      items: rows,
+      count: rows.length
+    });
+  } catch (error) {
+    console.error('[ADMIN] 패널 광고 목록 조회 실패:', error);
+    res.status(500).json({ error: '목록 조회 실패', message: error.message });
+  }
+});
+
+// PATCH /admin/post-ads/:id/active - 광고 활성화 상태 토글
+router.patch('/post-ads/:id/active', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { start_at, end_at } = req.body;
+
+    if (!start_at || !end_at) {
+      return res.status(400).json({ error: '시작/종료 시간이 필요합니다.' });
+    }
+
+    await db.query(
+      'UPDATE post_ads SET start_at = ?, end_at = ? WHERE id = ?',
+      [start_at, end_at, id]
+    );
+
+    res.json({ success: true, message: '활성 상태 변경 완료' });
+  } catch (error) {
+    console.error('[ADMIN] 활성 상태 변경 실패:', error);
+    res.status(500).json({ error: '상태 변경 실패', message: error.message });
+  }
+});
+
+// DELETE /admin/post-ads/:id - 패널 광고 삭제
+router.delete('/post-ads/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    console.log('[ADMIN] 패널 광고 삭제 시작:', id);
+
+    // 이미지 URL 조회
+    const [rows] = await db.query('SELECT image_url FROM post_ads WHERE id = ?', [id]);
+    if (rows.length === 0) {
+      return res.status(404).json({ error: '광고를 찾을 수 없습니다.' });
+    }
+
+    const imageUrl = rows[0].image_url;
+
+    // S3 이미지 삭제 (선택사항)
+    if (imageUrl && imageUrl.includes('amazonaws.com')) {
+      try {
+        const urlParts = imageUrl.split('.com/');
+        if (urlParts.length > 1) {
+          const s3Key = urlParts[1];
+          await s3.deleteObject({
+            Bucket: process.env.S3_BUCKET_NAME,
+            Key: s3Key
+          }).promise();
+          console.log('[ADMIN] S3 이미지 삭제 완료:', s3Key);
+        }
+      } catch (s3Error) {
+        console.warn('[ADMIN] S3 이미지 삭제 실패 (무시):', s3Error);
+      }
+    }
+
+    // DB에서 삭제
+    await db.query('DELETE FROM post_ads WHERE id = ?', [id]);
+
+    console.log('[ADMIN] 패널 광고 삭제 완료:', id);
+
+    res.json({ success: true, message: '패널 광고 삭제 완료', id });
+  } catch (error) {
+    console.error('[ADMIN] 패널 광고 삭제 실패:', error);
+    res.status(500).json({ error: '패널 광고 삭제 실패', message: error.message });
   }
 });
 

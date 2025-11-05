@@ -83,6 +83,7 @@ const userDelete = require('./user_delete');
 const Questions = require('./questions');
 const Ai = require('./ai');
 const CardHide = require('./cardhide');
+const communityPostsRoutes = require('./routes/community_posts');
 const overlayAdsRouter = require('./post_ads');
 const Map = require('./map');
 const fileUpload = require('express-fileupload');
@@ -135,6 +136,10 @@ app.use((req, res, next) => {
 // ✅ Questions 라우트를 body parser 앞에 등록 (multer가 스트림을 먼저 처리하도록)
 app.use('/questions', Questions);
 console.log("[DEBUG] /questions 라우트 마운트 완료 (body parser 이전).");
+
+// ✅ Admin 라우트를 body parser 앞에 등록 (multer가 스트림을 먼저 처리하도록)
+app.use('/admin', ipWhitelist, adminRoutes);
+console.log("[DEBUG] /admin 라우트 마운트 완료 (body parser 이전, IP 화이트리스트 적용).");
 
 app.use(bodyParser.json({ limit: '100mb' })); // Base64 이미지 업로드를 위해 크기 제한 증가
 app.use(express.json({ limit: '100mb' }));
@@ -515,6 +520,8 @@ app.use('/ai', Ai);
 console.log("[DEBUG] /ai 라우트 마운트 완료.");
 
 app.use('/cardhide', CardHide);
+app.use('/community-posts', communityPostsRoutes);
+console.log("[DEBUG] /community-posts 라우트 마운트 완료.");
 console.log("[DEBUG] /cardhide 라우트 마운트 완료.");
 
 app.use('/post-ads', overlayAdsRouter);
@@ -550,10 +557,6 @@ console.log("[DEBUG] /vision_api 라우트 마운트 완료.");
 // 게시물 API 마운트
 app.use('/job_posts', jobPostsRoutes);
 console.log("[DEBUG] /job_posts 라우트 마운트 완료.");
-
-// 관리자 페이지 (IP 화이트리스트 적용)
-app.use('/admin', ipWhitelist, adminRoutes);
-console.log("[DEBUG] /admin 라우트 마운트 완료 (IP 화이트리스트 적용).");
 
 // 기본 라우트 - index.html 제공은 express.static이 자동으로 처리
 // app.get("/", (req, res) => {

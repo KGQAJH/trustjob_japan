@@ -10,13 +10,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 const String _kBase = 'https://api.itlab.io.kr';
 const String _kEndpoint =
-    '$_kBase/post-ads?type=big&active=1&order=recent&limit=10';
+    '$_kBase/post-ads?type=big&target=big_ads&active=1&order=recent&limit=10';
 
 class AdSliderDb extends StatefulWidget {
   const AdSliderDb({
     super.key,
     this.endpoint = _kEndpoint,
-    this.height = 130,
+    this.height = 170,
     this.interval = const Duration(seconds: 5),
   });
 
@@ -31,6 +31,7 @@ class AdSliderDb extends StatefulWidget {
 class _AdSliderDbState extends State<AdSliderDb> {
   final PageController _pageController = PageController();
   Timer? _timer;
+  Timer? _refreshTimer;  // 주기적 새로고침용
   int _index = 0;
 
   bool _loading = true;
@@ -40,11 +41,16 @@ class _AdSliderDbState extends State<AdSliderDb> {
   void initState() {
     super.initState();
     _fetch();
+    // 5분마다 광고 목록 자동 새로고침
+    _refreshTimer = Timer.periodic(const Duration(minutes: 5), (_) {
+      if (mounted) _fetch();
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _refreshTimer?.cancel();
     _pageController.dispose();
     super.dispose();
   }

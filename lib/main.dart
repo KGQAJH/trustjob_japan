@@ -108,6 +108,7 @@ import 'job_post_create.dart';
 // import 'job_match_detail.dart'; // 사용하지 않는 페이지
 import 'job_review_form.dart';
 import 'proposal_history_page.dart';
+import 'main_container.dart'; // ✅ 바텀바 고정 컨테이너
 
 // Create a RouteObserver instance
 final RouteObserver<ModalRoute<void>> routeObserver =

@@ -6,7 +6,8 @@ const fetch = require('node-fetch');          // (선택) Node18 이상은 글�
 const FormData = require('form-data');
 const axios = require('axios');
 const AWS = require('aws-sdk');
-const { v4: uuidv4 } = require('uuid');
+const crypto = require('crypto');
+const uuidv4 = () => crypto.randomUUID();
 const db = require('./db');
 
 const {

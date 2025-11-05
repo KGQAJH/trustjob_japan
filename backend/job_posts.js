@@ -4,7 +4,8 @@ const db = require('./db');
 const AWS = require('aws-sdk');
 const multer = require('multer');
 const sharp = require('sharp');
-const { v4: uuidv4 } = require('uuid');
+const crypto = require('crypto');
+const uuidv4 = () => crypto.randomUUID();
 const { sendNotification } = require('./utils/notify');
 
 // S3 설정

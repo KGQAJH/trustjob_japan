@@ -395,7 +395,7 @@ class _AccountTcuState extends State<AccountTcu> {
                 SizedBox(height: 20.h),
                 AnimatedTextLines(
                   lines: [
-                    '잡팅을 이용하기 위해서는',
+                    '사잇을 이용하기 위해서는',
                     '아래 이용약관에 동의해주세요!',
                   ],
                   fontSize: 22.sp,

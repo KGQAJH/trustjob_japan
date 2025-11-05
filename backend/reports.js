@@ -70,11 +70,25 @@ router.post('/reports', async (req, res) => {
       });
     }
 
+    // user_id, corp_id 결정
+    let user_id = null;
+    let corp_id = null;
+
+    if (reporter_type === 'user' && reported_type === 'corp') {
+      // 유저가 기업을 신고
+      user_id = reporter_id;
+      corp_id = reported_id;
+    } else if (reporter_type === 'corp' && reported_type === 'user') {
+      // 기업이 유저를 신고
+      corp_id = reporter_id;
+      user_id = reported_id;
+    }
+
     // 신고 데이터 삽입 (중복 신고는 UNIQUE KEY로 방지)
     const [result] = await db.query(
-      `INSERT INTO reports (reporter_type, reporter_id, reported_type, reported_id, reason)
-       VALUES (?, ?, ?, ?, ?)`,
-      [reporter_type, reporter_id, reported_type, reported_id, reason]
+      `INSERT INTO reports (reporter_type, reporter_id, reported_type, reported_id, user_id, corp_id, reason)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [reporter_type, reporter_id, reported_type, reported_id, user_id, corp_id, reason]
     );
 
     // 신고 횟수 확인 (트리거에 의해 자동으로 업데이트됨)
@@ -131,7 +145,7 @@ router.get('/reports/count', async (req, res) => {
 
   try {
     const [rows] = await db.query(
-      `SELECT report_count, is_hidden, hidden_at
+      `SELECT target_type, target_id, user_id, corp_id, report_count, is_hidden, hidden_at
        FROM report_counts
        WHERE target_type = ? AND target_id = ?`,
       [target_type, target_id]
@@ -141,6 +155,10 @@ router.get('/reports/count', async (req, res) => {
       return res.json({
         success: true,
         data: {
+          target_type,
+          target_id,
+          user_id: target_type === 'user' ? target_id : null,
+          corp_id: target_type === 'corp' ? target_id : null,
           report_count: 0,
           is_hidden: false,
           hidden_at: null,
@@ -171,7 +189,7 @@ router.get('/reports/hidden', async (req, res) => {
 
   try {
     let query = `
-      SELECT target_type, target_id, report_count, hidden_at
+      SELECT target_type, target_id, user_id, corp_id, report_count, is_hidden, hidden_at
       FROM report_counts
       WHERE is_hidden = TRUE
     `;
@@ -202,32 +220,43 @@ router.get('/reports/hidden', async (req, res) => {
 });
 
 /**
- * 신고 내역 조회 API (특정 대상에 대한 신고 목록)
- * GET /reports?target_type=user&target_id=U001
+ * 신고 내역 조회 API (특정 대상에 대한 신고 목록 또는 전체 목록)
+ * GET /reports?target_type=user&target_id=U001 (특정 대상)
+ * GET /reports?limit=100 (전체 최근 목록)
  */
 router.get('/reports', async (req, res) => {
-  const { target_type, target_id } = req.query;
-
-  if (!target_type || !target_id) {
-    return res.status(400).json({
-      success: false,
-      message: 'target_type과 target_id를 입력해주세요.',
-    });
-  }
+  const { target_type, target_id, limit } = req.query;
 
   try {
-    const [rows] = await db.query(
-      `SELECT
-        report_id,
-        reporter_type,
-        reporter_id,
-        reason,
-        created_at
-       FROM reports
-       WHERE reported_type = ? AND reported_id = ?
-       ORDER BY created_at DESC`,
-      [target_type, target_id]
-    );
+    let query = `SELECT
+      report_id,
+      reporter_type,
+      reporter_id,
+      reported_type,
+      reported_id,
+      user_id,
+      corp_id,
+      reason,
+      created_at
+     FROM reports`;
+
+    const params = [];
+
+    // 특정 대상 신고 조회
+    if (target_type && target_id) {
+      query += ` WHERE reported_type = ? AND reported_id = ?`;
+      params.push(target_type, target_id);
+    }
+
+    query += ` ORDER BY created_at DESC`;
+
+    // 개수 제한
+    if (limit) {
+      query += ` LIMIT ?`;
+      params.push(parseInt(limit));
+    }
+
+    const [rows] = await db.query(query, params);
 
     return res.json({
       success: true,

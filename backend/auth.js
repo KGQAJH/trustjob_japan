@@ -44,7 +44,7 @@ router.post("/otp/request", async (req, res) => {
 
     // SMS 발송
     console.log('📱 [OTP] SMS 발송 시작...');
-    await sendSms(phone, `[TrustJob] 인증번호: ${otp}`);
+    await sendSms(phone, `[사잇]] 인증번호: ${otp}`);
     console.log('✅ [OTP] SMS 발송 완료');
 
     res.json({ ok: true });
@@ -103,9 +103,19 @@ router.post("/otp/verify", async (req, res) => {
       return res.status(400).json({ ok: false, error: "만료되었거나 잘못된 요청" });
     }
 
-    console.log('🔐 [VERIFY] OTP 비교:', { saved, input: code, match: saved === code });
+    // 타입 통일 및 공백 제거 (string으로 변환)
+    const savedStr = String(saved).trim();
+    const codeStr = String(code).trim();
 
-    if (saved !== code) {
+    console.log('🔐 [VERIFY] OTP 비교:', {
+      saved: savedStr,
+      input: codeStr,
+      savedType: typeof savedStr,
+      codeType: typeof codeStr,
+      match: savedStr === codeStr
+    });
+
+    if (savedStr !== codeStr) {
       console.error('❌ [VERIFY] OTP 불일치');
       return res.status(400).json({ ok: false, error: "인증번호 불일치" });
     }

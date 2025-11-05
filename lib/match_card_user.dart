@@ -65,7 +65,12 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
 // ① corpId 우선순위: widget.corpId → widget.item['corpId']
     final corpIdKey =
         (widget.corpId ?? widget.item['corpId'])?.toString() ?? '';
-    _cacheKey = "user:${widget.userId}:corp:$corpIdKey";
+
+    // ✅ 날짜 기반 캐시 키 생성 (매일 자동 갱신)
+    final today = DateTime.now().toLocal();
+    final dateKey = '${today.year}${today.month.toString().padLeft(2, '0')}${today.day.toString().padLeft(2, '0')}';
+    _cacheKey = "user:${widget.userId}:corp:$corpIdKey:$dateKey";
+
     _logProfileViewOnce(); // ✅ 최초 진입 시 1회 증가
 
     /* 캐시 키 계산 … */
@@ -82,19 +87,11 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     if (widget.item.containsKey('corpName')) {
       _corp = widget.item;
       _score = widget.item['matchScore'] ?? {};
-      isLoading = false; // ✔ 스피너 즉시 해제 (변경)
-      _fetchCorpInfo(); // 위치·찜 여부 최신화
-      _fetchCompanyDetail(); // 회사 소개·이미지 등
-      checkIfApplied();
-      _checkCorpLikedMe();
+      // ✅ 모든 데이터 로드 후 isLoading을 false로 변경
+      _loadAllData();
     } else {
-      _fetchCorpInfo(); // 데이터 없는 경우
+      _loadAllData(); // 데이터 없는 경우에도 로드 시도
     }
-
-    // 요약이 없을 때만 호출
-    if (cached == null || cached.isEmpty) {
-      _fetchSummaryText();
-    } // ← cached MISS 블록 끝
   } // ← 반드시 initState 닫힘!  ⚠️ 이 중괄호가 빠지면 "_fetchCorpInfo local variable" 오류
 
   @override
@@ -153,6 +150,39 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     return value.toString();
   }
 
+  /// ✅ 모든 필수 데이터를 병렬로 로드
+  Future<void> _loadAllData() async {
+    try {
+      // 병렬로 모든 데이터 로드
+      await Future.wait([
+        _fetchCorpInfo(),
+        _fetchCompanyDetail(),
+        checkIfApplied(),
+        _checkCorpLikedMe(),
+      ]);
+
+      // AI 요약 로드 (캐시 MISS인 경우만)
+      final cached = SummaryCache().fetch(_cacheKey);
+      if (cached == null || cached.isEmpty) {
+        await _fetchSummaryText();
+      }
+
+      // ✅ 모든 데이터 로드 완료 후 화면 표시
+      if (mounted) {
+        setState(() {
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('[LOAD-ERROR] $e');
+      if (mounted) {
+        setState(() {
+          isLoading = false; // 에러 시에도 화면 표시
+        });
+      }
+    }
+  }
+
   Future<void> _fetchCorpInfo() async {
     final corpId = widget.item['corpId']?.toString() ??
         widget.item['corp_id']?.toString() ??
@@ -171,23 +201,20 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
         orElse: () => {},
       );
 
-      setState(() {
-        _corp = found;
-        _score = found['matchScore'] ?? {};
-        isLoading = false; // ✔ 스피너 해제 (변경)
-      });
-
-      // ✅ fetch 후 이후 함수들 호출
-      _fetchCompanyDetail();
-      checkIfApplied();
+      if (mounted) {
+        setState(() {
+          _corp = found;
+          _score = found['matchScore'] ?? {};
+        });
+      }
     }
   }
 
   Future<void> _fetchCompanyDetail() async {
     final userId = widget.userId;
     final corpId = widget.item['corpId'].toString();
-    final url = Uri.parse(
-        "https://api.itlab.io.kr/matching_user_corp?userId=$userId");
+    final url =
+        Uri.parse("https://api.itlab.io.kr/matching_user_corp?userId=$userId");
 
     try {
       final response = await http.get(url);
@@ -198,34 +225,22 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
           orElse: () => null,
         );
 
-        if (foundItem != null) {
+        if (foundItem != null && mounted) {
           setState(() {
             // (1) 서버에서 내려준 필드 통째로 할당
             companyData = foundItem;
 
-            // (2) 3개의 이미지 필드가 있다면 다음과 같이
+            // (2) 5개의 이미지 필드
             corpImage1 = foundItem['corpImage1'] ?? "";
             corpImage2 = foundItem['corpImage2'] ?? "";
             corpImage3 = foundItem['corpImage3'] ?? "";
             corpImage4 = foundItem['corpImage4'] ?? "";
             corpImage5 = foundItem['corpImage5'] ?? "";
-
-            // 만약 서버에서 하나만 내려준다거나, 이름이 corpImage라면?
-            // corpImage1 = foundItem['corpImage'];
-            // corpImage2 = "";
-            // corpImage3 = "";
           });
-          debugPrint('[AI-REQ] key=$_cacheKey');
-          await _fetchSummaryText();
-          if (!_summaryRequested) {
-            await _fetchSummaryText();
-          }
         }
       }
     } catch (e) {
-      print("_fetchCompanyDetail 오류: $e");
-    } finally {
-      setState(() => isLoading = false);
+      debugPrint("_fetchCompanyDetail 오류: $e");
     }
   }
 
@@ -285,31 +300,79 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   Future<void> _fetchSummaryText() async {
     if (_summaryRequested) return; // ❷ 중복 방지
     _summaryRequested = true;
-    final corpIntro = companyData?['corpIntro'] ?? "소개 정보 없음";
-    final corpDifferent = companyData?['corpDifferent'] ?? "차별점 정보 없음";
-    final userIntro = companyData?['userIntro'] ?? "자기소개 정보 없음";
+
+    // === 기업 정보 ===
+    final corpIntro = companyData?['corpIntro'] ?? "";
+    final corpDifferent = companyData?['corpDifferent'] ?? "";
+    final corpSelfIntro = companyData?['corpSelfIntro'] ?? "";
+    final corpSelfIntro2 = companyData?['corpSelfIntro2'] ?? "";
+    final corpSelfIntro3 = companyData?['corpSelfIntro3'] ?? "";
+    final corpLocation = companyData?['worklocation'] ?? companyData?['corpLocations'] ?? "";
+    final corpExp = companyData?['corpExp'] ?? "";
+    final corpMbti = companyData?['corpMbti'] ?? "";
+    final corpSpecialty = companyData?['corpSepcialty'] ?? "";
+    final careerNoPref = companyData?['careerNoPref'] ?? "";
+    final corpJobs = (companyData?['corpJobs'] is List)
+        ? (companyData!['corpJobs'] as List).join(', ')
+        : companyData?['corpJobs']?.toString() ?? "";
+    final corpWorkTypes = (companyData?['corpWorkTypes'] is List)
+        ? (companyData!['corpWorkTypes'] as List).join(', ')
+        : companyData?['corpWorkTypes']?.toString() ?? "";
+    final corpSalary = companyData?['workPay']?.toString() ?? companyData?['corpSalary']?.toString() ?? "";
+
+    // === 유저 정보 (역으로 조회 필요 시 _corp 또는 widget에서) ===
+    final userIntro = companyData?['userIntro'] ?? "";
+    final userName = _corp['userName'] ?? widget.userId;
+    final userJobs = (_corp['userJobs'] is List)
+        ? (_corp['userJobs'] as List).join(', ')
+        : _corp['userJobs']?.toString() ?? "";
+    final userWorkTypes = (_corp['userWorkTypes'] is List)
+        ? (_corp['userWorkTypes'] as List).join(', ')
+        : _corp['userWorkTypes']?.toString() ?? "";
+    final userPay = _corp['userPay']?.toString() ?? "";
+    final userExp = (_corp['userExp'] is List)
+        ? (_corp['userExp'] as List).join(', ')
+        : _corp['userExp']?.toString() ?? "";
+
+    // === 매칭 점수 정보 ===
+    final matchScoreDetail = _score['detail'] ?? companyData?['matchScore']?['detail'] ?? {};
+    final matchScoreTotal = _score['total'] ?? companyData?['matchScore']?['total'] ?? 0;
 
     try {
-      // ✅ OpenAI로 전환 + 모델 폴백
+      debugPrint('[AI-REQ] key=$_cacheKey');
       final response = await http.post(
-        Uri.parse(
-            "https://api.itlab.io.kr/ai/summarize_corp"), // ex) https://api.need4u.co.kr/ai/summarize
-        headers: {'Content-Type': 'application/json' /* + (권장) 인증 토큰 */},
+        Uri.parse("https://api.itlab.io.kr/ai/summarize_corp"),
+        headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
+          // === 기업 정보 ===
           "corpIntro": corpIntro,
           "corpDifferent": corpDifferent,
+          "corpSelfIntro": corpSelfIntro,
+          "corpSelfIntro2": corpSelfIntro2,
+          "corpSelfIntro3": corpSelfIntro3,
+          "corpLocation": corpLocation,
+          "corpExp": corpExp,
+          "corpMbti": corpMbti,
+          "corpSpecialty": corpSpecialty,
+          "careerNoPref": careerNoPref,
+          "corpJobs": corpJobs,
+          "corpWorkTypes": corpWorkTypes,
+          "corpSalary": corpSalary,
+
+          // === 유저 정보 (컨텍스트) ===
           "userIntro": userIntro,
-          "corpLocation": companyData?['worklocation'] ?? "",
-          "corpExp": companyData?['corpExp'] ?? "",
-          "corpMbti": companyData?['corpMbti'] ?? "",
-          "corpSelfIntro": companyData?['corpSelfIntro'] ?? "",
-          "corpSelfIntro2": companyData?['corpSelfIntro2'] ?? "",
-          "corpSelfIntro3": companyData?['corpSelfIntro3'] ?? "",
-          "corpSpecialty": companyData?['corpSepcialty'] ?? "",
-          "careerNoPref": companyData?['careerNoPref'] ?? "",
-          "corpJobs": (companyData?['corpJobs'] is List)
-              ? (companyData!['corpJobs'] as List).join(', ')
-              : companyData?['corpJobs']?.toString() ?? "",
+          "userName": userName,
+          "userJobs": userJobs,
+          "userWorkTypes": userWorkTypes,
+          "userPay": userPay,
+          "userExp": userExp,
+
+          // === 매칭 점수 ===
+          "matchScore": matchScoreTotal,
+          "matchScoreDetail": matchScoreDetail,
+
+          // === 요약 타입 ===
+          "summaryType": "user_view_corp", // 유저가 기업을 보는 관점
         }),
       );
       if (!mounted) return; // 🔐 가드
@@ -323,15 +386,16 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
           jsonDecode(utf8.decode(response.bodyBytes))['summary']?.toString() ??
               "";
       if (!mounted) return;
-      setState(() => summaryText = summary);
-      // ③ corpIdKey 보정: 만약 최초 키에 corpId 가 비어 있었다면 교체
+
+      // ✅ 캐시 저장 시에도 날짜 기반 키 사용
       final corpIdKey =
           (widget.corpId ?? widget.item['corpId'])?.toString() ?? '';
-      final finalKey = "user:${widget.userId}:corp:$corpIdKey";
-      debugPrint('[AI-RES] $_cacheKey status=${response.statusCode}');
-      debugPrint('[CACHE-SET] key=$_cacheKey len=${summary.length}');
-      if (!mounted) return;
+      final today = DateTime.now().toLocal();
+      final dateKey = '${today.year}${today.month.toString().padLeft(2, '0')}${today.day.toString().padLeft(2, '0')}';
+      final finalKey = "user:${widget.userId}:corp:$corpIdKey:$dateKey";
+
       setState(() => summaryText = summary);
+      debugPrint('[AI-RES] key=$finalKey status=${response.statusCode} len=${summary.length}');
       SummaryCache().set(finalKey, summary);
     } catch (e) {
       debugPrint('[AI-ERR] $_cacheKey msg=$e');
@@ -424,26 +488,191 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
       );
 
   Widget _buildTextItem(String label, String? value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4.0),
-        child: Row(
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("$label: ",
+            if (label.isNotEmpty)
+              Text(label,
+                  style: TextStyle(
+                      fontWeight: FontWeight.bold, color: Colors.black)),
+            if (label.isNotEmpty) const SizedBox(height: 6),
+            Text(value ?? "-",
+                softWrap: true,
                 style: TextStyle(
-                    fontWeight: FontWeight.bold, color: Colors.black)),
-            Expanded(
-                child:
-                    Text(value ?? "-", style: TextStyle(color: Colors.black, fontFamily: 'NotoSansKR'))),
+                    color: Colors.black, fontFamily: 'NotoSansKR')),
           ],
         ),
       );
 
+  /// ✅ AI 요약을 파싱하여 아이콘과 함께 표시
+  Widget _buildAISummary(String summary) {
+    // ✅ 강점:, ⚠️ 약점:, 💡 추천: 형식 파싱 (번호와 ** 제거)
+    final lines = summary.split('\n');
+    final List<Widget> widgets = [];
+
+    for (final line in lines) {
+      if (line.trim().isEmpty) continue;
+
+      // 번호 제거 (1., 2., 3. 등)
+      String cleanedLine = line.replaceAll(RegExp(r'^\s*\d+\.\s*'), '');
+      // ** 제거
+      cleanedLine = cleanedLine.replaceAll(RegExp(r'\*\*'), '');
+      // **:, **: 같은 패턴 제거
+      cleanedLine = cleanedLine.replaceAll(RegExp(r'\*+:'), ':');
+      // (): 같은 괄호 패턴 제거
+      cleanedLine = cleanedLine.replaceAll(RegExp(r'\(\s*\)\s*:?'), '');
+
+      // 강점 파싱 (강점, 적합한 이유, 장점 등)
+      // 이모지가 있는 경우와 없는 경우 모두 처리
+      if ((cleanedLine.contains('✅') ||
+           cleanedLine.startsWith('강점') ||
+           cleanedLine.startsWith('적합한 이유') ||
+           cleanedLine.startsWith('장점')) &&
+          (cleanedLine.contains('강점') ||
+           cleanedLine.contains('적합한 이유') ||
+           cleanedLine.contains('장점') ||
+           cleanedLine.toLowerCase().contains('strength'))) {
+        final content = cleanedLine
+            .replaceAll(RegExp(r'[✅ ]*(강점|적합한 이유|장점)\s*:?\s*'), '')
+            .trim();
+        if (content.isNotEmpty) {
+          widgets.add(_buildSummaryItem(
+            icon: Icons.check_circle,
+            iconColor: Colors.green,
+            title: '강점',
+            content: content,
+          ));
+        }
+      }
+      // 약점/주의점 파싱 (약점, 주의점, 주의해야할 점, 고려해야할 점 등)
+      else if ((cleanedLine.contains('⚠️') ||
+                cleanedLine.startsWith('약점') ||
+                cleanedLine.startsWith('주의점') ||
+                cleanedLine.startsWith('주의해야') ||
+                cleanedLine.startsWith('고려해야')) &&
+               (cleanedLine.contains('약점') ||
+                cleanedLine.contains('주의점') ||
+                cleanedLine.contains('주의해야') ||
+                cleanedLine.contains('고려해야') ||
+                cleanedLine.toLowerCase().contains('weakness') ||
+                cleanedLine.toLowerCase().contains('caution'))) {
+        final content = cleanedLine
+            .replaceAll(RegExp(r'[⚠️ ]*(약점|주의점|주의해야\s*할\s*점|고려해야\s*할\s*점)\s*:?\s*'), '')
+            .trim();
+        if (content.isNotEmpty) {
+          widgets.add(_buildSummaryItem(
+            icon: Icons.warning_amber_rounded,
+            iconColor: Colors.orange,
+            title: '주의점',
+            content: content,
+          ));
+        }
+      }
+      // 추천 파싱 (추천, 최종 추천 의견, 추천 의견 등)
+      else if ((cleanedLine.contains('💡') ||
+                cleanedLine.startsWith('추천') ||
+                cleanedLine.startsWith('최종')) &&
+               (cleanedLine.contains('추천') ||
+                cleanedLine.toLowerCase().contains('recommend'))) {
+        final content = cleanedLine
+            .replaceAll(RegExp(r'[💡 ]*(최종\s*)?추천(\s*의견)?\s*:?\s*'), '')
+            .trim();
+        if (content.isNotEmpty) {
+          widgets.add(_buildSummaryItem(
+            icon: Icons.lightbulb,
+            iconColor: Colors.blue,
+            title: '추천',
+            content: content,
+          ));
+        }
+      }
+      // 기타 텍스트 (이모지나 키워드가 없는 일반 텍스트)
+      else if (cleanedLine.trim().isNotEmpty &&
+               !cleanedLine.contains('✅') &&
+               !cleanedLine.contains('⚠️') &&
+               !cleanedLine.contains('💡')) {
+        widgets.add(Padding(
+          padding: const EdgeInsets.only(bottom: 8.0),
+          child: Text(
+            cleanedLine,
+            style: const TextStyle(
+              fontSize: 14,
+              color: Colors.black87,
+              fontFamily: 'NotoSansKR',
+            ),
+          ),
+        ));
+      }
+    }
+
+    return widgets.isEmpty
+        ? Text(
+            summary,
+            style: const TextStyle(
+              fontSize: 14,
+              color: Colors.black,
+              fontFamily: 'NotoSansKR',
+            ),
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: widgets,
+          );
+  }
+
+  /// ✅ AI 요약 항목 (아이콘 + 제목 + 내용)
+  Widget _buildSummaryItem({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String content,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: iconColor, size: 24),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: iconColor,
+                    fontFamily: 'NotoSansKR',
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  content,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Colors.black87,
+                    fontFamily: 'NotoSansKR',
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildRadarChart(Map<String, dynamic> scores) {
     final keys = scores.keys.toList();
     final values = scores.values.map((v) => (v as num).toDouble()).toList();
+    final koreanLabels = keys.map((k) => _prettyKey(k)).toList();
     return CustomPaint(
       size: Size(300, 300),
-      painter: _RadarPainter(keys, values,
+      painter: _RadarPainter(koreanLabels, values,
           seriesColor: const Color.fromARGB(255, 35, 147, 245)),
     );
   }
@@ -509,7 +738,23 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     if (isLoading) {
       return Scaffold(
         backgroundColor: Colors.white,
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CircularProgressIndicator(),
+              const SizedBox(height: 20),
+              Text(
+                '기업이 포트폴리오를 작성 중 입니다.',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.black87,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
@@ -526,7 +771,10 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
         child: Column(
           children: [
             // (1) 최상단 고정 영역
-            TopNavigationBarNomalForm(title: "상세보기"),
+            TopNavigationBarNomalForm(
+              title: "상세보기",
+              onBack: () => Navigator.pop(context),
+            ),
 
             // (3) 스크롤 가능한 내용
             Expanded(
@@ -536,7 +784,8 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildImageSection(corpImage1),
+                    if (corpImage1 != null && corpImage1.isNotEmpty)
+                      _buildImageSection(corpImage1),
                     if (badgeAssets.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -578,9 +827,11 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    _buildImageSection(corpImage2),
-                    const SizedBox(height: 10),
+                    if (corpImage2 != null && corpImage2.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _buildImageSection(corpImage2),
+                      const SizedBox(height: 10),
+                    ],
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
@@ -619,9 +870,11 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    _buildImageSection(corpImage3),
-                    const SizedBox(height: 10),
+                    if (corpImage3 != null && corpImage3.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _buildImageSection(corpImage3),
+                      const SizedBox(height: 10),
+                    ],
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
@@ -653,9 +906,11 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    _buildImageSection(corpImage4),
-                    const SizedBox(height: 10),
+                    if (corpImage4 != null && corpImage4.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _buildImageSection(corpImage4),
+                      const SizedBox(height: 10),
+                    ],
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
@@ -673,19 +928,22 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         children: [
                           _buildTextItem(
                               "💼 우리 회사는 어떤 회사인가요?", companyData?['corpIntro']),
-                          _buildTextItem(
-                              "💎 우리 회사는 무슨 일을 하는 회사인가요?", companyData?['corpDifferent']),
-                          _buildTextItem(
-                              "📈 어떤 방향으로 성장하고 있나요?", companyData?['corpSelfIntro']),
-                          _buildTextItem(
-                              "✨ 일하기 좋은 환경인가요?", companyData?['corpSelfIntro2']),
-                          _buildTextItem(
-                              "👥 어떤 사람을 원하나요?", companyData?['corpSelfIntro3']),
+                          _buildTextItem("💎 우리 회사는 무슨 일을 하는 회사인가요?",
+                              companyData?['corpDifferent']),
+                          _buildTextItem("📈 어떤 방향으로 성장하고 있나요?",
+                              companyData?['corpSelfIntro']),
+                          _buildTextItem("✨ 일하기 좋은 환경인가요?",
+                              companyData?['corpSelfIntro2']),
+                          _buildTextItem("👥 어떤 사람을 원하나요?",
+                              companyData?['corpSelfIntro3']),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    _buildImageSection(corpImage5),
+                    if (corpImage5 != null && corpImage5.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      _buildImageSection(corpImage5),
+                      const SizedBox(height: 10),
+                    ],
                     const SizedBox(height: 15),
                     Center(
                       child: SizedBox(
@@ -758,7 +1016,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             // Top3
-                            const Text("상위 항목 Top 3",
+                            const Text("상위 항목 Top 3개",
                                 style: TextStyle(
                                     fontSize: 14, fontWeight: FontWeight.bold)),
                             const SizedBox(height: 6),
@@ -822,11 +1080,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                       ),
                     ),
                     SectionCard(
-                      child: Text(
-                        summaryText,
-                        style:
-                            const TextStyle(fontSize: 14, color: Colors.black, fontFamily: 'NotoSansKR'),
-                      ),
+                      child: _buildAISummary(summaryText),
                     ),
                     const SizedBox(height: 20),
                     Center(
@@ -841,7 +1095,9 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                             ),
                             child: Text(
                               isApplied ? "지원 취소" : "지원하기",
-                              style: const TextStyle(color: Colors.white, fontFamily: 'NotoSansKR'),
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontFamily: 'NotoSansKR'),
                             ),
                           ),
                         ],
@@ -866,6 +1122,8 @@ class SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(minHeight: 100),
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.fromLTRB(18, 16, 16, 16), // 좌측 살짝 더 여유
       decoration: BoxDecoration(
@@ -1005,6 +1263,18 @@ String _prettyKey(String k) {
       return '직무';
     case 'appeal':
       return '어필';
+    case 'salary':
+      return '급여';
+    case 'age':
+      return '나이';
+    case 'period':
+      return '근무기간';
+    case 'gender':
+      return '성별';
+    case 'nationality':
+      return '국적';
+    case 'education':
+      return '학력';
     default:
       return k;
   }
@@ -1055,4 +1325,3 @@ class _ScorePill extends StatelessWidget {
 }
 
 /// ✔ 상단 고정 바
-

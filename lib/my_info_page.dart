@@ -10,8 +10,6 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'SubscriptionPage.dart'; // ✅ 기업용 구독/충전 페이지
 import 'SubscriptionPageUser.dart'; // ✅ 개인용 구독/충전 페이지
-import 'package:image_picker/image_picker.dart'; // ✅ 이미지 선택 기능
-import 'dart:io'; // ✅ File 사용
 
 class MyInfoPage extends StatefulWidget {
   final String userId;
@@ -20,6 +18,7 @@ class MyInfoPage extends StatefulWidget {
   final String profileImageUrl;
   final int coin;
   final String currentUserType;
+  final bool showBottomNav; // ✅ 바텀 네비게이션바 표시 여부
 
   const MyInfoPage({
     super.key,
@@ -29,6 +28,7 @@ class MyInfoPage extends StatefulWidget {
     required this.profileImageUrl,
     required this.coin,
     required this.currentUserType,
+    this.showBottomNav = true, // ✅ 기본값은 true (기존 동작 유지)
   });
 
   @override
@@ -620,10 +620,12 @@ class _MyInfoPageState extends State<MyInfoPage> {
           ),
         ],
       ),
-      bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: 'MY',
-        currentUserType: widget.currentUserType,
-      ),
+      bottomNavigationBar: widget.showBottomNav
+          ? BottomNavigationBarWidget(
+              selectedMenu: 'MY',
+              currentUserType: widget.currentUserType,
+            )
+          : null, // ✅ MainContainer에서 사용 시 바텀바 숨김
     );
   }
 
@@ -802,179 +804,24 @@ class _MyInfoPageState extends State<MyInfoPage> {
     );
   }
 
-  /// ✅ 프로필 이미지 선택 다이얼로그
-  Future<void> _showImageSourceDialog() async {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('프로필 사진 선택'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.camera_alt),
-                title: const Text('카메라로 촬영'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickAndUploadImage(ImageSource.camera);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library),
-                title: const Text('갤러리에서 선택'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickAndUploadImage(ImageSource.gallery);
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  /// ✅ 이미지 선택 및 업로드
-  Future<void> _pickAndUploadImage(ImageSource source) async {
-    try {
-      final ImagePicker picker = ImagePicker();
-      final XFile? image = await picker.pickImage(
-        source: source,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 85,
-      );
-
-      if (image == null) {
-        // 사용자가 취소한 경우
-        return;
-      }
-
-      // 로딩 표시
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('이미지 업로드 중...')),
-      );
-
-      // 서버에 업로드
-      final success = await _uploadProfileImage(File(image.path));
-
-      if (!mounted) return;
-      if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('프로필 사진이 업데이트되었습니다.')),
-        );
-        // 프로필 정보 새로고침
-        await fetchUserInfo();
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('이미지 업로드에 실패했습니다.')),
-        );
-      }
-    } catch (e) {
-      debugPrint('이미지 선택 오류: $e');
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('이미지 선택 중 오류가 발생했습니다: $e')),
-      );
-    }
-  }
-
-  /// ✅ 프로필 이미지 서버 업로드
-  Future<bool> _uploadProfileImage(File imageFile) async {
-    try {
-      final String uploadUrl;
-      final Map<String, String> fields = {};
-
-      if (widget.currentUserType == 'corp') {
-        uploadUrl = 'https://api.itlab.io.kr/upload/corp_profile_image';
-        fields['corp_id'] = widget.corpId;
-      } else {
-        uploadUrl = 'https://api.itlab.io.kr/upload/user_profile_image';
-        fields['user_id'] = widget.userId;
-      }
-
-      var request = http.MultipartRequest('POST', Uri.parse(uploadUrl));
-      request.fields.addAll(fields);
-      request.files.add(
-        await http.MultipartFile.fromPath('image', imageFile.path),
-      );
-
-      final streamedResponse = await request.send().timeout(
-        const Duration(seconds: 30),
-        onTimeout: () {
-          throw Exception('업로드 시간이 초과되었습니다.');
-        },
-      );
-
-      final response = await http.Response.fromStream(streamedResponse);
-
-      if (response.statusCode == 200) {
-        final responseData = jsonDecode(response.body);
-        debugPrint('프로필 이미지 업로드 성공: $responseData');
-        return true;
-      } else {
-        debugPrint('프로필 이미지 업로드 실패: ${response.statusCode} ${response.body}');
-        return false;
-      }
-    } catch (e) {
-      debugPrint('프로필 이미지 업로드 오류: $e');
-      return false;
-    }
-  }
-
   Widget _profileInfoBox({
     required String userName,
     required String companyName,
   }) {
     return Column(
       children: [
-        Stack(
-          children: [
-            // 프로필 이미지
-            userImageUrl.isNotEmpty
-                ? CircleAvatar(
-                    radius: 60,
-                    backgroundImage: NetworkImage(userImageUrl),
-                    backgroundColor: const Color(0xFFC2C2C2),
-                  )
-                : const CircleAvatar(
-                    radius: 60,
-                    backgroundColor: Color(0xFFC2C2C2),
-                    child: Icon(Icons.person, size: 48, color: Colors.white),
-                  ),
-            // 카메라 아이콘 버튼 (오른쪽 하단)
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: GestureDetector(
-                onTap: _showImageSourceDialog,
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFE0E0E0), width: 2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.camera_alt,
-                    size: 20,
-                    color: Color(0xFF666666),
-                  ),
-                ),
+        // 프로필 이미지
+        userImageUrl.isNotEmpty
+            ? CircleAvatar(
+                radius: 60,
+                backgroundImage: NetworkImage(userImageUrl),
+                backgroundColor: const Color(0xFFC2C2C2),
+              )
+            : const CircleAvatar(
+                radius: 60,
+                backgroundColor: Color(0xFFC2C2C2),
+                child: Icon(Icons.person, size: 48, color: Colors.white),
               ),
-            ),
-          ],
-        ),
         const SizedBox(height: 12),
         if (companyName.trim().isNotEmpty)
           Text(

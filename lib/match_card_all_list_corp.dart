@@ -19,6 +19,7 @@ import 'components/search_nearby_button_corp.dart';
 import 'components/watermarked_image.dart';
 import 'string_list_parser.dart';
 import 'widgets/safe_network_image.dart';
+import 'widgets/report_dialog.dart';
 
 const Duration kCacheDuration = Duration(minutes: 1);
 
@@ -27,10 +28,12 @@ class MatchCardAllListCorp extends StatefulWidget {
     super.key,
     required this.title,
     required this.corpId,
+    this.showBottomNav = true, // ✅ 기본값은 true (기존 동작 유지)
   });
 
   final String title;
   final String corpId;
+  final bool showBottomNav; // ✅ 바텀 네비게이션바 표시 여부
 
   @override
   State<MatchCardAllListCorp> createState() => _MatchCardAllListCorpState();
@@ -183,203 +186,18 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     final userId = item['userId']?.toString() ?? '';
     final userName = item['userName1']?.toString() ?? '유저';
 
-    String? selectedReason;
-
-    showDialog(
+    ReportDialog.show(
       context: context,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              title: Text(
-                '$userName 신고하기',
-                style: const TextStyle(
-                  fontFamily: 'NotoSansKR',
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  RadioListTile<String>(
-                    title: const Text('허위 정보', style: TextStyle(fontFamily: 'NotoSansKR')),
-                    value: '허위 정보',
-                    groupValue: selectedReason,
-                    onChanged: (value) {
-                      setState(() {
-                        selectedReason = value;
-                      });
-                    },
-                  ),
-                  RadioListTile<String>(
-                    title: const Text('부적절한 내용', style: TextStyle(fontFamily: 'NotoSansKR')),
-                    value: '부적절한 내용',
-                    groupValue: selectedReason,
-                    onChanged: (value) {
-                      setState(() {
-                        selectedReason = value;
-                      });
-                    },
-                  ),
-                  RadioListTile<String>(
-                    title: const Text('스팸', style: TextStyle(fontFamily: 'NotoSansKR')),
-                    value: '스팸',
-                    groupValue: selectedReason,
-                    onChanged: (value) {
-                      setState(() {
-                        selectedReason = value;
-                      });
-                    },
-                  ),
-                  RadioListTile<String>(
-                    title: const Text('기타', style: TextStyle(fontFamily: 'NotoSansKR')),
-                    value: '기타',
-                    groupValue: selectedReason,
-                    onChanged: (value) {
-                      setState(() {
-                        selectedReason = value;
-                      });
-                    },
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pop();
-                  },
-                  child: const Text(
-                    '취소',
-                    style: TextStyle(
-                      fontFamily: 'NotoSansKR',
-                      color: Colors.grey,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: selectedReason == null
-                      ? null
-                      : () {
-                          Navigator.of(context).pop();
-                          _submitReport(userId, selectedReason!);
-                        },
-                  child: const Text(
-                    '신고',
-                    style: TextStyle(
-                      fontFamily: 'NotoSansKR',
-                      color: Colors.red,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  // 신고 제출
-  Future<void> _submitReport(String userId, String reason) async {
-    try {
-      final url = Uri.parse('https://api.itlab.io.kr/reports');
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'reporter_id': widget.corpId,
-          'reporter_type': 'corp',
-          'reported_id': userId,
-          'reported_type': 'user',
-          'reason': reason,
-        }),
-      );
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        _showReportConfirmation();
+      reporterId: widget.corpId,
+      reporterType: 'corp',
+      reportedId: userId,
+      reportedType: 'user',
+      reportedName: userName,
+      onReportComplete: () {
         setState(() {
           _isReportMode = false;
           _selectedReportCardId = null;
         });
-      } else {
-        // 서버 응답 메시지 파싱
-        try {
-          final responseData = jsonDecode(response.body);
-          final message = responseData['message'] ?? '신고 제출에 실패했습니다.';
-          _showErrorDialog(message);
-        } catch (_) {
-          _showErrorDialog('신고 제출에 실패했습니다.');
-        }
-      }
-    } catch (e) {
-      debugPrint('신고 제출 중 오류: $e');
-      _showErrorDialog('신고 제출 중 오류가 발생했습니다.');
-    }
-  }
-
-  // 신고 완료 확인 다이얼로그
-  void _showReportConfirmation() {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text(
-            '신고 완료',
-            style: TextStyle(
-              fontFamily: 'NotoSansKR',
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: const Text(
-            '신고가 접수되었습니다.',
-            style: TextStyle(fontFamily: 'NotoSansKR'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: const Text(
-                '확인',
-                style: TextStyle(fontFamily: 'NotoSansKR'),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  // 오류 다이얼로그
-  void _showErrorDialog(String message) {
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text(
-            '오류',
-            style: TextStyle(
-              fontFamily: 'NotoSansKR',
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Text(
-            message,
-            style: const TextStyle(fontFamily: 'NotoSansKR'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: const Text(
-                '확인',
-                style: TextStyle(fontFamily: 'NotoSansKR'),
-              ),
-            ),
-          ],
-        );
       },
     );
   }
@@ -408,10 +226,12 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
 
     return Scaffold(
       backgroundColor: Colors.white,
-      bottomNavigationBar: const BottomNavigationBarWidget(
-        selectedMenu: '데일리',
-        currentUserType: 'corp',
-      ),
+      bottomNavigationBar: widget.showBottomNav
+          ? const BottomNavigationBarWidget(
+              selectedMenu: '데일리',
+              currentUserType: 'corp',
+            )
+          : null, // ✅ MainContainer에서 사용 시 바텀바 숨김
       body: Stack(
         children: [
           // 스크롤 컨텐츠 (네비게이션 높이만큼 padding 추가)
