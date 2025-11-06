@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'dart:math';
 import 'package:http/http.dart' as http;
-import 'components/top_navigation_bar_nomal_form.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
 import 'components/watermarked_image.dart';
 import 'chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
@@ -35,7 +34,7 @@ class MatchUserCardUnified extends StatefulWidget {
   _MatchUserCardUnifiedState createState() => _MatchUserCardUnifiedState();
 }
 
-class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
+class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> with SingleTickerProviderStateMixin {
   Map<String, dynamic>? companyData;
   bool isLoading = true;
   String corpImage1 = "";
@@ -56,11 +55,35 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
   String? _viewLoggedForCorpId; // 성공적으로 기록된 corpId
   String? _inFlightForCorpId; // 네트워크 진행 중 corpId (레이스 방지)
 
+  // ✅ 섹션 스크롤 제어용
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _companyInfoKey = GlobalKey();
+  final GlobalKey _recruitInfoKey = GlobalKey();
+  final GlobalKey _introWelfareKey = GlobalKey();
+  final GlobalKey _aiAnalysisKey = GlobalKey();
+
+  // ✅ NEW 배지 애니메이션용
+  late AnimationController _newBadgeAnimationController;
+  late Animation<double> _newBadgeAnimation;
+
   @override
   void initState() {
     super.initState();
     debugPrint('[MATCH-PAGE] adType=${widget.adType} '
         'userId=${widget.userId} corpId=${widget.corpId}');
+
+    // ✅ NEW 배지 애니메이션 초기화
+    _newBadgeAnimationController = AnimationController(
+      duration: const Duration(milliseconds: 100),
+      vsync: this,
+    )..repeat(reverse: true);
+
+    _newBadgeAnimation = Tween<double>(begin: 10.0, end: 50.0).animate(
+      CurvedAnimation(
+        parent: _newBadgeAnimationController,
+        curve: Curves.linear,
+      ),
+    );
 
 // ① corpId 우선순위: widget.corpId → widget.item['corpId']
     final corpIdKey =
@@ -477,13 +500,19 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                 errorWidget: Container(
                   color: Colors.grey[300],
                   alignment: Alignment.center,
-                  child: const Icon(Icons.image, size: 80, color: Colors.grey),
+                  child: Image.asset(
+                    'assets/icon_img/match/no_img_corp.png',
+                    fit: BoxFit.cover,
+                  ),
                 ),
               )
             : Container(
                 color: Colors.grey[300],
                 alignment: Alignment.center,
-                child: const Icon(Icons.image, size: 80, color: Colors.grey),
+                child: Image.asset(
+                  'assets/icon_img/match/no_img_corp.png',
+                  fit: BoxFit.cover,
+                ),
               ),
       );
 
@@ -494,13 +523,17 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
           children: [
             if (label.isNotEmpty)
               Text(label,
-                  style: TextStyle(
-                      fontWeight: FontWeight.bold, color: Colors.black)),
+                  style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black)),
             if (label.isNotEmpty) const SizedBox(height: 6),
             Text(value ?? "-",
                 softWrap: true,
-                style: TextStyle(
-                    color: Colors.black, fontFamily: 'NotoSansKR')),
+                style: const TextStyle(
+                    fontSize: 14,
+                    color: Colors.black,
+                    fontFamily: 'NotoSansKR')),
           ],
         ),
       );
@@ -597,7 +630,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
           child: Text(
             cleanedLine,
             style: const TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               color: Colors.black87,
               fontFamily: 'NotoSansKR',
             ),
@@ -610,7 +643,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
         ? Text(
             summary,
             style: const TextStyle(
-              fontSize: 14,
+              fontSize: 16,
               color: Colors.black,
               fontFamily: 'NotoSansKR',
             ),
@@ -642,7 +675,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 17,
                     fontWeight: FontWeight.bold,
                     color: iconColor,
                     fontFamily: 'NotoSansKR',
@@ -652,7 +685,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                 Text(
                   content,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: 16,
                     color: Colors.black87,
                     fontFamily: 'NotoSansKR',
                     height: 1.5,
@@ -713,6 +746,18 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
     }
   }
 
+  // ✅ 섹션으로 스크롤하는 함수
+  void _scrollToSection(GlobalKey key) {
+    final context = key.currentContext;
+    if (context != null) {
+      Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
   Future<void> cancelApply() async {
     final url = Uri.parse("https://api.itlab.io.kr/user_apply/apply");
     final response = await http.delete(
@@ -731,6 +776,13 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
       });
       widget.onApplyChanged?.call(widget.item['corpId'].toString(), false);
     }
+  }
+
+  @override
+  void dispose() {
+    _newBadgeAnimationController.dispose();
+    _scrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -768,25 +820,22 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
         onHorizontalDragEnd: (details) {
           // 좌우 스와이프 이동
         },
-        child: Column(
+        child: Stack(
           children: [
-            // (1) 최상단 고정 영역
-            TopNavigationBarNomalForm(
-              title: "상세보기",
-              onBack: () => Navigator.pop(context),
-            ),
+            // (1) 스크롤 가능한 내용
+            SingleChildScrollView(
+              controller: _scrollController,
+              padding: EdgeInsets.zero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ✅ 최상단 이미지 (항상 표시)
+                  _buildImageSection(corpImage1),
 
-            // (3) 스크롤 가능한 내용
-            Expanded(
-              child: SingleChildScrollView(
-                // ⬇︎ 좌우 여백 제거, 세로만 유지
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (corpImage1 != null && corpImage1.isNotEmpty)
-                      _buildImageSection(corpImage1),
-                    if (badgeAssets.isNotEmpty)
+                  // ✅ 탭 네비게이션
+                  _buildTabNavigation(),
+
+                  if (badgeAssets.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8.0),
                         child: SizedBox(
@@ -802,28 +851,32 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                         ),
                       ),
                     const SizedBox(height: 10),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        "🏢기업 기본 정보",
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
+
+                    // ✅ 회사정보 섹션
+                    Container(
+                      key: _companyInfoKey,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          "회사정보",
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
                         ),
                       ),
                     ),
-                    SectionCard(
+                    SectionCardNoShadow(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("🏢 기업명", companyData?['corpName']),
-                          _buildTextItem("💼 직종", companyData?['category']),
+                          _buildTextItem("회사 이름", companyData?['corpName']),
+                          _buildTextItem("주요 서비스", companyData?['category']),
+                          //_buildTextItem("대표 이름", companyData?['representativeName']),
                           _buildTextItem(
-                              "👤 대표 이름", companyData?['representativeName']),
-                          _buildTextItem(
-                              "📞 대표 번호", companyData?['companyPhonenumber']),
-                          _buildTextItem("📍 주소", companyData?['corpAdrees']),
+                              "대표 번호", companyData?['companyPhonenumber']),
+                          _buildTextItem("위치", companyData?['corpAdrees']),
                         ],
                       ),
                     ),
@@ -832,39 +885,44 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                       _buildImageSection(corpImage2),
                       const SizedBox(height: 10),
                     ],
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        "💁🏻모집 집종",
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
+
+                    // ✅ 모집 정보 섹션
+                    Container(
+                      key: _recruitInfoKey,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          "모집 정보",
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
                         ),
                       ),
                     ),
-                    SectionCard(
+                    SectionCardNoShadow(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("💼 모집 직종",
+                          _buildTextItem("모집 직종",
                               formatDynamicList(companyData?['corpJobs'])),
-                          _buildTextItem("🧭 근무 형태",
+                          _buildTextItem("근무 형태",
                               formatDynamicList(companyData?['corpWorkTypes'])),
-                          _buildTextItem("📍 근무 위치",
+                          _buildTextItem("근무 위치",
                               formatDynamicList(companyData?['corpLocations'])),
                           _buildTextItem(
-                              "💰 급여", companyData?['workPay']?.toString()),
+                              "급여", companyData?['workPay']?.toString()),
                           _buildTextItem(
-                            "💼 경력 무관 여부",
+                            "경력 무관 여부",
                             companyData?['careerNoPref'],
                           ),
-                          _buildTextItem("👥 희망 나이대",
+                          _buildTextItem("희망 나이대",
                               formatDynamicList(companyData?['workerAge'])),
-                          _buildTextItem("⚧️ 희망 성별",
+                          _buildTextItem("희망 성별",
                               formatDynamicList(companyData?['genderNoPref'])),
                           _buildTextItem(
-                              "🌍 희망 국적",
+                              "희망 국적",
                               formatDynamicList(
                                   companyData?['nationalityNoPref'])),
                         ],
@@ -875,34 +933,38 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                       _buildImageSection(corpImage3),
                       const SizedBox(height: 10),
                     ],
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        "👍🏻우리 회사 자랑!",
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
+
+                    // ✅ 소개 및 복지 섹션
+                    Container(
+                      key: _introWelfareKey,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          "소개 및 복지",
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
                         ),
                       ),
                     ),
-                    SectionCard(
+                    SectionCardNoShadow(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildTextItem("👥 기업 인원", companyData?['employee']),
-                          _buildTextItem("💰 기업의 작년 매출", companyData?['sales']),
-                          _buildTextItem("📍 본사 위치",
-                              formatDynamicList(companyData?['corpLocations'])),
-                          _buildTextItem("📅 근무 요일",
+                          _buildTextItem("규모", companyData?['employee']),
+                          _buildTextItem("기업의 작년 매출", companyData?['sales']),
+                          //_buildTextItem("본사 위치",formatDynamicList(companyData?['corpLocations'])),
+                          _buildTextItem("근무 요일",
                               formatDynamicList(companyData?['workday'])),
-                          _buildTextItem("🕒 근무 시간",
+                          _buildTextItem("근무 시간",
                               formatDynamicList(companyData?['worktime'])),
-                          _buildTextItem("🌴 근무 휴무일",
+                          _buildTextItem("정기 휴무일",
                               formatDynamicList(companyData?['workholiday'])),
-                          _buildTextItem("🎁 기업 복지",
+                          _buildTextItem("기업 복지",
                               formatDynamicList(companyData?['workbenefits'])),
-                          _buildTextItem("📝 기업 소개", companyData?['corpIntro']),
+                          _buildTextItem("기업 소개", companyData?['corpIntro']),
                         ],
                       ),
                     ),
@@ -911,30 +973,30 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                       _buildImageSection(corpImage4),
                       const SizedBox(height: 10),
                     ],
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        "🎤우리 회사는...",
-                        style: const TextStyle(
-                          fontSize: 18,
+                        "우리 회사는...",
+                        style: TextStyle(
+                          fontSize: 20,
                           fontWeight: FontWeight.bold,
                           color: Colors.black,
                         ),
                       ),
                     ),
-                    SectionCard(
+                    SectionCardNoShadow(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _buildTextItem(
-                              "💼 우리 회사는 어떤 회사인가요?", companyData?['corpIntro']),
-                          _buildTextItem("💎 우리 회사는 무슨 일을 하는 회사인가요?",
+                              "우리 회사는 어떤 회사인가요?", companyData?['corpIntro']),
+                          _buildTextItem("우리 회사는 무슨 일을 하는 회사인가요?",
                               companyData?['corpDifferent']),
-                          _buildTextItem("📈 어떤 방향으로 성장하고 있나요?",
+                          _buildTextItem("어떤 방향으로 성장하고 있나요?",
                               companyData?['corpSelfIntro']),
-                          _buildTextItem("✨ 일하기 좋은 환경인가요?",
+                          _buildTextItem("일하기 좋은 환경인가요?",
                               companyData?['corpSelfIntro2']),
-                          _buildTextItem("👥 어떤 사람을 원하나요?",
+                          _buildTextItem("어떤 사람을 원하나요?",
                               companyData?['corpSelfIntro3']),
                         ],
                       ),
@@ -968,7 +1030,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                             style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                                 color: Colors.black,
-                                fontSize: 18),
+                                fontSize: 20),
                           ),
                         ),
                       ),
@@ -979,7 +1041,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                       child: Text(
                         "매칭 점수",
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 20,
                           fontWeight: FontWeight.bold,
                           color: Colors.black,
                         ),
@@ -1018,7 +1080,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                             // Top3
                             const Text("상위 항목 Top 3개",
                                 style: TextStyle(
-                                    fontSize: 14, fontWeight: FontWeight.bold)),
+                                    fontSize: 16, fontWeight: FontWeight.bold)),
                             const SizedBox(height: 6),
                             Wrap(
                               spacing: 8,
@@ -1033,7 +1095,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                             // Bottom2
                             const Text("하위 항목",
                                 style: TextStyle(
-                                    fontSize: 14, fontWeight: FontWeight.bold)),
+                                    fontSize: 16, fontWeight: FontWeight.bold)),
                             const SizedBox(height: 6),
                             Wrap(
                               spacing: 8,
@@ -1060,7 +1122,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                               child: Text(
                                 summaryLine,
                                 style: const TextStyle(
-                                    fontSize: 13, color: Colors.black87),
+                                    fontSize: 15, color: Colors.black87),
                               ),
                             ),
                           ],
@@ -1068,14 +1130,19 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                       );
                     }),
                     const SizedBox(height: 20),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        "AI 요약",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
+
+                    // ✅ AI 분석 섹션
+                    Container(
+                      key: _aiAnalysisKey,
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          "AI 요약",
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
                         ),
                       ),
                     ),
@@ -1096,20 +1163,183 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> {
                             child: Text(
                               isApplied ? "지원 취소" : "지원하기",
                               style: const TextStyle(
+                                  fontSize: 16,
                                   color: Colors.white,
                                   fontFamily: 'NotoSansKR'),
                             ),
                           ),
                         ],
                       ),
-                    )
+                    ),
                   ],
+                ),
+              ),
+
+            // ✅ 플로팅 뒤로가기 버튼 (좌측 상단)
+            Positioned(
+              top: 40,
+              left: 16,
+              child: GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.3),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_back_ios_new,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
+
+            // ✅ 플로팅 메뉴 버튼 (우측 상단)
+            Positioned(
+              top: 40,
+              right: 16,
+              child: GestureDetector(
+                onTap: () {
+                  // 메뉴 기능 추가 가능
+                },
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.3),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.more_vert,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                 ),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  // ✅ 탭 네비게이션 빌드
+  Widget _buildTabNavigation() {
+    return Transform.translate(
+      offset: const Offset(0, -30), // 이미지와 겹치도록 위로 30px 이동
+      child: Container(
+        width: double.infinity,
+        height: 70,
+        margin: EdgeInsets.zero, // 좌우 여백 제거하여 화면 가득 채움
+        padding: const EdgeInsets.symmetric(horizontal: 20), // 내부 패딩만 추가
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 20,
+              offset: const Offset(0, 0),
+              spreadRadius: 5,
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: _buildTabItem("회사 정보", _companyInfoKey),
+            ),
+            _buildDivider(),
+            Expanded(
+              child: _buildTabItem("모집 정보", _recruitInfoKey),
+            ),
+            _buildDivider(),
+            Expanded(
+              child: _buildTabItem("회사 소개", _introWelfareKey),
+            ),
+            _buildDivider(),
+            Expanded(
+              child: _buildTabItemWithBadge("AI 분석", _aiAnalysisKey),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ✅ 탭 아이템
+  Widget _buildTabItem(String label, GlobalKey key) {
+    return GestureDetector(
+      onTap: () => _scrollToSection(key),
+      child: Container(
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: Colors.black,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ✅ NEW 배지가 있는 탭 아이템
+  Widget _buildTabItemWithBadge(String label, GlobalKey key) {
+    return GestureDetector(
+      onTap: () => _scrollToSection(key),
+      child: Container(
+        alignment: Alignment.center,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: Colors.black,
+              ),
+            ),
+            Positioned(
+              right: -18,
+              top: -6,
+              child: AnimatedBuilder(
+                animation: _newBadgeAnimation,
+                builder: (context, child) {
+                  return Transform.rotate(
+                    angle: _newBadgeAnimation.value * 3.14159 / 180,
+                    child: child,
+                  );
+                },
+                child: const Text(
+                  'NEW',
+                  style: TextStyle(
+                    color: Colors.orange,
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ✅ 구분선
+  Widget _buildDivider() {
+    return Container(
+      width: 1,
+      height: 40,
+      color: const Color(0xFFD3D3D3),
     );
   }
 }
@@ -1155,6 +1385,27 @@ class SectionCard extends StatelessWidget {
   }
 }
 
+/// 그림자 없는 카드 (테두리, 그림자 없음)
+class SectionCardNoShadow extends StatelessWidget {
+  final Widget child;
+  const SectionCardNoShadow({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(minHeight: 100),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(18, 16, 16, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: child,
+    );
+  }
+}
+
 class _RadarPainter extends CustomPainter {
   final List<String> labels;
   final List<double> values;
@@ -1180,9 +1431,9 @@ class _RadarPainter extends CustomPainter {
       final textPainter = TextPainter(
         text: TextSpan(
           text: labels[i],
-          style: TextStyle(
+          style: const TextStyle(
             color: Colors.black,
-            fontSize: 12,
+            fontSize: 14,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -1311,13 +1562,13 @@ class _ScorePill extends StatelessWidget {
           Text(label,
               style: TextStyle(
                   color: subtle ? Colors.black87 : Colors.white,
-                  fontSize: 12,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600)),
           const SizedBox(width: 6),
           Text("${value.toInt()}",
               style: TextStyle(
                   color: subtle ? Colors.black54 : Colors.white70,
-                  fontSize: 12)),
+                  fontSize: 14)),
         ],
       ),
     );
