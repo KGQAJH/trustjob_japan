@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,6 +26,44 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
   // 각 섹션별 파일 리스트
   List<Map<String, dynamic>> certificateFiles = [];
   List<Map<String, dynamic>> portfolioFiles = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFiles();
+  }
+
+  Future<void> _loadFiles() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+
+    if (userId == null) {
+      setState(() {
+        isLoading = false;
+      });
+      return;
+    }
+
+    try {
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/user_career_input4/files?userId=$userId'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          setData(data['files']);
+        }
+      }
+    } catch (e) {
+      print("[ERROR] 파일 목록 로드 실패: $e");
+    }
+
+    setState(() {
+      isLoading = false;
+    });
+  }
 
   void setData(List<dynamic> userFiles) {
     setState(() {
@@ -40,15 +79,66 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
             : file['original_name'];
 
         final fileData = {
+          'id': file['id'], // 서버 파일 ID 추가
           'path': file['original_s3_url'],
           'name': fileName,
         };
 
-        if (type == 'certificate')
+        if (type == 'certificate') {
           certificateFiles.add(fileData);
-        else if (type == 'portfolio') portfolioFiles.add(fileData);
+        } else if (type == 'portfolio') {
+          portfolioFiles.add(fileData);
+        }
       }
     });
+  }
+
+  Future<void> _deleteFile(Map<String, dynamic> file, List<Map<String, dynamic>> targetList, int index) async {
+    final fileId = file['id'];
+
+    // 서버에 저장된 파일인 경우 (id가 있음)
+    if (fileId != null) {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId');
+
+      if (userId == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("로그인이 필요합니다.")),
+        );
+        return;
+      }
+
+      try {
+        final response = await http.delete(
+          Uri.parse('https://api.itlab.io.kr/user_career_input4/files/$fileId?userId=$userId'),
+        );
+
+        if (response.statusCode == 200) {
+          setState(() {
+            targetList.removeAt(index);
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("파일이 삭제되었습니다.")),
+          );
+          // 삭제 후 파일 목록 새로고침
+          await _loadFiles();
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("파일 삭제에 실패했습니다.")),
+          );
+        }
+      } catch (e) {
+        print("[ERROR] 파일 삭제 중 에러: $e");
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("파일 삭제 중 오류가 발생했습니다.")),
+        );
+      }
+    } else {
+      // 아직 서버에 업로드되지 않은 파일 (로컬에서만 제거)
+      setState(() {
+        targetList.removeAt(index);
+      });
+    }
   }
 
   Future<void> _pickImage(
@@ -126,22 +216,67 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
 
   Future<bool> _analyzeDocumentType(
       String filePath, String requiredDocType) async {
-    final request = http.MultipartRequest(
-      'POST',
-      Uri.parse('https://api.itlab.io.kr/checkDocumentType'),
-    );
+    try {
+      print("[INFO] OCR 검증 시작: $requiredDocType - $filePath");
 
-    request.fields['requiredDocType'] = requiredDocType;
-    request.files.add(await http.MultipartFile.fromPath('file', filePath));
+      // ✅ 파일 존재 확인
+      final file = File(filePath);
+      if (!await file.exists()) {
+        print("[ERROR] 파일이 존재하지 않습니다: $filePath");
+        return false;
+      }
 
-    final response = await request.send();
-    final responseBody = await response.stream.bytesToString();
+      // ✅ 파일을 메모리에 로드 (fromPath 대신 fromBytes 사용)
+      final fileBytes = await file.readAsBytes();
+      final fileName = filePath.split('/').last;
 
-    if (response.statusCode == 200) {
-      final result = jsonDecode(responseBody);
-      return result['isValid'] as bool;
-    } else {
-      print("서버 오류: ${response.reasonPhrase}");
+      print("[INFO] 파일 크기: ${fileBytes.length} bytes");
+
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('https://api.itlab.io.kr/checkDocumentType'),
+      );
+
+      request.fields['requiredDocType'] = requiredDocType;
+
+      // ✅ fromPath 대신 fromBytes 사용 (더 안정적)
+      request.files.add(http.MultipartFile.fromBytes(
+        'file',
+        fileBytes,
+        filename: fileName,
+      ));
+
+      print("[INFO] OCR API 요청 전송 중...");
+
+      // ✅ OCR은 시간이 오래 걸리므로 60초 타임아웃
+      final response = await request.send().timeout(
+        const Duration(seconds: 60),
+        onTimeout: () {
+          throw TimeoutException('OCR 검증 타임아웃 (60초 초과)');
+        },
+      );
+
+      final responseBody = await response.stream.bytesToString();
+      print("[INFO] OCR 응답 상태: ${response.statusCode}");
+      print("[INFO] OCR 응답 내용: $responseBody");
+
+      if (response.statusCode == 200) {
+        final result = jsonDecode(responseBody);
+        final isValid = result['isValid'] as bool;
+        print("[INFO] OCR 검증 결과: $isValid");
+
+        // 디버깅: 추출된 텍스트 확인
+        if (result.containsKey('extractedText')) {
+          print("[DEBUG] 추출된 텍스트: ${result['extractedText']}");
+        }
+
+        return isValid;
+      } else {
+        print("[ERROR] OCR 서버 오류 (${response.statusCode}): $responseBody");
+        return false;
+      }
+    } catch (e) {
+      print("[ERROR] OCR 검증 중 에러 발생: $e");
       return false;
     }
   }
@@ -163,37 +298,101 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
       ...portfolioFiles.map((file) => {'type': 'portfolio', ...file}),
     ];
 
+    // ✅ 이미 서버에 업로드된 파일(id가 있는 파일)은 제외하고 새 파일만 업로드
+    allFiles = allFiles.where((file) => file['id'] == null).toList();
+
+    if (allFiles.isEmpty) {
+      print("[INFO] 업로드할 새 파일이 없습니다. (이미 업로드된 파일만 있음)");
+      return;
+    }
+
+    int successCount = 0;
+    int failCount = 0;
+
     try {
       for (var file in allFiles) {
-        var request = http.MultipartRequest(
-          'POST',
-          Uri.parse(
-              'https://api.itlab.io.kr/user_career_input4/uploadFiles'), // 기존 URL 유지
-        );
+        try {
+          // ✅ 파일 존재 여부 확인
+          final filePath = file['path'] as String?;
+          if (filePath == null || filePath.isEmpty) {
+            print("[ERROR] 파일 경로가 없습니다: ${file['name']}");
+            failCount++;
+            continue;
+          }
 
-        request.fields['userId'] = userId;
-        request.fields['fileType'] = file['type'];
-        request.files.add(await http.MultipartFile.fromPath(
-          'file',
-          file['path'],
-        ));
+          final fileObject = File(filePath);
+          if (!await fileObject.exists()) {
+            print("[ERROR] 파일이 존재하지 않습니다: $filePath");
+            failCount++;
+            continue;
+          }
 
-        var response = await request.send();
-        final responseBody = await response.stream.bytesToString();
+          // ✅ 파일 크기 확인 (10MB 제한)
+          final fileSize = await fileObject.length();
+          if (fileSize > 10 * 1024 * 1024) {
+            print("[ERROR] 파일 크기가 10MB를 초과합니다: ${file['name']} ($fileSize bytes)");
+            failCount++;
+            continue;
+          }
 
-        if (response.statusCode == 200) {
-          final result = jsonDecode(responseBody);
-          print("${file['name']} 업로드 성공: S3 URL - ${result['s3Url']}");
-        } else {
-          print("${file['name']} 업로드 실패: ${response.reasonPhrase}");
+          print("[INFO] 업로드 시작: ${file['name']} ($fileSize bytes)");
+
+          var request = http.MultipartRequest(
+            'POST',
+            Uri.parse('https://api.itlab.io.kr/user_career_input4/uploadFiles'),
+          );
+
+          request.fields['userId'] = userId;
+          request.fields['fileType'] = file['type'];
+          request.files.add(await http.MultipartFile.fromPath(
+            'file',
+            filePath,
+          ));
+
+          // ✅ 타임아웃 설정 (30초)
+          var response = await request.send().timeout(
+            const Duration(seconds: 30),
+            onTimeout: () {
+              throw TimeoutException('업로드 타임아웃: ${file['name']}');
+            },
+          );
+
+          final responseBody = await response.stream.bytesToString();
+
+          if (response.statusCode == 200) {
+            final result = jsonDecode(responseBody);
+            print("[SUCCESS] ${file['name']} 업로드 성공: ${result['s3Url']}");
+            successCount++;
+          } else {
+            print("[ERROR] ${file['name']} 업로드 실패 (${response.statusCode}): $responseBody");
+            failCount++;
+          }
+        } catch (fileError) {
+          print("[ERROR] ${file['name']} 업로드 중 에러: $fileError");
+          failCount++;
         }
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("파일이 성공적으로 업로드되었습니다.")),
-      );
+      // ✅ 결과 메시지
+      if (successCount > 0 && failCount == 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("$successCount개 파일이 성공적으로 업로드되었습니다.")),
+        );
+        // 업로드 성공 후 파일 목록 새로고침
+        await _loadFiles();
+      } else if (successCount > 0 && failCount > 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("$successCount개 성공, $failCount개 실패")),
+        );
+        // 일부 성공 시에도 새로고침
+        await _loadFiles();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("파일 업로드에 실패했습니다.")),
+        );
+      }
     } catch (e) {
-      print("파일 업로드 중 오류 발생: $e");
+      print("[ERROR] 파일 업로드 중 오류 발생: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("파일 업로드에 실패했습니다.")),
       );
@@ -277,12 +476,14 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
+        Center(
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.black,
+            ),
           ),
         ),
         const SizedBox(height: 10),
@@ -320,11 +521,7 @@ class UserCareerUploadFileJobState extends State<UserCareerUploadFileJob> {
                       ),
                     ),
                     GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          fileList.removeAt(index);
-                        });
-                      },
+                      onTap: () => _deleteFile(file, fileList, index),
                       child: Container(
                         width: 16,
                         height: 16,

@@ -9,6 +9,7 @@ import 'components/upload_img_user.dart';
 import 'components/add_frame.dart';
 import 'components/input_bottom_navigation.dart';
 import 'user_career_input_2.dart'; // 유저 2페이지
+import 'user_career_input_0.dart'; // 유저 0페이지 (사진등록)
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -234,10 +235,8 @@ class UserEducationInputState extends State<UserEducationInput> {
           // educationData 복원
           if (data['educationData'] != null) {
             educationData = List<Map<String, String?>>.from(
-              (data['educationData'] as List).map((item) =>
-                Map<String, String?>.from(item)
-              )
-            );
+                (data['educationData'] as List)
+                    .map((item) => Map<String, String?>.from(item)));
             // widgetGroupKeys 재생성
             widgetGroupKeys.clear();
             for (int i = 0; i < educationData.length; i++) {
@@ -248,7 +247,8 @@ class UserEducationInputState extends State<UserEducationInput> {
 
           // uploadedFiles 복원
           if (data['uploadedFiles'] != null) {
-            uploadedFiles = List<Map<String, dynamic>>.from(data['uploadedFiles']);
+            uploadedFiles =
+                List<Map<String, dynamic>>.from(data['uploadedFiles']);
           }
         });
         debugPrint('📥 캐시 복원 완료 (page1): $cacheKey');
@@ -448,7 +448,7 @@ class UserEducationInputState extends State<UserEducationInput> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '이미지 등록',
+          title: '구직자 상세정보',
         ),
       ),
       body: SingleChildScrollView(
@@ -459,15 +459,19 @@ class UserEducationInputState extends State<UserEducationInput> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "유저 기본 정보",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
+              const SizedBox(height: 30),
+              // 최종학력 헤더
+              const Padding(
+                padding: EdgeInsets.only(left: 0, bottom: 0),
+                child: Text(
+                  "최종학력",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -478,7 +482,7 @@ class UserEducationInputState extends State<UserEducationInput> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 12),
 
                     // 📌 동적 위젯 리스트 렌더링
                     ...(widgetGroupKeys.isNotEmpty
@@ -508,8 +512,24 @@ class UserEducationInputState extends State<UserEducationInput> {
                             child: ElevatedButton(
                               onPressed: () async {
                                 await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
+
+                                // ✅ 진행 상태를 사진등록으로 되돌리기
+                                final prefs = await SharedPreferences.getInstance();
+                                final userId = prefs.getString('userId') ?? widget.userId;
+                                if (userId.isNotEmpty) {
+                                  await prefs.setString('career_input_progress_$userId', 'career_0');
+                                  debugPrint('📍 진행 상태 되돌림: career_0 (사진등록)');
+                                }
+
                                 if (mounted) {
-                                  Navigator.pop(context);
+                                  // ✅ 사진등록 페이지로 이동
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(
+                                      builder: (_) => UserCareerImage(
+                                        userId: userId,
+                                      ),
+                                    ),
+                                  );
                                 }
                               },
                               style: ElevatedButton.styleFrom(
@@ -531,10 +551,14 @@ class UserEducationInputState extends State<UserEducationInput> {
                                 await saveDataToServer();
 
                                 // ✅ 경력 입력 진행 상태 저장
-                                final prefs = await SharedPreferences.getInstance();
-                                final userId = prefs.getString('userId') ?? widget.userId;
+                                final prefs =
+                                    await SharedPreferences.getInstance();
+                                final userId =
+                                    prefs.getString('userId') ?? widget.userId;
                                 if (userId.isNotEmpty) {
-                                  await prefs.setString('career_input_progress_$userId', 'career_2');
+                                  await prefs.setString(
+                                      'career_input_progress_$userId',
+                                      'career_2');
                                   debugPrint('📍 진행 상태 저장: career_2');
                                 }
 
@@ -582,5 +606,3 @@ class UserEducationInputState extends State<UserEducationInput> {
     }
   }
 }
-
-

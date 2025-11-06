@@ -548,9 +548,17 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
     final rawPhone =
         phoneController.text.replaceAll('-', '').trim(); // ✅ 선언 및 정제
 
+    // ✅ 성별 변환: '남성' → '0', '여성' → '1'
+    String? genderValue;
+    if (selectedGender == '남성') {
+      genderValue = '0';
+    } else if (selectedGender == '여성') {
+      genderValue = '1';
+    }
+
     await prefs.setString('name', nameController.text.trim());
     await prefs.setString('birthdate', birthDate?.toIso8601String() ?? '');
-    await prefs.setString('gender', selectedGender ?? '');
+    await prefs.setString('gender', genderValue ?? '');
     await prefs.setString('nationality', selectedNationality ?? '');
     await prefs.setString('news_agency', selectedCarrier ?? '');
     await prefs.setString('phone', rawPhone);

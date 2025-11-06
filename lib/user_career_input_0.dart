@@ -244,7 +244,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '이미지 등록',
+          title: '구직자 상세정보',
         ),
       ),
       body: SingleChildScrollView(
@@ -255,16 +255,23 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                "유저 기본 정보",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
+              const SizedBox(height: 30),
+              // 사진등록 헤더
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: EdgeInsets.only(left: 0, bottom: 0),
+                  child: Text(
+                    "사진등록",
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 16),
-
+              const SizedBox(height: 20),
               // 🔲 첫 번째 줄 - 3개 이미지
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -398,9 +405,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
 
                         // ✅ 경력 입력 진행 상태 저장
                         final prefs = await SharedPreferences.getInstance();
-                        final userId = prefs.getString('userId') ?? widget.userId;
+                        final userId =
+                            prefs.getString('userId') ?? widget.userId;
                         if (userId.isNotEmpty) {
-                          await prefs.setString('career_input_progress_$userId', 'career_1');
+                          await prefs.setString(
+                              'career_input_progress_$userId', 'career_1');
                           debugPrint('📍 진행 상태 저장: career_1');
                         }
 
@@ -456,5 +465,3 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     );
   }
 }
-
-

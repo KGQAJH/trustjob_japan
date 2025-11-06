@@ -200,7 +200,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '이미지 등록',
+          title: '구직자 상세정보',
         ),
       ),
       body: SingleChildScrollView(
@@ -211,16 +211,19 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "유저 기본 정보",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                  fontFamily: 'NotoSansKR',
+              const SizedBox(height: 30),
+              // 자기소개 헤더
+              const Padding(
+                padding: EdgeInsets.only(left: 0, bottom: 0),
+                child: Text(
+                  "자기소개",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
                 ),
               ),
-
 // ── 자기소개 TextField 1 ──
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),

@@ -112,8 +112,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
 
     try {
       final res = await http.post(
-        Uri.parse(
-            'https://api.itlab.io.kr/user_career_input3/saveKeywordData'),
+        Uri.parse('https://api.itlab.io.kr/user_career_input3/saveKeywordData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
@@ -159,7 +158,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '이미지 등록',
+          title: '구직자 상세정보',
         ),
       ),
       body: SingleChildScrollView(
@@ -170,16 +169,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "유저 기본 정보",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
-              const SizedBox(height: 30),
-
               // 본문
               Container(
                 color: const Color.fromARGB(255, 255, 253, 253),
@@ -217,10 +206,13 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
                                 await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
 
                                 // ✅ 진행 상태를 이전 페이지로 되돌리기
-                                final prefs = await SharedPreferences.getInstance();
+                                final prefs =
+                                    await SharedPreferences.getInstance();
                                 final userId = prefs.getString('userId');
                                 if (userId != null && userId.isNotEmpty) {
-                                  await prefs.setString('career_input_progress_$userId', 'career_2_3');
+                                  await prefs.setString(
+                                      'career_input_progress_$userId',
+                                      'career_2_3');
                                   debugPrint('📍 진행 상태 되돌림: career_2_3');
                                 }
 
@@ -228,7 +220,8 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
                                   // ✅ 이전 페이지로 이동
                                   Navigator.of(context).pushReplacement(
                                     MaterialPageRoute(
-                                      builder: (_) => const UserCareerInputJobType(),
+                                      builder: (_) =>
+                                          const UserCareerInputJobType(),
                                     ),
                                   );
                                 }
@@ -247,10 +240,13 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
                                 await _saveKeywordData(); // 1️⃣ 실제 서버 저장
 
                                 // ✅ 경력 입력 진행 상태 저장
-                                final prefs = await SharedPreferences.getInstance();
+                                final prefs =
+                                    await SharedPreferences.getInstance();
                                 final userId = prefs.getString('userId');
                                 if (userId != null && userId.isNotEmpty) {
-                                  await prefs.setString('career_input_progress_$userId', 'career_3_2');
+                                  await prefs.setString(
+                                      'career_input_progress_$userId',
+                                      'career_3_2');
                                   debugPrint('📍 진행 상태 저장: career_3_2');
                                 }
 

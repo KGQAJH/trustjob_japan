@@ -389,6 +389,18 @@ class _UserCareerMultipleEditState extends State<UserCareerMultipleEdit> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // 경력입력 헤더
+                    const Padding(
+                      padding: EdgeInsets.only(left: 16, bottom: 12),
+                      child: Text(
+                        "경력입력",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
+                      ),
+                    ),
                     ...careers
                         .asMap()
                         .entries
@@ -408,12 +420,12 @@ class _UserCareerMultipleEditState extends State<UserCareerMultipleEdit> {
                         },
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 40),
                   ],
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 40),
 
               // 안내 텍스트
               Container(

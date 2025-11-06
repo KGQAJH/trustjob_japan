@@ -69,8 +69,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
 
     try {
       final res = await http.post(
-        Uri.parse(
-            'https://api.itlab.io.kr/user_career_input3/saveKeywordData'),
+        Uri.parse('https://api.itlab.io.kr/user_career_input3/saveKeywordData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
@@ -117,7 +116,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '이미지 등록',
+          title: '구직자 상세정보',
         ),
       ),
       body: SingleChildScrollView(
@@ -128,14 +127,6 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "유저 기본 정보",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                ),
-              ),
               const SizedBox(height: 30),
 
               // 본문
@@ -195,7 +186,8 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
 
                                 if (mounted) {
                                   // ✅ 추가 정보 입력 완료 - 데일리 페이지로 이동
-                                  final prefs = await SharedPreferences.getInstance();
+                                  final prefs =
+                                      await SharedPreferences.getInstance();
                                   final userId = prefs.getString('userId');
 
                                   Navigator.of(context).pushReplacement(
@@ -216,8 +208,8 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
                                       width: 20,
                                       height: 20,
                                       child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: Colors.white,
+                                        strokeWidth: 2,
+                                        color: Colors.white,
                                       ),
                                     )
                                   : const Text("저장"),
