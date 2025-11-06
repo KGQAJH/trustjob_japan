@@ -29,6 +29,28 @@ class WatermarkedNetworkImage extends StatelessWidget {
     this.height,
   }) : super(key: key);
 
+  /// 이미지 로딩 중 표시할 스켈레톤 UI
+  Widget _buildImageSkeletonPlaceholder() {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.3, end: 1.0),
+      duration: const Duration(milliseconds: 800),
+      curve: Curves.easeInOut,
+      builder: (context, value, child) {
+        return AnimatedOpacity(
+          opacity: value,
+          duration: const Duration(milliseconds: 800),
+          child: Container(
+            color: Colors.grey[300],
+          ),
+        );
+      },
+      onEnd: () {
+        // 애니메이션이 끝나면 재시작 (무한 반복 효과)
+        // StatelessWidget이므로 setState 없이 재빌드
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (imageUrl == null || imageUrl!.isEmpty) {
@@ -59,12 +81,7 @@ class WatermarkedNetworkImage extends StatelessWidget {
           height: height,
           placeholder: (context, url) =>
               placeholder ??
-              Container(
-                color: Colors.grey[200],
-                child: const Center(
-                  child: CircularProgressIndicator(),
-                ),
-              ),
+              _buildImageSkeletonPlaceholder(),
           errorWidget: (context, url, error) =>
               errorWidget ??
               Container(
