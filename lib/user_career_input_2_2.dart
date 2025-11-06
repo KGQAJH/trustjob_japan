@@ -229,6 +229,8 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 본문
+              Text('6.형태/기간/가능날짜/급여',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               Container(
                 color: const Color.fromARGB(255, 255, 253, 253),
                 padding: const EdgeInsets.symmetric(vertical: 2),

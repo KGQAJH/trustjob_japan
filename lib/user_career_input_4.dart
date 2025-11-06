@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart'; // MediaType을 위해 추가
 import 'dart:convert';
 import 'components/add_frame.dart';
 import 'components/input_bottom_navigation.dart';
@@ -236,10 +237,18 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
       request.fields['requiredDocType'] = requiredDocType;
 
       // ✅ fromPath 대신 fromBytes 사용 (더 안정적)
+      // ✅ contentType 명시 - 서버가 파일 타입을 올바르게 인식하도록
+      final mimeType = fileName.toLowerCase().endsWith('.pdf')
+          ? 'application/pdf'
+          : fileName.toLowerCase().endsWith('.png')
+              ? 'image/png'
+              : 'image/jpeg';
+
       request.files.add(http.MultipartFile.fromBytes(
         'file',
         fileBytes,
         filename: fileName,
+        contentType: MediaType.parse(mimeType),
       ));
 
       print("[INFO] OCR API 요청 전송 중...");

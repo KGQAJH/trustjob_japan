@@ -4,6 +4,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../components/top_nv_account.dart';
 import '../components/animated_text_lines.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../user_career_input_0.dart'; // ✅ 추가
+import '../login.dart'; // ✅ 추가
 
 class AccountUserComplete extends StatefulWidget {
   const AccountUserComplete({super.key});
@@ -76,8 +79,19 @@ class _AccountUserCompleteState extends State<AccountUserComplete> {
                         alignment: Alignment.centerRight,
                         children: [
                           GestureDetector(
-                            onTap: () => Navigator.pushNamed(
-                                context, '/account/profile'),
+                            onTap: () async {
+                              // ✅ userId 가져오기
+                              final prefs = await SharedPreferences.getInstance();
+                              final userId = prefs.getString('userId') ?? '';
+
+                              if (!mounted) return;
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => UserCareerImage(userId: userId),
+                                ),
+                              );
+                            },
                             child: DashedBorderContainer(
                               child: Row(
                                 children: [
@@ -122,16 +136,22 @@ class _AccountUserCompleteState extends State<AccountUserComplete> {
                       ),
 
                       SizedBox(height: 20.h), // 대략 12%
-                      // 👇 회원 탈퇴 박스는 별도 배치
+                      // ✅ 로그인 화면으로 이동 박스
                       GestureDetector(
-                        onTap: () =>
-                            Navigator.pushNamed(context, '/account/withdrawal'),
+                        onTap: () {
+                          // ✅ 로그인 페이지로 이동
+                          Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(builder: (_) => const LoginScreen()),
+                            (route) => false,
+                          );
+                        },
                         child: DashedBorderContainer(
-                          color: Colors.red,
+                          color: const Color(0xFF7851A9),
                           child: Row(
                             children: [
                               SvgPicture.asset(
-                                  'assets/icon_img/account/withdrawal.svg',
+                                  'assets/icon_img/account/edit_profile.svg',
                                   width: 45.w,
                                   height: 45.h),
                               SizedBox(width: 10.w),
@@ -139,13 +159,13 @@ class _AccountUserCompleteState extends State<AccountUserComplete> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('회원 탈퇴',
+                                    Text('로그인 화면으로',
                                         style: TextStyle(
                                             fontSize: 15.sp,
                                             fontWeight: FontWeight.bold,
                                             color: Colors.black)),
                                     SizedBox(height: 4),
-                                    Text('탈퇴 신청 시 약 1~3일 정도 소요됩니다.',
+                                    Text('로그인 화면으로 이동합니다.',
                                         style: TextStyle(
                                             fontSize: 13.sp,
                                             color: Colors.black54)),

@@ -12,8 +12,7 @@ import 'package:flutter/services.dart'; // ✅ 이 줄 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
+import 'package:http/http.dart' as http;
 
 class AccountCorpCertification extends StatefulWidget {
   const AccountCorpCertification({super.key});
@@ -32,7 +31,6 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
   final FocusNode phoneFocusNode = FocusNode(); // 👈 필드에 추가
   final authCodeController = TextEditingController();
   final FocusNode authFocusNode = FocusNode(); // 👈 필드에 추가
-  final FirebaseAuth _auth = FirebaseAuth.instance;
 
   DateTime? birthDate;
   String? selectedGender;
@@ -46,7 +44,6 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
   bool hasShownGenderPopup = false;
   bool hasShownNationalityPopup = false;
   bool hasShownCarrierPopup = false;
-  String? _smsVerificationId;
   bool _popupIsOpen = false;
 
   Timer? _timer;
@@ -335,43 +332,45 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
   }
 
   void verifyPhoneNumber() async {
-    // 테스트 모드 주석 제거
-    // debugPrint('[TEST MODE] verifyPhoneNumber() skipped');
-
     final rawPhone = phoneController.text.replaceAll('-', '').trim();
-    final formattedPhone = '+82${rawPhone.substring(1)}';
 
     try {
-      await _auth.verifyPhoneNumber(
-        phoneNumber: formattedPhone,
-        timeout: const Duration(seconds: 60),
-        verificationCompleted: (credential) {
-          // 자동 인증 완료
-        },
-        verificationFailed: (e) {
+      final response = await http.post(
+        Uri.parse('https://api.itlab.io.kr/auth/otp/request'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({'phone': rawPhone}),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['ok'] == true) {
           setState(() {
-            errorMessage = '인증 실패: ${e.message}';
-          });
-        },
-        codeSent: (verificationId, _) {
-          setState(() {
-            _smsVerificationId = verificationId;
             errorMessage = null;
           });
-        },
-        codeAutoRetrievalTimeout: (verificationId) {
-          _smsVerificationId = verificationId;
-        },
-      );
+          debugPrint('✅ [SMS] 인증번호 발송 성공');
+        } else {
+          setState(() {
+            errorMessage = 'SMS 발송 실패';
+          });
+        }
+      } else {
+        setState(() {
+          errorMessage = 'SMS 발송 실패: ${response.statusCode}';
+        });
+      }
     } catch (e) {
-      errorMessage = '오류 발생: $e';
+      setState(() {
+        errorMessage = '오류 발생: $e';
+      });
+      debugPrint('❌ [SMS] 발송 오류: $e');
     }
   }
 
   Future<bool> verifyAuthCode() async {
     final code = authCodeController.text.trim();
+    final rawPhone = phoneController.text.replaceAll('-', '').trim();
 
-    // 입력/타이머 유효성 보강 (선택 권장)
+    // 입력/타이머 유효성 보강
     if (code.length != 6 || int.tryParse(code) == null) {
       setState(() => errorMessage = '6자리 숫자 인증번호를 입력해주세요.');
       return false;
@@ -381,7 +380,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
       return false;
     }
 
-    if (_smsVerificationId == null || code.isEmpty) {
+    if (code.isEmpty) {
       setState(() {
         errorMessage = '인증번호를 입력해주세요.';
       });
@@ -389,19 +388,37 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
     }
 
     try {
-      final credential = PhoneAuthProvider.credential(
-        verificationId: _smsVerificationId!,
-        smsCode: code,
+      final response = await http.post(
+        Uri.parse('https://api.itlab.io.kr/auth/otp/verify'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({'phone': rawPhone, 'code': code}),
       );
-      await _auth.signInWithCredential(credential);
-      setState(() {
-        errorMessage = null;
-      });
-      return true;
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['ok'] == true) {
+          setState(() {
+            errorMessage = null;
+          });
+          debugPrint('✅ [SMS] 인증 성공');
+          return true;
+        } else {
+          setState(() {
+            errorMessage = '⚠️ 전달드린 인증번호가 아니에요!';
+          });
+          return false;
+        }
+      } else {
+        setState(() {
+          errorMessage = '⚠️ 전달드린 인증번호가 아니에요!';
+        });
+        return false;
+      }
     } catch (e) {
       setState(() {
         errorMessage = '⚠️ 전달드린 인증번호가 아니에요!';
       });
+      debugPrint('❌ [SMS] 인증 오류: $e');
       return false;
     }
   }

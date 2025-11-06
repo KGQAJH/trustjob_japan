@@ -148,6 +148,7 @@ router.post("/", async (req, res) => {
     const address = (b.address || "").trim();
     const detailed_address = (b.detailed_address || "").trim();
     const proof_file = (b.proof_file || "").trim();
+    const proof_ok = parseInt(b.proof_ok, 10) || 0; // ✅ 사업자등록증 인증 상태 (0/2/3)
 
     const contact_name = (b.contact_name || "").trim();
     const contact_phone = onlyDigits(b.contact_phone || "");
@@ -188,7 +189,7 @@ router.post("/", async (req, res) => {
         `UPDATE company SET
            username = ?, password = ?,
            business_name = ?, representative_name = ?,            -- ★ 회사명 컬럼은 business_name
-           address = ?, detailed_address = ?, proof_file = ?,
+           address = ?, detailed_address = ?, proof_file = ?, proof_ok = ?,  -- ✅ proof_ok 추가
            contact_name = ?, contact_phone = ?, contact_birthdate = ?,
            service_terms = ?, information_terms = ?, gps_terms = ?,
            terms_agree_time = ?
@@ -196,7 +197,7 @@ router.post("/", async (req, res) => {
         [
           username, hashedPassword, // ✅ 해시화된 비밀번호
           corp_name, representative_name,                        // ← JS 변수는 corp_name
-          address, detailed_address, proof_file,
+          address, detailed_address, proof_file, proof_ok,       // ✅ proof_ok 추가
           contact_name, contact_phone, contact_birthdate ? toMySQLDateTime(contact_birthdate) : null,
           service_terms ? 1 : 0, information_terms ? 1 : 0, gps_terms ? 1 : 0,
           toMySQLDateTime(terms_agree_time),
@@ -209,14 +210,14 @@ router.post("/", async (req, res) => {
         `INSERT INTO company
          (username, password,
           business_name, representative_name, business_number,   -- ★ INSERT도 business_name
-          address, detailed_address, proof_file,
+          address, detailed_address, proof_file, proof_ok,       -- ✅ proof_ok 추가
           contact_name, contact_phone, contact_birthdate,
           service_terms, information_terms, gps_terms, terms_agree_time)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           username, hashedPassword, // ✅ 해시화된 비밀번호
           corp_name, representative_name, business_number,        // ← JS 변수는 corp_name
-          address, detailed_address, proof_file,
+          address, detailed_address, proof_file, proof_ok,        // ✅ proof_ok 추가
           contact_name, contact_phone, contact_birthdate ? toMySQLDateTime(contact_birthdate) : null,
           service_terms ? 1 : 0, information_terms ? 1 : 0, gps_terms ? 1 : 0,
           toMySQLDateTime(terms_agree_time)

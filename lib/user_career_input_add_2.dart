@@ -119,8 +119,8 @@ class UserCareerInputStateState extends State<UserCareerState> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 30),
-
+              Text('추가.',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               // 본문
               Container(
                 color: const Color.fromARGB(255, 255, 253, 253),

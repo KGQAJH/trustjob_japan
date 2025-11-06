@@ -260,14 +260,16 @@ class _UploadImgState extends State<UploadImg> {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center, // ✅ 가운데 정렬로 변경
       children: [
-        Text(widget.main, style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text(widget.main, style: const TextStyle(fontWeight: FontWeight.bold), textAlign: TextAlign.center), // ✅ textAlign 추가
         const SizedBox(height: 4),
         Text(widget.sub,
-            style: const TextStyle(fontSize: 12, color: Colors.black)),
+            style: const TextStyle(fontSize: 12, color: Colors.black),
+            textAlign: TextAlign.center), // ✅ textAlign 추가
         const SizedBox(height: 8),
         Row(
+          mainAxisAlignment: MainAxisAlignment.center, // ✅ 가운데 정렬 추가
           children: [
             ..._imageFiles.asMap().entries.map((entry) => _buildImagePreview(entry.value, entry.key)),
             if (_imageFiles.length < widget.numbers)

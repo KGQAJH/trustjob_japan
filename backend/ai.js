@@ -6,7 +6,14 @@ const router = express.Router();
 
 // 바디 크기 제한 + 레이트 리밋(분당 60건 예시)
 router.use(express.json({ limit: "20kb" }));
-router.use(rateLimit({ windowMs: 60 * 1000, max: 60 }));
+router.use(rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  // ✅ app.js에서 전역으로 trust proxy 설정되어 있으므로 여기서는 생략
+  // trustProxy는 app.js의 app.set('trust proxy', true)를 상속받음
+}));
 
 router.post("/summarize", async (req, res) => {
   try {

@@ -218,7 +218,7 @@ function arrayMatchScore(userVal, corpVal) {
 async function getFirstUserShortform(userId) {
   try {
     const [rows] = await db.query(
-      `SELECT compressed_s3_key, s3_key
+      `SELECT compressed_s3_url, s3_url, compressed_s3_key, s3_key
        FROM uploaded_shortforms
        WHERE user_id = ?
        ORDER BY upload_date ASC
@@ -226,8 +226,13 @@ async function getFirstUserShortform(userId) {
       [userId]
     );
     if (rows.length === 0) return null;
+
+    // ✅ URL이 있으면 URL 사용 (빠름), 없으면 KEY로 presigned URL 생성
+    const url = rows[0].compressed_s3_url || rows[0].s3_url;
+    if (url) return url;
+
     const key = rows[0].compressed_s3_key || rows[0].s3_key;
-    return getPresignedUrl(key);
+    return key ? getPresignedUrl(key) : null;
   } catch (err) {
     console.error("[ERROR] 숏폼 가져오기 실패:", err);
     return null;

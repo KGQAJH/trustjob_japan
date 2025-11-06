@@ -170,6 +170,8 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 본문
+              Text('7.경험/MBTI/성격',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               Container(
                 color: const Color.fromARGB(255, 255, 253, 253),
                 padding: const EdgeInsets.symmetric(vertical: 2),

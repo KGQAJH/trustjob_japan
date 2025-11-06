@@ -28,9 +28,7 @@ import 'corp_career_input_5.dart'; // ✅ 추가: 기업 자기소개 입력 페
 
 // ✅ 추가: 서버 모니터, 권한/로그인 팝업들
 import 'server_monitor.dart';
-import 'popup/popup_access.dart';
 import 'popup/popup_login.dart';
-import 'popup/popup_noti.dart'; // MarketingConsentPopup 들어있으면 사용
 import 'ads/ads_repository.dart';
 import 'services/proposal_notification_service.dart';
 import 'services/socket_service.dart'; // ✅ 글로벌 Socket.io 서비스
@@ -432,20 +430,20 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     final firstRun = prefs.getBool('first_run') ?? true;
     if (!firstRun) return;
 
-    // 권한 동의
-    await _showConstrainedDialog(
-      context: context,
-      child: PopupAccess(onConfirm: () => Navigator.of(context).pop()),
-    );
+    // ✅ 권한 동의 팝업 비활성화
+    // await _showConstrainedDialog(
+    //   context: context,
+    //   child: PopupAccess(onConfirm: () => Navigator.of(context).pop()),
+    // );
 
-    // (선택) 마케팅 동의 팝업
-    await _showConstrainedDialog(
-      context: context,
-      child: MarketingConsentPopup(
-        onAccept: () => Navigator.of(context).pop(),
-        onDecline: () => Navigator.of(context).pop(),
-      ),
-    );
+    // ✅ 마케팅 동의 팝업 비활성화
+    // await _showConstrainedDialog(
+    //   context: context,
+    //   child: MarketingConsentPopup(
+    //     onAccept: () => Navigator.of(context).pop(),
+    //     onDecline: () => Navigator.of(context).pop(),
+    //   ),
+    // );
 
     // 로그인 안내 팝업
     await _showConstrainedDialog(

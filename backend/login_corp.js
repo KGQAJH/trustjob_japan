@@ -39,10 +39,10 @@ router.post("/", (req, res) => {
   }
 
   const query = `
-    SELECT id, username, password, business_name, business_number, 
-           companyphonenumber, address, detailed_address, 
-           representative_name, created_at 
-    FROM company 
+    SELECT id, username, password, business_name, business_number,
+           companyphonenumber, address, detailed_address,
+           representative_name, created_at, proof_ok
+    FROM company
     WHERE username = ?
   `;
 
@@ -91,6 +91,17 @@ router.post("/", (req, res) => {
             });
           }
 
+          // ✅ 사업자등록증 인증 확인
+          const proofOk = user.proof_ok || 0;
+          if (proofOk < 3) {
+            console.warn("사업자등록증 미인증 계정 로그인 시도:", username, "proof_ok:", proofOk);
+            return res.json({
+              success: false,
+              code: "PROOF_NOT_VERIFIED",
+              message: "사업자등록증 확인 필요합니다.",
+            });
+          }
+
           // 비밀번호 검증 (평문 비교)
           if (password === user.password) {
             console.log("로그인 성공");
@@ -107,6 +118,7 @@ router.post("/", (req, res) => {
                 detailed_address: user.detailed_address,
                 representative_name: user.representative_name,
                 created_at: user.created_at,
+                proof_ok: user.proof_ok || 0, // ✅ 사업자등록증 인증 상태 포함
               },
             });
           } else {

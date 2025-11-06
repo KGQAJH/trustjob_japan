@@ -1,6 +1,7 @@
 // ocr.js
 const express = require('express');
 const router = express.Router();              // ✅ 먼저 선언
+const fs = require('fs');                       // ✅ fs 모듈 추가
 
 const fetch = require('node-fetch');          // (선택) Node18 이상은 글로벌 fetch 가능
 const FormData = require('form-data');
@@ -89,6 +90,7 @@ router.post('/uploadProof', async (req, res) => {
   try {
     // express-fileupload 기준 (req.files.file)
     if (!req.files || !req.files.file) {
+      console.error('[uploadProof ERROR] file 필수');
       return res.status(400).json({ success:false, message:'file 필수' });
     }
     const file = req.files.file;
@@ -112,10 +114,20 @@ router.post('/uploadProof', async (req, res) => {
     const uuidName = `${uuidv4()}.${ext}`;
     const tempKey = `temp/proof/${tempId}/${uuidName}`;   // ✅ 임시 경로 (나중 승격)
 
+    // ✅ useTempFiles: true 옵션 사용 시 file.data가 비어있으므로 tempFilePath 사용
+    let fileBody;
+    if (file.data && file.data.length > 0) {
+      fileBody = file.data;
+    } else if (file.tempFilePath) {
+      fileBody = fs.readFileSync(file.tempFilePath);
+    } else {
+      throw new Error('파일 데이터를 찾을 수 없습니다');
+    }
+
     await s3.upload({
       Bucket: S3_BUCKET_NAME3,
       Key: tempKey,
-      Body: file.data, // express-fileupload는 buffer가 file.data
+      Body: fileBody,
       ContentType: file.mimetype || 'application/octet-stream',
       ACL: 'private',  // presigned로만 접근하게; 정책에 맞게 조정 가능
     }).promise();
@@ -205,8 +217,18 @@ router.post('/inferByUrl', async (req, res) => {
     }
 
     // 1) 원격 파일 바이트
-    const fileResp = await axios.get(fileUrl, { responseType: 'arraybuffer' });
+    const fileResp = await axios.get(fileUrl, {
+      responseType: 'arraybuffer',
+      timeout: 10000,
+      maxContentLength: 50 * 1024 * 1024, // 50MB
+    });
+
     const buffer = Buffer.from(fileResp.data);
+
+    if (buffer.length === 0) {
+      console.error('[inferByUrl ERROR] 다운로드된 파일이 비어있습니다');
+      return res.status(400).json({ success:false, message:'다운로드된 파일이 비어있습니다' });
+    }
 
     // 2) 포맷 추정
     const ct = (fileResp.headers['content-type'] || '').toLowerCase();
@@ -216,20 +238,15 @@ router.post('/inferByUrl', async (req, res) => {
 
     // 3) CLOVA 템플릿 OCR 호출
     const ts = Date.now();
+    const base64Data = buffer.toString('base64');
+
     const payload = {
       version: 'V2',
       requestId: String(ts),
       timestamp: ts,
       templateIds: [TEMPLATE_ID],
-      images: [{ format, name: 'bizcert', data: buffer.toString('base64') }]
+      images: [{ format, name: 'bizcert', data: base64Data }]
     };
-
-    try {
-      const u = new URL(OCR_URL);
-      console.log('[OCR CALL]', 'host=', u.host, 'path=', u.pathname,
-        'secret.mask=', OCR_SECRET.slice(0,4)+'•••'+OCR_SECRET.slice(-4),
-        'templateId=', TEMPLATE_ID);
-    } catch (_) {}
 
     const ocrResp = await axios.post(OCR_URL, payload, {
       headers: { 'Content-Type': 'application/json', 'X-OCR-SECRET': OCR_SECRET },

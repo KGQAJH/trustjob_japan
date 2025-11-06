@@ -459,12 +459,11 @@ class UserEducationInputState extends State<UserEducationInput> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 30),
               // 최종학력 헤더
               const Padding(
                 padding: EdgeInsets.only(left: 0, bottom: 0),
                 child: Text(
-                  "최종학력",
+                  "2.최종학력",
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -514,10 +513,14 @@ class UserEducationInputState extends State<UserEducationInput> {
                                 await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
 
                                 // ✅ 진행 상태를 사진등록으로 되돌리기
-                                final prefs = await SharedPreferences.getInstance();
-                                final userId = prefs.getString('userId') ?? widget.userId;
+                                final prefs =
+                                    await SharedPreferences.getInstance();
+                                final userId =
+                                    prefs.getString('userId') ?? widget.userId;
                                 if (userId.isNotEmpty) {
-                                  await prefs.setString('career_input_progress_$userId', 'career_0');
+                                  await prefs.setString(
+                                      'career_input_progress_$userId',
+                                      'career_0');
                                   debugPrint('📍 진행 상태 되돌림: career_0 (사진등록)');
                                 }
 

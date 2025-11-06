@@ -44,7 +44,6 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
   String? selectedNationality;
   String? selectedCarrier;
   final phoneController = TextEditingController();
-  
 
   final ValueNotifier<String> focusLabel = ValueNotifier('아이디를 입력해주세요.');
 
@@ -112,13 +111,19 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
     final validRule = hasAlphabet && hasSpecial && hasNumber;
     final icon = isEmpty
         ? const Text('-',
-            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey, fontFamily: 'NotoSansKR'))
+            style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                fontFamily: 'NotoSansKR'))
         : Icon(validRule ? Icons.check : Icons.close,
             color: validRule ? Colors.green : Colors.red, size: 16.sp);
 
     final icon2 = isEmpty
         ? const Text('-',
-            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey, fontFamily: 'NotoSansKR'))
+            style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                fontFamily: 'NotoSansKR'))
         : Icon(hasLength ? Icons.check : Icons.close,
             color: hasLength ? Colors.green : Colors.red, size: 16.sp);
 
@@ -157,6 +162,15 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
   }
 
   Future<void> _checkUsernameDuplicate(String username) async {
+    // ✅ 최소 길이 검증 (6글자 미만이면 중복 체크 안함)
+    if (username.length < 6) {
+      setState(() {
+        isIdDuplicate = null;
+        duplicateCheckMessage = '아이디는 6글자 이상 입력해주세요.';
+      });
+      return;
+    }
+
     try {
       final uri = Uri.parse(
           'https://api.itlab.io.kr/user/check-username?username=$username');
@@ -236,7 +250,6 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -291,7 +304,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
             TextField(
               controller: idController,
               focusNode: idFocusNode,
-              style: TextStyle(fontSize: 20.sp),
+              style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9]')),
                 LengthLimitingTextInputFormatter(16),
@@ -453,7 +466,10 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
               padding: EdgeInsets.only(top: 8.h),
               child: Text(
                 '아파트/빌라 동, 호까지 입력해주세요!',
-                style: TextStyle(color: Colors.grey, fontSize: 16.sp, fontFamily: 'NotoSansKR'),
+                style: TextStyle(
+                    color: Colors.grey,
+                    fontSize: 16.sp,
+                    fontFamily: 'NotoSansKR'),
               ),
             ),
           ],
@@ -491,16 +507,16 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
           Expanded(
             child: ElevatedButton(
               onPressed:
-                stepIndex > 0 ? () => setState(() => stepIndex--) : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.grey.shade300,
-                  foregroundColor: Colors.black,
-                  elevation: 0,
-                  shadowColor: Colors.transparent,       // 그림자 제거
-                  surfaceTintColor: Colors.transparent,  // Material 틴트 제거
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-                  padding: EdgeInsets.symmetric(vertical: 16.h),
-                ),
+                  stepIndex > 0 ? () => setState(() => stepIndex--) : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.grey.shade300,
+                foregroundColor: Colors.black,
+                elevation: 0,
+                shadowColor: Colors.transparent, // 그림자 제거
+                surfaceTintColor: Colors.transparent, // Material 틴트 제거
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                padding: EdgeInsets.symmetric(vertical: 16.h),
+              ),
               child: Text(
                 '이전',
                 style: TextStyle(
@@ -515,52 +531,57 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
           Expanded(
             child: ElevatedButton(
               onPressed: isSubmitEnabled
-                ? () async {
-                    if (isLastStep) {
-                      print('[DEBUG] 🔁 가입 완료 버튼 클릭됨');
+                  ? () async {
+                      if (isLastStep) {
+                        print('[DEBUG] 🔁 가입 완료 버튼 클릭됨');
 
-                      final result = await registerUser(); // Map<String, dynamic>
-                      print('[DEBUG] 📬 registerUser 결과: $result');
+                        final result =
+                            await registerUser(); // Map<String, dynamic>
+                        print('[DEBUG] 📬 registerUser 결과: $result');
 
-                      final success = result["success"] == true;
+                        final success = result["success"] == true;
 
-                      if (success) {
-                        if (!mounted) return;
-                        await Future.delayed(const Duration(milliseconds: 100));
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          Navigator.pushNamed(context, '/account_user_complete');
-                        });
-                      } else {
-                        final isPhoneDup = result["phoneDuplicate"] == true;
+                        if (success) {
+                          if (!mounted) return;
+                          await Future.delayed(
+                              const Duration(milliseconds: 100));
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            Navigator.pushNamed(
+                                context, '/account_user_complete');
+                          });
+                        } else {
+                          final isPhoneDup = result["phoneDuplicate"] == true;
 
-                        String dupMessage = '';
-                        if (isPhoneDup) dupMessage += '휴대폰 번호가 이미 사용 중입니다.\n';
+                          String dupMessage = '';
+                          if (isPhoneDup) dupMessage += '휴대폰 번호가 이미 사용 중입니다.\n';
 
-                        if (dupMessage.isEmpty) {
-                          dupMessage = '회원가입 중 문제가 발생했습니다.\n다시 시도해주세요.';
+                          if (dupMessage.isEmpty) {
+                            dupMessage = '회원가입 중 문제가 발생했습니다.\n다시 시도해주세요.';
+                          }
+
+                          await msgbox(
+                            context,
+                            '가입 실패',
+                            dupMessage.trim(),
+                            true,
+                            () async {
+                              final prefs =
+                                  await SharedPreferences.getInstance();
+
+                              if (isPhoneDup) {
+                                Navigator.pushNamed(
+                                  context,
+                                  '/account_user_certification',
+                                  arguments: {
+                                    'targetStep': 5,
+                                    'preFilledPhone':
+                                        prefs.getString('phone') ?? '',
+                                  },
+                                );
+                              }
+                            },
+                          );
                         }
-
-                        await msgbox(
-                          context,
-                          '가입 실패',
-                          dupMessage.trim(),
-                          true,
-                          () async {
-                            final prefs = await SharedPreferences.getInstance();
-
-                            if (isPhoneDup) {
-                              Navigator.pushNamed(
-                                context,
-                                '/account_user_certification',
-                                arguments: {
-                                  'targetStep': 5,
-                                  'preFilledPhone': prefs.getString('phone') ?? '',
-                                },
-                              );
-                            }
-                          },
-                        );
-                      }
                       } else {
                         setState(() {
                           stepIndex++;
@@ -595,15 +616,18 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
                     }
                   : null,
               style: ButtonStyle(
-                backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
+                backgroundColor:
+                    MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {
                     return Colors.grey.shade500;
                   }
                   return Colors.black;
                 }),
                 elevation: MaterialStateProperty.all(0), // ← 그림자 높이 제거
-                shadowColor: MaterialStateProperty.all(Colors.transparent), // ← 그림자 색 제거
-                surfaceTintColor: MaterialStateProperty.all(Colors.transparent), // ← Material 틴트 제거
+                shadowColor:
+                    MaterialStateProperty.all(Colors.transparent), // ← 그림자 색 제거
+                surfaceTintColor: MaterialStateProperty.all(
+                    Colors.transparent), // ← Material 틴트 제거
                 shape: MaterialStateProperty.all(
                   RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                 ),

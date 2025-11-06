@@ -459,7 +459,6 @@ class UserCareerInputState extends State<UserCareerInput> {
               mainAxisSize: MainAxisSize.min, // 중요: 내용만큼만 높이 차지
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 30),
                 Container(
                   color: const Color.fromARGB(255, 255, 253, 253),
                   padding: const EdgeInsets.symmetric(vertical: 2),
@@ -468,9 +467,9 @@ class UserCareerInputState extends State<UserCareerInput> {
                     children: [
                       // 경력입력 헤더
                       const Padding(
-                        padding: EdgeInsets.only(left: 16, bottom: 12),
+                        padding: EdgeInsets.only(left: 0, bottom: 0),
                         child: Text(
-                          "경력입력",
+                          "3.경력/자격증/포트폴리오",
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -484,6 +483,8 @@ class UserCareerInputState extends State<UserCareerInput> {
                           .map((entry) =>
                               _buildCareerItem(entry.value, entry.key))
                           .toList(),
+                      const SizedBox(height: 20),
+
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 25),
                         child: AddFrame(

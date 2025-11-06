@@ -5,6 +5,8 @@ import '../components/top_nv_account.dart';
 import '../components/animated_text_lines.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../corp_career_input_0.dart'; // ✅ 추가
+import '../login.dart'; // ✅ 추가
 
 class AccountCorpComplete extends StatefulWidget {
   const AccountCorpComplete({super.key});
@@ -16,13 +18,15 @@ class AccountCorpComplete extends StatefulWidget {
 class _AccountCorpCompleteState extends State<AccountCorpComplete> {
   bool showTapAct = false;
   Timer? _timer;
+  int _proofOk = 0; // ✅ proof_ok 값 저장
 
   @override
   void initState() {
     super.initState();
-    // currentUserType 설정
+    // currentUserType 설정 및 proof_ok 로드
     _setCurrentUserType();
-    
+    _loadProofOk();
+
     // 1초 간격으로 tap/tap_act 전환
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       setState(() {
@@ -36,6 +40,15 @@ class _AccountCorpCompleteState extends State<AccountCorpComplete> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('currentUserType', 'corp');
     print('✅ 회사 회원가입 완료 - currentUserType: corp 설정됨');
+  }
+
+  // ✅ proof_ok 값 로드
+  Future<void> _loadProofOk() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _proofOk = prefs.getInt('proof_ok') ?? 0;
+    });
+    print('✅ proof_ok 값 로드: $_proofOk');
   }
 
   @override
@@ -87,8 +100,24 @@ class _AccountCorpCompleteState extends State<AccountCorpComplete> {
                         alignment: Alignment.centerRight,
                         children: [
                           GestureDetector(
-                            onTap: () => Navigator.pushNamed(
-                                context, '/account/profile'),
+                            onTap: () async {
+                              // ✅ proof_ok가 2 이상이면 corp_career_input_0으로, 아니면 기본 프로필로
+                              if (_proofOk >= 2) {
+                                // ✅ corpId 가져오기
+                                final prefs = await SharedPreferences.getInstance();
+                                final corpId = prefs.getString('corpId') ?? '';
+
+                                if (!mounted) return;
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => CorpCareerImage(corpId: corpId),
+                                  ),
+                                );
+                              } else {
+                                Navigator.pushNamed(context, '/account/profile');
+                              }
+                            },
                             child: DashedBorderContainer(
                               child: Row(
                                 children: [
@@ -133,16 +162,22 @@ class _AccountCorpCompleteState extends State<AccountCorpComplete> {
                       ),
 
                       SizedBox(height: 20.h), // 대략 12%
-                      // 👇 회원 탈퇴 박스는 별도 배치
+                      // ✅ 로그인 화면으로 이동 박스
                       GestureDetector(
-                        onTap: () =>
-                            Navigator.pushNamed(context, '/account/withdrawal'),
+                        onTap: () {
+                          // ✅ 로그인 페이지로 이동
+                          Navigator.pushAndRemoveUntil(
+                            context,
+                            MaterialPageRoute(builder: (_) => const LoginScreen()),
+                            (route) => false,
+                          );
+                        },
                         child: DashedBorderContainer(
-                          color: Colors.red,
+                          color: const Color(0xFF7851A9),
                           child: Row(
                             children: [
                               SvgPicture.asset(
-                                  'assets/icon_img/account/withdrawal.svg',
+                                  'assets/icon_img/account/edit_profile.svg',
                                   width: 45.w,
                                   height: 45.h),
                               SizedBox(width: 10.w),
@@ -150,13 +185,13 @@ class _AccountCorpCompleteState extends State<AccountCorpComplete> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('회원 탈퇴',
+                                    Text('로그인 화면으로',
                                         style: TextStyle(
                                             fontSize: 15.sp,
                                             fontWeight: FontWeight.bold,
                                             color: Colors.black)),
                                     SizedBox(height: 4),
-                                    Text('탈퇴 신청 시 약 1~3일 정도 소요됩니다.',
+                                    Text('로그인 화면으로 이동합니다.',
                                         style: TextStyle(
                                             fontSize: 13.sp,
                                             color: Colors.black54)),

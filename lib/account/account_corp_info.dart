@@ -167,6 +167,15 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
   }
 
   Future<void> _checkUsernameDuplicate(String username) async {
+    // ✅ 최소 길이 검증 (6글자 미만이면 중복 체크 안함)
+    if (username.length < 6) {
+      setState(() {
+        isIdDuplicate = null;
+        duplicateCheckMessage = '아이디는 6글자 이상 입력해주세요.';
+      });
+      return;
+    }
+
     try {
       final uri = Uri.parse(
           '$kApiBase/company/check-username?username=$username');
@@ -216,8 +225,11 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
       // OCR 파일 (※ s3Key를 넣습니다!)
       "proof_file": prefs.getString("proof_file_s3key") ?? "",
 
+      // ✅ 사업자등록증 인증 상태 (0: 미인증, 2: 부분인증, 3: 완전인증)
+      "proof_ok": prefs.getInt("proof_ok") ?? 0,
+
       // 담당자
-      "contact_name": prefs.getString("contact_name") 
+      "contact_name": prefs.getString("contact_name")
                       ?? prefs.getString("name") ?? "",
       "contact_phone": (prefs.getString("phone") ?? "").replaceAll(RegExp(r'\D'), ""),
       "contact_birthdate": prefs.getString("birthdate") ?? "",
@@ -519,10 +531,21 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
                           await debugDumpCache([
                             'service_terms','information_terms','gps_terms','terms_agree_time',
                             'corp_name','owner_name','corp_address','corp_address_detail',
-                            'business_number','proof_file_url','name','phone'
+                            'business_number','proof_file_url','name','phone','proof_ok'
                           ]);
+
+                          // ✅ proof_ok 값에 따라 페이지 분기
+                          final prefs = await SharedPreferences.getInstance();
+                          final proofOk = prefs.getInt('proof_ok') ?? 0;
+
                           WidgetsBinding.instance.addPostFrameCallback((_) {
-                            Navigator.pushNamed(context, '/account_corp_complete');
+                            if (proofOk >= 2) {
+                              // 2개 이상 일치: 정상 가입 완료 페이지
+                              Navigator.pushNamed(context, '/account_corp_complete');
+                            } else {
+                              // 미인증 또는 1개 이하 일치: 제한된 서비스 안내 페이지
+                              Navigator.pushNamed(context, '/account_corp_noncomplete');
+                            }
                           });
                         } else {
                           final isPhoneDup = result["phoneDuplicate"] == true;

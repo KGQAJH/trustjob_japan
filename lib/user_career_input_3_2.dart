@@ -211,12 +211,11 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 30),
               // 자기소개 헤더
               const Padding(
                 padding: EdgeInsets.only(left: 0, bottom: 0),
                 child: Text(
-                  "자기소개",
+                  "8.자기소개",
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,

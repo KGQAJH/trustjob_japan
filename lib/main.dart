@@ -15,8 +15,6 @@ import 'package:trustjob/server_monitor.dart';
 import 'package:trustjob/user_career_input_add.dart';
 import 'corp_career_input_4_2.dart';
 import 'corp_career_input_4_3.dart';
-import 'popup/popup_access.dart';
-import 'popup/popup_noti.dart';
 import 'popup/popup_login.dart';
 import 'signup.dart'; // SignUpScreen
 import 'none_used/account(리뉴얼전).dart'; // AccountForm
@@ -83,6 +81,7 @@ import 'package:trustjob/account/account_corp_info.dart';
 import 'package:trustjob/account/account_corp_certification.dart';
 import 'package:trustjob/account/account_user_complete.dart';
 import 'package:trustjob/account/account_corp_complete.dart';
+import 'package:trustjob/account/account_corp_noncomplete.dart'; // ✅ 미인증 기업 완료 페이지
 import 'package:screen_protector/screen_protector.dart'; // ✅ 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // + ScreenUtilInit (LoginScreen 오류 방지)
 import 'ads/full_overlay_ads.dart'; // ⬅️ 추가: Loader + View (한 파일에 합쳐둔 버전)
@@ -332,7 +331,8 @@ class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) async {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
       // 백그라운드로 진입 시 시간 기록
       _pausedTime = DateTime.now();
       print('📱 앱이 백그라운드로 진입: $_pausedTime');
@@ -365,9 +365,11 @@ class _SecureGuardState extends State<SecureGuard> with WidgetsBindingObserver {
   Future<void> _autoReloadApp() async {
     try {
       // 서버 연결 확인
-      final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/ping'),
-      ).timeout(const Duration(seconds: 5));
+      final response = await http
+          .get(
+            Uri.parse('https://api.itlab.io.kr/ping'),
+          )
+          .timeout(const Duration(seconds: 5));
 
       if (response.statusCode == 200) {
         // 서버 정상 - AppEntryScreen으로 이동
@@ -455,6 +457,8 @@ class FigmaToCodeApp extends StatelessWidget {
         '/account_corp_info': (context) => AccountCorpInfo(),
         '/account_user_complete': (context) => AccountUserComplete(),
         '/account_corp_complete': (context) => AccountCorpComplete(),
+        '/account_corp_noncomplete': (context) =>
+            AccountCorpNonComplete(), // ✅ 미인증 기업 완료 페이지
 
         // ✅ 유저 커리어 입력 관련
         '/career_user_input_0': (context) => const UserCareerImage(userId: ''),
@@ -476,7 +480,8 @@ class FigmaToCodeApp extends StatelessWidget {
         // ✅ 기업 커리어 입력 관련
         '/career_corp_input_0': (context) => const CorpCareerImage(corpId: ''),
         '/career_corp_input_1': (context) => const CorpCareerInput(corpId: ''),
-        '/career_corp_input_2': (context) => const CorpCareerInputData(corpId: ''),
+        '/career_corp_input_2': (context) =>
+            const CorpCareerInputData(corpId: ''),
         '/career_corp_input_3': (context) => const CorpCareerInputTarget(),
         '/career_corp_input_3_2': (context) => const CorpCareerInputTarget2(),
         '/career_corp_input_4': (context) => const CorpCareerInputKeyWord(),

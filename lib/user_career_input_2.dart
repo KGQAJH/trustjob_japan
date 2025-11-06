@@ -219,7 +219,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 근무위치
-              Text('근무위치',
+              Text('4.근무위치',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               SizedBox(height: 10),
               CitySelectWrap(
@@ -233,6 +233,8 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
               ),
               const SizedBox(height: 30),
 
+              Text('5.구직직종',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               JobSelectWrap(
                 selectedJobs: selectedJobs,
                 onChanged: (newList) {
@@ -242,6 +244,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob> {
                   _saveCachedData(); // ✅ 자동 저장
                 },
               ),
+              SizedBox(height: 30),
 
               // ✅ 버튼 추가: 스크롤 내리면 함께 따라감
               Row(

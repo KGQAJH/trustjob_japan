@@ -9,6 +9,7 @@ import 'components/upload_img_user.dart';
 import 'components/add_frame.dart';
 import 'user_career_input_1.dart'; // 유저 2페이지
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' as http_parser;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:typed_data'; // ✅ Uint8List 사용 가능해짐
@@ -51,26 +52,91 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   }
 
   Future<void> _uploadShortform(File file) async {
+    debugPrint('[INFO] 숏폼 업로드 시작: ${file.path}');
+
+    // ✅ 파일 존재 여부 확인
+    if (!await file.exists()) {
+      debugPrint('[ERROR] 숏폼 파일이 존재하지 않음: ${file.path}');
+      throw Exception('숏폼 파일을 찾을 수 없습니다');
+    }
+
+    final fileSize = await file.length();
+    debugPrint('[INFO] 숏폼 파일 크기: $fileSize bytes');
+
+    // ✅ 파일이 비어있는지 확인
+    if (fileSize == 0) {
+      debugPrint('[ERROR] 숏폼 파일이 비어있음');
+      throw Exception('숏폼 파일이 비어있습니다');
+    }
+
+    // ✅ 파일 크기 제한 (200MB)
+    if (fileSize > 200 * 1024 * 1024) {
+      debugPrint('[ERROR] 숏폼 파일이 너무 큼: $fileSize bytes');
+      throw Exception('파일 크기는 200MB 이하여야 합니다');
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId');
 
-    final request = http.MultipartRequest(
-      'POST',
-      Uri.parse('$serverUrl/uploadShortform'),
-    );
-    request.fields['userId'] = userId!;
-    request.fields['fileType'] = 'shortform';
-    request.files.add(await http.MultipartFile.fromPath('file', file.path));
+    if (userId == null || userId.isEmpty) {
+      debugPrint('[ERROR] userId가 없음');
+      throw Exception('사용자 정보를 찾을 수 없습니다');
+    }
 
-    final response = await request.send();
-    if (response.statusCode == 200) {
-      final resp = await http.Response.fromStream(response);
-      final json = jsonDecode(resp.body);
-      setState(() {
-        shortformVideoUrl = json['url']; // 저장
-      });
-    } else {
-      print('업로드 실패: ${response.statusCode}');
+    try {
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('$serverUrl/uploadShortform'),
+      );
+      request.fields['userId'] = userId;
+      request.fields['fileType'] = 'shortform';
+
+      // ✅ fromPath 사용 (스트리밍 - 대용량 파일에 안정적)
+      final filename = file.path.split('/').last;
+      final ext = filename.toLowerCase();
+
+      // 파일 확장자에 따른 MIME 타입 결정
+      String contentType;
+      if (ext.endsWith('.mp4') || ext.endsWith('.mov')) {
+        contentType = 'video/mp4';
+      } else if (ext.endsWith('.avi')) {
+        contentType = 'video/x-msvideo';
+      } else {
+        contentType = 'video/mp4'; // 기본값
+      }
+
+      debugPrint('[INFO] contentType: $contentType, filename: $filename');
+
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          'file',
+          file.path,
+          filename: filename,
+          contentType: http_parser.MediaType.parse(contentType),
+        ),
+      );
+
+      debugPrint('[INFO] 숏폼 업로드 요청 전송 중...');
+      final response = await request.send();
+      debugPrint('[INFO] 숏폼 업로드 응답 코드: ${response.statusCode}');
+
+      if (response.statusCode == 200) {
+        final resp = await http.Response.fromStream(response);
+        final json = jsonDecode(resp.body);
+        if (mounted) {
+          setState(() {
+            shortformVideoUrl = json['url'];
+          });
+        }
+        debugPrint('[INFO] 숏폼 업로드 성공: ${json['url']}');
+      } else {
+        final responseBody = await response.stream.bytesToString();
+        debugPrint('[ERROR] 숏폼 업로드 실패: ${response.statusCode} $responseBody');
+        throw Exception('숏폼 업로드 실패: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('[ERROR] 숏폼 업로드 중 오류: $e');
+      rethrow;
     }
   }
 
@@ -136,30 +202,91 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         ),
       );
     }
-    // ✅ 4. 숏폼 업로드 (영상 선택했을 때만)
+    // ✅ 4. 숏폼 업로드 (영상이 선택되어 있으면 업로드)
+    // 서버에서 user_id로 기존 것 확인하고 있으면 삭제 후 새로 등록
     if (shortformVideoPath != null) {
-      await _uploadShortform(File(shortformVideoPath!)); // ★ 추가
+      debugPrint('[INFO] 숏폼 업로드 시작: $shortformVideoPath');
+      await _uploadShortform(File(shortformVideoPath!));
+    } else {
+      debugPrint('[INFO] 선택된 숏폼 없음 - 업로드 건너뜀');
     }
   }
 
   Future<void> _uploadImages(
       List<String> imagePaths, String userId, String fileType) async {
+    // ✅ 빈 리스트는 건너뛰기
+    if (imagePaths.isEmpty) {
+      debugPrint('[INFO] $fileType 이미지가 없어서 업로드 건너뜀');
+      return;
+    }
+
     for (final path in imagePaths) {
-      final request = http.MultipartRequest(
-        'POST',
-        Uri.parse('$serverUrl/uploadFiles'),
-      );
+      debugPrint('[INFO] $fileType 이미지 업로드 시작: $path');
 
-      request.fields['userId'] = userId; // 필드는 문자열!
-      request.fields['fileType'] = fileType; // ← 'id' | 'full' | 'face'
+      // ✅ 파일 존재 여부 확인
+      final file = File(path);
+      if (!await file.exists()) {
+        debugPrint('[WARN] 파일이 존재하지 않음: $path');
+        continue; // 존재하지 않는 파일은 건너뜀
+      }
 
-      request.files.add(
-        await http.MultipartFile.fromPath('file', path),
-      );
+      final fileSize = await file.length();
+      debugPrint('[INFO] 파일 크기: ${fileSize} bytes');
 
-      final response = await request.send();
-      if (response.statusCode != 200) {
-        throw Exception('$fileType 이미지 업로드 실패');
+      // ✅ 파일이 비어있는지 확인
+      if (fileSize == 0) {
+        debugPrint('[WARN] 파일이 비어있음: $path');
+        continue;
+      }
+
+      try {
+        final request = http.MultipartRequest(
+          'POST',
+          Uri.parse('$serverUrl/uploadFiles'),
+        );
+
+        request.fields['userId'] = userId;
+        request.fields['fileType'] = fileType;
+
+        // ✅ fromPath 사용 (스트리밍 방식)
+        final filename = path.split('/').last;
+        final ext = filename.toLowerCase();
+
+        // 이미지 파일의 MIME 타입 결정
+        String contentType;
+        if (ext.endsWith('.jpg') || ext.endsWith('.jpeg')) {
+          contentType = 'image/jpeg';
+        } else if (ext.endsWith('.png')) {
+          contentType = 'image/png';
+        } else if (ext.endsWith('.heic')) {
+          contentType = 'image/heic';
+        } else {
+          contentType = 'image/jpeg'; // 기본값
+        }
+
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            'file',
+            path,
+            filename: filename,
+            contentType: http_parser.MediaType.parse(contentType),
+          ),
+        );
+
+        debugPrint('[INFO] 업로드 요청 전송 중...');
+        final response = await request.send();
+        debugPrint('[INFO] 업로드 응답 코드: ${response.statusCode}');
+
+        if (response.statusCode != 200) {
+          final responseBody = await response.stream.bytesToString();
+          debugPrint('[ERROR] 업로드 실패: ${response.statusCode} $responseBody');
+          throw Exception('$fileType 이미지 업로드 실패');
+        }
+
+        debugPrint('[INFO] $fileType 이미지 업로드 성공: $path');
+      } catch (e) {
+        debugPrint('[ERROR] $fileType 이미지 업로드 중 오류: $e');
+        rethrow;
       }
     }
   }
@@ -186,6 +313,94 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   void initState() {
     super.initState();
     _loadCachedData(); // ✅ 캐시에서 데이터 복원
+    _checkExistingShortform(); // ✅ 서버에서 기존 숏폼 체크
+  }
+
+  /// 서버에서 기존 숏폼 체크
+  Future<void> _checkExistingShortform() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId') ?? widget.userId;
+    if (userId.isEmpty) return;
+
+    try {
+      debugPrint('[INFO] 서버에서 기존 숏폼 체크 시작 - userId: $userId');
+      final response = await http.get(
+        Uri.parse('$serverUrl/checkShortform/$userId'),
+      ).timeout(const Duration(seconds: 10));
+
+      debugPrint('[INFO] 숏폼 체크 응답 코드: ${response.statusCode}');
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        debugPrint('[INFO] 숏폼 체크 결과: $data');
+
+        if (data['exists'] == true) {
+          setState(() {
+            shortformVideoUrl = data['videoUrl'];
+          });
+          await _saveCachedData();
+          debugPrint('[INFO] 서버에 이미 숏폼이 등록되어 있음: ${data['videoUrl']}');
+        } else {
+          debugPrint('[INFO] 서버에 등록된 숏폼 없음');
+        }
+      }
+    } catch (e) {
+      debugPrint('[ERROR] 기존 숏폼 체크 실패: $e');
+    }
+  }
+
+  /// 숏폼 삭제
+  Future<void> _deleteShortform() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId') ?? widget.userId;
+    if (userId.isEmpty) return;
+
+    try {
+      debugPrint('[INFO] 숏폼 삭제 시작 - userId: $userId');
+
+      final response = await http.delete(
+        Uri.parse('$serverUrl/deleteShortform/$userId'),
+      ).timeout(const Duration(seconds: 10));
+
+      debugPrint('[INFO] 숏폼 삭제 응답 코드: ${response.statusCode}');
+
+      if (response.statusCode == 200) {
+        // 로컬 파일도 삭제
+        if (shortformVideoPath != null && shortformVideoPath!.isNotEmpty) {
+          try {
+            final file = File(shortformVideoPath!);
+            if (await file.exists()) {
+              await file.delete();
+              debugPrint('[INFO] 로컬 숏폼 파일 삭제 완료');
+            }
+          } catch (e) {
+            debugPrint('[WARN] 로컬 숏폼 파일 삭제 실패: $e');
+          }
+        }
+
+        setState(() {
+          shortformVideoPath = null;
+          shortformVideoUrl = null;
+        });
+        await _saveCachedData();
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('숏폼이 삭제되었습니다.')),
+          );
+        }
+        debugPrint('[INFO] 숏폼 삭제 완료');
+      } else {
+        throw Exception('숏폼 삭제 실패: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('[ERROR] 숏폼 삭제 실패: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('숏폼 삭제 중 오류가 발생했습니다.')),
+        );
+      }
+    }
   }
 
   /// 캐시에서 데이터 복원
@@ -210,9 +425,20 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           shortformVideoUrl = data['shortformVideoUrl'];
         });
         debugPrint('📥 캐시 복원 완료 (page0): $cacheKey');
+        debugPrint('📹 복원된 숏폼 경로: $shortformVideoPath');
+        debugPrint('🔗 복원된 숏폼 URL: $shortformVideoUrl');
+
+        // ✅ 파일 존재 여부 확인
+        if (shortformVideoPath != null && shortformVideoPath!.isNotEmpty) {
+          final file = File(shortformVideoPath!);
+          final exists = await file.exists();
+          debugPrint('📁 숏폼 파일 존재 여부: $exists (경로: $shortformVideoPath)');
+        }
       } catch (e) {
         debugPrint('⚠️ 캐시 복원 실패: $e');
       }
+    } else {
+      debugPrint('📭 캐시 없음: $cacheKey');
     }
   }
 
@@ -255,14 +481,13 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const SizedBox(height: 30),
               // 사진등록 헤더
               const Align(
-                alignment: Alignment.centerLeft,
+                alignment: Alignment.topLeft, // ✅ 가운데 정렬로 변경
                 child: Padding(
                   padding: EdgeInsets.only(left: 0, bottom: 0),
                   child: Text(
-                    "사진등록",
+                    "1.사진등록",
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -271,7 +496,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
               // 🔲 첫 번째 줄 - 3개 이미지
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
@@ -370,10 +594,17 @@ class UserCareerInputImageState extends State<UserCareerImage> {
 
               // 🔲 숏폼
               UploadShortForm(
+                initialVideoPath: shortformVideoPath, // ✅ 캐시된 경로 전달
                 onShortformUploaded: (file) async {
+                  // ✅ 비디오 선택 시 경로 저장 (서버 업로드는 "다음" 버튼 클릭 시)
+                  debugPrint('[INFO] 숏폼 선택됨: ${file.path}');
                   shortformVideoPath = file.path;
-                  await _uploadShortform(file);
+                  shortformVideoUrl = null; // URL 초기화 (재업로드를 위해)
                   _saveCachedData(); // ✅ 자동 저장
+                },
+                onShortformDeleted: () async {
+                  // ✅ 숏폼 삭제 처리
+                  await _deleteShortform();
                 },
               ),
 
@@ -384,14 +615,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 children: [
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () async {
-                        await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
-                        if (mounted) {
-                          Navigator.pop(context);
-                        }
-                      },
+                      onPressed: null, // ✅ 이전 버튼 비활성화
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.grey,
+                        disabledBackgroundColor:
+                            Colors.grey.shade400, // 비활성화 색상
                       ),
                       child: const Text("뒤로"),
                     ),

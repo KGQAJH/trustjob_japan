@@ -12,8 +12,6 @@ import 'package:flutter/services.dart'; // ✅ 이 줄 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import '../app_navigator.dart'; // ✅ 루트 네비게이터 사용을 위해 추가
 import 'package:flutter/foundation.dart'; // 파일 상단에 추가 (이미 있으면 중복 X)
 import 'package:http/http.dart' as http;
@@ -35,7 +33,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
   final FocusNode phoneFocusNode = FocusNode(); // 👈 필드에 추가
   final authCodeController = TextEditingController();
   final FocusNode authFocusNode = FocusNode(); // 👈 필드에 추가
-  final FirebaseAuth _auth = FirebaseAuth.instance;
 
   DateTime? birthDate;
   String? selectedGender;
@@ -49,7 +46,6 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
   bool hasShownGenderPopup = false;
   bool hasShownNationalityPopup = false;
   bool hasShownCarrierPopup = false;
-  String? _smsVerificationId;
   bool _popupIsOpen = false;
 
   Timer? _timer;
@@ -428,58 +424,44 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
 
   void verifyPhoneNumber() async {
     final rawPhone = phoneController.text.replaceAll('-', '').trim();
-    if (rawPhone.isEmpty) {
-      setState(() => errorMessage = '휴대폰 번호를 입력해주세요.');
-      return;
-    }
-    // 입력 예외 처리(앞자리가 0인지 검사)
-    if (!rawPhone.startsWith('0')) {
-      setState(() => errorMessage = '올바른 휴대폰 번호(예: 010-1234-5678)를 입력해주세요.');
-      return;
-    }
-
-    // 개발 모드에서만 실제 번호를 로그에 출력 (운영에서는 출력 X)
-    if (kDebugMode) {
-      final masked = rawPhone.replaceRange(4, rawPhone.length - 2, '****');
-      debugPrint('[NAVER_SMS] 발송 대상(마스킹): $masked');
-    }
 
     try {
-      // 네이버 클라우드 SMS API 호출
       final response = await http.post(
         Uri.parse('https://api.itlab.io.kr/auth/otp/request'),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'phone': rawPhone,
-        }),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({'phone': rawPhone}),
       );
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
+        final data = json.decode(response.body);
         if (data['ok'] == true) {
           setState(() {
-            _smsVerificationId = 'naver_sms_${rawPhone}'; // 네이버 SMS 식별자
             errorMessage = null;
           });
-          if (kDebugMode) debugPrint('[NAVER_SMS] SMS 발송 성공');
+          debugPrint('✅ [SMS] 인증번호 발송 성공');
         } else {
-          setState(() => errorMessage = 'SMS 발송 실패: ${data['error']}');
+          setState(() {
+            errorMessage = 'SMS 발송 실패';
+          });
         }
       } else {
-        setState(() => errorMessage = 'SMS 발송 실패: 서버 오류');
+        setState(() {
+          errorMessage = 'SMS 발송 실패: ${response.statusCode}';
+        });
       }
     } catch (e) {
-      setState(() => errorMessage = 'SMS 발송 실패: $e');
-      if (kDebugMode) debugPrint('[NAVER_SMS] 예외: $e');
+      setState(() {
+        errorMessage = '오류 발생: $e';
+      });
+      debugPrint('❌ [SMS] 발송 오류: $e');
     }
   }
 
   Future<bool> verifyAuthCode() async {
     final code = authCodeController.text.trim();
+    final rawPhone = phoneController.text.replaceAll('-', '').trim();
 
-    // 입력/타이머 유효성 보강 (선택 권장)
+    // 입력/타이머 유효성 보강
     if (code.length != 6 || int.tryParse(code) == null) {
       setState(() => errorMessage = '6자리 숫자 인증번호를 입력해주세요.');
       return false;
@@ -489,7 +471,7 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
       return false;
     }
 
-    if (_smsVerificationId == null || code.isEmpty) {
+    if (code.isEmpty) {
       setState(() {
         errorMessage = '인증번호를 입력해주세요.';
       });
@@ -497,48 +479,37 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
     }
 
     try {
-      // 네이버 SMS 인증인지 Firebase 인증인지 구분
-      if (_smsVerificationId!.startsWith('naver_sms_')) {
-        // 네이버 클라우드 SMS 인증 확인
-        final rawPhone = phoneController.text.replaceAll('-', '').trim();
-        final response = await http.post(
-          Uri.parse('https://api.itlab.io.kr/auth/otp/verify'),
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: jsonEncode({
-            'phone': rawPhone,
-            'code': code,
-          }),
-        );
+      final response = await http.post(
+        Uri.parse('https://api.itlab.io.kr/auth/otp/verify'),
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({'phone': rawPhone, 'code': code}),
+      );
 
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body);
-          if (data['ok'] == true) {
-            setState(() => errorMessage = null);
-            if (kDebugMode) debugPrint('[NAVER_SMS] 인증 성공');
-            return true;
-          } else {
-            setState(() => errorMessage = '⚠️ 전달드린 인증번호가 아니에요!');
-            return false;
-          }
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['ok'] == true) {
+          setState(() {
+            errorMessage = null;
+          });
+          debugPrint('✅ [SMS] 인증 성공');
+          return true;
         } else {
-          setState(() => errorMessage = '인증 확인 실패: 서버 오류');
+          setState(() {
+            errorMessage = '⚠️ 전달드린 인증번호가 아니에요!';
+          });
           return false;
         }
       } else {
-        // Firebase 인증 (기존 코드)
-        final credential = PhoneAuthProvider.credential(
-          verificationId: _smsVerificationId!,
-          smsCode: code,
-        );
-        await _auth.signInWithCredential(credential);
-        setState(() => errorMessage = null);
-        return true;
+        setState(() {
+          errorMessage = '⚠️ 전달드린 인증번호가 아니에요!';
+        });
+        return false;
       }
     } catch (e) {
-      setState(() => errorMessage = '⚠️ 전달드린 인증번호가 아니에요!');
-      if (kDebugMode) debugPrint('[AUTH] 인증 예외: $e');
+      setState(() {
+        errorMessage = '⚠️ 전달드린 인증번호가 아니에요!';
+      });
+      debugPrint('❌ [SMS] 인증 오류: $e');
       return false;
     }
   }

@@ -9,6 +9,7 @@ import 'components/upload_img_corp.dart';
 import 'components/add_frame.dart';
 import 'corp_career_input_1.dart'; // 유저 2페이지
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' as http_parser;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:typed_data'; // ✅ Uint8List 사용 가능해짐
@@ -76,7 +77,31 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
 
   Future<void> _uploadImages(
       List<String> imagePaths, String corpId, String fileType) async {
+    // ✅ 빈 리스트는 건너뛰기
+    if (imagePaths.isEmpty) {
+      debugPrint('[INFO] $fileType 이미지가 없어서 업로드 건너뜀');
+      return;
+    }
+
     for (final path in imagePaths) {
+      debugPrint('📤 [업로드 시작] $fileType: $path');
+
+      // ✅ 파일 존재 여부 확인
+      final file = File(path);
+      if (!await file.exists()) {
+        debugPrint('[WARN] 파일이 존재하지 않음: $path');
+        continue; // 존재하지 않는 파일은 건너뜀
+      }
+
+      final fileSize = await file.length();
+      debugPrint('[INFO] 파일 크기: $fileSize bytes');
+
+      // ✅ 파일이 비어있는지 확인
+      if (fileSize == 0) {
+        debugPrint('[WARN] 파일이 비어있음: $path');
+        continue;
+      }
+
       try {
         final request = http.MultipartRequest(
           'POST',
@@ -86,11 +111,32 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
         request.fields['corpId'] = corpId;
         request.fields['fileType'] = fileType;
 
+        // ✅ fromPath 사용 (스트리밍 방식)
+        final filename = path.split('/').last;
+        final ext = filename.toLowerCase();
+
+        // 이미지 파일의 MIME 타입 결정
+        String contentType;
+        if (ext.endsWith('.jpg') || ext.endsWith('.jpeg')) {
+          contentType = 'image/jpeg';
+        } else if (ext.endsWith('.png')) {
+          contentType = 'image/png';
+        } else if (ext.endsWith('.heic')) {
+          contentType = 'image/heic';
+        } else {
+          contentType = 'image/jpeg'; // 기본값
+        }
+
         request.files.add(
-          await http.MultipartFile.fromPath('file', path),
+          await http.MultipartFile.fromPath(
+            'file',
+            path,
+            filename: filename,
+            contentType: http_parser.MediaType.parse(contentType),
+          ),
         );
 
-        debugPrint('📤 [업로드 시작] $fileType: $path');
+        debugPrint('[INFO] 업로드 요청 전송 중...');
 
         // ✅ 타임아웃 설정 (5분)
         final response = await request.send().timeout(
@@ -100,6 +146,8 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
             throw Exception('업로드 시간이 초과되었습니다. 네트워크 연결을 확인해주세요.');
           },
         );
+
+        debugPrint('[INFO] 업로드 응답 코드: ${response.statusCode}');
 
         if (response.statusCode != 200) {
           final responseBody = await response.stream.bytesToString();
@@ -200,7 +248,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
           padding: const EdgeInsets.all(16),
           color: const Color.fromARGB(255, 255, 253, 253),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center, // ✅ 가운데 정렬로 변경
             children: [
               Text(
                 "우리 회사 사진 등록!",
@@ -308,14 +356,10 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                 children: [
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: () async {
-                        await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
-                        if (mounted) {
-                          Navigator.pop(context);
-                        }
-                      },
+                      onPressed: null, // ✅ 이전 버튼 비활성화
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.grey,
+                        disabledBackgroundColor: Colors.grey.shade400, // 비활성화 색상
                       ),
                       child: const Text("뒤로"),
                     ),

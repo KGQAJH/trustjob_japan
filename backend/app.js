@@ -105,6 +105,10 @@ require('./ad_expiry_notifications');
 
 // Express 앱 설정
 const app = express();
+
+// ✅ 프록시 환경 지원 (Nginx, ALB 등 프록시 뒤에서 실행 시 필요)
+app.set('trust proxy', true);
+
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
@@ -140,6 +144,12 @@ console.log("[DEBUG] /questions 라우트 마운트 완료 (body parser 이전).
 // ✅ Admin 라우트를 body parser 앞에 등록 (multer가 스트림을 먼저 처리하도록)
 app.use('/admin', ipWhitelist, adminRoutes);
 console.log("[DEBUG] /admin 라우트 마운트 완료 (body parser 이전, IP 화이트리스트 적용).");
+
+// ✅ Multer를 사용하는 라우트는 fileUpload 미들웨어 전에 마운트 (충돌 방지)
+app.use("/user_career_input0", userCareerInput0Routes);
+console.log("[DEBUG] /user_career_input0 라우트 마운트 완료 (multer 사용 - fileUpload 전에 마운트).");
+app.use("/corp_career_input0", corpCareerInput0Routes);
+console.log("[DEBUG] /corp_career_input0 라우트 마운트 완료 (multer 사용 - fileUpload 전에 마운트).");
 
 app.use(bodyParser.json({ limit: '100mb' })); // Base64 이미지 업로드를 위해 크기 제한 증가
 app.use(express.json({ limit: '100mb' }));
@@ -331,8 +341,7 @@ console.log("[DEBUG] /user 라우트 마운트 완료.");
 app.use('/company', companyRoutes);
 console.log("[DEBUG] /company 라우트 마운트 완료.");
 
-app.use("/user_career_input0", userCareerInput0Routes);
-console.log("[DEBUG] /user_career_input0 라우트 마운트 완료.");
+// ✅ user_career_input0은 이미 fileUpload 전에 마운트됨 (중복 제거)
 
 app.use("/user_career_input1", userCareerInput1Routes);
 console.log("[DEBUG] /user_career_input1 라우트 마운트 완료.");
@@ -349,8 +358,7 @@ console.log("[DEBUG] /user_career_input4 라우트 마운트 완료.");
 app.use("/user-data", dataRoutes);
 console.log("[DEBUG] /user-data 라우트 마운트 완료.");
 
-app.use("/corp_career_input0", corpCareerInput0Routes);
-console.log("[DEBUG] /corp_career_input0 라우트 마운트 완료.");
+// ✅ corp_career_input0은 이미 fileUpload 전에 마운트됨 (중복 제거)
 
 app.use("/corp_career_input1", corpCareerInput1Routes);
 console.log("[DEBUG] /corp_career_input1 라우트 마운트 완료.");

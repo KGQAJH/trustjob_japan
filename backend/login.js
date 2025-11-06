@@ -154,7 +154,7 @@ router.post("/corp", async (req, res) => {
   const query = `
     SELECT id, username, password, business_name, business_number,
            companyphonenumber, address, detailed_address,
-           representative_name, created_at
+           representative_name, created_at, proof_ok
     FROM company
     WHERE username = ?
   `;
@@ -178,6 +178,17 @@ router.post("/corp", async (req, res) => {
           success: false,
           code: "ACCOUNT_HIDDEN",
           message: "신고가 되어서 카드가 보이지 않습니다. 자세한 문의는 문의사항을 이용해주세요.",
+        });
+      }
+
+      // ✅ 사업자등록증 인증 확인 (2개 이상 일치하면 로그인 허용)
+      const proofOk = user.proof_ok || 0;
+      if (proofOk < 2) {
+        console.warn("[기업] 사업자등록증 미인증 계정 로그인 시도:", username, "proof_ok:", proofOk);
+        return res.json({
+          success: false,
+          code: "PROOF_NOT_VERIFIED",
+          message: "사업자등록증 확인 필요합니다.",
         });
       }
 
