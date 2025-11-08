@@ -262,7 +262,7 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
           // 닫기 버튼(스켈레톤에서도 동작)
           Positioned(
             right: 12.w,
-            top: 31.h,
+            top: 60.h,
             child: InkWell(
               onTap: _close,
               customBorder: const CircleBorder(),
@@ -534,10 +534,10 @@ class OverlayFullAds extends StatelessWidget {
           // 3) 텍스트 패널(하단)
           Positioned.fill(child: _buildTextPanel()),
 
-          // 4) 좌상단 “오늘 하루 안보기”
+          // 4) 좌상단 "오늘 하루 안보기"
           Positioned(
             left: 16.w,
-            top: 31.h,
+            top: 60.h,
             child: InkWell(
               borderRadius: BorderRadius.circular(8.r),
               onTap: () async {
@@ -580,7 +580,7 @@ class OverlayFullAds extends StatelessWidget {
           // 5) 우상단 X 닫기
           Positioned(
             right: 12.w,
-            top: 31.h,
+            top: 60.h,
             child: InkWell(
               onTap: onClose,
               customBorder: const CircleBorder(),

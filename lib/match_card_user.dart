@@ -603,6 +603,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> with Single
         children: [
           // 프레임 박스 (그라데이션 테두리)
           Container(
+            width: double.infinity, // ✅ 가로 폭 꽉 차게
             margin: const EdgeInsets.only(top: 12), // 타이틀 높이의 절반
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -616,14 +617,14 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> with Single
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: Colors.grey.shade300,
-                width: 1.5,
+                width: 1.0, // ✅ 테두리 굵기 1로 변경
               ),
             ),
             child: Container(
-              margin: const EdgeInsets.all(1.5), // 테두리 두께만큼
+              margin: const EdgeInsets.all(1.0), // ✅ 테두리 두께만큼
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(10.5),
+                borderRadius: BorderRadius.circular(11),
               ),
               padding: const EdgeInsets.all(16),
               child: content,
@@ -1055,25 +1056,34 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> with Single
   /// ✅ Shimmer 효과를 가진 스켈레톤 박스
   Widget _buildShimmerBox({required double width, required double height}) {
     return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.3, end: 1.0),
-      duration: const Duration(milliseconds: 800),
+      tween: Tween(begin: -1.0, end: 2.0),
+      duration: const Duration(milliseconds: 1500),
       curve: Curves.easeInOut,
       builder: (context, value, child) {
-        return AnimatedOpacity(
-          opacity: value,
-          duration: const Duration(milliseconds: 800),
-          child: Container(
-            width: width,
-            height: height,
-            decoration: BoxDecoration(
-              color: Colors.grey[300],
-              borderRadius: BorderRadius.circular(4),
+        return Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(4),
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              stops: [
+                value - 0.3,
+                value,
+                value + 0.3,
+              ].map((e) => e.clamp(0.0, 1.0)).toList(),
+              colors: [
+                Colors.grey[300]!,
+                Colors.grey[200]!,
+                Colors.grey[300]!,
+              ],
             ),
           ),
         );
       },
       onEnd: () {
-        // 애니메이션이 끝나면 반대로 실행 (무한 반복 효과)
+        // 애니메이션이 끝나면 재시작 (무한 반복 효과)
         if (mounted) {
           setState(() {});
         }
@@ -1157,26 +1167,10 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> with Single
                     ],
 
                     // ✅ 모집 정보 섹션
-                    const SizedBox(height: 24), // ✅ 상단 여백 추가
-                    Container(
-                      key: _recruitInfoKey,
-                      width: double.infinity, // ✅ 전체 너비 사용
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Text(
-                          "모집 정보",
-                          textAlign: TextAlign.center, // ✅ 중앙 정렬
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16), // ✅ 하단 여백 추가
-                    SectionCardNoShadow(
-                      child: Column(
+                    _buildFramedSection(
+                      title: "모집 정보",
+                      sectionKey: _recruitInfoKey,
+                      content: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _buildTextItem("모집 직종",
@@ -1209,26 +1203,10 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> with Single
                     ],
 
                     // ✅ 소개 및 복지 섹션
-                    const SizedBox(height: 24), // ✅ 상단 여백 추가
-                    Container(
-                      key: _introWelfareKey,
-                      width: double.infinity, // ✅ 전체 너비 사용
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Text(
-                          "소개 및 복지",
-                          textAlign: TextAlign.center, // ✅ 중앙 정렬
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16), // ✅ 하단 여백 추가
-                    SectionCardNoShadow(
-                      child: Column(
+                    _buildFramedSection(
+                      title: "소개 및 복지",
+                      sectionKey: _introWelfareKey,
+                      content: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _buildTextItem("규모", companyData?['employee']),
@@ -1251,25 +1229,11 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> with Single
                       _buildImageSection(corpImage4),
                       const SizedBox(height: 10),
                     ],
-                    const SizedBox(height: 24), // ✅ 상단 여백 추가
-                    SizedBox(
-                      width: double.infinity, // ✅ 전체 너비 사용
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Text(
-                          "우리 회사는...",
-                          textAlign: TextAlign.center, // ✅ 중앙 정렬
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16), // ✅ 하단 여백 추가
-                    SectionCardNoShadow(
-                      child: Column(
+
+                    // ✅ 우리 회사는... 섹션
+                    _buildFramedSection(
+                      title: "우리 회사는...",
+                      content: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _buildVerticalTextItem(

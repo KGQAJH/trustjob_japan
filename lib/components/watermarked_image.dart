@@ -29,28 +29,6 @@ class WatermarkedNetworkImage extends StatelessWidget {
     this.height,
   }) : super(key: key);
 
-  /// 이미지 로딩 중 표시할 스켈레톤 UI
-  Widget _buildImageSkeletonPlaceholder() {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.3, end: 1.0),
-      duration: const Duration(milliseconds: 800),
-      curve: Curves.easeInOut,
-      builder: (context, value, child) {
-        return AnimatedOpacity(
-          opacity: value,
-          duration: const Duration(milliseconds: 800),
-          child: Container(
-            color: Colors.grey[300],
-          ),
-        );
-      },
-      onEnd: () {
-        // 애니메이션이 끝나면 재시작 (무한 반복 효과)
-        // StatelessWidget이므로 setState 없이 재빌드
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     if (imageUrl == null || imageUrl!.isEmpty) {
@@ -81,7 +59,7 @@ class WatermarkedNetworkImage extends StatelessWidget {
           height: height,
           placeholder: (context, url) =>
               placeholder ??
-              _buildImageSkeletonPlaceholder(),
+              _ShimmerWidget(),
           errorWidget: (context, url, error) =>
               errorWidget ??
               Container(
@@ -179,6 +157,63 @@ class WatermarkedCircleAvatar extends StatelessWidget {
           watermarkColor: watermarkColor,
         ),
       ),
+    );
+  }
+}
+
+/// Shimmer 애니메이션을 위한 StatefulWidget
+class _ShimmerWidget extends StatefulWidget {
+  @override
+  _ShimmerWidgetState createState() => _ShimmerWidgetState();
+}
+
+class _ShimmerWidgetState extends State<_ShimmerWidget> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 1500),
+      vsync: this,
+    )..repeat();
+
+    _animation = Tween<double>(begin: -1.0, end: 2.0).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _animation,
+      builder: (context, child) {
+        return Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              stops: [
+                (_animation.value - 0.3).clamp(0.0, 1.0),
+                _animation.value.clamp(0.0, 1.0),
+                (_animation.value + 0.3).clamp(0.0, 1.0),
+              ],
+              colors: [
+                Colors.grey[300]!,
+                Colors.grey[200]!,
+                Colors.grey[300]!,
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
