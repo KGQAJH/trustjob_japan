@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ⚠️ 임시: 네이버 로그인 복원 (추후 웹 OAuth로 전환 예정) -->
-    <!-- TODO: Naver Developer Console에서 Client Secret 재발급 후 교체 필요 -->
+    <!-- ⚠️ 보안 경고: 네이버 로그인 API 키 노출 (APK 디컴파일 시 추출 가능) -->
+    <!-- ✅ 서버 측 OAuth 구현됨: POST /login_naver/oauth/token -->
+    <!-- TODO: 프로덕션 배포 시 서버 측 OAuth로 전환 권장 -->
     <string name="client_id">s_yh31NZAbQft8OWWaDg</string>
     <string name="client_secret">47nJRZVhF4</string>
     <string name="client_name">사잇</string>

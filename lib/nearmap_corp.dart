@@ -10,6 +10,7 @@ import 'popup/popup_info_mini_user.dart';
 import 'widgets/safe_network_image.dart';
 import 'dart:async';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
+import 'utils/location_permission_disclosure.dart'; // ✅ Google Play 정책 준수용 명시적 고지
 
 const String kApiBase = 'https://api.itlab.io.kr'; // ← 서버 주소
 
@@ -331,18 +332,25 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
 
       if (!serviceEnabled) {
         print('│ ❌ 위치 서비스가 비활성화되어 있음');
+        if (mounted) {
+          await _showLocationServiceDisabledDialog();
+        }
         print('└─ _getCurrentPosition 종료 (서비스 비활성화) ─┘');
         return null;
       }
 
       print('│ 2️⃣ 권한 상태 확인 중...');
 
+      // ✅ Google Play 정책 준수: 명시적 고지 다이얼로그 → 런타임 권한 요청
       LocationPermission permission = await Geolocator.checkPermission();
       print('│ 현재 권한 상태: $permission');
 
       if (permission == LocationPermission.denied) {
-        print('│ 🔒 권한이 거부됨. 권한 요청 중...');
-        permission = await Geolocator.requestPermission();
+        if (!mounted) return null;
+
+        print('│ 🔒 권한이 거부됨. 명시적 고지 다이얼로그 표시 중...');
+        // ✅ 명시적 고지 다이얼로그 표시 (Google Play 필수 요구사항)
+        permission = await LocationPermissionDisclosure.requestLocationPermissionWithDisclosure(context);
         print('│ 권한 요청 결과: $permission');
 
         if (permission == LocationPermission.denied) {
@@ -406,19 +414,97 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
     }
   }
 
+  /// 위치 서비스 비활성화 안내 다이얼로그
+  Future<void> _showLocationServiceDisabledDialog() async {
+    return showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Row(
+            children: [
+              Icon(Icons.location_off, color: Colors.orange, size: 28),
+              SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  '위치 서비스 비활성화',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'NotoSansKR',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            '주변 구직자 검색 기능을 사용하려면 기기의 위치 서비스를 활성화해 주세요.',
+            style: TextStyle(
+              fontSize: 15,
+              fontFamily: 'NotoSansKR',
+              height: 1.5,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(
+                '취소',
+                style: TextStyle(
+                  color: Colors.grey,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'NotoSansKR',
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.of(context).pop();
+                await Geolocator.openLocationSettings();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.orange,
+                foregroundColor: Colors.white,
+                padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: Text(
+                '설정 열기',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'NotoSansKR',
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
 // ───────── 현재 위치 얻기 헬퍼 ─────────
   Future<LatLng?> _getCurrentLatLng() async {
     // ① 서비스 켜져 있는지 확인
     if (!await Geolocator.isLocationServiceEnabled()) {
       // 위치 서비스 꺼져 있음 → 설정 화면으로 유도
-      await Geolocator.openLocationSettings();
+      if (mounted) {
+        await _showLocationServiceDisabledDialog();
+      }
       return null;
     }
 
-    // ② 권한 체크 및 요청
+    // ② 권한 체크 및 요청 (Google Play 정책 준수: 명시적 고지 포함)
     LocationPermission perm = await Geolocator.checkPermission();
     if (perm == LocationPermission.denied) {
-      perm = await Geolocator.requestPermission();
+      if (!mounted) return null;
+      // ✅ 명시적 고지 다이얼로그 표시
+      perm = await LocationPermissionDisclosure.requestLocationPermissionWithDisclosure(context);
       if (perm == LocationPermission.denied) return null;
     }
     if (perm == LocationPermission.deniedForever) return null;

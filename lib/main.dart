@@ -190,8 +190,11 @@ void main() async {
 
     try {
       // Kakao SDK 초기화
+      // ⚠️ 보안 경고: API 키가 하드코딩되어 있습니다.
+      // TODO: 프로덕션 배포 시 환경 변수로 분리하거나 backend OAuth 사용
+      // 서버 측 OAuth: POST https://api.itlab.io.kr/login_kakao/oauth/token
       KakaoSdk.init(
-        nativeAppKey: '602cc271e58cd684027eae8f220d8b14', // 카카오 네이티브 앱 키로 교체
+        nativeAppKey: '602cc271e58cd684027eae8f220d8b14', // 카카오 네이티브 앱 키
       );
       print("✅ Kakao SDK 초기화 완료");
     } catch (e) {

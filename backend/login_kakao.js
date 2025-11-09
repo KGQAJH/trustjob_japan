@@ -1,3 +1,4 @@
+require('dotenv').config(); // ✅ .env 파일 로드
 const express = require("express");
 const router = express.Router();
 const pool = require("./db");
@@ -200,6 +201,95 @@ router.post("/check_kakao_account", async (req, res) => {
         message: err.message,
         code: err.code
       } : undefined
+    });
+  }
+});
+
+/**
+ * [POST] /oauth/token
+ * 카카오 Authorization Code를 Access Token으로 교환 (서버 측 OAuth)
+ * ✅ 보안 강화: 클라이언트에 REST API Key 노출 방지
+ */
+router.post("/oauth/token", async (req, res) => {
+  const { code, redirectUri } = req.body;
+
+  console.log("카카오 OAuth 토큰 요청:", { code: code?.substring(0, 10) + '...', redirectUri });
+
+  if (!code) {
+    return res.status(400).json({
+      success: false,
+      message: "Authorization code가 필요합니다."
+    });
+  }
+
+  // ✅ .env에서 REST API Key 읽기
+  const restApiKey = process.env.KAKAO_REST_API_KEY;
+
+  if (!restApiKey) {
+    console.error("❌ KAKAO_REST_API_KEY가 .env에 설정되지 않았습니다.");
+    return res.status(500).json({
+      success: false,
+      message: "서버 설정 오류가 발생했습니다."
+    });
+  }
+
+  try {
+    // 카카오 Access Token 요청
+    const tokenUrl = 'https://kauth.kakao.com/oauth/token';
+    const params = new URLSearchParams({
+      grant_type: 'authorization_code',
+      client_id: restApiKey,
+      code: code,
+      redirect_uri: redirectUri || 'http://localhost'
+    });
+
+    console.log("🔐 카카오 토큰 요청 중...");
+    const tokenResponse = await axios.post(tokenUrl, params, {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+    });
+
+    const { access_token, refresh_token, token_type, expires_in, refresh_token_expires_in } = tokenResponse.data;
+
+    if (!access_token) {
+      console.error("❌ 카카오 토큰 응답에 access_token이 없습니다:", tokenResponse.data);
+      return res.status(400).json({
+        success: false,
+        message: "카카오 인증에 실패했습니다."
+      });
+    }
+
+    console.log("✅ 카카오 Access Token 발급 성공");
+
+    // ✅ Access Token으로 사용자 정보 조회
+    const userInfoResponse = await axios.get('https://kapi.kakao.com/v2/user/me', {
+      headers: { Authorization: `Bearer ${access_token}` }
+    });
+
+    const kakaoUser = userInfoResponse.data;
+    console.log("✅ 카카오 사용자 정보 조회 성공:", kakaoUser.id);
+
+    // 클라이언트에 반환
+    return res.json({
+      success: true,
+      accessToken: access_token,
+      refreshToken: refresh_token,
+      expiresIn: expires_in,
+      refreshTokenExpiresIn: refresh_token_expires_in,
+      tokenType: token_type,
+      user: {
+        kakaoId: kakaoUser.id.toString(),
+        email: kakaoUser.kakao_account?.email,
+        nickname: kakaoUser.properties?.nickname,
+        profileImage: kakaoUser.properties?.profile_image
+      }
+    });
+
+  } catch (error) {
+    console.error("❌ 카카오 OAuth 오류:", error.response?.data || error.message);
+    return res.status(500).json({
+      success: false,
+      message: "카카오 인증 중 오류가 발생했습니다.",
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }
 });

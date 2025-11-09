@@ -50,3 +50,10 @@ backend/.env
 .env
 android/upload-keystore.jks
 android/key.properties
+
+# Firebase configuration files (contain API keys)
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+
+# Social login credentials
+android/app/src/main/res/values/strings.xml

@@ -49,7 +49,10 @@
       "Bash(git push:*)",
       "Bash(/tmp/update_matching_corp_user.sh)",
       "Bash(xargs:*)",
-      "Read(//Users/jh/.pm2/logs/**)"
+      "Read(//Users/jh/.pm2/logs/**)",
+      "Bash(open:*)",
+      "WebFetch(domain:play.google.com)",
+      "WebSearch"
     ],
     "deny": [],
     "ask": []

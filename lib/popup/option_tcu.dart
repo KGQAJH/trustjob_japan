@@ -152,10 +152,10 @@ class TermsBottomSheet extends StatelessWidget {
 6. 이용자의 권리  
 - 이용자는 언제든지 자신의 개인정보 열람, 정정, 삭제, 처리정지 등을 요청할 수 있습니다.
 
-7. 개인정보 보호 책임자  
-- 이름: [담당자 이름]  
-- 이메일: [담당 이메일]  
-- 전화: [연락처]
+7. 개인정보 보호 책임자
+- 이름: itlab_privacy
+- 이메일: itlab@itlab.io.kr
+- 전화: 070-7776-8229
 ''',
                         ),
                         section(

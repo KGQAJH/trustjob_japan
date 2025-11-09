@@ -1,3 +1,4 @@
+require('dotenv').config(); // ✅ .env 파일 로드
 const express = require("express");
 const router  = express.Router();
 const pool    = require("./db");
@@ -145,6 +146,105 @@ router.post("/check_naver_account", async (req, res) => {
   } catch (err) {
     console.error("❌ DB 쿼리 오류:", err);
     return res.status(500).json({ isRegistered: false, message: "서버 오류가 발생했습니다." });
+  }
+});
+
+/**
+ * [POST] /oauth/token
+ * 네이버 Authorization Code를 Access Token으로 교환 (서버 측 OAuth)
+ * ✅ 보안 강화: 클라이언트에 Client Secret 노출 방지
+ */
+router.post("/oauth/token", async (req, res) => {
+  const { code, state } = req.body;
+
+  console.log("네이버 OAuth 토큰 요청:", { code: code?.substring(0, 10) + '...', state });
+
+  if (!code) {
+    return res.status(400).json({
+      success: false,
+      message: "Authorization code가 필요합니다."
+    });
+  }
+
+  // ✅ .env에서 Client ID/Secret 읽기
+  const clientId = process.env.NAVER_CLIENT_ID;
+  const clientSecret = process.env.NAVER_CLIENT_SECRET;
+
+  if (!clientId || !clientSecret) {
+    console.error("❌ NAVER_CLIENT_ID 또는 NAVER_CLIENT_SECRET이 .env에 설정되지 않았습니다.");
+    return res.status(500).json({
+      success: false,
+      message: "서버 설정 오류가 발생했습니다."
+    });
+  }
+
+  try {
+    // 네이버 Access Token 요청
+    const tokenUrl = 'https://nid.naver.com/oauth2.0/token';
+    const params = {
+      grant_type: 'authorization_code',
+      client_id: clientId,
+      client_secret: clientSecret,
+      code: code,
+      state: state || 'STATE_STRING'
+    };
+
+    console.log("🔐 네이버 토큰 요청 중...");
+    const tokenResponse = await axios.post(tokenUrl, null, {
+      params: params,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+    });
+
+    const { access_token, refresh_token, token_type, expires_in } = tokenResponse.data;
+
+    if (!access_token) {
+      console.error("❌ 네이버 토큰 응답에 access_token이 없습니다:", tokenResponse.data);
+      return res.status(400).json({
+        success: false,
+        message: "네이버 인증에 실패했습니다."
+      });
+    }
+
+    console.log("✅ 네이버 Access Token 발급 성공");
+
+    // ✅ Access Token으로 사용자 정보 조회
+    const userInfoResponse = await axios.get('https://openapi.naver.com/v1/nid/me', {
+      headers: { Authorization: `Bearer ${access_token}` }
+    });
+
+    if (userInfoResponse.data.resultcode !== '00') {
+      console.error("❌ 네이버 사용자 정보 조회 실패:", userInfoResponse.data);
+      return res.status(400).json({
+        success: false,
+        message: "네이버 사용자 정보 조회에 실패했습니다."
+      });
+    }
+
+    const naverUser = userInfoResponse.data.response;
+    console.log("✅ 네이버 사용자 정보 조회 성공:", naverUser.id);
+
+    // 클라이언트에 반환
+    return res.json({
+      success: true,
+      accessToken: access_token,
+      refreshToken: refresh_token,
+      expiresIn: expires_in,
+      tokenType: token_type,
+      user: {
+        naverId: naverUser.id,
+        email: naverUser.email,
+        name: naverUser.name,
+        mobile: naverUser.mobile
+      }
+    });
+
+  } catch (error) {
+    console.error("❌ 네이버 OAuth 오류:", error.response?.data || error.message);
+    return res.status(500).json({
+      success: false,
+      message: "네이버 인증 중 오류가 발생했습니다.",
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
   }
 });
 

@@ -8,7 +8,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- ✅ ACCESS_BACKGROUND_LOCATION 제거됨 (Google Play 정책 준수) -->
+    <!-- 앱 사용 중 위치 권한(ACCESS_FINE_LOCATION)으로 모든 기능 정상 작동 -->
 
     <!-- ✅ 이미지 권한: Android 12 이하에서만 사용 (Android 13+는 Photo Picker 사용) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
@@ -20,7 +21,12 @@
         android:label="사잇"
         android:icon="@mipmap/ic_launcher"
         android:requestLegacyExternalStorage="true"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="false">
+
+        <!-- ✅ 개인정보처리방침 URL (Google Play 필수) -->
+        <meta-data
+            android:name="privacy_policy_url"
+            android:value="https://api.itlab.io.kr/privacy-policy.html" />
 
         <!-- Firebase Cloud Messaging -->
        <service

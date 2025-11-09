@@ -1,6 +1,8 @@
+require('dotenv').config(); // ✅ .env 파일 로드
 const express = require("express");
 const router = express.Router();
 const pool = require("./db");
+const axios = require("axios"); // ✅ 구글 API 호출용
 
 
 /**
@@ -149,6 +151,86 @@ router.post("/check_google_account", async (req, res) => {
     return res.status(500).json({
       isRegistered: false,
       message: "서버 오류가 발생했습니다.",
+    });
+  }
+});
+
+/**
+ * [POST] /oauth/verify_token
+ * 구글 ID Token 검증 (서버 측 검증)
+ * ✅ 보안 강화: ID Token이 유효한지 구글 서버에서 확인
+ */
+router.post("/oauth/verify_token", async (req, res) => {
+  const { idToken } = req.body;
+
+  console.log("구글 ID Token 검증 요청");
+
+  if (!idToken) {
+    return res.status(400).json({
+      success: false,
+      message: "ID Token이 필요합니다."
+    });
+  }
+
+  // ✅ .env에서 Client ID 읽기
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+
+  if (!clientId) {
+    console.error("❌ GOOGLE_CLIENT_ID가 .env에 설정되지 않았습니다.");
+    return res.status(500).json({
+      success: false,
+      message: "서버 설정 오류가 발생했습니다."
+    });
+  }
+
+  try {
+    console.log("🔐 구글 ID Token 검증 중...");
+
+    // 구글 TokenInfo API로 검증
+    const verifyUrl = `https://oauth2.googleapis.com/tokeninfo?id_token=${idToken}`;
+    const verifyResponse = await axios.get(verifyUrl);
+
+    const tokenInfo = verifyResponse.data;
+
+    // Client ID 일치 확인
+    if (tokenInfo.aud !== clientId && tokenInfo.azp !== clientId) {
+      console.error("❌ Client ID 불일치:", { aud: tokenInfo.aud, azp: tokenInfo.azp, expected: clientId });
+      return res.status(401).json({
+        success: false,
+        message: "유효하지 않은 토큰입니다."
+      });
+    }
+
+    // 토큰 만료 확인
+    const now = Math.floor(Date.now() / 1000);
+    if (tokenInfo.exp < now) {
+      console.error("❌ 토큰 만료됨");
+      return res.status(401).json({
+        success: false,
+        message: "만료된 토큰입니다."
+      });
+    }
+
+    console.log("✅ 구글 ID Token 검증 성공:", tokenInfo.sub);
+
+    // 클라이언트에 반환
+    return res.json({
+      success: true,
+      user: {
+        googleUid: tokenInfo.sub,
+        email: tokenInfo.email,
+        emailVerified: tokenInfo.email_verified === 'true',
+        name: tokenInfo.name,
+        picture: tokenInfo.picture
+      }
+    });
+
+  } catch (error) {
+    console.error("❌ 구글 토큰 검증 오류:", error.response?.data || error.message);
+    return res.status(401).json({
+      success: false,
+      message: "구글 인증에 실패했습니다.",
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }
 });
