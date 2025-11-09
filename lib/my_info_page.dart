@@ -3,7 +3,6 @@ import 'components/top_navigation_bar_nomal_form_info.dart';
 import 'components/bottom_nv.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'hrm_page.dart';
 import 'option_page.dart';
 import 'in_app_notic_and_event.dart';
 import 'package:http/http.dart' as http;
@@ -41,6 +40,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
   String companyName = '';
   bool isLoading = true;
   String userImageUrl = ''; // ← 프로필 이미지 URL 저장용
+  bool _imageLoadFailed = false; // 이미지 로딩 실패 여부
   int _viewCount = 0; // ✅ '내 프로필 조회' 실시간 카운트
   int _coin = 0; // ✅ 잔여 코인(서버에서 동기화)
   int _likeCount = 0; // ✅ '내가 받은 찜' 카운트
@@ -271,37 +271,38 @@ class _MyInfoPageState extends State<MyInfoPage> {
         companyName = ''; // 기업은 업체명 미표시
         userImageUrl = userData['corp_image'] ?? ''; // ✅ 여기 추가
       } else {
-        final profileRes = await http.get(
-          Uri.parse(
-              'https://api.itlab.io.kr/hrm/employees/user/${widget.userId}/profile'),
-        );
-
-        if (profileRes.statusCode == 200) {
-          final profileJson = jsonDecode(profileRes.body);
-          final corpId = profileJson['corpId']?.toString() ?? '';
-          userName = profileJson['employee']['userName'] ?? '이름없음';
-
-          // 🔹 유저 이미지 조회
+        // 🔹 유저 이미지 조회
+        try {
           final userRes = await http.get(
             Uri.parse('https://api.itlab.io.kr/InquireUser/${widget.userId}'),
-          );
+          ).timeout(const Duration(seconds: 10)); // 타임아웃 추가
+          
           if (userRes.statusCode == 200) {
             final userJson = jsonDecode(userRes.body);
-            userImageUrl = userJson['data']['users']['user_image'] ?? '';
-          }
-
-          // 🔹 소속 회사명 조회
-          if (corpId.isNotEmpty) {
-            final corpRes = await http.get(
-              Uri.parse('https://api.itlab.io.kr/hrm/corp/$corpId/info'),
-            );
-
-            if (corpRes.statusCode == 200) {
-              final corpJson = jsonDecode(corpRes.body);
-              companyName = corpJson['corp']['business_name'] ?? '';
+            if (userJson['data'] != null && userJson['data']['users'] != null) {
+              final users = userJson['data']['users'];
+              userName = users['user_name'] ?? users['name'] ?? '이름없음';
+              // user_image가 null이거나 빈 문자열인지 확인
+              final imageUrl = users['user_image'];
+              userImageUrl = (imageUrl != null && imageUrl.toString().trim().isNotEmpty) 
+                  ? imageUrl.toString().trim() 
+                  : '';
+              _imageLoadFailed = false; // 이미지 URL이 있으면 실패 플래그 리셋
+              print('🟢 프로필 이미지 URL: ${userImageUrl.isNotEmpty ? "있음" : "없음"}');
+            } else {
+              print('🟥 API 응답 구조 오류: data.users가 null');
+              userImageUrl = '';
             }
+          } else {
+            print('🟥 API 호출 실패: statusCode=${userRes.statusCode}');
+            userImageUrl = '';
           }
+        } catch (e) {
+          print('🟥 유저 이미지 조회 실패: $e');
+          userImageUrl = '';
         }
+        // HRM 관련 항목 숨김 - companyName은 빈 문자열로 유지
+        companyName = '';
       }
     } catch (e) {
       print('🟥 유저 정보 조회 실패: $e');
@@ -406,7 +407,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                             'assets/icon_img/info/info_market.svg',
                             '내 업체',
                             '우리 업체 직원들의 스케쥴 관리를 한번에!', onTap: () {
-                          // ✅ 준비중 팝업 표시
+                          // ✅ 접근 불가 팝업 표시
                           showDialog(
                             context: context,
                             builder: (BuildContext context) {
@@ -422,7 +423,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                                   ),
                                 ),
                                 content: const Text(
-                                  '아직은 준비중입니다',
+                                  '현재 접근이 불가능합니다',
                                   style: TextStyle(
                                     fontFamily: 'NotoSansKR',
                                   ),
@@ -444,76 +445,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
                               );
                             },
                           );
-
-                          // ========== 사용 안함: 기존 HRM 연동 로직 ==========
-                          // final prefs = await SharedPreferences.getInstance();
-                          // final uid = prefs.getString('userId') ?? '';
-                          // final cid = prefs.getString('corpId') ?? '';
-                          //
-                          // if (uid.isEmpty && cid.isEmpty) {
-                          //   ScaffoldMessenger.of(context).showSnackBar(
-                          //     const SnackBar(content: Text("로그인 정보가 없습니다.")),
-                          //   );
-                          //   return;
-                          // }
-                          //
-                          // String? affiliationCode;
-                          //
-                          // if (cid.isNotEmpty) {
-                          //   // ✅ 기업 로그인 시, 회사 ID 그대로 사용
-                          //   print("📡 기업 로그인 - corpId 그대로 사용");
-                          //   affiliationCode = cid;
-                          // } else {
-                          //   // ✅ 개인 로그인 시, HRM 소속 회사 ID 조회
-                          //   print("📡 개인 로그인 - HRM 프로필 조회 시작");
-                          //   final res = await http.get(
-                          //     Uri.parse(
-                          //         'https://api.itlab.io.kr/hrm/employees/user/$uid/profile'),
-                          //   );
-                          //
-                          //   if (res.statusCode != 200) {
-                          //     print("🟥 HRM 프로필 조회 실패 - status ${res.statusCode}");
-                          //     ScaffoldMessenger.of(context).showSnackBar(
-                          //       const SnackBar(content: Text("소속 조회에 실패했습니다.")),
-                          //     );
-                          //     return;
-                          //   }
-                          //
-                          //   final json = jsonDecode(res.body);
-                          //   print("📄 HRM 응답: $json");
-                          //   affiliationCode = json['corpId'];
-                          // }
-                          //
-                          // // ✅ affiliationCode 최종 확인
-                          // print("🟢 최종 affiliationCode: $affiliationCode");
-                          //
-                          // if (affiliationCode == null ||
-                          //     affiliationCode.toString().isEmpty) {
-                          //   ScaffoldMessenger.of(context).showSnackBar(
-                          //     const SnackBar(
-                          //         content: Text("소속된 업체가 없어 HRM에 접근할 수 없습니다.")),
-                          //   );
-                          //   return;
-                          // }
-                          //
-                          // // 👉 HRM 이동
-                          // Navigator.of(context).push(
-                          //   PageRouteBuilder(
-                          //     pageBuilder: (_, __, ___) =>
-                          //         const HrmPage(key: ValueKey("hrm_page")),
-                          //     settings: RouteSettings(
-                          //       name: '/hrm_page',
-                          //       arguments: {
-                          //         'userId': uid,
-                          //         'corpId': affiliationCode,
-                          //       },
-                          //     ),
-                          //     transitionsBuilder: (_, animation, __, child) =>
-                          //         FadeTransition(opacity: animation, child: child),
-                          //     transitionDuration: const Duration(milliseconds: 200),
-                          //   ),
-                          // );
-                          // ========== 사용 안함 끝 ==========
                         }),
                         buildDivider(),
 
@@ -811,11 +742,23 @@ class _MyInfoPageState extends State<MyInfoPage> {
     return Column(
       children: [
         // 프로필 이미지
-        userImageUrl.isNotEmpty
+        (userImageUrl.isNotEmpty && !_imageLoadFailed)
             ? CircleAvatar(
                 radius: 60,
                 backgroundImage: NetworkImage(userImageUrl),
                 backgroundColor: const Color(0xFFC2C2C2),
+                onBackgroundImageError: (exception, stackTrace) {
+                  // 이미지 로딩 실패 시 기본 아이콘으로 fallback
+                  print('🟥 프로필 이미지 로딩 실패: $exception');
+                  if (mounted) {
+                    setState(() {
+                      _imageLoadFailed = true;
+                    });
+                  }
+                },
+                child: _imageLoadFailed
+                    ? const Icon(Icons.person, size: 48, color: Colors.white)
+                    : null,
               )
             : const CircleAvatar(
                 radius: 60,
@@ -823,16 +766,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 child: Icon(Icons.person, size: 48, color: Colors.white),
               ),
         const SizedBox(height: 12),
-        if (companyName.trim().isNotEmpty)
-          Text(
-            companyName,
-            style: const TextStyle(
-              color: Color(0xFF9D9D9D),
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        if (companyName.trim().isNotEmpty) const SizedBox(height: 6),
+        // HRM 관련 항목 숨김 - 소속 업체명 표시 제거
         Text(
           userName,
           style: const TextStyle(

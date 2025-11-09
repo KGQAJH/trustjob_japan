@@ -37,11 +37,11 @@ class _CorpProfileState extends State<CorpProfile>
   Map<String, dynamic> recruitmentInfo = {};
   Map<String, dynamic> keywordsInfo = {};
   Map<String, dynamic> corpTargetInfo = {};
-  late TabController _tabController;
+  // TabController 제거 - 탭 UI 없앰
 
   @override
   void dispose() {
-    _tabController.dispose();
+    // TabController 제거로 dispose 불필요
     super.dispose();
   }
 
@@ -359,85 +359,17 @@ class _CorpProfileState extends State<CorpProfile>
                   onBack: () => Navigator.pop(context),
                 ),
 
-                // ✅ 커스텀 TabBar 사용
-                Container(
-                  color: Colors.white,
-                  child: TabBar(
-                    controller: _tabController,
-                    labelColor: Colors.black,
-                    unselectedLabelColor: Colors.grey,
-                    indicatorColor: Colors.black,
-                    onTap: (index) {
-                      if (index == 1) {
-                        // 일터 탭 클릭 시 준비중 팝업 표시
-                        showDialog(
-                          context: context,
-                          builder: (BuildContext context) {
-                            return AlertDialog(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              title: const Text(
-                                '알림',
-                                style: TextStyle(
-                                  fontFamily: 'NotoSansKR',
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              content: const Text(
-                                '아직은 준비중입니다',
-                                style: TextStyle(
-                                  fontFamily: 'NotoSansKR',
-                                ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () {
-                                    Navigator.of(context).pop();
-                                  },
-                                  child: const Text(
-                                    '확인',
-                                    style: TextStyle(
-                                      fontFamily: 'NotoSansKR',
-                                      color: Colors.black,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        );
-                        // 탭을 정보로 유지
-                        _tabController.index = 0;
-                      }
-                    },
-                    tabs: const [
-                      Tab(text: "정보"),
-                      Tab(text: "일터"),
-                    ],
-                  ),
-                ),
-
-                // ✅ 아래는 스크롤 가능한 콘텐츠
+                // ✅ 탭 UI 제거 - 정보만 표시
                 Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      // 업체 정보 뷰
-                      SingleChildScrollView(
-                        child: Column(
-                          children: [
-                            _buildUserImage(context),
-                            const SizedBox(height: 20),
-                            _buildUserDetails(context),
-                            const SizedBox(height: 30),
-                          ],
-                        ),
-                      ),
-
-                      // 인력 관리 뷰: 빈 위젯, 탭 이동 시 push
-                      const SizedBox.shrink(),
-                    ],
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        _buildUserImage(context),
+                        const SizedBox(height: 20),
+                        _buildUserDetails(context),
+                        const SizedBox(height: 30),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -450,7 +382,7 @@ class _CorpProfileState extends State<CorpProfile>
     super.initState();
     fetchCorpData(widget.corpId);
     debugPrint("✅ [CorpProfile] 전달받은 corpId: ${widget.corpId}");
-    _tabController = TabController(length: 2, vsync: this);
+    // TabController 제거 - 탭 UI 없앰
 
     // ========== 사용 안함: 기존 HRM 연동 로직 ==========
     // _tabController.addListener(() {
@@ -926,8 +858,8 @@ class _CorpProfileState extends State<CorpProfile>
       children: [
         Container(
           padding: const EdgeInsets.all(10),
-          decoration: const BoxDecoration(
-            color: Color(0xFFF5E1FF),
+          decoration: BoxDecoration(
+            color: Colors.grey[200],
             shape: BoxShape.circle,
           ),
           child: Icon(icon, color: Color.fromARGB(255, 0, 0, 0), size: 22),

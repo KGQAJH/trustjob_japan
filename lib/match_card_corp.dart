@@ -835,72 +835,147 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> with Sing
 
   /// ✅ 스켈레톤 UI - 로딩 중 표시
   Widget _buildSkeletonUI() {
-    return SingleChildScrollView(
-      physics: const NeverScrollableScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 이미지 영역 스켈레톤
-          _buildShimmerBox(width: double.infinity, height: 300),
-          const SizedBox(height: 16),
+    return Stack(
+      children: [
+        SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 이미지 영역 스켈레톤
+              _buildShimmerBox(width: double.infinity, height: 300),
+              const SizedBox(height: 16),
 
-          // 기본 정보 섹션 스켈레톤
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                _buildShimmerBox(width: 120, height: 24),
-                const SizedBox(height: 16),
-                ...List.generate(
-                  4,
-                  (index) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Row(
-                      children: [
-                        _buildShimmerBox(width: 80, height: 16),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: _buildShimmerBox(width: double.infinity, height: 16),
-                        ),
-                      ],
+              // 탭 네비게이션 스켈레톤
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: List.generate(
+                    4,
+                    (index) => Expanded(
+                      child: Container(
+                        height: 40,
+                        margin: EdgeInsets.only(right: index < 3 ? 8 : 0),
+                        child: _buildShimmerBox(width: double.infinity, height: 40),
+                      ),
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 32),
+              ),
+              const SizedBox(height: 24),
 
-          // 희망 구직 섹션 스켈레톤
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                _buildShimmerBox(width: 120, height: 24),
-                const SizedBox(height: 16),
-                ...List.generate(
-                  5,
-                  (index) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Row(
-                      children: [
-                        _buildShimmerBox(width: 80, height: 16),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: _buildShimmerBox(width: double.infinity, height: 16),
+              // 기본 정보 섹션 스켈레톤
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // 섹션 타이틀
+                    _buildShimmerBox(width: 120, height: 24),
+                    const SizedBox(height: 16),
+                    // 정보 항목들
+                    ...List.generate(
+                      5,
+                      (index) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Row(
+                          children: [
+                            _buildShimmerBox(width: 80, height: 16),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: _buildShimmerBox(width: double.infinity, height: 16),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 32),
+
+              // 희망 구직 섹션 스켈레톤
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    _buildShimmerBox(width: 120, height: 24),
+                    const SizedBox(height: 16),
+                    ...List.generate(
+                      4,
+                      (index) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Row(
+                          children: [
+                            _buildShimmerBox(width: 80, height: 16),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: _buildShimmerBox(width: double.infinity, height: 16),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 32),
+
+              // 소개 및 복지 섹션 스켈레톤
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    _buildShimmerBox(width: 120, height: 24),
+                    const SizedBox(height: 16),
+                    ...List.generate(
+                      3,
+                      (index) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Row(
+                          children: [
+                            _buildShimmerBox(width: 80, height: 16),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: _buildShimmerBox(width: double.infinity, height: 16),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 100),
+            ],
+          ),
+        ),
+        // 하단 고정 버튼 스켈레톤
+        Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: Container(
+            padding: const EdgeInsets.all(_bottomButtonPadding),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, -2),
                 ),
               ],
             ),
+            child: SafeArea(
+              top: false,
+              child: _buildShimmerBox(width: double.infinity, height: _bottomButtonHeight),
+            ),
           ),
-          const SizedBox(height: 100),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

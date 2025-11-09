@@ -1,13 +1,11 @@
 // community_posts_corp.dart
 import 'package:flutter/material.dart';
 import 'dart:convert';
+import 'dart:math';
 import 'package:http/http.dart' as http;
 
 /// ───────────────────────── 커뮤니티 인기글 위젯 ─────────────────────────
-/// 페이지 뷰, 고정 높이를 모두 제거하고 Column 안에 카드들을 바로
-/// 나열합니다. 각 카드(Container)는 `mainAxisSize: MainAxisSize.min`
-/// 덕분에 **글 길이만큼 자동으로 세로가 확장**되며, 부모도 높이를
-/// 제한하지 않으므로 RenderFlex overflow 가 발생하지 않습니다.
+/// 페이지 진입 시 랜덤으로 1개의 게시글을 선택하여 note_type.png 배경 위에 표시합니다.
 class CommunityPostsCorp extends StatefulWidget {
   const CommunityPostsCorp({Key? key}) : super(key: key);
 
@@ -17,7 +15,7 @@ class CommunityPostsCorp extends StatefulWidget {
 
 class _CommunityPostsCorpState extends State<CommunityPostsCorp> {
   static const String baseUrl = 'https://api.itlab.io.kr';
-  List<Map<String, dynamic>> _posts = [];
+  Map<String, dynamic>? _selectedPost; // 랜덤으로 선택된 1개의 게시글
   bool _isLoading = true;
   String? _error;
 
@@ -41,10 +39,23 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp> {
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
-        setState(() {
-          _posts = data.map((post) => post as Map<String, dynamic>).toList();
-          _isLoading = false;
-        });
+        final List<Map<String, dynamic>> posts =
+            data.map((post) => post as Map<String, dynamic>).toList();
+
+        // 랜덤으로 1개 선택
+        if (posts.isNotEmpty) {
+          final random = Random();
+          final randomIndex = random.nextInt(posts.length);
+          setState(() {
+            _selectedPost = posts[randomIndex];
+            _isLoading = false;
+          });
+        } else {
+          setState(() {
+            _error = '게시글이 없습니다';
+            _isLoading = false;
+          });
+        }
       } else {
         setState(() {
           _error = '게시글을 불러오는데 실패했습니다';
@@ -66,11 +77,14 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 20),
+          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Text(
-            '직장인 생활 백서!',
+            '커뮤니티 인기글 추천!',
             style: TextStyle(
-                fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black),
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.black,
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -94,13 +108,11 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp> {
             ),
           ),
 
-        /* 카드들을 세로로 바로 나열 */
-        if (!_isLoading && _error == null)
-          ..._posts.map(
-            (post) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: _buildCard(post),
-            ),
+        /* 랜덤으로 선택된 1개의 카드 표시 */
+        if (!_isLoading && _error == null && _selectedPost != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: _buildCard(_selectedPost!),
           ),
       ],
     );
@@ -111,26 +123,60 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black26)],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min, // 글 길이만큼 세로 확장
-        children: [
-          Text(
-            post['title'] ?? '',
-            style: const TextStyle(
-                fontSize: 14, fontWeight: FontWeight.w600, color: Colors.black),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            post['snippet'] ?? '',
-            style: const TextStyle(fontSize: 12, color: Colors.black),
-          ),
-        ],
+      child: Container(
+        decoration: BoxDecoration(
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // Render PNG background across full width
+            Image.asset(
+              'assets/daily/note_type.png',
+              width: double.infinity,
+              fit: BoxFit.fitWidth,
+            ),
+            // Overlay fetched text on top of the PNG
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    post['title'] ?? '',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    post['snippet'] ?? '',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.black87,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

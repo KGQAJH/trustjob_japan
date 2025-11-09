@@ -42,7 +42,7 @@ class _UserProfileState extends State<UserProfile>
     with SingleTickerProviderStateMixin {
   bool isLoading = false; // 데이터 로딩 없음
   bool isPhotoUpdated = false;
-  late TabController _tabController;
+  // TabController 제거 - 탭 UI 없앰
   late String currentUserType;
   bool isNavigatingToHrm = false;
   Map<String, dynamic> basicInfo = {};
@@ -125,7 +125,6 @@ class _UserProfileState extends State<UserProfile>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
     fetchUserData(widget.userId);
 
     // ========== 사용 안함: 기존 HRM 연동 로직 ==========
@@ -430,81 +429,18 @@ class _UserProfileState extends State<UserProfile>
             currentUserType: 'user',
             onBack: () => Navigator.pop(context),
           ),
-          Container(
-            color: Colors.white,
-            child: TabBar(
-              controller: _tabController,
-              labelColor: Colors.black,
-              unselectedLabelColor: Colors.grey,
-              indicatorColor: Colors.black,
-              onTap: (index) {
-                if (index == 1) {
-                  // 일터 탭 클릭 시 준비중 팝업 표시
-                  showDialog(
-                    context: context,
-                    builder: (BuildContext context) {
-                      return AlertDialog(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        title: const Text(
-                          '알림',
-                          style: TextStyle(
-                            fontFamily: 'NotoSansKR',
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        content: const Text(
-                          '아직은 준비중입니다',
-                          style: TextStyle(
-                            fontFamily: 'NotoSansKR',
-                          ),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () {
-                              Navigator.of(context).pop();
-                            },
-                            child: const Text(
-                              '확인',
-                              style: TextStyle(
-                                fontFamily: 'NotoSansKR',
-                                color: Colors.black,
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  );
-                  // 탭을 정보로 유지
-                  _tabController.index = 0;
-                }
-              },
-              tabs: const [
-                Tab(text: "정보"),
-                Tab(text: "일터"),
-              ],
-            ),
-          ),
           Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : SingleChildScrollView(
-                        child: Column(
-                          children: [
-                            _buildUserImage(context),
-                            const SizedBox(height: 20),
-                            _buildUserDetails(context),
-                          ],
-                        ),
-                      ),
-                const SizedBox.shrink(), // 두 번째 탭은 HRM으로 이동
-              ],
-            ),
+            child: isLoading
+                ? const Center(child: CircularProgressIndicator())
+                : SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        _buildUserImage(context),
+                        const SizedBox(height: 20),
+                        _buildUserDetails(context),
+                      ],
+                    ),
+                  ),
           ),
         ]));
   }
@@ -1096,8 +1032,8 @@ class _UserProfileState extends State<UserProfile>
       children: [
         Container(
           padding: const EdgeInsets.all(10),
-          decoration: const BoxDecoration(
-            color: Color(0xFFF5E1FF),
+          decoration: BoxDecoration(
+            color: Colors.grey[200],
             shape: BoxShape.circle,
           ),
           child: Icon(icon, color: Color.fromARGB(255, 0, 0, 0), size: 22),
@@ -1135,8 +1071,8 @@ class _UserProfileState extends State<UserProfile>
       children: [
         Container(
           padding: const EdgeInsets.all(10),
-          decoration: const BoxDecoration(
-            color: Color(0xFFF5E1FF),
+          decoration: BoxDecoration(
+            color: Colors.grey[200],
             shape: BoxShape.circle,
           ),
           child: Icon(icon, color: Color.fromARGB(255, 0, 0, 0), size: 22),

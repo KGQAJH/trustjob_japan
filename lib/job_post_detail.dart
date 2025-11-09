@@ -325,7 +325,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
                       
                       if (isAuthor) {
                         // 작성자: applyInfo 먼저 확인 (거래 중인지)
-                        final applyInfo = data?['applyInfo'] as Map<String, dynamic>?;
+                        final applyInfo = data['applyInfo'] as Map<String, dynamic>?;
                         final applyStatus = applyInfo?['status']?.toString();
 
                         // 거래 중인 경우 (지원이 수락된 상태)
@@ -1632,8 +1632,8 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
             ),
             child: Text(
               isWorker
-                  ? (cancelRequestedByWorker ? '취소 대기 중' : '거래 취소')
-                  : (cancelRequestedByEmployer ? '취소 대기 중' : '거래 취소'),
+                  ? (cancelRequestedByWorker ? '취소 대기 중' : '취소')
+                  : (cancelRequestedByEmployer ? '취소 대기 중' : '취소'),
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
@@ -1658,10 +1658,15 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
               ),
             ),
             child: Text(
-              isWorker
-                  ? (paymentRequestedByWorker ? '요청 완료' : '페이 요청')
-                  : (paymentConfirmedByEmployer ? '지급 완료' : '페이 지급'),
-              style: TextStyle(
+              // 이미지 매칭이 연결된 경우 (paymentRequestedByWorker가 true)
+              paymentRequestedByWorker
+                  ? (isWorker
+                      ? '페이 완료'  // worker는 페이 완료 버튼
+                      : '페이 요청')  // employer는 페이 요청 버튼 (실제로는 지급 버튼)
+                  : (isWorker
+                      ? (paymentRequestedByWorker ? '요청 완료' : '페이 요청')
+                      : (paymentConfirmedByEmployer ? '지급 완료' : '페이 지급')),
+            style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
                 fontFamily: 'NotoSansKR',
@@ -1679,6 +1684,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
     try {
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId');
+      final userName = prefs.getString('userName') ?? '사용자';
 
       final response = await http.post(
         Uri.parse('https://api.itlab.io.kr/job_posts/apply/$applyId/request-payment'),
@@ -1694,6 +1700,36 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
       final result = jsonDecode(response.body);
 
       if (result['success'] == true) {
+        // 게시물 정보 가져오기
+        final data = await _dataFuture;
+        if (data != null) {
+          // 상대방 정보 확인 (작성자가 corp인지 user인지)
+          final authorCorpId = data['author_corp_id']?.toString();
+          final authorUserId = data['author_user_id']?.toString();
+          
+          // 상대방에게 알림 전송
+          if (authorCorpId != null && authorCorpId.isNotEmpty) {
+            // 상대방이 corp인 경우
+            await _sendPaymentRequestNotification(
+              targetType: 'corp',
+              targetId: authorCorpId,
+              senderName: userName,
+            );
+          } else if (authorUserId != null && authorUserId.isNotEmpty) {
+            // 상대방이 user인 경우
+            await _sendPaymentRequestNotification(
+              targetType: 'user',
+              targetId: authorUserId,
+              senderName: userName,
+            );
+          }
+          
+          // 요청한 사람에게도 알림 전송
+          await _sendPaymentRequestNotificationToRequester(
+            senderName: userName,
+          );
+        }
+        
         // 거래 완료된 경우 리뷰 페이지로 이동
         if (result['completed'] == true) {
           _navigateToReviewPage();
@@ -1841,6 +1877,86 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
           const SnackBar(content: Text('서버 연결에 실패했습니다.')),
         );
       }
+    }
+  }
+
+  // 페이 요청 알림 전송 (상대방에게)
+  Future<void> _sendPaymentRequestNotification({
+    required String targetType,
+    required String targetId,
+    required String senderName,
+  }) async {
+    try {
+      final notificationBody = {
+        'typeCode': 'payment_request',
+        'targetType': targetType,
+        'targetId': targetId,
+        'senderType': widget.currentUserType,
+        'senderId': widget.currentUserType == 'user' 
+            ? (await SharedPreferences.getInstance()).getString('userId') ?? ''
+            : (await SharedPreferences.getInstance()).getString('corpId') ?? '',
+        'variables': {
+          'username': senderName,
+        },
+        'linkUrl': '/job_post_detail?postId=${widget.postId}',
+      };
+
+      final notificationResp = await http.post(
+        Uri.parse('https://api.itlab.io.kr/notifications/create'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'target_type': targetType,
+          'target_id': targetId,
+          'type_code': 'payment_request',
+          'sender_id': notificationBody['senderId'],
+          'message': '$senderName님이 페이 지급을 요청하였습니다!',
+          'link_url': '/job_post_detail?postId=${widget.postId}',
+          'fcm_title': '페이 지급 요청',
+        }),
+      );
+
+      if (notificationResp.statusCode == 200) {
+        print('🔔 페이 요청 알림 전송 성공 (상대방): $senderName');
+      } else {
+        print('🔔 페이 요청 알림 전송 실패 (상대방): ${notificationResp.statusCode}');
+      }
+    } catch (e) {
+      print('🔔 페이 요청 알림 전송 오류 (상대방): $e');
+    }
+  }
+
+  // 페이 요청 알림 전송 (요청한 사람에게)
+  Future<void> _sendPaymentRequestNotificationToRequester({
+    required String senderName,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final currentUserId = widget.currentUserType == 'user'
+          ? prefs.getString('userId') ?? ''
+          : prefs.getString('corpId') ?? '';
+      final currentUserType = widget.currentUserType;
+
+      final notificationResp = await http.post(
+        Uri.parse('https://api.itlab.io.kr/notifications/create'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'target_type': currentUserType,
+          'target_id': currentUserId,
+          'type_code': 'payment_request',
+          'sender_id': currentUserId,
+          'message': '$senderName님의 페이 지급을 기다리고 있습니다! 잠시만 기다려주세요😓',
+          'link_url': '/job_post_detail?postId=${widget.postId}',
+          'fcm_title': '페이 요청 완료',
+        }),
+      );
+
+      if (notificationResp.statusCode == 200) {
+        print('🔔 페이 요청 알림 전송 성공 (요청자): $senderName');
+      } else {
+        print('🔔 페이 요청 알림 전송 실패 (요청자): ${notificationResp.statusCode}');
+      }
+    } catch (e) {
+      print('🔔 페이 요청 알림 전송 오류 (요청자): $e');
     }
   }
 
