@@ -38,6 +38,22 @@ class _JobPostListPageState extends State<JobPostListPage>
   // 플로팅 버튼 팝업 상태
   bool _showPostModePopup = false; // 게시글 모드 선택 팝업 표시 여부
 
+  // 바텀 네비게이션 위에 스낵바 표시
+  void _showSnackBarAboveBottomNav(String message) {
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    scaffoldMessenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+        margin: EdgeInsets.only(
+          bottom: widget.showBottomNav ? 80.0 : 20.0, // 바텀 네비게이션 높이만큼 여백
+          left: 20.0,
+          right: 20.0,
+        ),
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -190,9 +206,7 @@ class _JobPostListPageState extends State<JobPostListPage>
       }
       
       if (currentUserId == null || currentUserType == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('로그인이 필요합니다.')),
-        );
+        _showSnackBarAboveBottomNav('로그인이 필요합니다.');
         return;
       }
       
@@ -211,9 +225,7 @@ class _JobPostListPageState extends State<JobPostListPage>
           posts.removeWhere((post) => post['id'].toString() == postId);
         });
         
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('게시물을 숨겼습니다.')),
-        );
+        _showSnackBarAboveBottomNav('게시물을 숨겼습니다.');
       } else {
         final responseData = jsonDecode(response.body);
         String errorMessage = '게시물 숨기기에 실패했습니다.';
@@ -224,15 +236,11 @@ class _JobPostListPageState extends State<JobPostListPage>
           errorMessage = '게시물을 찾을 수 없습니다.';
         }
         
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errorMessage)),
-        );
+        _showSnackBarAboveBottomNav(errorMessage);
       }
     } catch (e) {
       print('게시물 숨기기 오류: $e');
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('네트워크 오류가 발생했습니다.')),
-      );
+      _showSnackBarAboveBottomNav('네트워크 오류가 발생했습니다.');
     }
   }
 
@@ -972,10 +980,27 @@ class _JobPostListPageState extends State<JobPostListPage>
     return GestureDetector(
       onTap: () async {
         if (isHistory) {
-          // 히스토리 모드에서는 지원 상태 표시
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('이미 지원한 게시물입니다.')),
-          );
+          // 히스토리 모드에서 진행 중(accepted)일 때는 게시물 접근 가능
+          final status = (post['application_status'] ?? 'applied').toString();
+          if (status == 'accepted') {
+            // 진행 중인 경우 게시물 상세 페이지로 이동
+            final result = await Navigator.pushNamed(
+              context,
+              '/job_post_detail',
+              arguments: {
+                'postId': (post['id'] ?? '').toString(),
+                'currentUserType': widget.currentUserType,
+              },
+            );
+            
+            // 상세 페이지에서 돌아올 때 상태 갱신
+            if (result == true) {
+              await _refreshAppliedPosts();
+            }
+          } else {
+            // 진행 중이 아닌 경우 스낵바 표시
+            _showSnackBarAboveBottomNav('이미 지원한 게시물입니다.');
+          }
         } else {
           final result = await Navigator.pushNamed(
             context,
@@ -993,23 +1018,29 @@ class _JobPostListPageState extends State<JobPostListPage>
           }
         }
       },
-      child: Container(
-        decoration: BoxDecoration(
-          color: isHistory ? Colors.grey.shade50 : Colors.white,
-          borderRadius: BorderRadius.circular(12.r),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-          border: Border.all(
-            color: isHistory ? Colors.grey.shade300 : Colors.grey.shade200,
-            width: isHistory ? 2 : 1,
-          ),
-        ),
-        child: Row(
+      child: Builder(
+        builder: (context) {
+          final transactionStatus = isHistory ? (post['transaction_status'] ?? '').toString() : '';
+          final isCompleted = isHistory && transactionStatus == 'completed';
+          
+          List<Widget> stackChildren = [
+            Container(
+              decoration: BoxDecoration(
+                color: isHistory ? Colors.grey.shade50 : Colors.white,
+                borderRadius: BorderRadius.circular(12.r),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+                border: Border.all(
+                  color: isHistory ? Colors.grey.shade300 : Colors.grey.shade200,
+                  width: isHistory ? 2 : 1,
+                ),
+              ),
+              child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 왼쪽 사진 (여백 없이 풀로 채움, 우측 상단만 라운드)
@@ -1133,22 +1164,31 @@ class _JobPostListPageState extends State<JobPostListPage>
                         ),
                         SizedBox(width: 8.w),
                         if (isHistory)
-                          Container(
-                            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                            decoration: BoxDecoration(
-                              color: Colors.green.shade100,
-                              borderRadius: BorderRadius.circular(12.r),
-                              border: Border.all(color: Colors.green.shade300),
-                            ),
-                            child: Text(
-                              '지원 완료',
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w600,
-                                fontFamily: 'NotoSansKR',
-                                color: Colors.green.shade700,
-                              ),
-                            ),
+                          Builder(
+                            builder: (context) {
+                              final status = (post['application_status'] ?? 'applied').toString();
+                              final isAccepted = status == 'accepted';
+                              
+                              return Container(
+                                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                                decoration: BoxDecoration(
+                                  color: isAccepted ? Colors.amber.shade100 : Colors.green.shade100,
+                                  borderRadius: BorderRadius.circular(12.r),
+                                  border: Border.all(
+                                    color: isAccepted ? Colors.amber.shade300 : Colors.green.shade300,
+                                  ),
+                                ),
+                                child: Text(
+                                  isAccepted ? '거래 중' : '지원 완료',
+                                  style: TextStyle(
+                                    fontSize: 12.sp,
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: 'NotoSansKR',
+                                    color: isAccepted ? Colors.amber.shade900 : Colors.green.shade700,
+                                  ),
+                                ),
+                              );
+                            },
                           )
                         else
                           GestureDetector(
@@ -1250,6 +1290,45 @@ class _JobPostListPageState extends State<JobPostListPage>
             ),
           ],
         ),
+          ),
+          ];
+          
+          // 거래 완료 상태인 경우 회색 오버레이 추가
+          if (isCompleted) {
+            stackChildren.add(
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.grey.withOpacity(0.6),
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Center(
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade800,
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: Text(
+                        '거래 완료',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'NotoSansKR',
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+          
+          return Stack(
+            children: stackChildren,
+          );
+        },
       ),
     );
   }
@@ -1329,9 +1408,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                 onTap: () {
                   Navigator.pop(ctx);
                   // TODO: 신고하기 로직 구현
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('신고가 접수되었습니다.')),
-                  );
+                  _showSnackBarAboveBottomNav('신고가 접수되었습니다.');
                 },
               ),
               
@@ -1398,11 +1475,15 @@ class _JobPostListPageState extends State<JobPostListPage>
       if (historyFilter == '모두') return true;
 
       final status = (p['application_status'] ?? 'applied').toString();
+      final transactionStatus = (p['transaction_status'] ?? '').toString();
+      
       switch (historyFilter) {
         case '진행 중':
-          return status == 'applied' || status == 'accepted';
+          // 진행 중: applied, accepted 상태이면서 transaction_status가 completed가 아닌 경우
+          return (status == 'applied' || status == 'accepted') && transactionStatus != 'completed';
         case '완료':
-          return status == 'completed';
+          // 완료: transaction_status가 completed이거나 application_status가 completed인 경우
+          return transactionStatus == 'completed' || status == 'completed';
         case '취소':
           return status == 'cancelled' || status == 'rejected';
         default:

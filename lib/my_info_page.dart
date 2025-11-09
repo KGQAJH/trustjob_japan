@@ -279,27 +279,51 @@ class _MyInfoPageState extends State<MyInfoPage> {
           
           if (userRes.statusCode == 200) {
             final userJson = jsonDecode(userRes.body);
-            if (userJson['data'] != null && userJson['data']['users'] != null) {
+            print('🟢 API 응답: ${userJson.toString()}');
+            
+            if (userJson['success'] == true && userJson['data'] != null && userJson['data']['users'] != null) {
               final users = userJson['data']['users'];
-              userName = users['user_name'] ?? users['name'] ?? '이름없음';
+              userName = users['name'] ?? users['user_name'] ?? '이름없음';
+              
               // user_image가 null이거나 빈 문자열인지 확인
               final imageUrl = users['user_image'];
-              userImageUrl = (imageUrl != null && imageUrl.toString().trim().isNotEmpty) 
+              final newImageUrl = (imageUrl != null && imageUrl.toString().trim().isNotEmpty) 
                   ? imageUrl.toString().trim() 
                   : '';
-              _imageLoadFailed = false; // 이미지 URL이 있으면 실패 플래그 리셋
-              print('🟢 프로필 이미지 URL: ${userImageUrl.isNotEmpty ? "있음" : "없음"}');
+              
+              print('🟢 프로필 이미지 URL: ${newImageUrl.isNotEmpty ? newImageUrl : "없음"}');
+              print('🟢 사용자 이름: $userName');
+              
+              if (mounted) {
+                setState(() {
+                  userImageUrl = newImageUrl;
+                  _imageLoadFailed = false; // 이미지 URL이 있으면 실패 플래그 리셋
+                });
+              }
             } else {
-              print('🟥 API 응답 구조 오류: data.users가 null');
-              userImageUrl = '';
+              print('🟥 API 응답 구조 오류: success=${userJson['success']}, data=${userJson['data']}');
+              if (mounted) {
+                setState(() {
+                  userImageUrl = '';
+                });
+              }
             }
           } else {
-            print('🟥 API 호출 실패: statusCode=${userRes.statusCode}');
-            userImageUrl = '';
+            print('🟥 API 호출 실패: statusCode=${userRes.statusCode}, body=${userRes.body}');
+            if (mounted) {
+              setState(() {
+                userImageUrl = '';
+              });
+            }
           }
-        } catch (e) {
+        } catch (e, stackTrace) {
           print('🟥 유저 이미지 조회 실패: $e');
-          userImageUrl = '';
+          print('🟥 스택 트레이스: $stackTrace');
+          if (mounted) {
+            setState(() {
+              userImageUrl = '';
+            });
+          }
         }
         // HRM 관련 항목 숨김 - companyName은 빈 문자열로 유지
         companyName = '';

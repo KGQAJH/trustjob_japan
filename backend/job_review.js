@@ -49,51 +49,197 @@ router.post('/job_review', async (req, res) => {
       });
     }
 
-    // 점수 범위 검증 (0-5)
-    const ratings = [ratingKindness, ratingResponseSpeed, ratingDetail, ratingEnvironment];
-    for (const rating of ratings) {
-      if (rating !== undefined && rating !== null && (rating < 0 || rating > 5)) {
-        return res.status(400).json({
-          success: false,
-          error: '평점은 0-5 사이여야 합니다.'
-        });
-      }
+    // 체크박스 항목이 최소 1개 이상 선택되었는지 확인
+    const hasBuyerSelection = buyerKind || buyerResponse || buyerSkilled || buyerPunctual || buyerRehire;
+    const hasSellerSelection = sellerDetailed || sellerResponse || sellerPayment || sellerKind || sellerTimekeeping;
+    
+    if (!hasBuyerSelection && !hasSellerSelection) {
+      return res.status(400).json({
+        success: false,
+        error: '최소 1개 이상의 항목을 선택해주세요.'
+      });
     }
 
-    // 매칭 정보 조회 (본인이 참여한 매칭인지 확인)
-    const [matchResult] = await db.query(
-      `SELECT id, user_id, corp_id FROM job_match WHERE id = ?`,
+    // job_apply 정보 조회 (본인이 참여한 지원인지 확인)
+    const [applyResult] = await db.query(
+      `SELECT id, post_id, user_id, user_type, status FROM job_apply WHERE id = ?`,
       [matchId]
     );
 
-    if (!matchResult.length) {
+    if (!applyResult.length) {
       return res.status(404).json({
         success: false,
-        error: '매칭 정보를 찾을 수 없습니다.'
+        error: '지원 정보를 찾을 수 없습니다.'
       });
     }
 
-    const match = matchResult[0];
+    const apply = applyResult[0];
 
-    // 본인이 참여한 매칭인지 확인
-    if (reviewerType === 'user' && match.user_id !== parseInt(reviewerId)) {
+    // 본인이 참여한 지원인지 확인
+    if (apply.user_type !== reviewerType || parseInt(apply.user_id) !== parseInt(reviewerId)) {
       return res.status(403).json({
         success: false,
-        error: '본인이 참여한 매칭만 리뷰를 작성할 수 있습니다.'
+        error: '본인이 참여한 거래만 리뷰를 작성할 수 있습니다.'
       });
     }
 
-    if (reviewerType === 'corp' && match.corp_id !== parseInt(reviewerId)) {
-      return res.status(403).json({
+    // 게시물 정보 조회 (job_match 생성 및 상대방 정보 확인용)
+    const [postResult] = await db.query(
+      `SELECT author_type, author_user_id, author_corp_id FROM job_post WHERE id = ?`,
+      [apply.post_id]
+    );
+
+    if (!postResult.length) {
+      return res.status(404).json({
         success: false,
-        error: '본인이 참여한 매칭만 리뷰를 작성할 수 있습니다.'
+        error: '게시물 정보를 찾을 수 없습니다.'
       });
+    }
+
+    const post = postResult[0];
+    
+    // 디버깅 로그
+    console.log('[리뷰 작성] 매칭 정보 확인:', {
+      apply_user_type: apply.user_type,
+      apply_user_id: apply.user_id,
+      post_author_type: post.author_type,
+      post_author_user_id: post.author_user_id,
+      post_author_corp_id: post.author_corp_id
+    });
+
+    // user-user 매칭의 경우 job_match를 생성해야 합니다.
+    // 하지만 job_match.corp_id는 company.id를 참조하는 외래 키 제약이 있어서,
+    // user-user 매칭의 경우 corp_id에 user_id를 넣을 수 없습니다.
+    // 해결 방법: user-user 매칭의 경우 corp_id에 더미 company id를 넣거나,
+    // 외래 키 제약 조건을 수정해야 합니다.
+    // 일단 user-user 매칭의 경우에도 job_match를 생성하되,
+    // corp_id에 실제 company id를 넣을 수 없으므로, 임시로 0을 넣고 시도합니다.
+    // (외래 키 제약 조건이 있다면 실패할 수 있으므로, 이 경우 외래 키 제약 조건 수정이 필요합니다)
+    const isUserUserMatch = apply.user_type === 'user' && post.author_type === 'user';
+    
+    let actualMatchId;
+    if (isUserUserMatch) {
+      // user-user 매칭: job_match를 생성하되, corp_id에 더미 값 사용
+      // 주의: 외래 키 제약 조건이 있다면 실패할 수 있으므로, 외래 키 제약 조건 수정이 필요할 수 있습니다.
+      const [userUserMatchResult] = await db.query(
+        `SELECT id FROM job_match WHERE apply_id = ?`,
+        [matchId]
+      );
+
+      if (userUserMatchResult.length > 0) {
+        actualMatchId = userUserMatchResult[0].id;
+      } else {
+        // user-user 매칭의 경우 job_match 생성 시도
+        // corp_id에 0을 넣으면 외래 키 제약 조건 위반이 발생할 수 있으므로,
+        // 실제 company 테이블에 존재하는 id를 찾아서 넣거나, 외래 키 제약 조건을 수정해야 합니다.
+        try {
+          // 일단 user_id와 corp_id에 지원자와 작성자 user_id를 넣어봅니다.
+          // 하지만 외래 키 제약 조건 때문에 실패할 수 있습니다.
+          const [matchInsertResult] = await db.query(
+            `INSERT INTO job_match (post_id, user_id, corp_id, apply_id, state, created_at)
+             VALUES (?, ?, ?, ?, 'completed', NOW())`,
+            [apply.post_id, apply.user_id, post.author_user_id, matchId]
+          );
+          actualMatchId = matchInsertResult.insertId;
+        } catch (matchError) {
+          // 외래 키 제약 조건 위반인 경우
+          if (matchError.code === 'ER_NO_REFERENCED_ROW_2') {
+            console.error('[리뷰 작성 오류] user-user 매칭 시 job_match 생성 실패 (외래 키 제약 조건):', matchError.message);
+            return res.status(500).json({
+              success: false,
+              error: 'user-user 매칭을 위한 job_match 생성에 실패했습니다. 외래 키 제약 조건을 확인해주세요.'
+            });
+          }
+          throw matchError;
+        }
+      }
+    } else {
+      // user-corp 또는 corp-user 매칭: job_match 조회 또는 생성
+      const [matchResult] = await db.query(
+        `SELECT id FROM job_match WHERE apply_id = ?`,
+        [matchId]
+      );
+
+      if (matchResult.length > 0) {
+        // job_match가 이미 존재하는 경우
+        actualMatchId = matchResult[0].id;
+      } else {
+        // job_match가 없는 경우 생성
+        // user_id와 corp_id 결정:
+        // - 지원자가 user이고 게시물 작성자가 corp: user_id = apply.user_id, corp_id = post.author_corp_id
+        // - 지원자가 corp이고 게시물 작성자가 user: user_id = post.author_user_id, corp_id = apply.user_id
+        let userId, corpId;
+        if (apply.user_type === 'user' && post.author_type === 'corp') {
+          // user → corp 매칭
+          userId = apply.user_id;
+          corpId = post.author_corp_id;
+        } else if (apply.user_type === 'corp' && post.author_type === 'user') {
+          // corp → user 매칭
+          userId = post.author_user_id;
+          corpId = apply.user_id;
+        } else if (apply.user_type === 'corp' && post.author_type === 'corp') {
+          // corp → corp 매칭은 현재 지원하지 않음 (user_id가 NOT NULL이고 외래 키 제약이 있음)
+          console.error('[리뷰 작성 오류] corp-corp 매칭은 현재 지원하지 않습니다:', {
+            apply_user_type: apply.user_type,
+            post_author_type: post.author_type,
+            apply_id: matchId,
+            post_id: apply.post_id
+          });
+          return res.status(400).json({
+            success: false,
+            error: '리뷰를 작성할 수 없습니다. (corp-corp 매칭은 현재 지원하지 않습니다.)'
+          });
+        } else {
+          // 예외 상황
+          console.error('[리뷰 작성 오류] 알 수 없는 매칭 타입 조합:', {
+            apply_user_type: apply.user_type,
+            post_author_type: post.author_type,
+            apply_id: matchId,
+            post_id: apply.post_id
+          });
+          return res.status(400).json({
+            success: false,
+            error: '리뷰를 작성할 수 없습니다. (알 수 없는 매칭 타입입니다.)'
+          });
+        }
+        
+        // NULL 체크 및 타입 변환
+        userId = userId ? parseInt(userId) : null;
+        corpId = corpId ? parseInt(corpId) : null;
+        
+        if (!userId || !corpId || isNaN(userId) || isNaN(corpId)) {
+          console.error('[리뷰 작성 오류] user_id 또는 corp_id가 NULL이거나 유효하지 않습니다.', {
+            apply_user_type: apply.user_type,
+            post_author_type: post.author_type,
+            userId,
+            corpId,
+            apply_user_id: apply.user_id,
+            post_author_user_id: post.author_user_id,
+            post_author_corp_id: post.author_corp_id
+          });
+          return res.status(400).json({
+            success: false,
+            error: '매칭 정보를 생성할 수 없습니다. (필수 정보가 누락되었습니다.)'
+          });
+        }
+        
+        // job_match 생성
+        const [matchInsertResult] = await db.query(
+          `INSERT INTO job_match (post_id, user_id, corp_id, apply_id, state, created_at)
+           VALUES (?, ?, ?, ?, 'completed', NOW())`,
+          [apply.post_id, userId, corpId, matchId]
+        );
+        
+        actualMatchId = matchInsertResult.insertId;
+      }
     }
 
     // 이미 리뷰를 작성했는지 확인
+    // user-user 매칭의 경우 job_apply.id를 match_id로 사용하므로,
+    // job_review 테이블의 외래 키 제약 조건을 확인해야 합니다.
     const [existingReview] = await db.query(
       `SELECT id FROM job_review WHERE match_id = ? AND reviewer_type = ?`,
-      [matchId, reviewerType]
+      [actualMatchId, reviewerType]
     );
 
     if (existingReview.length) {
@@ -103,21 +249,24 @@ router.post('/job_review', async (req, res) => {
       });
     }
 
-    // 상대방 정보 설정
-    const targetType = reviewerType === 'user' ? 'corp' : 'user';
-    const targetId = reviewerType === 'user' ? match.corp_id : match.user_id;
+    // 상대방 정보 설정 (게시물 작성자)
+    const targetType = post.author_type;
+    const targetId = post.author_type === 'user' ? post.author_user_id : post.author_corp_id;
 
-    // 평균 평점 계산
-    const validRatings = [
-      ratingKindness || 0,
-      ratingResponseSpeed || 0,
-      ratingDetail || 0,
-      ratingEnvironment || 0
-    ].filter(r => r > 0);
-
-    const avgRating = validRatings.length > 0
-      ? Math.round(validRatings.reduce((a, b) => a + b, 0) / validRatings.length)
-      : 0;
+    // 평균 평점 계산 (체크박스 선택 개수 기반)
+    let selectedCount = 0;
+    if (reviewerType === 'corp') {
+      // 구매자(기업) → 판매자(유저) 평가
+      selectedCount = [buyerKind, buyerResponse, buyerSkilled, buyerPunctual, buyerRehire]
+        .filter(v => v).length;
+    } else {
+      // 판매자(유저) → 구매자(기업) 평가
+      selectedCount = [sellerDetailed, sellerResponse, sellerPayment, sellerKind, sellerTimekeeping]
+        .filter(v => v).length;
+    }
+    
+    // 선택된 항목 수를 기반으로 평점 계산 (최대 5점)
+    const avgRating = Math.min(selectedCount, 5);
 
     // 리뷰 작성
     const [result] = await db.query(
@@ -128,10 +277,6 @@ router.post('/job_review', async (req, res) => {
         target_type,
         target_id,
         rating,
-        rating_kindness,
-        rating_response_speed,
-        rating_detail,
-        rating_environment,
         content,
         buyer_kind,
         buyer_response,
@@ -144,18 +289,14 @@ router.post('/job_review', async (req, res) => {
         seller_kind,
         seller_timekeeping,
         created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        matchId,
+        actualMatchId,
         reviewerType,
         reviewerId,
         targetType,
         targetId,
         avgRating,
-        ratingKindness || 0,
-        ratingResponseSpeed || 0,
-        ratingDetail || 0,
-        ratingEnvironment || 0,
         content || '',
         buyerKind ? 1 : 0,
         buyerResponse ? 1 : 0,
@@ -198,11 +339,17 @@ router.get('/job_review/:matchId', async (req, res) => {
         target_type,
         target_id,
         rating,
-        rating_kindness,
-        rating_response_speed,
-        rating_detail,
-        rating_environment,
         content,
+        buyer_kind,
+        buyer_response,
+        buyer_skilled,
+        buyer_punctual,
+        buyer_rehire,
+        seller_detailed,
+        seller_response,
+        seller_payment,
+        seller_kind,
+        seller_timekeeping,
         created_at
       FROM job_review
       WHERE match_id = ?`,
@@ -239,13 +386,19 @@ router.get('/job_review/user/:userId', async (req, res) => {
         jr.id,
         jr.match_id,
         jr.rating,
-        jr.rating_kindness,
-        jr.rating_response_speed,
-        jr.rating_detail,
-        jr.rating_environment,
         jr.content,
+        jr.buyer_kind,
+        jr.buyer_response,
+        jr.buyer_skilled,
+        jr.buyer_punctual,
+        jr.buyer_rehire,
+        jr.seller_detailed,
+        jr.seller_response,
+        jr.seller_payment,
+        jr.seller_kind,
+        jr.seller_timekeeping,
         jr.created_at,
-        c.corp_name as reviewer_name
+        c.business_name as reviewer_name
       FROM job_review jr
       LEFT JOIN company c ON jr.reviewer_id = c.corp_id
       WHERE jr.target_type = 'user' AND jr.target_id = ?
@@ -290,11 +443,17 @@ router.get('/job_review/corp/:corpId', async (req, res) => {
         jr.id,
         jr.match_id,
         jr.rating,
-        jr.rating_kindness,
-        jr.rating_response_speed,
-        jr.rating_detail,
-        jr.rating_environment,
         jr.content,
+        jr.buyer_kind,
+        jr.buyer_response,
+        jr.buyer_skilled,
+        jr.buyer_punctual,
+        jr.buyer_rehire,
+        jr.seller_detailed,
+        jr.seller_response,
+        jr.seller_payment,
+        jr.seller_kind,
+        jr.seller_timekeeping,
         jr.created_at,
         u.name as reviewer_name
       FROM job_review jr

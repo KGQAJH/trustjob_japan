@@ -109,7 +109,22 @@ class _JobReviewFormPageState extends State<JobReviewFormPage> {
         }),
       );
 
-      final result = jsonDecode(response.body);
+      // 응답 상태 코드 확인
+      if (response.statusCode != 200) {
+        debugPrint('[리뷰 작성 오류] HTTP ${response.statusCode}: ${response.body}');
+        _showMessage('서버 오류가 발생했습니다. (${response.statusCode})');
+        return;
+      }
+
+      // 응답이 HTML인지 확인
+      final contentType = response.headers['content-type'] ?? '';
+      if (contentType.contains('text/html')) {
+        debugPrint('[리뷰 작성 오류] 서버가 HTML을 반환했습니다. 응답: ${response.body.substring(0, 200)}');
+        _showMessage('서버 경로를 찾을 수 없습니다. 관리자에게 문의하세요.');
+        return;
+      }
+
+      final result = jsonDecode(utf8.decode(response.bodyBytes));
 
       if (result['success'] == true) {
         if (mounted) {

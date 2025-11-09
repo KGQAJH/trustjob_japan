@@ -82,7 +82,7 @@ router.get('/', async (req, res) => {
 
     if (user_id && user_type) {
       joinClause = `LEFT JOIN job_apply ja ON jp.id = ja.post_id AND ja.user_id = ? AND ja.user_type = ?`;
-      selectClause += ', ja.status as application_status';
+      selectClause += ', ja.status as application_status, ja.transaction_status as transaction_status';
       joinParams = [user_id, user_type];
     }
 
@@ -185,34 +185,47 @@ router.get('/:id', async (req, res) => {
     // 현재 사용자의 지원 상태 조회 (user_id와 user_type이 제공된 경우)
     let applyInfo = null;
     if (user_id && user_type) {
+      // 작성자인 경우: 자신이 작성한 게시물에 지원한 사람의 정보를 조회
+      // 지원자인 경우: 자신이 지원한 정보를 조회
+      const isAuthor = (post.author_type === 'user' && post.author_user_id == user_id && user_type === 'user') ||
+                       (post.author_type === 'corp' && post.author_corp_id == user_id && user_type === 'corp');
+      
       let query;
       let params;
-
-      if (user_type === 'user') {
+      
+      if (isAuthor) {
+        // 작성자인 경우: 자신의 게시물에 지원한 사람의 정보 조회
+        // 작성자가 user인 경우: 지원한 corp의 정보
+        // 작성자가 corp인 경우: 지원한 user의 정보
         query = `SELECT id, status, payment_requested_by_worker, payment_confirmed_by_employer,
                  cancel_requested_by_worker, cancel_requested_by_employer, transaction_status
-                 FROM job_apply WHERE post_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 1`;
-        params = [id, user_id];
-      } else if (user_type === 'corp') {
+                 FROM job_apply 
+                 WHERE post_id = ? AND status = 'accepted'
+                 ORDER BY created_at DESC LIMIT 1`;
+        params = [id];
+      } else {
+        // 지원자인 경우: 자신이 지원한 정보 조회
+        // job_apply 테이블에는 corp_id 컬럼이 없고, user_id와 user_type만 있음
+        // user_type이 'corp'인 경우에도 user_id에 corp_id가 저장되어 있음
         query = `SELECT id, status, payment_requested_by_worker, payment_confirmed_by_employer,
                  cancel_requested_by_worker, cancel_requested_by_employer, transaction_status
-                 FROM job_apply WHERE post_id = ? AND corp_id = ? ORDER BY created_at DESC LIMIT 1`;
-        params = [id, user_id];
+                 FROM job_apply 
+                 WHERE post_id = ? AND user_id = ? AND user_type = ? 
+                 ORDER BY created_at DESC LIMIT 1`;
+        params = [id, user_id, user_type];
       }
 
-      if (query) {
-        const [applyRows] = await db.query(query, params);
-        if (applyRows.length > 0) {
-          applyInfo = {
-            id: applyRows[0].id,
-            status: applyRows[0].status,
-            paymentRequestedByWorker: applyRows[0].payment_requested_by_worker === 1,
-            paymentConfirmedByEmployer: applyRows[0].payment_confirmed_by_employer === 1,
-            cancelRequestedByWorker: applyRows[0].cancel_requested_by_worker === 1,
-            cancelRequestedByEmployer: applyRows[0].cancel_requested_by_employer === 1,
-            transactionStatus: applyRows[0].transaction_status
-          };
-        }
+      const [applyRows] = await db.query(query, params);
+      if (applyRows.length > 0) {
+        applyInfo = {
+          id: applyRows[0].id,
+          status: applyRows[0].status,
+          paymentRequestedByWorker: applyRows[0].payment_requested_by_worker === 1,
+          paymentConfirmedByEmployer: applyRows[0].payment_confirmed_by_employer === 1,
+          cancelRequestedByWorker: applyRows[0].cancel_requested_by_worker === 1,
+          cancelRequestedByEmployer: applyRows[0].cancel_requested_by_employer === 1,
+          transactionStatus: applyRows[0].transaction_status
+        };
       }
     }
 
@@ -887,14 +900,10 @@ router.post('/apply/:applyId/request-payment', async (req, res) => {
     const { applyId } = req.params;
     const { user_id, user_type } = req.body;
 
-    if (user_type !== 'user') {
-      return res.status(403).json({ error: '지원자만 페이 요청할 수 있습니다.' });
-    }
-
-    // 지원 정보 확인
+    // 지원 정보 확인 (user_type과 user_id로 조회)
     const [[apply]] = await db.query(
-      'SELECT * FROM job_apply WHERE id = ? AND user_id = ? AND status = ?',
-      [applyId, user_id, 'accepted']
+      'SELECT * FROM job_apply WHERE id = ? AND user_id = ? AND user_type = ? AND status = ?',
+      [applyId, user_id, user_type, 'accepted']
     );
 
     if (!apply) {
@@ -923,18 +932,45 @@ router.post('/apply/:applyId/request-payment', async (req, res) => {
       completed = true;
     }
 
-    // 알림 전송 (구매자에게)
-    const [[post]] = await db.query('SELECT * FROM job_post WHERE id = ?', [apply.post_id]);
-    if (post && post.author_corp_id) {
-      await sendNotification({
-        typeCode: 'payment_requested',
-        targetType: 'corp',
-        targetId: post.author_corp_id,
-        senderType: 'user',
-        senderId: user_id,
-        variables: { post_title: post.title },
-        linkUrl: `/job_post/${post.id}`
-      });
+    // 알림 전송 (작성자에게)
+    try {
+      const [[post]] = await db.query('SELECT * FROM job_post WHERE id = ?', [apply.post_id]);
+      if (post) {
+        console.log(`🔔 [페이 요청 알림 전송 시작] post_id: ${post.id}, author_corp_id: ${post.author_corp_id}, author_user_id: ${post.author_user_id}`);
+        // 작성자 타입에 따라 알림 전송
+        if (post.author_corp_id) {
+          // 작성자가 corp인 경우
+          console.log(`🔔 [페이 요청 알림] corp → corp:${post.author_corp_id}, sender:${user_type}:${user_id}`);
+          await sendNotification({
+            typeCode: 'payment_requested',
+            targetType: 'corp',
+            targetId: post.author_corp_id,
+            senderType: user_type,
+            senderId: user_id,
+            variables: { post_title: post.title, senderName: user_id },
+            linkUrl: `/job_post/${post.id}`
+          });
+          console.log(`🔔 [페이 요청 알림 전송 완료] corp:${post.author_corp_id}`);
+        } else if (post.author_user_id) {
+          // 작성자가 user인 경우
+          console.log(`🔔 [페이 요청 알림] user → user:${post.author_user_id}, sender:${user_type}:${user_id}`);
+          await sendNotification({
+            typeCode: 'payment_requested',
+            targetType: 'user',
+            targetId: post.author_user_id,
+            senderType: user_type,
+            senderId: user_id,
+            variables: { post_title: post.title, senderName: user_id },
+            linkUrl: `/job_post/${post.id}`
+          });
+          console.log(`🔔 [페이 요청 알림 전송 완료] user:${post.author_user_id}`);
+        }
+      } else {
+        console.error(`❌ [페이 요청 알림 실패] 게시물을 찾을 수 없음: post_id=${apply.post_id}`);
+      }
+    } catch (notificationError) {
+      console.error('🔔 [페이 요청 알림 전송 실패]', notificationError);
+      // 알림 실패해도 페이 요청은 성공으로 처리
     }
 
     res.json({ success: true, completed });
@@ -951,18 +987,25 @@ router.post('/apply/:applyId/confirm-payment', async (req, res) => {
     const { applyId } = req.params;
     const { user_id, user_type } = req.body;
 
-    if (user_type !== 'corp') {
-      return res.status(403).json({ error: '구매자만 페이 지급 확인할 수 있습니다.' });
-    }
-
-    // 지원 정보 확인
+    // 지원 정보 확인 (작성자인지 확인)
     const [[apply]] = await db.query(
-      'SELECT ja.*, jp.author_corp_id FROM job_apply ja JOIN job_post jp ON ja.post_id = jp.id WHERE ja.id = ? AND ja.status = ?',
+      `SELECT ja.*, jp.author_corp_id, jp.author_user_id, jp.author_type 
+       FROM job_apply ja 
+       JOIN job_post jp ON ja.post_id = jp.id 
+       WHERE ja.id = ? AND ja.status = ?`,
       [applyId, 'accepted']
     );
 
-    if (!apply || apply.author_corp_id !== user_id) {
+    if (!apply) {
       return res.status(404).json({ error: '승인된 지원 정보를 찾을 수 없습니다.' });
+    }
+
+    // 작성자인지 확인
+    const isAuthor = (apply.author_type === 'user' && apply.author_user_id == user_id && user_type === 'user') ||
+                     (apply.author_type === 'corp' && apply.author_corp_id == user_id && user_type === 'corp');
+
+    if (!isAuthor) {
+      return res.status(403).json({ error: '게시물 작성자만 페이 지급 확인할 수 있습니다.' });
     }
 
     // 페이 지급 확인 업데이트
@@ -988,17 +1031,28 @@ router.post('/apply/:applyId/confirm-payment', async (req, res) => {
     }
 
     // 알림 전송 (지원자에게)
-    const [[post]] = await db.query('SELECT * FROM job_post WHERE id = ?', [apply.post_id]);
-    if (post) {
-      await sendNotification({
-        typeCode: 'payment_confirmed',
-        targetType: 'user',
-        targetId: apply.user_id,
-        senderType: 'corp',
-        senderId: user_id,
-        variables: { post_title: post.title },
-        linkUrl: `/job_post/${post.id}`
-      });
+    try {
+      const [[post]] = await db.query('SELECT * FROM job_post WHERE id = ?', [apply.post_id]);
+      if (post) {
+        // 지원자 타입에 따라 알림 전송
+        const applicantType = apply.user_type; // job_apply 테이블의 user_type이 지원자 타입
+        console.log(`🔔 [페이 지급 확인 알림 전송 시작] applicant:${applicantType}:${apply.user_id}, sender:${user_type}:${user_id}`);
+        await sendNotification({
+          typeCode: 'payment_confirmed',
+          targetType: applicantType,
+          targetId: apply.user_id,
+          senderType: user_type,
+          senderId: user_id,
+          variables: { post_title: post.title, senderName: user_id },
+          linkUrl: `/job_post/${post.id}`
+        });
+        console.log(`🔔 [페이 지급 확인 알림 전송 완료] ${applicantType}:${apply.user_id}`);
+      } else {
+        console.error(`❌ [페이 지급 확인 알림 실패] 게시물을 찾을 수 없음: post_id=${apply.post_id}`);
+      }
+    } catch (notificationError) {
+      console.error('🔔 [페이 지급 확인 알림 전송 실패]', notificationError);
+      // 알림 실패해도 페이 지급 확인은 성공으로 처리
     }
 
     res.json({ success: true, completed });

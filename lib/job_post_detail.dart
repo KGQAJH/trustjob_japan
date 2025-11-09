@@ -252,7 +252,8 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
                       // 리뷰 통계 섹션 (항상 표시, 데이터 없으면 0으로 표시)
                       _buildReviewStats(data['reviewStats'], data['author_type']),
 
-                      SizedBox(height: 100.h), // 하단 버튼을 위한 여백
+                      // 하단 버튼을 위한 여백 (버튼 높이 + 패딩 + SafeArea 고려)
+                      SizedBox(height: MediaQuery.of(context).padding.bottom + 92.h),
                     ],
                   ),
                 );
@@ -327,14 +328,15 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
                         // 작성자: applyInfo 먼저 확인 (거래 중인지)
                         final applyInfo = data['applyInfo'] as Map<String, dynamic>?;
                         final applyStatus = applyInfo?['status']?.toString();
+                        final transactionStatus = applyInfo?['transactionStatus']?.toString();
 
                         // 거래 중인 경우 (지원이 수락된 상태)
-                        if (applyStatus == 'accepted') {
-                          return _buildTransactionButtons(applyInfo!);
+                        if (applyStatus == 'accepted' && transactionStatus != 'completed' && transactionStatus != 'cancelled') {
+                          return _buildTransactionButtons(applyInfo!, isAuthor: true);
                         }
 
                         // 거래가 완료된 경우
-                        if (applyStatus == 'completed') {
+                        if (transactionStatus == 'completed' || applyStatus == 'completed') {
                           return ElevatedButton(
                             onPressed: null,
                             style: ElevatedButton.styleFrom(
@@ -386,10 +388,11 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
                         // applyInfo로 거래 상태 확인
                         final applyInfo = data?['applyInfo'] as Map<String, dynamic>?;
                         final applyStatus = applyInfo?['status']?.toString();
+                        final transactionStatus = applyInfo?['transactionStatus']?.toString();
 
                         // 지원이 수락되어 거래 중인 경우
-                        if (applyStatus == 'accepted') {
-                          return _buildTransactionButtons(applyInfo!);
+                        if (applyStatus == 'accepted' && transactionStatus != 'completed' && transactionStatus != 'cancelled') {
+                          return _buildTransactionButtons(applyInfo!, isAuthor: false);
                         }
 
                         // 지원하기 버튼 (지원 상태에 따라 다르게 표시)
@@ -1608,37 +1611,42 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
   }
 
   // 거래 버튼 (페이 요청/지급 또는 거래 취소)
-  Widget _buildTransactionButtons(Map<String, dynamic> applyInfo) {
+  Widget _buildTransactionButtons(Map<String, dynamic> applyInfo, {required bool isAuthor}) {
     final applyId = applyInfo['id'];
     final paymentRequestedByWorker = applyInfo['paymentRequestedByWorker'] == true;
     final paymentConfirmedByEmployer = applyInfo['paymentConfirmedByEmployer'] == true;
     final cancelRequestedByWorker = applyInfo['cancelRequestedByWorker'] == true;
     final cancelRequestedByEmployer = applyInfo['cancelRequestedByEmployer'] == true;
 
-    final isWorker = widget.currentUserType == 'user';
+    // 작성자(employer/구매자)인지 지원자(worker/판매자)인지 확인
+    // isAuthor가 true면 작성자(구매자), false면 지원자(판매자)
+    final isWorker = !isAuthor; // 작성자가 아니면 worker
 
     return Row(
       children: [
         // 거래 취소 버튼
         Expanded(
-          child: ElevatedButton(
-            onPressed: () => _handleCancelTransaction(applyId),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12.r),
+          child: SizedBox(
+            height: 52.h,
+            child: ElevatedButton(
+              onPressed: () => _handleCancelTransaction(applyId),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
               ),
-            ),
-            child: Text(
-              isWorker
-                  ? (cancelRequestedByWorker ? '취소 대기 중' : '취소')
-                  : (cancelRequestedByEmployer ? '취소 대기 중' : '취소'),
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'NotoSansKR',
-                color: Colors.white,
+              child: Text(
+                isWorker
+                    ? (cancelRequestedByWorker ? '취소 대기 중' : '취소')
+                    : (cancelRequestedByEmployer ? '취소 대기 중' : '취소'),
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.white,
+                ),
               ),
             ),
           ),
@@ -1646,31 +1654,31 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
         SizedBox(width: 12.w),
         // 페이 요청/지급 버튼
         Expanded(
-          child: ElevatedButton(
-            onPressed: isWorker
-                ? () => _handleRequestPayment(applyId)
-                : () => _handleConfirmPayment(applyId),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.black,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12.r),
+          child: SizedBox(
+            height: 52.h,
+            child: ElevatedButton(
+              onPressed: isWorker
+                  ? () => _handleRequestPayment(applyId)
+                  : () => _handleConfirmPayment(applyId),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.black,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
               ),
-            ),
-            child: Text(
-              // 이미지 매칭이 연결된 경우 (paymentRequestedByWorker가 true)
-              paymentRequestedByWorker
-                  ? (isWorker
-                      ? '페이 완료'  // worker는 페이 완료 버튼
-                      : '페이 요청')  // employer는 페이 요청 버튼 (실제로는 지급 버튼)
-                  : (isWorker
-                      ? (paymentRequestedByWorker ? '요청 완료' : '페이 요청')
-                      : (paymentConfirmedByEmployer ? '지급 완료' : '페이 지급')),
-            style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'NotoSansKR',
-                color: Colors.white,
+              child: Text(
+                // 작성자(구매자)인 경우: 페이 지급 버튼
+                // 지원자(판매자)인 경우: 페이 요청 버튼
+                isAuthor
+                    ? (paymentConfirmedByEmployer ? '지급 완료' : '페이 지급')  // 작성자는 항상 페이 지급
+                    : (paymentRequestedByWorker ? '요청 완료' : '페이 요청'),  // 지원자는 페이 요청
+              style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.white,
+                ),
               ),
             ),
           ),
@@ -1683,15 +1691,19 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
   Future<void> _handleRequestPayment(int applyId) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getString('userId');
-      final userName = prefs.getString('userName') ?? '사용자';
+      final userId = widget.currentUserType == 'user'
+          ? prefs.getString('userId')
+          : prefs.getString('corp_id');
+      final userName = widget.currentUserType == 'user'
+          ? (prefs.getString('userName') ?? '사용자')
+          : (prefs.getString('corpName') ?? '기업');
 
       final response = await http.post(
         Uri.parse('https://api.itlab.io.kr/job_posts/apply/$applyId/request-payment'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'user_id': userId,
-          'user_type': 'user',
+          'user_type': widget.currentUserType,
         }),
       );
 
@@ -1700,35 +1712,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
       final result = jsonDecode(response.body);
 
       if (result['success'] == true) {
-        // 게시물 정보 가져오기
-        final data = await _dataFuture;
-        if (data != null) {
-          // 상대방 정보 확인 (작성자가 corp인지 user인지)
-          final authorCorpId = data['author_corp_id']?.toString();
-          final authorUserId = data['author_user_id']?.toString();
-          
-          // 상대방에게 알림 전송
-          if (authorCorpId != null && authorCorpId.isNotEmpty) {
-            // 상대방이 corp인 경우
-            await _sendPaymentRequestNotification(
-              targetType: 'corp',
-              targetId: authorCorpId,
-              senderName: userName,
-            );
-          } else if (authorUserId != null && authorUserId.isNotEmpty) {
-            // 상대방이 user인 경우
-            await _sendPaymentRequestNotification(
-              targetType: 'user',
-              targetId: authorUserId,
-              senderName: userName,
-            );
-          }
-          
-          // 요청한 사람에게도 알림 전송
-          await _sendPaymentRequestNotificationToRequester(
-            senderName: userName,
-          );
-        }
+        // 알림은 백엔드에서 자동으로 전송되므로 프론트엔드에서는 전송하지 않음
         
         // 거래 완료된 경우 리뷰 페이지로 이동
         if (result['completed'] == true) {
@@ -1761,14 +1745,19 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
   Future<void> _handleConfirmPayment(int applyId) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final corpId = prefs.getString('corp_id');
+      final userId = widget.currentUserType == 'user'
+          ? prefs.getString('userId')
+          : prefs.getString('corp_id');
+      final userName = widget.currentUserType == 'user'
+          ? (prefs.getString('userName') ?? '사용자')
+          : (prefs.getString('corpName') ?? '기업');
 
       final response = await http.post(
         Uri.parse('https://api.itlab.io.kr/job_posts/apply/$applyId/confirm-payment'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          'user_id': corpId,
-          'user_type': 'corp',
+          'user_id': userId,
+          'user_type': widget.currentUserType,
         }),
       );
 
@@ -1777,18 +1766,10 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
       final result = jsonDecode(response.body);
 
       if (result['success'] == true) {
-        // 거래 완료된 경우 리뷰 페이지로 이동
-        if (result['completed'] == true) {
-          _navigateToReviewPage();
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('페이 지급 확인이 완료되었습니다. 상대방이 요청하면 거래가 완료됩니다.')),
-          );
-          // 페이지 새로고침
-          setState(() {
-            _dataFuture = _fetch();
-          });
-        }
+        // 알림은 백엔드에서 자동으로 전송되므로 프론트엔드에서는 전송하지 않음
+        
+        // 작성자가 페이 지급을 눌렀을 때 항상 리뷰 페이지로 이동
+        _navigateToReviewPage();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(result['error'] ?? '페이 지급 확인에 실패했습니다.')),
@@ -1806,78 +1787,71 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
 
   // 거래 취소
   Future<void> _handleCancelTransaction(int applyId) async {
-    // 확인 다이얼로그 표시
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('거래 취소'),
-        content: const Text('정말 거래를 취소하시겠습니까?\n양측 모두 취소를 요청하면 거래가 취소됩니다.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('아니오'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('예', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
-    );
+    // msgbox를 사용한 확인 다이얼로그 표시
+    await msgbox(
+      context,
+      '거래 취소',
+      '정말 거래를 취소하시겠습니까?\n양측 모두 취소를 요청하면 거래가 취소됩니다.',
+      false, // yesOnly = false (아니오/예 버튼 둘 다 표시)
+      () async {
+        // 예 버튼 클릭 시 실행
+        if (!mounted) return;
 
-    if (confirm != true || !mounted) return;
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final userId = widget.currentUserType == 'user'
+              ? prefs.getString('userId')
+              : prefs.getString('corp_id');
 
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final userId = widget.currentUserType == 'user'
-          ? prefs.getString('userId')
-          : prefs.getString('corp_id');
-
-      final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/job_posts/apply/$applyId/cancel-transaction'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'user_id': userId,
-          'user_type': widget.currentUserType,
-        }),
-      );
-
-      if (!mounted) return;
-
-      final result = jsonDecode(response.body);
-
-      if (result['success'] == true) {
-        if (result['cancelled'] == true) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('거래가 취소되었습니다.')),
+          final response = await http.post(
+            Uri.parse('https://api.itlab.io.kr/job_posts/apply/$applyId/cancel-transaction'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'user_id': userId,
+              'user_type': widget.currentUserType,
+            }),
           );
-          // 페이지 새로고침
-          setState(() {
-            _dataFuture = _fetch();
-            _hasApplied = false; // 지원 상태 초기화
-          });
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('거래 취소 요청이 완료되었습니다. 상대방도 취소를 요청하면 거래가 취소됩니다.')),
-          );
-          // 페이지 새로고침
-          setState(() {
-            _dataFuture = _fetch();
-          });
+
+          if (!mounted) return;
+
+          final result = jsonDecode(response.body);
+
+          if (result['success'] == true) {
+            if (result['cancelled'] == true) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('거래가 취소되었습니다.')),
+              );
+              // 페이지 새로고침
+              setState(() {
+                _dataFuture = _fetch();
+                _hasApplied = false; // 지원 상태 초기화
+              });
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('거래 취소 요청이 완료되었습니다. 상대방도 취소를 요청하면 거래가 취소됩니다.')),
+              );
+              // 페이지 새로고침
+              setState(() {
+                _dataFuture = _fetch();
+              });
+            }
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(result['error'] ?? '거래 취소에 실패했습니다.')),
+            );
+          }
+        } catch (e) {
+          debugPrint('[거래 취소 오류] $e');
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('서버 연결에 실패했습니다.')),
+            );
+          }
         }
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result['error'] ?? '거래 취소에 실패했습니다.')),
-        );
-      }
-    } catch (e) {
-      debugPrint('[거래 취소 오류] $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('서버 연결에 실패했습니다.')),
-        );
-      }
-    }
+      },
+      yesText: '예',
+      noText: '아니오',
+    );
   }
 
   // 페이 요청 알림 전송 (상대방에게)
@@ -1957,6 +1931,42 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
       }
     } catch (e) {
       print('🔔 페이 요청 알림 전송 오류 (요청자): $e');
+    }
+  }
+
+  // 페이 지급 확인 알림 전송 (지원자에게)
+  Future<void> _sendPaymentConfirmNotification({
+    required String targetType,
+    required String targetId,
+    required String senderName,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final senderId = widget.currentUserType == 'user'
+          ? prefs.getString('userId') ?? ''
+          : prefs.getString('corp_id') ?? '';
+
+      final notificationResp = await http.post(
+        Uri.parse('https://api.itlab.io.kr/notifications/create'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'target_type': targetType,
+          'target_id': targetId,
+          'type_code': 'payment_confirmed',
+          'sender_id': senderId,
+          'message': '$senderName님이 페이 지급을 확인하였습니다!',
+          'link_url': '/job_post_detail?postId=${widget.postId}',
+          'fcm_title': '페이 지급 확인',
+        }),
+      );
+
+      if (notificationResp.statusCode == 200) {
+        print('🔔 페이 지급 확인 알림 전송 성공 (지원자): $senderName -> $targetType:$targetId');
+      } else {
+        print('🔔 페이 지급 확인 알림 전송 실패 (지원자): ${notificationResp.statusCode}');
+      }
+    } catch (e) {
+      print('🔔 페이 지급 확인 알림 전송 오류 (지원자): $e');
     }
   }
 

@@ -96,6 +96,7 @@ const nearbyRoutes = require('./nearby');
 const dailyMatchingRoutes = require('./daily_matching');
 const visionApiRoutes = require('./vision_api');
 const jobPostsRoutes = require('./job_posts');
+const jobReviewRoutes = require('./job_review');
 const portfolioDownloadRoutes = require('./portfolio_download');
 const adminRoutes = require('./admin');
 const ipWhitelist = require('./middleware/ip_whitelist');
@@ -565,6 +566,9 @@ console.log("[DEBUG] /vision_api 라우트 마운트 완료.");
 // 게시물 API 마운트
 app.use('/job_posts', jobPostsRoutes);
 console.log("[DEBUG] /job_posts 라우트 마운트 완료.");
+
+app.use('/', jobReviewRoutes);
+console.log("[DEBUG] /job_review 라우트 마운트 완료.");
 
 // 기본 라우트 - index.html 제공은 express.static이 자동으로 처리
 // app.get("/", (req, res) => {

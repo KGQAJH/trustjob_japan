@@ -227,9 +227,9 @@ router.get('/notifications/unread_count', async (req, res) => {
   }
 });
 
-// 🔥 새로운 알림 생성 API (FCM 포함)
+// 🔥 새로운 알림 생성 API (DB 저장 + FCM 포함)
 router.post('/create', async (req, res) => {
-  const { target_type, target_id, type_code, sender_id, message, link_url, fcm_title } = req.body;
+  const { target_type, target_id, type_code, sender_id, message, link_url, fcm_title, sender_type } = req.body;
 
   if (!target_type || !target_id || !type_code || !message) {
     return res.status(400).json({
@@ -239,7 +239,52 @@ router.post('/create', async (req, res) => {
   }
 
   try {
-    const result = await createAndSendNotification(
+    // sender_type이 없으면 sender_id로 추론 (기존 호환성)
+    const inferredSenderType = sender_type || (target_type === 'user' ? 'corp' : 'user');
+    
+    const nowKST = dayjs().tz('Asia/Seoul').format('YYYY-MM-DD HH:mm:ss');
+    
+    // 1. DB에 알림 저장 (중복 체크)
+    let notificationId = null;
+    try {
+      // 중복 체크 (같은 타입, 같은 대상, 같은 발신자, 같은 메시지)
+      const [[existing]] = await db.query(`
+        SELECT id FROM notifications
+        WHERE target_type = ? AND target_id = ?
+          AND sender_type = ? AND sender_id = ?
+          AND type_code = ? AND message = ?
+        ORDER BY created_at DESC LIMIT 1
+      `, [target_type, target_id, inferredSenderType, sender_id, type_code, message]);
+      
+      if (!existing) {
+        // job_post_id 추출 (link_url에서)
+        let jobPostId = null;
+        if (link_url) {
+          const match = link_url.match(/postId=(\d+)/);
+          if (match) {
+            jobPostId = parseInt(match[1]);
+          }
+        }
+        
+        const [insertResult] = await db.query(`
+          INSERT INTO notifications 
+          (target_type, target_id, sender_type, sender_id, type_code, message, link_url, job_post_id, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `, [target_type, target_id, inferredSenderType, sender_id, type_code, message, link_url, jobPostId, nowKST]);
+        
+        notificationId = insertResult.insertId;
+        console.log(`✅ [알림 DB 저장 완료] id: ${notificationId}, ${type_code} → ${target_type}:${target_id}`);
+      } else {
+        notificationId = existing.id;
+        console.log(`⏭️ [알림 중복 스킵] 이미 존재하는 알림: ${existing.id}`);
+      }
+    } catch (dbErr) {
+      console.error('[알림 DB 저장 오류]', dbErr);
+      // DB 저장 실패해도 FCM은 전송 시도
+    }
+
+    // 2. FCM 전송 (createAndSendNotification 사용)
+    const fcmResult = await createAndSendNotification(
       target_type, 
       target_id, 
       type_code, 
@@ -249,19 +294,12 @@ router.post('/create', async (req, res) => {
       fcm_title
     );
 
-    if (result.success) {
-      res.json({
-        success: true,
-        notification_id: result.notificationId,
-        fcm_sent: result.fcmSent,
-        message: '알림이 생성되었습니다.'
-      });
-    } else {
-      res.status(500).json({
-        success: false,
-        message: result.error || '알림 생성 실패'
-      });
-    }
+    res.json({
+      success: true,
+      notification_id: notificationId,
+      fcm_sent: fcmResult.fcmSent || false,
+      message: '알림이 생성되었습니다.'
+    });
   } catch (err) {
     console.error('[알림 생성 API 오류]', err);
     res.status(500).json({

@@ -27,13 +27,20 @@ async function sendNotification({
       LIMIT 1
     `, [typeCode, targetType]);
 
-    if (!typeRow) return;
+    if (!typeRow) {
+      console.error(`❌ [알림 타입 없음] type_code: ${typeCode}, target: ${targetType} - notification_type 테이블에 등록되지 않음`);
+      return;
+    }
+    
+    console.log(`✅ [알림 타입 찾음] type_code: ${typeCode}, message: ${typeRow.default_message}, send_fcm: ${typeRow.send_fcm}`);
 
     // 2. 메시지 템플릿 치환
     let message = typeRow.default_message;
     for (const [key, val] of Object.entries(variables)) {
-      message = message.replace(`{${key}}`, val);
+      const regex = new RegExp(`\\{${key}\\}`, 'g');
+      message = message.replace(regex, val || '');
     }
+    console.log(`📝 [메시지 생성] 원본: ${typeRow.default_message}, 치환 후: ${message}`);
     
     // job_post_id 추출 (variables에서)
     const jobPostId = variables.job_post_id || null;
