@@ -21,7 +21,7 @@ import 'string_list_parser.dart';
 import 'widgets/safe_network_image.dart';
 import 'widgets/report_dialog.dart';
 
-const Duration kCacheDuration = Duration(minutes: 1);
+const Duration kCacheDuration = Duration(hours: 12);
 
 class MatchCardAllListCorp extends StatefulWidget {
   const MatchCardAllListCorp({
@@ -129,11 +129,52 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
 
     _cacheTime = DateTime.now();
 
-    final shuffled = List<Map<String, dynamic>>.from(recommendedList)
+    // 24시간 이내 보여진 카드 ID 목록 가져오기
+    final shownCardsJson = _prefs.getString('shown_cards_${widget.corpId}');
+    Map<String, int> shownCards = {};
+    if (shownCardsJson != null) {
+      try {
+        final decoded = jsonDecode(shownCardsJson) as Map<String, dynamic>;
+        shownCards = decoded.map((key, value) => MapEntry(key, value as int));
+      } catch (_) {}
+    }
+
+    // 24시간 지난 카드 제거
+    final now = DateTime.now().millisecondsSinceEpoch;
+    shownCards.removeWhere((key, timestamp) {
+      return now - timestamp > 24 * 60 * 60 * 1000; // 24시간
+    });
+
+    // 24시간 이내 보여지지 않은 카드 필터링
+    final availableCards = recommendedList.where((item) {
+      final userId = item['userId']?.toString() ?? '';
+      return !shownCards.containsKey(userId);
+    }).toList();
+
+    // 필터링 후 카드가 5개 미만이면 전체 카드 사용
+    final cardsToShuffle = availableCards.length >= 5
+        ? availableCards
+        : recommendedList;
+
+    final shuffled = List<Map<String, dynamic>>.from(cardsToShuffle)
       ..shuffle();
-    final list10 = shuffled.take(10).toList();
+    final list10 = shuffled.take(5).toList();
 
     _cachedRecommendedList = list10;
+
+    // 선택된 카드를 보여진 카드 목록에 추가
+    for (var card in list10) {
+      final userId = card['userId']?.toString() ?? '';
+      if (userId.isNotEmpty) {
+        shownCards[userId] = now;
+      }
+    }
+
+    // 보여진 카드 목록 저장
+    _prefs.setString(
+      'shown_cards_${widget.corpId}',
+      jsonEncode(shownCards),
+    );
 
     _prefs.setInt(
       'cache_time_${widget.corpId}',

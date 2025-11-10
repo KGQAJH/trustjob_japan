@@ -33,7 +33,8 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
   double _scrollOffset = 0.0;
   bool _hasApplied = false; // 지원 여부 상태
   bool _isApplying = false; // 지원 처리 중 여부 (중복 방지)
-  final Map<String, NLatLng?> _geocodeCache = {}; // 지오코딩 캐시
+  final Map<String, NLatLng?> _geocodeCache = {}; // 지오코딩 결과 캐시
+  final Map<String, Future<NLatLng?>> _geocodeFutureCache = {}; // 지오코딩 Future 캐시
 
   @override
   void initState() {
@@ -1021,8 +1022,13 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
 
   // 지도 위젯 생성
   Widget _buildLocationMap(String address) {
+    // Future 캐싱: 동일한 주소에 대해 Future를 재사용
+    if (!_geocodeFutureCache.containsKey(address)) {
+      _geocodeFutureCache[address] = _addressToLatLng(address);
+    }
+
     return FutureBuilder<NLatLng?>(
-      future: _addressToLatLng(address),
+      future: _geocodeFutureCache[address],
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Container(
@@ -1036,6 +1042,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
         if (snapshot.hasData && snapshot.data != null) {
           final latLng = snapshot.data!;
           return NaverMap(
+            key: ValueKey('map_$address'), // 주소별로 고유한 Key 부여
             options: NaverMapViewOptions(
               initialCameraPosition: NCameraPosition(
                 target: latLng,
@@ -1085,13 +1092,35 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
     );
   }
 
-  // 주소를 좌표로 변환 (캐싱 적용)
+  // 주소를 좌표로 변환 (영구 캐싱 적용)
   Future<NLatLng?> _addressToLatLng(String address) async {
-    // 캐시에 있으면 바로 반환
+    // 메모리 캐시에 있으면 바로 반환
     if (_geocodeCache.containsKey(address)) {
       return _geocodeCache[address];
     }
 
+    // SharedPreferences에서 캐시 확인 (영구 저장소)
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cacheKey = 'geocode_$address';
+      final cachedData = prefs.getString(cacheKey);
+
+      if (cachedData != null) {
+        final decoded = jsonDecode(cachedData);
+        final lat = decoded['lat'] as double?;
+        final lng = decoded['lng'] as double?;
+
+        if (lat != null && lng != null) {
+          final latLng = NLatLng(lat, lng);
+          _geocodeCache[address] = latLng; // 메모리 캐시에도 저장
+          return latLng;
+        }
+      }
+    } catch (e) {
+      print('캐시 로드 오류: $e');
+    }
+
+    // 캐시에 없으면 API 호출
     try {
       final uri = Uri.parse('https://api.itlab.io.kr/map/geocode?q=${Uri.encodeComponent(address)}');
       final res = await http.get(uri);
@@ -1104,7 +1133,24 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
           final y = double.tryParse(addresses[0]['y'] ?? ''); // 위도
           if (x != null && y != null) {
             final latLng = NLatLng(y, x); // NLatLng(위도, 경도) 순서
-            _geocodeCache[address] = latLng; // 캐시에 저장
+
+            // 메모리 캐시에 저장
+            _geocodeCache[address] = latLng;
+
+            // SharedPreferences에 영구 저장
+            try {
+              final prefs = await SharedPreferences.getInstance();
+              final cacheKey = 'geocode_$address';
+              final cacheData = jsonEncode({
+                'lat': y,
+                'lng': x,
+                'timestamp': DateTime.now().millisecondsSinceEpoch,
+              });
+              await prefs.setString(cacheKey, cacheData);
+            } catch (e) {
+              print('캐시 저장 오류: $e');
+            }
+
             return latLng;
           }
         }
