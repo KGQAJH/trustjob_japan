@@ -177,17 +177,182 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
 │ 6. 숏폼 업로드 (/uploadShortform)                                   │
 └───────────────────────────────────────────────────────────────────*/
   
+/*───────────────────────────────────────────────────────────────────┐
+│ 5.1. 기존 숏폼 체크 (/checkShortform)                             │
+└───────────────────────────────────────────────────────────────────*/
+router.get("/checkShortform/:userId", async (req, res) => {
+  const { userId } = req.params;
+
+  console.log("🔍 [checkShortform] 요청 수신됨 - userId:", userId);
+
+  try {
+    const [rows] = await db.query(
+      `SELECT compressed_s3_url, thumbnail_url, duration_sec, upload_date
+       FROM uploaded_shortforms
+       WHERE user_id = ?
+       ORDER BY upload_date DESC
+       LIMIT 1`,
+      [userId]
+    );
+
+    if (rows.length > 0) {
+      console.log("✅ 기존 숏폼 찾음:", rows[0].compressed_s3_url);
+      res.status(200).send({
+        exists: true,
+        videoUrl: rows[0].compressed_s3_url,
+        thumbnailUrl: rows[0].thumbnail_url,
+        duration: rows[0].duration_sec,
+        uploadDate: rows[0].upload_date
+      });
+    } else {
+      console.log("❌ 기존 숏폼 없음");
+      res.status(200).send({ exists: false });
+    }
+  } catch (error) {
+    console.error("[ERROR] 숏폼 체크 중 오류:", error);
+    res.status(500).send({ message: "서버 오류 발생", error: error.message });
+  }
+});
+
+/*───────────────────────────────────────────────────────────────────┐
+│ 5.2. 숏폼 삭제 (/deleteShortform)                                 │
+└───────────────────────────────────────────────────────────────────*/
+router.delete("/deleteShortform/:userId", async (req, res) => {
+  const { userId } = req.params;
+
+  console.log("🗑️ [deleteShortform] 요청 수신됨 - userId:", userId);
+
+  try {
+    // 1. DB에서 숏폼 정보 조회
+    const [rows] = await db.query(
+      `SELECT s3_key, compressed_s3_key, thumbnail_key
+       FROM uploaded_shortforms
+       WHERE user_id = ?
+       ORDER BY upload_date DESC
+       LIMIT 1`,
+      [userId]
+    );
+
+    if (rows.length === 0) {
+      console.log("❌ 삭제할 숏폼이 없음");
+      return res.status(404).send({ message: "삭제할 숏폼이 없습니다." });
+    }
+
+    const { s3_key, compressed_s3_key, thumbnail_key } = rows[0];
+
+    // 2. S3에서 파일 삭제
+    const deletePromises = [];
+
+    if (s3_key) {
+      deletePromises.push(
+        s3.deleteObject({ Bucket: S3_BUCKET_NAME, Key: s3_key }).promise()
+          .then(() => console.log("✅ 원본 파일 삭제 완료:", s3_key))
+          .catch(err => console.error("⚠️ 원본 파일 삭제 실패:", err))
+      );
+    }
+
+    if (compressed_s3_key) {
+      deletePromises.push(
+        s3.deleteObject({ Bucket: S3_BUCKET_NAME, Key: compressed_s3_key }).promise()
+          .then(() => console.log("✅ 압축 파일 삭제 완료:", compressed_s3_key))
+          .catch(err => console.error("⚠️ 압축 파일 삭제 실패:", err))
+      );
+    }
+
+    if (thumbnail_key) {
+      deletePromises.push(
+        s3.deleteObject({ Bucket: S3_BUCKET_NAME, Key: thumbnail_key }).promise()
+          .then(() => console.log("✅ 썸네일 파일 삭제 완료:", thumbnail_key))
+          .catch(err => console.error("⚠️ 썸네일 파일 삭제 실패:", err))
+      );
+    }
+
+    await Promise.all(deletePromises);
+
+    // 3. DB에서 레코드 삭제
+    await db.execute(
+      `DELETE FROM uploaded_shortforms WHERE user_id = ?`,
+      [userId]
+    );
+    console.log("🛢️ DB 레코드 삭제 완료");
+
+    res.status(200).send({ message: "숏폼이 성공적으로 삭제되었습니다." });
+  } catch (error) {
+    console.error("[ERROR] 숏폼 삭제 중 오류:", error);
+    res.status(500).send({ message: "서버 오류 발생", error: error.message });
+  }
+});
+
+/*───────────────────────────────────────────────────────────────────┐
+│ 6. 숏폼 업로드 (/uploadShortform)                                   │
+└───────────────────────────────────────────────────────────────────*/
 router.post("/uploadShortform", upload.single("file"), async (req, res) => {
     const { userId } = req.body;
     const file = req.file;
-  
+
     console.log("📥 [uploadShortform] 요청 수신됨");
     console.log("➡️ userId:", userId);
     console.log("➡️ file:", file?.originalname || "없음");
-  
+
     if (!userId || !file) {
       console.warn("⚠️ userId 또는 파일 누락");
       return res.status(400).send({ message: "유저 ID와 파일은 필수입니다." });
+    }
+
+    // ✅ 기존 숏폼 체크 및 삭제
+    try {
+      const [existing] = await db.query(
+        `SELECT s3_key, compressed_s3_key, thumbnail_key
+         FROM uploaded_shortforms
+         WHERE user_id = ?
+         ORDER BY upload_date DESC
+         LIMIT 1`,
+        [userId]
+      );
+
+      if (existing.length > 0) {
+        console.log("⚠️ 이미 숏폼이 존재함 - 기존 것 삭제 후 새로 등록");
+        const { s3_key, compressed_s3_key, thumbnail_key } = existing[0];
+
+        // S3에서 기존 파일들 삭제
+        const deletePromises = [];
+
+        if (s3_key) {
+          deletePromises.push(
+            s3.deleteObject({ Bucket: S3_BUCKET_NAME, Key: s3_key }).promise()
+              .then(() => console.log("✅ 기존 원본 파일 삭제 완료:", s3_key))
+              .catch(err => console.error("⚠️ 기존 원본 파일 삭제 실패:", err))
+          );
+        }
+
+        if (compressed_s3_key) {
+          deletePromises.push(
+            s3.deleteObject({ Bucket: S3_BUCKET_NAME, Key: compressed_s3_key }).promise()
+              .then(() => console.log("✅ 기존 압축 파일 삭제 완료:", compressed_s3_key))
+              .catch(err => console.error("⚠️ 기존 압축 파일 삭제 실패:", err))
+          );
+        }
+
+        if (thumbnail_key) {
+          deletePromises.push(
+            s3.deleteObject({ Bucket: S3_BUCKET_NAME, Key: thumbnail_key }).promise()
+              .then(() => console.log("✅ 기존 썸네일 파일 삭제 완료:", thumbnail_key))
+              .catch(err => console.error("⚠️ 기존 썸네일 파일 삭제 실패:", err))
+          );
+        }
+
+        await Promise.all(deletePromises);
+
+        // DB에서 기존 레코드 삭제
+        await db.execute(
+          `DELETE FROM uploaded_shortforms WHERE user_id = ?`,
+          [userId]
+        );
+        console.log("🛢️ 기존 DB 레코드 삭제 완료");
+      }
+    } catch (checkError) {
+      console.error("[WARN] 기존 숏폼 체크/삭제 실패:", checkError);
+      // 체크 실패해도 업로드는 진행
     }
   
     let origS3, compS3, thumbS3, durationSec;
