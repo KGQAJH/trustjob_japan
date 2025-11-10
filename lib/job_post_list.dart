@@ -7,6 +7,8 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'my_job_posts_page.dart';
+import 'package:cached_network_image/cached_network_image.dart'; // ✅ 이미지 캐싱
+import 'package:socket_io_client/socket_io_client.dart' as IO; // ✅ WebSocket
 
 class JobPostListPage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
@@ -30,13 +32,19 @@ class _JobPostListPageState extends State<JobPostListPage>
   bool _isScrolled = false;
   List<Map<String, dynamic>> posts = [];
   Set<String> _appliedPostIds = {}; // 지원한 게시물 ID들
-  
+
   // 필터 상태
   String selectedFilter = '전체'; // '전체', '단기 알바', '프로젝트', '심부름'
   String historyFilter = '모두'; // '모두', '진행 중', '완료', '취소'
+  String searchQuery = ''; // ✅ 검색어
+  String sortBy = '최신순'; // ✅ 정렬: '최신순', '급여 높은순', '마감 임박순'
+  final TextEditingController _searchController = TextEditingController(); // ✅ 검색 입력 컨트롤러
 
   // 플로팅 버튼 팝업 상태
   bool _showPostModePopup = false; // 게시글 모드 선택 팝업 표시 여부
+
+  // ✅ WebSocket 연결
+  IO.Socket? _socket;
 
   // 바텀 네비게이션 위에 스낵바 표시
   void _showSnackBarAboveBottomNav(String message) {
@@ -54,6 +62,70 @@ class _JobPostListPageState extends State<JobPostListPage>
     );
   }
 
+  // ✅ 에러 메시지 스낵바 (빨간색)
+  void _showErrorSnackBar(String message) {
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    scaffoldMessenger.showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(Icons.error_outline, color: Colors.white),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(
+                  fontFamily: 'NotoSansKR',
+                  fontSize: 14.sp,
+                ),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: Colors.red.shade600,
+        behavior: SnackBarBehavior.floating,
+        margin: EdgeInsets.only(
+          bottom: widget.showBottomNav ? 80.0 : 20.0,
+          left: 20.0,
+          right: 20.0,
+        ),
+        duration: Duration(seconds: 3),
+      ),
+    );
+  }
+
+  // ✅ 성공 메시지 스낵바 (초록색)
+  void _showSuccessSnackBar(String message) {
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    scaffoldMessenger.showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(Icons.check_circle_outline, color: Colors.white),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(
+                  fontFamily: 'NotoSansKR',
+                  fontSize: 14.sp,
+                ),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: Colors.green.shade600,
+        behavior: SnackBarBehavior.floating,
+        margin: EdgeInsets.only(
+          bottom: widget.showBottomNav ? 80.0 : 20.0,
+          left: 20.0,
+          right: 20.0,
+        ),
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -62,6 +134,63 @@ class _JobPostListPageState extends State<JobPostListPage>
       if (mounted) setState(() {});
     });
     _loadInitial();
+    _connectWebSocket(); // ✅ WebSocket 연결
+  }
+
+  // ✅ WebSocket 연결 설정
+  void _connectWebSocket() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId');
+      final corpId = prefs.getString('corpId');
+
+      String? currentUserId;
+      String? currentUserType;
+
+      if (widget.currentUserType == 'user' && userId != null && userId != '-1') {
+        currentUserId = userId;
+        currentUserType = 'user';
+      } else if (widget.currentUserType == 'corp' && corpId != null && corpId != '-1') {
+        currentUserId = corpId;
+        currentUserType = 'corp';
+      }
+
+      if (currentUserId == null || currentUserType == null) return;
+
+      _socket = IO.io('https://api.itlab.io.kr', <String, dynamic>{
+        'transports': ['websocket'],
+        'autoConnect': true,
+      });
+
+      _socket?.on('connect', (_) {
+        print('🟢 [직잡] WebSocket 연결됨');
+        // 사용자 온라인 상태 전송
+        _socket?.emit('user_online', {
+          'userId': currentUserType == 'user' ? currentUserId : null,
+          'corpId': currentUserType == 'corp' ? currentUserId : null,
+          'type': currentUserType,
+        });
+      });
+
+      // ✅ 지원 상태 실시간 업데이트 수신
+      _socket?.on('job_application_updated', (data) {
+        print('📩 [직잡] 지원 상태 업데이트 수신: $data');
+        if (mounted) {
+          _refreshAppliedPosts();
+        }
+      });
+
+      _socket?.on('disconnect', (_) {
+        print('🔴 [직잡] WebSocket 연결 해제');
+      });
+
+      _socket?.on('connect_error', (error) {
+        print('❌ [직잡] WebSocket 연결 오류: $error');
+      });
+
+    } catch (e) {
+      print('❌ [직잡] WebSocket 초기화 실패: $e');
+    }
   }
 
   @override
@@ -96,7 +225,7 @@ class _JobPostListPageState extends State<JobPostListPage>
       }
       
       final uri = Uri.parse(apiUrl);
-      final resp = await http.get(uri);
+      final resp = await http.get(uri).timeout(Duration(seconds: 10)); // ✅ 타임아웃 추가
       if (resp.statusCode == 200) {
         final List data = jsonDecode(utf8.decode(resp.bodyBytes));
         print('📋 받은 게시글 수: ${data.length}');
@@ -115,10 +244,23 @@ class _JobPostListPageState extends State<JobPostListPage>
           await _loadAppliedPosts(currentUserId);
         }
       } else {
-        if (mounted) setState(() => isLoading = false);
+        if (mounted) {
+          setState(() => isLoading = false);
+          _showErrorSnackBar('게시물을 불러오는데 실패했습니다. (상태 코드: ${resp.statusCode})');
+        }
       }
-    } catch (_) {
-      if (mounted) setState(() => isLoading = false);
+    } catch (e) {
+      if (mounted) {
+        setState(() => isLoading = false);
+        // ✅ 구체적인 에러 메시지 표시
+        if (e.toString().contains('TimeoutException')) {
+          _showErrorSnackBar('요청 시간이 초과되었습니다. 인터넷 연결을 확인해주세요.');
+        } else if (e.toString().contains('SocketException')) {
+          _showErrorSnackBar('인터넷 연결이 불안정합니다. 연결 상태를 확인해주세요.');
+        } else {
+          _showErrorSnackBar('게시물을 불러오는 중 오류가 발생했습니다.');
+        }
+      }
     }
   }
 
@@ -141,49 +283,48 @@ class _JobPostListPageState extends State<JobPostListPage>
     }
   }
 
-  // 지원한 게시물 ID들 로드 (로컬 저장소 우선, 백엔드 대안)
+  // ✅ 개선: 지원 상태 동기화 (서버 우선, 로컬 백업)
   Future<void> _loadAppliedPosts(String userId) async {
     try {
-      // 1. 먼저 로컬 저장소에서 지원한 게시물 확인
+      // 1. 로컬 저장소에서 지원한 게시물 확인 (즉시 UI 업데이트)
       final prefs = await SharedPreferences.getInstance();
       final localAppliedPosts = prefs.getStringList('applied_posts_$userId') ?? [];
       setState(() {
         _appliedPostIds = localAppliedPosts.toSet();
       });
       print('📋 로컬 저장소에서 지원한 게시물 수: ${_appliedPostIds.length}');
-      print('📋 로컬 지원한 게시물 ID들: $_appliedPostIds');
-      
-      // 2. 백엔드에서도 확인 시도 (실패해도 로컬 데이터 사용)
-      try {
-        print('🔍 백엔드 지원한 게시물 조회 시도 - userId: $userId');
-        final resp = await http.get(
-          Uri.parse('https://api.itlab.io.kr/users/$userId/applications'),
-          headers: {'Content-Type': 'application/json'},
-        ).timeout(Duration(seconds: 5)); // 5초 타임아웃
-        
-        print('🔍 백엔드 API 응답 상태: ${resp.statusCode}');
-        
-        if (resp.statusCode == 200) {
-          final List data = jsonDecode(resp.body);
-          final backendAppliedPosts = data.map((app) => app['post_id'].toString()).toSet();
-          
-          // 백엔드 데이터와 로컬 데이터 병합
-          setState(() {
-            _appliedPostIds = {..._appliedPostIds, ...backendAppliedPosts};
-          });
-          
-          // 로컬 저장소 업데이트
-          await prefs.setStringList('applied_posts_$userId', _appliedPostIds.toList());
-          
-          print('📋 백엔드 + 로컬 병합 후 지원한 게시물 수: ${_appliedPostIds.length}');
-        } else {
-          print('🔍 백엔드 조회 실패, 로컬 데이터 사용: ${resp.statusCode}');
+
+      // 2. ✅ 서버에서 전체 지원 내역 동기화 (백그라운드)
+      // GET /job_posts API는 이미 application_status를 포함하여 반환하므로
+      // posts 데이터에서 지원한 게시물 추출
+      if (posts.isNotEmpty) {
+        final serverAppliedPosts = posts
+            .where((p) => p['application_status'] != null)
+            .map((p) => p['id'].toString())
+            .toSet();
+
+        if (serverAppliedPosts.isNotEmpty) {
+          // 서버 데이터와 로컬 데이터 병합
+          final mergedAppliedPosts = {..._appliedPostIds, ...serverAppliedPosts};
+
+          if (mergedAppliedPosts.length != _appliedPostIds.length) {
+            setState(() {
+              _appliedPostIds = mergedAppliedPosts;
+            });
+
+            // 로컬 저장소 업데이트
+            await prefs.setStringList('applied_posts_$userId', _appliedPostIds.toList());
+
+            print('📋 서버 동기화 완료 - 총 지원 게시물: ${_appliedPostIds.length}');
+          }
         }
-      } catch (backendError) {
-        print('🔍 백엔드 조회 실패, 로컬 데이터 사용: $backendError');
       }
     } catch (e) {
-      print('지원한 게시물 로드 오류: $e');
+      print('❌ 지원한 게시물 로드 오류: $e');
+      // ✅ 에러 발생 시 사용자에게 알림
+      if (mounted) {
+        _showErrorSnackBar('지원 내역을 불러오는 중 오류가 발생했습니다.');
+      }
     }
   }
 
@@ -240,13 +381,23 @@ class _JobPostListPageState extends State<JobPostListPage>
       }
     } catch (e) {
       print('게시물 숨기기 오류: $e');
-      _showSnackBarAboveBottomNav('네트워크 오류가 발생했습니다.');
+      // ✅ 구체적인 에러 메시지 표시
+      if (e.toString().contains('TimeoutException')) {
+        _showErrorSnackBar('요청 시간이 초과되었습니다. 인터넷 연결을 확인해주세요.');
+      } else if (e.toString().contains('SocketException')) {
+        _showErrorSnackBar('인터넷 연결이 불안정합니다. 연결 상태를 확인해주세요.');
+      } else {
+        _showErrorSnackBar('게시물을 숨기는 중 오류가 발생했습니다.');
+      }
     }
   }
 
   @override
   void dispose() {
     _tabController.dispose();
+    _socket?.disconnect(); // ✅ WebSocket 연결 해제
+    _socket?.dispose();
+    _searchController.dispose(); // ✅ 검색 컨트롤러 해제
     super.dispose();
   }
 
@@ -268,7 +419,7 @@ class _JobPostListPageState extends State<JobPostListPage>
   List<Map<String, dynamic>> get filteredPosts {
     print('🔍 filteredPosts 호출 - 전체 게시물 수: ${posts.length}');
     print('🔍 지원한 게시물 ID들: $_appliedPostIds');
-    
+
     // 지원한 게시물 제외
     List<Map<String, dynamic>> availablePosts = posts.where((p) {
       final postId = p['id']?.toString();
@@ -276,13 +427,56 @@ class _JobPostListPageState extends State<JobPostListPage>
       print('🔍 게시물 ID: $postId, 지원 여부: $isApplied');
       return postId != null && !isApplied;
     }).toList();
-    
+
     print('🔍 필터링 후 게시물 수: ${availablePosts.length}');
-    
+
     if (selectedFilter == '전체') return availablePosts;
     final fType = _filterToType(selectedFilter);
     if (fType == null) return availablePosts;
     return availablePosts.where((p) => (p['type'] ?? '').toString() == fType).toList();
+  }
+
+  // ✅ 검색 및 정렬이 적용된 게시글 가져오기
+  List<Map<String, dynamic>> getFilteredAndSortedPosts(List<Map<String, dynamic>> basePosts) {
+    List<Map<String, dynamic>> result = List.from(basePosts);
+
+    // 1. 검색어 필터링
+    if (searchQuery.isNotEmpty) {
+      final query = searchQuery.toLowerCase();
+      result = result.where((p) {
+        final title = (p['title'] ?? '').toString().toLowerCase();
+        final locationText = (p['location_text'] ?? '').toString().toLowerCase();
+        final description = (p['description'] ?? '').toString().toLowerCase();
+        return title.contains(query) || locationText.contains(query) || description.contains(query);
+      }).toList();
+    }
+
+    // 2. 정렬
+    switch (sortBy) {
+      case '최신순':
+        result.sort((a, b) {
+          final aTime = DateTime.tryParse(a['created_at']?.toString() ?? '') ?? DateTime(2000);
+          final bTime = DateTime.tryParse(b['created_at']?.toString() ?? '') ?? DateTime(2000);
+          return bTime.compareTo(aTime); // 최신순 (내림차순)
+        });
+        break;
+      case '급여 높은순':
+        result.sort((a, b) {
+          final aPay = int.tryParse(a['pay_amount']?.toString() ?? '0') ?? 0;
+          final bPay = int.tryParse(b['pay_amount']?.toString() ?? '0') ?? 0;
+          return bPay.compareTo(aPay); // 높은 급여순
+        });
+        break;
+      case '마감 임박순':
+        result.sort((a, b) {
+          final aDeadline = DateTime.tryParse(a['deadline']?.toString() ?? '') ?? DateTime(2100);
+          final bDeadline = DateTime.tryParse(b['deadline']?.toString() ?? '') ?? DateTime(2100);
+          return aDeadline.compareTo(bDeadline); // 가까운 마감일순
+        });
+        break;
+    }
+
+    return result;
   }
 
   // 주소를 시/군/구까지만 추출
@@ -880,8 +1074,117 @@ class _JobPostListPageState extends State<JobPostListPage>
       return postMode == tabMode;
     }).toList();
 
+    // ✅ 검색 및 정렬 적용
+    tabFilteredPosts = getFilteredAndSortedPosts(tabFilteredPosts);
+
     return Column(
       children: [
+        // ✅ 검색 바
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+          child: Row(
+            children: [
+              // 검색 입력 필드
+              Expanded(
+                child: Container(
+                  height: 40.h,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(20.r),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: TextField(
+                    controller: _searchController,
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontFamily: 'NotoSansKR',
+                    ),
+                    decoration: InputDecoration(
+                      hintText: '제목, 위치, 내용 검색',
+                      hintStyle: TextStyle(
+                        color: Colors.grey.shade500,
+                        fontSize: 14.sp,
+                        fontFamily: 'NotoSansKR',
+                      ),
+                      prefixIcon: Icon(Icons.search, color: Colors.grey.shade600, size: 20.sp),
+                      suffixIcon: searchQuery.isNotEmpty
+                          ? GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _searchController.clear();
+                                  searchQuery = '';
+                                });
+                              },
+                              child: Icon(Icons.clear, color: Colors.grey.shade600, size: 20.sp),
+                            )
+                          : null,
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(vertical: 10.h),
+                    ),
+                    onChanged: (value) {
+                      setState(() {
+                        searchQuery = value;
+                      });
+                    },
+                  ),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              // 정렬 드롭다운
+              PopupMenuButton<String>(
+                initialValue: sortBy,
+                onSelected: (value) {
+                  setState(() {
+                    sortBy = value;
+                  });
+                },
+                offset: Offset(0, 40.h),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Container(
+                  height: 40.h,
+                  padding: EdgeInsets.symmetric(horizontal: 12.w),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20.r),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.sort, color: Colors.grey.shade700, size: 18.sp),
+                      SizedBox(width: 4.w),
+                      Text(
+                        sortBy,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontFamily: 'NotoSansKR',
+                          color: Colors.grey.shade700,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: '최신순',
+                    child: Text('최신순', style: TextStyle(fontFamily: 'NotoSansKR', fontSize: 14.sp)),
+                  ),
+                  PopupMenuItem(
+                    value: '급여 높은순',
+                    child: Text('급여 높은순', style: TextStyle(fontFamily: 'NotoSansKR', fontSize: 14.sp)),
+                  ),
+                  PopupMenuItem(
+                    value: '마감 임박순',
+                    child: Text('마감 임박순', style: TextStyle(fontFamily: 'NotoSansKR', fontSize: 14.sp)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+
         // 필터 탭
         _buildFilterTabs(),
 
@@ -1059,31 +1362,29 @@ class _JobPostListPageState extends State<JobPostListPage>
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: imageUrl.isNotEmpty
-                      ? Image.network(
-                          imageUrl,
+                      ? CachedNetworkImage(
+                          imageUrl: imageUrl,
                           fit: BoxFit.fill,
                           width: 100.w,
                           height: 120.h,
-                            headers: {
-                              'User-Agent': 'Mozilla/5.0 (compatible; Flutter)',
-                            },
-                            loadingBuilder: (context, child, loadingProgress) {
-                              if (loadingProgress == null) return child;
-                              return Center(
-                                child: CircularProgressIndicator(
-                                  value: loadingProgress.expectedTotalBytes != null
-                                      ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
-                                      : null,
-                                ),
-                              );
-                            },
-                            errorBuilder: (context, error, stackTrace) {
-                              print('❌ 이미지 로딩 실패: $imageUrl');
-                              print('❌ 에러: $error');
-                              return Center(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
+                          httpHeaders: {
+                            'User-Agent': 'Mozilla/5.0 (compatible; Flutter)',
+                          },
+                          placeholder: (context, url) => Center(
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Color(0xFF4A90E2),
+                              ),
+                            ),
+                          ),
+                          errorWidget: (context, url, error) {
+                            print('❌ 이미지 로딩 실패: $url');
+                            print('❌ 에러: $error');
+                            return Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
                                     Icon(
                                       Icons.image_not_supported,
                                       color: Colors.grey.shade400,
@@ -1476,7 +1777,7 @@ class _JobPostListPageState extends State<JobPostListPage>
 
       final status = (p['application_status'] ?? 'applied').toString();
       final transactionStatus = (p['transaction_status'] ?? '').toString();
-      
+
       switch (historyFilter) {
         case '진행 중':
           // 진행 중: applied, accepted 상태이면서 transaction_status가 completed가 아닌 경우
@@ -1491,8 +1792,58 @@ class _JobPostListPageState extends State<JobPostListPage>
       }
     }).toList();
 
+    // ✅ 검색 및 정렬 적용
+    appliedPosts = getFilteredAndSortedPosts(appliedPosts);
+
     return Column(
       children: [
+        // ✅ 검색 바 (히스토리 탭용)
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+          child: Container(
+            height: 40.h,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(20.r),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: TextField(
+              controller: _searchController,
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontFamily: 'NotoSansKR',
+              ),
+              decoration: InputDecoration(
+                hintText: '히스토리 검색 (제목, 위치, 내용)',
+                hintStyle: TextStyle(
+                  color: Colors.grey.shade500,
+                  fontSize: 14.sp,
+                  fontFamily: 'NotoSansKR',
+                ),
+                prefixIcon: Icon(Icons.search, color: Colors.grey.shade600, size: 20.sp),
+                suffixIcon: searchQuery.isNotEmpty
+                    ? GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _searchController.clear();
+                            searchQuery = '';
+                          });
+                        },
+                        child: Icon(Icons.clear, color: Colors.grey.shade600, size: 20.sp),
+                      )
+                    : null,
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(vertical: 10.h),
+              ),
+              onChanged: (value) {
+                setState(() {
+                  searchQuery = value;
+                });
+              },
+            ),
+          ),
+        ),
+
         // 히스토리 필터 탭
         _buildHistoryFilterTabs(),
 

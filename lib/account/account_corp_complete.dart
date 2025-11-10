@@ -65,8 +65,8 @@ class _AccountCorpCompleteState extends State<AccountCorpComplete> {
         children: [
           TopNavigationAccount(
             title: "",
-            highlightedStep: 6,   // 현재 2단계 (0~totalSteps)
-            totalSteps: 6,        // 전체 5단계
+            highlightedStep: 6, // 현재 2단계 (0~totalSteps)
+            totalSteps: 6, // 전체 5단계
             showBackButton: false, // 백 버튼 보이게
             onBack: () {
               Navigator.pop(context);
@@ -104,18 +104,21 @@ class _AccountCorpCompleteState extends State<AccountCorpComplete> {
                               // ✅ proof_ok가 2 이상이면 corp_career_input_0으로, 아니면 기본 프로필로
                               if (_proofOk >= 2) {
                                 // ✅ corpId 가져오기
-                                final prefs = await SharedPreferences.getInstance();
+                                final prefs =
+                                    await SharedPreferences.getInstance();
                                 final corpId = prefs.getString('corpId') ?? '';
 
                                 if (!mounted) return;
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (_) => CorpCareerImage(corpId: corpId),
+                                    builder: (_) =>
+                                        CorpCareerImage(corpId: corpId),
                                   ),
                                 );
                               } else {
-                                Navigator.pushNamed(context, '/account/profile');
+                                Navigator.pushNamed(
+                                    context, '/account/profile');
                               }
                             },
                             child: DashedBorderContainer(
@@ -136,7 +139,7 @@ class _AccountCorpCompleteState extends State<AccountCorpComplete> {
                                                 fontSize: 15.sp,
                                                 fontWeight: FontWeight.bold)),
                                         SizedBox(height: 4),
-                                        Text('업체 정보를 입력하고 잇팅을 이용해보세요!',
+                                        Text('업체 정보를 입력하고 사잇을 이용해보세요!',
                                             style: TextStyle(
                                                 fontSize: 13.sp,
                                                 color: Colors.black54)),
@@ -168,7 +171,8 @@ class _AccountCorpCompleteState extends State<AccountCorpComplete> {
                           // ✅ 로그인 페이지로 이동
                           Navigator.pushAndRemoveUntil(
                             context,
-                            MaterialPageRoute(builder: (_) => const LoginScreen()),
+                            MaterialPageRoute(
+                                builder: (_) => const LoginScreen()),
                             (route) => false,
                           );
                         },

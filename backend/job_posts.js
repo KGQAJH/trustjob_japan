@@ -755,6 +755,32 @@ router.post('/:id/apply', async (req, res) => {
           }
           
           console.log(`🔔 지원 알림 전송 완료: ${applicantName}(${userType})이 ${postTitle}에 지원`);
+
+          // ✅ WebSocket으로 실시간 지원 상태 업데이트 전송
+          try {
+            const io = req.app.get('io');
+            if (io) {
+              // 지원자에게 전송
+              io.emit('job_application_updated', {
+                userId: applicantType === 'user' ? applicantId : null,
+                corpId: applicantType === 'corp' ? applicantId : null,
+                postId: id,
+                status: 'applied'
+              });
+
+              // 게시물 작성자에게도 전송
+              io.emit('job_application_updated', {
+                userId: post.author_user_id || null,
+                corpId: post.author_corp_id || null,
+                postId: id,
+                status: 'applied'
+              });
+
+              console.log(`📡 [WebSocket] 지원 상태 업데이트 전송 완료 - postId: ${id}`);
+            }
+          } catch (wsError) {
+            console.error('📡 [WebSocket] 지원 상태 업데이트 전송 실패:', wsError);
+          }
         }
       } catch (notificationError) {
         console.error('🔔 지원 알림 전송 실패:', notificationError);

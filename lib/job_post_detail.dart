@@ -32,6 +32,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
   late Future<Map<String, dynamic>?> _dataFuture;
   double _scrollOffset = 0.0;
   bool _hasApplied = false; // 지원 여부 상태
+  bool _isApplying = false; // 지원 처리 중 여부 (중복 방지)
   final Map<String, NLatLng?> _geocodeCache = {}; // 지오코딩 캐시
 
   @override
@@ -1183,17 +1184,42 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
 
   // 지원하기 옵션 팝업 표시
   Future<void> _showSupportOptions(BuildContext context) async {
+    // 이미 지원 처리 중이면 중복 호출 방지
+    if (_isApplying) {
+      print('🔍 이미 지원 처리 중입니다. 중복 호출 방지.');
+      return;
+    }
+
+    // 지원 처리 시작
+    setState(() {
+      _isApplying = true;
+    });
+
     await msgbox(
       context,
-      '지원 완료',
+      '지원하시겠습니까?',
       '상대방이 수락하면 자동으로 채팅방이 개설됩니다! 😊',
-      true, // yesOnly = true (확인 버튼만 표시)
+      false, // yesOnly = false (예/아니오 버튼 표시)
       () async {
         // 확인 버튼 클릭 시 바로 지원 처리
         await _submitApplicationDirect(context);
       },
-      yesText: '확인',
+      yesText: '지원하기',
+      noText: '취소',
+      onNoPressed: () {
+        // 취소 버튼 클릭 시 플래그 해제
+        setState(() {
+          _isApplying = false;
+        });
+      },
     );
+
+    // msgbox가 닫히면 플래그 해제 (사용자가 취소하지 않은 경우는 _submitApplicationDirect에서 처리)
+    if (!_hasApplied) {
+      setState(() {
+        _isApplying = false;
+      });
+    }
   }
 
   // 제안하기 폼 팝업 표시
@@ -1398,53 +1424,89 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? '';
       final corpId = prefs.getString('corpId') ?? '';
-      
+
       final body = {
         'user_id': userId.isNotEmpty ? int.parse(userId) : null,
         'corp_id': corpId.isNotEmpty ? int.parse(corpId) : null,
         'message': '지원합니다.',
       };
-      
+
       final resp = await http.post(
         Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}/apply'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
-      
+
       if (!context.mounted) return;
       if (resp.statusCode == 201) {
         print('🔍 지원 API 성공 - DB에 저장됨');
-        
+
         // 지원 성공 시 상대방에게 알림 전송 (백엔드에서 자동 처리)
-        
+
         // 지원 상태 업데이트
         setState(() {
           _hasApplied = true;
+          _isApplying = false; // 지원 처리 완료
         });
-        
+
         // DB 저장 성공 후 로컬 저장소에도 저장
         await _saveAppliedPostToLocal();
-        
-        // 리스트 페이지로 돌아가기 전에 지원 상태를 알림
-        Navigator.pop(context, true); // true는 지원 완료를 의미
+
+        // 성공 메시지 표시
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('지원이 완료되었습니다! 상대방이 수락하면 자동으로 채팅방이 개설됩니다.'),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 2),
+            ),
+          );
+
+          // 리스트 페이지로 돌아가기 전에 지원 상태를 알림
+          Navigator.pop(context, true); // true는 지원 완료를 의미
+        }
       } else if (resp.statusCode == 409) {
         print('🔍 이미 지원한 게시물 - DB에 이미 존재');
         // 이미 지원한 경우 상태 업데이트
         setState(() {
           _hasApplied = true;
+          _isApplying = false; // 지원 처리 완료
         });
-        
+
         // 이미 DB에 저장되어 있으므로 로컬에도 저장
         await _saveAppliedPostToLocal();
+
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('이미 지원한 게시물입니다.')),
+          );
+        }
       } else {
         print('🔍 지원 API 실패 - DB에 저장되지 않음: ${resp.statusCode}');
+        // API 실패 시 플래그 해제
+        setState(() {
+          _isApplying = false;
+        });
+
         // API 실패 시 로컬 저장소에 저장하지 않음
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('지원 실패: ${resp.body}')),
-        );
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('지원 실패: ${resp.body}')),
+          );
+        }
       }
     } catch (e) {
       print('지원 처리 오류: $e');
+      // 오류 발생 시 플래그 해제
+      setState(() {
+        _isApplying = false;
+      });
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('오류가 발생했습니다: $e')),
+        );
+      }
     }
   }
 

@@ -44,8 +44,8 @@ class _AccountUserCompleteState extends State<AccountUserComplete> {
         children: [
           TopNavigationAccount(
             title: "",
-            highlightedStep: 5,   // 현재 2단계 (0~totalSteps)
-            totalSteps: 5,        // 전체 5단계
+            highlightedStep: 5, // 현재 2단계 (0~totalSteps)
+            totalSteps: 5, // 전체 5단계
             showBackButton: false, // 백 버튼 보이게
             onBack: () {
               Navigator.pop(context);
@@ -81,14 +81,16 @@ class _AccountUserCompleteState extends State<AccountUserComplete> {
                           GestureDetector(
                             onTap: () async {
                               // ✅ userId 가져오기
-                              final prefs = await SharedPreferences.getInstance();
+                              final prefs =
+                                  await SharedPreferences.getInstance();
                               final userId = prefs.getString('userId') ?? '';
 
                               if (!mounted) return;
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => UserCareerImage(userId: userId),
+                                  builder: (_) =>
+                                      UserCareerImage(userId: userId),
                                 ),
                               );
                             },
@@ -110,7 +112,7 @@ class _AccountUserCompleteState extends State<AccountUserComplete> {
                                                 fontSize: 15.sp,
                                                 fontWeight: FontWeight.bold)),
                                         SizedBox(height: 4),
-                                        Text('프로필 정보를 입력하고 잇팅을 이용해보세요!',
+                                        Text('프로필 정보를 입력하고 사잇을 이용해보세요!',
                                             style: TextStyle(
                                                 fontSize: 13.sp,
                                                 color: Colors.black54)),
@@ -142,7 +144,8 @@ class _AccountUserCompleteState extends State<AccountUserComplete> {
                           // ✅ 로그인 페이지로 이동
                           Navigator.pushAndRemoveUntil(
                             context,
-                            MaterialPageRoute(builder: (_) => const LoginScreen()),
+                            MaterialPageRoute(
+                                builder: (_) => const LoginScreen()),
                             (route) => false,
                           );
                         },
