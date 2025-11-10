@@ -69,19 +69,10 @@
 	<true/>
 	<key>NMFNcpKeyId</key>
 	<string>dh0dodl8y9</string>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsArbitraryLoads</key>
-		<true/>
-	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>프로필 사진 촬영 및 이력서 문서 스캔을 위해 카메라 접근 권한이 필요합니다. 촬영된 사진은 회원님의 프로필 등록과 구직 활동에만 사용됩니다.</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>맞춤형 구인구직 매칭 서비스와 더 나은 사용자 경험을 제공하기 위해 앱 활동 추적 권한이 필요합니다. 수집된 정보는 서비스 개선에만 사용됩니다.</string>
-	<key>NSLocationAlwaysUsageDescription</key>
-	<string>회원님의 현재 위치를 기반으로 가까운 일자리와 기업 정보를 추천해 드리기 위해 위치 정보 접근 권한이 필요합니다. (앱 사용 중에만 사용됩니다)</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>회원님의 현재 위치를 기반으로 가까운 일자리와 기업 정보를 추천해 드리기 위해 위치 정보 접근 권한이 필요합니다. (앱 사용 중에만 사용됩니다)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>회원님의 현재 위치를 기반으로 가까운 일자리와 기업 정보를 추천해 드리기 위해 위치 정보 접근 권한이 필요합니다. 위치 정보는 구직 매칭 서비스 제공 목적으로만 사용됩니다.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

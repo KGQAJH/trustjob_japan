@@ -371,7 +371,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       debugPrint('    buildNumber        = ${info.buildNumber}'); // ex) 2
 
       final url =
-          Uri.parse('http://dj28w9sb1co2m.cloudfront.net/app/latest_ios.json');
+          Uri.parse('https://dj28w9sb1co2m.cloudfront.net/app/latest_ios.json');
       final res = await http.get(url).timeout(const Duration(seconds: 5));
       if (res.statusCode != 200) return;
 
