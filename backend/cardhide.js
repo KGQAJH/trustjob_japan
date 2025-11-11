@@ -57,7 +57,7 @@ router.post('/self_visibility', async (req, res) => {
         FROM user_active_ads
         WHERE user_id = ?
           AND expires_at IS NOT NULL
-          AND expires_at > CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+09:00')
+          AND expires_at > NOW()
         `,
         [id]
       );
@@ -78,7 +78,7 @@ router.post('/self_visibility', async (req, res) => {
         FROM corp_active_ads
         WHERE corp_id = ?
           AND expires_at IS NOT NULL
-          AND expires_at > CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+09:00')
+          AND expires_at > NOW()
         `,
         [id]
       );

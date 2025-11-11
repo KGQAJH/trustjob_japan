@@ -3,15 +3,13 @@ const express = require('express');
 const router = express.Router();
 const db = require('./db');
 
-const BASE_URL = process.env.BASE_URL || 'http://15.165.253.125:3000';
+const BASE_URL = process.env.BASE_URL || 'https://api.itlab.io.kr';
 const FALLBACK_IMAGE_PATH = process.env.OVERLAY_IMAGE_PATH || '/static/ads/over_ads.png';
 const DEFAULT_TTL_HOURS = parseInt(process.env.OVERLAY_TTL_HOURS || '24', 10); // overlay 호환용
 const VERSION = process.env.OVERLAY_VERSION || null;
 
-const useKstNow = (process.env.DB_TIMEZONE_KST || '').toString().trim() === '1';
-const NOW_EXPR = useKstNow
-  ? "CONVERT_TZ(NOW(), @@session.time_zone, '+09:00')"
-  : "NOW()";
+// MySQL 세션이 이미 KST로 설정되어 있으므로 NOW()만 사용
+const NOW_EXPR = "NOW()";
 
 const makeAbsolute = (url) => {
   if (!url) return null;

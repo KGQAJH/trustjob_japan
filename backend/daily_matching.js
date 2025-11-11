@@ -591,7 +591,7 @@ router.post("/update_status", async (req, res) => {
     // 상태 변경
     await db.query(
       `UPDATE etjob_match_info
-       SET match_type = ?, detail_type = ?, match_time = CONVERT_TZ(NOW(), '+00:00', '+09:00')
+       SET match_type = ?, detail_type = ?, match_time = NOW()
        WHERE idx = ?`,
       [match_type, detail_type, matchInfo.idx]
     );
@@ -599,7 +599,7 @@ router.post("/update_status", async (req, res) => {
     // 상대방 매칭 정보도 동일하게 변경
     await db.query(
       `UPDATE etjob_match_info
-       SET match_type = ?, detail_type = ?, match_time = CONVERT_TZ(NOW(), '+00:00', '+09:00')
+       SET match_type = ?, detail_type = ?, match_time = NOW()
        WHERE id = ? AND type = ? AND target_id = ? AND target_type = ? AND detail_type != 'cancel'`,
       [match_type, detail_type, matchInfo.target_id, matchInfo.target_type, matchInfo.id, matchInfo.type]
     );
