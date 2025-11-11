@@ -11,8 +11,7 @@ router.use(rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  // ✅ app.js에서 전역으로 trust proxy 설정되어 있으므로 여기서는 생략
-  // trustProxy는 app.js의 app.set('trust proxy', true)를 상속받음
+  validate: { trustProxy: false }  // express-rate-limit v6+ trust proxy 검증 비활성화
 }));
 
 router.post("/summarize", async (req, res) => {

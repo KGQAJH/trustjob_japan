@@ -590,7 +590,7 @@ app.get('/ocr/env-check', (req, res) => {
 
 // 서버 실행
 server.listen(PORT, () => {
-  console.log(`[DEBUG] WebSocket 포함 서버가 http://15.165.253.125:${PORT} 에서 실행 중입니다.`);
+  console.log(`[DEBUG] WebSocket 포함 서버가 포트 ${PORT}에서 실행 중입니다.`);
 });
 
 // ✅ 서버 타임아웃 설정 (5분)

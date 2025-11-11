@@ -394,26 +394,38 @@ router.get('/user/check_purchase', async (req, res) => {
 // -----------------------------
 // 기업 코인 구매
 router.post('/corp', async (req, res) => {
+  console.log('🎯 [IAP/CORP] 구매 요청 수신');
+  console.log('📦 [IAP/CORP] Body:', JSON.stringify(req.body).substring(0, 300));
+
   const { corp_id, product_id, order_id, receipt } = req.body;
 
   if (!corp_id || !product_id || !order_id) {
+    console.log('❌ [IAP/CORP] 필수 값 누락:', { corp_id, product_id, order_id });
     return res.status(400).json({ success:false, message:'필수 값 누락' });
   }
 
   const coinAmount = productCoinMap[product_id] || 0;
+  console.log('💰 [IAP/CORP] 상품ID:', product_id, '씨앗 수량:', coinAmount);
+
+  if (coinAmount === 0) {
+    console.log('❌ [IAP/CORP] 유효하지 않은 상품 ID:', product_id);
+    return res.status(400).json({ success: false, message: '유효하지 않은 상품 ID' });
+  }
 
   try {
-    await pool.query(
-      `INSERT INTO corp_consumable_purchases 
+    console.log('📝 [IAP/CORP] DB에 구매 기록 저장 중...');
+    const result = await pool.query(
+      `INSERT INTO corp_consumable_purchases
         (corp_id, product_id, order_id, quantity, remaining, receipt)
        VALUES (?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE receipt=VALUES(receipt)`,
       [corp_id, product_id, order_id, coinAmount, coinAmount, receipt]
     );
-    return res.json({ success: true });
+    console.log('✅ [IAP/CORP] DB 저장 성공:', result.insertId || 'updated');
+    return res.json({ success: true, coinAmount });
   } catch (e) {
-    console.error("❌ 기업 구매 저장 실패:", e);
-    return res.status(500).json({ success: false });
+    console.error("❌ [IAP/CORP] 기업 구매 저장 실패:", e.message);
+    return res.status(500).json({ success: false, error: e.message });
   }
 });
 

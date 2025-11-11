@@ -1142,6 +1142,17 @@
   <script>
     const API_BASE = '/admin';
 
+    // KST 시간을 'YYYY-MM-DD HH:mm:ss' 포맷으로 변환
+    function toKSTString(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const hours = String(date.getHours()).padStart(2, '0');
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      const seconds = String(date.getSeconds()).padStart(2, '0');
+      return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+    }
+
     // 탭 전환
     function switchTab(tabName) {
       // 모든 탭 비활성화
@@ -1615,13 +1626,13 @@
       if (isCurrentlyActive) {
         // 비활성화: 종료 시간을 과거로 설정
         const pastDate = new Date(now.getTime() - 86400000); // 1일 전
-        start_at = new Date(pastDate.getTime() - 86400000).toISOString().slice(0, 19).replace('T', ' ');
-        end_at = pastDate.toISOString().slice(0, 19).replace('T', ' ');
+        start_at = toKSTString(new Date(pastDate.getTime() - 86400000));
+        end_at = toKSTString(pastDate);
       } else {
         // 활성화: 현재부터 30일 후까지
-        start_at = now.toISOString().slice(0, 19).replace('T', ' ');
+        start_at = toKSTString(now);
         const futureDate = new Date(now.getTime() + (30 * 86400000));
-        end_at = futureDate.toISOString().slice(0, 19).replace('T', ' ');
+        end_at = toKSTString(futureDate);
       }
 
       try {

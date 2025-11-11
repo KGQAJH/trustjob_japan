@@ -586,14 +586,38 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
   // ───────────────────────── 구매 콜백 ─────────────────────────────────────────
   Future<void> _onPurchaseUpdated(List<PurchaseDetails> details) async {
+    debugPrint('🎯 [IAP] _onPurchaseUpdated 호출됨, 구매 건수: ${details.length}');
+
     for (final p in details) {
+      debugPrint('🎯 [IAP] 구매 상태: ${p.status}, 상품ID: ${p.productID}');
+
+      if (p.status == PurchaseStatus.error) {
+        debugPrint('❌ [IAP] 구매 실패: ${p.error?.message}');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('구매 실패: ${p.error?.message}')),
+          );
+        }
+        if (p.pendingCompletePurchase) await _iap.completePurchase(p);
+        continue;
+      }
+
+      if (p.status == PurchaseStatus.pending) {
+        debugPrint('⏳ [IAP] 구매 대기 중...');
+        continue;
+      }
+
       if (p.status != PurchaseStatus.purchased) continue;
+
+      debugPrint('✅ [IAP] 구매 완료! 상품: ${p.productID}');
+      debugPrint('📝 [IAP] 영수증 길이: ${p.verificationData.serverVerificationData.length}');
 
       // 서버 기록
       await _sendPurchaseToServer(widget.userId, p);
 
       // 최신 코인 잔액 반영
       await _fetchUserCoin();
+      debugPrint('💰 [IAP] 코인 갱신 완료, 현재 잔액: $userCoin');
 
       // ✅ '검색 열기' 구매였다면 활성 상태 재조회
       if (p.productID == 'search_unlock') {
@@ -652,14 +676,20 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
 // ───────────────────────────────────────────── IAP 구매 서버 기록 ──────────
   Future<void> _sendPurchaseToServer(String uid, PurchaseDetails p) async {
+    debugPrint('📤 [IAP] _sendPurchaseToServer 시작');
+
     final orderId =
         p.purchaseID ?? p.transactionDate ?? DateTime.now().toIso8601String();
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
     final isCorp = corpId != null && corpId.isNotEmpty;
 
+    debugPrint('📤 [IAP] isCorp: $isCorp, corpId: $corpId, userId: $uid');
+
     // 상품별 지급 코인 수량 (productCoinMap은 클래스 상단에 이미 존재)
     final coinAmount = productCoinMap[p.productID] ?? 1;
+
+    debugPrint('💰 [IAP] 상품ID: ${p.productID}, 씨앗 수량: $coinAmount');
 
     final body = {
       if (isCorp) 'corp_id': corpId else 'user_id': uid,
@@ -673,12 +703,22 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         ? 'https://api.itlab.io.kr/purchase/corp'
         : 'https://api.itlab.io.kr/purchase/user';
 
+    debugPrint('📤 [IAP] 서버 URL: $url');
+    debugPrint('📤 [IAP] Body: ${jsonEncode(body).substring(0, 200)}...');
+
     try {
-      await http.post(Uri.parse(url),
+      final response = await http.post(Uri.parse(url),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(body));
+
+      debugPrint('✅ [IAP] 서버 응답: ${response.statusCode}');
+      debugPrint('✅ [IAP] 응답 Body: ${response.body}');
+
+      if (response.statusCode != 200) {
+        debugPrint('❌ [IAP] 서버 에러: ${response.statusCode} ${response.body}');
+      }
     } catch (e) {
-      debugPrint('서버 전송 실패: $e');
+      debugPrint('❌ [IAP] 서버 전송 실패: $e');
     }
   }
 
