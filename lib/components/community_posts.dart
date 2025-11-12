@@ -124,26 +124,27 @@ class _CommunityPostsState extends State<CommunityPosts> {
           LayoutBuilder(
             builder: (context, constraints) {
               // 사용 가능한 너비 계산 (좌우 패딩 제외)
-              final availableWidth = constraints.maxWidth - 70 - 40; // left: 70, right: 40
-              
+              final availableWidth =
+                  constraints.maxWidth - 70 - 40; // left: 70, right: 40
+
               // 타이틀 스타일
               const titleStyle = TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 color: Colors.black,
               );
-              
+
               // 설명 스타일
               const snippetStyle = TextStyle(
                 fontSize: 13,
                 color: Colors.black87,
               );
-              
+
               // 타이틀 텍스트
               final titleText = post['title'] ?? '';
               // 설명 텍스트
               final snippetText = post['snippet'] ?? '';
-              
+
               return Padding(
                 padding: const EdgeInsets.only(top: 100, left: 70, right: 40),
                 child: SizedBox(
@@ -173,7 +174,7 @@ class _CommunityPostsState extends State<CommunityPosts> {
                           style: snippetStyle,
                           textAlign: TextAlign.left,
                           overflow: TextOverflow.ellipsis,
-                          maxLines: 3,
+                          maxLines: 20,
                           softWrap: true,
                         ),
                     ],

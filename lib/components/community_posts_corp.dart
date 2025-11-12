@@ -134,7 +134,7 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp> {
           ],
         ),
         child: Stack(
-          alignment: Alignment.center,
+          alignment: Alignment.topLeft,
           children: [
             // Render PNG background across full width
             Image.asset(
@@ -143,37 +143,71 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp> {
               fit: BoxFit.fitWidth,
             ),
             // Overlay fetched text on top of the PNG
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    post['title'] ?? '',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black,
+            LayoutBuilder(
+              builder: (context, constraints) {
+                // 사용 가능한 너비 계산 (좌우 패딩 제외)
+                // note_type.png의 텍스트 영역에 맞춰 패딩 설정
+                final availableWidth =
+                    constraints.maxWidth - 70 - 40; // left: 70, right: 40
+
+                // 타이틀 스타일
+                const titleStyle = TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black,
+                  height: 1.3,
+                );
+
+                // 설명 스타일
+                const snippetStyle = TextStyle(
+                  fontSize: 14,
+                  color: Colors.black87,
+                  height: 1.4,
+                );
+
+                // 타이틀 텍스트
+                final titleText = post['title'] ?? '';
+                // 설명 텍스트
+                final snippetText = post['snippet'] ?? '';
+
+                return Padding(
+                  padding: const EdgeInsets.only(
+                      top: 100, left: 70, right: 40, bottom: 60),
+                  child: SizedBox(
+                    width: availableWidth,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // 타이틀 텍스트
+                        if (titleText.isNotEmpty)
+                          Text(
+                            titleText,
+                            style: titleStyle,
+                            textAlign: TextAlign.left,
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
+                            softWrap: true,
+                          ),
+                        // 타이틀과 설명 사이 간격
+                        if (titleText.isNotEmpty && snippetText.isNotEmpty)
+                          const SizedBox(height: 12),
+                        // 설명 텍스트
+                        if (snippetText.isNotEmpty)
+                          Text(
+                            snippetText,
+                            style: snippetStyle,
+                            textAlign: TextAlign.left,
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 20,
+                            softWrap: true,
+                          ),
+                      ],
                     ),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    post['snippet'] ?? '',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.black87,
-                    ),
-                    textAlign: TextAlign.center,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ],
         ),

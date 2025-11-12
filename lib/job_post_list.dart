@@ -36,9 +36,7 @@ class _JobPostListPageState extends State<JobPostListPage>
   // 필터 상태
   String selectedFilter = '전체'; // '전체', '단기 알바', '프로젝트', '심부름'
   String historyFilter = '모두'; // '모두', '진행 중', '완료', '취소'
-  String searchQuery = ''; // ✅ 검색어
   String sortBy = '최신순'; // ✅ 정렬: '최신순', '급여 높은순', '마감 임박순'
-  final TextEditingController _searchController = TextEditingController(); // ✅ 검색 입력 컨트롤러
 
   // 플로팅 버튼 팝업 상태
   bool _showPostModePopup = false; // 게시글 모드 선택 팝업 표시 여부
@@ -397,7 +395,6 @@ class _JobPostListPageState extends State<JobPostListPage>
     _tabController.dispose();
     _socket?.disconnect(); // ✅ WebSocket 연결 해제
     _socket?.dispose();
-    _searchController.dispose(); // ✅ 검색 컨트롤러 해제
     super.dispose();
   }
 
@@ -436,22 +433,11 @@ class _JobPostListPageState extends State<JobPostListPage>
     return availablePosts.where((p) => (p['type'] ?? '').toString() == fType).toList();
   }
 
-  // ✅ 검색 및 정렬이 적용된 게시글 가져오기
+  // ✅ 정렬이 적용된 게시글 가져오기
   List<Map<String, dynamic>> getFilteredAndSortedPosts(List<Map<String, dynamic>> basePosts) {
     List<Map<String, dynamic>> result = List.from(basePosts);
 
-    // 1. 검색어 필터링
-    if (searchQuery.isNotEmpty) {
-      final query = searchQuery.toLowerCase();
-      result = result.where((p) {
-        final title = (p['title'] ?? '').toString().toLowerCase();
-        final locationText = (p['location_text'] ?? '').toString().toLowerCase();
-        final description = (p['description'] ?? '').toString().toLowerCase();
-        return title.contains(query) || locationText.contains(query) || description.contains(query);
-      }).toList();
-    }
-
-    // 2. 정렬
+    // 정렬
     switch (sortBy) {
       case '최신순':
         result.sort((a, b) {
@@ -1079,112 +1065,6 @@ class _JobPostListPageState extends State<JobPostListPage>
 
     return Column(
       children: [
-        // ✅ 검색 바
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-          child: Row(
-            children: [
-              // 검색 입력 필드
-              Expanded(
-                child: Container(
-                  height: 40.h,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: TextField(
-                    controller: _searchController,
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontFamily: 'NotoSansKR',
-                    ),
-                    decoration: InputDecoration(
-                      hintText: '제목, 위치, 내용 검색',
-                      hintStyle: TextStyle(
-                        color: Colors.grey.shade500,
-                        fontSize: 14.sp,
-                        fontFamily: 'NotoSansKR',
-                      ),
-                      prefixIcon: Icon(Icons.search, color: Colors.grey.shade600, size: 20.sp),
-                      suffixIcon: searchQuery.isNotEmpty
-                          ? GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _searchController.clear();
-                                  searchQuery = '';
-                                });
-                              },
-                              child: Icon(Icons.clear, color: Colors.grey.shade600, size: 20.sp),
-                            )
-                          : null,
-                      border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(vertical: 10.h),
-                    ),
-                    onChanged: (value) {
-                      setState(() {
-                        searchQuery = value;
-                      });
-                    },
-                  ),
-                ),
-              ),
-              SizedBox(width: 8.w),
-              // 정렬 드롭다운
-              PopupMenuButton<String>(
-                initialValue: sortBy,
-                onSelected: (value) {
-                  setState(() {
-                    sortBy = value;
-                  });
-                },
-                offset: Offset(0, 40.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                child: Container(
-                  height: 40.h,
-                  padding: EdgeInsets.symmetric(horizontal: 12.w),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.sort, color: Colors.grey.shade700, size: 18.sp),
-                      SizedBox(width: 4.w),
-                      Text(
-                        sortBy,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontFamily: 'NotoSansKR',
-                          color: Colors.grey.shade700,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: '최신순',
-                    child: Text('최신순', style: TextStyle(fontFamily: 'NotoSansKR', fontSize: 14.sp)),
-                  ),
-                  PopupMenuItem(
-                    value: '급여 높은순',
-                    child: Text('급여 높은순', style: TextStyle(fontFamily: 'NotoSansKR', fontSize: 14.sp)),
-                  ),
-                  PopupMenuItem(
-                    value: '마감 임박순',
-                    child: Text('마감 임박순', style: TextStyle(fontFamily: 'NotoSansKR', fontSize: 14.sp)),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-
         // 필터 탭
         _buildFilterTabs(),
 
@@ -1797,53 +1677,6 @@ class _JobPostListPageState extends State<JobPostListPage>
 
     return Column(
       children: [
-        // ✅ 검색 바 (히스토리 탭용)
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-          child: Container(
-            height: 40.h,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(20.r),
-              border: Border.all(color: Colors.grey.shade300),
-            ),
-            child: TextField(
-              controller: _searchController,
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontFamily: 'NotoSansKR',
-              ),
-              decoration: InputDecoration(
-                hintText: '히스토리 검색 (제목, 위치, 내용)',
-                hintStyle: TextStyle(
-                  color: Colors.grey.shade500,
-                  fontSize: 14.sp,
-                  fontFamily: 'NotoSansKR',
-                ),
-                prefixIcon: Icon(Icons.search, color: Colors.grey.shade600, size: 20.sp),
-                suffixIcon: searchQuery.isNotEmpty
-                    ? GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _searchController.clear();
-                            searchQuery = '';
-                          });
-                        },
-                        child: Icon(Icons.clear, color: Colors.grey.shade600, size: 20.sp),
-                      )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(vertical: 10.h),
-              ),
-              onChanged: (value) {
-                setState(() {
-                  searchQuery = value;
-                });
-              },
-            ),
-          ),
-        ),
-
         // 히스토리 필터 탭
         _buildHistoryFilterTabs(),
 

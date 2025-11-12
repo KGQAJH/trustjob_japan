@@ -322,10 +322,12 @@
     <div class="tabs">
       <button class="tab active" onclick="switchTab('dashboard')">📊 대시보드</button>
       <button class="tab" onclick="switchTab('push')">📢 푸시 알림</button>
+      <button class="tab" onclick="switchTab('notices')">📰 공지사항 관리</button>
       <button class="tab" onclick="switchTab('community')">📝 커뮤니티 관리</button>
       <button class="tab" onclick="switchTab('jobposts')">💼 직잡 관리</button>
       <button class="tab" onclick="switchTab('ads')">🎨 광고 관리</button>
       <button class="tab" onclick="switchTab('panel_ads')">🖼️ 광고관리2</button>
+      <button class="tab" onclick="switchTab('overlay_ads')">📱 오버레이 광고</button>
       <button class="tab" onclick="switchTab('users')">👥 유저 관리</button>
       <button class="tab" onclick="switchTab('companies')">🏢 기업 관리</button>
       <button class="tab" onclick="switchTab('reports')">🚨 신고 관리</button>
@@ -404,6 +406,122 @@
 
           <button type="submit" class="btn btn-primary">📤 전송하기</button>
         </form>
+      </div>
+
+      <!-- 공지사항 관리 탭 -->
+      <div id="notices" class="tab-content">
+        <h2>📰 공지사항 관리</h2>
+        <div id="noticeAlert"></div>
+
+        <!-- 통계 -->
+        <div class="stats-grid" style="margin-bottom: 30px;">
+          <div class="stat-card">
+            <div class="stat-title">전체 공지사항</div>
+            <div class="stat-value" id="notice-total-count">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">전체용 (all)</div>
+            <div class="stat-value" id="notice-all-count">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">개인회원용 (user)</div>
+            <div class="stat-value" id="notice-user-count">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title">기업회원용 (corp)</div>
+            <div class="stat-value" id="notice-corp-count">0</div>
+          </div>
+        </div>
+
+        <!-- 공지사항 목록 -->
+        <div style="margin-bottom: 20px;">
+          <button class="btn btn-primary" onclick="showNoticeForm()">➕ 새 공지사항 작성</button>
+          <button class="btn btn-secondary" onclick="loadNotices()">🔄 새로고침</button>
+        </div>
+
+        <div id="notice-list" style="margin-bottom: 30px;"></div>
+
+        <!-- 공지사항 작성/수정 폼 (모달) -->
+        <div id="noticeFormModal" style="
+          display: none;
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0,0,0,0.5);
+          z-index: 1000;
+          overflow-y: auto;
+        ">
+          <div style="
+            max-width: 800px;
+            margin: 50px auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+          ">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+              <h3 id="notice-form-title">✏️ 새 공지사항 작성</h3>
+              <button class="btn btn-secondary" onclick="closeNoticeForm()">✕ 닫기</button>
+            </div>
+
+            <form id="noticeForm" onsubmit="saveNotice(event)">
+              <input type="hidden" id="noticeId" value="">
+
+              <div class="form-group">
+                <label>대상 타입</label>
+                <select id="noticeTargetType" required>
+                  <option value="all">전체 (개인 + 기업)</option>
+                  <option value="user">개인회원만</option>
+                  <option value="corp">기업회원만</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>제목 <span id="noticeTitleCount" style="color: #999;">(0/200자)</span></label>
+                <input
+                  type="text"
+                  id="noticeTitle"
+                  placeholder="공지사항 제목을 입력하세요"
+                  maxlength="200"
+                  oninput="updateNoticeCharCount('noticeTitle', 'noticeTitleCount', 200)"
+                  required>
+              </div>
+
+              <div class="form-group">
+                <label>내용 <span id="noticeContentCount" style="color: #999;">(0/5000자)</span></label>
+                <textarea
+                  id="noticeContent"
+                  placeholder="공지사항 내용을 입력하세요"
+                  rows="15"
+                  maxlength="5000"
+                  oninput="updateNoticeCharCount('noticeContent', 'noticeContentCount', 5000)"
+                  required></textarea>
+                <small style="color: #666; display: block; margin-top: 5px;">
+                  💡 줄바꿈이 그대로 반영됩니다
+                </small>
+              </div>
+
+              <div class="form-group">
+                <label>표시 순서 (높을수록 상단에 표시)</label>
+                <input type="number" id="noticeDisplayOrder" value="0" min="0">
+              </div>
+
+              <div class="form-group">
+                <label>
+                  <input type="checkbox" id="noticeActive" checked>
+                  활성화
+                </label>
+              </div>
+
+              <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary">💾 저장하기</button>
+                <button type="button" class="btn btn-secondary" onclick="closeNoticeForm()">취소</button>
+              </div>
+            </form>
+          </div>
+        </div>
       </div>
 
       <!-- 커뮤니티 관리 탭 -->
@@ -948,6 +1066,116 @@
         </div>
       </div>
 
+      <!-- 오버레이 광고 관리 탭 -->
+      <div id="overlay_ads" class="tab-content">
+        <h2>📱 오버레이 광고 관리 (Full Screen)</h2>
+        <p style="color: #666; margin-bottom: 20px;">전체 화면을 덮는 오버레이 광고를 관리합니다. 활성 기간 동안 앱 실행 시 표시됩니다.</p>
+
+        <div class="ad-upload-form" style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px;">
+          <form id="form_overlay_ads" onsubmit="createOverlayAd(event)">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+              <!-- 왼쪽: 업로드 폼 -->
+              <div>
+                <div class="form-group">
+                  <label>🖼️ 이미지 선택 *</label>
+                  <input type="file" id="image_overlay" accept="image/*" required onchange="previewOverlayImage()">
+                  <small style="color: #666;">권장 크기: 세로형 이미지 (자동 조정됩니다)</small>
+                </div>
+
+                <div class="form-group">
+                  <label>제목 *</label>
+                  <input type="text" id="title_overlay" placeholder="광고 제목" required>
+                </div>
+
+                <div class="form-group">
+                  <label>설명</label>
+                  <textarea id="summary_overlay" placeholder="광고 설명 (선택)"></textarea>
+                </div>
+
+                <div class="form-group">
+                  <label>제목 색상</label>
+                  <input type="color" id="title_color_overlay" value="#FFFFFF">
+                </div>
+
+                <div class="form-group">
+                  <label>제목 폰트 크기 (px)</label>
+                  <input type="number" id="title_font_size_overlay" value="24" min="12" max="48">
+                </div>
+
+                <div class="form-group">
+                  <label>설명 색상</label>
+                  <input type="color" id="summary_color_overlay" value="#CCCCCC">
+                </div>
+
+                <div class="form-group">
+                  <label>설명 폰트 크기 (px)</label>
+                  <input type="number" id="summary_font_size_overlay" value="16" min="10" max="32">
+                </div>
+
+                <div class="form-group">
+                  <label>배경 색상</label>
+                  <input type="color" id="font_bg_color_overlay" value="#000000">
+                </div>
+
+                <div class="form-group">
+                  <label>배경 투명도 (0-1)</label>
+                  <input type="number" id="font_bg_opacity_overlay" value="0.7" min="0" max="1" step="0.1">
+                </div>
+
+                <div class="form-group">
+                  <label>텍스트 그림자</label>
+                  <input type="checkbox" id="shadow_overlay" checked>
+                </div>
+
+                <div class="form-group">
+                  <label>액션 타입</label>
+                  <select id="act_type_overlay">
+                    <option value="">없음</option>
+                    <option value="url">외부 링크</option>
+                    <option value="route">앱 내 라우트</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label>액션 값</label>
+                  <input type="text" id="action_overlay" placeholder="URL 또는 라우트 경로">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                  <div class="form-group">
+                    <label>시작 시간 *</label>
+                    <input type="datetime-local" id="start_at_overlay" required>
+                  </div>
+                  <div class="form-group">
+                    <label>종료 시간 *</label>
+                    <input type="datetime-local" id="end_at_overlay" required>
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">📤 오버레이 광고 등록하기</button>
+              </div>
+
+              <!-- 오른쪽: 미리보기 -->
+              <div>
+                <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기</label>
+                <div id="preview_overlay" style="width: 300px; height: 600px; border: 2px dashed #ccc; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden; position: relative; margin: 0 auto;">
+                  <span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>
+                </div>
+                <canvas id="canvas_overlay" style="display: none;"></canvas>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div id="alert_overlay"></div>
+
+        <h4>등록된 오버레이 광고 목록 <button class="refresh-btn" onclick="loadOverlayAds()">🔄 새로고침</button></h4>
+        <div style="clear: both;"></div>
+        <div id="list_overlay" class="ads-grid" style="margin-top: 15px;">
+          <div class="loading">로딩 중...</div>
+        </div>
+      </div>
+
       <!-- 유저 관리 탭 -->
       <div id="users" class="tab-content">
         <h2>👥 유저 관리 <button class="refresh-btn" onclick="loadUserTable()">🔄 새로고침</button></h2>
@@ -1165,9 +1393,12 @@
 
       // 탭별 데이터 로드
       if (tabName === 'dashboard') loadStats();
+      if (tabName === 'notices') loadNotices();
       if (tabName === 'community') loadCommunityPosts('user');
+      if (tabName === 'jobposts') loadJobPostStats();
       if (tabName === 'ads') loadBigAds('big_ads');
       if (tabName === 'panel_ads') loadPanelAds();
+      if (tabName === 'overlay_ads') loadOverlayAds();
       if (tabName === 'users') initUserTables();
       if (tabName === 'companies') initCompanyTables();
       if (tabName === 'reports') loadReportStats();
@@ -1664,6 +1895,199 @@
 
         if (response.ok) {
           loadPanelAds();
+        } else {
+          alert('삭제 실패');
+        }
+      } catch (error) {
+        console.error('삭제 실패:', error);
+        alert('삭제 실패');
+      }
+    }
+
+    // ========================================
+    // 오버레이 광고 관리 (Overlay Ads)
+    // ========================================
+
+    // 오버레이 광고 이미지 미리보기
+    function previewOverlayImage() {
+      const file = document.getElementById('image_overlay').files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const previewDiv = document.getElementById('preview_overlay');
+        previewDiv.innerHTML = `<img src="${e.target.result}" style="width: 100%; height: 100%; object-fit: cover;">`;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 오버레이 광고 등록
+    async function createOverlayAd(event) {
+      event.preventDefault();
+
+      const form = document.getElementById('form_overlay_ads');
+      const alertDiv = document.getElementById('alert_overlay');
+      alertDiv.innerHTML = '<div class="alert alert-info">등록 중...</div>';
+
+      try {
+        const file = document.getElementById('image_overlay').files[0];
+        if (!file) {
+          alertDiv.innerHTML = '<div class="alert alert-error">이미지를 선택하세요.</div>';
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append('image', file);
+        formData.append('ads_type', 'overlay');
+        formData.append('title', document.getElementById('title_overlay').value);
+        formData.append('summary', document.getElementById('summary_overlay').value);
+        formData.append('title_color', document.getElementById('title_color_overlay').value);
+        formData.append('title_font_size', document.getElementById('title_font_size_overlay').value);
+        formData.append('summary_color', document.getElementById('summary_color_overlay').value);
+        formData.append('summary_font_size', document.getElementById('summary_font_size_overlay').value);
+        formData.append('font_bg_color', document.getElementById('font_bg_color_overlay').value);
+        formData.append('font_bg_opacity', document.getElementById('font_bg_opacity_overlay').value);
+        formData.append('shadow', document.getElementById('shadow_overlay').checked ? '1' : '0');
+        formData.append('act_type', document.getElementById('act_type_overlay').value);
+        formData.append('action', document.getElementById('action_overlay').value);
+        formData.append('start_at', document.getElementById('start_at_overlay').value);
+        formData.append('end_at', document.getElementById('end_at_overlay').value);
+
+        const response = await fetch(`${API_BASE}/post-ads`, {
+          method: 'POST',
+          body: formData
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+          alertDiv.innerHTML = '<div class="alert alert-success">✅ 오버레이 광고가 등록되었습니다!</div>';
+          form.reset();
+          document.getElementById('preview_overlay').innerHTML = '<span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>';
+          loadOverlayAds();
+        } else {
+          alertDiv.innerHTML = `<div class="alert alert-error">❌ 등록 실패: ${result.error || '알 수 없는 오류'}</div>`;
+        }
+      } catch (error) {
+        console.error('등록 실패:', error);
+        alertDiv.innerHTML = '<div class="alert alert-error">❌ 서버 오류가 발생했습니다.</div>';
+      }
+    }
+
+    // 오버레이 광고 목록 로드
+    async function loadOverlayAds() {
+      const listDiv = document.getElementById('list_overlay');
+      listDiv.innerHTML = '<div class="loading">로딩 중...</div>';
+
+      try {
+        const response = await fetch(`${API_BASE}/post-ads?type=overlay&active=0`);
+        const data = await response.json();
+
+        if (!data.items || data.items.length === 0) {
+          listDiv.innerHTML = '<p>등록된 오버레이 광고가 없습니다.</p>';
+          return;
+        }
+
+        listDiv.innerHTML = data.items.map(ad => {
+          const now = new Date();
+          const startAt = new Date(ad.start_at);
+          const endAt = new Date(ad.end_at);
+          const isActive = now >= startAt && now <= endAt;
+
+          // KST 시간 형식으로 변환
+          const kstOptions = {
+            timeZone: 'Asia/Seoul',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+          };
+          const startKST = startAt.toLocaleString('ko-KR', kstOptions);
+          const endKST = endAt.toLocaleString('ko-KR', kstOptions);
+
+          return `
+            <div class="ad-card" style="border: 2px solid ${isActive ? '#28a745' : '#e9ecef'};">
+              <img src="${ad.image_url}"
+                   alt="${escapeHtml(ad.title)}"
+                   style="width: 100%; height: 200px; object-fit: cover; background: #f0f0f0;"
+                   onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+              <div style="display: none; width: 100%; height: 200px; background: #f0f0f0; align-items: center; justify-content: center; color: #999;">
+                <span>이미지 로드 실패</span>
+              </div>
+              <div class="ad-info">
+                <p><strong>${escapeHtml(ad.title)}</strong></p>
+                ${ad.summary ? `<p style="font-size: 12px; color: #666;">${escapeHtml(ad.summary)}</p>` : ''}
+                <p style="font-size: 12px; color: #666;">
+                  ${isActive ? '<span style="color: #28a745;">✅ 활성</span>' : '<span style="color: #999;">⏸️ 비활성</span>'}
+                </p>
+                <p style="font-size: 11px; color: #999;">
+                  ${startKST}<br>
+                  ~ ${endKST}
+                </p>
+                <button class="btn ${isActive ? 'btn-warning' : 'btn-success'}"
+                        onclick="toggleOverlayAdActive(${ad.id}, ${isActive})"
+                        style="width: 100%; margin-top: 10px;">
+                  ${isActive ? '⏸️ 비활성화' : '▶️ 활성화'}
+                </button>
+                <button class="btn btn-danger" onclick="deleteOverlayAd(${ad.id})" style="width: 100%; margin-top: 5px;">🗑️ 삭제</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (error) {
+        console.error('오버레이 광고 목록 로드 실패:', error);
+        listDiv.innerHTML = '<div class="alert alert-error">광고 목록 로드 실패</div>';
+      }
+    }
+
+    // 오버레이 광고 활성/비활성 토글
+    async function toggleOverlayAdActive(id, isCurrentlyActive) {
+      const now = new Date();
+      let start_at, end_at;
+
+      if (isCurrentlyActive) {
+        // 비활성화: 종료 시간을 과거로 설정
+        const pastDate = new Date(now.getTime() - 86400000); // 1일 전
+        start_at = toKSTString(new Date(pastDate.getTime() - 86400000));
+        end_at = toKSTString(pastDate);
+      } else {
+        // 활성화: 현재부터 30일 후까지
+        start_at = toKSTString(now);
+        const futureDate = new Date(now.getTime() + (30 * 86400000));
+        end_at = toKSTString(futureDate);
+      }
+
+      try {
+        const response = await fetch(`${API_BASE}/post-ads/${id}/active`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ start_at, end_at })
+        });
+
+        if (response.ok) {
+          loadOverlayAds();
+        } else {
+          alert('상태 변경 실패');
+        }
+      } catch (error) {
+        console.error('상태 변경 실패:', error);
+        alert('상태 변경 실패');
+      }
+    }
+
+    // 오버레이 광고 삭제
+    async function deleteOverlayAd(id) {
+      if (!confirm('이 오버레이 광고를 삭제하시겠습니까?')) return;
+
+      try {
+        const response = await fetch(`${API_BASE}/post-ads/${id}`, {
+          method: 'DELETE'
+        });
+
+        if (response.ok) {
+          loadOverlayAds();
         } else {
           alert('삭제 실패');
         }
@@ -3050,6 +3474,8 @@
         document.getElementById('jobpost-completed-count').textContent = stats.completed || 0;
 
         await loadJobPostsList();
+        await loadJobApplications(); // 지원 현황도 함께 로드
+        await loadReportedJobPosts(); // 신고된 게시물도 함께 로드
       } catch (error) {
         console.error('직잡 통계 로드 실패:', error);
       }
@@ -3395,6 +3821,253 @@
         console.error('신고된 게시물 로드 실패:', error);
         document.getElementById('reported-jobposts-list').innerHTML = '<div style="padding: 20px; color: red;">목록 로드 실패</div>';
       }
+    }
+
+    // ==================== 공지사항 관리 함수 ====================
+
+    // 공지사항 목록 로드
+    async function loadNotices() {
+      try {
+        const response = await fetch('/notice-board');
+        const data = await response.json();
+
+        if (!data.success) {
+          showNoticeAlert('공지사항 목록 로드 실패', 'error');
+          return;
+        }
+
+        // 통계 업데이트
+        document.getElementById('notice-total-count').textContent = data.count;
+
+        const allCount = data.items.filter(n => n.target_type === 'all').length;
+        const userCount = data.items.filter(n => n.target_type === 'user').length;
+        const corpCount = data.items.filter(n => n.target_type === 'corp').length;
+
+        document.getElementById('notice-all-count').textContent = allCount;
+        document.getElementById('notice-user-count').textContent = userCount;
+        document.getElementById('notice-corp-count').textContent = corpCount;
+
+        // 목록 렌더링
+        renderNoticeList(data.items);
+      } catch (error) {
+        console.error('공지사항 로드 실패:', error);
+        showNoticeAlert('공지사항 목록을 불러오는데 실패했습니다', 'error');
+      }
+    }
+
+    // 공지사항 목록 렌더링
+    function renderNoticeList(notices) {
+      const listEl = document.getElementById('notice-list');
+
+      if (notices.length === 0) {
+        listEl.innerHTML = '<div style="padding: 20px; text-align: center; color: #999;">등록된 공지사항이 없습니다</div>';
+        return;
+      }
+
+      let html = '<table style="width: 100%; border-collapse: collapse;">';
+      html += `
+        <thead>
+          <tr style="background: #f8f9fa; border-bottom: 2px solid #dee2e6;">
+            <th style="padding: 12px; text-align: left;">ID</th>
+            <th style="padding: 12px; text-align: left;">대상</th>
+            <th style="padding: 12px; text-align: left;">제목</th>
+            <th style="padding: 12px; text-align: center;">조회수</th>
+            <th style="padding: 12px; text-align: center;">표시순서</th>
+            <th style="padding: 12px; text-align: center;">활성화</th>
+            <th style="padding: 12px; text-align: left;">작성일</th>
+            <th style="padding: 12px; text-align: center;">관리</th>
+          </tr>
+        </thead>
+        <tbody>
+      `;
+
+      notices.forEach(notice => {
+        const targetBadge = {
+          'all': '<span style="background: #667eea; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px;">전체</span>',
+          'user': '<span style="background: #28a745; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px;">개인</span>',
+          'corp': '<span style="background: #fd7e14; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px;">기업</span>'
+        };
+
+        const isActive = notice.is_active === 1;
+
+        html += `
+          <tr style="border-bottom: 1px solid #dee2e6;">
+            <td style="padding: 12px;">${notice.id}</td>
+            <td style="padding: 12px;">${targetBadge[notice.target_type] || notice.target_type}</td>
+            <td style="padding: 12px; max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              ${notice.title}
+            </td>
+            <td style="padding: 12px; text-align: center;">${notice.view_count}</td>
+            <td style="padding: 12px; text-align: center;">${notice.display_order}</td>
+            <td style="padding: 12px; text-align: center;">
+              ${isActive
+                ? '<span style="color: green;">✓</span>'
+                : '<span style="color: red;">✗</span>'}
+            </td>
+            <td style="padding: 12px;">${notice.created_at}</td>
+            <td style="padding: 12px; text-align: center;">
+              <button class="btn btn-sm" onclick="editNotice(${notice.id})" style="margin-right: 5px;">✏️ 수정</button>
+              <button class="btn btn-sm" onclick="deleteNotice(${notice.id})" style="background: #dc3545; color: white;">🗑️ 삭제</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      html += '</tbody></table>';
+      listEl.innerHTML = html;
+    }
+
+    // 공지사항 폼 표시
+    function showNoticeForm() {
+      document.getElementById('notice-form-title').textContent = '✏️ 새 공지사항 작성';
+      document.getElementById('noticeId').value = '';
+      document.getElementById('noticeTargetType').value = 'all';
+      document.getElementById('noticeTitle').value = '';
+      document.getElementById('noticeContent').value = '';
+      document.getElementById('noticeDisplayOrder').value = '0';
+      document.getElementById('noticeActive').checked = true;
+      document.getElementById('noticeTitleCount').textContent = '(0/200자)';
+      document.getElementById('noticeContentCount').textContent = '(0/5000자)';
+      document.getElementById('noticeFormModal').style.display = 'block';
+    }
+
+    // 공지사항 폼 닫기
+    function closeNoticeForm() {
+      document.getElementById('noticeFormModal').style.display = 'none';
+    }
+
+    // 공지사항 수정
+    async function editNotice(id) {
+      try {
+        const response = await fetch(`/notice-board/${id}`);
+        const data = await response.json();
+
+        if (!data.success) {
+          showNoticeAlert('공지사항 로드 실패', 'error');
+          return;
+        }
+
+        const notice = data.item;
+        document.getElementById('notice-form-title').textContent = '✏️ 공지사항 수정';
+        document.getElementById('noticeId').value = notice.id;
+        document.getElementById('noticeTargetType').value = notice.target_type;
+        document.getElementById('noticeTitle').value = notice.title;
+        document.getElementById('noticeContent').value = notice.content;
+        document.getElementById('noticeDisplayOrder').value = notice.display_order;
+        document.getElementById('noticeActive').checked = notice.is_active === 1;
+
+        updateNoticeCharCount('noticeTitle', 'noticeTitleCount', 200);
+        updateNoticeCharCount('noticeContent', 'noticeContentCount', 5000);
+
+        document.getElementById('noticeFormModal').style.display = 'block';
+      } catch (error) {
+        console.error('공지사항 로드 실패:', error);
+        showNoticeAlert('공지사항을 불러오는데 실패했습니다', 'error');
+      }
+    }
+
+    // 공지사항 저장
+    async function saveNotice(event) {
+      event.preventDefault();
+
+      const id = document.getElementById('noticeId').value;
+      const title = document.getElementById('noticeTitle').value.trim();
+      const content = document.getElementById('noticeContent').value.trim();
+      const target_type = document.getElementById('noticeTargetType').value;
+      const display_order = parseInt(document.getElementById('noticeDisplayOrder').value) || 0;
+      const is_active = document.getElementById('noticeActive').checked ? 1 : 0;
+
+      if (!title || !content) {
+        showNoticeAlert('제목과 내용을 입력해주세요', 'error');
+        return;
+      }
+
+      try {
+        const url = id ? `/notice-board/${id}` : '/notice-board';
+        const method = id ? 'PUT' : 'POST';
+
+        const response = await fetch(url, {
+          method: method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, content, target_type, display_order, is_active })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          showNoticeAlert(id ? '공지사항이 수정되었습니다' : '공지사항이 등록되었습니다', 'success');
+          closeNoticeForm();
+          loadNotices();
+        } else {
+          showNoticeAlert(data.error || '저장 실패', 'error');
+        }
+      } catch (error) {
+        console.error('저장 실패:', error);
+        showNoticeAlert('저장 중 오류가 발생했습니다', 'error');
+      }
+    }
+
+    // 공지사항 삭제
+    async function deleteNotice(id) {
+      if (!confirm('이 공지사항을 삭제하시겠습니까?')) return;
+
+      try {
+        const response = await fetch(`/notice-board/${id}`, {
+          method: 'DELETE'
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+          showNoticeAlert('공지사항이 삭제되었습니다', 'success');
+          loadNotices();
+        } else {
+          showNoticeAlert(data.error || '삭제 실패', 'error');
+        }
+      } catch (error) {
+        console.error('삭제 실패:', error);
+        showNoticeAlert('삭제 중 오류가 발생했습니다', 'error');
+      }
+    }
+
+    // 글자 수 업데이트
+    function updateNoticeCharCount(inputId, countId, maxLength) {
+      const input = document.getElementById(inputId);
+      const count = document.getElementById(countId);
+      const currentLength = input.value.length;
+      count.textContent = `(${currentLength}/${maxLength}자)`;
+
+      if (currentLength >= maxLength * 0.9) {
+        count.style.color = '#dc3545';
+      } else {
+        count.style.color = '#999';
+      }
+    }
+
+    // 알림 표시
+    function showNoticeAlert(message, type = 'info') {
+      const alertEl = document.getElementById('noticeAlert');
+      const bgColor = type === 'success' ? '#d4edda' :
+                      type === 'error' ? '#f8d7da' : '#d1ecf1';
+      const textColor = type === 'success' ? '#155724' :
+                        type === 'error' ? '#721c24' : '#0c5460';
+
+      alertEl.innerHTML = `
+        <div style="
+          padding: 15px;
+          margin-bottom: 20px;
+          background: ${bgColor};
+          color: ${textColor};
+          border-radius: 8px;
+          border: 1px solid ${textColor}33;
+        ">
+          ${message}
+        </div>
+      `;
+
+      setTimeout(() => {
+        alertEl.innerHTML = '';
+      }, 5000);
     }
 
   </script>
