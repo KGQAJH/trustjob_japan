@@ -88,10 +88,12 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
     return Hero(
       tag: 'bottom_navigation_bar', // 모든 페이지에서 동일한 태그 사용
       child: BottomAppBar(
+        height: 60, // ✅ 명시적인 높이 설정
         color: const Color.fromARGB(255, 0, 0, 0),
+        padding: EdgeInsets.zero, // ✅ 기본 패딩 제거
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center, // ✅ 세로 중앙 정렬
           children: [
           buildNavItem(
             label: '데일리',

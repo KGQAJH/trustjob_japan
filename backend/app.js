@@ -90,6 +90,7 @@ const Map = require('./map');
 const fileUpload = require('express-fileupload');
 const ocrRouter = require('./ocr');
 const Alarm_Setting = require('./alarm_settings');
+const marketingSettingsRoutes = require('./marketing_settings');
 const authRoutes = require('./auth');
 const findAccountRoutes = require('./find_account');
 const reportsRoutes = require('./reports');
@@ -549,6 +550,9 @@ console.log("[DEBUG] /ocr 라우트 마운트 완료.");
 
 app.use('/alarm_settings', Alarm_Setting);
 console.log("[DEBUG] /alarm_settings 라우트 마운트 완료.");
+
+app.use('/marketing-settings', marketingSettingsRoutes);
+console.log("[DEBUG] /marketing-settings 라우트 마운트 완료.");
 
 app.use('/auth', authRoutes);
 console.log("[DEBUG] /auth 라우트 마운트 완료.");

@@ -46,7 +46,6 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
   String? selectedNationality;
   String? selectedCarrier;
   final phoneController = TextEditingController();
-  
 
   final ValueNotifier<String> focusLabel = ValueNotifier('아이디를 입력해주세요.');
 
@@ -89,7 +88,6 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
     super.dispose();
   }
 
-
   late Map<String, dynamic> userInfoData;
 
   @override
@@ -124,13 +122,19 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
     final validRule = hasAlphabet && hasSpecial && hasNumber;
     final icon = isEmpty
         ? const Text('-',
-            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey, fontFamily: 'NotoSansKR'))
+            style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                fontFamily: 'NotoSansKR'))
         : Icon(validRule ? Icons.check : Icons.close,
             color: validRule ? Colors.green : Colors.red, size: 16.sp);
 
     final icon2 = isEmpty
         ? const Text('-',
-            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey, fontFamily: 'NotoSansKR'))
+            style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.grey,
+                fontFamily: 'NotoSansKR'))
         : Icon(hasLength ? Icons.check : Icons.close,
             color: hasLength ? Colors.green : Colors.red, size: 16.sp);
 
@@ -154,7 +158,7 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
           icon2,
           SizedBox(width: 12.w),
           Text(
-            '8자 이상 입력',
+            '8~16자리 이상 입력',
             style: TextStyle(
                 fontSize: 16.sp,
                 color: isEmpty
@@ -177,8 +181,8 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
     }
 
     try {
-      final uri = Uri.parse(
-          '$kApiBase/company/check-username?username=$username');
+      final uri =
+          Uri.parse('$kApiBase/company/check-username?username=$username');
       final response = await http.get(uri); // ✅ 수정된 부분
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -204,20 +208,21 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
     final prefs = await SharedPreferences.getInstance();
     final uri = Uri.parse("$kApiBase/company");
 
-
     final body = {
       // 약관
       "service_terms": prefs.getBool("service_terms") ?? false,
-      "information_terms": prefs.getBool("information_terms") 
-                            ?? prefs.getBool("infomation_terms") ?? false,
+      "information_terms": prefs.getBool("information_terms") ??
+          prefs.getBool("infomation_terms") ??
+          false,
       "gps_terms": prefs.getBool("gps_terms") ?? false,
-      "terms_agree_time": prefs.getString("terms_agree_time") 
-                          ?? DateTime.now().toIso8601String(),
+      "terms_agree_time": prefs.getString("terms_agree_time") ??
+          DateTime.now().toIso8601String(),
 
       // 업체
       "corp_name": prefs.getString("corp_name") ?? "",
-      "representative_name": prefs.getString("representative_name") 
-                              ?? prefs.getString("owner_name") ?? "",
+      "representative_name": prefs.getString("representative_name") ??
+          prefs.getString("owner_name") ??
+          "",
       "business_number": prefs.getString("business_number") ?? "",
       "address": prefs.getString("corp_address") ?? "",
       "detailed_address": prefs.getString("corp_address_detail") ?? "",
@@ -229,9 +234,10 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
       "proof_ok": prefs.getInt("proof_ok") ?? 0,
 
       // 담당자
-      "contact_name": prefs.getString("contact_name")
-                      ?? prefs.getString("name") ?? "",
-      "contact_phone": (prefs.getString("phone") ?? "").replaceAll(RegExp(r'\D'), ""),
+      "contact_name":
+          prefs.getString("contact_name") ?? prefs.getString("name") ?? "",
+      "contact_phone":
+          (prefs.getString("phone") ?? "").replaceAll(RegExp(r'\D'), ""),
       "contact_birthdate": prefs.getString("birthdate") ?? "",
 
       // 계정
@@ -245,15 +251,15 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
       print('[DEBUG] 🔍 registerCorp payload: $body');
 
       final response = await http
-        .post(
-          uri,
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json', // 서버 404/500도 JSON이면 파싱이 쉬움
-          },
-          body: jsonEncode(body),
-        )
-        .timeout(const Duration(seconds: 15));
+          .post(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json', // 서버 404/500도 JSON이면 파싱이 쉬움
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 15));
 
       // ignore: avoid_print
       print('[DEBUG] 📬 status: ${response.statusCode} body: ${response.body}');
@@ -261,16 +267,21 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
       // 200(업데이트) 또는 201(신규) 모두 성공 처리
       if (response.statusCode == 200 || response.statusCode == 201) {
         Map<String, dynamic>? data;
-        try { data = jsonDecode(response.body) as Map<String, dynamic>; } catch (_) {}
+        try {
+          data = jsonDecode(response.body) as Map<String, dynamic>;
+        } catch (_) {}
         return {"success": true, "data": data};
       } else {
         // HTML 등 비-JSON 에러 응답 방어
         Map<String, dynamic>? err;
-        try { err = jsonDecode(response.body) as Map<String, dynamic>; } catch (_) {}
+        try {
+          err = jsonDecode(response.body) as Map<String, dynamic>;
+        } catch (_) {}
         return {
           "success": false,
           "phoneDuplicate": err?['phoneDuplicate'] ?? false,
-          "message": (err?['message'] as String?) ?? '등록 실패 (${response.statusCode})',
+          "message":
+              (err?['message'] as String?) ?? '등록 실패 (${response.statusCode})',
           "raw": response.body,
         };
       }
@@ -281,8 +292,6 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
     }
   }
 
-
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -292,8 +301,8 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
         children: [
           TopNavigationAccount(
             title: "필수정보",
-            highlightedStep: 5,   // 현재 2단계 (0~totalSteps)
-            totalSteps: 6,        // 전체 5단계
+            highlightedStep: 5, // 현재 2단계 (0~totalSteps)
+            totalSteps: 6, // 전체 5단계
             showBackButton: true, // 백 버튼 보이게
             onBack: () {
               Navigator.pop(context);
@@ -450,7 +459,7 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
               ),
               textInputAction: TextInputAction.done,
               onChanged: (_) => setState(() {}),
-              onSubmitted: (_){},
+              onSubmitted: (_) {},
             ),
             SizedBox(height: 8.h),
             Text(
@@ -478,13 +487,12 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
     }
   }
 
-
-    Widget _buildBottomButtons() {
+  Widget _buildBottomButtons() {
     final isLastStep = stepIndex == 2;
 
     final isPasswordValid = _isValidPassword(pwController.text);
-    final isRepasswordValid =
-        repwController.text == pwController.text && repwController.text.isNotEmpty;
+    final isRepasswordValid = repwController.text == pwController.text &&
+        repwController.text.isNotEmpty;
     final idText = idController.text.trim();
     final isIdValid = RegExp(r'^(?=.*[a-z0-9])[a-z0-9]{6,}$').hasMatch(idText);
 
@@ -504,7 +512,8 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
         children: [
           Expanded(
             child: ElevatedButton(
-              onPressed: stepIndex > 0 ? () => setState(() => stepIndex--) : null,
+              onPressed:
+                  stepIndex > 0 ? () => setState(() => stepIndex--) : null,
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.grey.shade300,
                 foregroundColor: Colors.black,
@@ -514,7 +523,12 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                 padding: EdgeInsets.symmetric(vertical: 16.h),
               ),
-              child: Text('이전', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold, color: Colors.black, fontFamily: 'NotoSansKR')),
+              child: Text('이전',
+                  style: TextStyle(
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                      fontFamily: 'NotoSansKR')),
             ),
           ),
           Expanded(
@@ -527,11 +541,22 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
                         final success = result["success"] == true;
                         if (success) {
                           if (!mounted) return;
-                          await Future.delayed(const Duration(milliseconds: 100));
+                          await Future.delayed(
+                              const Duration(milliseconds: 100));
                           await debugDumpCache([
-                            'service_terms','information_terms','gps_terms','terms_agree_time',
-                            'corp_name','owner_name','corp_address','corp_address_detail',
-                            'business_number','proof_file_url','name','phone','proof_ok'
+                            'service_terms',
+                            'information_terms',
+                            'gps_terms',
+                            'terms_agree_time',
+                            'corp_name',
+                            'owner_name',
+                            'corp_address',
+                            'corp_address_detail',
+                            'business_number',
+                            'proof_file_url',
+                            'name',
+                            'phone',
+                            'proof_ok'
                           ]);
 
                           // ✅ proof_ok 값에 따라 페이지 분기
@@ -541,10 +566,12 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
                           WidgetsBinding.instance.addPostFrameCallback((_) {
                             if (proofOk >= 2) {
                               // 2개 이상 일치: 정상 가입 완료 페이지
-                              Navigator.pushNamed(context, '/account_corp_complete');
+                              Navigator.pushNamed(
+                                  context, '/account_corp_complete');
                             } else {
                               // 미인증 또는 1개 이하 일치: 제한된 서비스 안내 페이지
-                              Navigator.pushNamed(context, '/account_corp_noncomplete');
+                              Navigator.pushNamed(
+                                  context, '/account_corp_noncomplete');
                             }
                           });
                         } else {
@@ -552,12 +579,14 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
                           String dupMessage = '';
                           if (isPhoneDup) dupMessage += '휴대폰 번호가 이미 사용 중입니다.\n';
                           if (dupMessage.isEmpty) {
-                            dupMessage = result["message"]?.toString() ?? '회원가입 중 문제가 발생했습니다.\n다시 시도해주세요.';
+                            dupMessage = result["message"]?.toString() ??
+                                '회원가입 중 문제가 발생했습니다.\n다시 시도해주세요.';
                           }
                           // raw HTML/본문의 앞부분만 스니펫으로 참고하고 싶다면:
                           // if (result["raw"] is String) dupMessage += '\n\n[서버 응답]\n${(result["raw"] as String).substring(0, 200)}';
 
-                          await msgbox(context, '가입 실패', dupMessage.trim(), true, () async {});
+                          await msgbox(context, '가입 실패', dupMessage.trim(),
+                              true, () async {});
                         }
                       } else {
                         setState(() => stepIndex++);
@@ -573,8 +602,10 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
                     }
                   : null,
               style: ButtonStyle(
-                backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
-                  if (states.contains(MaterialState.disabled)) return Colors.grey.shade500;
+                backgroundColor:
+                    MaterialStateProperty.resolveWith<Color>((states) {
+                  if (states.contains(MaterialState.disabled))
+                    return Colors.grey.shade500;
                   return Colors.black;
                 }),
                 elevation: MaterialStateProperty.all(0),
@@ -583,9 +614,15 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
                 shape: MaterialStateProperty.all(
                   RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                 ),
-                padding: MaterialStateProperty.all(EdgeInsets.symmetric(vertical: 16.h)),
+                padding: MaterialStateProperty.all(
+                    EdgeInsets.symmetric(vertical: 16.h)),
               ),
-              child: Text(buttonText, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18.sp, fontFamily: 'NotoSansKR')),
+              child: Text(buttonText,
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18.sp,
+                      fontFamily: 'NotoSansKR')),
             ),
           ),
         ],

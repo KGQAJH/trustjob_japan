@@ -9,7 +9,9 @@ const baseUrl = String.fromEnvironment('API_BASE_URL',
     defaultValue: 'https://api.itlab.io.kr');
 
 class FindAccountPage extends StatefulWidget {
-  const FindAccountPage({Key? key}) : super(key: key);
+  final int initialTabIndex; // ✅ 초기 탭 인덱스 추가 (0: 아이디 찾기, 1: 비밀번호 찾기)
+
+  const FindAccountPage({Key? key, this.initialTabIndex = 0}) : super(key: key);
 
   @override
   _FindAccountPageState createState() => _FindAccountPageState();
@@ -36,7 +38,9 @@ class _FindAccountPageState extends State<FindAccountPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    // ✅ 초기 탭 인덱스 설정 (0 또는 1, 범위를 벗어나면 0으로 설정)
+    final initialIndex = widget.initialTabIndex.clamp(0, 1);
+    _tabController = TabController(length: 2, vsync: this, initialIndex: initialIndex);
   }
 
   @override

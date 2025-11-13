@@ -68,7 +68,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       await _checkFirstRunAndShowPermissionPopups();
 
       // ✅ 진입 시 광고
-      if (widget.showAdOnEnter && await OverlayFullAds.shouldShow()) {
+      if (widget.showAdOnEnter && await OverlayFullAdsHelper.shouldShow()) {
         if (!mounted) return;
         await showGeneralDialog(
           context: context,

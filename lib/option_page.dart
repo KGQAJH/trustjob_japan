@@ -20,12 +20,14 @@ class OptionPage extends StatefulWidget {
   final String userId;
   final String corpId;
   final String currentUserType;
+  final bool showBottomNav; // ✅ 바텀 네비게이션바 표시 여부
 
   const OptionPage({
     super.key,
     required this.userId,
     required this.corpId,
     required this.currentUserType,
+    this.showBottomNav = true, // ✅ 기본값은 true (기존 동작 유지)
   });
 
   @override
@@ -147,208 +149,220 @@ class _OptionPageState extends State<OptionPage> {
             child: Column(
               children: [
                 SizedBox(height: navHeight),
-                const Divider(height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
+                const Divider(
+                    height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
                 Expanded(
                   child: SingleChildScrollView(
                     controller: _scrollController,
                     child: Column(
                       children: [
-                  const SizedBox(height: 10),
-                  _buildMenuItem(
-                    context,
-                    '알림',
-                    '사-잇의 모든 알림 수신을 허용/거부할 수 있어요!',
-                    titleColor: Colors.black, // 원하는 색상 지정
-                    onTap: () {
-                      // ➡ 문의하기 페이지로 이동
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => AlarmOnoff(
-                            userId: widget.userId,
-                            currentUserType: '',
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  buildDivider(),
-                  _buildMenuItem(
-                    context,
-                    '문의하기',
-                    '사-잇의 도움이 필요하면 언제든지!',
-                    titleColor: Colors.black, // 원하는 색상 지정
-                    onTap: () {
-                      // ➡ 문의하기 페이지로 이동
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => QuestionsPage(
-                            userId: widget.userId,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  buildDivider(),
-                  _buildMenuItem(
-                    context,
-                    '서비스 이용약관',
-                    '꼭! 상세히 확인해보세요!',
-                    titleColor: Colors.black,
-                    onTap: () {
-                      showTermsModal(context); // ← 팝업 띄우기 함수 호출
-                    },
-                  ),
-                  buildDivider(),
-                  _buildMenuItem(
-                    context,
-                    '오픈소스',
-                    '사-잇 내 모든 오픈소스에 대한 저작권 안내',
-                    titleColor: Colors.black, // 원하는 색상 지정
-                    onTap: () {
-                      showSourceModal(context);
-                    },
-                  ),
-                  buildDivider(),
-                  _buildMenuItem(
-                    context,
-                    '기업정보',
-                    'itLAB 기업정보',
-                    titleColor: Colors.black, // 원하는 색상 지정
-                    onTap: () {
-                      itLABInformation(context);
-                    },
-                  ),
-                  buildDivider(),
-                  _buildMenuItem(
-                    context,
-                    (widget.currentUserType == 'corp') ? '기업 카드 숨기기' : '카드 숨기기',
-                    _loadingHidden
-                        ? '상태 확인 중...'
-                        : ((_profileHidden ?? 0) == 1
-                            ? (widget.currentUserType == 'corp'
-                                ? '현재 기업 카드가 숨김 상태입니다.'
-                                : '현재 숨김 상태입니다.')
-                            : (widget.currentUserType == 'corp'
-                                ? '기업 카드를 숨길 수 있어요!'
-                                : '나의 카드를 숨길 수가 있어요!')),
-                    titleColor: Colors.black,
-                    onTap: _loadingHidden
-                        ? null
-                        : () async {
-                            final result = await showDialog(
-                              context: context,
-                              barrierDismissible: false,
-                              builder: (_) => MsgBoxCardHide(
-                                actorType: (widget.currentUserType == 'corp')
-                                    ? 'corp'
-                                    : 'user',
-                                userId: '', // 내부에서 SharedPreferences로 보강
-                                corpId: '', // 내부에서 SharedPreferences로 보강
-                                // 서버에서 로드한 최신 상태를 그대로 전달 → 팝업이 "숨기기/해제" 정확히 분기
-                                isHidden: (_profileHidden ?? 0) == 1,
+                        const SizedBox(height: 10),
+                        _buildMenuItem(
+                          context,
+                          '알림',
+                          '사-잇의 모든 알림 수신을 허용/거부할 수 있어요!',
+                          titleColor: Colors.black, // 원하는 색상 지정
+                          onTap: () {
+                            // ➡ 문의하기 페이지로 이동
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => AlarmOnoff(
+                                  userId: widget.userId,
+                                  currentUserType: '',
+                                ),
                               ),
                             );
-                            if (result is Map && result['changed'] == true) {
-                              final bool hiddenNow = result['hidden'] == true;
-                              setState(() {
-                                _profileHidden = hiddenNow ? 1 : 0; // 결과 즉시 반영
-                              });
+                          },
+                        ),
+                        buildDivider(),
+                        _buildMenuItem(
+                          context,
+                          '문의하기',
+                          '사-잇의 도움이 필요하면 언제든지!',
+                          titleColor: Colors.black, // 원하는 색상 지정
+                          onTap: () {
+                            // ➡ 문의하기 페이지로 이동
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => QuestionsPage(
+                                  userId: widget.userId,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        buildDivider(),
+                        _buildMenuItem(
+                          context,
+                          '서비스 이용약관',
+                          '꼭! 상세히 확인해보세요!',
+                          titleColor: Colors.black,
+                          onTap: () {
+                            showTermsModal(context); // ← 팝업 띄우기 함수 호출
+                          },
+                        ),
+                        buildDivider(),
+                        _buildMenuItem(
+                          context,
+                          '오픈소스',
+                          '사-잇 내 모든 오픈소스에 대한 저작권 안내',
+                          titleColor: Colors.black, // 원하는 색상 지정
+                          onTap: () {
+                            showSourceModal(context);
+                          },
+                        ),
+                        buildDivider(),
+                        _buildMenuItem(
+                          context,
+                          '기업정보',
+                          'itLAB 기업정보',
+                          titleColor: Colors.black, // 원하는 색상 지정
+                          onTap: () {
+                            itLABInformation(context);
+                          },
+                        ),
+                        buildDivider(),
+                        _buildMenuItem(
+                          context,
+                          (widget.currentUserType == 'corp')
+                              ? '기업 카드 숨기기'
+                              : '카드 숨기기',
+                          _loadingHidden
+                              ? '상태 확인 중...'
+                              : ((_profileHidden ?? 0) == 1
+                                  ? (widget.currentUserType == 'corp'
+                                      ? '현재 기업 카드가 숨김 상태입니다.'
+                                      : '현재 숨김 상태입니다.')
+                                  : (widget.currentUserType == 'corp'
+                                      ? '기업 카드를 숨길 수 있어요!'
+                                      : '나의 카드를 숨길 수가 있어요!')),
+                          titleColor: Colors.black,
+                          onTap: _loadingHidden
+                              ? null
+                              : () async {
+                                  final result = await showDialog(
+                                    context: context,
+                                    barrierDismissible: false,
+                                    builder: (_) => MsgBoxCardHide(
+                                      actorType:
+                                          (widget.currentUserType == 'corp')
+                                              ? 'corp'
+                                              : 'user',
+                                      userId: '', // 내부에서 SharedPreferences로 보강
+                                      corpId: '', // 내부에서 SharedPreferences로 보강
+                                      // 서버에서 로드한 최신 상태를 그대로 전달 → 팝업이 "숨기기/해제" 정확히 분기
+                                      isHidden: (_profileHidden ?? 0) == 1,
+                                    ),
+                                  );
+                                  if (result is Map &&
+                                      result['changed'] == true) {
+                                    final bool hiddenNow =
+                                        result['hidden'] == true;
+                                    setState(() {
+                                      _profileHidden =
+                                          hiddenNow ? 1 : 0; // 결과 즉시 반영
+                                    });
+                                  }
+                                },
+                        ),
+                        buildDivider(),
+                        _buildMenuItem(
+                          context,
+                          '비밀번호 변경',
+                          '6개월 주기로 변경하는걸 추천드려요!',
+                          titleColor: Colors.black, // 원하는 색상 지정
+
+                          onTap: () async {
+                            final prefs = await SharedPreferences.getInstance();
+                            final uid =
+                                prefs.getString('userId') ?? widget.userId;
+
+                            // SNS 로그인 유저인지 확인
+                            bool isSnsLogin = false;
+                            try {
+                              final response = await http.get(
+                                Uri.parse(
+                                    'https://api.itlab.io.kr/auth/check-sns-login/$uid'),
+                              );
+
+                              if (response.statusCode == 200) {
+                                final data = jsonDecode(response.body);
+                                isSnsLogin = data['isSnsLogin'] == true;
+                              }
+                            } catch (e) {
+                              // SNS 로그인 확인 실패 시 일반 유저로 간주
+                              isSnsLogin = false;
+                            }
+
+                            if (!mounted) return;
+
+                            if (isSnsLogin) {
+                              // SNS 로그인 유저인 경우 팝업 표시
+                              showDialog(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  title: const Text('비밀번호 변경 불가'),
+                                  content: const Text(
+                                      'SNS 로그인 고객은 비밀번호 변경을 사용하실 수 없습니다.'),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      child: const Text('확인'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            } else {
+                              // 일반 로그인 유저인 경우 비밀번호 변경 페이지로 이동
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      ChangePasswordPage(userId: uid),
+                                ),
+                              );
                             }
                           },
-                  ),
-                  buildDivider(),
-                  _buildMenuItem(
-                    context,
-                    '비밀번호 변경',
-                    '6개월 주기로 변경하는걸 추천드려요!',
-                    titleColor: Colors.black, // 원하는 색상 지정
-
-                    onTap: () async {
-                      final prefs = await SharedPreferences.getInstance();
-                      final uid = prefs.getString('userId') ?? widget.userId;
-
-                      // SNS 로그인 유저인지 확인
-                      bool isSnsLogin = false;
-                      try {
-                        final response = await http.get(
-                          Uri.parse('https://api.itlab.io.kr/auth/check-sns-login/$uid'),
-                        );
-
-                        if (response.statusCode == 200) {
-                          final data = jsonDecode(response.body);
-                          isSnsLogin = data['isSnsLogin'] == true;
-                        }
-                      } catch (e) {
-                        // SNS 로그인 확인 실패 시 일반 유저로 간주
-                        isSnsLogin = false;
-                      }
-
-                      if (!mounted) return;
-
-                      if (isSnsLogin) {
-                        // SNS 로그인 유저인 경우 팝업 표시
-                        showDialog(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: const Text('비밀번호 변경 불가'),
-                            content: const Text('SNS 로그인 고객은 비밀번호 변경을 사용하실 수 없습니다.'),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context),
-                                child: const Text('확인'),
-                              ),
-                            ],
-                          ),
-                        );
-                      } else {
-                        // 일반 로그인 유저인 경우 비밀번호 변경 페이지로 이동
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ChangePasswordPage(userId: uid),
-                          ),
-                        );
-                      }
-                    },
-                  ),
-                  buildDivider(),
-                  _buildMenuItem(
-                    context,
-                    '회원탈퇴',
-                    '언제든지 다시 볼 그날까지 기다릴게요!',
-                    titleColor: Colors.black,
-                    onTap: () {
-                      final bool isCorp = (widget.currentUserType == 'corp');
-
-                      showDialog(
-                        context: context,
-                        barrierDismissible: true,
-                        builder: (context) => MsgBoxDelete(
-                          userId: widget.userId,
-                          // 개인 계정에서만 필요하면 아래 줄 유지, 없다면 지우세요.
-                          // onLogout: isCorp ? null : _handleLogout,
-                          corpGuideMode: isCorp, // ✅ 기업 안내 모드 ON
-                          guideTitle: '안내', // (GUI 동일, 텍스트만)
-                          guideMessage: '기업의 경우 문의사항을 이용해 주세요',
                         ),
-                      );
-                    },
-                  ),
-                  buildDivider(),
-                  _buildMenuItem(
-                    context,
-                    '로그아웃',
-                    '활성화된 계정을 로그아웃할 수 있어요!',
-                    titleColor: Colors.red,
-                    onTap: () async {
-                      final prefs = await SharedPreferences.getInstance();
-                      await prefs.remove('userId');
-                      await prefs.remove('corpId');
-                      Navigator.pushReplacementNamed(context, "/login");
-                    },
-                  ),
+                        buildDivider(),
+                        _buildMenuItem(
+                          context,
+                          '회원탈퇴',
+                          '언제든지 다시 볼 그날까지 기다릴게요!',
+                          titleColor: Colors.black,
+                          onTap: () {
+                            final bool isCorp =
+                                (widget.currentUserType == 'corp');
+
+                            showDialog(
+                              context: context,
+                              barrierDismissible: true,
+                              builder: (context) => MsgBoxDelete(
+                                userId: widget.userId,
+                                // 개인 계정에서만 필요하면 아래 줄 유지, 없다면 지우세요.
+                                // onLogout: isCorp ? null : _handleLogout,
+                                corpGuideMode: isCorp, // ✅ 기업 안내 모드 ON
+                                guideTitle: '안내', // (GUI 동일, 텍스트만)
+                                guideMessage: '기업의 경우 문의사항을 이용해 주세요',
+                              ),
+                            );
+                          },
+                        ),
+                        buildDivider(),
+                        _buildMenuItem(
+                          context,
+                          '로그아웃',
+                          '활성화된 계정을 로그아웃할 수 있어요!',
+                          titleColor: Colors.red,
+                          onTap: () async {
+                            final prefs = await SharedPreferences.getInstance();
+                            await prefs.remove('userId');
+                            await prefs.remove('corpId');
+                            Navigator.pushReplacementNamed(context, "/login");
+                          },
+                        ),
                         const SizedBox(height: 30),
                       ],
                     ),
@@ -393,10 +407,12 @@ class _OptionPageState extends State<OptionPage> {
           ),
         ],
       ),
-      bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: 'MY',
-        currentUserType: widget.currentUserType,
-      ),
+      bottomNavigationBar: widget.showBottomNav
+          ? BottomNavigationBarWidget(
+              selectedMenu: 'MY',
+              currentUserType: widget.currentUserType,
+            )
+          : null, // ✅ MainContainer에서 사용 시 바텀바 숨김
     );
   }
 
@@ -455,5 +471,3 @@ class _OptionPageState extends State<OptionPage> {
     );
   }
 }
-
-

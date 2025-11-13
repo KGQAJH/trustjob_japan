@@ -52,12 +52,13 @@ Future<Future<Object?>?> msgbox(
             width: MediaQuery.of(dialogCtx).size.width * 0.8,
             decoration: BoxDecoration(
               color: Colors.white,
+              borderRadius: BorderRadius.circular(16), // ✅ 둥근 모서리 추가
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.3),
-                  offset: const Offset(0, 0),
-                  blurRadius: 24,
-                  spreadRadius: 4,
+                  color: Colors.black.withOpacity(0.2), // ✅ 그림자 약간 연하게
+                  offset: const Offset(0, 4),
+                  blurRadius: 20,
+                  spreadRadius: 0,
                 ),
               ],
             ),
@@ -65,56 +66,59 @@ Future<Future<Object?>?> msgbox(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 12), // ✅ 패딩 조정
                   child: Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 18, // ✅ 크기 통일
+                      fontWeight: FontWeight.w700, // ✅ 가중치 통일
                       fontFamily: 'NotoSansKR',
                       color: Colors.black,
                       decoration: TextDecoration.none,
                     ),
+                    textAlign: TextAlign.center, // ✅ 중앙 정렬
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 28), // ✅ 패딩 조정
                   child: Text(
                     message,
                     style: const TextStyle(
-                      fontSize: 17,
+                      fontSize: 15, // ✅ 크기 통일
                       fontFamily: 'NotoSansKR',
-                      fontWeight: FontWeight.normal,
-                      color: Colors.black87,
+                      fontWeight: FontWeight.w400, // ✅ 가중치 통일
+                      color: Color(0xFF666666), // ✅ 색상 통일
                       decoration: TextDecoration.none,
+                      height: 1.5, // ✅ 줄 간격 추가
                     ),
                     textAlign: TextAlign.center,
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 24), // ✅ 패딩 통일
                   child: yesOnly
                       ? SizedBox(
                           width: double.infinity,
+                          height: 48, // ✅ 명시적 높이 설정
                           child: ElevatedButton(
                             onPressed: () {
                               Navigator.of(rootCtx, rootNavigator: true).pop();
                               onYesPressed();
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color.fromARGB(255, 0, 0, 0),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: const RoundedRectangleBorder(
-                                borderRadius: BorderRadius.zero,
+                              backgroundColor: const Color(0xFF000000), // ✅ 색상 코드 통일
+                              elevation: 0, // ✅ 그림자 제거
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8), // ✅ 둥근 모서리
                               ),
                             ),
                             child: Text(
                               yesText ?? "확인",
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 17,
+                                fontSize: 16, // ✅ 크기 통일
                                 fontFamily: 'NotoSansKR',
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w600, // ✅ 가중치 통일
                               ),
                             ),
                           ),
@@ -122,50 +126,56 @@ Future<Future<Object?>?> msgbox(
                       : Row(
                           children: [
                             Expanded(
-                              child: ElevatedButton(
-                                onPressed: () {
-                                  Navigator.of(rootCtx, rootNavigator: true).pop();
-                                  if (onNoPressed != null) onNoPressed();
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.grey,
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
-                                  shape: const RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.zero,
+                              child: SizedBox(
+                                height: 48, // ✅ 명시적 높이 설정
+                                child: ElevatedButton(
+                                  onPressed: () {
+                                    Navigator.of(rootCtx, rootNavigator: true).pop();
+                                    if (onNoPressed != null) onNoPressed();
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFFE0E0E0), // ✅ 밝은 회색
+                                    elevation: 0, // ✅ 그림자 제거
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8), // ✅ 둥근 모서리
+                                    ),
                                   ),
-                                ),
-                                child: Text(
-                                  noText ?? "아니오",
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 17,
-                                    fontFamily: 'NotoSansKR',
-                                    fontWeight: FontWeight.bold,
+                                  child: Text(
+                                    noText ?? "아니오",
+                                    style: const TextStyle(
+                                      color: Color(0xFF666666), // ✅ 진한 회색 텍스트
+                                      fontSize: 16, // ✅ 크기 통일
+                                      fontFamily: 'NotoSansKR',
+                                      fontWeight: FontWeight.w600, // ✅ 가중치 통일
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 12), // ✅ 간격 넓힘
                             Expanded(
-                              child: ElevatedButton(
-                                onPressed: () {
-                                  Navigator.of(rootCtx, rootNavigator: true).pop();
-                                  onYesPressed();
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.black,
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
-                                  shape: const RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.zero,
+                              child: SizedBox(
+                                height: 48, // ✅ 명시적 높이 설정
+                                child: ElevatedButton(
+                                  onPressed: () {
+                                    Navigator.of(rootCtx, rootNavigator: true).pop();
+                                    onYesPressed();
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF000000), // ✅ 색상 코드 통일
+                                    elevation: 0, // ✅ 그림자 제거
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8), // ✅ 둥근 모서리
+                                    ),
                                   ),
-                                ),
-                                child: Text(
-                                  yesText ?? "예",
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 17,
-                                    fontFamily: 'NotoSansKR',
-                                    fontWeight: FontWeight.bold,
+                                  child: Text(
+                                    yesText ?? "예",
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16, // ✅ 크기 통일
+                                      fontFamily: 'NotoSansKR',
+                                      fontWeight: FontWeight.w600, // ✅ 가중치 통일
+                                    ),
                                   ),
                                 ),
                               ),

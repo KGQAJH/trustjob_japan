@@ -20,13 +20,15 @@ router.get("/", async (req, res) => {
   // SQL 쿼리
   const careerQuery = "SELECT * FROM user_career WHERE user_id = ?";
   const educationQuery = "SELECT * FROM user_education WHERE user_id = ?";
+  const userQuery = "SELECT marketing_terms FROM users WHERE id = ?";
 
   console.log(`[DB QUERY] careerQuery: "${careerQuery}", userId: ${userId}`);
   console.log(`[DB QUERY] educationQuery: "${educationQuery}", userId: ${userId}`);
+  console.log(`[DB QUERY] userQuery: "${userQuery}", userId: ${userId}`);
 
   const start = Date.now();
 
-  let careerResults, educationResults;
+  let careerResults, educationResults, userResults;
   try {
     // 첫 번째 쿼리
     const [careerRows] = await pool.query(careerQuery, [userId]);
@@ -36,8 +38,13 @@ router.get("/", async (req, res) => {
     const [educationRows] = await pool.query(educationQuery, [userId]);
     console.log(`[DB RESULT] educationResults.length: ${educationRows.length}`);
 
+    // 세 번째 쿼리 - 사용자 정보 (marketing_terms)
+    const [userRows] = await pool.query(userQuery, [userId]);
+    console.log(`[DB RESULT] userResults.length: ${userRows.length}`);
+
     careerResults = careerRows;
     educationResults = educationRows;
+    userResults = userRows[0] || null;
   } catch (err) {
     console.error("[DB ERROR] 쿼리 수행 중 오류 발생:", err);
     return res.status(500).json({
@@ -55,8 +62,9 @@ router.get("/", async (req, res) => {
     hasEducation: educationResults.length > 0,
     careerData: careerResults,
     educationData: educationResults,
+    marketing_terms: userResults ? userResults.marketing_terms : 0,
   });
-  console.log(`[RESPONSE] userId: ${userId} | Time: ${new Date().toISOString()}\n`);
+  console.log(`[RESPONSE] userId: ${userId} | marketing_terms: ${userResults ? userResults.marketing_terms : 0} | Time: ${new Date().toISOString()}\n`);
 });
 
 module.exports = router;

@@ -82,6 +82,7 @@ flutter:
     - assets/icon_img/community_like.svg
     - assets/icon_img/more.svg
     - assets/icon_img/map_button.svg
+    - assets/ads/over_ads.png
     - assets/ads/big/ads_1.svg
     - assets/ads/big/ads_2.svg
     - assets/ads/card/ad_1.svg

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
@@ -92,9 +93,9 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
   @override
   void initState() {
     super.initState();
-    // 광고 중 플래그 ON
+    // ✅ 광고 표시 중에는 타이머가 작동해야 하므로 플래그를 false로 설정
     SharedPreferences.getInstance().then(
-      (p) => p.setBool('event_popup_active', true),
+      (p) => p.setBool('event_popup_active', false),
     );
 
     // ✅ 실제로 광고 JSON을 가져오도록 호출
@@ -105,10 +106,7 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
 
   @override
   void dispose() {
-    // 혹시 닫기 경로에서 플래그가 못 내려갔을 때를 대비
-    SharedPreferences.getInstance().then(
-      (p) => p.setBool('event_popup_active', false),
-    );
+    // 정리 작업
     super.dispose();
   }
 
@@ -117,8 +115,8 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
   Future<void> _fetch() async {
     setState(() => _loading = true);
 
-    // “오늘 하루 안보기” 체크: 숨김 중이면 바로 닫기
-    final shouldShow = await OverlayFullAds.shouldShow();
+    // "오늘 하루 안보기" 체크: 숨김 중이면 바로 닫기
+    final shouldShow = await OverlayFullAdsHelper.shouldShow();
     if (!shouldShow) {
       _close();
       return;
@@ -227,11 +225,6 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
     if (mounted) {
       Navigator.of(context, rootNavigator: true).pop();
     }
-
-    // 2) 설정 저장은 논블로킹으로 뒤에서 처리
-    SharedPreferences.getInstance().then(
-      (p) => p.setBool('event_popup_active', false),
-    );
   }
 
 
@@ -258,25 +251,6 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
           // ✅ 하단 텍스트 자리 플레이스홀더는 제거(배경만 유지)
           // 필요시 로딩 스피너만 중앙에 표시
           const Center(child: CircularProgressIndicator()),
-
-          // 닫기 버튼(스켈레톤에서도 동작)
-          Positioned(
-            right: 12.w,
-            top: 60.h,
-            child: InkWell(
-              onTap: _close,
-              customBorder: const CircleBorder(),
-              child: Container(
-                width: 36.w,
-                height: 36.w,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.black54,
-                ),
-                child: const Icon(Icons.close, color: Colors.white),
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -309,9 +283,9 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
 }
 
 /// ─────────────────────────────────────────────────────────────────
-/// 2) View: 실제 렌더링 위젯 (이미지/텍스트/오늘 하루 안보기)
+/// 2) View: 실제 렌더링 위젯 (이미지/텍스트 + 3초 자동 종료)
 /// ─────────────────────────────────────────────────────────────────
-class OverlayFullAds extends StatelessWidget {
+class OverlayFullAds extends StatefulWidget {
   final VoidCb onClose;
 
   // 이미지
@@ -347,8 +321,11 @@ class OverlayFullAds extends StatelessWidget {
     this.textShadow = false, // 기본 OFF
   });
 
+  @override
+  State<OverlayFullAds> createState() => _OverlayFullAdsState();
+
   // API JSON → 위젯 생성 도우미
-  factory OverlayFullAds.fromJson({
+  static OverlayFullAds fromJson({
     required Map<String, dynamic> json,
     required VoidCb onClose,
     String assetFallback = 'assets/ads/over_ads.png',
@@ -419,14 +396,184 @@ class OverlayFullAds extends StatelessWidget {
     );
   }
 
-  static List<Shadow> _kTextShadows(Color base) => [
-    Shadow(offset: const Offset(0, 1.5), blurRadius: 6, color: base.withOpacity(0.55)),
-    Shadow(offset: const Offset(0, 0),   blurRadius: 1, color: base.withOpacity(0.25)),
+}
+
+class _OverlayFullAdsState extends State<OverlayFullAds> {
+  Timer? _autoCloseTimer;
+  int _remainingSeconds = 3; // 남은 시간 (초)
+
+  @override
+  void initState() {
+    super.initState();
+    _startAutoCloseTimer();
+  }
+
+  @override
+  void dispose() {
+    _autoCloseTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startAutoCloseTimer() {
+    _autoCloseTimer?.cancel();
+    debugPrint('[AD TIMER] Starting auto-close timer');
+    _autoCloseTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) async {
+      // event_popup_active 체크: 다른 팝업이 활성화되면 타이머 일시 중지
+      final prefs = await SharedPreferences.getInstance();
+      final popupActive = prefs.getBool('event_popup_active') ?? false;
+
+      // 디버깅: 매 10틱마다 로그 출력 (1초마다)
+      if (timer.tick % 10 == 0) {
+        debugPrint('[AD TIMER] tick: ${timer.tick}/30, popupActive: $popupActive');
+      }
+
+      if (!popupActive) {
+        // UI 업데이트: 매 10틱(1초)마다 남은 시간 갱신
+        if (timer.tick % 10 == 0 && mounted) {
+          setState(() {
+            _remainingSeconds = 3 - (timer.tick ~/ 10);
+            if (_remainingSeconds < 0) _remainingSeconds = 0;
+          });
+        }
+
+        // 3초 경과 후 자동 종료
+        if (timer.tick >= 30) { // 30 * 100ms = 3000ms = 3초
+          debugPrint('[AD TIMER] ✅ 3초 경과 - 광고 자동 종료');
+          timer.cancel();
+          if (mounted) {
+            widget.onClose();
+          }
+        }
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // 1) 뒷배경 딤
+          Container(color: Colors.black.withValues(alpha: 0.6)),
+
+          // 2) 메인 이미지
+          Positioned.fill(child: _buildImage(context)),
+
+          // 3) 텍스트 패널(하단)
+          Positioned.fill(child: _buildTextPanel()),
+
+          // 4) 우측 상단 카운트다운 표시
+          Positioned(
+            top: 50,
+            right: 20,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.6),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.3), width: 1),
+              ),
+              child: Text(
+                '$_remainingSeconds초',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildImage(BuildContext context) {
+    final url = widget.imageUrl?.trim();
+    if (url == null || url.isEmpty) {
+      return Image.asset(widget.assetFallback, fit: BoxFit.cover);
+    }
+
+    final size = MediaQuery.of(context).size;
+    final dpr  = MediaQuery.of(context).devicePixelRatio;
+    final memW = (size.width  * dpr).round();
+    final memH = (size.height * dpr).round();
+
+    return CachedNetworkImage(
+      imageUrl: url,
+      width: size.width,
+      height: size.height,
+      fit: BoxFit.cover,
+      memCacheWidth: memW,
+      memCacheHeight: memH,
+      filterQuality: FilterQuality.low,
+      placeholder: (_, __) => const Center(child: CircularProgressIndicator()),
+      errorWidget: (_, __, ___) => Image.asset(widget.assetFallback, fit: BoxFit.cover),
+    );
+  }
+
+  Widget _buildTextPanel() {
+    final hasSummary = (widget.summary != null && widget.summary!.trim().isNotEmpty);
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Container(
+        width: double.infinity,
+        margin: EdgeInsets.all(16.w),
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: widget.fontBgColor.withValues(alpha: widget.fontBgOpacity),
+          borderRadius: BorderRadius.circular(12.r),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.title,
+              style: TextStyle(
+                color: widget.titleColor,
+                fontSize: widget.titleFontSize.sp,
+                fontWeight: FontWeight.w800,
+                height: 1.2,
+                shadows: widget.textShadow ? OverlayFullAdsHelper.kTextShadows(Colors.black) : null,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (hasSummary) SizedBox(height: 6.h),
+            if (hasSummary)
+              Text(
+                widget.summary!,
+                style: TextStyle(
+                  color: widget.summaryColor,
+                  fontSize: widget.summaryFontSize.sp,
+                  fontWeight: FontWeight.w500,
+                  height: 1.35,
+                  shadows: widget.textShadow ? OverlayFullAdsHelper.kTextShadows(Colors.black) : null,
+                ),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+}
+
+// ✅ Static helper methods (다른 클래스에서도 접근 가능)
+class OverlayFullAdsHelper {
+  static List<Shadow> kTextShadows(Color base) => [
+    Shadow(offset: const Offset(0, 1.5), blurRadius: 6, color: base.withValues(alpha: 0.55)),
+    Shadow(offset: const Offset(0, 0),   blurRadius: 1, color: base.withValues(alpha: 0.25)),
   ];
 
   static const _prefKeyHiddenUntil = 'overlay_ads_hidden_until';
 
-  /// “오늘 하루 안보기” → 당일 23:59:59까지 숨김
+  /// "오늘 하루 안보기" → 당일 23:59:59까지 숨김
   static Future<void> hideForToday() async {
     final prefs = await SharedPreferences.getInstance();
     final now = DateTime.now();
@@ -440,164 +587,6 @@ class OverlayFullAds extends StatelessWidget {
     if (until == null) return true;
     final now = DateTime.now().millisecondsSinceEpoch;
     return now >= until;
-  }
-
-  // ⬇️ OverlayFullAds._buildImage()만 교체
-  Widget _buildImage(BuildContext context) {
-    final url = imageUrl?.trim();
-    if (url == null || url.isEmpty) {
-      return Image.asset(assetFallback, fit: BoxFit.cover);
-    }
-
-    // 화면에 실제로 그릴 크기 계산 (여기선 가득 채우는 풀스크린 이미지)
-    final size = MediaQuery.of(context).size;
-    final dpr  = MediaQuery.of(context).devicePixelRatio;
-    final memW = (size.width  * dpr).round();
-    final memH = (size.height * dpr).round();
-
-    return CachedNetworkImage(
-      imageUrl: url,
-      width: size.width,
-      height: size.height,
-      fit: BoxFit.cover,                 // 꽉 채우되 넘치는 부분은 크롭
-      memCacheWidth: memW,               // ← 디코딩 해상도 제한(중요)
-      memCacheHeight: memH,              // ← 높이도 제한하면 더 안정적
-      filterQuality: FilterQuality.low,  // GPU 비용 절약
-      placeholder: (_, __) => const Center(child: CircularProgressIndicator()),
-      errorWidget: (_, __, ___) => Image.asset(assetFallback, fit: BoxFit.cover),
-    );
-  }
-
-
-
-  Widget _buildTextPanel() {
-    final hasSummary = (summary != null && summary!.trim().isNotEmpty);
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: Container(
-        width: double.infinity,
-        margin: EdgeInsets.all(16.w),
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-        decoration: BoxDecoration(
-          color: fontBgColor.withOpacity(fontBgOpacity),
-          borderRadius: BorderRadius.circular(12.r),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: TextStyle(
-                color: titleColor,
-                fontSize: titleFontSize.sp,
-                fontWeight: FontWeight.w800,
-                height: 1.2,
-                shadows: textShadow ? _kTextShadows(Colors.black) : null,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            if (hasSummary) SizedBox(height: 6.h),
-            if (hasSummary)
-              Text(
-                summary!,
-                style: TextStyle(
-                  color: summaryColor,
-                  fontSize: summaryFontSize.sp,
-                  fontWeight: FontWeight.w500,
-                  height: 1.35,
-                  shadows: textShadow ? _kTextShadows(Colors.black) : null,
-                ),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // 1) 뒷배경 딤
-          Container(color: Colors.black.withOpacity(0.6)),
-
-          // 2) 메인 이미지
-          Positioned.fill(child: _buildImage(context)),
-
-          // 3) 텍스트 패널(하단)
-          Positioned.fill(child: _buildTextPanel()),
-
-          // 4) 좌상단 "오늘 하루 안보기"
-          Positioned(
-            left: 16.w,
-            top: 60.h,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(8.r),
-              onTap: () async {
-                await hideForToday();
-                onClose();
-              },
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-                decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.2), // 20% 검은 배경
-                  borderRadius: BorderRadius.circular(8.r),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 20.w,
-                      height: 20.w,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white,
-                      ),
-                      child: Icon(Icons.check, size: 16.w, color: Colors.black),
-                    ),
-                    SizedBox(width: 8.w),
-                    Text(
-                      '오늘 하루 안보기',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // 5) 우상단 X 닫기
-          Positioned(
-            right: 12.w,
-            top: 60.h,
-            child: InkWell(
-              onTap: onClose,
-              customBorder: const CircleBorder(),
-              child: Container(
-                width: 36.w,
-                height: 36.w,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.black54,
-                ),
-                child: const Icon(Icons.close, color: Colors.white),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 

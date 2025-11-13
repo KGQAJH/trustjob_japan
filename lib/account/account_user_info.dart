@@ -148,7 +148,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
           icon2,
           SizedBox(width: 12.w),
           Text(
-            '8자 이상 입력',
+            '8~16자리 이상 입력',
             style: TextStyle(
                 fontSize: 16.sp,
                 color: isEmpty

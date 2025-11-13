@@ -1,10 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:async';
-import 'app_entry_screen.dart';
-import 'package:http/http.dart' as http; // 프리페치용
-import 'dart:convert'; // 프리페치용
-import 'ads/full_overlay_ads.dart'; // 광고
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'ads/full_overlay_ads.dart';
+import 'login.dart';
+import 'match_card_all_list.dart';
+import 'match_card_all_list_corp.dart';
+import 'user_career_input_0.dart';
+import 'user_career_input_1.dart';
+import 'user_career_input_1_2.dart';
+import 'user_career_input_2.dart';
+import 'user_career_input_2_2.dart';
+import 'user_career_input_3.dart';
+import 'user_career_input_3_2.dart';
+import 'corp_career_input_0.dart';
+import 'corp_career_input_1.dart';
+import 'corp_career_input_2.dart';
+import 'corp_career_input_3.dart';
+import 'corp_career_input_3_2.dart';
+import 'corp_career_input_4.dart';
+import 'corp_career_input_4_2.dart';
+import 'corp_career_input_4_3.dart';
+import 'corp_career_input_5.dart';
+import 'server_monitor.dart';
+import 'popup/popup_login.dart';
+import 'ads/ads_repository.dart';
+import 'services/proposal_notification_service.dart';
+import 'services/socket_service.dart';
 
 class SplashStoryPage extends StatefulWidget {
   @override
@@ -18,6 +44,10 @@ class _SplashStoryPageState extends State<SplashStoryPage>
 
   // 로딩 퍼센트 상태
   double _loadingPercent = 0.0;
+
+  // 사전 로드된 네비게이션 정보
+  Widget? _targetPage;
+  bool _needsInfoPopup = false; // 추가 정보 입력 필요 팝업 표시 여부
 
   // 스플래시 진행 중 이미지 미리 받아서 캐시에 넣기(빠른 표시)
 // 1) 베이스 URL은 서버에 맞게 한 군데에서 관리
@@ -70,23 +100,38 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     }
   }
 
-  // 네비게이션 한 군데로 모으기: 광고 끝나면 다음 화면으로 이동
+  // 네비게이션 한 군데로 모으기: 모든 로딩 완료 후 광고 표시 → 페이지 이동
   Future<void> _showOverlayThenGo() async {
     if (!mounted) return;
 
-    setState(() => _loadingPercent = 70.0); // 광고 준비
+    setState(() => _loadingPercent = 70.0);
 
-    // 스플래시 이미지가 계속 깔려있는 상태에서 광고 로더를 호출
-    final shouldShow = await OverlayFullAds.shouldShow();
-    setState(() => _loadingPercent = 80.0); // 광고 체크 완료
+    // ✅ 1단계: 백그라운드 초기화 및 로딩 작업
+    await _performInitialization();
 
-    if (shouldShow) {
+    setState(() => _loadingPercent = 90.0);
+
+    // 짧은 딜레이
+    await Future.delayed(const Duration(milliseconds: 200));
+    if (!mounted) return;
+    setState(() => _loadingPercent = 100.0);
+
+    await Future.delayed(const Duration(milliseconds: 200));
+    if (!mounted) return;
+
+    // ✅ 2단계: 모든 로딩 완료 후 광고 표시
+    final shouldShow = await OverlayFullAdsHelper.shouldShow();
+    debugPrint('[AD] shouldShow: $shouldShow');
+
+    if (shouldShow && mounted) {
+      debugPrint('[AD] 광고 다이얼로그 표시 시작');
+
       await showGeneralDialog(
         context: context,
         useRootNavigator: true,
         barrierLabel: 'overlay_ads',
-        barrierDismissible: true,
-        barrierColor: Colors.transparent, // 배경 그대로 보이게
+        barrierDismissible: false,
+        barrierColor: Colors.transparent, // 투명하게 해서 스플래시 보이도록
         pageBuilder: (_, __, ___) {
           return const OverlayFullAdsLoader(
             endpoint: 'https://api.itlab.io.kr/post-ads/overlay',
@@ -96,28 +141,366 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         transitionBuilder: (ctx, anim, _, child) =>
             FadeTransition(opacity: anim, child: child),
       );
+      debugPrint('[AD] 광고 다이얼로그 종료됨');
     }
 
-    setState(() => _loadingPercent = 95.0); // 광고 완료
+    // ✅ 3단계: 광고 종료 후 최종 페이지로 이동
+    if (mounted) {
+      await _navigateToFinalPage();
+    }
+  }
 
-    // 짧은 딜레이 후 100%로 업데이트하고 다음 화면으로 이동
-    await Future.delayed(const Duration(milliseconds: 300));
+  // ✅ 백그라운드 초기화 및 체크 작업
+  Future<void> _performInitialization() async {
     if (!mounted) return;
-    setState(() => _loadingPercent = 100.0);
 
-    await Future.delayed(const Duration(milliseconds: 200));
+    // 버전 체크
+    await _checkVersion();
+
+    // 글로벌 Socket.io 연결
+    SocketService().initialize();
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('event_popup_active', false);
+
+    // 패널 광고 이미지 프리패치
+    if (mounted) {
+      await AdsRepository.I.prefetchOnAppStart(context);
+    }
+
+    // 서버 모니터링 시작
+    ServerMonitor().startMonitoring();
+
+    // 최초 실행 시 권한/로그인 안내 팝업 (스플래시 위에 표시)
+    await _checkFirstRunAndShowPermissionPopups();
+
+    // ✅ 사전에 네비게이션 목적지 결정 (API 호출 포함)
+    await _prepareNavigation();
+  }
+
+  // ✅ 네비게이션 목적지 사전 준비
+  Future<void> _prepareNavigation() async {
     if (!mounted) return;
 
-    // 광고 종료 후 다음 화면으로 이동 (이때는 광고 다시 띄우지 않음)
-    // 즉시 전환하여 스플래시 이미지가 끊기지 않고 연결되도록 함
-    Navigator.of(context).pushReplacement(
-      PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            const AppEntryScreen(
-          showAdOnEnter: false, // 스플래시에서 이미 광고 처리
+    final prefs = await SharedPreferences.getInstance();
+    final loggedIn = prefs.getBool('isLoggedIn') ?? false;
+
+    if (!loggedIn) {
+      // 비로그인 상태는 팝업 후 LoginScreen으로 이동 (실시간 처리)
+      return;
+    }
+
+    // 로그인 상태: 사전에 타겟 페이지 결정
+    _targetPage = await _determineTargetPage();
+  }
+
+  /// 로그인 상태에서 이동할 타겟 페이지를 사전에 결정 (API 호출 포함)
+  Future<Widget> _determineTargetPage() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    final corpId = prefs.getString('corpId');
+
+    if (userId != null && userId != "-1") {
+      // ✅ 개인 사용자 경력/학력 체크
+      try {
+        final response = await http
+            .get(
+              Uri.parse('https://api.itlab.io.kr/user-data?userId=$userId'),
+            )
+            .timeout(const Duration(seconds: 10));
+
+        if (response.statusCode == 200) {
+          final responseData = jsonDecode(response.body);
+          debugPrint("✅ 개인 사용자 데이터 응답: $responseData");
+
+          final hasCareer = responseData['hasCareer'] == true;
+          final hasEducation = responseData['hasEducation'] == true;
+
+          // 진행 상태 체크
+          final careerProgress = prefs.getString('career_input_progress_$userId');
+
+          if (careerProgress != null) {
+            debugPrint("📍 경력 입력 진행 중 ($careerProgress) - 이어서 작성");
+            return _getCareerPageWidget(userId, careerProgress);
+          }
+
+          // 경력과 학력 정보가 모두 없는 경우
+          if (!hasCareer && !hasEducation) {
+            debugPrint("🔔 경력/학력 없음 - 경력 입력 페이지로 이동");
+            // 팝업은 네비게이션 단계에서 표시
+            _needsInfoPopup = true;
+            return UserCareerImage(userId: userId);
+          }
+
+          debugPrint("✅ 경력/학력 있음 - 홈 화면으로 이동");
+        }
+      } catch (e) {
+        debugPrint('❌ 개인 사용자 데이터 조회 오류: $e');
+      }
+
+      // 제안 알림 서비스 시작
+      if (mounted) {
+        ProposalNotificationService.startListening(context);
+      }
+
+      return MatchCardAllList(
+        title: "데일리",
+        userId: userId,
+        currentUserType: 'user',
+      );
+    } else if (corpId != null && corpId != "-1") {
+      // ✅ 기업 사용자 정보 체크
+      try {
+        final response = await http
+            .get(
+              Uri.parse('https://api.itlab.io.kr/corp-data?corpId=$corpId'),
+            )
+            .timeout(const Duration(seconds: 10));
+
+        if (response.statusCode == 200) {
+          final responseData = jsonDecode(response.body);
+          debugPrint("✅ 기업 사용자 데이터 응답: $responseData");
+
+          final hasCorpInfo = responseData['hasCorpinformation'] == true;
+
+          // 진행 상태 체크
+          final corpCareerProgress = prefs.getString('corp_career_input_progress_$corpId');
+
+          if (corpCareerProgress != null) {
+            debugPrint("📍 기업 경력 입력 진행 중 ($corpCareerProgress) - 이어서 작성");
+            return _getCorpCareerPageWidget(corpId, corpCareerProgress);
+          }
+
+          // 기업 정보가 입력되지 않은 경우
+          if (!hasCorpInfo) {
+            debugPrint("🔔 기업 정보 없음 - 기업 정보 입력 페이지로 이동");
+            // 팝업은 네비게이션 단계에서 표시
+            _needsInfoPopup = true;
+            return CorpCareerImage(corpId: corpId);
+          }
+
+          debugPrint("✅ 기업 정보 있음 - 홈 화면으로 이동");
+        }
+      } catch (e) {
+        debugPrint('❌ 기업 사용자 데이터 조회 오류: $e');
+      }
+
+      // 제안 알림 서비스 시작
+      if (mounted) {
+        ProposalNotificationService.startListening(context);
+      }
+
+      return MatchCardAllListCorp(
+        title: "데일리",
+        corpId: corpId,
+      );
+    } else {
+      // userId와 corpId가 모두 없음 - LoginScreen으로
+      return const LoginScreen();
+    }
+  }
+
+  /// 경력 입력 진행 상태에 따라 해당 페이지 Widget 반환 (개인 사용자)
+  Widget _getCareerPageWidget(String userId, String progress) {
+    switch (progress) {
+      case 'career_0':
+        return UserCareerImage(userId: userId);
+      case 'career_1':
+        return UserEducationInput(userId: userId);
+      case 'career_2':
+        return const UserCareerInput(userId: '');
+      case 'career_2_2':
+        return const UserCareerInputJob();
+      case 'career_2_3':
+        return const UserCareerInputJobType();
+      case 'career_3':
+        return const UserCareerInputKeyWord();
+      case 'career_3_2':
+        return const UserCareerInputSelfIntro();
+      default:
+        return UserCareerImage(userId: userId);
+    }
+  }
+
+  /// 기업 경력 입력 진행 상태에 따라 해당 페이지 Widget 반환 (기업 사용자)
+  Widget _getCorpCareerPageWidget(String corpId, String progress) {
+    switch (progress) {
+      case 'corp_0':
+        return CorpCareerImage(corpId: corpId);
+      case 'corp_1':
+        return CorpCareerInput(corpId: corpId);
+      case 'corp_2':
+        return CorpCareerInputData(corpId: corpId);
+      case 'corp_3':
+        return const CorpCareerInputTarget();
+      case 'corp_3_2':
+        return const CorpCareerInputTarget2();
+      case 'corp_4':
+        return const CorpCareerInputKeyWord();
+      case 'corp_4_2':
+        return const CorpCareerInputKeyWord2();
+      case 'corp_4_3':
+        return const CorpCareerInputKeyWord3();
+      case 'corp_5':
+        return const CorpCareerInputKeyWordIntro();
+      default:
+        return CorpCareerImage(corpId: corpId);
+    }
+  }
+
+  // ✅ 광고 종료 후 최종 페이지로 이동
+  Future<void> _navigateToFinalPage() async {
+    debugPrint('[NAV] _navigateToFinalPage 호출됨');
+    if (!mounted) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    final loggedIn = prefs.getBool('isLoggedIn') ?? false;
+
+    if (!loggedIn) {
+      debugPrint('[NAV] ❌ 비로그인 상태 - 로그인 팝업 표시');
+
+      // 로그인 안내 팝업 표시
+      await _showConstrainedDialog(
+        context: context,
+        child: LoginPopup(
+          onConfirm: () {
+            Navigator.of(context).pop(); // 팝업 닫기
+            // 팝업이 닫힌 후 LoginScreen으로 이동
+            if (mounted) {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+              );
+            }
+          },
         ),
-        transitionDuration: Duration.zero, // 애니메이션 없이 즉시 전환
-        reverseTransitionDuration: Duration.zero,
+      );
+    } else {
+      debugPrint('[NAV] ✅ 로그인 상태 - 사전 준비된 페이지로 이동');
+
+      // 추가 정보 입력 필요 팝업 표시
+      if (_needsInfoPopup && mounted) {
+        await showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => AlertDialog(
+            title: const Text('추가 정보 입력 필요'),
+            content: const Text('추가 사항을 입력해야지 이용이 가능합니다.'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+                child: const Text('확인'),
+              ),
+            ],
+          ),
+        );
+      }
+
+      // 사전에 준비된 타겟 페이지로 즉시 이동
+      if (_targetPage != null && mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => _targetPage!),
+        );
+      }
+    }
+  }
+
+  Future<void> _checkVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final current = info.version;
+      debugPrint('📦 PackageInfo.version = ${info.version}');
+      debugPrint('    buildNumber        = ${info.buildNumber}');
+
+      final url =
+          Uri.parse('https://dj28w9sb1co2m.cloudfront.net/app/latest_ios.json');
+      final res = await http.get(url).timeout(const Duration(seconds: 5));
+      if (res.statusCode != 200) return;
+
+      final body = jsonDecode(res.body);
+      final latest = body is Map ? (body['ios'] as String?) : null;
+      if (latest == null || latest.isEmpty) return;
+
+      if (_isLowerVersion(current, latest)) {
+        if (!mounted) return;
+        _showForceUpdateDialog(latest);
+      }
+    } catch (_) {
+      // 네트워크 오류 등은 무시
+    }
+  }
+
+  bool _isLowerVersion(String cur, String latest) {
+    List<int> a = cur.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    List<int> b = latest.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    final len = (a.length > b.length) ? a.length : b.length;
+    a = List<int>.from(a)..length = len;
+    b = List<int>.from(b)..length = len;
+    for (int i = 0; i < len; i++) {
+      final ai = a[i];
+      final bi = b[i];
+      if (ai < bi) return true;
+      if (ai > bi) return false;
+    }
+    return false;
+  }
+
+  void _showForceUpdateDialog(String latest) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        title: const Text('업데이트 필요'),
+        content: Text('새 버전 $latest 가 출시되었습니다.\n업데이트 후 계속 이용해 주세요.'),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              const storeUrl = 'https://apps.apple.com/app/id6751824018';
+              final uri = Uri.parse(storeUrl);
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
+            },
+            child: const Text('업데이트'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _checkFirstRunAndShowPermissionPopups() async {
+    final prefs = await SharedPreferences.getInstance();
+    final firstRun = prefs.getBool('first_run') ?? true;
+    if (!firstRun) return;
+
+    if (!mounted) return;
+
+    // 로그인 안내 팝업
+    await _showConstrainedDialog(
+      context: context,
+      child: LoginPopup(onConfirm: () => Navigator.of(context).pop()),
+    );
+
+    await prefs.setBool('first_run', false);
+  }
+
+  Future<T?> _showConstrainedDialog<T>({
+    required BuildContext context,
+    required Widget child,
+    double maxWidth = 360,
+  }) {
+    return showDialog<T>(
+      context: context,
+      barrierDismissible: true,
+      builder: (_) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: child,
+        ),
       ),
     );
   }
@@ -210,11 +593,6 @@ class _SplashStoryPageState extends State<SplashStoryPage>
                 ],
               ),
             ),
-
-            // ③ 필요하면 아주 옅은 딤을 추가해서 브랜드/가독성 보정 (선택)
-            // Positioned.fill(
-            //   child: Container(color: Colors.black.withOpacity(0.0)),
-            // ),
           ],
         ),
       ),

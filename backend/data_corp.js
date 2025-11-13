@@ -19,18 +19,25 @@ router.get("/", async (req, res) => {
 
   // SQL 쿼리
   const corpinformationQuery = "SELECT * FROM corp_information WHERE corp_id = ?";
+  const companyQuery = "SELECT marketing_terms FROM company WHERE id = ?";
 
   console.log(`[DB QUERY] orpinformationQuery: "${corpinformationQuery}", corpId: ${corpId}`);
+  console.log(`[DB QUERY] companyQuery: "${companyQuery}", corpId: ${corpId}`);
 
   const start = Date.now();
 
-  let corpinformationResults;
+  let corpinformationResults, companyResults;
   try {
     // 첫 번째 쿼리
     const [corpinformationRows] = await pool.query(corpinformationQuery, [corpId]);
     console.log(`[DB RESULT] corpinformationRows.length: ${corpinformationRows.length}`);
-    
+
+    // 두 번째 쿼리 - 기업 정보 (marketing_terms)
+    const [companyRows] = await pool.query(companyQuery, [corpId]);
+    console.log(`[DB RESULT] companyResults.length: ${companyRows.length}`);
+
     corpinformationResults = corpinformationRows;
+    companyResults = companyRows[0] || null;
   } catch (err) {
     console.error("[DB ERROR] 쿼리 수행 중 오류 발생:", err);
     return res.status(500).json({
@@ -46,8 +53,9 @@ router.get("/", async (req, res) => {
   res.json({
     hasCorpinformation: corpinformationResults.length > 0,
     corpinformationData: corpinformationResults,
+    marketing_terms: companyResults ? companyResults.marketing_terms : 0,
   });
-  console.log(`[RESPONSE] corpId: ${corpId} | Time: ${new Date().toISOString()}\n`);
+  console.log(`[RESPONSE] corpId: ${corpId} | marketing_terms: ${companyResults ? companyResults.marketing_terms : 0} | Time: ${new Date().toISOString()}\n`);
 });
 
 module.exports = router;

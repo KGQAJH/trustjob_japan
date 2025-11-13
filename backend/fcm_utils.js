@@ -70,7 +70,7 @@ async function sendFCMNotification(token, title, body, data = {}) {
     // fetch 사용으로 변경
     const response = await fetch(FCM_PROXY_URL, {
       method: 'POST',
-      headers: { 
+      headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
       },
@@ -81,34 +81,72 @@ async function sendFCMNotification(token, title, body, data = {}) {
 
     if (response.ok && result.success) {
       console.log('[FCM 전송 성공]', title);
-      return true;
+      return { success: true, token };
     } else {
-      console.error('[FCM 전송 실패]', result.error || result);
-      return false;
+      const error = result.error || result;
+      console.error('[FCM 전송 실패]', error);
+
+      // ✅ 만료된 토큰 감지 (자동 비활성화를 위해 에러 정보 반환)
+      const isExpiredToken = error && (
+        error.includes('Requested entity was not found') ||
+        error.includes('not found') ||
+        error.includes('unregistered')
+      );
+
+      return { success: false, token, error, isExpiredToken };
     }
   } catch (err) {
     console.error('[FCM 전송 오류]', err.message);
-    return false;
+    return { success: false, token, error: err.message };
   }
 }
 
 /**
- * 다중 FCM 토큰에 알림 전송
+ * 다중 FCM 토큰에 알림 전송 (만료된 토큰 자동 비활성화 포함)
  * @param {Array} tokens - FCM 토큰 배열
  * @param {string} title - 알림 제목
  * @param {string} body - 알림 내용
  * @param {Object} data - 추가 데이터
- * @returns {number} 성공한 전송 수
+ * @param {boolean} autoCleanup - 만료된 토큰 자동 비활성화 여부 (기본값: false)
+ * @returns {Object} { successCount, failCount, expiredTokens }
  */
-async function sendMultipleFCMNotifications(tokens, title, body, data = {}) {
+async function sendMultipleFCMNotifications(tokens, title, body, data = {}, autoCleanup = false) {
   let successCount = 0;
-  
+  let failCount = 0;
+  const expiredTokens = [];
+
   for (const token of tokens) {
-    const success = await sendFCMNotification(token, title, body, data);
-    if (success) successCount++;
+    const result = await sendFCMNotification(token, title, body, data);
+
+    if (result.success) {
+      successCount++;
+    } else {
+      failCount++;
+
+      // ✅ 만료된 토큰 추적
+      if (result.isExpiredToken) {
+        expiredTokens.push(token);
+      }
+    }
   }
-  
-  return successCount;
+
+  // ✅ 만료된 토큰 자동 비활성화
+  if (autoCleanup && expiredTokens.length > 0) {
+    try {
+      const placeholders = expiredTokens.map(() => '?').join(',');
+      const [cleanupResult] = await db.query(
+        `UPDATE fcm_tokens SET is_active = 0, updated_at = NOW()
+         WHERE token IN (${placeholders}) AND is_active = 1`,
+        expiredTokens
+      );
+
+      console.log(`[FCM 자동 정리] ${cleanupResult.affectedRows}개 만료 토큰 비활성화`);
+    } catch (err) {
+      console.error('[FCM 자동 정리 오류]', err);
+    }
+  }
+
+  return { successCount, failCount, expiredTokens };
 }
 
 /**
@@ -145,10 +183,10 @@ async function createAndSendNotification(targetType, targetId, typeCode, senderI
           sender_id: String(senderId)
         };
 
-        const successCount = await sendMultipleFCMNotifications(fcmTokens, title, message, data);
-        fcmSent = successCount > 0;
+        const result = await sendMultipleFCMNotifications(fcmTokens, title, message, data, true);
+        fcmSent = result.successCount > 0;
 
-        console.log(`[FCM 전송 완료] ${targetType}:${targetId} - ${typeCode}, FCM: ${successCount}/${fcmTokens.length}`);
+        console.log(`[FCM 전송 완료] ${targetType}:${targetId} - ${typeCode}, FCM: ${result.successCount}/${fcmTokens.length}`);
       }
     }
 
@@ -204,10 +242,10 @@ async function sendChatNotification(targetType, targetId, senderName, message, r
       target_id: String(targetId)
     };
 
-    const successCount = await sendMultipleFCMNotifications(fcmTokens, title, body, data);
-    console.log(`[채팅 알림 전송] ${senderName} → ${targetType}:${targetId}, 성공: ${successCount}/${fcmTokens.length}`);
-    
-    return successCount > 0;
+    const result = await sendMultipleFCMNotifications(fcmTokens, title, body, data, true);
+    console.log(`[채팅 알림 전송] ${senderName} → ${targetType}:${targetId}, 성공: ${result.successCount}/${fcmTokens.length}`);
+
+    return result.successCount > 0;
 
   } catch (err) {
     console.error('[채팅 알림 전송 오류]', err);

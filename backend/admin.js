@@ -12,6 +12,10 @@ const { sendMultipleFCMNotifications } = require('./fcm_utils');
 const AWS = require('aws-sdk');
 const sharp = require('sharp');
 
+// ✅ JSON body parser 추가 (admin 라우터가 app.js의 body parser 이전에 마운트되므로)
+router.use(express.json({ limit: '10mb' }));
+router.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
 // AWS S3 설정
 const s3 = new AWS.S3({
   accessKeyId: process.env.AWS_ACCESS_KEY_ID,
@@ -636,10 +640,10 @@ router.post('/push', async (req, res) => {
       );
       tokens = userTokens.map(row => row.token);
     } else if (type === 'companies') {
+      // ✅ JOIN 제거 - fcm_tokens 테이블에만 의존 (company 테이블 데이터 불일치 대응)
       const [companyTokens] = await db.query(
         `SELECT DISTINCT ft.token
          FROM fcm_tokens ft
-         JOIN company c ON c.id = ft.target_id
          WHERE ft.target_type = 'corp'
          AND ft.is_active = 1`
       );
@@ -655,23 +659,32 @@ router.post('/push', async (req, res) => {
 
     console.log(`[ADMIN] 푸시 전송 시작: ${tokens.length}개 토큰`);
 
-    // FCM 전송
+    // FCM 전송 (✅ 자동 정리 활성화)
     let successCount = 0;
     let failCount = 0;
+    let expiredTokens = [];
 
     try {
-      successCount = await sendMultipleFCMNotifications(
+      const result = await sendMultipleFCMNotifications(
         tokens,
         title,
         body,
         {
           type: 'admin_broadcast',
           timestamp: new Date().toISOString()
-        }
+        },
+        true // ✅ 만료된 토큰 자동 비활성화 활성화
       );
-      failCount = tokens.length - successCount;
+
+      successCount = result.successCount;
+      failCount = result.failCount;
+      expiredTokens = result.expiredTokens;
 
       console.log(`[ADMIN] 푸시 전송 완료: 성공 ${successCount}개, 실패 ${failCount}개`);
+
+      if (expiredTokens.length > 0) {
+        console.log(`[ADMIN] 만료된 토큰 ${expiredTokens.length}개 자동 비활성화됨`);
+      }
     } catch (err) {
       console.error(`[ADMIN] 푸시 전송 실패:`, err);
       failCount = tokens.length;
@@ -785,7 +798,7 @@ router.get('/users', async (req, res) => {
     const offset = parseInt(req.query.offset) || 0;
 
     const [users] = await db.query(
-      `SELECT id, name, phone, email, created_at, profile_hidden
+      `SELECT id, name, phone, created_at, profile_hidden
        FROM users
        WHERE deleted_at IS NULL
        ORDER BY created_at DESC
@@ -793,7 +806,7 @@ router.get('/users', async (req, res) => {
       [limit, offset]
     );
 
-    res.json({ users });
+    res.json(users); // ✅ users 배열 직접 반환 (HTML에서 res.data로 접근)
   } catch (error) {
     console.error('[ADMIN] 유저 목록 조회 실패:', error);
     res.status(500).json({ error: '유저 목록 조회 실패', message: error.message });
@@ -809,14 +822,14 @@ router.get('/companies', async (req, res) => {
     const offset = parseInt(req.query.offset) || 0;
 
     const [companies] = await db.query(
-      `SELECT id, business_name, corpPhone, corpEmail, created_at, profile_hidden
+      `SELECT id, business_name, created_at, profile_hidden
        FROM company
        ORDER BY created_at DESC
        LIMIT ? OFFSET ?`,
       [limit, offset]
     );
 
-    res.json({ companies });
+    res.json(companies); // ✅ companies 배열 직접 반환 (HTML에서 res.data로 접근)
   } catch (error) {
     console.error('[ADMIN] 기업 목록 조회 실패:', error);
     res.status(500).json({ error: '기업 목록 조회 실패', message: error.message });
@@ -1721,6 +1734,106 @@ router.get('/jobposts/reported', async (req, res) => {
   } catch (error) {
     console.error('[ADMIN] 직잡 신고된 게시물 조회 실패:', error);
     res.status(500).json({ error: '신고된 게시물 조회 실패', message: error.message });
+  }
+});
+
+// ========================================
+// 추가 라우트: 누락된 엔드포인트
+// ========================================
+
+/**
+ * GET /admin/notices - 공지사항 목록
+ */
+router.get('/notices', async (req, res) => {
+  try {
+    // notices 테이블이 없으면 빈 배열 반환
+    const [tables] = await db.query(`SHOW TABLES LIKE 'notices'`);
+    if (tables.length === 0) {
+      return res.json([]);
+    }
+
+    const [notices] = await db.query(
+      `SELECT * FROM notices ORDER BY created_at DESC LIMIT 50`
+    );
+    res.json(notices);
+  } catch (error) {
+    console.error('[ADMIN] 공지사항 조회 실패:', error);
+    res.json([]); // 에러 시 빈 배열 반환
+  }
+});
+
+/**
+ * GET /admin/community - 커뮤니티 게시글 목록
+ */
+router.get('/community', async (req, res) => {
+  try {
+    const [posts] = await db.query(
+      `SELECT * FROM community_posts ORDER BY created_at DESC LIMIT 100`
+    );
+    res.json(posts);
+  } catch (error) {
+    console.error('[ADMIN] 커뮤니티 조회 실패:', error);
+    res.status(500).json({ error: '커뮤니티 조회 실패', message: error.message });
+  }
+});
+
+/**
+ * GET /admin/panel-ads - 패널 광고 목록
+ */
+router.get('/panel-ads', async (req, res) => {
+  try {
+    // panel_ads 테이블이 없으면 빈 배열 반환
+    const [tables] = await db.query(`SHOW TABLES LIKE 'panel_ads'`);
+    if (tables.length === 0) {
+      return res.json([]);
+    }
+
+    const [ads] = await db.query(
+      `SELECT * FROM panel_ads ORDER BY created_at DESC`
+    );
+    res.json(ads);
+  } catch (error) {
+    console.error('[ADMIN] 패널 광고 조회 실패:', error);
+    res.json([]); // 에러 시 빈 배열 반환
+  }
+});
+
+/**
+ * GET /admin/overlay-ads - 오버레이 광고 목록
+ */
+router.get('/overlay-ads', async (req, res) => {
+  try {
+    const [ads] = await db.query(
+      `SELECT * FROM post_ads WHERE act_type = 'overlay' ORDER BY created_at DESC`
+    );
+    res.json(ads);
+  } catch (error) {
+    console.error('[ADMIN] 오버레이 광고 조회 실패:', error);
+    res.status(500).json({ error: '오버레이 광고 조회 실패', message: error.message });
+  }
+});
+
+/**
+ * GET /admin/reports - 신고 목록
+ */
+router.get('/reports', async (req, res) => {
+  try {
+    const [reports] = await db.query(
+      `SELECT r.*,
+              u.name as reporter_user_name,
+              ru.name as reported_user_name,
+              rc.business_name as reported_corp_name
+       FROM reports r
+       LEFT JOIN users u ON r.reporter_type = 'user' AND r.user_id = u.id
+       LEFT JOIN users ru ON r.reported_type = 'user' AND r.user_id = ru.id
+       LEFT JOIN company rc ON r.reported_type = 'corp' AND r.corp_id = rc.id
+       ORDER BY r.created_at DESC
+       LIMIT 100`
+    );
+    res.json({ reports });
+  } catch (error) {
+    console.error('[ADMIN] 신고 조회 실패:', error);
+    res.json({ reports: [] }); // 에러 시 빈 배열 반환
   }
 });
 
