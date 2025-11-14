@@ -145,10 +145,14 @@ class _JobPostListPageState extends State<JobPostListPage>
       String? currentUserId;
       String? currentUserType;
 
-      if (widget.currentUserType == 'user' && userId != null && userId != '-1') {
+      if (widget.currentUserType == 'user' &&
+          userId != null &&
+          userId != '-1') {
         currentUserId = userId;
         currentUserType = 'user';
-      } else if (widget.currentUserType == 'corp' && corpId != null && corpId != '-1') {
+      } else if (widget.currentUserType == 'corp' &&
+          corpId != null &&
+          corpId != '-1') {
         currentUserId = corpId;
         currentUserType = 'corp';
       }
@@ -185,7 +189,6 @@ class _JobPostListPageState extends State<JobPostListPage>
       _socket?.on('connect_error', (error) {
         print('❌ [직잡] WebSocket 연결 오류: $error');
       });
-
     } catch (e) {
       print('❌ [직잡] WebSocket 초기화 실패: $e');
     }
@@ -204,26 +207,31 @@ class _JobPostListPageState extends State<JobPostListPage>
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId');
       final corpId = prefs.getString('corpId');
-      
+
       String? currentUserId;
       String? currentUserType;
-      
-      if (widget.currentUserType == 'user' && userId != null && userId != '-1') {
+
+      if (widget.currentUserType == 'user' &&
+          userId != null &&
+          userId != '-1') {
         currentUserId = userId;
         currentUserType = 'user';
-      } else if (widget.currentUserType == 'corp' && corpId != null && corpId != '-1') {
+      } else if (widget.currentUserType == 'corp' &&
+          corpId != null &&
+          corpId != '-1') {
         currentUserId = corpId;
         currentUserType = 'corp';
       }
-      
+
       // API URL 구성
       String apiUrl = 'https://api.itlab.io.kr/job_posts?page=1&size=20';
       if (currentUserId != null && currentUserType != null) {
         apiUrl += '&user_id=$currentUserId&user_type=$currentUserType';
       }
-      
+
       final uri = Uri.parse(apiUrl);
-      final resp = await http.get(uri).timeout(Duration(seconds: 10)); // ✅ 타임아웃 추가
+      final resp =
+          await http.get(uri).timeout(Duration(seconds: 10)); // ✅ 타임아웃 추가
       if (resp.statusCode == 200) {
         final List data = jsonDecode(utf8.decode(resp.bodyBytes));
         print('📋 받은 게시글 수: ${data.length}');
@@ -231,12 +239,13 @@ class _JobPostListPageState extends State<JobPostListPage>
           print('📋 첫 번째 게시글 데이터: ${data[0]}');
           print('📋 첫 번째 게시글 image_url: ${data[0]['image_url']}');
         }
-        
-        if (mounted) setState(() {
-          posts = data.cast<Map<String, dynamic>>();
-          isLoading = false;
-        });
-        
+
+        if (mounted)
+          setState(() {
+            posts = data.cast<Map<String, dynamic>>();
+            isLoading = false;
+          });
+
         // 지원한 게시물 확인 (게시물 로드 후)
         if (currentUserId != null) {
           await _loadAppliedPosts(currentUserId);
@@ -269,9 +278,9 @@ class _JobPostListPageState extends State<JobPostListPage>
       final userId = prefs.getString('userId');
       final corpId = prefs.getString('corpId');
       final currentUserType = prefs.getString('currentUserType') ?? 'user';
-      
+
       if (userId == null && corpId == null) return;
-      
+
       final currentUserId = currentUserType == 'user' ? userId : corpId;
       if (currentUserId != null) {
         await _loadAppliedPosts(currentUserId);
@@ -286,7 +295,8 @@ class _JobPostListPageState extends State<JobPostListPage>
     try {
       // 1. 로컬 저장소에서 지원한 게시물 확인 (즉시 UI 업데이트)
       final prefs = await SharedPreferences.getInstance();
-      final localAppliedPosts = prefs.getStringList('applied_posts_$userId') ?? [];
+      final localAppliedPosts =
+          prefs.getStringList('applied_posts_$userId') ?? [];
       setState(() {
         _appliedPostIds = localAppliedPosts.toSet();
       });
@@ -303,7 +313,10 @@ class _JobPostListPageState extends State<JobPostListPage>
 
         if (serverAppliedPosts.isNotEmpty) {
           // 서버 데이터와 로컬 데이터 병합
-          final mergedAppliedPosts = {..._appliedPostIds, ...serverAppliedPosts};
+          final mergedAppliedPosts = {
+            ..._appliedPostIds,
+            ...serverAppliedPosts
+          };
 
           if (mergedAppliedPosts.length != _appliedPostIds.length) {
             setState(() {
@@ -311,7 +324,8 @@ class _JobPostListPageState extends State<JobPostListPage>
             });
 
             // 로컬 저장소 업데이트
-            await prefs.setStringList('applied_posts_$userId', _appliedPostIds.toList());
+            await prefs.setStringList(
+                'applied_posts_$userId', _appliedPostIds.toList());
 
             print('📋 서버 동기화 완료 - 총 지원 게시물: ${_appliedPostIds.length}');
           }
@@ -332,23 +346,27 @@ class _JobPostListPageState extends State<JobPostListPage>
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId');
       final corpId = prefs.getString('corpId');
-      
+
       String? currentUserId;
       String? currentUserType;
-      
-      if (widget.currentUserType == 'user' && userId != null && userId != '-1') {
+
+      if (widget.currentUserType == 'user' &&
+          userId != null &&
+          userId != '-1') {
         currentUserId = userId;
         currentUserType = 'user';
-      } else if (widget.currentUserType == 'corp' && corpId != null && corpId != '-1') {
+      } else if (widget.currentUserType == 'corp' &&
+          corpId != null &&
+          corpId != '-1') {
         currentUserId = corpId;
         currentUserType = 'corp';
       }
-      
+
       if (currentUserId == null || currentUserType == null) {
         _showSnackBarAboveBottomNav('로그인이 필요합니다.');
         return;
       }
-      
+
       final response = await http.post(
         Uri.parse('https://api.itlab.io.kr/job_posts/$postId/hide'),
         headers: {'Content-Type': 'application/json'},
@@ -357,24 +375,24 @@ class _JobPostListPageState extends State<JobPostListPage>
           'user_type': currentUserType,
         }),
       );
-      
+
       if (response.statusCode == 200) {
         // 숨김 처리 성공 - 리스트에서 해당 게시물 제거
         setState(() {
           posts.removeWhere((post) => post['id'].toString() == postId);
         });
-        
+
         _showSnackBarAboveBottomNav('게시물을 숨겼습니다.');
       } else {
         final responseData = jsonDecode(response.body);
         String errorMessage = '게시물 숨기기에 실패했습니다.';
-        
+
         if (responseData['error'] == 'already_hidden') {
           errorMessage = '이미 숨겨진 게시물입니다.';
         } else if (responseData['error'] == 'post_not_found') {
           errorMessage = '게시물을 찾을 수 없습니다.';
         }
-        
+
         _showSnackBarAboveBottomNav(errorMessage);
       }
     } catch (e) {
@@ -430,19 +448,24 @@ class _JobPostListPageState extends State<JobPostListPage>
     if (selectedFilter == '전체') return availablePosts;
     final fType = _filterToType(selectedFilter);
     if (fType == null) return availablePosts;
-    return availablePosts.where((p) => (p['type'] ?? '').toString() == fType).toList();
+    return availablePosts
+        .where((p) => (p['type'] ?? '').toString() == fType)
+        .toList();
   }
 
   // ✅ 정렬이 적용된 게시글 가져오기
-  List<Map<String, dynamic>> getFilteredAndSortedPosts(List<Map<String, dynamic>> basePosts) {
+  List<Map<String, dynamic>> getFilteredAndSortedPosts(
+      List<Map<String, dynamic>> basePosts) {
     List<Map<String, dynamic>> result = List.from(basePosts);
 
     // 정렬
     switch (sortBy) {
       case '최신순':
         result.sort((a, b) {
-          final aTime = DateTime.tryParse(a['created_at']?.toString() ?? '') ?? DateTime(2000);
-          final bTime = DateTime.tryParse(b['created_at']?.toString() ?? '') ?? DateTime(2000);
+          final aTime = DateTime.tryParse(a['created_at']?.toString() ?? '') ??
+              DateTime(2000);
+          final bTime = DateTime.tryParse(b['created_at']?.toString() ?? '') ??
+              DateTime(2000);
           return bTime.compareTo(aTime); // 최신순 (내림차순)
         });
         break;
@@ -455,8 +478,12 @@ class _JobPostListPageState extends State<JobPostListPage>
         break;
       case '마감 임박순':
         result.sort((a, b) {
-          final aDeadline = DateTime.tryParse(a['deadline']?.toString() ?? '') ?? DateTime(2100);
-          final bDeadline = DateTime.tryParse(b['deadline']?.toString() ?? '') ?? DateTime(2100);
+          final aDeadline =
+              DateTime.tryParse(a['deadline']?.toString() ?? '') ??
+                  DateTime(2100);
+          final bDeadline =
+              DateTime.tryParse(b['deadline']?.toString() ?? '') ??
+                  DateTime(2100);
           return aDeadline.compareTo(bDeadline); // 가까운 마감일순
         });
         break;
@@ -468,12 +495,12 @@ class _JobPostListPageState extends State<JobPostListPage>
   // 주소를 시/군/구까지만 추출
   String _extractLocalAddress(String fullAddress) {
     if (fullAddress.isEmpty) return '위치 정보 없음';
-    
+
     // 시/군/구 추출 로직 (마지막에 오는 것을 찾음)
     final patterns = ['시 ', '군 ', '구 '];
     int lastIndex = -1;
     String lastPattern = '';
-    
+
     for (var pattern in patterns) {
       final index = fullAddress.lastIndexOf(pattern);
       if (index != -1 && index > lastIndex) {
@@ -481,24 +508,24 @@ class _JobPostListPageState extends State<JobPostListPage>
         lastPattern = pattern;
       }
     }
-    
+
     if (lastIndex != -1) {
       // 공백 제거하고 반환
       return fullAddress.substring(0, lastIndex + lastPattern.trim().length);
     }
-    
+
     return fullAddress;
   }
 
   // 시간 포맷팅 (예: "1시간 전", "2일 전")
   String _formatTimeAgo(String? createdAt) {
     if (createdAt == null || createdAt.isEmpty) return '';
-    
+
     try {
       final created = DateTime.parse(createdAt);
       final now = DateTime.now();
       final diff = now.difference(created);
-      
+
       if (diff.inMinutes < 1) return '방금 전';
       if (diff.inMinutes < 60) return '${diff.inMinutes}분 전';
       if (diff.inHours < 24) return '${diff.inHours}시간 전';
@@ -537,20 +564,20 @@ class _JobPostListPageState extends State<JobPostListPage>
   String _formatPayInfo(Map<String, dynamic> post) {
     final payUnit = post['pay_unit']?.toString();
     final payAmount = post['pay_amount'];
-    
+
     if (payAmount == null || payUnit == null) return '';
-    
+
     String formattedPay = '';
     try {
       final payValue = int.parse(payAmount.toString());
       formattedPay = payValue.toString().replaceAllMapped(
-        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-        (Match m) => '${m[1]},',
-      );
+            RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+            (Match m) => '${m[1]},',
+          );
     } catch (_) {
       formattedPay = payAmount.toString();
     }
-    
+
     switch (payUnit) {
       case 'hour':
         return '시급 $formattedPay원';
@@ -566,14 +593,15 @@ class _JobPostListPageState extends State<JobPostListPage>
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final double navHeight = media.padding.top + 60.h + 24.h; // top + title + tab
+    final double navHeight =
+        media.padding.top + 60.h + 24.h; // top + title + tab
     final double filterHeight = 56.h; // 필터 탭의 높이
 
     return Scaffold(
       backgroundColor: Colors.white,
       bottomNavigationBar: widget.showBottomNav
           ? BottomNavigationBarWidget(
-              selectedMenu: '매칭',
+              selectedMenu: '직잡',
               currentUserType: widget.currentUserType,
             )
           : null, // ✅ MainContainer에서 사용 시 바텀바 숨김
@@ -610,7 +638,10 @@ class _JobPostListPageState extends State<JobPostListPage>
           ),
 
           // 스크롤 그라데이션 (도와드림/함께해요/히스토리 탭에서 표시, 필터 탭 밑에 표시)
-          if (_isScrolled && (_tabController.index == 0 || _tabController.index == 1 || _tabController.index == 2))
+          if (_isScrolled &&
+              (_tabController.index == 0 ||
+                  _tabController.index == 1 ||
+                  _tabController.index == 2))
             Positioned(
               top: navHeight + filterHeight,
               left: 0,
@@ -649,18 +680,18 @@ class _JobPostListPageState extends State<JobPostListPage>
               isScrolled: _isScrolled,
             ),
           ),
-          
+
           // 고정 플로팅 버튼 (도와드림/함께해요 탭에서만 표시, 우측 하단)
           if (_tabController.index == 0 || _tabController.index == 1)
             Positioned(
               right: 5.w,
               bottom: 5.h,
               child: GestureDetector(
-                 onTap: () {
-                   setState(() {
-                     _showPostModePopup = !_showPostModePopup;
-                   });
-                 },
+                onTap: () {
+                  setState(() {
+                    _showPostModePopup = !_showPostModePopup;
+                  });
+                },
                 child: Container(
                   width: 48.w,
                   height: 48.w,
@@ -704,7 +735,9 @@ class _JobPostListPageState extends State<JobPostListPage>
               duration: const Duration(milliseconds: 250),
               curve: Curves.easeOutBack,
               right: 5.w,
-              bottom: _showPostModePopup ? (5.h + 48.w + 5.h) : -200.h, // 아이콘에서 나오거나 숨어듦
+              bottom: _showPostModePopup
+                  ? (5.h + 48.w + 5.h)
+                  : -200.h, // 아이콘에서 나오거나 숨어듦
               child: AnimatedOpacity(
                 opacity: _showPostModePopup ? 1.0 : 0.0,
                 duration: const Duration(milliseconds: 250),
@@ -727,287 +760,288 @@ class _JobPostListPageState extends State<JobPostListPage>
   Widget _buildPostModePopupContent(MediaQueryData media) {
     // 말풍선 크기 (화면 크기에 비례)
     final screenWidth = media.size.width;
-    final popupWidth = (screenWidth * 0.5).clamp(220.w, 240.w); // 화면 너비의 50%, 최소 180, 최대 220
+    final popupWidth =
+        (screenWidth * 0.5).clamp(220.w, 240.w); // 화면 너비의 50%, 최소 180, 최대 220
 
     return Container(
-              width: popupWidth,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(4.r), // 사각형 모양
-                border: Border.all(
-                  color: Colors.grey.shade300,
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: IntrinsicHeight(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+      width: popupWidth,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(4.r), // 사각형 모양
+        border: Border.all(
+          color: Colors.grey.shade300,
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: IntrinsicHeight(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 할래요
+            GestureDetector(
+              behavior: HitTestBehavior.opaque, // 전체 영역 클릭 가능
+              onTap: () {
+                setState(() {
+                  _showPostModePopup = false;
+                });
+                Navigator.pushNamed(
+                  context,
+                  '/job_post_create',
+                  arguments: {
+                    'currentUserType': widget.currentUserType,
+                    'postMode': '도와드림',
+                  },
+                ).then((_) {
+                  // 글 작성 완료 후 리스트 새로고침
+                  _loadInitial();
+                });
+              },
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.r, vertical: 6.r),
+                child: Row(
                   children: [
-                // 할래요
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque, // 전체 영역 클릭 가능
-                  onTap: () {
-                    setState(() {
-                      _showPostModePopup = false;
-                    });
-                    Navigator.pushNamed(
-                      context,
-                      '/job_post_create',
-                      arguments: {
-                        'currentUserType': widget.currentUserType,
-                        'postMode': '도와드림',
-                      },
-                    ).then((_) {
-                      // 글 작성 완료 후 리스트 새로고침
-                      _loadInitial();
-                    });
-                  },
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12.r, vertical: 6.r),
-                    child: Row(
-                      children: [
-                        // 할래요 아이콘
-                        Container(
-                          width: 40.w,
-                          height: 40.w,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.blue,
-                              width: 2,
-                            ),
-                          ),
-                          child: Center(
-                            child: Image.asset(
-                              'assets/icon_img/gicjob/me.png',
-                              width: 24.w,
-                              height: 24.w,
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Icon(
-                                  Icons.person,
-                                  size: 24.sp,
-                                  color: Colors.blue,
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 8.w),
-                        // 텍스트 영역
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '도와드림',
-                                style: TextStyle(
-                                  fontSize: 15.sp,
-                                  fontWeight: FontWeight.w700,
-                                  fontFamily: 'NotoSansKR',
-                                  color: Colors.black,
-                                ),
-                              ),
-                              SizedBox(height: 1.h),
-                              Text(
-                                '하고싶은 일을 제안해봐요!',
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  fontWeight: FontWeight.w400,
-                                  fontFamily: 'NotoSansKR',
-                                  color: Colors.grey[600],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                // 구분선
-                Divider(height: 1, color: Colors.grey.shade300),
-                // 구해요
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque, // 전체 영역 클릭 가능
-                  onTap: () {
-                    setState(() {
-                      _showPostModePopup = false;
-                    });
-                    Navigator.pushNamed(
-                      context,
-                      '/job_post_create',
-                      arguments: {
-                        'currentUserType': widget.currentUserType,
-                        'postMode': '함께해요',
-                      },
-                    ).then((_) {
-                      // 글 작성 완료 후 리스트 새로고침
-                      _loadInitial();
-                    });
-                  },
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12.r, vertical: 6.r),
-                    child: Row(
-                      children: [
-                        // 구해요 아이콘
-                        Container(
-                          width: 40.w,
-                          height: 40.w,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.blue,
-                              width: 2,
-                            ),
-                          ),
-                          child: Center(
-                            child: Image.asset(
-                              'assets/icon_img/gicjob/with.png',
-                              width: 24.w,
-                              height: 24.w,
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Icon(
-                                  Icons.group,
-                                  size: 24.sp,
-                                  color: Colors.blue,
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 8.w),
-                        // 텍스트 영역
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '함께해요',
-                                style: TextStyle(
-                                  fontSize: 15.sp,
-                                  fontWeight: FontWeight.w700,
-                                  fontFamily: 'NotoSansKR',
-                                  color: Colors.black,
-                                ),
-                              ),
-                              SizedBox(height: 1.h),
-                              Text(
-                                '지금 당장 도움이 필요할 때!',
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  fontWeight: FontWeight.w400,
-                                  fontFamily: 'NotoSansKR',
-                                  color: Colors.grey[600],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                // 구분선
-                Divider(height: 1, color: Colors.grey.shade300),
-                // 내 작성글
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    setState(() {
-                      _showPostModePopup = false;
-                    });
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => MyJobPostsPage(
-                          currentUserType: widget.currentUserType,
+                    // 할래요 아이콘
+                    Container(
+                      width: 40.w,
+                      height: 40.w,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.blue,
+                          width: 2,
                         ),
                       ),
-                    ).then((_) {
-                      _loadInitial();
-                    });
-                  },
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 12.r, vertical: 6.r),
-                    child: Row(
-                      children: [
-                        // 내 작성글 아이콘
-                        Container(
-                          width: 40.w,
-                          height: 40.w,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.grey.shade600,
-                              width: 2,
-                            ),
-                          ),
-                          child: Center(
-                            child: Icon(
-                              Icons.history,
+                      child: Center(
+                        child: Image.asset(
+                          'assets/icon_img/gicjob/me.png',
+                          width: 24.w,
+                          height: 24.w,
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Icon(
+                              Icons.person,
                               size: 24.sp,
-                              color: Colors.grey.shade600,
+                              color: Colors.blue,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 8.w),
+                    // 텍스트 영역
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '도와드림',
+                            style: TextStyle(
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'NotoSansKR',
+                              color: Colors.black,
                             ),
                           ),
-                        ),
-                        SizedBox(width: 8.w),
-                        // 텍스트 영역
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '내 작성글',
-                                style: TextStyle(
-                                  fontSize: 15.sp,
-                                  fontWeight: FontWeight.w700,
-                                  fontFamily: 'NotoSansKR',
-                                  color: Colors.black,
-                                ),
-                              ),
-                              SizedBox(height: 1.h),
-                              Text(
-                                '작성한 게시글을 확인해봐요!',
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  fontWeight: FontWeight.w400,
-                                  fontFamily: 'NotoSansKR',
-                                  color: Colors.grey[600],
-                                ),
-                              ),
-                            ],
+                          SizedBox(height: 1.h),
+                          Text(
+                            '하고싶은 일을 제안해봐요!',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w400,
+                              fontFamily: 'NotoSansKR',
+                              color: Colors.grey[600],
+                            ),
                           ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // 구분선
+            Divider(height: 1, color: Colors.grey.shade300),
+            // 구해요
+            GestureDetector(
+              behavior: HitTestBehavior.opaque, // 전체 영역 클릭 가능
+              onTap: () {
+                setState(() {
+                  _showPostModePopup = false;
+                });
+                Navigator.pushNamed(
+                  context,
+                  '/job_post_create',
+                  arguments: {
+                    'currentUserType': widget.currentUserType,
+                    'postMode': '함께해요',
+                  },
+                ).then((_) {
+                  // 글 작성 완료 후 리스트 새로고침
+                  _loadInitial();
+                });
+              },
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.r, vertical: 6.r),
+                child: Row(
+                  children: [
+                    // 구해요 아이콘
+                    Container(
+                      width: 40.w,
+                      height: 40.w,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.blue,
+                          width: 2,
                         ),
-                      ],
+                      ),
+                      child: Center(
+                        child: Image.asset(
+                          'assets/icon_img/gicjob/with.png',
+                          width: 24.w,
+                          height: 24.w,
+                          fit: BoxFit.contain,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Icon(
+                              Icons.group,
+                              size: 24.sp,
+                              color: Colors.blue,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 8.w),
+                    // 텍스트 영역
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '함께해요',
+                            style: TextStyle(
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'NotoSansKR',
+                              color: Colors.black,
+                            ),
+                          ),
+                          SizedBox(height: 1.h),
+                          Text(
+                            '지금 당장 도움이 필요할 때!',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w400,
+                              fontFamily: 'NotoSansKR',
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // 구분선
+            Divider(height: 1, color: Colors.grey.shade300),
+            // 내 작성글
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                setState(() {
+                  _showPostModePopup = false;
+                });
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => MyJobPostsPage(
+                      currentUserType: widget.currentUserType,
                     ),
                   ),
+                ).then((_) {
+                  _loadInitial();
+                });
+              },
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.r, vertical: 6.r),
+                child: Row(
+                  children: [
+                    // 내 작성글 아이콘
+                    Container(
+                      width: 40.w,
+                      height: 40.w,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.grey.shade600,
+                          width: 2,
+                        ),
+                      ),
+                      child: Center(
+                        child: Icon(
+                          Icons.history,
+                          size: 24.sp,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 8.w),
+                    // 텍스트 영역
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '내 작성글',
+                            style: TextStyle(
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'NotoSansKR',
+                              color: Colors.black,
+                            ),
+                          ),
+                          SizedBox(height: 1.h),
+                          Text(
+                            '작성한 게시글을 확인해봐요!',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w400,
+                              fontFamily: 'NotoSansKR',
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-        );
+          ],
+        ),
+      ),
+    );
   }
 
   // 필터 탭 위젯
   Widget _buildFilterTabs() {
     final filters = ['전체', '단기 알바', '프로젝트', '심부름'];
-    
+
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       child: Row(
@@ -1027,7 +1061,9 @@ class _JobPostListPageState extends State<JobPostListPage>
                   color: isSelected ? const Color(0xFF6DD075) : Colors.white,
                   borderRadius: BorderRadius.circular(20.r),
                   border: Border.all(
-                    color: isSelected ? const Color(0xFF6DD075) : Colors.grey.shade300,
+                    color: isSelected
+                        ? const Color(0xFF6DD075)
+                        : Colors.grey.shade300,
                     width: 1,
                   ),
                 ),
@@ -1123,7 +1159,8 @@ class _JobPostListPageState extends State<JobPostListPage>
                   ),
                 )
               : ListView.separated(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                   itemCount: tabFilteredPosts.length,
                   separatorBuilder: (_, __) => SizedBox(height: 12.h),
                   itemBuilder: (context, index) {
@@ -1140,7 +1177,7 @@ class _JobPostListPageState extends State<JobPostListPage>
   Widget _buildPostCard(Map<String, dynamic> post, {bool isHistory = false}) {
     final originalImageUrl = (post['image_url'] ?? '').toString();
     final imageKey = (post['image_key'] ?? '').toString();
-    
+
     // S3 URL을 백엔드 프록시 URL로 변환
     String imageUrl = '';
     if (originalImageUrl.isNotEmpty && imageKey.isNotEmpty) {
@@ -1148,7 +1185,7 @@ class _JobPostListPageState extends State<JobPostListPage>
       final encodedKey = Uri.encodeComponent(imageKey);
       imageUrl = 'https://api.itlab.io.kr/job_posts/image/$encodedKey';
     }
-    
+
     print('🖼️ 게시글 ${post['id']} 원본 URL: "$originalImageUrl"');
     print('🖼️ 게시글 ${post['id']} 프록시 URL: "$imageUrl"');
     final title = (post['title'] ?? '제목 없음').toString();
@@ -1175,7 +1212,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                 'currentUserType': widget.currentUserType,
               },
             );
-            
+
             // 상세 페이지에서 돌아올 때 상태 갱신
             if (result == true) {
               await _refreshAppliedPosts();
@@ -1193,7 +1230,7 @@ class _JobPostListPageState extends State<JobPostListPage>
               'currentUserType': widget.currentUserType,
             },
           );
-          
+
           // 상세 페이지에서 돌아올 때 지원 완료 여부 확인
           if (result == true) {
             print('🔍 지원 완료됨 (DB 저장 성공) - 지원한 게시물 새로고침');
@@ -1203,9 +1240,10 @@ class _JobPostListPageState extends State<JobPostListPage>
       },
       child: Builder(
         builder: (context) {
-          final transactionStatus = isHistory ? (post['transaction_status'] ?? '').toString() : '';
+          final transactionStatus =
+              isHistory ? (post['transaction_status'] ?? '').toString() : '';
           final isCompleted = isHistory && transactionStatus == 'completed';
-          
+
           List<Widget> stackChildren = [
             Container(
               decoration: BoxDecoration(
@@ -1219,261 +1257,275 @@ class _JobPostListPageState extends State<JobPostListPage>
                   ),
                 ],
                 border: Border.all(
-                  color: isHistory ? Colors.grey.shade300 : Colors.grey.shade200,
+                  color:
+                      isHistory ? Colors.grey.shade300 : Colors.grey.shade200,
                   width: isHistory ? 2 : 1,
                 ),
               ),
               child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 왼쪽 사진 (여백 없이 풀로 채움, 우측 상단만 라운드)
-            Stack(
-              children: [
-                Container(
-                  width: 100.w,
-                  height: 120.h, // 고정 높이 설정
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade200,
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(12.r),
-                      bottomLeft: Radius.circular(12.r),
-                      topRight: Radius.circular(20.r),
-                    ),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: imageUrl.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: imageUrl,
-                          fit: BoxFit.fill,
-                          width: 100.w,
-                          height: 120.h,
-                          httpHeaders: {
-                            'User-Agent': 'Mozilla/5.0 (compatible; Flutter)',
-                          },
-                          placeholder: (context, url) => Center(
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Color(0xFF4A90E2),
-                              ),
-                            ),
-                          ),
-                          errorWidget: (context, url, error) {
-                            print('❌ 이미지 로딩 실패: $url');
-                            print('❌ 에러: $error');
-                            return Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                    Icon(
-                                      Icons.image_not_supported,
-                                      color: Colors.grey.shade400,
-                                      size: 24.sp,
-                                    ),
-                                    SizedBox(height: 4.h),
-                                    Text(
-                                      '이미지\n로딩 실패',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 8.sp,
-                                        color: Colors.grey.shade500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          )
-                      : Center(
-                          child: Icon(
-                            Icons.image,
-                            color: Colors.grey.shade400,
-                            size: 32.sp,
-                          ),
-                        ),
-                ),
-                // 작업 유형 라벨 (좌측 상단)
-                if (typeLabel != null)
-                  Positioned(
-                    top: 6.h,
-                    left: 6.w,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 8.w,
-                        vertical: 4.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: typeLabel['color'],
-                        borderRadius: BorderRadius.circular(4.r),
-                      ),
-                      child: Text(
-                        typeLabel['text'],
-                        style: TextStyle(
-                          fontSize: 10.sp,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: 'NotoSansKR',
-                          color: Colors.white.withOpacity(0.6),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          
-          // 우측 정보 영역
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.all(12.r),
-              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 첫 번째 줄: 제목 + 톱니바퀴
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            title,
-                            style: TextStyle(
-                              fontSize: 15.sp,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'NotoSansKR',
-                            ),
-                            maxLines: 3,
-                            overflow: TextOverflow.visible,
+                children: [
+                  // 왼쪽 사진 (여백 없이 풀로 채움, 우측 상단만 라운드)
+                  Stack(
+                    children: [
+                      Container(
+                        width: 100.w,
+                        height: 120.h, // 고정 높이 설정
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade200,
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(12.r),
+                            bottomLeft: Radius.circular(12.r),
+                            topRight: Radius.circular(20.r),
                           ),
                         ),
-                        SizedBox(width: 8.w),
-                        if (isHistory)
-                          Builder(
-                            builder: (context) {
-                              final status = (post['application_status'] ?? 'applied').toString();
-                              final isAccepted = status == 'accepted';
-                              
-                              return Container(
-                                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                                decoration: BoxDecoration(
-                                  color: isAccepted ? Colors.amber.shade100 : Colors.green.shade100,
-                                  borderRadius: BorderRadius.circular(12.r),
-                                  border: Border.all(
-                                    color: isAccepted ? Colors.amber.shade300 : Colors.green.shade300,
+                        clipBehavior: Clip.antiAlias,
+                        child: imageUrl.isNotEmpty
+                            ? CachedNetworkImage(
+                                imageUrl: imageUrl,
+                                fit: BoxFit.fill,
+                                width: 100.w,
+                                height: 120.h,
+                                httpHeaders: {
+                                  'User-Agent':
+                                      'Mozilla/5.0 (compatible; Flutter)',
+                                },
+                                placeholder: (context, url) => Center(
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Color(0xFF4A90E2),
+                                    ),
                                   ),
                                 ),
-                                child: Text(
-                                  isAccepted ? '거래 중' : '지원 완료',
-                                  style: TextStyle(
-                                    fontSize: 12.sp,
-                                    fontWeight: FontWeight.w600,
-                                    fontFamily: 'NotoSansKR',
-                                    color: isAccepted ? Colors.amber.shade900 : Colors.green.shade700,
-                                  ),
+                                errorWidget: (context, url, error) {
+                                  print('❌ 이미지 로딩 실패: $url');
+                                  print('❌ 에러: $error');
+                                  return Center(
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.image_not_supported,
+                                          color: Colors.grey.shade400,
+                                          size: 24.sp,
+                                        ),
+                                        SizedBox(height: 4.h),
+                                        Text(
+                                          '이미지\n로딩 실패',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 8.sp,
+                                            color: Colors.grey.shade500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              )
+                            : Center(
+                                child: Icon(
+                                  Icons.image,
+                                  color: Colors.grey.shade400,
+                                  size: 32.sp,
                                 ),
-                              );
-                            },
-                          )
-                        else
-                          GestureDetector(
-                            onTap: () => _showPostOptions(context, post),
-                            child: Icon(
-                              Icons.more_vert,
-                              size: 20.sp,
-                              color: Colors.grey.shade600,
+                              ),
+                      ),
+                      // 작업 유형 라벨 (좌측 상단)
+                      if (typeLabel != null)
+                        Positioned(
+                          top: 6.h,
+                          left: 6.w,
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 8.w,
+                              vertical: 4.h,
                             ),
-                          ),
-                      ],
-                    ),
-                    
-                    SizedBox(height: 8.h),
-                    
-                    // 두 번째 줄: 가격과 장소 (같은 열)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        // 가격 (왼쪽)
-                        if (payInfo.isNotEmpty)
-                          Expanded(
+                            decoration: BoxDecoration(
+                              color: typeLabel['color'],
+                              borderRadius: BorderRadius.circular(4.r),
+                            ),
                             child: Text(
-                              payInfo,
+                              typeLabel['text'],
                               style: TextStyle(
-                                fontSize: 13.sp,
+                                fontSize: 10.sp,
                                 fontWeight: FontWeight.w600,
-                                color: const Color(0xFFFF6B35),
                                 fontFamily: 'NotoSansKR',
+                                color: Colors.white.withOpacity(0.6),
                               ),
                             ),
-                          )
-                        else
-                          const SizedBox.shrink(),
-                        
-                        // 장소 (오른쪽)
-                        if (localAddress.isNotEmpty)
-                          Expanded(
-                            child: Text(
-                              localAddress,
-                              textAlign: TextAlign.end,
-                              style: TextStyle(
-                                fontSize: 11.sp,
-                                color: Colors.grey[500],
-                                fontFamily: 'NotoSansKR',
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          )
-                        else
-                          const SizedBox.shrink(),
-                      ],
-                    ),
-                    
-                    SizedBox(height: 6.h),
-                    
-                    // 세 번째 줄: 등록시간과 조회수 (같은 열)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        // 등록시간 (왼쪽)
-                        if (timeAgo.isNotEmpty)
-                          Text(
-                            timeAgo,
-                            style: TextStyle(
-                              fontSize: 11.sp,
-                              color: Colors.grey[500],
-                              fontFamily: 'NotoSansKR',
-                            ),
-                          )
-                        else
-                          const SizedBox.shrink(),
-                        
-                        // 조회수 (오른쪽)
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.visibility_outlined,
-                              size: 14.sp,
-                              color: Colors.grey.shade500,
-                            ),
-                            SizedBox(width: 4.w),
-                            Text(
-                              views,
-                              style: TextStyle(
-                                fontSize: 11.sp,
-                                color: Colors.grey[500],
-                                fontFamily: 'NotoSansKR',
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ],
+                    ],
+                  ),
+
+                  // 우측 정보 영역
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.all(12.r),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // 첫 번째 줄: 제목 + 톱니바퀴
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  title,
+                                  style: TextStyle(
+                                    fontSize: 15.sp,
+                                    fontWeight: FontWeight.w700,
+                                    fontFamily: 'NotoSansKR',
+                                  ),
+                                  maxLines: 3,
+                                  overflow: TextOverflow.visible,
+                                ),
+                              ),
+                              SizedBox(width: 8.w),
+                              if (isHistory)
+                                Builder(
+                                  builder: (context) {
+                                    final status =
+                                        (post['application_status'] ??
+                                                'applied')
+                                            .toString();
+                                    final isAccepted = status == 'accepted';
+
+                                    return Container(
+                                      padding: EdgeInsets.symmetric(
+                                          horizontal: 8.w, vertical: 4.h),
+                                      decoration: BoxDecoration(
+                                        color: isAccepted
+                                            ? Colors.amber.shade100
+                                            : Colors.green.shade100,
+                                        borderRadius:
+                                            BorderRadius.circular(12.r),
+                                        border: Border.all(
+                                          color: isAccepted
+                                              ? Colors.amber.shade300
+                                              : Colors.green.shade300,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        isAccepted ? '거래 중' : '지원 완료',
+                                        style: TextStyle(
+                                          fontSize: 12.sp,
+                                          fontWeight: FontWeight.w600,
+                                          fontFamily: 'NotoSansKR',
+                                          color: isAccepted
+                                              ? Colors.amber.shade900
+                                              : Colors.green.shade700,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                )
+                              else
+                                GestureDetector(
+                                  onTap: () => _showPostOptions(context, post),
+                                  child: Icon(
+                                    Icons.more_vert,
+                                    size: 20.sp,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                            ],
+                          ),
+
+                          SizedBox(height: 8.h),
+
+                          // 두 번째 줄: 가격과 장소 (같은 열)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              // 가격 (왼쪽)
+                              if (payInfo.isNotEmpty)
+                                Expanded(
+                                  child: Text(
+                                    payInfo,
+                                    style: TextStyle(
+                                      fontSize: 13.sp,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFFFF6B35),
+                                      fontFamily: 'NotoSansKR',
+                                    ),
+                                  ),
+                                )
+                              else
+                                const SizedBox.shrink(),
+
+                              // 장소 (오른쪽)
+                              if (localAddress.isNotEmpty)
+                                Expanded(
+                                  child: Text(
+                                    localAddress,
+                                    textAlign: TextAlign.end,
+                                    style: TextStyle(
+                                      fontSize: 11.sp,
+                                      color: Colors.grey[500],
+                                      fontFamily: 'NotoSansKR',
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                )
+                              else
+                                const SizedBox.shrink(),
+                            ],
+                          ),
+
+                          SizedBox(height: 6.h),
+
+                          // 세 번째 줄: 등록시간과 조회수 (같은 열)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              // 등록시간 (왼쪽)
+                              if (timeAgo.isNotEmpty)
+                                Text(
+                                  timeAgo,
+                                  style: TextStyle(
+                                    fontSize: 11.sp,
+                                    color: Colors.grey[500],
+                                    fontFamily: 'NotoSansKR',
+                                  ),
+                                )
+                              else
+                                const SizedBox.shrink(),
+
+                              // 조회수 (오른쪽)
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.visibility_outlined,
+                                    size: 14.sp,
+                                    color: Colors.grey.shade500,
+                                  ),
+                                  SizedBox(width: 4.w),
+                                  Text(
+                                    views,
+                                    style: TextStyle(
+                                      fontSize: 11.sp,
+                                      color: Colors.grey[500],
+                                      fontFamily: 'NotoSansKR',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
-          ),
           ];
-          
+
           // 거래 완료 상태인 경우 회색 오버레이 추가
           if (isCompleted) {
             stackChildren.add(
@@ -1485,7 +1537,8 @@ class _JobPostListPageState extends State<JobPostListPage>
                   ),
                   child: Center(
                     child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                       decoration: BoxDecoration(
                         color: Colors.grey.shade800,
                         borderRadius: BorderRadius.circular(8.r),
@@ -1505,7 +1558,7 @@ class _JobPostListPageState extends State<JobPostListPage>
               ),
             );
           }
-          
+
           return Stack(
             children: stackChildren,
           );
@@ -1548,7 +1601,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                   ],
                 ),
               ),
-              
+
               // 포스트 숨기기
               ListTile(
                 leading: Icon(
@@ -1568,9 +1621,9 @@ class _JobPostListPageState extends State<JobPostListPage>
                   _hidePost(post['id'].toString());
                 },
               ),
-              
+
               Divider(height: 1, color: Colors.grey.shade200),
-              
+
               // 신고하기
               ListTile(
                 leading: Icon(
@@ -1592,7 +1645,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                   _showSnackBarAboveBottomNav('신고가 접수되었습니다.');
                 },
               ),
-              
+
               SizedBox(height: 16.h),
             ],
           ),
@@ -1661,7 +1714,8 @@ class _JobPostListPageState extends State<JobPostListPage>
       switch (historyFilter) {
         case '진행 중':
           // 진행 중: applied, accepted 상태이면서 transaction_status가 completed가 아닌 경우
-          return (status == 'applied' || status == 'accepted') && transactionStatus != 'completed';
+          return (status == 'applied' || status == 'accepted') &&
+              transactionStatus != 'completed';
         case '완료':
           // 완료: transaction_status가 completed이거나 application_status가 completed인 경우
           return transactionStatus == 'completed' || status == 'completed';
@@ -1710,7 +1764,8 @@ class _JobPostListPageState extends State<JobPostListPage>
                   ),
                 )
               : ListView.separated(
-                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                   itemCount: appliedPosts.length,
                   separatorBuilder: (_, __) => SizedBox(height: 12.h),
                   itemBuilder: (context, index) {
@@ -1751,7 +1806,7 @@ class _JobPostListPageState extends State<JobPostListPage>
             ),
           ),
         ),
-        
+
         // 리스트 스켈레톤
         Expanded(
           child: Shimmer.fromColors(
@@ -1786,21 +1841,30 @@ class _JobPostListPageState extends State<JobPostListPage>
                             ),
                           ],
                         ),
-                      Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.all(12.r),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(height: 16.h, width: 150.w, color: Colors.white),
-                              SizedBox(height: 8.h),
-                              Container(height: 12.h, width: 180.w, color: Colors.white),
-                              SizedBox(height: 8.h),
-                              Container(height: 10.h, width: 50.w, color: Colors.white),
-                            ],
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.all(12.r),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                    height: 16.h,
+                                    width: 150.w,
+                                    color: Colors.white),
+                                SizedBox(height: 8.h),
+                                Container(
+                                    height: 12.h,
+                                    width: 180.w,
+                                    color: Colors.white),
+                                SizedBox(height: 8.h),
+                                Container(
+                                    height: 10.h,
+                                    width: 50.w,
+                                    color: Colors.white),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
                       ],
                     ),
                   ),
@@ -1813,4 +1877,3 @@ class _JobPostListPageState extends State<JobPostListPage>
     );
   }
 }
-

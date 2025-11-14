@@ -122,12 +122,20 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
 
   List<Map<String, dynamic>> _getDisplayRecommended(
       List<Map<String, dynamic>> recommendedList) {
+    debugPrint('[CORP MATCH] 🎯 _getDisplayRecommended called');
+    debugPrint('[CORP MATCH]    Input list: ${recommendedList.length} items');
+
+    // ✅ 캐시가 비어있으면 무시하고 새로 생성
     if (_cacheTime != null &&
-        DateTime.now().difference(_cacheTime!) < kCacheDuration) {
+        DateTime.now().difference(_cacheTime!) < kCacheDuration &&
+        _cachedRecommendedList.isNotEmpty) {
+      debugPrint(
+          '[CORP MATCH]    ⚡ Using cached list: ${_cachedRecommendedList.length} items');
       return _cachedRecommendedList;
     }
 
     _cacheTime = DateTime.now();
+    debugPrint('[CORP MATCH]    🔄 Refreshing display list');
 
     // 24시간 이내 보여진 카드 ID 목록 가져오기
     final shownCardsJson = _prefs.getString('shown_cards_${widget.corpId}');
@@ -138,6 +146,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         shownCards = decoded.map((key, value) => MapEntry(key, value as int));
       } catch (_) {}
     }
+    debugPrint('[CORP MATCH]    Previously shown: ${shownCards.length} cards');
 
     // 24시간 지난 카드 제거
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -151,14 +160,19 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       return !shownCards.containsKey(userId);
     }).toList();
 
-    // 필터링 후 카드가 5개 미만이면 전체 카드 사용
-    final cardsToShuffle = availableCards.length >= 5
-        ? availableCards
-        : recommendedList;
+    debugPrint(
+        '[CORP MATCH]    Available (not shown in 24h): ${availableCards.length} cards');
 
-    final shuffled = List<Map<String, dynamic>>.from(cardsToShuffle)
-      ..shuffle();
+    // 필터링 후 카드가 5개 미만이면 전체 카드 사용
+    final cardsToShuffle =
+        availableCards.length >= 5 ? availableCards : recommendedList;
+
+    debugPrint('[CORP MATCH]    Cards to shuffle: ${cardsToShuffle.length}');
+
+    final shuffled = List<Map<String, dynamic>>.from(cardsToShuffle)..shuffle();
     final list10 = shuffled.take(5).toList();
+
+    debugPrint('[CORP MATCH]    ✅ Final display list: ${list10.length} items');
 
     _cachedRecommendedList = list10;
 
@@ -195,21 +209,39 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     super.dispose();
   }
 
-  Future<void> _fetchDataFromServer() async {
+  Future<void> _fetchDataFromServer({bool reset = false}) async {
     if (_busy) return;
     _busy = true;
     try {
+      final resetParam = reset ? '&reset=true' : '';
       final url = Uri.parse(
-        'https://api.itlab.io.kr/matching_corp_user/company?corpId=${widget.corpId}',
+        'https://api.itlab.io.kr/matching_corp_user/company?corpId=${widget.corpId}$resetParam',
       );
+      debugPrint('[CORP MATCH] 🔍 Fetching URL: $url');
       final response = await http.get(url);
 
       if (response.statusCode == 200) {
         final rawList = jsonDecode(response.body) as List<dynamic>;
+        debugPrint('[CORP MATCH] ✅ Received ${rawList.length} users');
         setState(() {
           _allData = rawList.map((e) => e as Map<String, dynamic>).toList();
           _isLoading = false;
         });
+
+        debugPrint('[CORP MATCH] 📊 Total data: ${_allData.length}');
+        if (_allData.isNotEmpty) {
+          final firstItem = _allData.first;
+          debugPrint(
+              '[CORP MATCH] First item applied: ${firstItem['applied']}');
+        }
+
+        // ✅ 빈 리스트일 경우 자동으로 reset하여 다시 시도
+        if (_allData.isEmpty && !reset) {
+          debugPrint('📝 모든 항목을 다 봤습니다. 처음부터 다시 시작합니다.');
+          _busy = false; // 재귀 호출 전 플래그 해제
+          await _fetchDataFromServer(reset: true);
+          return;
+        }
       } else {
         debugPrint('Failed to load match list: ${response.statusCode}');
         setState(() => _isLoading = false);
@@ -253,17 +285,24 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     }
 
     final recommendedList =
-        _allData.where((item) => (item['applied'] ?? false) == false).toList();
+        _allData.where((item) => (item['applied'] ?? 1) == 0).toList();
     final appliedList = _allData
         .where((item) => (item['hasApplied'] ?? false) == true)
         .toList();
     final likedList =
         _allData.where((item) => (item['isLiked'] ?? false) == true).toList();
 
+    debugPrint('[CORP MATCH] 📋 Filter results:');
+    debugPrint('[CORP MATCH]    Total: ${_allData.length}');
+    debugPrint('[CORP MATCH]    Recommended: ${recommendedList.length}');
+    debugPrint('[CORP MATCH]    Applied: ${appliedList.length}');
+    debugPrint('[CORP MATCH]    Liked: ${likedList.length}');
+
     final displayRecommended = _getDisplayRecommended(recommendedList);
 
     final media = MediaQuery.of(context);
-    final double navHeight = media.padding.top + 60.h + 24.h; // top padding + title area + tab area
+    final double navHeight =
+        media.padding.top + 60.h + 24.h; // top padding + title area + tab area
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -284,7 +323,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                 if (_isReportMode)
                   Container(
                     width: double.infinity,
-                    padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 16.w),
+                    padding:
+                        EdgeInsets.symmetric(vertical: 12.h, horizontal: 16.w),
                     color: Colors.orange.shade100,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -703,9 +743,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                       Expanded(
                         child: _PrimaryActionChip(
                           icon: Icons.work_outline,
-                          label: userJobs.trim().isNotEmpty
-                              ? userJobs
-                              : '정보 없음',
+                          label:
+                              userJobs.trim().isNotEmpty ? userJobs : '정보 없음',
                         ),
                       ),
                       SizedBox(width: 20.w),

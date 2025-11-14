@@ -943,7 +943,7 @@ class ChatNotice {
     return ChatNotice(
       id: json['id'],
       message: json['message'] ?? '',
-      backgroundColor: json['background_color'] ?? '#7851A9',
+      backgroundColor: json['background_color'] ?? '#EAB349',
       textColor: json['text_color'] ?? '#FFFFFF',
       priority: json['priority'] ?? 100,
     );

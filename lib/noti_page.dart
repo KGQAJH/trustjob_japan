@@ -31,6 +31,7 @@ class ChatAlarmRedirectPage extends StatefulWidget {
 class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
   List<Map<String, dynamic>> alarms = [];
   bool hasUnreadMessages = false;
+  bool _isNavigating = false; // 중복 클릭 방지 플래그
 
   @override
   void initState() {
@@ -46,8 +47,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
     Uri? url;
     if (userId != null && userId.isNotEmpty) {
-      url = Uri.parse(
-          'https://api.itlab.io.kr/chat_rooms/user?userId=$userId');
+      url = Uri.parse('https://api.itlab.io.kr/chat_rooms/user?userId=$userId');
     } else if (corpId != null && corpId.isNotEmpty) {
       url = Uri.parse('https://api.itlab.io.kr/chat_rooms?corpId=$corpId');
     }
@@ -94,14 +94,13 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
     if (queryParam == null) return;
 
-    final url =
-        Uri.parse("https://api.itlab.io.kr/notifications?$queryParam");
+    final url = Uri.parse("https://api.itlab.io.kr/notifications?$queryParam");
 
     final res = await http.get(url);
     print('🔔 알림 조회 API 호출: $url');
     print('🔔 알림 조회 응답 상태: ${res.statusCode}');
     print('🔔 알림 조회 응답 본문: ${res.body}');
-    
+
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
 
@@ -159,12 +158,12 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
   // 주소를 시/군/구까지만 추출 (job_post_list.dart와 동일한 로직)
   String _extractLocalAddress(String fullAddress) {
     if (fullAddress.isEmpty) return '위치 정보 없음';
-    
+
     // 시/군/구 추출 로직 (마지막에 오는 것을 찾음)
     final patterns = ['시 ', '군 ', '구 '];
     int lastIndex = -1;
     String lastPattern = '';
-    
+
     for (var pattern in patterns) {
       final index = fullAddress.lastIndexOf(pattern);
       if (index != -1 && index > lastIndex) {
@@ -172,21 +171,22 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         lastPattern = pattern;
       }
     }
-    
+
     if (lastIndex != -1) {
       // 공백 제거하고 반환
       return fullAddress.substring(0, lastIndex + lastPattern.trim().length);
     }
-    
+
     return fullAddress;
   }
 
   // 프로필 정보 다이얼로그 표시
-  Future<void> _showProfileDialog(String senderId, String senderType, {String? jobPostId, bool showButtons = true}) async {
+  Future<void> _showProfileDialog(String senderId, String senderType,
+      {String? jobPostId, bool showButtons = true}) async {
     try {
       // 상대방 프로필 정보 가져오기
       Map<String, dynamic> profileData = {};
-      
+
       if (senderType == 'user') {
         // 사용자 프로필 정보 가져오기
         final response = await http.get(
@@ -225,7 +225,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       String age = '';
       String address = '';
       String profileImage = '';
-      
+
       if (senderType == 'user') {
         name = profileData['name'] ?? '';
         // 나이 계산 (생년월일에서)
@@ -305,7 +305,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                         ),
                       ),
                     ),
-                    
+
                     // 프로필 사진 (원형)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
@@ -324,7 +324,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                             : null,
                       ),
                     ),
-                    
+
                     // 이름
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
@@ -339,7 +339,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                         ),
                       ),
                     ),
-                    
+
                     // 나이 (사용자인 경우만)
                     if (senderType == 'user' && age.isNotEmpty)
                       Padding(
@@ -355,7 +355,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                           ),
                         ),
                       ),
-                    
+
                     // 주소
                     if (localAddress.isNotEmpty)
                       Padding(
@@ -372,87 +372,32 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                           textAlign: TextAlign.center,
                         ),
                       ),
-                    
+
                     // 거절/수락 버튼 (msgbox.dart와 동일한 스타일)
-                        if (showButtons)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: ElevatedButton(
-                                  onPressed: () {
-                                    Navigator.of(context, rootNavigator: true).pop();
-                                    // 거절 처리 로직
-                                    _handleReject(senderId, senderType, jobPostId: jobPostId);
-                                  },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.grey,
-                                      padding: const EdgeInsets.symmetric(vertical: 14),
-                                      shape: const RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.zero,
-                                      ),
-                                    ),
-                                    child: const Text(
-                                      '거절',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 17,
-                                        fontFamily: 'NotoSansKR',
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                
-                                const SizedBox(width: 8),
-                                
-                                Expanded(
-                                  child: ElevatedButton(
-                                  onPressed: () {
-                                    Navigator.of(context, rootNavigator: true).pop();
-                                    // 수락 처리 로직
-                                    _handleAccept(senderId, senderType, jobPostId: jobPostId);
-                                  },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.black,
-                                      padding: const EdgeInsets.symmetric(vertical: 14),
-                                      shape: const RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.zero,
-                                      ),
-                                    ),
-                                    child: const Text(
-                                      '수락',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 17,
-                                        fontFamily: 'NotoSansKR',
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        if (!showButtons)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                            child: SizedBox(
-                              width: double.infinity,
+                    if (showButtons)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                        child: Row(
+                          children: [
+                            Expanded(
                               child: ElevatedButton(
                                 onPressed: () {
-                                  Navigator.of(context, rootNavigator: true).pop();
+                                  Navigator.of(context, rootNavigator: true)
+                                      .pop();
+                                  // 거절 처리 로직
+                                  _handleReject(senderId, senderType,
+                                      jobPostId: jobPostId);
                                 },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.black,
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 14),
                                   shape: const RoundedRectangleBorder(
                                     borderRadius: BorderRadius.zero,
                                   ),
                                 ),
                                 child: const Text(
-                                  '확인',
+                                  '거절',
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontSize: 17,
@@ -462,7 +407,66 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                                 ),
                               ),
                             ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: ElevatedButton(
+                                onPressed: () {
+                                  Navigator.of(context, rootNavigator: true)
+                                      .pop();
+                                  // 수락 처리 로직
+                                  _handleAccept(senderId, senderType,
+                                      jobPostId: jobPostId);
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.black,
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 14),
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.zero,
+                                  ),
+                                ),
+                                child: const Text(
+                                  '수락',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 17,
+                                    fontFamily: 'NotoSansKR',
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (!showButtons)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              Navigator.of(context, rootNavigator: true).pop();
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.black,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: BorderRadius.zero,
+                              ),
+                            ),
+                            child: const Text(
+                              '확인',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontFamily: 'NotoSansKR',
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -479,12 +483,13 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
   }
 
   // 거절 처리
-  Future<void> _handleReject(String senderId, String senderType, {String? jobPostId}) async {
+  Future<void> _handleReject(String senderId, String senderType,
+      {String? jobPostId}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final currentUserId = widget.userId ?? prefs.getString('userId');
       final currentCorpId = widget.corpId ?? prefs.getString('corpId');
-      
+
       if (currentUserId == null && currentCorpId == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('사용자 정보를 찾을 수 없습니다.')),
@@ -495,7 +500,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       // 현재 사용자 타입과 상대방 타입에 따라 처리
       String currentUserType = '';
       String currentUserIdForApi = '';
-      
+
       if (currentUserId != null && currentUserId.isNotEmpty) {
         currentUserType = 'user';
         currentUserIdForApi = currentUserId;
@@ -506,8 +511,9 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
       // 거절 API 호출 (job_card 시스템)
       debugPrint('🔔 [거절 API 호출 시작]');
-      debugPrint('🔔 [요청 데이터] current_user_id: $currentUserIdForApi, current_user_type: $currentUserType, sender_id: $senderId, sender_type: $senderType, job_post_id: $jobPostId');
-      
+      debugPrint(
+          '🔔 [요청 데이터] current_user_id: $currentUserIdForApi, current_user_type: $currentUserType, sender_id: $senderId, sender_type: $senderType, job_post_id: $jobPostId');
+
       final response = await http.post(
         Uri.parse('https://api.itlab.io.kr/notifications/reject'),
         headers: {'Content-Type': 'application/json'},
@@ -526,16 +532,18 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         debugPrint('🔔 [거절 성공] data: $data');
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('거절 처리되었습니다.')),
         );
         // 알림 목록 새로고침
         _fetchAlarms();
       } else {
-        debugPrint('🔔 [거절 API 오류] statusCode: ${response.statusCode}, body: ${response.body}');
+        debugPrint(
+            '🔔 [거절 API 오류] statusCode: ${response.statusCode}, body: ${response.body}');
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('거절 처리 중 오류가 발생했습니다. (${response.statusCode})')),
+          SnackBar(
+              content: Text('거절 처리 중 오류가 발생했습니다. (${response.statusCode})')),
         );
       }
     } catch (e) {
@@ -548,12 +556,13 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
   }
 
   // 수락 처리
-  Future<void> _handleAccept(String senderId, String senderType, {String? jobPostId}) async {
+  Future<void> _handleAccept(String senderId, String senderType,
+      {String? jobPostId}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final currentUserId = widget.userId ?? prefs.getString('userId');
       final currentCorpId = widget.corpId ?? prefs.getString('corpId');
-      
+
       if (currentUserId == null && currentCorpId == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('사용자 정보를 찾을 수 없습니다.')),
@@ -564,7 +573,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       // 현재 사용자 타입과 상대방 타입에 따라 처리
       String currentUserType = '';
       String currentUserIdForApi = '';
-      
+
       if (currentUserId != null && currentUserId.isNotEmpty) {
         currentUserType = 'user';
         currentUserIdForApi = currentUserId;
@@ -575,8 +584,9 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
       // 수락 API 호출 (job_card 시스템)
       debugPrint('🔔 [수락 API 호출 시작]');
-      debugPrint('🔔 [요청 데이터] current_user_id: $currentUserIdForApi, current_user_type: $currentUserType, sender_id: $senderId, sender_type: $senderType, job_post_id: $jobPostId');
-      
+      debugPrint(
+          '🔔 [요청 데이터] current_user_id: $currentUserIdForApi, current_user_type: $currentUserType, sender_id: $senderId, sender_type: $senderType, job_post_id: $jobPostId');
+
       final response = await http.post(
         Uri.parse('https://api.itlab.io.kr/notifications/accept'),
         headers: {'Content-Type': 'application/json'},
@@ -595,11 +605,11 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         debugPrint('🔔 [수락 성공] data: $data');
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(data['message'] ?? '수락 처리되었습니다.')),
         );
-        
+
         // 채팅방이 생성된 경우 채팅 페이지로 이동
         if (data['chat_room_id'] != null) {
           debugPrint('🔔 [채팅방 생성됨] chat_room_id: ${data['chat_room_id']}');
@@ -633,13 +643,15 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
             ),
           );
         }
-        
+
         // 알림 목록 새로고침
         _fetchAlarms();
       } else {
-        debugPrint('🔔 [수락 API 오류] statusCode: ${response.statusCode}, body: ${response.body}');
+        debugPrint(
+            '🔔 [수락 API 오류] statusCode: ${response.statusCode}, body: ${response.body}');
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('수락 처리 중 오류가 발생했습니다. (${response.statusCode})')),
+          SnackBar(
+              content: Text('수락 처리 중 오류가 발생했습니다. (${response.statusCode})')),
         );
       }
     } catch (e) {
@@ -777,6 +789,14 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         final alarm = alarms[index];
         return GestureDetector(
           onTap: () async {
+            // 중복 클릭 방지
+            if (_isNavigating) {
+              debugPrint('🔔 [중복 클릭 방지] 이미 처리 중입니다.');
+              return;
+            }
+
+            _isNavigating = true;
+
             final alarmId = alarm['id'];
             final linkUrl = alarm['linkUrl'] ?? alarm['fallback'];
             final senderId = alarm['senderId'];
@@ -784,8 +804,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
             // ✅ 알림 읽음 처리
             await http.patch(
-              Uri.parse(
-                  "https://api.itlab.io.kr/notifications/$alarmId/read"),
+              Uri.parse("https://api.itlab.io.kr/notifications/$alarmId/read"),
             );
 
             // 채팅 상세 페이지로 이동하는 경우
@@ -796,6 +815,11 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
               final corpId = uri.queryParameters['corp_id'];
 
               if (userId != null && corpId != null) {
+                if (!mounted) {
+                  _isNavigating = false;
+                  return;
+                }
+
                 Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -806,6 +830,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                     ),
                   ),
                 ).then((_) {
+                  _isNavigating = false; // 플래그 리셋
                   _checkUnreadChats(); // 자기 레드닷 갱신
                   widget.onUnreadChanged?.call(); // ✅ 상위 탭바 레드닷 갱신 요청
                   widget.onUnreadNotiChanged?.call(); // ✅ 알림 레드닷 갱신 요청
@@ -818,14 +843,20 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
             final typeCode = alarm['type_code'] ?? '';
             if (typeCode == 'job_accept') {
               debugPrint('🔔 [수락 알림 클릭] 채팅방으로 이동');
-              
+
               // 알림 데이터에서 채팅방 정보 추출
               final chatRoomId = alarm['chat_room_id']?.toString();
               final chatUserId = alarm['chat_user_id']?.toString();
               final chatCorpId = alarm['chat_corp_id']?.toString();
-              
-              debugPrint('🔔 [채팅방 정보] chatRoomId: $chatRoomId, chatUserId: $chatUserId, chatCorpId: $chatCorpId');
-              
+
+              debugPrint(
+                  '🔔 [채팅방 정보] chatRoomId: $chatRoomId, chatUserId: $chatUserId, chatCorpId: $chatCorpId');
+
+              if (!mounted) {
+                _isNavigating = false;
+                return;
+              }
+
               Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -835,113 +866,136 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                     currentUserType: widget.currentUserType,
                   ),
                 ),
-              );
+              ).then((_) {
+                _isNavigating = false; // 플래그 리셋
+              });
               return;
             }
-            
+
             // job_apply 알림 처리
-            debugPrint('🔔 [알림 클릭] typeCode: $typeCode, senderId: $senderId, senderType: $senderType');
-            
+            debugPrint(
+                '🔔 [알림 클릭] typeCode: $typeCode, senderId: $senderId, senderType: $senderType');
+
             if (typeCode == 'job_apply') {
               final message = alarm['message'] ?? '';
-              
+
               debugPrint('🔔 [job_apply 알림] message: $message');
-              
+
               // 이미 수락된 경우 프로필 다이얼로그 표시 안함
               if (message.contains('함께 하게되었어요') || message.contains('수락')) {
                 debugPrint('🔔 [이미 수락된 알림] 프로필 다이얼로그 표시 안함');
+                _isNavigating = false;
                 return;
               }
-              
+
               // 일반적인 지원 알림인 경우 프로필 다이얼로그 표시
               debugPrint('🔔 [job_apply 알림] 프로필 다이얼로그 표시');
-              
+
               // 알림 데이터에서 job_post_id 추출
               String? jobPostId;
-              
+
               // 1. link_url에서 job_post_id 추출 시도
               final linkUrl = alarm['link_url'] ?? '';
               if (linkUrl.contains('postId=')) {
                 final match = RegExp(r'postId=(\d+)').firstMatch(linkUrl);
                 jobPostId = match?.group(1);
               }
-              
+
               // 2. message에서 job_post_id 추출 시도
               if (jobPostId == null) {
                 if (message.contains('job_post_id:')) {
-                  final match = RegExp(r'job_post_id:(\d+)').firstMatch(message);
+                  final match =
+                      RegExp(r'job_post_id:(\d+)').firstMatch(message);
                   jobPostId = match?.group(1);
                 }
               }
-              
+
               // 3. 알림 데이터에서 직접 추출 시도
               if (jobPostId == null) {
                 jobPostId = alarm['job_post_id']?.toString();
               }
-              
-              debugPrint('🔔 [job_apply job_post_id 추출] linkUrl: $linkUrl, jobPostId: $jobPostId');
-              debugPrint('🔔 [job_apply 상대방 프로필] senderId: $senderId, senderType: $senderType');
-              
+
+              debugPrint(
+                  '🔔 [job_apply job_post_id 추출] linkUrl: $linkUrl, jobPostId: $jobPostId');
+              debugPrint(
+                  '🔔 [job_apply 상대방 프로필] senderId: $senderId, senderType: $senderType');
+
               // 상대방 프로필 다이얼로그 표시 (거절/수락 버튼 포함)
-              await _showProfileDialog(senderId, senderType, jobPostId: jobPostId);
+              await _showProfileDialog(senderId, senderType,
+                  jobPostId: jobPostId);
+              _isNavigating = false; // 플래그 리셋
               return; // ✅ 아래 로직 실행 방지
             }
-            
+
             // job_card 관련 알림인지 확인 (더 정확한 조건)
             final hasJobPostId = alarm['job_post_id'] != null;
-            final hasPostIdInLink = (alarm['link_url'] ?? '').contains('postId=');
+            final hasPostIdInLink =
+                (alarm['link_url'] ?? '').contains('postId=');
             final hasGameulInMessage = (alarm['message'] ?? '').contains('게시물');
-            final hasJobPostIdInMessage = (alarm['message'] ?? '').contains('job_post_id:');
-            
-            final isJobCardNotification = typeCode == 'job_apply' && 
-                (hasJobPostId || hasPostIdInLink || hasGameulInMessage || hasJobPostIdInMessage);
-            
+            final hasJobPostIdInMessage =
+                (alarm['message'] ?? '').contains('job_post_id:');
+
+            final isJobCardNotification = typeCode == 'job_apply' &&
+                (hasJobPostId ||
+                    hasPostIdInLink ||
+                    hasGameulInMessage ||
+                    hasJobPostIdInMessage);
+
             debugPrint('🔔 [알림 구분] typeCode: $typeCode');
             debugPrint('🔔 [알림 구분] hasJobPostId: $hasJobPostId');
             debugPrint('🔔 [알림 구분] hasPostIdInLink: $hasPostIdInLink');
             debugPrint('🔔 [알림 구분] hasGameulInMessage: $hasGameulInMessage');
-            debugPrint('🔔 [알림 구분] hasJobPostIdInMessage: $hasJobPostIdInMessage');
-            debugPrint('🔔 [알림 구분] isJobCardNotification: $isJobCardNotification');
-            
+            debugPrint(
+                '🔔 [알림 구분] hasJobPostIdInMessage: $hasJobPostIdInMessage');
+            debugPrint(
+                '🔔 [알림 구분] isJobCardNotification: $isJobCardNotification');
+
             if (isJobCardNotification) {
               // job_card 관련 알림: 프로필 다이얼로그 표시 (거절/수락 버튼 포함)
               debugPrint('🔔 [job_card 알림] 프로필 다이얼로그 표시 (거절/수락 버튼 포함)');
-              
+
               // 알림 데이터에서 job_post_id 추출
               String? jobPostId;
-              
+
               // 1. link_url에서 job_post_id 추출 시도
               final linkUrl = alarm['link_url'] ?? '';
               if (linkUrl.contains('postId=')) {
                 final match = RegExp(r'postId=(\d+)').firstMatch(linkUrl);
                 jobPostId = match?.group(1);
               }
-              
+
               // 2. message에서 job_post_id 추출 시도
               if (jobPostId == null) {
                 final message = alarm['message'] ?? '';
                 if (message.contains('job_post_id:')) {
-                  final match = RegExp(r'job_post_id:(\d+)').firstMatch(message);
+                  final match =
+                      RegExp(r'job_post_id:(\d+)').firstMatch(message);
                   jobPostId = match?.group(1);
                 }
               }
-              
+
               // 3. 알림 데이터에서 직접 추출 시도
               if (jobPostId == null) {
                 jobPostId = alarm['job_post_id']?.toString();
               }
-              
+
               // 4. sender_id를 job_post_id로 사용 (fallback)
               if (jobPostId == null) {
                 jobPostId = senderId;
               }
-              
-              debugPrint('🔔 [job_post_id 추출] linkUrl: $linkUrl, jobPostId: $jobPostId');
-              debugPrint('🔔 [상대방 프로필] senderId: $senderId, senderType: $senderType');
-              
+
+              debugPrint(
+                  '🔔 [job_post_id 추출] linkUrl: $linkUrl, jobPostId: $jobPostId');
+              debugPrint(
+                  '🔔 [상대방 프로필] senderId: $senderId, senderType: $senderType');
+
               // 상대방 프로필 다이얼로그 표시 (거절/수락 버튼 포함)
-              await _showProfileDialog(senderId, senderType, jobPostId: jobPostId);
-            } else if (senderId != null && senderType != null && typeCode != 'job_apply') {
+              await _showProfileDialog(senderId, senderType,
+                  jobPostId: jobPostId);
+              _isNavigating = false; // 플래그 리셋
+            } else if (senderId != null &&
+                senderType != null &&
+                typeCode != 'job_apply') {
               // 업체 지원 알림: match_card로 이동
               debugPrint('🔔 [업체 지원 알림] match_card로 이동');
 
@@ -951,16 +1005,20 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                 debugPrint('🔔 [apply] 유저가 기업에 지원 → MatchUserCardFromCorp로 이동');
 
                 // 유저 데이터를 가져와서 match_card로 이동
-                _navigateToUserCard(senderId);
+                await _navigateToUserCard(senderId);
+                _isNavigating = false; // 플래그 리셋
               } else if (senderType == 'corp') {
                 // 유저가 기업 카드를 봐야 함 - MatchUserCardUnified
                 debugPrint('🔔 [apply] 기업이 유저에 지원 → MatchUserCardUnified로 이동');
 
                 // 기업 데이터를 가져와서 match_card로 이동
-                _navigateToCorpCard(senderId);
+                await _navigateToCorpCard(senderId);
+                _isNavigating = false; // 플래그 리셋
               }
             } else {
-              debugPrint('⛔️ 알림 처리 불가: senderId=$senderId, senderType=$senderType, typeCode=$typeCode');
+              debugPrint(
+                  '⛔️ 알림 처리 불가: senderId=$senderId, senderType=$senderType, typeCode=$typeCode');
+              _isNavigating = false; // 플래그 리셋
             }
           },
           child: Container(
@@ -973,7 +1031,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     CircleAvatar(
-                      backgroundColor: const Color.fromARGB(255, 237, 195, 29),
+                      backgroundColor: const Color.fromARGB(255, 234, 179, 73),
                       radius: 20,
                       child: const Text(
                         '잇팅',
@@ -1028,8 +1086,6 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
     );
   }
 }
-
-
 
 class DashedLine extends StatelessWidget {
   final double height;

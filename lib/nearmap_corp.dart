@@ -136,7 +136,8 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
       return copy;
     }).toList();
 
-    await prefs.setString('nearmap_corp_cached_data', json.encode(usersForCache));
+    await prefs.setString(
+        'nearmap_corp_cached_data', json.encode(usersForCache));
     await prefs.setString('nearmap_corp_cached_address', address ?? '');
     await prefs.setDouble('nearmap_corp_cached_lat', latLng.latitude);
     await prefs.setDouble('nearmap_corp_cached_lng', latLng.longitude);
@@ -350,7 +351,8 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
 
         print('│ 🔒 권한이 거부됨. 명시적 고지 다이얼로그 표시 중...');
         // ✅ 명시적 고지 다이얼로그 표시 (Google Play 필수 요구사항)
-        permission = await LocationPermissionDisclosure.requestLocationPermissionWithDisclosure(context);
+        permission = await LocationPermissionDisclosure
+            .requestLocationPermissionWithDisclosure(context);
         print('│ 권한 요청 결과: $permission');
 
         if (permission == LocationPermission.denied) {
@@ -425,7 +427,8 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
           ),
           title: Row(
             children: [
-              Icon(Icons.location_off, color: Colors.orange, size: 28),
+              Icon(Icons.location_off,
+                  color: Color.fromARGB(255, 234, 179, 73), size: 28),
               SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -466,7 +469,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                 await Geolocator.openLocationSettings();
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange,
+                backgroundColor: Color.fromARGB(255, 234, 179, 73),
                 foregroundColor: Colors.white,
                 padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 shape: RoundedRectangleBorder(
@@ -504,7 +507,8 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
     if (perm == LocationPermission.denied) {
       if (!mounted) return null;
       // ✅ 명시적 고지 다이얼로그 표시
-      perm = await LocationPermissionDisclosure.requestLocationPermissionWithDisclosure(context);
+      perm = await LocationPermissionDisclosure
+          .requestLocationPermissionWithDisclosure(context);
       if (perm == LocationPermission.denied) return null;
     }
     if (perm == LocationPermission.deniedForever) return null;
@@ -829,8 +833,8 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.orange,
-                            foregroundColor: Colors.white,
+                            backgroundColor: Colors.white,
+                            foregroundColor: Color.fromARGB(255, 234, 179, 73),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 32,
                               vertical: 16,
@@ -859,7 +863,8 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                             offset: Offset(0, -2),
                             color: Color(0x22000000))
                       ],
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                      borderRadius:
+                          BorderRadius.vertical(top: Radius.circular(16)),
                     ),
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                     height: listH,
@@ -868,7 +873,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                         '검색 버튼을 클릭하여 주변 인재를 찾아보세요!',
                         style: TextStyle(
                           fontSize: 16,
-                          color: Colors.black87,
+                          color: Color.fromARGB(255, 234, 179, 73),
                           fontWeight: FontWeight.w600,
                         ),
                         textAlign: TextAlign.center,
@@ -932,7 +937,8 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                                     height: 50,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 4,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.orange),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                          Color.fromARGB(255, 234, 179, 73)),
                                     ),
                                   ),
                                   SizedBox(height: 20),
@@ -975,7 +981,8 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                             offset: Offset(0, -2),
                             color: Color(0x22000000))
                       ],
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                      borderRadius:
+                          BorderRadius.vertical(top: Radius.circular(16)),
                     ),
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                     height: listH,
@@ -984,7 +991,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                         '검색 버튼을 클릭하여 주변 인재를 찾아보세요!',
                         style: TextStyle(
                           fontSize: 16,
-                          color: Colors.black87,
+                          color: Color.fromARGB(255, 234, 179, 73),
                           fontWeight: FontWeight.w600,
                         ),
                         textAlign: TextAlign.center,
@@ -1039,7 +1046,8 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                               color: Colors.white, // ✅ 흰색으로 변경
-                              shadows: const [ // ✅ 더 강한 드롭섀도우 효과
+                              shadows: const [
+                                // ✅ 더 강한 드롭섀도우 효과
                                 Shadow(
                                   offset: Offset(0, 0),
                                   blurRadius: 8.0,
@@ -1066,7 +1074,8 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
                               color: Colors.red,
-                              shadows: [ // ✅ 드롭섀도우 추가
+                              shadows: [
+                                // ✅ 드롭섀도우 추가
                                 Shadow(
                                   offset: Offset(1.0, 1.0),
                                   blurRadius: 2.0,
@@ -1084,13 +1093,15 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                       right: 16,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white.withOpacity(0.5), // ✅ 불투명도 50%
+                          backgroundColor:
+                              Colors.white.withOpacity(0.5), // ✅ 불투명도 50%
                           foregroundColor: Colors.black,
                           elevation: 0, // ✅ 드롭섀도우 제거
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 8),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(0), // ✅ 정사각형 (둥글기 0)
+                            borderRadius:
+                                BorderRadius.circular(0), // ✅ 정사각형 (둥글기 0)
                           ),
                         ),
                         onPressed: () async {
@@ -1332,45 +1343,46 @@ class _BottomCorpList extends StatelessWidget {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: SafeNetworkImage(
-                      imageUrl: img ?? '',
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                      errorWidget: Container(
-                        color: const Color(0xFFF1F3F5),
-                        alignment: Alignment.center,
-                        child: const Icon(Icons.apartment,
-                            size: 26, color: Colors.black54),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: SafeNetworkImage(
+                        imageUrl: img ?? '',
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        errorWidget: Container(
+                          color: const Color(0xFFF1F3F5),
+                          alignment: Alignment.center,
+                          child: const Icon(Icons.apartment,
+                              size: 26, color: Colors.black54),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                    child: Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w700),
+                    const SizedBox(height: 4),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 2),
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
-                    child: Text(
-                      jobs,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 11, fontWeight: FontWeight.w700),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
+                      child: Text(
+                        jobs,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 11, fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
             ),
           );
         },

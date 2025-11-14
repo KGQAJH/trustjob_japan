@@ -1,6 +1,7 @@
 // lib/server_monitor.dart
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // SystemNavigator 추가
 import 'package:shared_preferences/shared_preferences.dart'; // 이벤트/광고 플래그 확인
 import 'network_service.dart';
 import 'app_navigator.dart'; // 전역 루트 navigatorKey (AppNavigator.key)
@@ -114,7 +115,6 @@ class ServerMonitor {
         barrierDismissible: false,
         barrierColor: Colors.black45,
         pageBuilder: (dialogCtx, anim, secondaryAnim) {
-          final rootCtx = dialogCtx; // pop 시 rootNavigator 사용
           return Center(
             child: Material(
               color: Colors.transparent,
@@ -131,22 +131,30 @@ class ServerMonitor {
                     const Text(
                       "서버 점검중",
                       style: TextStyle(
-                        fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black),
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Color.fromARGB(255, 234, 179, 73)),
                     ),
                     const SizedBox(height: 16),
                     const Text(
                       "현재 서버가 점검 중입니다.\n잠시 후 다시 시도해 주세요.",
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 16, color: Colors.black),
+                      style: TextStyle(
+                          fontSize: 16,
+                          color: Color.fromARGB(255, 234, 179, 73)),
                     ),
                     const SizedBox(height: 24),
                     ElevatedButton(
                       onPressed: () {
-                        Navigator.of(rootCtx, rootNavigator: true).pop(); // ✅ 루트 팝
+                        // 앱 종료
+                        SystemNavigator.pop();
                       },
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.black),
+                      style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white),
                       child: const Text("확인",
-                        style: TextStyle(fontSize: 16, color: Colors.white)),
+                          style: TextStyle(
+                              fontSize: 16,
+                              color: Color.fromARGB(255, 234, 179, 73))),
                     ),
                   ],
                 ),

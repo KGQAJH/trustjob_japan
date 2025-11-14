@@ -17,6 +17,7 @@ class TopNavigationBarNomalFormMain extends StatefulWidget {
   final String title;
   final String currentUserType; // 'user' or 'corp'
   final Function(bool)? onReportModeChanged; // ✅ 신고 모드 콜백 추가
+  final VoidCallback? onSettings; // ✅ 설정 버튼 콜백 추가
   final List<Tab>? tabs; // Optional tab list
   final TabController? tabController; // Optional tab controller
   final bool isScrolled; // Scroll state for gradient effect
@@ -27,6 +28,7 @@ class TopNavigationBarNomalFormMain extends StatefulWidget {
     required this.title,
     required this.currentUserType,
     this.onReportModeChanged, // ✅ 신고 모드 콜백
+    this.onSettings, // ✅ 설정 버튼 콜백
     this.tabs,
     this.tabController,
     this.isScrolled = false,
@@ -176,7 +178,9 @@ class _TopNavigationBarNomalFormState
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final double baseTopPadding = 12.h;
-    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding ? media.viewPadding.top : baseTopPadding;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
 
     return Container(
       color: Colors.white,
@@ -184,98 +188,106 @@ class _TopNavigationBarNomalFormState
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
-            padding: EdgeInsets.only(left: 10.w, top: dynamicTopPadding, right: 10.w),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      if (widget.onBack != null)
-                        SizedBox(
-                          width: 40.w,
-                          child: BackActButton(onPressed: widget.onBack),
-                        )
-                      else
-                        SizedBox(width: 8.w),
+            padding: EdgeInsets.only(
+                left: 10.w, top: dynamicTopPadding, right: 10.w),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    if (widget.onBack != null)
+                      SizedBox(
+                        width: 40.w,
+                        child: BackActButton(onPressed: widget.onBack),
+                      )
+                    else
                       SizedBox(width: 8.w),
-                      Text(
-                        widget.title,
-                        style: TextStyle(
-                          fontFamily: 'NotoSansKR',
-                          fontSize: 23.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
+                    SizedBox(width: 8.w),
+                    Text(
+                      widget.title,
+                      style: TextStyle(
+                        fontFamily: 'NotoSansKR',
+                        fontSize: 23.sp,
+                        fontWeight: FontWeight.bold,
+                        color: Color.fromARGB(255, 234, 179, 73),
                       ),
-                    ],
-                  ),
-                  Row(
-                    children: [
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    IconButton(
+                      icon: Stack(
+                        children: [
+                          const Icon(Icons.notifications, color: Colors.black),
+                          if (_hasNewAlarm)
+                            Positioned(
+                              right: 1.w,
+                              top: 0.h,
+                              child: CircleAvatar(
+                                backgroundColor: Colors.red,
+                                radius: 3.r,
+                              ),
+                            )
+                        ],
+                      ),
+                      onPressed: () {
+                        Navigator.pushNamed(
+                          context,
+                          '/communication_main',
+                          arguments: {
+                            'userId': _userId ?? '',
+                            'corpId': _corpId ?? '',
+                            'currentUserType': widget.currentUserType,
+                          },
+                        );
+                      },
+                    ),
+                    if (widget.onReportModeChanged != null)
                       IconButton(
-                        icon: Stack(
-                          children: [
-                            const Icon(Icons.notifications, color: Colors.black),
-                            if (_hasNewAlarm)
-                              Positioned(
-                                right: 1.w,
-                                top: 0.h,
-                                child: CircleAvatar(
-                                  backgroundColor: Colors.red,
-                                  radius: 3.r,
-                                ),
-                              )
-                          ],
-                        ),
+                        icon: const Icon(Icons.report_outlined,
+                            color: Colors.red),
                         onPressed: () {
-                          Navigator.pushNamed(
-                            context,
-                            '/communication_main',
-                            arguments: {
-                              'userId': _userId ?? '',
-                              'corpId': _corpId ?? '',
-                              'currentUserType': widget.currentUserType,
-                            },
-                          );
+                          // 신고 모드 활성화
+                          widget.onReportModeChanged?.call(true);
                         },
                       ),
-                      if (widget.onReportModeChanged != null)
-                        IconButton(
-                          icon: const Icon(Icons.report_outlined, color: Colors.red),
-                          onPressed: () {
-                            // 신고 모드 활성화
-                            widget.onReportModeChanged?.call(true);
-                          },
-                        ),
-                    ],
-                  )
-                ],
-              ),
+                    if (widget.onSettings != null)
+                      IconButton(
+                        icon: const Icon(Icons.settings, color: Colors.black),
+                        onPressed: widget.onSettings,
+                      ),
+                  ],
+                )
+              ],
             ),
+          ),
           if (widget.tabs != null && widget.tabController != null)
             Container(
-              height: 30.h, // TabBar 높이를 최소화
+              height: 30.h,
               color: Colors.white,
               child: TabBar(
                 controller: widget.tabController,
-                labelColor: Colors.black,
+                labelColor: Color.fromARGB(255, 234, 179, 73),
                 unselectedLabelColor: Colors.grey,
                 labelStyle: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontFamily: 'NotoSansKR',
                   fontSize: 15.sp,
-                  height: 1.0, // 라인 높이 최소화
+                  height: 1.0,
                 ),
                 unselectedLabelStyle: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontFamily: 'NotoSansKR',
                   fontSize: 15.sp,
-                  height: 1.0, // 라인 높이 최소화
+                  height: 1.0,
                 ),
                 indicator: const BoxDecoration(),
                 dividerColor: Colors.transparent,
                 indicatorSize: TabBarIndicatorSize.label,
                 padding: EdgeInsets.zero,
-                labelPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 0),
+                labelPadding:
+                    EdgeInsets.symmetric(horizontal: 16.w, vertical: 0),
                 tabs: widget.tabs!,
               ),
             ),

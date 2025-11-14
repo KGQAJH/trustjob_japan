@@ -197,7 +197,7 @@ class _TopNavigationBarNomalFormState
                       fontFamily: 'NotoSansKR',
                       fontSize: 20.sp,
                       fontWeight: FontWeight.bold,
-                      color: Colors.black,
+                      color: Color.fromARGB(255, 234, 179, 73),
                     ),
                   ),
                 ],

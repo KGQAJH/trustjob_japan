@@ -52,8 +52,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
 
     Uri? url;
     if (userId != null && userId.isNotEmpty) {
-      url = Uri.parse(
-          'https://api.itlab.io.kr/chat_rooms/user?userId=$userId');
+      url = Uri.parse('https://api.itlab.io.kr/chat_rooms/user?userId=$userId');
     } else if (corpId != null && corpId.isNotEmpty) {
       url = Uri.parse('https://api.itlab.io.kr/chat_rooms?corpId=$corpId');
     } else {
@@ -142,7 +141,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
                   if (showUnreadBadge)
                     Transform.translate(
                       offset: const Offset(0, -3), // 👈 약간 위로 이동
-          child: Container(
+                      child: Container(
                         margin: EdgeInsets.only(left: 4.w),
                         padding: EdgeInsets.symmetric(
                             horizontal: 4.w, vertical: 1.h),
@@ -248,7 +247,7 @@ class _ChatMainPageState extends State<ChatMainPage> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     CircleAvatar(
-                      backgroundColor: Color.fromARGB(255, 237, 195, 29),
+                      backgroundColor: Color.fromARGB(255, 234, 179, 73),
                       radius: 20.r,
                       child: Text(
                         '\uCC44\uD305',
@@ -268,7 +267,8 @@ class _ChatMainPageState extends State<ChatMainPage> {
                           Text(
                             displayName,
                             style: TextStyle(
-                              color: Colors.black,
+                              color:
+                                  unreadCount > 0 ? Colors.black : Colors.grey,
                               fontSize: 14.sp,
                               fontWeight: FontWeight.bold,
                               fontFamily: 'NotoSansKR',
@@ -281,7 +281,9 @@ class _ChatMainPageState extends State<ChatMainPage> {
                                 child: Text(
                                   lastMessage,
                                   style: TextStyle(
-                                    color: Colors.black,
+                                    color: unreadCount > 0
+                                        ? Colors.black
+                                        : Colors.grey,
                                     fontSize: 13.sp,
                                     fontFamily: 'NotoSansKR',
                                   ),
@@ -313,7 +315,8 @@ class _ChatMainPageState extends State<ChatMainPage> {
                             timestamp,
                             style: TextStyle(
                               fontSize: 12.sp,
-                              color: Colors.grey,
+                              color:
+                                  unreadCount > 0 ? Colors.black : Colors.grey,
                               fontFamily: 'NotoSansKR',
                             ),
                           ),

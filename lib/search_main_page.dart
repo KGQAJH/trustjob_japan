@@ -71,7 +71,8 @@ class _SearchMainPageState extends State<SearchMainPage>
       });
 
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/purchase/corp/check_purchase?corp_id=$corpId&usage_type=검색 열기'),
+        Uri.parse(
+            'https://api.itlab.io.kr/purchase/corp/check_purchase?corp_id=$corpId&usage_type=검색 열기'),
       );
 
       if (response.statusCode == 200) {
@@ -181,7 +182,8 @@ class _SearchMainPageState extends State<SearchMainPage>
           Expanded(
             child: TabBarView(
               controller: _tabController,
-              physics: const NeverScrollableScrollPhysics(), // 탭 스와이프 비활성화 (지도 제스처 충돌 방지)
+              physics:
+                  const NeverScrollableScrollPhysics(), // 탭 스와이프 비활성화 (지도 제스처 충돌 방지)
               children: [
                 // 첫 번째 탭: 니어 (지도)
                 _buildNearTab(),
@@ -251,7 +253,7 @@ class _SearchMainPageState extends State<SearchMainPage>
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: Colors.black87,
+                color: Color.fromARGB(255, 234, 179, 73),
               ),
             ),
             const SizedBox(height: 12),
@@ -262,7 +264,7 @@ class _SearchMainPageState extends State<SearchMainPage>
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
-                  color: Colors.grey[600],
+                  color: Color.fromARGB(255, 234, 179, 73),
                   height: 1.5,
                 ),
               ),
@@ -291,7 +293,7 @@ class _SearchMainPageState extends State<SearchMainPage>
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange,
+                backgroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 48,
                   vertical: 16,
@@ -305,7 +307,7 @@ class _SearchMainPageState extends State<SearchMainPage>
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  color: Color.fromARGB(255, 234, 179, 73),
                 ),
               ),
             ),

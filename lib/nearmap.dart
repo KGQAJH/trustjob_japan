@@ -305,7 +305,8 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
 
         // ✅ 명시적 고지 다이얼로그 표시 (Google Play 필수 요구사항)
         debugPrint('📋 위치 권한 명시적 고지 다이얼로그 표시 중...');
-        permission = await LocationPermissionDisclosure.requestLocationPermissionWithDisclosure(context);
+        permission = await LocationPermissionDisclosure
+            .requestLocationPermissionWithDisclosure(context);
         debugPrint('📋 권한 요청 결과: $permission');
 
         if (permission == LocationPermission.denied) {
@@ -360,7 +361,8 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
           ),
           title: Row(
             children: [
-              Icon(Icons.location_off, color: Colors.orange, size: 28),
+              Icon(Icons.location_off,
+                  color: Color.fromARGB(255, 234, 179, 73), size: 28),
               SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -401,7 +403,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                 await Geolocator.openLocationSettings();
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange,
+                backgroundColor: Color.fromARGB(255, 234, 179, 73),
                 foregroundColor: Colors.white,
                 padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 shape: RoundedRectangleBorder(
@@ -439,7 +441,8 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
     if (perm == LocationPermission.denied) {
       if (!mounted) return null;
       // ✅ 명시적 고지 다이얼로그 표시
-      perm = await LocationPermissionDisclosure.requestLocationPermissionWithDisclosure(context);
+      perm = await LocationPermissionDisclosure
+          .requestLocationPermissionWithDisclosure(context);
       if (perm == LocationPermission.denied) return null;
     }
     if (perm == LocationPermission.deniedForever) return null;
@@ -743,8 +746,8 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.orange,
-                            foregroundColor: Colors.white,
+                            backgroundColor: Colors.white,
+                            foregroundColor: Color.fromARGB(255, 234, 179, 73),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 32,
                               vertical: 16,
@@ -773,7 +776,8 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                             offset: Offset(0, -2),
                             color: Color(0x22000000))
                       ],
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                      borderRadius:
+                          BorderRadius.vertical(top: Radius.circular(16)),
                     ),
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                     height: listH,
@@ -782,7 +786,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                         '검색 버튼을 클릭하여 주변 기업을 찾아보세요!',
                         style: TextStyle(
                           fontSize: 16,
-                          color: Colors.black87,
+                          color: Color.fromARGB(255, 234, 179, 73),
                           fontWeight: FontWeight.w600,
                         ),
                         textAlign: TextAlign.center,
@@ -846,7 +850,8 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                                     height: 50,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 4,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.orange),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                          Color.fromARGB(255, 234, 179, 73)),
                                     ),
                                   ),
                                   SizedBox(height: 20),
@@ -889,7 +894,8 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                             offset: Offset(0, -2),
                             color: Color(0x22000000))
                       ],
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                      borderRadius:
+                          BorderRadius.vertical(top: Radius.circular(16)),
                     ),
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                     height: listH,
@@ -898,7 +904,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                         '검색 버튼을 클릭하여 주변 기업을 찾아보세요!',
                         style: TextStyle(
                           fontSize: 16,
-                          color: Colors.black87,
+                          color: Color.fromARGB(255, 234, 179, 73),
                           fontWeight: FontWeight.w600,
                         ),
                         textAlign: TextAlign.center,
@@ -950,7 +956,8 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: Colors.white, // ✅ 흰색으로 변경
-                          shadows: const [ // ✅ 드롭섀도우 강화
+                          shadows: const [
+                            // ✅ 드롭섀도우 강화
                             Shadow(
                               offset: Offset(0, 0),
                               blurRadius: 8.0,
@@ -976,13 +983,15 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                       right: 16,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white.withOpacity(0.5), // ✅ 불투명도 50%
+                          backgroundColor:
+                              Colors.white.withOpacity(0.5), // ✅ 불투명도 50%
                           foregroundColor: Colors.black,
                           elevation: 0, // ✅ 드롭섀도우 제거
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 8),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(0), // ✅ 정사각형 (둥글기 0)
+                            borderRadius:
+                                BorderRadius.circular(0), // ✅ 정사각형 (둥글기 0)
                           ),
                         ),
                         onPressed: () async {
@@ -1199,45 +1208,46 @@ class _BottomCorpList extends StatelessWidget {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: SafeNetworkImage(
-                      imageUrl: img ?? '',
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                      errorWidget: Container(
-                        color: const Color(0xFFF1F3F5),
-                        alignment: Alignment.center,
-                        child: const Icon(Icons.apartment,
-                            size: 26, color: Colors.black54),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: SafeNetworkImage(
+                        imageUrl: img ?? '',
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        errorWidget: Container(
+                          color: const Color(0xFFF1F3F5),
+                          alignment: Alignment.center,
+                          child: const Icon(Icons.apartment,
+                              size: 26, color: Colors.black54),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                    child: Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w700),
+                    const SizedBox(height: 4),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 2),
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
-                    child: Text(
-                      category,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 11, fontWeight: FontWeight.w700),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
+                      child: Text(
+                        category,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 11, fontWeight: FontWeight.w700),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
             ),
           );
         },

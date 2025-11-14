@@ -19,7 +19,6 @@ import 'dart:async';
 import 'components/ads_company.dart';
 import 'widgets/report_dialog.dart';
 
-
 const Duration kCacheDuration = Duration(hours: 12);
 
 class MatchCardAllList extends StatefulWidget {
@@ -156,12 +155,10 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     }).toList();
 
     // 필터링 후 카드가 5개 미만이면 전체 카드 사용
-    final cardsToShuffle = availableCards.length >= 5
-        ? availableCards
-        : recommendedList;
+    final cardsToShuffle =
+        availableCards.length >= 5 ? availableCards : recommendedList;
 
-    final shuffled = List<Map<String, dynamic>>.from(cardsToShuffle)
-      ..shuffle();
+    final shuffled = List<Map<String, dynamic>>.from(cardsToShuffle)..shuffle();
     final list10 = shuffled.take(5).toList();
     _cachedRecommendedList = list10;
 
@@ -213,11 +210,11 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     });
   }
 
-
-  Future<void> _fetchDataFromServer() async {
+  Future<void> _fetchDataFromServer({bool reset = false}) async {
     try {
+      final resetParam = reset ? '&reset=true' : '';
       final url = Uri.parse(
-          'https://api.itlab.io.kr/matching_user_corp?userId=${widget.userId}');
+          'https://api.itlab.io.kr/matching_user_corp?userId=${widget.userId}$resetParam');
       final response = await http.get(url);
 
       if (response.statusCode == 200) {
@@ -227,14 +224,20 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           _allData = rawList.map((e) => e as Map<String, dynamic>).toList();
           _isLoading = false;
         });
+
+        // 빈 리스트를 받았고 reset이 아직 시도되지 않았다면 reset으로 재시도
+        if (_allData.isEmpty && !reset) {
+          print('📝 모든 항목을 다 봤습니다. 처음부터 다시 시작합니다.');
+          await _fetchDataFromServer(reset: true);
+        }
       } else {
-        print("?占쎈쾭 ?占쎈떟 ?占쎈윭: ${response.statusCode}");
+        print("매칭 데이터 로드 실패: ${response.statusCode}");
         setState(() {
           _isLoading = false;
         });
       }
     } catch (e) {
-      print("?占쎌씠??遺덈윭?占쎈뒗 占??占쎈쪟 諛쒖깮: $e");
+      print("데이터 불러오는 중 예외 발생: $e");
       setState(() {
         _isLoading = false;
       });
@@ -289,7 +292,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         _getDisplayRecommended(recommendedList);
 
     final media = MediaQuery.of(context);
-    final double navHeight = media.padding.top + 60.h + 24.h; // top padding + title area + tab area
+    final double navHeight =
+        media.padding.top + 60.h + 24.h; // top padding + title area + tab area
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -310,7 +314,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                 if (_isReportMode)
                   Container(
                     width: double.infinity,
-                    padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 16.w),
+                    padding:
+                        EdgeInsets.symmetric(vertical: 12.h, horizontal: 16.w),
                     color: Colors.orange.shade100,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -603,8 +608,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     final String corpAddress = (item['corpAdrees'] ?? '').toString();
     final String workTypes = (item['corpWorkTypes'] ?? '').toString();
     final String pay = (item['workPay'] ?? '').toString();
-    final String careerRequirement =
-        (item['careerNoPref'] ?? '').toString();
+    final String careerRequirement = (item['careerNoPref'] ?? '').toString();
     final bool isApplied = item['applied'] == true;
     final String imageUrl = (item['corpImage1'] ?? '').toString();
     final String corpJobs = formatDynamicList(item['corpJobs']);
@@ -749,7 +753,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   }
 }
 
-
 class _MatchCardCarousel extends StatefulWidget {
   const _MatchCardCarousel({required this.items, required this.itemBuilder});
 
@@ -790,9 +793,10 @@ class _MatchCardCarouselState extends State<_MatchCardCarousel> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final height = constraints.hasBoundedHeight && constraints.maxHeight.isFinite
-            ? constraints.maxHeight
-            : 320.h;
+        final height =
+            constraints.hasBoundedHeight && constraints.maxHeight.isFinite
+                ? constraints.maxHeight
+                : 320.h;
 
         return SizedBox(
           height: height,
@@ -806,7 +810,8 @@ class _MatchCardCarouselState extends State<_MatchCardCarousel> {
                 itemBuilder: (context, index) {
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: widget.itemBuilder(context, widget.items[index], index),
+                    child:
+                        widget.itemBuilder(context, widget.items[index], index),
                   );
                 },
               ),

@@ -17,139 +17,144 @@ class LocationPermissionDisclosure {
   /// 사용자에게 위치 정보가 어떻게 사용되는지 명확히 설명합니다.
   static Future<bool> showDisclosureDialog(BuildContext context) async {
     return await showDialog<bool>(
-      context: context,
-      barrierDismissible: false, // 반드시 버튼을 통해 닫도록
-      builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Row(
-            children: [
-              Icon(
-                Icons.location_on,
-                color: Colors.orange,
-                size: 28,
+          context: context,
+          barrierDismissible: false, // 반드시 버튼을 통해 닫도록
+          builder: (BuildContext context) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
               ),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  '위치 정보 사용 안내',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'NotoSansKR',
+              title: Row(
+                children: [
+                  Icon(
+                    Icons.location_on,
+                    color: Color.fromARGB(255, 234, 179, 73),
+                    size: 28,
                   ),
-                ),
-              ),
-            ],
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '사잇 앱은 다음과 같은 기능을 제공하기 위해 위치 정보를 사용합니다:',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    fontFamily: 'NotoSansKR',
-                    height: 1.5,
-                  ),
-                ),
-                SizedBox(height: 16),
-                _buildFeatureItem(
-                  icon: Icons.business,
-                  title: '주변 기업 찾기',
-                  description: '회원님의 현재 위치를 기반으로 가까운 기업과 일자리를 추천해 드립니다.',
-                ),
-                SizedBox(height: 12),
-                _buildFeatureItem(
-                  icon: Icons.map,
-                  title: '위치 기반 매칭',
-                  description: '출퇴근 거리를 고려한 맞춤형 구인/구직 매칭을 제공합니다.',
-                ),
-                SizedBox(height: 12),
-                _buildFeatureItem(
-                  icon: Icons.my_location,
-                  title: '현재 위치 기반 검색',
-                  description: '앱 사용 중 현재 위치를 활용하여 가장 가까운 일자리와 기업을 빠르게 찾아드립니다.',
-                ),
-                SizedBox(height: 20),
-                Container(
-                  padding: EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.orange.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.orange.withOpacity(0.3)),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.info_outline,
-                        color: Colors.orange,
-                        size: 20,
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '위치 정보 사용 안내',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'NotoSansKR',
                       ),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '위치 정보는 구직 매칭 서비스 제공 목적으로만 사용되며, 제3자에게 제공되지 않습니다. 언제든지 설정에서 권한을 철회할 수 있습니다.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.black87,
-                            fontFamily: 'NotoSansKR',
-                            height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '사잇 앱은 다음과 같은 기능을 제공하기 위해 위치 정보를 사용합니다:',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'NotoSansKR',
+                        height: 1.5,
+                      ),
+                    ),
+                    SizedBox(height: 16),
+                    _buildFeatureItem(
+                      icon: Icons.business,
+                      title: '주변 기업 찾기',
+                      description: '회원님의 현재 위치를 기반으로 가까운 기업과 일자리를 추천해 드립니다.',
+                    ),
+                    SizedBox(height: 12),
+                    _buildFeatureItem(
+                      icon: Icons.map,
+                      title: '위치 기반 매칭',
+                      description: '출퇴근 거리를 고려한 맞춤형 구인/구직 매칭을 제공합니다.',
+                    ),
+                    SizedBox(height: 12),
+                    _buildFeatureItem(
+                      icon: Icons.my_location,
+                      title: '현재 위치 기반 검색',
+                      description:
+                          '앱 사용 중 현재 위치를 활용하여 가장 가까운 일자리와 기업을 빠르게 찾아드립니다.',
+                    ),
+                    SizedBox(height: 20),
+                    Container(
+                      padding: EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color:
+                            Color.fromARGB(255, 234, 179, 73).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                            color: Color.fromARGB(255, 234, 179, 73)
+                                .withOpacity(0.3)),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            color: Color.fromARGB(255, 234, 179, 73),
+                            size: 20,
                           ),
-                        ),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '위치 정보는 구직 매칭 서비스 제공 목적으로만 사용되며, 제3자에게 제공되지 않습니다. 언제든지 설정에서 권한을 철회할 수 있습니다.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.black87,
+                                fontFamily: 'NotoSansKR',
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop(false); // 거부
+                  },
+                  child: Text(
+                    '나중에',
+                    style: TextStyle(
+                      color: Colors.grey,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'NotoSansKR',
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).pop(true); // 동의
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Color.fromARGB(255, 234, 179, 73),
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  child: Text(
+                    '동의하고 계속',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'NotoSansKR',
+                    ),
                   ),
                 ),
               ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop(false); // 거부
-              },
-              child: Text(
-                '나중에',
-                style: TextStyle(
-                  color: Colors.grey,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'NotoSansKR',
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(context).pop(true); // 동의
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange,
-                foregroundColor: Colors.white,
-                padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              child: Text(
-                '동의하고 계속',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'NotoSansKR',
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    ) ?? false; // null인 경우 false 반환
+            );
+          },
+        ) ??
+        false; // null인 경우 false 반환
   }
 
   /// 기능 설명 아이템 위젯
@@ -164,12 +169,12 @@ class LocationPermissionDisclosure {
         Container(
           padding: EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Colors.orange.withOpacity(0.1),
+            color: Color.fromARGB(255, 234, 179, 73).withOpacity(0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(
             icon,
-            color: Colors.orange,
+            color: Color.fromARGB(255, 234, 179, 73),
             size: 24,
           ),
         ),
@@ -287,7 +292,7 @@ class LocationPermissionDisclosure {
                 await Geolocator.openAppSettings();
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange,
+                backgroundColor: Color.fromARGB(255, 234, 179, 73),
                 foregroundColor: Colors.white,
                 padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 shape: RoundedRectangleBorder(

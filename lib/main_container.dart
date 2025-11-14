@@ -94,7 +94,7 @@ class _MainContainerState extends State<MainContainer> {
         );
         break;
 
-      case 2: // 매칭
+      case 2: // 직잡
         page = JobPostListPage(
           currentUserType: widget.currentUserType,
           showBottomNav: false, // ✅ MainContainer의 바텀바 사용
@@ -143,7 +143,8 @@ class _MainContainerState extends State<MainContainer> {
           // 콘텐츠 영역 (애니메이션 적용) - 바텀바 영역만큼 하단 패딩
           Positioned.fill(
             child: Padding(
-              padding: EdgeInsets.only(bottom: navBarHeight), // ✅ 바텀바 높이만큼 하단 패딩
+              padding:
+                  EdgeInsets.only(bottom: navBarHeight), // ✅ 바텀바 높이만큼 하단 패딩
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 300),
                 transitionBuilder: (Widget child, Animation<double> animation) {
@@ -182,7 +183,7 @@ class _MainContainerState extends State<MainContainer> {
   }
 
   Widget _buildBottomNavigationBar() {
-    const List<String> labels = ['데일리', '서치', '매칭', '잇톡', 'MY'];
+    const List<String> labels = ['데일리', '서치', '직잡', '잇톡', 'MY'];
     const List<String> iconPaths = [
       'assets/icon_img/navigation/nv_card.svg',
       'assets/icon_img/navigation/nv_map.svg',
@@ -192,7 +193,7 @@ class _MainContainerState extends State<MainContainer> {
     ];
 
     return Container(
-      color: const Color.fromARGB(255, 0, 0, 0),
+      color: Colors.white,
       child: SafeArea(
         top: false, // 상단은 SafeArea 적용 안 함
         child: Container(
@@ -213,7 +214,9 @@ class _MainContainerState extends State<MainContainer> {
                       width: 25,
                       height: 25,
                       colorFilter: ColorFilter.mode(
-                        isSelected ? Colors.white : Colors.grey,
+                        isSelected
+                            ? Color.fromARGB(255, 234, 179, 73)
+                            : Colors.grey,
                         BlendMode.srcIn,
                       ),
                     ),
@@ -221,7 +224,9 @@ class _MainContainerState extends State<MainContainer> {
                     Text(
                       labels[index],
                       style: TextStyle(
-                        color: isSelected ? Colors.white : Colors.grey,
+                        color: isSelected
+                            ? Color.fromARGB(255, 234, 179, 73)
+                            : Colors.grey,
                         fontSize: 12,
                         fontFamily: 'NotoSansKR',
                         fontWeight: FontWeight.w400,

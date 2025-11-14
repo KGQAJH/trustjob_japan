@@ -255,10 +255,12 @@ async function getCorpImages(corpId) {
   
 /** 기존 메인 라우터: 유저 입장에서 기업 매칭 */
 router.get("/", async (req, res) => {
-  const { userId } = req.query;
+  const { userId, reset } = req.query;
   if (!userId) {
     return res.status(400).json({ message: "userId가 필요합니다." });
   }
+
+  const shouldReset = reset === 'true';
 
   try {
     // 1) 유저 정보 가져오기 (gender, nationality 추가)
@@ -336,6 +338,7 @@ router.get("/", async (req, res) => {
     };
 
     // 5) 기업 목록 조회 (모든 기업) - v2.0 추가 필드 포함
+    // reset=true이면 favorites 필터링 없이 모든 기업 반환
     const [corpRows] = await db.query(`
       SELECT
         ct.id AS target_id,
@@ -380,9 +383,9 @@ router.get("/", async (req, res) => {
         ck.specialty AS corpSepcialty,
         cr.corp_introduce AS corpIntro,
         cr.corp_different AS corpDifferent,
-        CASE WHEN f.id IS NOT NULL THEN 1 ELSE 0 END AS applied
+        ${shouldReset ? '0' : 'CASE WHEN f.id IS NOT NULL THEN 1 ELSE 0 END'} AS applied
       FROM corp_target ct
-      LEFT JOIN favorites f ON CAST(f.corp_id AS UNSIGNED) = CAST(ct.corp_id AS UNSIGNED) AND f.user_id = ?
+      ${shouldReset ? '' : 'LEFT JOIN favorites f ON CAST(f.corp_id AS UNSIGNED) = CAST(ct.corp_id AS UNSIGNED) AND f.user_id = ?'}
       LEFT JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
       LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id
       LEFT JOIN corp_intro cr ON cr.corp_id = ct.corp_id
@@ -390,8 +393,9 @@ router.get("/", async (req, res) => {
       LEFT JOIN report_counts rc ON rc.target_type = 'corp' AND rc.target_id = ct.corp_id
       WHERE COALESCE(cm.profile_hidden,0) = 0
         AND COALESCE(rc.is_hidden, 0) = 0
+        ${shouldReset ? '' : 'AND (f.id IS NULL OR f.id IS NOT NULL)'}
       ORDER BY ct.created_at DESC
-    `, [userId]);
+    `, shouldReset ? [] : [userId]);
     
 
     

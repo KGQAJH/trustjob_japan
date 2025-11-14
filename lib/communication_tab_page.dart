@@ -5,6 +5,7 @@ import 'chat_main_page.dart';
 import 'alarm_onoff.dart'; // ✅ 추가
 import 'components/bottom_nv.dart' as user_nav;
 import 'components/bottom_nv.dart' as corp_nav;
+import 'components/top_navigation_bar_nomal_form_main.dart';
 import 'letterbox_main_page.dart';
 import 'popup/msgbox.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,16 +33,37 @@ class CommunicationHubPage extends StatefulWidget {
   State<CommunicationHubPage> createState() => _CommunicationHubPageState();
 }
 
-class _CommunicationHubPageState extends State<CommunicationHubPage> {
+class _CommunicationHubPageState extends State<CommunicationHubPage>
+    with SingleTickerProviderStateMixin {
   int _selectedTabIndex = 0;
   final List<String> _tabLabels = ['알림', '채팅', '쪽지'];
   final PageController _pageController = PageController();
+  late TabController _tabController;
   bool _hasUnreadMessages = false;
   bool _hasUnreadNotis = false;
 
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: _tabLabels.length, vsync: this);
+    _tabController.addListener(() {
+      if (_tabController.indexIsChanging) {
+        if (_tabController.index == 2) {
+          msgbox(
+            context,
+            '개발자 밤새 일하는 중.. 😥',
+            '열심히 만들고 있으니 기다려주세요! 🛠',
+            true,
+            () {},
+          );
+          _tabController.index = _selectedTabIndex;
+          return;
+        }
+        setState(() => _selectedTabIndex = _tabController.index);
+        _pageController.jumpToPage(_tabController.index);
+      }
+    });
+
     _checkUnreadChats();
     _checkUnreadNotis();
 
@@ -54,127 +76,11 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
     }
   }
 
-  Widget _buildTabItem(String label, int index) {
-    final isSelected = _selectedTabIndex == index;
-    final showUnreadBadge =
-        (index == 1 && _hasUnreadMessages) || (index == 0 && _hasUnreadNotis);
-
-    return Expanded(
-      child: InkWell(
-        onTap: () {
-          if (index == 2) {
-            msgbox(
-              context,
-              '개발자 밤새 일하는 중.. 😥',
-              '열심히 만들고 있으니 기다려주세요! 🛠',
-              true,
-              () {},
-            );
-            return;
-          }
-          setState(() => _selectedTabIndex = index);
-          _pageController.jumpToPage(index);
-        },
-        child: Stack(
-          children: [
-            Container(
-              alignment: Alignment.center,
-              height: 50.h,
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: isSelected
-                      ? Color.fromARGB(255, 0, 0, 0)
-                      : const Color(0xFF9D9D9D),
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            if (showUnreadBadge)
-              Positioned(
-                top: 8.h,
-                right: 8.w,
-                child: CircleAvatar(
-                  radius: 8,
-                  backgroundColor: Colors.red,
-                  child: Text(
-                    'N',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10.sp,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTabBarFrame() {
-    final tabWidth = MediaQuery.of(context).size.width / _tabLabels.length;
-    return SizedBox(
-      height: 53.h,
-      child: Stack(
-        children: [
-          Row(
-            children: List.generate(
-              _tabLabels.length,
-              (i) => _buildTabItem(_tabLabels[i], i),
-            ),
-          ),
-          Positioned(
-            bottom: 0,
-            left: tabWidth * _selectedTabIndex,
-            child: Container(
-              height: 3.h,
-              width: tabWidth,
-              color: Color.fromARGB(255, 0, 0, 0),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTopNavigationBar() {
-    final media = MediaQuery.of(context);
-    const double baseTopPadding = 12.0;
-    final double dynamicTopPadding =
-        media.viewPadding.top > baseTopPadding ? media.viewPadding.top : baseTopPadding;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: EdgeInsets.only(left: 10, top: dynamicTopPadding, right: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Padding(
-                padding: EdgeInsets.only(left: 8.w),
-                child: Text(
-                  '잇톡',
-                  style: TextStyle(
-                    fontFamily: 'NotoSansKR',
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                  ),
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.settings, color: Colors.black),
-                onPressed: _navigateToAlarmSettings,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+  @override
+  void dispose() {
+    _tabController.dispose();
+    _pageController.dispose();
+    super.dispose();
   }
 
 
@@ -188,8 +94,8 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
               : null;
 
       if (settingsParam != null) {
-        final settingsUrl = Uri.parse(
-            "https://api.itlab.io.kr/alarm_settings?$settingsParam");
+        final settingsUrl =
+            Uri.parse("https://api.itlab.io.kr/alarm_settings?$settingsParam");
         final settingsRes = await http.get(settingsUrl);
 
         if (settingsRes.statusCode == 200) {
@@ -260,8 +166,8 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
               : null;
 
       if (settingsParam != null) {
-        final settingsUrl = Uri.parse(
-            "https://api.itlab.io.kr/alarm_settings?$settingsParam");
+        final settingsUrl =
+            Uri.parse("https://api.itlab.io.kr/alarm_settings?$settingsParam");
         final settingsRes = await http.get(settingsUrl);
 
         if (settingsRes.statusCode == 200) {
@@ -287,8 +193,8 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
       if (widget.currentUserType == 'corp' && corpId.isNotEmpty) {
         url = Uri.parse('https://api.itlab.io.kr/chat_rooms?corpId=$corpId');
       } else if (widget.currentUserType == 'user' && userId.isNotEmpty) {
-        url = Uri.parse(
-            'https://api.itlab.io.kr/chat_rooms/user?userId=$userId');
+        url =
+            Uri.parse('https://api.itlab.io.kr/chat_rooms/user?userId=$userId');
       } else {
         print('[오류] currentUserType에 따른 ID가 없습니다.');
         return;
@@ -378,9 +284,13 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          _buildTopNavigationBar(),
-          _buildTabBarFrame(),
-          Divider(height: 1.h, thickness: 1, color: Color(0xFFE0E0E0)),
+          TopNavigationBarNomalFormMain(
+            title: '잇톡',
+            currentUserType: widget.currentUserType,
+            tabs: _tabLabels.map((label) => Tab(text: label)).toList(),
+            tabController: _tabController,
+            onSettings: _navigateToAlarmSettings,
+          ),
           Expanded(
             child: PageView.builder(
               controller: _pageController,
@@ -396,7 +306,10 @@ class _CommunicationHubPageState extends State<CommunicationHubPage> {
                   _pageController.jumpToPage(_selectedTabIndex);
                   return;
                 } else {
-                  setState(() => _selectedTabIndex = index);
+                  setState(() {
+                    _selectedTabIndex = index;
+                    _tabController.index = index;
+                  });
                   _checkUnreadChats();
                   _checkUnreadNotis();
                 }

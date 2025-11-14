@@ -244,10 +244,13 @@ async function getFirstUserShortform(userId) {
  * 기업(corpId)의 정보를 기준으로 모든 유저와의 매칭 점수를 계산하여 반환
  */
 router.get("/company", async (req, res) => {
-  const { corpId } = req.query;
+  const { corpId, reset } = req.query;
   if (!corpId) {
     return res.status(400).json({ message: "corpId가 필요합니다." });
   }
+
+  const shouldReset = reset === 'true';
+  console.log(`[RESET] corpId ${corpId} - reset mode: ${shouldReset}`);
 
   try {
     // 1) 특정 기업 정보 가져오기 - v2.0 추가 필드 포함
@@ -294,13 +297,24 @@ router.get("/company", async (req, res) => {
     const corpData = corpRows[0];
 
     // 2) 모든 유저 정보 가져오기 (비공개 유저 및 신고된 유저 제외)
-    const [userBaseRows] = await db.query(`
-      SELECT u.id, u.birthdate, u.username, u.name, u.address, u.gender, u.nationality
-        FROM users u
-        LEFT JOIN report_counts rc ON rc.target_type = 'user' AND rc.target_id = u.id
-       WHERE COALESCE(u.profile_hidden, 0) = 0
-         AND COALESCE(rc.is_hidden, 0) = 0
-    `);
+    // ✅ reset=true일 경우 모든 유저를 applied=false로 표시 (다시 추천)
+    const userQuery = shouldReset
+      ? `SELECT u.id, u.birthdate, u.username, u.name, u.address, u.gender, u.nationality,
+               0 AS applied
+          FROM users u
+          LEFT JOIN report_counts rc ON rc.target_type = 'user' AND rc.target_id = u.id
+         WHERE COALESCE(u.profile_hidden, 0) = 0
+           AND COALESCE(rc.is_hidden, 0) = 0`
+      : `SELECT u.id, u.birthdate, u.username, u.name, u.address, u.gender, u.nationality,
+               CASE WHEN fc.id IS NOT NULL THEN 1 ELSE 0 END AS applied
+          FROM users u
+          LEFT JOIN favorites_corp fc ON fc.user_id = u.id AND fc.corp_id = ?
+          LEFT JOIN report_counts rc ON rc.target_type = 'user' AND rc.target_id = u.id
+         WHERE COALESCE(u.profile_hidden, 0) = 0
+           AND COALESCE(rc.is_hidden, 0) = 0
+           AND fc.id IS NULL`;
+
+    const [userBaseRows] = await db.query(userQuery, shouldReset ? [] : [corpId]);
     // 3) 각 유저별 매칭 점수 계산
     const results = await Promise.all(
       userBaseRows.map(async (user) => {
@@ -522,8 +536,8 @@ router.get("/company", async (req, res) => {
           corpShortformUrl,
           birthdate: user.birthdate,
           userName: user.name,
-          userName1: user.username,  
-          userImage: userImages[0] || null, // ✅ 여기 수정
+          userName1: user.username,
+          userImage: userImages[0] || null,
           matchScore,  // { total, detail }
           corpIntro: corpData.corpIntro || "",
           corpDifferent: corpData.corpDifferent || "",
@@ -540,24 +554,25 @@ router.get("/company", async (req, res) => {
           userSchool: userEdu.school_name,
           userSchoolLevel: userEdu.level,
           userSchoolState: userEdu.state,
-          userJobs: userPref.jobs || null,   
-          userWorkTypes: userPref.work_types || null,  
+          userJobs: userPref.jobs || null,
+          userWorkTypes: userPref.work_types || null,
           userPay:    toPlainString(userPref.pay)    || null,
           userPeriod: toPlainString(userPref.period) || null,
-          userDate:   toPlainString(userPref.date)   || null,     
-          hasApplied,  // <--- 추가: 지원 여부
-          isLiked, // ✅ 찜 여부 추가
-          address: user.address || "지역 정보 없음",  // <-- 여기서 추가
+          userDate:   toPlainString(userPref.date)   || null,
+          applied: user.applied || 0,  // ✅ SQL에서 가져온 applied 필드 추가
+          hasApplied,  // 지원 여부
+          isLiked, // 찜 여부
+          address: user.address || "지역 정보 없음",
           userExp: userKeywords.job_experience,
           userMbti: userKeywords.mbti,
           userAppeal: userKeywords.appeal_status,
           gender: user.gender,
           nationality: user.nationality,
-          careerCount: userCareerCount,   // 👈 경력 수
-          hasGrad: hasGrad,           // 👈 졸업증빙 여부
-          hasCert: hasCert,           // 👈 자격증 여부
-          hasPort: hasPort,           // 👈 포트폴리오 여부
-          portfolioUrl: portfolioUrl,  // ✅ 포트폴리오 다운로드 URL
+          careerCount: userCareerCount,
+          hasGrad: hasGrad,
+          hasCert: hasCert,
+          hasPort: hasPort,
+          portfolioUrl: portfolioUrl,
           badge_points: badgePoints
 
         };
