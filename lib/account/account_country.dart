@@ -319,8 +319,11 @@ class _AccountCountryState extends State<AccountCountry> {
       _ => false,
     };
 
+    // ✅ 시스템 네비게이션 바 높이 고려
+    final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
+
     return Padding(
-      padding: EdgeInsets.zero,
+      padding: EdgeInsets.only(bottom: bottomPadding),
       child: Row(
         children: [
           // 왼쪽 버튼

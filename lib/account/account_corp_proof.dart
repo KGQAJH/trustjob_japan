@@ -916,8 +916,11 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
     // 🔹 버튼 텍스트
     final buttonText = () => isLastStep ? '확인' : '다음';
 
+    // ✅ 시스템 네비게이션 바 높이 고려
+    final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 0),
+      padding: EdgeInsets.only(bottom: bottomPadding),
       child: Row(
         children: [
           // ⬅ 이전 버튼

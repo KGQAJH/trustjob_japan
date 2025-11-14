@@ -581,9 +581,10 @@ class _AccountTcuState extends State<AccountTcu> {
           ),
         ],
       ),
-      bottomNavigationBar: SizedBox(
-        height: 50.h,
-        child: InkWell(
+      bottomNavigationBar: SafeArea(
+        child: SizedBox(
+          height: 50.h,
+          child: InkWell(
           onTap: terms
                   .where((e) => e['required'] == true && e['checked'] != true)
                   .isEmpty
@@ -656,6 +657,7 @@ class _AccountTcuState extends State<AccountTcu> {
           ),
         ),
       ),
+      ), // SafeArea 닫기
     );
   }
 
