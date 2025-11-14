@@ -193,7 +193,22 @@ class _MainContainerState extends State<MainContainer> {
     ];
 
     return Container(
-      color: Colors.white,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          top: BorderSide(
+            color: Color.fromARGB(77, 234, 179, 73),
+            width: 1.0,
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Color.fromARGB(77, 234, 179, 73),
+            blurRadius: 4,
+            offset: Offset(0, -2),
+          ),
+        ],
+      ),
       child: SafeArea(
         top: false, // 상단은 SafeArea 적용 안 함
         child: Container(

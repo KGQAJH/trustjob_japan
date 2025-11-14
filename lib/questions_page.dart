@@ -62,217 +62,223 @@ class _InquiryPageState extends State<QuestionsPage> {
           const Divider(height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
           Expanded(
             child: LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            child: Center(
-              // ✅ 가로 중앙 정렬만
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                        const SizedBox(height: 20),
-                        // 안내 문구
-                        const Text(
-                          '궁금한 점이 있으신가요?',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          '이용하며 느끼신 불편한 점이나 바라는 점을 알려주세요.\n소중한 의견으로 더 나은 서비스를 만들어 나가겠습니다.',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey[600],
-                            height: 1.5,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '문의와 답변 경과 단계는 24시간 이상 소요될 수 있습니다.',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey[500],
-                            height: 1.5,
-                          ),
-                        ),
-                        const SizedBox(height: 32),
-                        // ✅ 이메일 입력 필드
-                        TextField(
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                          decoration: const InputDecoration(
-                            border: OutlineInputBorder(),
-                            labelText: '이메일 주소',
-                            hintText: 'example@email.com',
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        // ✅ 회색 영역 전체 터치 → 이미지 등록 (버튼/아이콘 제거)
-                        GestureDetector(
-                          onTap: (_images.length < _maxImages && !_isSending)
-                              ? _showImageSourceSheet
-                              : null,
-                          child: Container(
-                            width: double.infinity,
-                            margin: EdgeInsets.zero,
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF7F7F9),
-                              borderRadius: BorderRadius.circular(12),
-                              border:
-                                  Border.all(color: const Color(0xFFE7E7EC)),
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  child: Center(
+                    // ✅ 가로 중앙 정렬만
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 520),
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 20),
+                            // 안내 문구
+                            const Text(
+                              '궁금한 점이 있으신가요?',
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black,
+                              ),
                             ),
-                            // 이미지가 없으면 텍스트만 중앙에, 있으면 썸네일 그리드
-                            child: _images.isEmpty
-                                ? const SizedBox(
-                                    height: 140,
-                                    child: Center(
-                                      child: Text(
-                                        '이미지 등록',
-                                        style: TextStyle(
-                                            fontSize: 14,
-                                            color: Colors.black54),
-                                      ),
-                                    ),
-                                  )
-                                : GridView.count(
-                                    crossAxisCount: 3,
-                                    mainAxisSpacing: 8,
-                                    crossAxisSpacing: 8,
-                                    shrinkWrap: true,
-                                    physics:
-                                        const NeverScrollableScrollPhysics(),
-                                    children: [
-                                      ...List.generate(_images.length, (i) {
-                                        final f = _images[i];
-                                        return Stack(
-                                          clipBehavior: Clip.none,
-                                          children: [
-                                            ClipRRect(
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                              child: Image.file(
-                                                File(f.path),
-                                                fit: BoxFit.cover,
-                                                width: double.infinity,
-                                                height: double.infinity,
-                                              ),
-                                            ),
-                                            Positioned(
-                                              right: -6,
-                                              top: -6,
-                                              child: InkWell(
-                                                onTap: () => _removeImage(i),
-                                                child: Container(
-                                                  padding:
-                                                      const EdgeInsets.all(2),
-                                                  decoration:
-                                                      const BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    color: Colors.black87,
+                            const SizedBox(height: 12),
+                            Text(
+                              '이용하며 느끼신 불편한 점이나 바라는 점을 알려주세요.\n소중한 의견으로 더 나은 서비스를 만들어 나가겠습니다.',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey[600],
+                                height: 1.5,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '문의와 답변 경과 단계는 24시간 이상 소요될 수 있습니다.',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey[500],
+                                height: 1.5,
+                              ),
+                            ),
+                            const SizedBox(height: 32),
+                            // ✅ 이메일 입력 필드
+                            TextField(
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: const InputDecoration(
+                                border: OutlineInputBorder(),
+                                labelText: '이메일 주소',
+                                hintText: 'example@email.com',
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            // ✅ 회색 영역 전체 터치 → 이미지 등록 (버튼/아이콘 제거)
+                            GestureDetector(
+                              onTap:
+                                  (_images.length < _maxImages && !_isSending)
+                                      ? _showImageSourceSheet
+                                      : null,
+                              child: Container(
+                                width: double.infinity,
+                                margin: EdgeInsets.zero,
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF7F7F9),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                      color: const Color(0xFFE7E7EC)),
+                                ),
+                                // 이미지가 없으면 텍스트만 중앙에, 있으면 썸네일 그리드
+                                child: _images.isEmpty
+                                    ? const SizedBox(
+                                        height: 140,
+                                        child: Center(
+                                          child: Text(
+                                            '이미지 등록',
+                                            style: TextStyle(
+                                                fontSize: 14,
+                                                color: Colors.black54),
+                                          ),
+                                        ),
+                                      )
+                                    : GridView.count(
+                                        crossAxisCount: 3,
+                                        mainAxisSpacing: 8,
+                                        crossAxisSpacing: 8,
+                                        shrinkWrap: true,
+                                        physics:
+                                            const NeverScrollableScrollPhysics(),
+                                        children: [
+                                          ...List.generate(_images.length, (i) {
+                                            final f = _images[i];
+                                            return Stack(
+                                              clipBehavior: Clip.none,
+                                              children: [
+                                                ClipRRect(
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                  child: Image.file(
+                                                    File(f.path),
+                                                    fit: BoxFit.cover,
+                                                    width: double.infinity,
+                                                    height: double.infinity,
                                                   ),
-                                                  child: const Icon(Icons.close,
-                                                      size: 16,
-                                                      color: Colors.white),
                                                 ),
-                                              ),
-                                            ),
-                                          ],
-                                        );
-                                      }),
-                                      // (선택) 빈 칸에 대한 플레이스홀더 없이, 전체 회색 영역 탭으로 추가
-                                    ],
-                                  ),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-
-                        TextField(
-                          controller: _controller,
-                          maxLines: null,
-                          maxLength: _maxLen,
-                          decoration: const InputDecoration(
-                            border: OutlineInputBorder(),
-                            labelText: '의견을 남겨주세요',
-                            alignLabelWithHint: true,
-                          ),
-                          style: const TextStyle(fontSize: 14),
-                        ),
-                        const SizedBox(height: 12),
-                        // 첨부 파일 안내
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '※ 이미지는 20MB 이내, 3개까지 첨부 가능합니다.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey[600],
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '※ 내용 상세 이미지(캡쳐, 카드, 주민번호 등)가 포함되지 않은 경우 답변 지연 및 답변 불가 할 수 있으니, 가급적 이미지를 첨부해주세요.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey[600],
-                                  height: 1.4,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        // 제출 버튼
-                        SizedBox(
-                          height: 50,
-                          child: ElevatedButton(
-                            onPressed: _isSending ? null : _submit,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF667EEA),
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
+                                                Positioned(
+                                                  right: -6,
+                                                  top: -6,
+                                                  child: InkWell(
+                                                    onTap: () =>
+                                                        _removeImage(i),
+                                                    child: Container(
+                                                      padding:
+                                                          const EdgeInsets.all(
+                                                              2),
+                                                      decoration:
+                                                          const BoxDecoration(
+                                                        shape: BoxShape.circle,
+                                                        color: Colors.black87,
+                                                      ),
+                                                      child: const Icon(
+                                                          Icons.close,
+                                                          size: 16,
+                                                          color: Colors.white),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            );
+                                          }),
+                                          // (선택) 빈 칸에 대한 플레이스홀더 없이, 전체 회색 영역 탭으로 추가
+                                        ],
+                                      ),
                               ),
                             ),
-                            child: _isSending
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                          Colors.white),
-                                    ),
-                                  )
-                                : const Text(
-                                    '접수하기',
+                            const SizedBox(height: 24),
+
+                            TextField(
+                              controller: _controller,
+                              maxLines: null,
+                              maxLength: _maxLen,
+                              decoration: const InputDecoration(
+                                border: OutlineInputBorder(),
+                                labelText: '의견을 남겨주세요',
+                                alignLabelWithHint: true,
+                              ),
+                              style: const TextStyle(fontSize: 14),
+                            ),
+                            const SizedBox(height: 12),
+                            // 첨부 파일 안내
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '※ 이미지는 20MB 이내, 3개까지 첨부 가능합니다.',
                                     style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12,
+                                      color: Colors.grey[600],
                                     ),
                                   ),
-                          ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '※ 내용 상세 이미지(캡쳐, 카드, 주민번호 등)가 포함되지 않은 경우 답변 지연 및 답변 불가 할 수 있으니, 가급적 이미지를 첨부해주세요.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey[600],
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            // 제출 버튼
+                            SizedBox(
+                              height: 50,
+                              child: ElevatedButton(
+                                onPressed: _isSending ? null : _submit,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Color(0xFFEAB349),
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                                child: _isSending
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                  Colors.white),
+                                        ),
+                                      )
+                                    : const Text(
+                                        '접수하기',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            // 하단 안내
+                          ],
                         ),
-                        const SizedBox(height: 20),
-                        // 하단 안내
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ),
-            );
-          },
-        ),
+                );
+              },
+            ),
           ),
         ],
       ),

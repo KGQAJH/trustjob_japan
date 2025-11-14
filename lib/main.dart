@@ -408,6 +408,11 @@ class FigmaToCodeApp extends StatelessWidget {
       useInheritedMediaQuery: true,
       navigatorKey: AppNavigator.key, // ✅ 전역 루트 네비게이터 키로 통일
       theme: ThemeData.light().copyWith(
+        primaryColor: const Color.fromARGB(255, 234, 179, 73), // 앱 대표 색상
+        colorScheme: ColorScheme.light(
+          primary: const Color.fromARGB(255, 234, 179, 73),
+          secondary: const Color.fromARGB(255, 234, 179, 73),
+        ),
         textTheme: ThemeData.light().textTheme.apply(
               fontFamily: 'NotoSansKR', // 전역 기본 폰트 설정
             ),

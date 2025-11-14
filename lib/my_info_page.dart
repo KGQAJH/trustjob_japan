@@ -273,27 +273,34 @@ class _MyInfoPageState extends State<MyInfoPage> {
       } else {
         // 🔹 유저 이미지 조회
         try {
-          final userRes = await http.get(
-            Uri.parse('https://api.itlab.io.kr/InquireUser/${widget.userId}'),
-          ).timeout(const Duration(seconds: 10)); // 타임아웃 추가
-          
+          final userRes = await http
+              .get(
+                Uri.parse(
+                    'https://api.itlab.io.kr/InquireUser/${widget.userId}'),
+              )
+              .timeout(const Duration(seconds: 10)); // 타임아웃 추가
+
           if (userRes.statusCode == 200) {
             final userJson = jsonDecode(userRes.body);
             print('🟢 API 응답: ${userJson.toString()}');
-            
-            if (userJson['success'] == true && userJson['data'] != null && userJson['data']['users'] != null) {
+
+            if (userJson['success'] == true &&
+                userJson['data'] != null &&
+                userJson['data']['users'] != null) {
               final users = userJson['data']['users'];
               userName = users['name'] ?? users['user_name'] ?? '이름없음';
-              
+
               // user_image가 null이거나 빈 문자열인지 확인
               final imageUrl = users['user_image'];
-              final newImageUrl = (imageUrl != null && imageUrl.toString().trim().isNotEmpty) 
-                  ? imageUrl.toString().trim() 
-                  : '';
-              
-              print('🟢 프로필 이미지 URL: ${newImageUrl.isNotEmpty ? newImageUrl : "없음"}');
+              final newImageUrl =
+                  (imageUrl != null && imageUrl.toString().trim().isNotEmpty)
+                      ? imageUrl.toString().trim()
+                      : '';
+
+              print(
+                  '🟢 프로필 이미지 URL: ${newImageUrl.isNotEmpty ? newImageUrl : "없음"}');
               print('🟢 사용자 이름: $userName');
-              
+
               if (mounted) {
                 setState(() {
                   userImageUrl = newImageUrl;
@@ -301,7 +308,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 });
               }
             } else {
-              print('🟥 API 응답 구조 오류: success=${userJson['success']}, data=${userJson['data']}');
+              print(
+                  '🟥 API 응답 구조 오류: success=${userJson['success']}, data=${userJson['data']}');
               if (mounted) {
                 setState(() {
                   userImageUrl = '';
@@ -309,7 +317,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
               }
             }
           } else {
-            print('🟥 API 호출 실패: statusCode=${userRes.statusCode}, body=${userRes.body}');
+            print(
+                '🟥 API 호출 실패: statusCode=${userRes.statusCode}, body=${userRes.body}');
             if (mounted) {
               setState(() {
                 userImageUrl = '';
@@ -619,7 +628,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
         color: Colors.white,
         boxShadow: const [
           BoxShadow(
-            color: Color.fromARGB(60, 0, 0, 0),
+            color: Colors.black,
             blurRadius: 15,
             offset: Offset(0, 0),
           ),
@@ -644,10 +653,10 @@ class _MyInfoPageState extends State<MyInfoPage> {
                         height: 20,
                       ),
                       const SizedBox(width: 6),
-                      const Text(
+                      Text(
                         '내 프로필 조회',
                         style: TextStyle(
-                          color: Color(0xFF9D9D9D),
+                          color: Colors.black,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                         ),
@@ -681,8 +690,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
                         widget.currentUserType == 'corp'
                             ? '지원받은 이력서'
                             : '내가 받은 찜',
-                        style: const TextStyle(
-                          color: Color(0xFF9D9D9D),
+                        style: TextStyle(
+                          color: Colors.black,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                         ),
@@ -712,10 +721,10 @@ class _MyInfoPageState extends State<MyInfoPage> {
             padding: const EdgeInsets.symmetric(horizontal: 25),
             child: Row(
               children: [
-                const Text(
+                Text(
                   '잔여 씨앗 수량',
                   style: TextStyle(
-                    color: Color(0xFF9D9D9D),
+                    color: Colors.black,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
@@ -839,7 +848,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: Colors.black,
@@ -851,7 +860,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w400,
-                      color: Color(0xFF9D9D9D),
+                      color: Colors.black,
                     ),
                   ),
                 ],

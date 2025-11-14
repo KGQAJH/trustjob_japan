@@ -378,7 +378,7 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
         Switch(
           value: value,
           onChanged: _isSaving ? null : onChanged,
-          activeColor: const Color(0xFFFF3D00),
+          activeColor: Color(0xFFEAB349),
         ),
       ],
     );
@@ -418,7 +418,7 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
         Switch(
           value: value,
           onChanged: onChanged,
-          activeColor: const Color(0xFFFF3D00),
+          activeColor: Color(0xFFEAB349),
         ),
       ],
     );

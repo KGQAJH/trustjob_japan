@@ -51,11 +51,27 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   }
 
   Future<void> _prepareAndFetch() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // ✅ 기업 회원인지 확인
+    final corpId = prefs.getString('corpId') ?? '';
+    if (corpId.isNotEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('기업 회원의 경우 itlab@itlab.io.kr로 문의 주세요'),
+            duration: Duration(seconds: 3),
+          ),
+        );
+        Navigator.pop(context);
+      }
+      return;
+    }
+
     /* 1️⃣ userId 확보 (파라미터 → SharedPreferences) */
     if (widget.userId != null && widget.userId!.isNotEmpty) {
       _userId = widget.userId!;
     } else {
-      final prefs = await SharedPreferences.getInstance();
       _userId = prefs.getString('userId') ?? '';
     }
     if (_userId.isEmpty) {
@@ -296,7 +312,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                                 : null, // ✅ 조건부 활성화
                             style: ElevatedButton.styleFrom(
                               backgroundColor: _isButtonEnabled
-                                  ? const Color(0xFF000000) // ✅ 활성화: 검정
+                                  ? Color(0xFFEAB349) // ✅ 활성화: 검정
                                   : const Color(0xFFBDBDBD), // ✅ 비활성화: 회색
                               elevation: 0,
                               shape: RoundedRectangleBorder(

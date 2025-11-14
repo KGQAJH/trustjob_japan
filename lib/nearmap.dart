@@ -747,7 +747,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.white,
-                            foregroundColor: Color.fromARGB(255, 234, 179, 73),
+                            foregroundColor: Colors.black,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 32,
                               vertical: 16,
@@ -786,7 +786,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                         '검색 버튼을 클릭하여 주변 기업을 찾아보세요!',
                         style: TextStyle(
                           fontSize: 16,
-                          color: Color.fromARGB(255, 234, 179, 73),
+                          color: Colors.black,
                           fontWeight: FontWeight.w600,
                         ),
                         textAlign: TextAlign.center,

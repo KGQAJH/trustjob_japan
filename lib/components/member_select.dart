@@ -48,53 +48,53 @@ class _MemberTypeSelectorState extends State<MemberTypeSelector> {
               ..scale(_isPersonalSelected ? -1.0 : 1.0, 1.0),
             child: CustomPaint(
               size: Size(totalWidth, widget.svgHeight.h), // 가로·세로 크기
-              painter: _MemberTabBarPainter(color: Colors.black, strokeWidth: 2),
+              painter: _MemberTabBarPainter(
+                  color: Color(0xFFEAB349), strokeWidth: 2),
             ),
           ),
           // Positioned.fill 부분
-Positioned.fill(
-  top: 0.h, // ✅ 텍스트 위쪽 간격
-  bottom: 0.h, // ✅ 텍스트 아래쪽 간격
-  child: Row(
-    children: [
-      Expanded(
-        child: GestureDetector(
-          onTap: () => _toggle(true),
-          child: Center(
-            child: Text(
-              widget.personalText,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16.sp,
-                color: _isPersonalSelected
-                    ? Colors.black
-                    : Colors.grey,
-              ),
+          Positioned.fill(
+            top: 0.h, // ✅ 텍스트 위쪽 간격
+            bottom: 0.h, // ✅ 텍스트 아래쪽 간격
+            child: Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => _toggle(true),
+                    child: Center(
+                      child: Text(
+                        widget.personalText,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16.sp,
+                          color: _isPersonalSelected
+                              ? Color(0xFFEAB349)
+                              : Colors.grey,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => _toggle(false),
+                    child: Center(
+                      child: Text(
+                        widget.businessText,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16.sp,
+                          color: !_isPersonalSelected
+                              ? Color(0xFFEAB349)
+                              : Colors.grey,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ),
-      ),
-      Expanded(
-        child: GestureDetector(
-          onTap: () => _toggle(false),
-          child: Center(
-            child: Text(
-              widget.businessText,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16.sp,
-                color: !_isPersonalSelected
-                    ? Colors.black
-                    : Colors.grey,
-              ),
-            ),
-          ),
-        ),
-      ),
-    ],
-  ),
-)
-
+          )
         ],
       ),
     );
@@ -124,8 +124,10 @@ class _MemberTabBarPainter extends CustomPainter {
 
     // Q262.5 79 262.5 74
     path.quadraticBezierTo(
-      size.width * 0.525, size.height * 0.79,
-      size.width * 0.525, size.height * 0.74,
+      size.width * 0.525,
+      size.height * 0.79,
+      size.width * 0.525,
+      size.height * 0.74,
     );
 
     // V46 (세로선 길이 여기서 조절 가능)
@@ -133,8 +135,10 @@ class _MemberTabBarPainter extends CustomPainter {
 
     // Q262.5 41 275 41
     path.quadraticBezierTo(
-      size.width * 0.525, size.height * 0.25,
-      size.width * 0.55, size.height * 0.25,
+      size.width * 0.525,
+      size.height * 0.25,
+      size.width * 0.55,
+      size.height * 0.25,
     );
 
     // H500

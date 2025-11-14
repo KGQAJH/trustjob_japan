@@ -86,157 +86,176 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
     // Hero 위젯으로 감싸서 페이지 전환 시 바텀 네비게이션바는 고정
     return Hero(
       tag: 'bottom_navigation_bar', // 모든 페이지에서 동일한 태그 사용
-      child: BottomAppBar(
-        height: 60, // ✅ 명시적인 높이 설정
-        color: Colors.white,
-        padding: EdgeInsets.zero, // ✅ 기본 패딩 제거
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          crossAxisAlignment: CrossAxisAlignment.center, // ✅ 세로 중앙 정렬
-          children: [
-            buildNavItem(
-              label: '데일리',
-              iconPath: 'assets/icon_img/navigation/nv_card.svg',
-              color: selectedMenu == '데일리'
-                  ? Color.fromARGB(255, 234, 179, 73)
-                  : Colors.grey,
-              iconSize: iconSize,
-              fontSize: fontSize,
-              onTap: () async {
-                // 같은 메뉴 클릭 시 무시
-                if (selectedMenu == '데일리') return;
-
-                final id = await _getId();
-                if (id != null && id.isNotEmpty) {
-                  _navigateToMainContainer(0); // ✅ 데일리 탭 (index 0)
-                } else {
-                  Navigator.pushReplacementNamed(context, "/login");
-                }
-              },
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border(
+            top: BorderSide(
+              color: Color.fromARGB(77, 234, 179, 73),
+              width: 1.0,
             ),
-            buildNavItem(
-                label: '서치',
-                iconPath: 'assets/icon_img/navigation/nv_map.svg',
-                color: selectedMenu == '서치'
-                    ? Color.fromARGB(255, 234, 179, 73)
-                    : Colors.grey,
-                iconSize: iconSize,
-                fontSize: fontSize,
-                onTap: () async {
-                  // 같은 메뉴 클릭 시 무시
-                  if (selectedMenu == '서치') return;
-
-                  final id = await _getId();
-                  if (id != null && id.isNotEmpty) {
-                    _navigateToMainContainer(1); // ✅ 서치 탭 (index 1)
-                  } else {
-                    Navigator.pushReplacementNamed(context, "/login");
-                  }
-                }),
-            GestureDetector(
-              onTap: () async {
-                // 같은 메뉴 클릭 시 무시
-                if (selectedMenu == '직잡') return;
-
-                final id = await _getId();
-                if (id != null && id.isNotEmpty) {
-                  _navigateToMainContainer(2); // ✅ 직잡 탭 (index 2)
-                } else {
-                  Navigator.pushReplacementNamed(context, "/login");
-                }
-              },
-              onLongPress: () async {
-                // 제안 히스토리로 이동
-                final prefs = await SharedPreferences.getInstance();
-                final String? storedUserType =
-                    prefs.getString('currentUserType');
-                final String userType = storedUserType ?? currentUserType;
-
-                final String? id = userType == 'corp'
-                    ? prefs.getString('corpId')
-                    : prefs.getString('userId');
-
-                if (id != null && id.isNotEmpty) {
-                  Navigator.pushNamed(
-                    context,
-                    '/proposal_history',
-                    arguments: {
-                      'currentUserType': userType,
-                    },
-                  );
-                } else {
-                  Navigator.pushReplacementNamed(context, "/login");
-                }
-              },
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SvgPicture.asset(
-                    'assets/icon_img/navigation/nv_search.svg',
-                    width: iconSize,
-                    height: iconSize,
-                    colorFilter: ColorFilter.mode(
-                      selectedMenu == '직잡'
-                          ? Color.fromARGB(255, 234, 179, 73)
-                          : Colors.grey,
-                      BlendMode.srcIn,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    '직잡',
-                    style: TextStyle(
-                      color: selectedMenu == '직잡'
-                          ? Color.fromARGB(255, 234, 179, 73)
-                          : Colors.grey,
-                      fontSize: fontSize,
-                      fontFamily: 'NotoSansKR',
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Color.fromARGB(77, 234, 179, 73),
+              blurRadius: 4,
+              offset: Offset(0, -2),
             ),
-            buildNavItem(
-              label: '잇톡',
-              iconPath: 'assets/icon_img/navigation/nv_noti_and_chat.svg',
-              color: selectedMenu == '잇톡'
-                  ? Color.fromARGB(255, 234, 179, 73)
-                  : Colors.grey,
-              iconSize: iconSize,
-              fontSize: fontSize,
-              onTap: () async {
-                // 같은 메뉴 클릭 시 무시
-                if (selectedMenu == '잇톡') return;
-
-                final id = await _getId();
-                if (id != null && id.isNotEmpty) {
-                  _navigateToMainContainer(3); // ✅ 잇톡 탭 (index 3)
-                } else {
-                  Navigator.pushReplacementNamed(context, "/login");
-                }
-              },
-            ),
-            buildNavItem(
-                label: 'MY',
-                iconPath: 'assets/icon_img/navigation/nv_my.svg',
-                color: selectedMenu == 'MY'
-                    ? Color.fromARGB(255, 234, 179, 73)
-                    : Colors.grey,
-                iconSize: iconSize,
-                fontSize: fontSize,
-                onTap: () async {
-                  // 같은 메뉴 클릭 시 무시
-                  if (selectedMenu == 'MY') return;
-
-                  final id = await _getId();
-                  if (id != null && id.isNotEmpty) {
-                    _navigateToMainContainer(4); // ✅ MY 탭 (index 4)
-                  } else {
-                    Navigator.pushReplacementNamed(context, "/login");
-                  }
-                }),
           ],
+        ),
+        child: BottomAppBar(
+          height: 60, // ✅ 명시적인 높이 설정
+          color: Colors.white,
+          padding: EdgeInsets.zero, // ✅ 기본 패딩 제거
+          elevation: 0, // ✅ 그림자 제거 (경계선만 보이게)
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            crossAxisAlignment: CrossAxisAlignment.center, // ✅ 세로 중앙 정렬
+            children: [
+              buildNavItem(
+                label: '데일리',
+                iconPath: 'assets/icon_img/navigation/nv_card.svg',
+                color: selectedMenu == '데일리'
+                    ? Color.fromARGB(255, 234, 179, 73)
+                    : Colors.grey,
+                iconSize: iconSize,
+                fontSize: fontSize,
+                onTap: () async {
+                  // 같은 메뉴 클릭 시 무시
+                  if (selectedMenu == '데일리') return;
+
+                  final id = await _getId();
+                  if (id != null && id.isNotEmpty) {
+                    _navigateToMainContainer(0); // ✅ 데일리 탭 (index 0)
+                  } else {
+                    Navigator.pushReplacementNamed(context, "/login");
+                  }
+                },
+              ),
+              buildNavItem(
+                  label: '서치',
+                  iconPath: 'assets/icon_img/navigation/nv_map.svg',
+                  color: selectedMenu == '서치'
+                      ? Color.fromARGB(255, 234, 179, 73)
+                      : Colors.grey,
+                  iconSize: iconSize,
+                  fontSize: fontSize,
+                  onTap: () async {
+                    // 같은 메뉴 클릭 시 무시
+                    if (selectedMenu == '서치') return;
+
+                    final id = await _getId();
+                    if (id != null && id.isNotEmpty) {
+                      _navigateToMainContainer(1); // ✅ 서치 탭 (index 1)
+                    } else {
+                      Navigator.pushReplacementNamed(context, "/login");
+                    }
+                  }),
+              GestureDetector(
+                onTap: () async {
+                  // 같은 메뉴 클릭 시 무시
+                  if (selectedMenu == '직잡') return;
+
+                  final id = await _getId();
+                  if (id != null && id.isNotEmpty) {
+                    _navigateToMainContainer(2); // ✅ 직잡 탭 (index 2)
+                  } else {
+                    Navigator.pushReplacementNamed(context, "/login");
+                  }
+                },
+                onLongPress: () async {
+                  // 제안 히스토리로 이동
+                  final prefs = await SharedPreferences.getInstance();
+                  final String? storedUserType =
+                      prefs.getString('currentUserType');
+                  final String userType = storedUserType ?? currentUserType;
+
+                  final String? id = userType == 'corp'
+                      ? prefs.getString('corpId')
+                      : prefs.getString('userId');
+
+                  if (id != null && id.isNotEmpty) {
+                    Navigator.pushNamed(
+                      context,
+                      '/proposal_history',
+                      arguments: {
+                        'currentUserType': userType,
+                      },
+                    );
+                  } else {
+                    Navigator.pushReplacementNamed(context, "/login");
+                  }
+                },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SvgPicture.asset(
+                      'assets/icon_img/navigation/nv_search.svg',
+                      width: iconSize,
+                      height: iconSize,
+                      colorFilter: ColorFilter.mode(
+                        selectedMenu == '직잡'
+                            ? Color.fromARGB(255, 234, 179, 73)
+                            : Colors.grey,
+                        BlendMode.srcIn,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      '직잡',
+                      style: TextStyle(
+                        color: selectedMenu == '직잡'
+                            ? Color.fromARGB(255, 234, 179, 73)
+                            : Colors.grey,
+                        fontSize: fontSize,
+                        fontFamily: 'NotoSansKR',
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              buildNavItem(
+                label: '잇톡',
+                iconPath: 'assets/icon_img/navigation/nv_noti_and_chat.svg',
+                color: selectedMenu == '잇톡'
+                    ? Color.fromARGB(255, 234, 179, 73)
+                    : Colors.grey,
+                iconSize: iconSize,
+                fontSize: fontSize,
+                onTap: () async {
+                  // 같은 메뉴 클릭 시 무시
+                  if (selectedMenu == '잇톡') return;
+
+                  final id = await _getId();
+                  if (id != null && id.isNotEmpty) {
+                    _navigateToMainContainer(3); // ✅ 잇톡 탭 (index 3)
+                  } else {
+                    Navigator.pushReplacementNamed(context, "/login");
+                  }
+                },
+              ),
+              buildNavItem(
+                  label: 'MY',
+                  iconPath: 'assets/icon_img/navigation/nv_my.svg',
+                  color: selectedMenu == 'MY'
+                      ? Color.fromARGB(255, 234, 179, 73)
+                      : Colors.grey,
+                  iconSize: iconSize,
+                  fontSize: fontSize,
+                  onTap: () async {
+                    // 같은 메뉴 클릭 시 무시
+                    if (selectedMenu == 'MY') return;
+
+                    final id = await _getId();
+                    if (id != null && id.isNotEmpty) {
+                      _navigateToMainContainer(4); // ✅ MY 탭 (index 4)
+                    } else {
+                      Navigator.pushReplacementNamed(context, "/login");
+                    }
+                  }),
+            ],
+          ),
         ),
       ),
     ); // Hero 위젯 닫기

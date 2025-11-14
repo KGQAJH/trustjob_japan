@@ -172,90 +172,114 @@ class _TopNavigationBarNomalFormState
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final double baseTopPadding = 12.h;
-    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding ? media.viewPadding.top : baseTopPadding;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
 
-    return Column(
-      children: [
-        Padding(
-          padding: EdgeInsets.only(left: 10.w, top: dynamicTopPadding, right: 10.w),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  if (widget.onBack != null)
-                    SizedBox(
-                      width: 40.w,
-                      child: BackActButton(onPressed: widget.onBack),
-                    )
-                  else
-                    SizedBox(width: 8.w),
-                  SizedBox(width: 8.w),
-                  Text(
-                    widget.title,
-                    style: TextStyle(
-                      fontFamily: 'NotoSansKR',
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Color.fromARGB(255, 234, 179, 73),
-                    ),
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  IconButton(
-                    icon: Stack(
-                      children: [
-                        const Icon(Icons.notifications, color: Colors.black),
-                        if (_hasNewAlarm)
-                          const Positioned(
-                            right: 1,
-                            top: 0,
-                            child: CircleAvatar(
-                              backgroundColor: Colors.red,
-                              radius: 3,
-                            ),
-                          )
-                      ],
-                    ),
-                    onPressed: () {
-                      Navigator.pushNamed(
-                        context,
-                        '/communication_main',
-                        arguments: {
-                          'userId': _userId ?? '',
-                          'corpId': _corpId ?? '',
-                          'currentUserType': widget.currentUserType,
-                        },
-                      );
-                    },
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.store,
-                        color: Colors.black), // 🛍 상점 아이콘
-                    onPressed: () {
-                      // 기업 vs 유저 두 경로로 라우팅 분기
-                      final isCorp =
-                          widget.currentUserType == 'corp'; // ← 조건 문자열 확인
-
-                      Navigator.pushNamed(
-                        context,
-                        isCorp ? '/SubscriptionPage' : '/SubscriptionPageUser',
-                        arguments: {
-                          'userId': _userId,
-                          'corpId': _corpId,
-                          'currentUserType': widget.currentUserType,
-                        },
-                      );
-                    },
-                  ),
-                ],
-              )
-            ],
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          bottom: BorderSide(
+            color: Color.fromARGB(77, 234, 179, 73),
+            width: 1.0,
           ),
         ),
-      ],
+        boxShadow: [
+          BoxShadow(
+            color: Color.fromARGB(77, 234, 179, 73),
+            blurRadius: 4,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.only(
+                left: 10.w, top: dynamicTopPadding, right: 10.w),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    if (widget.onBack != null)
+                      SizedBox(
+                        width: 40.w,
+                        child: BackActButton(onPressed: widget.onBack),
+                      )
+                    else
+                      SizedBox(width: 8.w),
+                    SizedBox(width: 8.w),
+                    Text(
+                      widget.title,
+                      style: TextStyle(
+                        fontFamily: 'NotoSansKR',
+                        fontSize: 20.sp,
+                        fontWeight: FontWeight.bold,
+                        color: Color.fromARGB(255, 234, 179, 73),
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    IconButton(
+                      icon: Stack(
+                        children: [
+                          Icon(Icons.notifications,
+                              color: Color(0xFFEAB349)),
+                          if (_hasNewAlarm)
+                            const Positioned(
+                              right: 1,
+                              top: 0,
+                              child: CircleAvatar(
+                                backgroundColor: Colors.red,
+                                radius: 3,
+                              ),
+                            )
+                        ],
+                      ),
+                      onPressed: () {
+                        Navigator.pushNamed(
+                          context,
+                          '/communication_main',
+                          arguments: {
+                            'userId': _userId ?? '',
+                            'corpId': _corpId ?? '',
+                            'currentUserType': widget.currentUserType,
+                          },
+                        );
+                      },
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.store,
+                          color: Color(0xFFEAB349)), // 🛍 상점 아이콘
+                      onPressed: () {
+                        // 기업 vs 유저 두 경로로 라우팅 분기
+                        final isCorp =
+                            widget.currentUserType == 'corp'; // ← 조건 문자열 확인
+
+                        Navigator.pushNamed(
+                          context,
+                          isCorp
+                              ? '/SubscriptionPage'
+                              : '/SubscriptionPageUser',
+                          arguments: {
+                            'userId': _userId,
+                            'corpId': _corpId,
+                            'currentUserType': widget.currentUserType,
+                          },
+                        );
+                      },
+                    ),
+                  ],
+                )
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

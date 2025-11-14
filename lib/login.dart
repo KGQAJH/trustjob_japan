@@ -149,7 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.black.withOpacity(0.15),
+                          Color(0xFFEAB349).withOpacity(0.3).withOpacity(0.15),
                           Colors.white.withOpacity(0.0),
                         ],
                       ),
@@ -256,7 +256,8 @@ class _LoginFormState extends State<LoginForm> {
             print('저장된 유저 ID: $userId');
             await prefs.setString('userId', userId);
             await prefs.setString('username', responseData['user']['username']);
-            await prefs.setString('currentUserType', 'user'); // 🔹 currentUserType 설정 추가
+            await prefs.setString(
+                'currentUserType', 'user'); // 🔹 currentUserType 설정 추가
             await checkSubscription(userId); // ← ✅ 여기에 호출
             await _sendFCMTokenToServer('user', userId, '');
           } else {
@@ -265,7 +266,8 @@ class _LoginFormState extends State<LoginForm> {
             print('저장된 기업 ID: $corpId');
             await prefs.setString('corpId', corpId);
             await prefs.setString('corpname', responseData['user']['username']);
-            await prefs.setString('currentUserType', 'corp'); // 🔹 currentUserType 설정 추가
+            await prefs.setString(
+                'currentUserType', 'corp'); // 🔹 currentUserType 설정 추가
             // 로그인 시 바로 업체 정보도 SharedPreferences에 저장합니다.
             await prefs.setString(
                 'businessName', responseData['user']['business_name'] ?? "");
@@ -498,10 +500,7 @@ class _LoginFormState extends State<LoginForm> {
         focusNode: focusNode, // ✅ 연결
         obscureText: hint == '비밀번호',
         style: TextStyle(
-          fontFamily: 'NotoSansKR',
-          fontSize: 15.sp,
-          color: Colors.black,
-        ),
+            fontFamily: 'NotoSansKR', fontSize: 15.sp, color: Colors.black),
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: TextStyle(
@@ -511,7 +510,9 @@ class _LoginFormState extends State<LoginForm> {
           ),
           prefixIcon: Icon(
             iconData,
-            color: focusNode.hasFocus ? Colors.black : const Color(0xFF929292),
+            color: focusNode.hasFocus
+                ? Color(0xFFEAB349)
+                : const Color(0xFF929292),
           ),
           contentPadding: EdgeInsets.symmetric(vertical: 10.h),
           enabledBorder: OutlineInputBorder(
@@ -524,7 +525,7 @@ class _LoginFormState extends State<LoginForm> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(5.r), // ✅ 포커스 시에도 동일하게 둥글게
-            borderSide: const BorderSide(color: Colors.black),
+            borderSide: BorderSide(color: Color(0xFFEAB349)),
           ),
         ),
       ),
@@ -549,7 +550,7 @@ class _LoginFormState extends State<LoginForm> {
             child: ElevatedButton(
               onPressed: _login,
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.black,
+                backgroundColor: Color(0xFFEAB349),
                 padding: EdgeInsets.symmetric(vertical: 15.h),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
               ),

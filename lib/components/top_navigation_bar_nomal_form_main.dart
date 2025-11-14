@@ -183,7 +183,22 @@ class _TopNavigationBarNomalFormState
         : baseTopPadding;
 
     return Container(
-      color: Colors.white,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          bottom: BorderSide(
+            color: Color.fromARGB(77, 234, 179, 73),
+            width: 1.0,
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Color.fromARGB(77, 234, 179, 73),
+            blurRadius: 4,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -219,7 +234,8 @@ class _TopNavigationBarNomalFormState
                     IconButton(
                       icon: Stack(
                         children: [
-                          const Icon(Icons.notifications, color: Colors.black),
+                          Icon(Icons.notifications,
+                              color: Color(0xFFEAB349)),
                           if (_hasNewAlarm)
                             Positioned(
                               right: 1.w,
@@ -254,7 +270,8 @@ class _TopNavigationBarNomalFormState
                       ),
                     if (widget.onSettings != null)
                       IconButton(
-                        icon: const Icon(Icons.settings, color: Colors.black),
+                        icon: Icon(Icons.settings,
+                            color: Color(0xFFEAB349)),
                         onPressed: widget.onSettings,
                       ),
                   ],
