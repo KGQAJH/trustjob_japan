@@ -2924,6 +2924,18 @@
             ? `<span style="color: #666; font-size: 13px;">📧 ${escapeHtml(q.email)}</span>`
             : '';
 
+          // 문의 유형 표시 (아이콘과 색상으로 구분)
+          const inquiryTypeIcons = {
+            '일반문의': { icon: '💬', color: '#2196F3' },
+            '신고': { icon: '🚨', color: '#f44336' },
+            '버그': { icon: '🐛', color: '#FF9800' },
+            '광고문의': { icon: '📢', color: '#9C27B0' }
+          };
+          const typeInfo = inquiryTypeIcons[q.inquiry_type] || { icon: '💬', color: '#2196F3' };
+          const inquiryTypeDisplay = q.inquiry_type
+            ? `<span style="background: ${typeInfo.color}; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: bold;">${typeInfo.icon} ${escapeHtml(q.inquiry_type)}</span>`
+            : '';
+
           // 이미지 갤러리 생성
           const imageGallery = q.images && q.images.length > 0
             ? `<div style="display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;">
@@ -2950,6 +2962,7 @@
                   <div style="margin-bottom: 4px;">
                     <span style="font-weight: bold; color: #333;">${author}</span>
                     ${idDisplay ? `<span style="margin-left: 8px;">${idDisplay}</span>` : ''}
+                    ${inquiryTypeDisplay ? `<span style="margin-left: 8px;">${inquiryTypeDisplay}</span>` : ''}
                   </div>
                   <div style="display: flex; gap: 12px; align-items: center;">
                     <span style="color: #999; font-size: 14px;">${date}</span>

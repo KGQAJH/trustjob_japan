@@ -74,6 +74,7 @@ router.post('/', (req, res, next) => {
   const rawCorpId = (req.body?.corpId ?? '').toString().trim();
   const message   = (req.body?.message ?? '').toString().trim();
   const email     = (req.body?.email ?? '').toString().trim();
+  const inquiryType = (req.body?.inquiryType ?? '일반문의').toString().trim(); // ✅ 문의 유형 추가
   const userIdStr = rawUserId.length ? rawUserId : null;   // questions.user_id  ← VARCHAR(100)
   const corpIdStr = rawCorpId.length ? rawCorpId : null;   // questions.corp_id  ← VARCHAR(100)
   const userIdInt = /^\d+$/.test(rawUserId) ? parseInt(rawUserId, 10) : null; // uploaded_images_question.user_id ← INT
@@ -81,7 +82,7 @@ router.post('/', (req, res, next) => {
   const MAX_LEN = 200;
 
   console.log('[questions][REQ]', {
-    userIdStr, corpIdStr, userIdInt, corpIdInt, msgLen: message.length, files: req.files?.length || 0
+    userIdStr, corpIdStr, userIdInt, corpIdInt, msgLen: message.length, inquiryType, files: req.files?.length || 0
   });
 
   if ((!userIdStr && !corpIdStr) || !message || message.length > MAX_LEN) {
@@ -92,10 +93,10 @@ router.post('/', (req, res, next) => {
   try {
     await conn.beginTransaction();
 
-    // 2) 질문 저장 (VARCHAR 컬럼) - 이메일도 함께 저장
+    // 2) 질문 저장 (VARCHAR 컬럼) - 이메일, 문의 유형도 함께 저장
     const [insQ] = await conn.query(
-      'INSERT INTO questions (user_id, corp_id, message, email) VALUES (?, ?, ?, ?)',
-      [userIdStr, corpIdStr, message, email || null]
+      'INSERT INTO questions (user_id, corp_id, message, email, inquiry_type) VALUES (?, ?, ?, ?, ?)',
+      [userIdStr, corpIdStr, message, email || null, inquiryType]
     );
     const questionId = insQ.insertId;
 

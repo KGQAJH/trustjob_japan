@@ -26,6 +26,10 @@ class _InquiryPageState extends State<QuestionsPage> {
   String? _corpId;
   static const int _maxImages = 3; // ✅ 최대 3장 제한
 
+  // ✅ 문의 유형 드롭다운
+  String _inquiryType = '일반문의'; // 기본값
+  final List<String> _inquiryTypes = ['일반문의', '신고', '버그', '광고문의'];
+
   static const int _maxLen = 200;
   static const String _endpoint = String.fromEnvironment('API_BASE_URL',
       defaultValue: 'https://api.itlab.io.kr'
@@ -103,6 +107,35 @@ class _InquiryPageState extends State<QuestionsPage> {
                               ),
                             ),
                             const SizedBox(height: 32),
+                            // ✅ 문의 유형 드롭다운
+                            DropdownButtonFormField<String>(
+                              value: _inquiryType,
+                              dropdownColor: Colors.white, // ✅ 드롭다운 메뉴 배경색 흰색
+                              decoration: const InputDecoration(
+                                border: OutlineInputBorder(),
+                                labelText: '문의 유형',
+                                filled: true, // ✅ 배경색 채우기 활성화
+                                fillColor: Colors.white, // ✅ 입력 필드 배경색 흰색
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 16,
+                                ),
+                              ),
+                              items: _inquiryTypes.map((String type) {
+                                return DropdownMenuItem<String>(
+                                  value: type,
+                                  child: Text(type),
+                                );
+                              }).toList(),
+                              onChanged: (String? newValue) {
+                                if (newValue != null) {
+                                  setState(() {
+                                    _inquiryType = newValue;
+                                  });
+                                }
+                              },
+                            ),
+                            const SizedBox(height: 16),
                             // ✅ 이메일 입력 필드
                             TextField(
                               controller: _emailController,
@@ -390,6 +423,7 @@ class _InquiryPageState extends State<QuestionsPage> {
       if (cid.isNotEmpty) req.fields['corpId'] = cid;
       if (email.isNotEmpty) req.fields['email'] = email;
       req.fields['message'] = msg;
+      req.fields['inquiryType'] = _inquiryType; // ✅ 문의 유형 전송
 
       // 선택된 이미지가 있다면 첨부
       for (final img in _images) {

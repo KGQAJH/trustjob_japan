@@ -1121,7 +1121,7 @@ router.get('/questions', async (req, res) => {
     const limit = parseInt(req.query.limit) || 50;
     const offset = parseInt(req.query.offset) || 0;
 
-    // 문의 목록 조회 (이메일도 함께 가져오기)
+    // 문의 목록 조회 (이메일, 문의유형도 함께 가져오기)
     const [questions] = await db.query(`
       SELECT
         q.id,
@@ -1129,6 +1129,7 @@ router.get('/questions', async (req, res) => {
         q.corp_id,
         q.message,
         q.email,
+        q.inquiry_type,
         q.status,
         q.created_at,
         u.name as user_name,
