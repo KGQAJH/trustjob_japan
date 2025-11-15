@@ -270,7 +270,10 @@ class _InquiryPageState extends State<QuestionsPage> {
                               ),
                             ),
                             const SizedBox(height: 20),
-                            // 하단 안내
+                            // Bottom safe area padding for Android navigation bar
+                            SizedBox(
+                              height: MediaQuery.of(context).viewPadding.bottom + 20,
+                            ),
                           ],
                         ),
                       ),

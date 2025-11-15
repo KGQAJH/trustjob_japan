@@ -316,6 +316,10 @@ class CorpCareerInputState extends State<CorpCareerInput> {
                 ],
               ),
               const SizedBox(height: 50),
+              // Bottom safe area padding for Android navigation bar
+              SizedBox(
+                height: MediaQuery.of(context).viewPadding.bottom + 20,
+              ),
             ],
           ),
         ),

@@ -570,6 +570,10 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
                               ),
 
                               const SizedBox(height: 40),
+                              // Bottom safe area padding for Android navigation bar
+                              SizedBox(
+                                height: MediaQuery.of(context).viewPadding.bottom + 20,
+                              ),
                             ],
                           ),
                         ),

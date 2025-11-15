@@ -585,6 +585,10 @@ class UserEducationInputState extends State<UserEducationInput> {
                         ],
                       ),
                     ),
+                    // Bottom safe area padding for Android navigation bar
+                    SizedBox(
+                      height: MediaQuery.of(context).viewPadding.bottom + 20,
+                    ),
                   ],
                 ),
               ),

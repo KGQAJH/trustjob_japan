@@ -305,6 +305,10 @@ class CorpCareerInputKeyWord2State extends State<CorpCareerInputKeyWord2> {
                         ],
                       ),
                     ),
+                    // Bottom safe area padding for Android navigation bar
+                    SizedBox(
+                      height: MediaQuery.of(context).viewPadding.bottom + 20,
+                    ),
                   ],
                 ),
               ),

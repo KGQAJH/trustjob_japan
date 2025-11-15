@@ -656,6 +656,10 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                           : const Text("저장"),
                     ),
                   ),
+                  // Bottom safe area padding for Android navigation bar
+                  SizedBox(
+                    height: MediaQuery.of(context).viewPadding.bottom + 20,
+                  ),
                 ],
               ),
             ],

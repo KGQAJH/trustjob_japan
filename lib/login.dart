@@ -713,6 +713,10 @@ class _SnsLoginState extends State<SnsLogin> {
                   onPressed: () => _naverLoginService.loginWithNaver(context,
                       memberType: memberType),
                 ),
+                // Bottom safe area padding for Android navigation bar
+                SizedBox(
+                  height: MediaQuery.of(context).viewPadding.bottom + 20,
+                ),
               ],
             )
           ],

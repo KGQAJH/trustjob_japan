@@ -304,7 +304,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                 ),
               ),
 
-              const SizedBox(height: 100), // 하단 여유
+              const SizedBox(height: 50), // 하단 여유
               Padding(
                 padding: const EdgeInsets.only(top: 12.0),
                 child: Row(
@@ -388,6 +388,10 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                     ),
                   ],
                 ),
+              ),
+              // Bottom safe area padding for Android navigation bar
+              SizedBox(
+                height: MediaQuery.of(context).viewPadding.bottom + 20,
               ),
             ],
           ),

@@ -126,7 +126,8 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     if (shouldShow && mounted) {
       debugPrint('[AD] 광고 다이얼로그 표시 시작');
 
-      await showGeneralDialog(
+      // 광고 다이얼로그를 non-await로 표시 (백그라운드에서 실행)
+      final adFuture = showGeneralDialog(
         context: context,
         useRootNavigator: true,
         barrierLabel: 'overlay_ads',
@@ -141,6 +142,17 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         transitionBuilder: (ctx, anim, _, child) =>
             FadeTransition(opacity: anim, child: child),
       );
+
+      // 광고가 표시된 후 잠시 대기 (광고 로딩 완료 후 팝업 표시를 위해)
+      await Future.delayed(const Duration(milliseconds: 500));
+
+      // ✅ 광고가 표시되는 중간에 팝업 표시
+      if (mounted) {
+        await _showInfoPopupIfNeeded();
+      }
+
+      // 광고 다이얼로그가 완전히 닫힐 때까지 대기
+      await adFuture;
       debugPrint('[AD] 광고 다이얼로그 종료됨');
     }
 
@@ -348,40 +360,30 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     }
   }
 
-  // ✅ 광고 종료 후 최종 페이지로 이동
-  Future<void> _navigateToFinalPage() async {
-    debugPrint('[NAV] _navigateToFinalPage 호출됨');
-    if (!mounted) return;
-
+  // ✅ 광고 표시 중 팝업 표시 (타이머 중지용)
+  Future<void> _showInfoPopupIfNeeded() async {
     final prefs = await SharedPreferences.getInstance();
     final loggedIn = prefs.getBool('isLoggedIn') ?? false;
 
-    if (!loggedIn) {
-      debugPrint('[NAV] ❌ 비로그인 상태 - 로그인 팝업 표시');
+    // ✅ 팝업 활성화 플래그 설정 (광고 타이머 중지)
+    await prefs.setBool('event_popup_active', true);
 
-      // 로그인 안내 팝업 표시
-      await _showConstrainedDialog(
-        context: context,
-        child: LoginPopup(
-          onConfirm: () {
-            Navigator.of(context).pop(); // 팝업 닫기
-            // 팝업이 닫힌 후 LoginScreen으로 이동
-            if (mounted) {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-              );
-            }
-          },
-        ),
-      );
-    } else {
-      debugPrint('[NAV] ✅ 로그인 상태 - 사전 준비된 페이지로 이동');
-
-      // 추가 정보 입력 필요 팝업 표시
-      if (_needsInfoPopup && mounted) {
+    try {
+      if (!loggedIn) {
+        // 비로그인 상태: 로그인 팝업 표시
+        debugPrint('[POPUP] 로그인 안내 팝업 표시 (광고 위)');
+        await _showConstrainedDialog(
+          context: context,
+          child: LoginPopup(onConfirm: () => Navigator.of(context).pop()),
+          useRootNavigator: true, // 광고 위에 표시
+        );
+      } else if (_needsInfoPopup && mounted) {
+        // 로그인 상태 + 추가 정보 필요: 추가 정보 입력 팝업 표시
+        debugPrint('[POPUP] 추가 정보 입력 필요 팝업 표시 (광고 위)');
         await showDialog(
           context: context,
           barrierDismissible: false,
+          useRootNavigator: true, // 광고 위에 표시
           builder: (context) => AlertDialog(
             title: const Text('추가 정보 입력 필요'),
             content: const Text('추가 사항을 입력해야지 이용이 가능합니다.'),
@@ -396,8 +398,32 @@ class _SplashStoryPageState extends State<SplashStoryPage>
           ),
         );
       }
+    } finally {
+      // ✅ 팝업이 닫히면 플래그 해제 (광고 타이머 재개)
+      await prefs.setBool('event_popup_active', false);
+      debugPrint('[POPUP] 팝업 닫힘 - 광고 타이머 재개');
+    }
+  }
 
-      // 사전에 준비된 타겟 페이지로 즉시 이동
+  // ✅ 광고 종료 후 최종 페이지로 이동
+  Future<void> _navigateToFinalPage() async {
+    debugPrint('[NAV] _navigateToFinalPage 호출됨');
+    if (!mounted) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    final loggedIn = prefs.getBool('isLoggedIn') ?? false;
+
+    if (!loggedIn) {
+      debugPrint('[NAV] ❌ 비로그인 상태 - LoginScreen으로 이동 (팝업은 광고 중에 이미 표시됨)');
+
+      // 팝업은 광고 중에 이미 표시되었으므로 바로 LoginScreen으로 이동
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
+    } else {
+      debugPrint('[NAV] ✅ 로그인 상태 - 사전 준비된 페이지로 이동');
+
+      // 사전에 준비된 타겟 페이지로 즉시 이동 (팝업은 광고 중에 이미 표시됨)
       if (_targetPage != null && mounted) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => _targetPage!),
@@ -489,10 +515,12 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     required BuildContext context,
     required Widget child,
     double maxWidth = 360,
+    bool useRootNavigator = false, // 추가: 광고 위에 표시할지 여부
   }) {
     return showDialog<T>(
       context: context,
       barrierDismissible: true,
+      useRootNavigator: useRootNavigator,
       builder: (_) => Dialog(
         backgroundColor: Colors.transparent,
         insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
