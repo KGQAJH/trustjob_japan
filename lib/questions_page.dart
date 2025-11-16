@@ -63,7 +63,6 @@ class _InquiryPageState extends State<QuestionsPage> {
             title: '문의하기',
             onBack: () => Navigator.pop(context),
           ),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {

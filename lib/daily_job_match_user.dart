@@ -555,7 +555,11 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final double navHeight = media.padding.top + 60.h + 24.h; // top padding + title area + tab area
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h + 30.h; // dynamicTopPadding + title area + tab area
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -612,7 +616,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withOpacity(0.15),
+                        Color(0xFFEAB349).withOpacity(0.15),
                         Colors.white.withOpacity(0.0),
                       ],
                     ),

@@ -13,6 +13,10 @@ class BackActButton extends StatelessWidget {
         'assets/icon_img/back_btn.svg',
         width: 24,
         height: 24,
+        colorFilter: const ColorFilter.mode(
+          Color.fromARGB(255, 234, 179, 73),
+          BlendMode.srcIn,
+        ),
       ),
       onPressed: onPressed ?? () {
         if (Navigator.canPop(context)) {

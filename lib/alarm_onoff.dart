@@ -434,7 +434,6 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
             title: '알림 설정',
             onBack: () => Navigator.pop(context),
           ),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
           Expanded(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())

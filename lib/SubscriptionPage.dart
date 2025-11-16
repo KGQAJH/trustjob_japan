@@ -7,6 +7,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
 
 // ───────────────────────────────────────────────────────────────────────────────
@@ -795,7 +796,11 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final double navHeight = media.padding.top + 60;
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -862,7 +867,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withOpacity(0.15),
+                        Color(0xFFEAB349).withOpacity(0.15),
                         Colors.white.withOpacity(0.0),
                       ],
                     ),

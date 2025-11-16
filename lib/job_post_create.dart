@@ -485,7 +485,11 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final double navHeight = media.padding.top + 60.h;
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -525,7 +529,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withOpacity(0.15),
+                        Color(0xFFEAB349).withOpacity(0.15),
                         Colors.white.withOpacity(0.0),
                       ],
                     ),

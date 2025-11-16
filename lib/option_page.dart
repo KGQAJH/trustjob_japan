@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/bottom_nv.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'hrm_page.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'popup/option_tcu.dart';
@@ -14,7 +13,6 @@ import 'popup/msgbox_delete.dart';
 import 'popup/msgbox_cardhide.dart';
 import 'questions_page.dart';
 import 'alarm_onoff.dart';
-import 'package:http/http.dart' as http;
 
 class OptionPage extends StatefulWidget {
   final String userId;
@@ -138,7 +136,11 @@ class _OptionPageState extends State<OptionPage> {
     }
 
     final media = MediaQuery.of(context);
-    final double navHeight = media.padding.top + 60;
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -149,8 +151,6 @@ class _OptionPageState extends State<OptionPage> {
             child: Column(
               children: [
                 SizedBox(height: navHeight),
-                const Divider(
-                    height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
                 Expanded(
                   child: SingleChildScrollView(
                     controller: _scrollController,
@@ -386,7 +386,7 @@ class _OptionPageState extends State<OptionPage> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withOpacity(0.15),
+                        Color(0xFFEAB349).withOpacity(0.15),
                         Colors.white.withOpacity(0.0),
                       ],
                     ),

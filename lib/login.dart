@@ -90,7 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ? media.viewPadding.top
         : baseTopPadding;
     final double navHeight =
-        dynamicTopPadding + 48; // TopNavigationBarNomalForm의 실제 높이와 동일
+        dynamicTopPadding + 40.h; // dynamicTopPadding + title area
 
     return Scaffold(
         backgroundColor: Colors.white,
@@ -149,7 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Color(0xFFEAB349).withOpacity(0.3).withOpacity(0.15),
+                          Color(0xFFEAB349).withOpacity(0.15),
                           Colors.white.withOpacity(0.0),
                         ],
                       ),

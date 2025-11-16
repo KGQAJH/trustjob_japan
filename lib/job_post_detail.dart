@@ -186,7 +186,11 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final double navHeight = media.padding.top + 40.h;
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
 
     return Scaffold(
       backgroundColor: Colors.white,

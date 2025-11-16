@@ -185,26 +185,13 @@ class _TopNavigationBarNomalFormState
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border(
-          bottom: BorderSide(
-            color: Color.fromARGB(77, 234, 179, 73),
-            width: 1.0,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Color.fromARGB(77, 234, 179, 73),
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
-        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Padding(
             padding: EdgeInsets.only(
-                left: 10.w, top: dynamicTopPadding, right: 10.w),
+                left: 10.w, top: dynamicTopPadding, right: 10.w, bottom: 0),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -283,6 +270,8 @@ class _TopNavigationBarNomalFormState
             Container(
               height: 30.h,
               color: Colors.white,
+              margin: EdgeInsets.zero,
+              padding: EdgeInsets.zero,
               child: TabBar(
                 controller: widget.tabController,
                 labelColor: Color.fromARGB(255, 234, 179, 73),

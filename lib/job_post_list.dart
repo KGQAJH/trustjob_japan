@@ -30,6 +30,7 @@ class _JobPostListPageState extends State<JobPostListPage>
   // 데이터/상태
   bool isLoading = true;
   bool _isScrolled = false;
+  bool _isTabChanging = false; // 탭 전환 중 플래그
   List<Map<String, dynamic>> posts = [];
   Set<String> _appliedPostIds = {}; // 지원한 게시물 ID들
 
@@ -129,7 +130,22 @@ class _JobPostListPageState extends State<JobPostListPage>
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
     _tabController.addListener(() {
-      if (mounted) setState(() {});
+      if (_tabController.indexIsChanging && mounted) {
+        setState(() {
+          _isScrolled = false; // 탭 전환 시 스크롤 상태 리셋
+          _isTabChanging = true; // 탭 전환 중 플래그 설정
+        });
+      } else if (mounted) {
+        // 탭 전환 완료 후 플래그 해제
+        if (_isTabChanging) {
+          setState(() {
+            _isTabChanging = false;
+            _isScrolled = false; // 탭 전환 완료 후에도 스크롤 상태 리셋
+          });
+        } else {
+          setState(() {});
+        }
+      }
     });
     _loadInitial();
     _connectWebSocket(); // ✅ WebSocket 연결
@@ -593,8 +609,12 @@ class _JobPostListPageState extends State<JobPostListPage>
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
     final double navHeight =
-        media.padding.top + 60.h + 24.h; // top + title + tab
+        dynamicTopPadding + 40.h + 30.h; // dynamicTopPadding + title area + tab area
     final double filterHeight = 56.h; // 필터 탭의 높이
 
     return Scaffold(
@@ -615,6 +635,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                 Expanded(
                   child: NotificationListener<ScrollNotification>(
                     onNotification: (ScrollNotification n) {
+                      if (_isTabChanging) return false; // 탭 전환 중에는 스크롤 이벤트 무시
                       if (n is ScrollUpdateNotification) {
                         final scrolled = n.metrics.pixels > 10;
                         if (scrolled != _isScrolled) {
@@ -654,7 +675,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withOpacity(0.15),
+                        Color(0xFFEAB349).withOpacity(0.15),
                         Colors.white.withOpacity(0.0),
                       ],
                     ),

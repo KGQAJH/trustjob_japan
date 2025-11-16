@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'components/top_navigation_bar_nomal_form_info.dart';
 import 'components/bottom_nv.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -378,7 +379,11 @@ class _MyInfoPageState extends State<MyInfoPage> {
 
     _scrollController.addListener(_handleScroll);
     final media = MediaQuery.of(context);
-    final double navHeight = media.padding.top + 60; // top padding + title area
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -562,7 +567,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withOpacity(0.15),
+                        Color(0xFFEAB349).withOpacity(0.15),
                         Colors.white.withOpacity(0.0),
                       ],
                     ),
@@ -626,9 +631,9 @@ class _MyInfoPageState extends State<MyInfoPage> {
       padding: const EdgeInsets.symmetric(vertical: 20),
       decoration: BoxDecoration(
         color: Colors.white,
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Colors.black,
+            color: Colors.black.withOpacity(0.3),
             blurRadius: 15,
             offset: Offset(0, 0),
           ),

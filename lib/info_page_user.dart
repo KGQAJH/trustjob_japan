@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'components/top_navigation_bar_nomal_form.dart';
-import 'main.dart';
 
 class InfoPageUser extends StatefulWidget {
   /// 화면에 표시할 userId, 그리고 현재 로그인한 회사의 corpId(또는 다른 ID)를 함께 받음
@@ -33,15 +33,37 @@ class _InfoPageUserState extends State<InfoPageUser> {
   /// SharedPreferences에서 로드한 corpId를 저장할 수도 있음
   String? _corpIdFromStorage;
 
+  // 스크롤 관련
+  bool _isScrolled = false;
+  final ScrollController _scrollController = ScrollController();
+
+  void _handleScroll() {
+    if (_scrollController.hasClients) {
+      final bool scrolled = _scrollController.offset > 10;
+      if (scrolled != _isScrolled) {
+        setState(() {
+          _isScrolled = scrolled;
+        });
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_handleScroll);
     fetchUserData(widget.userId);
 
     _loadCorpId().then((_) {
       // corpId를 성공적으로 로드한 뒤에 찜 상태 확인
       checkFavoriteStatus();
     });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   /// SharedPreferences에서 corpId 불러오기
@@ -278,23 +300,81 @@ class _InfoPageUserState extends State<InfoPageUser> {
   @override
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+
+    if (isLoading) {
+      return const Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              child: Column(
-                children: [
-                  const SizedBox(height: 30),
-                  const TopNavigationBarNomalForm(title: "내 정보"),
-                  _buildUserImage(context),
-                  const SizedBox(height: 20),
-                  _buildUserDetails(context),
-                  SizedBox(height: screenHeight * 0.05),
-                ],
+      body: Stack(
+        children: [
+          // 스크롤 컨텐츠
+          Positioned.fill(
+            child: Column(
+              children: [
+                SizedBox(height: navHeight),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 30),
+                        _buildUserImage(context),
+                        const SizedBox(height: 20),
+                        _buildUserDetails(context),
+                        SizedBox(height: screenHeight * 0.05),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFFEAB349).withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalForm(
+              title: "내 정보",
+            ),
+          ),
+        ],
+      ),
     );
   }
 

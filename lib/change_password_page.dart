@@ -206,7 +206,6 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             title: '비밀번호 변경',
             onBack: () => Navigator.pop(context),
           ),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFE0E0E0)),
           Expanded(
             child: SingleChildScrollView(
               child: Center(
