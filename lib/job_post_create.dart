@@ -41,19 +41,19 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
   // 수정 모드에서 기존 이미지 정보 저장
   String? _existingImageUrl;
   String? _existingImageKey;
-  
+
   // 스텝 3 상태 관리
   bool _workStyleExpanded = true; // 근무 형태 탭 박스 열림 상태
   bool _workDaysExpanded = false; // 근무 가능 요일 탭 박스 열림 상태
   bool _dateExpanded = false; // 출근 희망 날짜 탭 박스 열림 상태
   bool _salaryExpanded = false; // 급여 형태 탭 박스 열림 상태
-  
+
   // 스크롤 컨트롤러 (스텝 3용)
   final ScrollController _step3ScrollController = ScrollController();
-  
+
   // 스텝 7 상태 관리
   final ScrollController _imageScrollController = ScrollController();
-  
+
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _salaryController = TextEditingController();
@@ -84,16 +84,16 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
     _titleFocusNode.addListener(_onFocusChange);
     _salaryFocusNode.addListener(_onFocusChange);
     _descriptionFocusNode.addListener(_onFocusChange);
-
   }
 
   // currentUserType 확인 및 설정
   Future<void> _checkCurrentUserType() async {
     final prefs = await SharedPreferences.getInstance();
     final String? storedUserType = prefs.getString('currentUserType');
-    
+
     if (storedUserType != null && storedUserType != widget.currentUserType) {
-      print('⚠️ currentUserType 불일치: widget=${widget.currentUserType}, stored=$storedUserType');
+      print(
+          '⚠️ currentUserType 불일치: widget=${widget.currentUserType}, stored=$storedUserType');
       // SharedPreferences의 값을 우선시
       if (mounted) {
         setState(() {
@@ -161,16 +161,17 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
     if (_currentStep == 3) {
       // 키보드 높이를 고려한 스크롤 위치 계산
       final screenHeight = MediaQuery.of(context).size.height;
-      
+
       // 급여 입력창이 화면 중앙에 오도록 스크롤
-      final scrollPosition = (screenHeight * 0.8).clamp(0.0, _scrollController.position.maxScrollExtent);
-      
+      final scrollPosition = (screenHeight * 0.8)
+          .clamp(0.0, _scrollController.position.maxScrollExtent);
+
       _scrollController.animateTo(
         scrollPosition,
         duration: const Duration(milliseconds: 500),
         curve: Curves.easeInOut,
       );
-      
+
       // 급여 입력창에 포커스 (키보드가 올라온 후)
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _salaryFocusNode.requestFocus();
@@ -183,25 +184,29 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
     // 키보드 높이를 고려한 스크롤 위치 계산
     final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
     final screenHeight = MediaQuery.of(context).size.height;
-    
+
     if (keyboardHeight > 0) {
       // 키보드가 올라왔을 때 입력창이 보이도록 스크롤
       double scrollPosition;
-      
+
       switch (_currentStep) {
         case 2: // 제목 입력
-          scrollPosition = (screenHeight * 0.3).clamp(0.0, _scrollController.position.maxScrollExtent);
+          scrollPosition = (screenHeight * 0.3)
+              .clamp(0.0, _scrollController.position.maxScrollExtent);
           break;
         case 3: // 급여 입력
-          scrollPosition = (screenHeight * 0.6).clamp(0.0, _scrollController.position.maxScrollExtent);
+          scrollPosition = (screenHeight * 0.6)
+              .clamp(0.0, _scrollController.position.maxScrollExtent);
           break;
         case 5: // 설명 입력
-          scrollPosition = (screenHeight * 0.4).clamp(0.0, _scrollController.position.maxScrollExtent);
+          scrollPosition = (screenHeight * 0.4)
+              .clamp(0.0, _scrollController.position.maxScrollExtent);
           break;
         default:
-          scrollPosition = (screenHeight * 0.5).clamp(0.0, _scrollController.position.maxScrollExtent);
+          scrollPosition = (screenHeight * 0.5)
+              .clamp(0.0, _scrollController.position.maxScrollExtent);
       }
-      
+
       _scrollController.animateTo(
         scrollPosition,
         duration: const Duration(milliseconds: 300),
@@ -214,39 +219,40 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
   void _formatSalaryInput(String value) {
     // 숫자만 추출
     String numbersOnly = value.replaceAll(RegExp(r'[^0-9]'), '');
-    
+
     // 빈 문자열이면 그대로 설정
     if (numbersOnly.isEmpty) {
       _salaryController.text = '';
       _salaryController.selection = TextSelection.collapsed(offset: 0);
       return;
     }
-    
+
     // 숫자를 정수로 변환
     int number = int.parse(numbersOnly);
-    
+
     // 콤마 포맷팅
     String formatted = number.toString().replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (Match m) => '${m[1]},',
-    );
-    
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (Match m) => '${m[1]},',
+        );
+
     // 텍스트 업데이트
     _salaryController.text = formatted;
-    
+
     // 커서 위치를 끝으로 이동
-    _salaryController.selection = TextSelection.collapsed(offset: formatted.length);
+    _salaryController.selection =
+        TextSelection.collapsed(offset: formatted.length);
   }
 
   // 주소를 시/군/구까지만 추출 (job_post_list와 동일)
   String _extractLocalAddress(String fullAddress) {
     if (fullAddress.isEmpty) return '위치 정보 없음';
-    
+
     // 시/군/구 추출 로직 (마지막에 오는 것을 찾음)
     final patterns = ['시 ', '군 ', '구 '];
     int lastIndex = -1;
     String lastPattern = '';
-    
+
     for (var pattern in patterns) {
       final index = fullAddress.lastIndexOf(pattern);
       if (index != -1 && index > lastIndex) {
@@ -254,12 +260,12 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
         lastPattern = pattern;
       }
     }
-    
+
     if (lastIndex != -1) {
       // 공백 제거하고 반환
       return fullAddress.substring(0, lastIndex + lastPattern.trim().length);
     }
-    
+
     return fullAddress;
   }
 
@@ -272,7 +278,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       final String? storedUserType = prefs.getString('currentUserType');
       final String userType = storedUserType ?? widget.currentUserType;
 
-      print('🔍 위치 정보 가져오기: userId=$userId, corpId=$corpId, currentUserType=$userType');
+      print(
+          '🔍 위치 정보 가져오기: userId=$userId, corpId=$corpId, currentUserType=$userType');
 
       if (userType == 'corp' && corpId.isNotEmpty) {
         // 기업 정보 조회
@@ -289,7 +296,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
           if (userData != null) {
             // address 필드 사용 (location_text보다 우선)
             final location = userData['address']?.toString() ??
-                           userData['location_text']?.toString() ?? '';
+                userData['location_text']?.toString() ??
+                '';
 
             print('✅ Corp 위치 정보: $location');
 
@@ -315,7 +323,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
           if (userData != null) {
             // address 필드 사용 (location_text보다 우선)
             final location = userData['address']?.toString() ??
-                           userData['location_text']?.toString() ?? '';
+                userData['location_text']?.toString() ??
+                '';
 
             print('✅ User 위치 정보: $location');
 
@@ -344,7 +353,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       final String userType = storedUserType ?? widget.currentUserType;
 
       // API 호출하여 게시글 데이터 가져오기
-      final url = Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}?user_id=${userType == 'user' ? userId : ''}&user_type=$userType&corp_id=${userType == 'corp' ? corpId : ''}');
+      final url = Uri.parse(
+          'https://api.itlab.io.kr/job_posts/${widget.postId}?user_id=${userType == 'user' ? userId : ''}&user_type=$userType&corp_id=${userType == 'corp' ? corpId : ''}');
       final response = await http.get(url);
 
       print('📡 게시글 조회 응답: ${response.statusCode}');
@@ -400,9 +410,9 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             final payAmount = data['pay_amount'];
             if (payAmount != null) {
               final amount = payAmount.toString().replaceAllMapped(
-                RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-                (Match m) => '${m[1]},',
-              );
+                    RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+                    (Match m) => '${m[1]},',
+                  );
               _salaryController.text = amount;
               _salaryExpanded = true; // 급여가 있으면 드롭다운 열기
             }
@@ -411,7 +421,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             _existingImageUrl = data['image_url']?.toString();
             _existingImageKey = data['image_key']?.toString();
             if (_existingImageUrl != null && _existingImageUrl!.isNotEmpty) {
-              print('ℹ️ 기존 이미지 저장: URL=$_existingImageUrl, Key=$_existingImageKey');
+              print(
+                  'ℹ️ 기존 이미지 저장: URL=$_existingImageUrl, Key=$_existingImageKey');
             }
 
             // Step 5: 설명
@@ -470,7 +481,11 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       case 2:
         return _titleController.text.trim().isNotEmpty;
       case 3:
-        return _workStyle.isNotEmpty && _workDays.isNotEmpty && _startDate != null && _salaryType.isNotEmpty && _salaryController.text.trim().isNotEmpty;
+        return _workStyle.isNotEmpty &&
+            _workDays.isNotEmpty &&
+            _startDate != null &&
+            _salaryType.isNotEmpty &&
+            _salaryController.text.trim().isNotEmpty;
       case 4:
         return true; // 사진은 선택사항
       case 5:
@@ -489,7 +504,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
         ? media.viewPadding.top
         : baseTopPadding;
-    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+    final double navHeight =
+        dynamicTopPadding + 40.h; // dynamicTopPadding + title area
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -662,7 +678,9 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
         Container(
           decoration: BoxDecoration(
             border: Border.all(
-              color: _titleFocusNode.hasFocus ? Colors.black : Colors.grey.shade300,
+              color: _titleFocusNode.hasFocus
+                  ? Colors.black
+                  : Colors.grey.shade300,
               width: _titleFocusNode.hasFocus ? 2 : 1,
             ),
             borderRadius: BorderRadius.circular(12.r),
@@ -720,7 +738,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
           ),
         ),
         SizedBox(height: 32.h),
-        
+
         // 근무 형태 (페이지 진입 시 열려있음)
         _buildExpandableSection(
           title: '근무 형태',
@@ -733,9 +751,9 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
           }),
           child: _buildWorkStyleOptions(),
         ),
-        
+
         SizedBox(height: 16.h),
-        
+
         // 근무 가능 요일 (근무형태 선택 시 자동으로 열림)
         if (_workStyle.isNotEmpty)
           _buildExpandableSection(
@@ -749,9 +767,9 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             }),
             child: _buildWorkDaysOptions(),
           ),
-        
+
         SizedBox(height: 16.h),
-        
+
         // 출근 희망 날짜 (근무요일 선택 시 자동으로 열림)
         if (_workDays.isNotEmpty)
           _buildExpandableSection(
@@ -760,9 +778,9 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             onToggle: () => setState(() => _dateExpanded = !_dateExpanded),
             child: _buildDateSelection(),
           ),
-        
+
         SizedBox(height: 16.h),
-        
+
         // 급여 형태 (날짜 선택 시 자동으로 열림)
         if (_startDate != null)
           _buildExpandableSection(
@@ -771,7 +789,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             onToggle: () => setState(() => _salaryExpanded = !_salaryExpanded),
             child: _buildSalarySelection(),
           ),
-        
+
         // 키보드 고려 하단 여백
         SizedBox(height: 300.h),
       ],
@@ -810,7 +828,9 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                   ),
                   const Spacer(),
                   Icon(
-                    isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                    isExpanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
                     color: Colors.grey[600],
                   ),
                 ],
@@ -831,7 +851,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
   // 근무 형태 옵션 (가로형태로 3개 배치)
   Widget _buildWorkStyleOptions() {
     final options = ['상관없음', '출근', '재택근무'];
-    
+
     return Row(
       children: options.map((option) {
         final isSelected = _workStyle == option;
@@ -877,7 +897,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
   // 근무 가능 요일 옵션 (가로형태로 3개 배치)
   Widget _buildWorkDaysOptions() {
     final options = ['상관없음', '평일만', '주말 포함'];
-    
+
     return Row(
       children: options.map((option) {
         final isSelected = _workDays == option;
@@ -940,10 +960,13 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                         margin: EdgeInsets.symmetric(horizontal: 2.w),
                         padding: EdgeInsets.symmetric(vertical: 12.h),
                         decoration: BoxDecoration(
-                          color: isSelected ? Colors.black : Colors.grey.shade100,
+                          color:
+                              isSelected ? Colors.black : Colors.grey.shade100,
                           borderRadius: BorderRadius.circular(8.r),
                           border: Border.all(
-                            color: isSelected ? Colors.black : Colors.grey.shade300,
+                            color: isSelected
+                                ? Colors.black
+                                : Colors.grey.shade300,
                           ),
                         ),
                         child: Text(
@@ -962,16 +985,18 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                 }).toList(),
               ),
             ),
-            
+
             SizedBox(width: 12.w),
-            
+
             // 금액 입력 필드 (오른쪽)
             Expanded(
               flex: 2,
               child: Container(
                 decoration: BoxDecoration(
                   border: Border.all(
-                    color: _salaryFocusNode.hasFocus ? Colors.black : Colors.grey.shade300,
+                    color: _salaryFocusNode.hasFocus
+                        ? Colors.black
+                        : Colors.grey.shade300,
                     width: _salaryFocusNode.hasFocus ? 2 : 1,
                   ),
                   borderRadius: BorderRadius.circular(12.r),
@@ -984,8 +1009,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                   decoration: InputDecoration(
                     hintText: '금액 입력',
                     hintStyle: TextStyle(
-                        fontSize: 12.sp,
-                        fontFamily: 'NotoSansKR',
+                      fontSize: 12.sp,
+                      fontFamily: 'NotoSansKR',
                       color: Colors.grey.shade400,
                     ),
                     border: InputBorder.none,
@@ -993,7 +1018,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                     focusedBorder: InputBorder.none,
                     errorBorder: InputBorder.none,
                     disabledBorder: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
                     suffixText: '원',
                     suffixStyle: TextStyle(
                       fontSize: 12.sp,
@@ -1017,7 +1043,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             ),
           ],
         ),
-        
+
         // 시급 선택 시 최저시급 안내 메시지
         if (_salaryType == '시급') ...[
           SizedBox(height: 8.h),
@@ -1056,9 +1082,10 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
   // 날짜 선택 (TableCalendar)
   Widget _buildDateSelection() {
     // 수정 모드에서 과거 날짜를 처리하기 위해 firstDay를 동적으로 설정
-    final DateTime firstDay = _startDate != null && _startDate!.isBefore(DateTime.now())
-        ? _startDate!
-        : DateTime.now();
+    final DateTime firstDay =
+        _startDate != null && _startDate!.isBefore(DateTime.now())
+            ? _startDate!
+            : DateTime.now();
 
     return AbsorbPointer(
       absorbing: false,
@@ -1067,7 +1094,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
         firstDay: firstDay,
         lastDay: DateTime.now().add(const Duration(days: 365)),
         focusedDay: _startDate ?? DateTime.now(),
-        selectedDayPredicate: (day) => _startDate != null && isSameDay(_startDate!, day),
+        selectedDayPredicate: (day) =>
+            _startDate != null && isSameDay(_startDate!, day),
         calendarFormat: CalendarFormat.month,
         onDaySelected: (selected, focused) {
           setState(() {
@@ -1175,8 +1203,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                 children: [
                   Text(
                     title,
-                  style: TextStyle(
-                    fontSize: 16.sp,
+                    style: TextStyle(
+                      fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
                       fontFamily: 'NotoSansKR',
                       color: Colors.black,
@@ -1188,7 +1216,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w400,
-                    fontFamily: 'NotoSansKR',
+                      fontFamily: 'NotoSansKR',
                       color: Colors.grey[600],
                     ),
                   ),
@@ -1207,7 +1235,6 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       ),
     );
   }
-  
 
   // 스텝 4: 사진 업로드
   Widget _buildStep4() {
@@ -1224,20 +1251,20 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
           ),
         ),
         SizedBox(height: 8.h),
-          Text(
+        Text(
           '사진이 있으면 더 많은 분들이 관심을 가질 수 있어요!',
-            style: TextStyle(
-              fontSize: 14.sp,
+          style: TextStyle(
+            fontSize: 14.sp,
             fontWeight: FontWeight.w400,
-              fontFamily: 'NotoSansKR',
-              color: Colors.grey[600],
-            ),
+            fontFamily: 'NotoSansKR',
+            color: Colors.grey[600],
           ),
+        ),
         SizedBox(height: 32.h),
-        
+
         // 사진 업로드 영역
         _buildImageUploadArea(),
-        
+
         SizedBox(height: 16.h),
 
         // 선택된 사진 미리보기 (새 이미지 또는 기존 이미지)
@@ -1252,52 +1279,51 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
   // 사진 업로드 영역
   Widget _buildImageUploadArea() {
     return GestureDetector(
-          onTap: _pickImage,
-          child: Container(
-            width: double.infinity,
-            height: 200.h,
-            decoration: BoxDecoration(
+      onTap: _pickImage,
+      child: Container(
+        width: double.infinity,
+        height: 200.h,
+        decoration: BoxDecoration(
           color: Colors.grey.shade50,
-              borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(
-                color: Colors.grey.shade300,
+          borderRadius: BorderRadius.circular(12.r),
+          border: Border.all(
+            color: Colors.grey.shade300,
             style: BorderStyle.solid,
           ),
-            ),
+        ),
         child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.add_photo_alternate_outlined,
-                        size: 48.sp,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.add_photo_alternate_outlined,
+              size: 48.sp,
               color: Colors.grey[400],
-                      ),
+            ),
             SizedBox(height: 12.h),
-                      Text(
+            Text(
               '사진을 추가해주세요',
-                        style: TextStyle(
+              style: TextStyle(
                 fontSize: 16.sp,
-                          fontWeight: FontWeight.w500,
-                          fontFamily: 'NotoSansKR',
+                fontWeight: FontWeight.w500,
+                fontFamily: 'NotoSansKR',
                 color: Colors.grey[600],
               ),
             ),
             SizedBox(height: 4.h),
-          Text(
+            Text(
               '갤러리에서 선택하거나 촬영하세요',
-                style: TextStyle(
+              style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w400,
-                  fontFamily: 'NotoSansKR',
+                fontFamily: 'NotoSansKR',
                 color: Colors.grey[500],
+              ),
             ),
-          ),
-        ],
+          ],
         ),
       ),
     );
   }
-
 
   // 이미지 선택 메서드
   Future<void> _pickImage() async {
@@ -1308,7 +1334,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
         maxHeight: 1024,
         imageQuality: 80,
       );
-      
+
       if (image != null) {
         setState(() {
           _selectedImage = File(image.path);
@@ -1318,7 +1344,6 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       print('이미지 선택 오류: $e');
     }
   }
-
 
   // 스텝 5: 자세한 설명
   Widget _buildStep5() {
@@ -1348,39 +1373,41 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
         Container(
           decoration: BoxDecoration(
             border: Border.all(
-              color: _descriptionFocusNode.hasFocus ? Colors.black : Colors.grey.shade300,
+              color: _descriptionFocusNode.hasFocus
+                  ? Colors.black
+                  : Colors.grey.shade300,
               width: _descriptionFocusNode.hasFocus ? 2 : 1,
             ),
             borderRadius: BorderRadius.circular(12.r),
           ),
           child: TextField(
-          controller: _descriptionController,
-          focusNode: _descriptionFocusNode,
-          maxLines: 10,
-          decoration: InputDecoration(
-            hintText: '예시:\n- 업무 내용\n- 요구 사항\n- 근무 조건\n- 급여 정보 등',
-            hintStyle: TextStyle(
-              fontSize: 14.sp,
-              fontFamily: 'NotoSansKR',
-              color: Colors.grey.shade400,
-            ),
+            controller: _descriptionController,
+            focusNode: _descriptionFocusNode,
+            maxLines: 10,
+            decoration: InputDecoration(
+              hintText: '예시:\n- 업무 내용\n- 요구 사항\n- 근무 조건\n- 급여 정보 등',
+              hintStyle: TextStyle(
+                fontSize: 14.sp,
+                fontFamily: 'NotoSansKR',
+                color: Colors.grey.shade400,
+              ),
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
               errorBorder: InputBorder.none,
               disabledBorder: InputBorder.none,
-            contentPadding: EdgeInsets.all(16.r),
-          ),
-          onChanged: (value) {
-            setState(() {}); // 버튼 활성화 상태 업데이트
-          },
-          onTap: () {
-            setState(() {}); // 포커스 상태 업데이트
-            // 키보드가 올라올 때를 고려한 스크롤 조정
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              _adjustScrollForKeyboard();
-            });
-          },
+              contentPadding: EdgeInsets.all(16.r),
+            ),
+            onChanged: (value) {
+              setState(() {}); // 버튼 활성화 상태 업데이트
+            },
+            onTap: () {
+              setState(() {}); // 포커스 상태 업데이트
+              // 키보드가 올라올 때를 고려한 스크롤 조정
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _adjustScrollForKeyboard();
+              });
+            },
           ),
         ),
         SizedBox(height: 16.h),
@@ -1411,7 +1438,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
           ),
         ),
         SizedBox(height: 32.h),
-        
+
         // 리스트 미리보기
         Text(
           '리스트 미리보기',
@@ -1423,20 +1450,20 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
           ),
         ),
         SizedBox(height: 12.h),
-        
+
         // 리스트 카드 (job_post_list와 동일한 형식)
         _buildListPreviewCard(),
-        
+
         SizedBox(height: 32.h),
-        
+
         // 구분선
         Container(
           height: 1.h,
-                  color: Colors.grey.shade300,
+          color: Colors.grey.shade300,
         ),
-        
+
         SizedBox(height: 32.h),
-        
+
         // 작성 글 미리보기
         Text(
           '작성 글 미리보기',
@@ -1448,24 +1475,23 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
           ),
         ),
         SizedBox(height: 12.h),
-        
+
         // 첨부 사진 (화면을 꽉채운 직사각형)
         if (_selectedImage != null) _buildImagePreview(),
-        
+
         SizedBox(height: 16.h),
-        
-            // 카드 정보
-            _buildCardInfo(),
+
+        // 카드 정보
+        _buildCardInfo(),
       ],
     );
   }
-
 
   // 리스트 미리보기 카드 (job_post_list와 동일한 형식)
   Widget _buildListPreviewCard() {
     final typeLabel = _getTypeLabel(_workType);
     final payInfo = _formatPayInfo();
-    
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -1518,12 +1544,12 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                   Positioned(
                     top: 6.h,
                     left: 6.w,
-          child: Container(
+                    child: Container(
                       padding: EdgeInsets.symmetric(
                         horizontal: 8.w,
                         vertical: 4.h,
                       ),
-            decoration: BoxDecoration(
+                      decoration: BoxDecoration(
                         color: typeLabel['color'],
                         borderRadius: BorderRadius.circular(4.r),
                       ),
@@ -1540,9 +1566,9 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                   ),
               ],
             ),
-            
+
             // 우측 정보 영역
-                Expanded(
+            Expanded(
               child: Padding(
                 padding: EdgeInsets.all(12.r),
                 child: Column(
@@ -1550,7 +1576,9 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                   children: [
                     // 제목
                     Text(
-                      _titleController.text.isNotEmpty ? _titleController.text : '제목을 입력해주세요',
+                      _titleController.text.isNotEmpty
+                          ? _titleController.text
+                          : '제목을 입력해주세요',
                       style: TextStyle(
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w700,
@@ -1559,23 +1587,25 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    
+
                     SizedBox(height: 6.h),
-                    
+
                     // 주소 (사용자 위치 정보 사용)
                     Text(
-                      _userLocation.isNotEmpty ? _extractLocalAddress(_userLocation) : '위치 정보 없음',
-                    style: TextStyle(
-                      fontSize: 13.sp,
+                      _userLocation.isNotEmpty
+                          ? _extractLocalAddress(_userLocation)
+                          : '위치 정보 없음',
+                      style: TextStyle(
+                        fontSize: 13.sp,
                         color: Colors.grey[600],
-                      fontFamily: 'NotoSansKR',
+                        fontFamily: 'NotoSansKR',
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    
+
                     SizedBox(height: 6.h),
-                    
+
                     // 페이 정보 + 시간
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1593,7 +1623,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                           )
                         else
                           const SizedBox.shrink(),
-                        
+
                         // 시간
                         Text(
                           '방금 전',
@@ -1604,12 +1634,12 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                           ),
                         ),
                       ],
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
-      ],
+          ],
         ),
       ),
     );
@@ -1651,7 +1681,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                 return Center(
                   child: CircularProgressIndicator(
                     value: loadingProgress.expectedTotalBytes != null
-                        ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
+                        ? loadingProgress.cumulativeBytesLoaded /
+                            loadingProgress.expectedTotalBytes!
                         : null,
                   ),
                 );
@@ -1801,7 +1832,9 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
         children: [
           // 1. 타이틀
           Text(
-            _titleController.text.isNotEmpty ? _titleController.text : '제목을 입력해주세요',
+            _titleController.text.isNotEmpty
+                ? _titleController.text
+                : '제목을 입력해주세요',
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.w700,
@@ -1810,7 +1843,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             ),
           ),
           SizedBox(height: 12.h),
-          
+
           // 2. 가격 / 진행 가능 날짜
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1819,16 +1852,16 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
               if (_salaryType.isNotEmpty && _salaryController.text.isNotEmpty)
                 Text(
                   _formatPayInfo(),
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'NotoSansKR',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'NotoSansKR',
                     color: const Color(0xFFFF6B35),
                   ),
                 )
               else
                 const SizedBox.shrink(),
-              
+
               // 진행 가능 날짜 (가장 오른쪽)
               if (_startDate != null)
                 Text(
@@ -1845,14 +1878,14 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             ],
           ),
           SizedBox(height: 12.h),
-          
+
           // 3. 설명
           Text(
-            _descriptionController.text.isNotEmpty 
-              ? _descriptionController.text 
-              : '자세한 설명을 입력해주세요',
-              style: TextStyle(
-                fontSize: 14.sp,
+            _descriptionController.text.isNotEmpty
+                ? _descriptionController.text
+                : '자세한 설명을 입력해주세요',
+            style: TextStyle(
+              fontSize: 14.sp,
               fontWeight: FontWeight.w400,
               fontFamily: 'NotoSansKR',
               color: Colors.grey[600],
@@ -1860,7 +1893,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             ),
           ),
           SizedBox(height: 12.h),
-          
+
           // 4. 근무 형태 / 근무 가능 요일
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1871,14 +1904,14 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                   _workStyle == '상관없음' ? '근무형태 상관없음' : _workStyle,
                   style: TextStyle(
                     fontSize: 12.sp,
-                fontWeight: FontWeight.w500,
-                fontFamily: 'NotoSansKR',
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'NotoSansKR',
                     color: Colors.grey[700],
                   ),
                 )
               else
                 const SizedBox.shrink(),
-              
+
               // 근무 가능 요일 (가장 오른쪽)
               if (_workDays.isNotEmpty)
                 Text(
@@ -1898,7 +1931,6 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       ),
     );
   }
-
 
   // 작업 유형 라벨 정보 반환 (job_post_list와 동일)
   Map<String, dynamic>? _getTypeLabel(String? type) {
@@ -1926,18 +1958,18 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
   // 페이 정보 포맷팅
   String _formatPayInfo() {
     if (_salaryType.isEmpty || _salaryController.text.isEmpty) return '';
-    
+
     String formattedPay = '';
     try {
       final payValue = int.parse(_salaryController.text);
       formattedPay = payValue.toString().replaceAllMapped(
-        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-        (Match m) => '${m[1]},',
-      );
+            RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+            (Match m) => '${m[1]},',
+          );
     } catch (_) {
       formattedPay = _salaryController.text;
     }
-    
+
     switch (_salaryType) {
       case '시급':
         return '시급 $formattedPay원';
@@ -1952,24 +1984,35 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
 
   // 날짜를 간략하게 포맷팅 (oo월oo일(요일)에 시작)
   String _formatDateShort(DateTime date) {
-    final months = ['', '1월', '2월', '3월', '4월', '5월', '6월', 
-                   '7월', '8월', '9월', '10월', '11월', '12월'];
+    final months = [
+      '',
+      '1월',
+      '2월',
+      '3월',
+      '4월',
+      '5월',
+      '6월',
+      '7월',
+      '8월',
+      '9월',
+      '10월',
+      '11월',
+      '12월'
+    ];
     final weekdays = ['월', '화', '수', '목', '금', '토', '일'];
-    
+
     final month = months[date.month];
     final day = date.day;
     final weekday = weekdays[date.weekday - 1];
-    
+
     return '$month${day}일($weekday) 시작';
   }
-
-
 
   // 하단 버튼들
   Widget _buildBottomButton() {
     final isLastStep = _currentStep == 6;
     final isFirstStep = _currentStep == 1;
-    
+
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
@@ -1992,22 +2035,27 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
               GestureDetector(
                 onTap: () => _showConsentBottomSheet(),
                 child: Container(
-          width: double.infinity,
+                  width: double.infinity,
                   padding: EdgeInsets.all(16.r),
                   margin: EdgeInsets.only(bottom: 12.h),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12.r),
                     border: Border.all(
-                      color: _agreedToTerms ? Colors.black : Colors.grey.shade300,
+                      color:
+                          _agreedToTerms ? Colors.black : Colors.grey.shade300,
                       width: _agreedToTerms ? 2 : 1,
                     ),
                   ),
                   child: Row(
                     children: [
                       Icon(
-                        _agreedToTerms ? Icons.check_box : Icons.check_box_outline_blank,
-                        color: _agreedToTerms ? Colors.black : Colors.grey.shade400,
+                        _agreedToTerms
+                            ? Icons.check_box
+                            : Icons.check_box_outline_blank,
+                        color: _agreedToTerms
+                            ? Colors.black
+                            : Colors.grey.shade400,
                         size: 24.sp,
                       ),
                       SizedBox(width: 12.w),
@@ -2028,7 +2076,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                 ),
               ),
             ],
-            
+
             // 버튼들
             Row(
               children: [
@@ -2060,35 +2108,37 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                   ),
                   SizedBox(width: 12.w),
                 ],
-                
+
                 // 다음 버튼
                 Expanded(
                   child: SizedBox(
-          height: 52.h,
-          child: ElevatedButton(
-            onPressed: _isNextButtonEnabled 
-                ? (isLastStep ? _submit : _nextStep) 
-                : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _isNextButtonEnabled
+                    height: 52.h,
+                    child: ElevatedButton(
+                      onPressed: _isNextButtonEnabled
+                          ? (isLastStep ? _submit : _nextStep)
+                          : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _isNextButtonEnabled
                             ? Colors.black
-                  : Colors.grey.shade300,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              disabledBackgroundColor: Colors.grey.shade300,
-            ),
-            child: Text(
+                            : Colors.grey.shade300,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        disabledBackgroundColor: Colors.grey.shade300,
+                      ),
+                      child: Text(
                         isLastStep ? '등록하기' : '다음',
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w700,
-                fontFamily: 'NotoSansKR',
-                color: _isNextButtonEnabled ? Colors.white : Colors.grey.shade500,
-              ),
-            ),
-          ),
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'NotoSansKR',
+                          color: _isNextButtonEnabled
+                              ? Colors.white
+                              : Colors.grey.shade500,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -2328,15 +2378,15 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
 
     try {
       print('📤 이미지 업로드 시작 (Base64 방식)');
-      
+
       // SharedPreferences에서 사용자 ID 가져오기
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? '';
       final corpId = prefs.getString('corpId') ?? '';
       final authorId = userId.isNotEmpty ? userId : corpId;
-      
+
       print('🔍 로그인 정보 확인: userId=$userId, corpId=$corpId, authorId=$authorId');
-      
+
       if (authorId.isEmpty) {
         throw Exception('로그인 정보를 찾을 수 없습니다.');
       }
@@ -2344,17 +2394,17 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       // 파일 경로 확인
       final filePath = _selectedImage!.path;
       print('📂 파일 경로: $filePath');
-      
+
       final file = File(filePath);
       if (!await file.exists()) {
         throw Exception('선택한 파일을 찾을 수 없습니다.');
       }
-      
+
       // 파일을 바이트로 읽고 Base64 인코딩
       final fileBytes = await file.readAsBytes();
       final fileSize = fileBytes.length;
       print('📏 파일 크기: ${fileSize} bytes');
-      
+
       final imageBase64 = base64Encode(fileBytes);
       print('📊 Base64 길이: ${imageBase64.length} characters');
 
@@ -2380,14 +2430,14 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       );
 
       print('📡 응답 상태 코드: ${response.statusCode}');
-      
+
       if (response.statusCode == 200) {
         final result = jsonDecode(response.body);
         print('📥 서버 응답: $result');
-        
+
         final compressedUrl = result['compressedUrl']?.toString();
         final compressedKey = result['compressedKey']?.toString();
-        
+
         if (compressedUrl != null && compressedKey != null) {
           print('✅ 이미지 업로드 성공: url=$compressedUrl, key=$compressedKey');
           return {
@@ -2425,9 +2475,9 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? ''; // 'userId'로 수정
       final corpId = prefs.getString('corpId') ?? ''; // 'corpId'로 수정
-      
+
       print('🔍 게시글 등록 - 로그인 정보 확인: userId=$userId, corpId=$corpId');
-      
+
       if (userId.isEmpty && corpId.isEmpty) {
         Navigator.pop(context); // 로딩 다이얼로그 닫기
         throw Exception('로그인 정보를 찾을 수 없습니다.');
@@ -2450,7 +2500,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
 
       // 급여 금액 포맷팅 (콤마 제거)
       final payAmount = _salaryController.text.replaceAll(',', '');
-      
+
       // 급여 단위를 DB enum 값으로 변환 (한글 → 영어)
       String payUnitEnum = '';
       switch (_salaryType) {
@@ -2466,15 +2516,16 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
         default:
           payUnitEnum = 'hour'; // 기본값
       }
-      
-      print('💰 급여 정보: salaryType=$_salaryType, amount=$payAmount, payUnitEnum=$payUnitEnum');
+
+      print(
+          '💰 급여 정보: salaryType=$_salaryType, amount=$payAmount, payUnitEnum=$payUnitEnum');
       print('📍 위치 정보: $_userLocation');
       print('🖼️ 이미지 URL: $imageUrl');
-      
+
       // SharedPreferences에서 currentUserType 가져오기
       final String? storedUserType = prefs.getString('currentUserType');
       final String userType = storedUserType ?? widget.currentUserType;
-      
+
       // API 요청 데이터 생성
       final Map<String, dynamic> requestData = {
         'author_type': userType, // 'user' or 'corp'
@@ -2497,7 +2548,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
         'work_days': _workDays,
       };
 
-      print('📤 게시글 ${widget.postMode == '수정' ? '수정' : '등록'} 요청 데이터: ${jsonEncode(requestData)}');
+      print(
+          '📤 게시글 ${widget.postMode == '수정' ? '수정' : '등록'} 요청 데이터: ${jsonEncode(requestData)}');
 
       // API 호출 (수정 모드일 때는 PUT, 신규 등록일 때는 POST)
       final bool isEditMode = widget.postMode == '수정' && widget.postId != null;
@@ -2521,7 +2573,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final result = jsonDecode(response.body);
-        print('✅ 게시글 ${isEditMode ? '수정' : '등록'} 성공: ID ${result['id'] ?? widget.postId}');
+        print(
+            '✅ 게시글 ${isEditMode ? '수정' : '등록'} 성공: ID ${result['id'] ?? widget.postId}');
 
         if (!mounted) return;
 
@@ -2545,9 +2598,9 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
       if (Navigator.canPop(context)) {
         Navigator.pop(context);
       }
-      
+
       print('❌ 게시글 등록 실패: $e');
-      
+
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -2607,7 +2660,9 @@ class _ConsentItemWidgetState extends State<_ConsentItemWidget> {
                   ),
                   const Spacer(),
                   Icon(
-                    isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                    isExpanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
                     color: Colors.grey[600],
                   ),
                 ],
@@ -2640,4 +2695,3 @@ class _ConsentItemWidgetState extends State<_ConsentItemWidget> {
     );
   }
 }
-

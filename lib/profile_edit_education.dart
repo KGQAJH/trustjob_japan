@@ -70,7 +70,8 @@ class _ProfileEditEducationState extends State<ProfileEditEducation> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        Text(label,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           value: value,
@@ -98,14 +99,17 @@ class _ProfileEditEducationState extends State<ProfileEditEducation> {
     });
 
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
+      final url =
+          Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
 
-      final educationList = [{
-        'level': selectedLevel ?? '',
-        'state': selectedState ?? '',
-        'school_name': schoolNameController.text.trim(),
-        'duration': durationController.text.trim(),
-      }];
+      final educationList = [
+        {
+          'level': selectedLevel ?? '',
+          'state': selectedState ?? '',
+          'school_name': schoolNameController.text.trim(),
+          'duration': durationController.text.trim(),
+        }
+      ];
 
       final data = {
         'educationList': educationList,
@@ -227,7 +231,8 @@ class _ProfileEditEducationState extends State<ProfileEditEducation> {
                           ),
                         ),
                         child: _isSaving
-                            ? const CircularProgressIndicator(color: Colors.white)
+                            ? const CircularProgressIndicator(
+                                color: Colors.white)
                             : const Text(
                                 '저장하기',
                                 style: TextStyle(
@@ -248,4 +253,3 @@ class _ProfileEditEducationState extends State<ProfileEditEducation> {
     );
   }
 }
-

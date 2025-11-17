@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import '/components/top_navigation_bar_nomal_form.dart';
+import 'components/top_navigation_bar_nomal_form.dart';
 
 class JobReviewListPage extends StatefulWidget {
   final String targetType; // 'user' or 'corp'
@@ -246,7 +246,8 @@ class _JobReviewListPageState extends State<JobReviewListPage> {
                 ),
                 // 평균 평점
                 Container(
-                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                   decoration: BoxDecoration(
                     color: _getRatingColor(avgRating).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20.r),
@@ -290,7 +291,8 @@ class _JobReviewListPageState extends State<JobReviewListPage> {
             _buildRatingBar('일하는 환경', review['rating_environment']),
 
             // 리뷰 내용
-            if (review['content'] != null && review['content'].toString().isNotEmpty) ...[
+            if (review['content'] != null &&
+                review['content'].toString().isNotEmpty) ...[
               SizedBox(height: 12.h),
               Divider(height: 1.h, color: Colors.grey[300]),
               SizedBox(height: 12.h),
@@ -339,7 +341,8 @@ class _JobReviewListPageState extends State<JobReviewListPage> {
     final avgResponseSpeed = totalResponseSpeed / count;
     final avgDetail = totalDetail / count;
     final avgEnvironment = totalEnvironment / count;
-    final overallAvg = (avgKindness + avgResponseSpeed + avgDetail + avgEnvironment) / 4;
+    final overallAvg =
+        (avgKindness + avgResponseSpeed + avgDetail + avgEnvironment) / 4;
 
     return Container(
       margin: EdgeInsets.all(16.r),
@@ -424,7 +427,8 @@ class _JobReviewListPageState extends State<JobReviewListPage> {
           ),
           Expanded(
             child: _isLoading && _reviews.isEmpty
-                ? const Center(child: CircularProgressIndicator(color: Colors.black))
+                ? const Center(
+                    child: CircularProgressIndicator(color: Colors.black))
                 : _reviews.isEmpty
                     ? Center(
                         child: Column(
@@ -449,7 +453,8 @@ class _JobReviewListPageState extends State<JobReviewListPage> {
                       )
                     : ListView.builder(
                         controller: _scrollController,
-                        itemCount: _reviews.length + 2, // 요약 카드 + 리뷰들 + 로딩 인디케이터
+                        itemCount:
+                            _reviews.length + 2, // 요약 카드 + 리뷰들 + 로딩 인디케이터
                         itemBuilder: (context, index) {
                           if (index == 0) {
                             return _buildSummaryCard();
@@ -462,7 +467,8 @@ class _JobReviewListPageState extends State<JobReviewListPage> {
                             return Padding(
                               padding: EdgeInsets.all(16.r),
                               child: const Center(
-                                child: CircularProgressIndicator(color: Colors.black),
+                                child: CircularProgressIndicator(
+                                    color: Colors.black),
                               ),
                             );
                           }

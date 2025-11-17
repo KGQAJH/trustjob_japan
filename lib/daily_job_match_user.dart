@@ -47,12 +47,12 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
   String? selectedJobTitle;
   String? selectedCareerDuration;
   String matchSummary = ''; // summary 입력 필드
-  
+
   // 추가 매칭 조건
   int careerMonths = 0; // 경력 개월 수 (자동 계산)
   String hopePay = ''; // 희망 급여
   int minimumWage = 9860; // 2024년 최저시급
-  
+
   // 급여 입력 컨트롤러
   final TextEditingController _payController = TextEditingController();
   final FocusNode _payFocusNode = FocusNode();
@@ -69,7 +69,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
   bool isMatchInProgress = false;
   DateTime? matchStartTime;
   Timer? matchTimer;
-  
+
   // 스크롤 상태
   bool _isScrolled = false;
   final ScrollController _scrollController = ScrollController();
@@ -79,7 +79,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _initialize();
-    
+
     // 급여 입력 포커스 리스너
     _payFocusNode.addListener(() {
       setState(() {}); // 포커스 변경 시 UI 업데이트
@@ -130,7 +130,8 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
       print('userId: $currentUserId');
 
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/daily_match/check_status?userId=$currentUserId&userType=user'),
+        Uri.parse(
+            'https://api.itlab.io.kr/daily_match/check_status?userId=$currentUserId&userType=user'),
       );
 
       print('check_status Response status: ${response.statusCode}');
@@ -151,10 +152,13 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
         // working: start(작업 시작), end(작업 종료)
         // match_state: complete(매칭 완료)
         print('\n=== 바텀시트 표시 조건 체크 ===');
-        print('조건 1 - matchState == "complete": ${data['matchState'] == 'complete'}');
+        print(
+            '조건 1 - matchState == "complete": ${data['matchState'] == 'complete'}');
         print('조건 2 - matchData != null: ${data['matchData'] != null}');
-        print('조건 3 - working == "start" or "end": ${data['working'] == 'start' || data['working'] == 'end'}');
-        print('조건 4 - pay_state != "complete": ${data['pay_state'] != 'complete'}');
+        print(
+            '조건 3 - working == "start" or "end": ${data['working'] == 'start' || data['working'] == 'end'}');
+        print(
+            '조건 4 - pay_state != "complete": ${data['pay_state'] != 'complete'}');
 
         final shouldShowBottomSheet = data['matchState'] == 'complete' &&
             data['matchData'] != null &&
@@ -261,16 +265,17 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
   /// 유저 정보 완성도 체크
   void _checkUserInfo() {
     hasUserInfo = userName.isNotEmpty &&
-                  age > 0 &&
-                  address.isNotEmpty &&
-                  profileImage.isNotEmpty;
+        age > 0 &&
+        address.isNotEmpty &&
+        profileImage.isNotEmpty;
 
     // 🔍 디버깅 로그
     debugPrint('========== 진입 조건 체크 ==========');
     debugPrint('userName.isNotEmpty: ${userName.isNotEmpty} (값: "$userName")');
     debugPrint('age > 0: ${age > 0} (값: $age)');
     debugPrint('address.isNotEmpty: ${address.isNotEmpty} (값: "$address")');
-    debugPrint('profileImage.isNotEmpty: ${profileImage.isNotEmpty} (값: "$profileImage")');
+    debugPrint(
+        'profileImage.isNotEmpty: ${profileImage.isNotEmpty} (값: "$profileImage")');
     debugPrint('hasUserInfo: $hasUserInfo');
     debugPrint('===================================');
   }
@@ -315,7 +320,8 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
               // 나이 계산
               if (users['birthdate'] != null) {
                 try {
-                  final birthDate = DateTime.parse(users['birthdate'].toString());
+                  final birthDate =
+                      DateTime.parse(users['birthdate'].toString());
                   age = DateTime.now().year - birthDate.year;
                 } catch (e) {
                   debugPrint('나이 계산 실패: $e');
@@ -359,7 +365,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
     if (months == 0) return '신입';
     final years = months ~/ 12;
     final remainingMonths = months % 12;
-    
+
     if (years > 0 && remainingMonths > 0) {
       return '$years년 $remainingMonths개월';
     } else if (years > 0) {
@@ -401,7 +407,8 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
         headers: {'Content-Type': 'application/json; charset=UTF-8'},
         body: jsonEncode({
           'userId': int.parse(currentUserId ?? '0'),
-          'selectedJob': selectedJobCategory == '상관없어요' ? null : selectedJobCategory,
+          'selectedJob':
+              selectedJobCategory == '상관없어요' ? null : selectedJobCategory,
           'address': address,
           'career': careerMonths, // 경력 개월 수 추가
           'pay': hopePay == 'minimum' ? '10030' : hopePay, // 최저시급은 10030으로 변환
@@ -439,7 +446,9 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
         setState(() => isMatching = false);
         final errorData = jsonDecode(utf8.decode(response.bodyBytes));
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errorData['message'] ?? '현재 진행 중인 근무가 있어 매칭을 진행할 수 없습니다.')),
+          SnackBar(
+              content: Text(
+                  errorData['message'] ?? '현재 진행 중인 근무가 있어 매칭을 진행할 수 없습니다.')),
         );
       } else {
         setState(() => isMatching = false);
@@ -474,13 +483,16 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
           });
 
           // 매칭이 완료되었거나 테스트용으로 한쪽만 수락해도 바텀시트 표시
-          if (matchState == 'complete' || matchState == 'user_accept' || matchState == 'corp_accept') {
+          if (matchState == 'complete' ||
+              matchState == 'user_accept' ||
+              matchState == 'corp_accept') {
             print('부모 컨텍스트에서 바텀시트 표시 예정');
             // 약간의 딜레이 후 부모 컨텍스트에서 바텀시트 표시
             Future.delayed(const Duration(milliseconds: 300), () {
               if (mounted) {
                 print('부모 컨텍스트에서 바텀시트 표시 시작');
-                showDailyWorkUserBottomSheet(context, matchData['matchId'], matchData);
+                showDailyWorkUserBottomSheet(
+                    context, matchData['matchId'], matchData);
               } else {
                 print('부모 컨텍스트가 unmounted 상태');
               }
@@ -505,8 +517,17 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
   /// 신규 직무 선택 바텀시트
   void _showJobSelectionBottomSheet() {
     final commonJobs = [
-      '서빙', '주방보조', '주방장', '홀매니저', '바리스타',
-      '매장관리', '배달', '포장', '캐셔', '조리', '설거지'
+      '서빙',
+      '주방보조',
+      '주방장',
+      '홀매니저',
+      '바리스타',
+      '매장관리',
+      '배달',
+      '포장',
+      '캐셔',
+      '조리',
+      '설거지'
     ];
 
     showModalBottomSheet(
@@ -559,7 +580,9 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
         ? media.viewPadding.top
         : baseTopPadding;
-    final double navHeight = dynamicTopPadding + 40.h + 30.h; // dynamicTopPadding + title area + tab area
+    final double navHeight = dynamicTopPadding +
+        40.h +
+        30.h; // dynamicTopPadding + title area + tab area
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -801,7 +824,8 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
       children: [
         SingleChildScrollView(
           controller: _scrollController,
-          padding: EdgeInsets.only(left: 20.r, right: 20.r, top: 20.r, bottom: 150.h),
+          padding: EdgeInsets.only(
+              left: 20.r, right: 20.r, top: 20.r, bottom: 150.h),
           child: Column(
             children: [
               SizedBox(height: 20.h),
@@ -838,7 +862,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
                       Icons.person,
                       size: 60.sp,
                       color: Colors.grey,
-                      ),
+                    ),
                   ),
                 ),
               ),
@@ -878,7 +902,8 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.location_on, size: 24.sp, color: Colors.blue.shade700),
+                    Icon(Icons.location_on,
+                        size: 24.sp, color: Colors.blue.shade700),
                     SizedBox(width: 12.w),
                     Expanded(
                       child: Text(
@@ -946,201 +971,204 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
                 Container(
                   width: 100.w,
                   height: 100.w,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.08),
-                      blurRadius: 20,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: ClipOval(
-                  child: SafeNetworkImage(
-                    imageUrl: profileImage,
-                    fit: BoxFit.cover,
-                    placeholder: Shimmer.fromColors(
-                      baseColor: Colors.grey[300]!,
-                      highlightColor: Colors.grey[100]!,
-                      child: Container(
-                        width: 100.w,
-                        height: 100.w,
-                        color: Colors.white,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.08),
+                        blurRadius: 20,
+                        offset: const Offset(0, 4),
                       ),
-                    ),
-                    errorWidget: Container(
-                      color: Colors.grey[100],
-                      child: Icon(
-                        Icons.person,
-                        size: 50.sp,
-                        color: Colors.grey[400],
+                    ],
+                  ),
+                  child: ClipOval(
+                    child: SafeNetworkImage(
+                      imageUrl: profileImage,
+                      fit: BoxFit.cover,
+                      placeholder: Shimmer.fromColors(
+                        baseColor: Colors.grey[300]!,
+                        highlightColor: Colors.grey[100]!,
+                        child: Container(
+                          width: 100.w,
+                          height: 100.w,
+                          color: Colors.white,
+                        ),
+                      ),
+                      errorWidget: Container(
+                        color: Colors.grey[100],
+                        child: Icon(
+                          Icons.person,
+                          size: 50.sp,
+                          color: Colors.grey[400],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
 
-              SizedBox(height: 28.h),
+                SizedBox(height: 28.h),
 
-              // 메인 텍스트
-              Text(
-                '${userName}님의\n최적의 기업을 찾고 있어요',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 24.sp,
-                  fontWeight: FontWeight.w700,
-                  fontFamily: 'NotoSansKR',
-                  color: Colors.black,
-                  height: 1.4,
-                  letterSpacing: -0.8,
+                // 메인 텍스트
+                Text(
+                  '${userName}님의\n최적의 기업을 찾고 있어요',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 24.sp,
+                    fontWeight: FontWeight.w700,
+                    fontFamily: 'NotoSansKR',
+                    color: Colors.black,
+                    height: 1.4,
+                    letterSpacing: -0.8,
+                  ),
                 ),
-              ),
 
-              SizedBox(height: 12.h),
+                SizedBox(height: 12.h),
 
-              // 서브 텍스트
-              Text(
-                '잠시만 기다려주세요',
-                style: TextStyle(
-                  fontSize: 15.sp,
-                  fontWeight: FontWeight.w400,
-                  fontFamily: 'NotoSansKR',
-                  color: Colors.grey[600],
-                  letterSpacing: -0.3,
+                // 서브 텍스트
+                Text(
+                  '잠시만 기다려주세요',
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w400,
+                    fontFamily: 'NotoSansKR',
+                    color: Colors.grey[600],
+                    letterSpacing: -0.3,
+                  ),
                 ),
-              ),
 
-              SizedBox(height: 30.h),
+                SizedBox(height: 30.h),
 
-              // 매칭 진행 시간 표시
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
-                decoration: BoxDecoration(
-                  color: Colors.orange[50],
-                  borderRadius: BorderRadius.circular(8.r),
-                  border: Border.all(color: Colors.orange.shade300),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.access_time, color: Colors.orange[700], size: 18.sp),
-                    SizedBox(width: 8.w),
-                    Text(
-                      '매칭 진행 중: ${_getMatchElapsedTime()} / 05:00',
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.orange[900],
-                        fontFamily: 'NotoSansKR',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              SizedBox(height: 30.h),
-
-              // Toss 스타일 로딩 인디케이터
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 40.w),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // 로딩 바 컨테이너
-                    Container(
-                      height: 6.h,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[100],
-                        borderRadius: BorderRadius.circular(3.h),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(3.h),
-                        child: LinearProgressIndicator(
-                          backgroundColor: Colors.transparent,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Color(0xFF3182F6), // Toss 블루
-                          ),
+                // 매칭 진행 시간 표시
+                Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+                  decoration: BoxDecoration(
+                    color: Colors.orange[50],
+                    borderRadius: BorderRadius.circular(8.r),
+                    border: Border.all(color: Colors.orange.shade300),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.access_time,
+                          color: Colors.orange[700], size: 18.sp),
+                      SizedBox(width: 8.w),
+                      Text(
+                        '매칭 진행 중: ${_getMatchElapsedTime()} / 05:00',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.orange[900],
+                          fontFamily: 'NotoSansKR',
                         ),
                       ),
-                    ),
+                    ],
+                  ),
+                ),
 
-                    SizedBox(height: 32.h),
+                SizedBox(height: 30.h),
 
-                    // 매칭 프로세스 단계 표시
-                    _buildMatchingStep('조건 분석 중', true),
-                    SizedBox(height: 10.h),
-                    _buildMatchingStep('기업 검색 중', true),
-                    SizedBox(height: 10.h),
-                    _buildMatchingStep('최적 매칭 선정 중', false),
-
-                    SizedBox(height: 50.h),
-
-                    // 안내 문구
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 14.h),
-                      decoration: BoxDecoration(
-                        color: Color(0xFFF8F9FA),
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.info_outline,
-                            size: 18.sp,
-                            color: Color(0xFF6B7684),
-                          ),
-                          SizedBox(width: 10.w),
-                          Expanded(
-                            child: Text(
-                              'AI가 매칭 조건을 분석하여\n가장 적합한 기업을 찾고 있어요',
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w400,
-                                fontFamily: 'NotoSansKR',
-                                color: Color(0xFF6B7684),
-                                height: 1.5,
-                                letterSpacing: -0.2,
-                              ),
+                // Toss 스타일 로딩 인디케이터
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 40.w),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // 로딩 바 컨테이너
+                      Container(
+                        height: 6.h,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[100],
+                          borderRadius: BorderRadius.circular(3.h),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(3.h),
+                          child: LinearProgressIndicator(
+                            backgroundColor: Colors.transparent,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Color(0xFF3182F6), // Toss 블루
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-
-                    SizedBox(height: 20.h),
-
-                    // 매칭 취소 버튼
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _cancelMatch,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red,
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(vertical: 14.h),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8.r),
-                          ),
-                        ),
-                        child: Text(
-                          '매칭 취소',
-                          style: TextStyle(
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'NotoSansKR',
-                          ),
                         ),
                       ),
-                    ),
-                  ],
+
+                      SizedBox(height: 32.h),
+
+                      // 매칭 프로세스 단계 표시
+                      _buildMatchingStep('조건 분석 중', true),
+                      SizedBox(height: 10.h),
+                      _buildMatchingStep('기업 검색 중', true),
+                      SizedBox(height: 10.h),
+                      _buildMatchingStep('최적 매칭 선정 중', false),
+
+                      SizedBox(height: 50.h),
+
+                      // 안내 문구
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 20.w, vertical: 14.h),
+                        decoration: BoxDecoration(
+                          color: Color(0xFFF8F9FA),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              size: 18.sp,
+                              color: Color(0xFF6B7684),
+                            ),
+                            SizedBox(width: 10.w),
+                            Expanded(
+                              child: Text(
+                                'AI가 매칭 조건을 분석하여\n가장 적합한 기업을 찾고 있어요',
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w400,
+                                  fontFamily: 'NotoSansKR',
+                                  color: Color(0xFF6B7684),
+                                  height: 1.5,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      SizedBox(height: 20.h),
+
+                      // 매칭 취소 버튼
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _cancelMatch,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.red,
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.symmetric(vertical: 14.h),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8.r),
+                            ),
+                          ),
+                          child: Text(
+                            '매칭 취소',
+                            style: TextStyle(
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -1250,7 +1278,8 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
                 SizedBox(width: 8.w),
                 // 경력 기반 카테고리들
                 ...careerList.map((career) {
-                  final months = _parseCareerMonths(career['duration']?.toString() ?? '');
+                  final months =
+                      _parseCareerMonths(career['duration']?.toString() ?? '');
                   return Padding(
                     padding: EdgeInsets.only(right: 8.w),
                     child: _buildCategoryTab(
@@ -1262,7 +1291,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
               ],
             ),
           ),
-          
+
           // 경력 기간 표시 (선택된 직무에 경력이 있는 경우)
           if (selectedJobCategory != '상관없어요' && careerMonths > 0) ...[
             Padding(
@@ -1291,14 +1320,14 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
       onTap: () {
         setState(() {
           selectedJobCategory = category;
-          
+
           // 경력 자동 계산
           if (category != '상관없어요') {
             careerMonths = months;
           } else {
             careerMonths = 0;
           }
-          
+
           _checkConditions();
         });
       },
@@ -1385,7 +1414,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
   Widget _buildPaySection() {
     // 선택된 탭 확인
     bool isMinimumWageSelected = hopePay == 'minimum';
-    
+
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
@@ -1411,7 +1440,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
             ),
           ),
           SizedBox(height: 16.h),
-          
+
           // 탭 영역
           Row(
             children: [
@@ -1429,15 +1458,21 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
                     decoration: BoxDecoration(
                       gradient: isMinimumWageSelected
                           ? LinearGradient(
-                              colors: [Colors.blue.shade400, Colors.blue.shade600],
+                              colors: [
+                                Colors.blue.shade400,
+                                Colors.blue.shade600
+                              ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             )
                           : null,
-                      color: isMinimumWageSelected ? null : Colors.grey.shade100,
+                      color:
+                          isMinimumWageSelected ? null : Colors.grey.shade100,
                       borderRadius: BorderRadius.circular(10.r),
                       border: Border.all(
-                        color: isMinimumWageSelected ? Colors.blue.shade700 : Colors.grey.shade300,
+                        color: isMinimumWageSelected
+                            ? Colors.blue.shade700
+                            : Colors.grey.shade300,
                         width: isMinimumWageSelected ? 2 : 1,
                       ),
                       boxShadow: isMinimumWageSelected
@@ -1455,8 +1490,12 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14.sp,
-                        fontWeight: isMinimumWageSelected ? FontWeight.bold : FontWeight.w500,
-                        color: isMinimumWageSelected ? Colors.white : Colors.grey.shade700,
+                        fontWeight: isMinimumWageSelected
+                            ? FontWeight.bold
+                            : FontWeight.w500,
+                        color: isMinimumWageSelected
+                            ? Colors.white
+                            : Colors.grey.shade700,
                         fontFamily: 'NotoSansKR',
                       ),
                     ),
@@ -1464,17 +1503,20 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
                 ),
               ),
               SizedBox(width: 12.w),
-              
+
               // 급여 입력 탭
               Expanded(
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
                   decoration: BoxDecoration(
                     color: Colors.grey.shade50,
                     borderRadius: BorderRadius.circular(10.r),
                     border: Border.all(
-                      color: !isMinimumWageSelected && (_payFocusNode.hasFocus || (hopePay.isNotEmpty && hopePay != 'minimum'))
-                          ? Colors.blue.shade400 
+                      color: !isMinimumWageSelected &&
+                              (_payFocusNode.hasFocus ||
+                                  (hopePay.isNotEmpty && hopePay != 'minimum'))
+                          ? Colors.blue.shade400
                           : Colors.grey.shade300,
                       width: 1,
                     ),
@@ -1497,29 +1539,32 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
                           },
                           onChanged: (value) {
                             // 숫자만 추출
-                            String numbers = value.replaceAll(RegExp(r'[^0-9]'), '');
-                            
+                            String numbers =
+                                value.replaceAll(RegExp(r'[^0-9]'), '');
+
                             if (numbers.isNotEmpty) {
                               // 천 단위 콤마 추가
-                              final formatter = RegExp(r'(\d)(?=(\d{3})+(?!\d))');
+                              final formatter =
+                                  RegExp(r'(\d)(?=(\d{3})+(?!\d))');
                               String formatted = numbers.replaceAllMapped(
                                 formatter,
                                 (Match m) => '${m[1]},',
                               );
-                              
+
                               // DB에는 숫자만 저장
                               hopePay = numbers;
-                              
+
                               // TextField 업데이트 (커서 위치 유지)
                               final cursorPos = formatted.length;
                               _payController.value = TextEditingValue(
                                 text: formatted,
-                                selection: TextSelection.collapsed(offset: cursorPos),
+                                selection:
+                                    TextSelection.collapsed(offset: cursorPos),
                               );
                             } else {
                               hopePay = '';
                             }
-                            
+
                             _checkConditions();
                           },
                           decoration: InputDecoration(
@@ -1557,7 +1602,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
               ),
             ],
           ),
-          
+
           // 최저시급 선택 시 설명 표시
           if (isMinimumWageSelected) ...[
             SizedBox(height: 12.h),
@@ -1570,7 +1615,8 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
               ),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline, size: 16.sp, color: Colors.blue.shade700),
+                  Icon(Icons.info_outline,
+                      size: 16.sp, color: Colors.blue.shade700),
                   SizedBox(width: 8.w),
                   Text(
                     '*현재 최저시급 : 10,030원',
@@ -1679,8 +1725,11 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
           ElevatedButton(
             onPressed: isConditionComplete ? _startMatching : null,
             style: ElevatedButton.styleFrom(
-              backgroundColor: isConditionComplete ? Colors.blue.shade600 : Colors.grey.shade300,
-              foregroundColor: isConditionComplete ? Colors.white : Colors.grey.shade600,
+              backgroundColor: isConditionComplete
+                  ? Colors.blue.shade600
+                  : Colors.grey.shade300,
+              foregroundColor:
+                  isConditionComplete ? Colors.white : Colors.grey.shade600,
               minimumSize: Size(double.infinity, 56.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
@@ -1705,18 +1754,18 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
   int _parseCareerMonths(String duration) {
     try {
       int totalMonths = 0;
-      
+
       // "2년 6개월" 형식 파싱
       final yearMatch = RegExp(r'(\d+)년').firstMatch(duration);
       final monthMatch = RegExp(r'(\d+)개월').firstMatch(duration);
-      
+
       if (yearMatch != null) {
         totalMonths += int.parse(yearMatch.group(1)!) * 12;
       }
       if (monthMatch != null) {
         totalMonths += int.parse(monthMatch.group(1)!);
       }
-      
+
       return totalMonths;
     } catch (e) {
       return 0;
@@ -1758,11 +1807,12 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
 
       if (response.statusCode == 200) {
         final data = jsonDecode(utf8.decode(response.bodyBytes));
-        
+
         // 위치가 다른 경우 팝업 표시
         if (data['isDifferent'] == true) {
           final newAddress = data['newAddress'] ?? '';
-          _showLocationChangeDialog(newAddress, position.latitude, position.longitude);
+          _showLocationChangeDialog(
+              newAddress, position.latitude, position.longitude);
         }
       }
     } catch (e) {
@@ -1772,7 +1822,8 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
   }
 
   /// 위치 변경 확인 다이얼로그
-  void _showLocationChangeDialog(String newAddress, double latitude, double longitude) {
+  void _showLocationChangeDialog(
+      String newAddress, double latitude, double longitude) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -1913,7 +1964,8 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
   }
 
   /// 위치 정보 업데이트
-  Future<void> _updateUserLocation(String newAddress, double latitude, double longitude) async {
+  Future<void> _updateUserLocation(
+      String newAddress, double latitude, double longitude) async {
     try {
       final response = await http.post(
         Uri.parse('https://api.itlab.io.kr/update_user'),
@@ -1930,7 +1982,7 @@ class _DailyJobMatchUserState extends State<DailyJobMatchUser>
         setState(() {
           address = newAddress;
         });
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

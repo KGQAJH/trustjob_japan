@@ -97,7 +97,6 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
     super.dispose();
   }
 
-
   Future<void> _checkUnreadNotis() async {
     try {
       // 1. 먼저 알람 설정 확인
@@ -299,7 +298,9 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
         ? media.viewPadding.top
         : baseTopPadding;
-    final double navHeight = dynamicTopPadding + 40.h + 30.h; // dynamicTopPadding + title area + tab area
+    final double navHeight = dynamicTopPadding +
+        40.h +
+        30.h; // dynamicTopPadding + title area + tab area
 
     return Scaffold(
       backgroundColor: Colors.white,

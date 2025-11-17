@@ -10,10 +10,6 @@ import 'notice_detail_page.dart';
 const baseUrl = String.fromEnvironment('API_BASE_URL',
     defaultValue: 'https://api.itlab.io.kr');
 
-
-
-
-
 class InAppNoticAndEvent extends StatefulWidget {
   final String currentUserType;
 
@@ -36,12 +32,11 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent> {
   List<Map<String, dynamic>> notices = []; // 공지사항 목록
   String actualUserType = ''; // 실제 사용자 타입 (user 또는 corp)
 
-
-
   @override
   void initState() {
     super.initState();
-    print('✅ [InAppNoticAndEvent] currentUserType 파라미터: ${widget.currentUserType}');
+    print(
+        '✅ [InAppNoticAndEvent] currentUserType 파라미터: ${widget.currentUserType}');
     _initializeUserType();
   }
 
@@ -64,7 +59,8 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent> {
       } else {
         // 파라미터로 전달된 currentUserType 사용
         actualUserType = widget.currentUserType;
-        print('⚠️ SharedPreferences에 userId/corpId 없음, 파라미터 사용: $actualUserType');
+        print(
+            '⚠️ SharedPreferences에 userId/corpId 없음, 파라미터 사용: $actualUserType');
       }
 
       // 공지사항 로드
@@ -99,7 +95,8 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent> {
 
           // 로드된 공지사항의 target_type 확인
           for (var notice in notices) {
-            print('  - ${notice['title']} (target_type: ${notice['target_type']})');
+            print(
+                '  - ${notice['title']} (target_type: ${notice['target_type']})');
           }
         } else {
           print('❌ 공지사항 로드 실패: ${data['error']}');
@@ -120,7 +117,6 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent> {
       });
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -188,7 +184,8 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent> {
                                   // 조회수 증가 API 호출 (백그라운드)
                                   try {
                                     await http.get(
-                                      Uri.parse('$baseUrl/notice-board/${notice['id']}'),
+                                      Uri.parse(
+                                          '$baseUrl/notice-board/${notice['id']}'),
                                     );
                                   } catch (e) {
                                     print('조회수 증가 실패: $e');
@@ -209,10 +206,9 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent> {
       bottomNavigationBar: BottomNavigationBarWidget(
         selectedMenu: 'MY',
         currentUserType: widget.currentUserType,
-      ),    
+      ),
     );
   }
-
 
   Widget buildDivider() {
     return const Divider(
@@ -223,7 +219,6 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent> {
       endIndent: 20,
     );
   }
-
 
   Widget _buildMenuItem(
     BuildContext context,
@@ -284,7 +279,3 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent> {
     );
   }
 }
-
-
-
-

@@ -21,6 +21,22 @@ class TopNavigationBarNomalForm extends StatelessWidget {
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding ? media.viewPadding.top : baseTopPadding;
 
     return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          bottom: BorderSide(
+            color: Color.fromARGB(77, 234, 179, 73),
+            width: 1.0,
+          ),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Color.fromARGB(77, 234, 179, 73),
+            blurRadius: 4,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
       height: dynamicTopPadding + 40.h, // 높이 조정
       child: Padding(
         padding: EdgeInsets.only(

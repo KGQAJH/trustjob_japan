@@ -40,7 +40,8 @@ class _FindAccountPageState extends State<FindAccountPage>
     super.initState();
     // ✅ 초기 탭 인덱스 설정 (0 또는 1, 범위를 벗어나면 0으로 설정)
     final initialIndex = widget.initialTabIndex.clamp(0, 1);
-    _tabController = TabController(length: 2, vsync: this, initialIndex: initialIndex);
+    _tabController =
+        TabController(length: 2, vsync: this, initialIndex: initialIndex);
   }
 
   @override

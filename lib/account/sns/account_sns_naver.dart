@@ -11,9 +11,6 @@ import 'package:http/http.dart' as http;
 import '../../signup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-
-
-
 /// [네이버 로그인 전용] 개인회원 가입 화면
 class AccountSnsFormNaver extends StatelessWidget {
   const AccountSnsFormNaver({Key? key}) : super(key: key);
@@ -124,8 +121,6 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
       }
     });
   }
-
-
 
   @override
   void dispose() {
@@ -485,4 +480,3 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
 }
 
 /// 상단 공백 영역
-

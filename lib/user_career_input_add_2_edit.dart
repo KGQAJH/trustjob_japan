@@ -15,7 +15,8 @@ class UserCareerAppearanceEdit extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  UserCareerAppearanceEditState createState() => UserCareerAppearanceEditState();
+  UserCareerAppearanceEditState createState() =>
+      UserCareerAppearanceEditState();
 }
 
 class UserCareerAppearanceEditState extends State<UserCareerAppearanceEdit> {
@@ -42,7 +43,8 @@ class UserCareerAppearanceEditState extends State<UserCareerAppearanceEdit> {
           if (height.startsWith('[') && height.endsWith(']')) {
             selectedHeight = List<String>.from(jsonDecode(height));
           } else if (height.isNotEmpty) {
-            selectedHeight = height.split(',').where((s) => s.trim().isNotEmpty).toList();
+            selectedHeight =
+                height.split(',').where((s) => s.trim().isNotEmpty).toList();
           }
         } else if (height is List) {
           selectedHeight = List<String>.from(height);
@@ -59,7 +61,8 @@ class UserCareerAppearanceEditState extends State<UserCareerAppearanceEdit> {
           if (body.startsWith('[') && body.endsWith(']')) {
             selectedBody = List<String>.from(jsonDecode(body));
           } else if (body.isNotEmpty) {
-            selectedBody = body.split(',').where((s) => s.trim().isNotEmpty).toList();
+            selectedBody =
+                body.split(',').where((s) => s.trim().isNotEmpty).toList();
           }
         } else if (body is List) {
           selectedBody = List<String>.from(body);
@@ -76,7 +79,8 @@ class UserCareerAppearanceEditState extends State<UserCareerAppearanceEdit> {
           if (face.startsWith('[') && face.endsWith(']')) {
             selectedFace = List<String>.from(jsonDecode(face));
           } else if (face.isNotEmpty) {
-            selectedFace = face.split(',').where((s) => s.trim().isNotEmpty).toList();
+            selectedFace =
+                face.split(',').where((s) => s.trim().isNotEmpty).toList();
           }
         } else if (face is List) {
           selectedFace = List<String>.from(face);
@@ -103,7 +107,8 @@ class UserCareerAppearanceEditState extends State<UserCareerAppearanceEdit> {
     });
 
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/user_career_input3/saveKeywordData');
+      final url = Uri.parse(
+          'https://api.itlab.io.kr/user_career_input3/saveKeywordData');
 
       final data = {
         'userId': widget.userId,
@@ -126,7 +131,8 @@ class UserCareerAppearanceEditState extends State<UserCareerAppearanceEdit> {
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
         // 서버가 { "ok": true, "message": "저장 완료" } 형태를 반환하므로 ok 필드를 확인
-        final bool isSuccess = (responseData['ok'] == true) || (responseData['success'] == true);
+        final bool isSuccess =
+            (responseData['ok'] == true) || (responseData['success'] == true);
         if (isSuccess) {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
@@ -238,7 +244,9 @@ class UserCareerAppearanceEditState extends State<UserCareerAppearanceEdit> {
               const SizedBox(height: 20),
 
               // 선택된 외모정보 표시
-              if (selectedHeight.isNotEmpty || selectedBody.isNotEmpty || selectedFace.isNotEmpty)
+              if (selectedHeight.isNotEmpty ||
+                  selectedBody.isNotEmpty ||
+                  selectedFace.isNotEmpty)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
@@ -340,7 +348,13 @@ class _StateAppearancePopupState extends State<StateAppearancePopup> {
   List<String> selectedBody = [];
   List<String> selectedFace = [];
 
-  final List<String> heightOptions = ['150cm 미만', '150-160cm', '160-170cm', '170-180cm', '180cm 이상'];
+  final List<String> heightOptions = [
+    '150cm 미만',
+    '150-160cm',
+    '160-170cm',
+    '170-180cm',
+    '180cm 이상'
+  ];
   final List<String> bodyOptions = ['마른체형', '보통체형', '통통체형', '근육질체형', '다부진체형'];
   final List<String> faceOptions = ['둥근형', '타원형', '사각형', '긴형', '하트형'];
 
@@ -407,7 +421,8 @@ class _StateAppearancePopupState extends State<StateAppearancePopup> {
     );
   }
 
-  Widget _buildSection(String title, List<String> options, List<String> selected, Function(String) onTap) {
+  Widget _buildSection(String title, List<String> options,
+      List<String> selected, Function(String) onTap) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -420,7 +435,8 @@ class _StateAppearancePopupState extends State<StateAppearancePopup> {
             return GestureDetector(
               onTap: () => onTap(option),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: isSelected ? Colors.black : Colors.grey[200],
                   borderRadius: BorderRadius.circular(20),

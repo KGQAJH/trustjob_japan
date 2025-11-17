@@ -335,7 +335,8 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             child: Text(
               "${basicInfo['corp_name'] ?? ''}",
-              style: const TextStyle(color: Colors.white, fontSize: 20, fontFamily: 'NotoSansKR'),
+              style: const TextStyle(
+                  color: Colors.white, fontSize: 20, fontFamily: 'NotoSansKR'),
             ),
           ),
         ),
@@ -564,7 +565,10 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
                   )),
               const SizedBox(height: 4),
               Text(value,
-                  style: const TextStyle(fontSize: 16, color: Colors.black54, fontFamily: 'NotoSansKR')),
+                  style: const TextStyle(
+                      fontSize: 16,
+                      color: Colors.black54,
+                      fontFamily: 'NotoSansKR')),
             ],
           ),
         ),
@@ -572,5 +576,3 @@ class _InfoPageCorpState extends State<InfoPageCorp> {
     );
   }
 }
-
-

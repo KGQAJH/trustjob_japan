@@ -178,7 +178,6 @@ class CorpCareerInputDataEditState extends State<CorpCareerInputDataEdit> {
       print("회사 소개 데이터 저장 시작");
       await _saveCorpIntroToDatabase(corpIntroduce, corpDifferent);
       print("회사 소개 데이터 저장 완료");
-
     } catch (e) {
       print("데이터 저장 중 오류 발생: $e");
       setState(() {
@@ -305,7 +304,8 @@ class CorpCareerInputDataEditState extends State<CorpCareerInputDataEdit> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: ElevatedButton(
-                              onPressed: _isSaving ? null : _onSaveButtonPressed,
+                              onPressed:
+                                  _isSaving ? null : _onSaveButtonPressed,
                               style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.black),
                               child: _isSaving

@@ -15,10 +15,12 @@ class CorpCareerInputCorpTargetEdit extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  CorpCareerInputCorpTargetEditState createState() => CorpCareerInputCorpTargetEditState();
+  CorpCareerInputCorpTargetEditState createState() =>
+      CorpCareerInputCorpTargetEditState();
 }
 
-class CorpCareerInputCorpTargetEditState extends State<CorpCareerInputCorpTargetEdit> {
+class CorpCareerInputCorpTargetEditState
+    extends State<CorpCareerInputCorpTargetEdit> {
   bool _isSaving = false;
 
   // corp_target 필드들
@@ -45,11 +47,18 @@ class CorpCareerInputCorpTargetEditState extends State<CorpCareerInputCorpTarget
             return decoded.map((e) => e.toString().trim()).toList();
           }
         } catch (_) {
-          return raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+          return raw
+              .split(',')
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toList();
         }
       }
       if (raw is List) {
-        return raw.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+        return raw
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
       }
       return [];
     } catch (e) {
@@ -85,7 +94,8 @@ class CorpCareerInputCorpTargetEditState extends State<CorpCareerInputCorpTarget
     });
 
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/corp_career_input3/saveWorkConditions');
+      final url = Uri.parse(
+          'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions');
 
       final data = {
         'corpId': widget.corpId, // job_preferences API는 corpId 사용
@@ -137,7 +147,6 @@ class CorpCareerInputCorpTargetEditState extends State<CorpCareerInputCorpTarget
       }
     }
   }
-
 
   @override
   Widget build(BuildContext context) {

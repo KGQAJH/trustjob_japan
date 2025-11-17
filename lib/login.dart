@@ -684,8 +684,8 @@ class _SnsLoginState extends State<SnsLogin> {
                   snsLoginButton(
                     asset: 'assets/login_icon/apple.svg',
                     text: 'Apple로 시작하기',
-                    backgroundColor: Colors.black,
-                    textColor: Colors.white,
+                    backgroundColor: Colors.black, // Apple 가이드라인: 검정색 배경
+                    textColor: Colors.white, // Apple 가이드라인: 흰색 텍스트
                     iconSize: 44.sp, // ← 원하는 크기로 설정
                     onPressed: () => _appleLoginService.loginWithApple(context,
                         memberType: memberType),

@@ -53,7 +53,8 @@ class MatchUserCardFromCorp extends StatefulWidget {
   State<MatchUserCardFromCorp> createState() => _MatchUserCardFromCorpState();
 }
 
-class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> with SingleTickerProviderStateMixin {
+class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
+    with SingleTickerProviderStateMixin {
   String summaryText = "AI 요약 로딩 중...";
   Map<String, dynamic>? userData; // 서버에서 받아온 전체 유저 정보
   Map<String, dynamic>? matchScore; // 디테일 스코어
@@ -83,7 +84,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> with Sing
   // ✅ 하단 고정 버튼 높이
   static const double _bottomButtonHeight = 56.0;
   static const double _bottomButtonPadding = 16.0;
-  static const double _bottomButtonTotalHeight = _bottomButtonHeight + (_bottomButtonPadding * 2);
+  static const double _bottomButtonTotalHeight =
+      _bottomButtonHeight + (_bottomButtonPadding * 2);
 
   // ✅ 섹션 스크롤 제어용
   final ScrollController _scrollController = ScrollController();
@@ -619,9 +621,9 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> with Sing
       // 강점 파싱 (강점, 적합한 이유, 장점 등)
       // 이모지가 있는 경우와 없는 경우 모두 처리
       if ((cleanedLine.contains('✅') ||
-           cleanedLine.startsWith('강점') ||
-           cleanedLine.startsWith('적합한 이유') ||
-           cleanedLine.startsWith('장점')) &&
+              cleanedLine.startsWith('강점') ||
+              cleanedLine.startsWith('적합한 이유') ||
+              cleanedLine.startsWith('장점')) &&
           (cleanedLine.contains('강점') ||
               cleanedLine.contains('적합한 이유') ||
               cleanedLine.contains('장점') ||
@@ -640,10 +642,10 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> with Sing
       }
       // 약점/주의점 파싱 (약점, 주의점, 주의해야할 점, 고려해야할 점 등)
       else if ((cleanedLine.contains('⚠️') ||
-                cleanedLine.startsWith('약점') ||
-                cleanedLine.startsWith('주의점') ||
-                cleanedLine.startsWith('주의해야') ||
-                cleanedLine.startsWith('고려해야')) &&
+              cleanedLine.startsWith('약점') ||
+              cleanedLine.startsWith('주의점') ||
+              cleanedLine.startsWith('주의해야') ||
+              cleanedLine.startsWith('고려해야')) &&
           (cleanedLine.contains('약점') ||
               cleanedLine.contains('주의점') ||
               cleanedLine.contains('주의해야') ||
@@ -665,8 +667,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> with Sing
       }
       // 추천 파싱 (추천, 최종 추천 의견, 추천 의견 등)
       else if ((cleanedLine.contains('💡') ||
-                cleanedLine.startsWith('추천') ||
-                cleanedLine.startsWith('최종')) &&
+              cleanedLine.startsWith('추천') ||
+              cleanedLine.startsWith('최종')) &&
           (cleanedLine.contains('추천') ||
               cleanedLine.toLowerCase().contains('recommend'))) {
         final content = cleanedLine
@@ -856,7 +858,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> with Sing
                       child: Container(
                         height: 40,
                         margin: EdgeInsets.only(right: index < 3 ? 8 : 0),
-                        child: _buildShimmerBox(width: double.infinity, height: 40),
+                        child: _buildShimmerBox(
+                            width: double.infinity, height: 40),
                       ),
                     ),
                   ),
@@ -883,7 +886,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> with Sing
                             _buildShimmerBox(width: 80, height: 16),
                             const SizedBox(width: 16),
                             Expanded(
-                              child: _buildShimmerBox(width: double.infinity, height: 16),
+                              child: _buildShimmerBox(
+                                  width: double.infinity, height: 16),
                             ),
                           ],
                         ),
@@ -911,7 +915,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> with Sing
                             _buildShimmerBox(width: 80, height: 16),
                             const SizedBox(width: 16),
                             Expanded(
-                              child: _buildShimmerBox(width: double.infinity, height: 16),
+                              child: _buildShimmerBox(
+                                  width: double.infinity, height: 16),
                             ),
                           ],
                         ),
@@ -939,7 +944,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> with Sing
                             _buildShimmerBox(width: 80, height: 16),
                             const SizedBox(width: 16),
                             Expanded(
-                              child: _buildShimmerBox(width: double.infinity, height: 16),
+                              child: _buildShimmerBox(
+                                  width: double.infinity, height: 16),
                             ),
                           ],
                         ),
@@ -971,7 +977,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> with Sing
             ),
             child: SafeArea(
               top: false,
-              child: _buildShimmerBox(width: double.infinity, height: _bottomButtonHeight),
+              child: _buildShimmerBox(
+                  width: double.infinity, height: _bottomButtonHeight),
             ),
           ),
         ),
@@ -1135,7 +1142,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> with Sing
             SingleChildScrollView(
               controller: _scrollController,
               padding: EdgeInsets.only(
-                bottom: _bottomButtonTotalHeight + MediaQuery.of(context).padding.bottom,
+                bottom: _bottomButtonTotalHeight +
+                    MediaQuery.of(context).padding.bottom,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1147,438 +1155,435 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> with Sing
                   _buildTabNavigation(),
 
                   if (badgeAssets.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8.0),
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            // 1) 최대 4개까지만 노출
-                            final displayed = badgeAssets.take(4).toList();
-                            final count = displayed.length;
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8.0),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          // 1) 최대 4개까지만 노출
+                          final displayed = badgeAssets.take(4).toList();
+                          final count = displayed.length;
 
-                            // 2) 간격/최소/최대 지정
-                            const double spacing = 8.0; // 뱃지 사이 간격
-                            const double minSize = 40.0; // 최소 뱃지 크기
-                            const double maxSize = 96.0; // 최대 뱃지 크기
+                          // 2) 간격/최소/최대 지정
+                          const double spacing = 8.0; // 뱃지 사이 간격
+                          const double minSize = 40.0; // 최소 뱃지 크기
+                          const double maxSize = 96.0; // 최대 뱃지 크기
 
-                            // 3) 가용 너비에서 간격을 제외하고 균등 분배
-                            final double totalSpacing = spacing * (count - 1);
-                            final double available =
-                                constraints.maxWidth - totalSpacing;
-                            double size = available / count;
-                            if (size > maxSize) size = maxSize;
-                            if (size < minSize) size = minSize;
+                          // 3) 가용 너비에서 간격을 제외하고 균등 분배
+                          final double totalSpacing = spacing * (count - 1);
+                          final double available =
+                              constraints.maxWidth - totalSpacing;
+                          double size = available / count;
+                          if (size > maxSize) size = maxSize;
+                          if (size < minSize) size = minSize;
 
-                            // 4) 한 줄 중앙 정렬
-                            return SizedBox(
-                              height: size, // 세로 높이를 아이콘 크기에 맞춤
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  for (int i = 0; i < count; i++) ...[
-                                    _buildBadge(displayed[i], size: size),
-                                    if (i != count - 1)
-                                      SizedBox(width: spacing),
-                                  ]
-                                ],
-                              ),
-                            );
-                          },
-                        ),
+                          // 4) 한 줄 중앙 정렬
+                          return SizedBox(
+                            height: size, // 세로 높이를 아이콘 크기에 맞춤
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                for (int i = 0; i < count; i++) ...[
+                                  _buildBadge(displayed[i], size: size),
+                                  if (i != count - 1) SizedBox(width: spacing),
+                                ]
+                              ],
+                            ),
+                          );
+                        },
                       ),
+                    ),
+                  const SizedBox(height: 10),
+
+                  // ✅ 기본 정보 섹션
+                  _buildFramedSection(
+                    title: "기본 정보",
+                    sectionKey: _basicInfoKey,
+                    content: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTextItem("이름", _user['userName']),
+                        _buildTextItem("성별", genderToString(_user['gender'])),
+                        _buildTextItem("나이",
+                            _user['age'] != null ? '${_user['age']}세' : null),
+                        _buildTextItem(
+                            "거주지", formatAddressToDistrict(_user['address'])),
+                      ],
+                    ),
+                  ),
+
+                  if (_user['userImage2'] != null &&
+                      _user['userImage2'].toString().isNotEmpty) ...[
                     const SizedBox(height: 10),
-
-                    // ✅ 기본 정보 섹션
-                    _buildFramedSection(
-                      title: "기본 정보",
-                      sectionKey: _basicInfoKey,
-                      content: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildTextItem("이름", _user['userName']),
-                          _buildTextItem("성별", genderToString(_user['gender'])),
-                          _buildTextItem("나이",
-                              _user['age'] != null ? '${_user['age']}세' : null),
-                          _buildTextItem("거주지",
-                              formatAddressToDistrict(_user['address'])),
-                        ],
-                      ),
-                    ),
-
-                    if (_user['userImage2'] != null &&
-                        _user['userImage2'].toString().isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      _buildImage(_user['userImage2']),
-                      const SizedBox(height: 10),
-                    ],
-
-                    // ✅ 희망 구직 섹션
-                    _buildFramedSection(
-                      title: "희망 구직",
-                      sectionKey: _jobPreferenceKey,
-                      content: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildTextItem("구직직종", jobStr),
-                          _buildTextItem("구직타입", typeStr),
-                          _buildTextItem("근무기간", _user['userPeriod']),
-                          _buildTextItem("근무 가능 날짜", _user['userDate']),
-                          _buildTextItem("희망연봉", _user['userPay']),
-                          _buildTextItem("직무경험", expStr),
-                        ],
-                      ),
-                    ),
-                    if (_user['userImage3'] != null &&
-                        _user['userImage3'].toString().isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      _buildImage(_user['userImage3']),
-                      const SizedBox(height: 10),
-                    ],
-
-                    // ✅ 내 소개 섹션
-                    _buildFramedSection(
-                      title: "내 소개",
-                      sectionKey: _introKey,
-                      content: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildTextItem("MBTI", mbtiStr),
-                          _buildTextItem("특기", _user['specialty']),
-                          _buildTextItem("어필", appealStr),
-                          _buildTextItem("흡연여부", _user['smoke']),
-                          _buildTextItem("음주여부", _user['drunk']),
-                          _buildTextItem("종교", _user['religion']),
-                        ],
-                      ),
-                    ),
-                    if (_user['userImage4'] != null &&
-                        _user['userImage4'].toString().isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      _buildImage(_user['userImage4']),
-                      const SizedBox(height: 10),
-                    ],
-
-                    // ✅ 내 학력 섹션
-                    _buildFramedSection(
-                      title: "내 학력",
-                      sectionKey: _educationKey,
-                      content: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildTextItem("졸업학교", _user['userSchool']),
-                          _buildTextItem("최종학력", _user['userSchoolLevel']),
-                          _buildTextItem("학력상태", _user['userSchoolState']),
-                        ],
-                      ),
-                    ),
-
-                    if (_user['userImage5'] != null &&
-                        _user['userImage5'].toString().isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      _buildImage(_user['userImage5']),
-                      const SizedBox(height: 10),
-                    ],
-
-                    // ✅ 나는... 섹션
-                    _buildFramedSection(
-                      title: "나는...",
-                      content: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildVerticalTextItem(
-                              "나를 한줄로 표현해 주세요!", _user['userIntro']),
-                          _buildVerticalTextItem(
-                              "나의 경험·경력을 이야기해 주세요!", _user['userIntro2']),
-                          _buildVerticalTextItem("가치관·성격·일하는 방식을 이야기해 주세요!",
-                              _user['userIntro3']),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // ✅ AI 분석 섹션
-                    Container(
-                      key: _aiAnalysisKey,
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        child: Text(
-                          "AI 요약",
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ),
-                    ),
-                    SectionCard(
-                      child: _buildAISummary(summaryText),
-                    ),
-                    const SizedBox(height: 20),
-
+                    _buildImage(_user['userImage2']),
                     const SizedBox(height: 10),
-                    // 🎥 숏폼 영상 표시
-                    if (_isVideoReady && _controller.value.isInitialized)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        child: AspectRatio(
-                          aspectRatio: _controller.value.aspectRatio,
-                          child: VideoPlayer(_controller),
-                        ),
-                      )
-                    else if (widget.corpShortformUrl?.isNotEmpty ?? false)
-                      const Center(child: CircularProgressIndicator()),
-                    const SizedBox(height: 15),
-                    Center(
-                      child: SizedBox(
-                        height: 70,
-                        width: 56 * 6,
-                        child: ElevatedButton(
-                          onPressed: isMutualChatReady ? _openChat : null,
-                          style: ElevatedButton.styleFrom(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20), // 둥근 모서리
-                            ),
-                            backgroundColor: Colors.green,
-                            disabledBackgroundColor: Colors.grey,
-                            foregroundColor: Colors.black,
-                            elevation: 2,
-                          ),
-                          child: Text(
-                            isMutualChatReady
-                                ? '채팅 연결 바로하기'
-                                : '해당 유저가 "지원"하지 않았어요!', // 비활성 시 "test"s
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: Colors.black,
-                                fontSize: 18),
-                          ),
-                        ),
-                      ),
+                  ],
+
+                  // ✅ 희망 구직 섹션
+                  _buildFramedSection(
+                    title: "희망 구직",
+                    sectionKey: _jobPreferenceKey,
+                    content: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTextItem("구직직종", jobStr),
+                        _buildTextItem("구직타입", typeStr),
+                        _buildTextItem("근무기간", _user['userPeriod']),
+                        _buildTextItem("근무 가능 날짜", _user['userDate']),
+                        _buildTextItem("희망연봉", _user['userPay']),
+                        _buildTextItem("직무경험", expStr),
+                      ],
                     ),
-                    const SizedBox(height: 15),
-                    // ✅ 포트폴리오 다운로드 버튼
-                    Center(
-                      child: SizedBox(
-                        height: 70,
-                        width: 56 * 6,
-                        child: ElevatedButton(
-                          onPressed: (isMutualChatReady && hasPortfolio)
-                              ? _openPortfolioViewer
-                              : null,
-                          style: ElevatedButton.styleFrom(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20), // 둥근 모서리
-                            ),
-                            backgroundColor: Colors.blue,
-                            disabledBackgroundColor: Colors.grey,
-                            foregroundColor: Colors.white,
-                            elevation: 2,
-                          ),
-                          child: Text(
-                            (isMutualChatReady && hasPortfolio)
-                                ? '포트폴리오 다운로드'
-                                : hasPortfolio
-                                    ? '해당 유저가 "지원"하지 않았어요!'
-                                    : '포트폴리오를 등록하지 않았어요',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                                fontSize: 18),
-                          ),
-                        ),
-                      ),
+                  ),
+                  if (_user['userImage3'] != null &&
+                      _user['userImage3'].toString().isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    _buildImage(_user['userImage3']),
+                    const SizedBox(height: 10),
+                  ],
+
+                  // ✅ 내 소개 섹션
+                  _buildFramedSection(
+                    title: "내 소개",
+                    sectionKey: _introKey,
+                    content: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTextItem("MBTI", mbtiStr),
+                        _buildTextItem("특기", _user['specialty']),
+                        _buildTextItem("어필", appealStr),
+                        _buildTextItem("흡연여부", _user['smoke']),
+                        _buildTextItem("음주여부", _user['drunk']),
+                        _buildTextItem("종교", _user['religion']),
+                      ],
                     ),
-                    const SizedBox(height: 15),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16), // ⬅ 좌우 여백
-                      child: Text(
-                        "매칭 점수",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
-                      ),
+                  ),
+                  if (_user['userImage4'] != null &&
+                      _user['userImage4'].toString().isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    _buildImage(_user['userImage4']),
+                    const SizedBox(height: 10),
+                  ],
+
+                  // ✅ 내 학력 섹션
+                  _buildFramedSection(
+                    title: "내 학력",
+                    sectionKey: _educationKey,
+                    content: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTextItem("졸업학교", _user['userSchool']),
+                        _buildTextItem("최종학력", _user['userSchoolLevel']),
+                        _buildTextItem("학력상태", _user['userSchoolState']),
+                      ],
                     ),
-                    Center(
-                      child: SizedBox(
-                        width: 300,
-                        height: 300,
-                        child: CustomPaint(
-                          painter: _RadarPainter(
-                            detailScores.keys
-                                .map<String>((k) => _prettyKey(k))
-                                .toList(),
-                            detailScores.values.map<double>((v) {
-                              if (v is num) return v.toDouble();
-                              return 0.0;
-                            }).toList(),
-                          ),
-                        ),
-                      ),
+                  ),
+
+                  if (_user['userImage5'] != null &&
+                      _user['userImage5'].toString().isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    _buildImage(_user['userImage5']),
+                    const SizedBox(height: 10),
+                  ],
+
+                  // ✅ 나는... 섹션
+                  _buildFramedSection(
+                    title: "나는...",
+                    content: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildVerticalTextItem(
+                            "나를 한줄로 표현해 주세요!", _user['userIntro']),
+                        _buildVerticalTextItem(
+                            "나의 경험·경력을 이야기해 주세요!", _user['userIntro2']),
+                        _buildVerticalTextItem(
+                            "가치관·성격·일하는 방식을 이야기해 주세요!", _user['userIntro3']),
+                      ],
                     ),
-                    const SizedBox(height: 20),
+                  ),
 
-                    Builder(builder: (_) {
-                      // 서버/프론트에서 이미 있는 점수 맵을 사용하세요.
-                      // 예: final Map<String, num> scores = {
-                      //   'appeal': 72, 'jobExp': 81, 'location': 58, 'mbti': 47, 'career': 65, 'job': 54, 'workType': 69
-                      // };
-                      final Map<String, num> scores = Map<String, num>.from(
-                          widget.matchScore?['detail'] ?? {});
-                      if (scores.isEmpty) return const SizedBox.shrink();
+                  const SizedBox(height: 20),
 
-                      final total =
-                          (widget.matchScore?['total'] ?? 0).toString();
-                      final top3 = _topN(scores, 3);
-                      final bottom2 = _bottomN(scores, 2);
-
-                      // 한 줄 해설 만들기
-                      final topMsg =
-                          top3.map((e) => _prettyKey(e.key)).join('·');
-                      final bottomMsg =
-                          bottom2.map((e) => _prettyKey(e.key)).join('·');
-                      final summaryLine = "강점: $topMsg / 보완: $bottomMsg";
-
-                      return SectionCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Top3
-                            const Text("상위 항목 Top 3개",
-                                style: TextStyle(
-                                    fontSize: 14, fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: top3
-                                  .map((e) => _ScorePill(
-                                      label: _prettyKey(e.key), value: e.value))
-                                  .toList(),
-                            ),
-
-                            const SizedBox(height: 12),
-                            // Bottom2
-                            const Text("하위 항목",
-                                style: TextStyle(
-                                    fontSize: 14, fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: bottom2
-                                  .map((e) => _ScorePill(
-                                      label: _prettyKey(e.key),
-                                      value: e.value,
-                                      subtle: true))
-                                  .toList(),
-                            ),
-
-                            const SizedBox(height: 12),
-                            // 한 줄 해설
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF7F7F7),
-                                borderRadius: BorderRadius.circular(12),
-                                border:
-                                    Border.all(color: const Color(0xFFEDEDED)),
-                              ),
-                              child: Text(
-                                summaryLine,
-                                style: const TextStyle(
-                                    fontSize: 13, color: Colors.black87),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                    const SizedBox(height: 20),
-
-                    // ▶ AI 요약 (제목 + 카드)
-                    const Padding(
+                  // ✅ AI 분석 섹션
+                  Container(
+                    key: _aiAnalysisKey,
+                    child: const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
                         "AI 요약",
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 20,
                           fontWeight: FontWeight.bold,
                           color: Colors.black,
                         ),
                       ),
                     ),
-                    SectionCard(
-                      child: _buildAISummary(summaryText),
-                    ),
-                    // (E) 관상 점수/코멘트 추가
-                    const SizedBox(height: 20),
+                  ),
+                  SectionCard(
+                    child: _buildAISummary(summaryText),
+                  ),
+                  const SizedBox(height: 20),
 
-                    // (E) 관상 점수/코멘트 추가
-                    const SizedBox(height: 8),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        "관상 점수",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
+                  const SizedBox(height: 10),
+                  // 🎥 숏폼 영상 표시
+                  if (_isVideoReady && _controller.value.isInitialized)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      child: AspectRatio(
+                        aspectRatio: _controller.value.aspectRatio,
+                        child: VideoPlayer(_controller),
+                      ),
+                    )
+                  else if (widget.corpShortformUrl?.isNotEmpty ?? false)
+                    const Center(child: CircularProgressIndicator()),
+                  const SizedBox(height: 15),
+                  Center(
+                    child: SizedBox(
+                      height: 70,
+                      width: 56 * 6,
+                      child: ElevatedButton(
+                        onPressed: isMutualChatReady ? _openChat : null,
+                        style: ElevatedButton.styleFrom(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20), // 둥근 모서리
+                          ),
+                          backgroundColor: Colors.green,
+                          disabledBackgroundColor: Colors.grey,
+                          foregroundColor: Colors.black,
+                          elevation: 2,
+                        ),
+                        child: Text(
+                          isMutualChatReady
+                              ? '채팅 연결 바로하기'
+                              : '해당 유저가 "지원"하지 않았어요!', // 비활성 시 "test"s
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black,
+                              fontSize: 18),
                         ),
                       ),
                     ),
-                    SectionCard(
-                      child: Builder(
-                        builder: (_) {
-                          if (faceScore != null && faceComment != null) {
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  "점수: $faceScore",
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  faceComment!,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                              ],
-                            );
-                          } else {
-                            // 최소 3줄 높이 확보
-                            return SizedBox(
-                              height: 14 * 3 + 8, // 3줄(14px) + 여백
-                              child: const Align(
-                                alignment: Alignment.topLeft,
-                                child: Text(
-                                  "관상을 파악 할 수 없습니다",
-                                  style: TextStyle(
-                                      fontSize: 14, color: Colors.black),
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 15),
+                  // ✅ 포트폴리오 다운로드 버튼
+                  Center(
+                    child: SizedBox(
+                      height: 70,
+                      width: 56 * 6,
+                      child: ElevatedButton(
+                        onPressed: (isMutualChatReady && hasPortfolio)
+                            ? _openPortfolioViewer
+                            : null,
+                        style: ElevatedButton.styleFrom(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20), // 둥근 모서리
+                          ),
+                          backgroundColor: Colors.blue,
+                          disabledBackgroundColor: Colors.grey,
+                          foregroundColor: Colors.white,
+                          elevation: 2,
+                        ),
+                        child: Text(
+                          (isMutualChatReady && hasPortfolio)
+                              ? '포트폴리오 다운로드'
+                              : hasPortfolio
+                                  ? '해당 유저가 "지원"하지 않았어요!'
+                                  : '포트폴리오를 등록하지 않았어요',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                              fontSize: 18),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16), // ⬅ 좌우 여백
+                    child: Text(
+                      "매칭 점수",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                  Center(
+                    child: SizedBox(
+                      width: 300,
+                      height: 300,
+                      child: CustomPaint(
+                        painter: _RadarPainter(
+                          detailScores.keys
+                              .map<String>((k) => _prettyKey(k))
+                              .toList(),
+                          detailScores.values.map<double>((v) {
+                            if (v is num) return v.toDouble();
+                            return 0.0;
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  Builder(builder: (_) {
+                    // 서버/프론트에서 이미 있는 점수 맵을 사용하세요.
+                    // 예: final Map<String, num> scores = {
+                    //   'appeal': 72, 'jobExp': 81, 'location': 58, 'mbti': 47, 'career': 65, 'job': 54, 'workType': 69
+                    // };
+                    final Map<String, num> scores = Map<String, num>.from(
+                        widget.matchScore?['detail'] ?? {});
+                    if (scores.isEmpty) return const SizedBox.shrink();
+
+                    final total = (widget.matchScore?['total'] ?? 0).toString();
+                    final top3 = _topN(scores, 3);
+                    final bottom2 = _bottomN(scores, 2);
+
+                    // 한 줄 해설 만들기
+                    final topMsg = top3.map((e) => _prettyKey(e.key)).join('·');
+                    final bottomMsg =
+                        bottom2.map((e) => _prettyKey(e.key)).join('·');
+                    final summaryLine = "강점: $topMsg / 보완: $bottomMsg";
+
+                    return SectionCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Top3
+                          const Text("상위 항목 Top 3개",
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: top3
+                                .map((e) => _ScorePill(
+                                    label: _prettyKey(e.key), value: e.value))
+                                .toList(),
+                          ),
+
+                          const SizedBox(height: 12),
+                          // Bottom2
+                          const Text("하위 항목",
+                              style: TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: bottom2
+                                .map((e) => _ScorePill(
+                                    label: _prettyKey(e.key),
+                                    value: e.value,
+                                    subtle: true))
+                                .toList(),
+                          ),
+
+                          const SizedBox(height: 12),
+                          // 한 줄 해설
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF7F7F7),
+                              borderRadius: BorderRadius.circular(12),
+                              border:
+                                  Border.all(color: const Color(0xFFEDEDED)),
+                            ),
+                            child: Text(
+                              summaryLine,
+                              style: const TextStyle(
+                                  fontSize: 13, color: Colors.black87),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 20),
+
+                  // ▶ AI 요약 (제목 + 카드)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      "AI 요약",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                  SectionCard(
+                    child: _buildAISummary(summaryText),
+                  ),
+                  // (E) 관상 점수/코멘트 추가
+                  const SizedBox(height: 20),
+
+                  // (E) 관상 점수/코멘트 추가
+                  const SizedBox(height: 8),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      "관상 점수",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                  SectionCard(
+                    child: Builder(
+                      builder: (_) {
+                        if (faceScore != null && faceComment != null) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                "점수: $faceScore",
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.black,
                                 ),
                               ),
-                            );
-                          }
-                        },
-                      ),
+                              const SizedBox(height: 6),
+                              Text(
+                                faceComment!,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.black,
+                                ),
+                              ),
+                            ],
+                          );
+                        } else {
+                          // 최소 3줄 높이 확보
+                          return SizedBox(
+                            height: 14 * 3 + 8, // 3줄(14px) + 여백
+                            child: const Align(
+                              alignment: Alignment.topLeft,
+                              child: Text(
+                                "관상을 파악 할 수 없습니다",
+                                style: TextStyle(
+                                    fontSize: 14, color: Colors.black),
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          );
+                        }
+                      },
                     ),
-                    const SizedBox(height: 20),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
               ),
+            ),
 
             // ✅ 플로팅 뒤로가기 버튼 (좌측 상단)
             Positioned(
@@ -1649,7 +1654,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp> with Sing
                     onPressed: _toggleLike,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: isLiked ? Colors.red : Colors.black,
-                      minimumSize: const Size(double.infinity, _bottomButtonHeight),
+                      minimumSize:
+                          const Size(double.infinity, _bottomButtonHeight),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -1858,9 +1864,7 @@ Widget _buildTextItem(String label, String? value) {
               textAlign: TextAlign.right,
               softWrap: true,
               style: const TextStyle(
-                  fontSize: 14,
-                  color: Colors.black,
-                  fontFamily: 'NotoSansKR')),
+                  fontSize: 14, color: Colors.black, fontFamily: 'NotoSansKR')),
         ),
       ],
     ),
@@ -1893,9 +1897,7 @@ Widget _buildVerticalTextItem(String label, String? value) {
             textAlign: TextAlign.left,
             softWrap: true,
             style: const TextStyle(
-                fontSize: 14,
-                color: Colors.black,
-                fontFamily: 'NotoSansKR')),
+                fontSize: 14, color: Colors.black, fontFamily: 'NotoSansKR')),
       ],
     ),
   );

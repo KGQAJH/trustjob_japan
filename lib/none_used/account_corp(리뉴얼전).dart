@@ -500,4 +500,3 @@ class _AccountCorpScreenState extends State<AccountCorpScreen> {
 }
 
 /// 상단 고정 바
-

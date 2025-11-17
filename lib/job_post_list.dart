@@ -613,8 +613,9 @@ class _JobPostListPageState extends State<JobPostListPage>
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
         ? media.viewPadding.top
         : baseTopPadding;
-    final double navHeight =
-        dynamicTopPadding + 40.h + 30.h; // dynamicTopPadding + title area + tab area
+    final double navHeight = dynamicTopPadding +
+        40.h +
+        30.h; // dynamicTopPadding + title area + tab area
     final double filterHeight = 56.h; // 필터 탭의 높이
 
     return Scaffold(

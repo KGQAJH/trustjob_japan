@@ -29,18 +29,54 @@ class _ProfileEditRecruitmentState extends State<ProfileEditRecruitment> {
   bool _isSaving = false;
 
   final List<String> workTypeOptions = [
-    '정규직', '계약직', '인턴', '아르바이트', '프리랜서', '파견직', '용역직'
+    '정규직',
+    '계약직',
+    '인턴',
+    '아르바이트',
+    '프리랜서',
+    '파견직',
+    '용역직'
   ];
 
   final List<String> locationOptions = [
-    '서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종',
-    '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'
+    '서울',
+    '부산',
+    '대구',
+    '인천',
+    '광주',
+    '대전',
+    '울산',
+    '세종',
+    '경기',
+    '강원',
+    '충북',
+    '충남',
+    '전북',
+    '전남',
+    '경북',
+    '경남',
+    '제주'
   ];
 
   final List<String> jobOptions = [
-    'IT/개발', '디자인', '마케팅', '영업', '고객서비스', '인사/총무',
-    '회계/재무', '생산/제조', '물류/유통', '교육', '의료/보건', '건설',
-    '서비스업', '금융', '미디어', '법무', '연구개발', '기타'
+    'IT/개발',
+    '디자인',
+    '마케팅',
+    '영업',
+    '고객서비스',
+    '인사/총무',
+    '회계/재무',
+    '생산/제조',
+    '물류/유통',
+    '교육',
+    '의료/보건',
+    '건설',
+    '서비스업',
+    '금융',
+    '미디어',
+    '법무',
+    '연구개발',
+    '기타'
   ];
 
   @override
@@ -112,7 +148,8 @@ class _ProfileEditRecruitmentState extends State<ProfileEditRecruitment> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        Text(title,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         Container(
           width: double.infinity,
@@ -129,7 +166,8 @@ class _ProfileEditRecruitmentState extends State<ProfileEditRecruitment> {
               return GestureDetector(
                 onTap: () => onToggle(option),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: isSelected ? Colors.black : Colors.grey[200],
                     borderRadius: BorderRadius.circular(20),
@@ -158,7 +196,8 @@ class _ProfileEditRecruitmentState extends State<ProfileEditRecruitment> {
     });
 
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
+      final url =
+          Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
 
       final jobPreferences = {
         'work_types': selectedWorkTypes,
@@ -333,7 +372,8 @@ class _ProfileEditRecruitmentState extends State<ProfileEditRecruitment> {
                           ),
                         ),
                         child: _isSaving
-                            ? const CircularProgressIndicator(color: Colors.white)
+                            ? const CircularProgressIndicator(
+                                color: Colors.white)
                             : const Text(
                                 '저장하기',
                                 style: TextStyle(
@@ -354,4 +394,3 @@ class _ProfileEditRecruitmentState extends State<ProfileEditRecruitment> {
     );
   }
 }
-

@@ -52,13 +52,16 @@ class _ProfileEditCareerState extends State<ProfileEditCareer> {
     });
 
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
+      final url =
+          Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
 
-      final careerList = [{
-        'company': companyController.text.trim(),
-        'task': taskController.text.trim(),
-        'duration': durationController.text.trim(),
-      }];
+      final careerList = [
+        {
+          'company': companyController.text.trim(),
+          'task': taskController.text.trim(),
+          'duration': durationController.text.trim(),
+        }
+      ];
 
       final data = {
         'careerList': careerList,
@@ -195,7 +198,8 @@ class _ProfileEditCareerState extends State<ProfileEditCareer> {
                           ),
                         ),
                         child: _isSaving
-                            ? const CircularProgressIndicator(color: Colors.white)
+                            ? const CircularProgressIndicator(
+                                color: Colors.white)
                             : const Text(
                                 '저장하기',
                                 style: TextStyle(
@@ -216,4 +220,3 @@ class _ProfileEditCareerState extends State<ProfileEditCareer> {
     );
   }
 }
-

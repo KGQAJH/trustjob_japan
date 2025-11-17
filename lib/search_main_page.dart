@@ -253,7 +253,7 @@ class _SearchMainPageState extends State<SearchMainPage>
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: Color.fromARGB(255, 234, 179, 73),
+                color: Colors.black87,
               ),
             ),
             const SizedBox(height: 12),
@@ -264,7 +264,7 @@ class _SearchMainPageState extends State<SearchMainPage>
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
-                  color: Color.fromARGB(255, 234, 179, 73),
+                  color: Colors.grey[600],
                   height: 1.5,
                 ),
               ),

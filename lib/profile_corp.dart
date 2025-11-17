@@ -885,5 +885,3 @@ class _CorpProfileState extends State<CorpProfile>
     );
   }
 }
-
-

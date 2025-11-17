@@ -82,7 +82,8 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        Text(label,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           value: value,
@@ -123,7 +124,8 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
             textButtonTheme: TextButtonThemeData(
               style: TextButton.styleFrom(
                 foregroundColor: Colors.blue,
-                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                textStyle:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
               ),
             ),
           ),
@@ -141,7 +143,8 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
     );
     if (picked != null) {
       setState(() {
-        controller.text = "${picked.year}.${picked.month.toString().padLeft(2, '0')}";
+        controller.text =
+            "${picked.year}.${picked.month.toString().padLeft(2, '0')}";
       });
     }
   }
@@ -154,22 +157,27 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
     });
 
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
+      final url =
+          Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
 
       // 시작일과 종료일을 합쳐서 기간 문자열 생성
       String duration = '';
-      if (startDateController.text.isNotEmpty && endDateController.text.isNotEmpty) {
-        duration = '${startDateController.text.trim()} ~ ${endDateController.text.trim()}';
+      if (startDateController.text.isNotEmpty &&
+          endDateController.text.isNotEmpty) {
+        duration =
+            '${startDateController.text.trim()} ~ ${endDateController.text.trim()}';
       } else if (startDateController.text.isNotEmpty) {
         duration = startDateController.text.trim();
       }
 
-      final educationList = [{
-        'level': selectedLevel ?? '',
-        'state': selectedState ?? '',
-        'school_name': schoolNameController.text.trim(),
-        'duration': duration,
-      }];
+      final educationList = [
+        {
+          'level': selectedLevel ?? '',
+          'state': selectedState ?? '',
+          'school_name': schoolNameController.text.trim(),
+          'duration': duration,
+        }
+      ];
 
       final data = {
         'educationList': educationList,

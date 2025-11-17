@@ -39,9 +39,11 @@ class UserWorkConditionsEditState extends State<UserWorkConditionsEdit> {
 
   void _loadWorkConditionsData() {
     setState(() {
-      _selectedWorkPeriod = widget.workConditionsData['period']?.toString() ?? "";
+      _selectedWorkPeriod =
+          widget.workConditionsData['period']?.toString() ?? "";
       String rawDate = widget.workConditionsData['date']?.toString() ?? "";
-      _selectedWorkDate = rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
+      _selectedWorkDate =
+          rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
       _selectedWorkPay = widget.workConditionsData['pay']?.toString() ?? "";
 
       // 작업 조건 업데이트
@@ -66,7 +68,8 @@ class UserWorkConditionsEditState extends State<UserWorkConditionsEdit> {
     });
 
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/user_career_input2/saveWorkConditionsData');
+      final url = Uri.parse(
+          'https://api.itlab.io.kr/user_career_input2/saveWorkConditionsData');
 
       final data = {
         'userId': widget.userId,
@@ -157,15 +160,20 @@ class UserWorkConditionsEditState extends State<UserWorkConditionsEdit> {
                   required List<String> salaries,
                 }) {
                   setState(() {
-                    _selectedWorkPeriod = workPeriods.isNotEmpty ? workPeriods.first : "";
-                    _selectedWorkDate = startDates.isNotEmpty ? startDates.first : "";
-                    _selectedWorkPay = salaries.isNotEmpty ? salaries.first : "";
+                    _selectedWorkPeriod =
+                        workPeriods.isNotEmpty ? workPeriods.first : "";
+                    _selectedWorkDate =
+                        startDates.isNotEmpty ? startDates.first : "";
+                    _selectedWorkPay =
+                        salaries.isNotEmpty ? salaries.first : "";
 
                     // 작업 조건 업데이트
                     _workingConditions = {
                       "근무기간": _selectedWorkPeriod,
                       "근무일시": _selectedWorkDate,
-                      "급여": _selectedWorkPay.isNotEmpty ? "${_selectedWorkPay}만원" : "",
+                      "급여": _selectedWorkPay.isNotEmpty
+                          ? "${_selectedWorkPay}만원"
+                          : "",
                     };
                   });
                 },

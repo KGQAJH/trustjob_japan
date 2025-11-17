@@ -225,5 +225,3 @@ class _MatchCardAllListState extends State<MatchCardAllListApply> {
     );
   }
 }
-
-

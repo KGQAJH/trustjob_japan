@@ -81,7 +81,8 @@ class _UserCareerInputEditState extends State<UserCareerInputEdit> {
             textButtonTheme: TextButtonThemeData(
               style: TextButton.styleFrom(
                 foregroundColor: Colors.blue,
-                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                textStyle:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
               ),
             ),
           ),
@@ -99,7 +100,8 @@ class _UserCareerInputEditState extends State<UserCareerInputEdit> {
     );
     if (picked != null) {
       setState(() {
-        controller.text = "${picked.year}.${picked.month.toString().padLeft(2, '0')}";
+        controller.text =
+            "${picked.year}.${picked.month.toString().padLeft(2, '0')}";
       });
     }
   }
@@ -112,7 +114,8 @@ class _UserCareerInputEditState extends State<UserCareerInputEdit> {
     });
 
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
+      final url =
+          Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
 
       // 시작일과 종료일을 합쳐서 기간 문자열 생성
       String duration = '';
@@ -120,17 +123,20 @@ class _UserCareerInputEditState extends State<UserCareerInputEdit> {
         if (_isCurrentJob) {
           duration = '${startDateController.text.trim()} ~ 재직 중';
         } else if (endDateController.text.isNotEmpty) {
-          duration = '${startDateController.text.trim()} ~ ${endDateController.text.trim()}';
+          duration =
+              '${startDateController.text.trim()} ~ ${endDateController.text.trim()}';
         } else {
           duration = startDateController.text.trim();
         }
       }
 
-      final careerList = [{
-        'company': companyController.text.trim(),
-        'task': taskController.text.trim(),
-        'duration': duration,
-      }];
+      final careerList = [
+        {
+          'company': companyController.text.trim(),
+          'task': taskController.text.trim(),
+          'duration': duration,
+        }
+      ];
 
       final data = {
         'careerList': careerList,

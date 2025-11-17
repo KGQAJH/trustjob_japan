@@ -33,18 +33,17 @@ class _MatchCardAllListApplyCorpState extends State<MatchCardAllListApplyCorp> {
   }
 
   void _buildApplied() {
-    appliedUsers = widget.data
-        .where((user) => user['hasApplied'] == true)
-        .toList()
-      ..sort((a, b) {
-        final int scoreA = a['matchScore'] is int
-            ? a['matchScore'] as int
-            : (a['matchScore']?['total'] ?? 0) as int;
-        final int scoreB = b['matchScore'] is int
-            ? b['matchScore'] as int
-            : (b['matchScore']?['total'] ?? 0) as int;
-        return scoreB.compareTo(scoreA);
-      });
+    appliedUsers =
+        widget.data.where((user) => user['hasApplied'] == true).toList()
+          ..sort((a, b) {
+            final int scoreA = a['matchScore'] is int
+                ? a['matchScore'] as int
+                : (a['matchScore']?['total'] ?? 0) as int;
+            final int scoreB = b['matchScore'] is int
+                ? b['matchScore'] as int
+                : (b['matchScore']?['total'] ?? 0) as int;
+            return scoreB.compareTo(scoreA);
+          });
   }
 
   String _ageFrom(dynamic birthdate) {
@@ -152,7 +151,8 @@ class _MatchCardAllListApplyCorpState extends State<MatchCardAllListApplyCorp> {
     final dynamic rawCareerCount = item['careerCount'];
     final int? careerCount =
         rawCareerCount is num ? rawCareerCount.toInt() : null;
-    final bool hasCareerInfo = careerText.trim().isNotEmpty || careerCount != null;
+    final bool hasCareerInfo =
+        careerText.trim().isNotEmpty || careerCount != null;
     final bool experienced = _isExperienced(careerText, careerCount);
 
     final List<String> infoTexts = <String>[];
@@ -166,9 +166,7 @@ class _MatchCardAllListApplyCorpState extends State<MatchCardAllListApplyCorp> {
 
     final String primaryDetail = summary.trim().isNotEmpty
         ? summary.trim()
-        : (userJobs.trim().isNotEmpty
-            ? userJobs
-            : '프로필 상세 정보를 확인해 보세요.');
+        : (userJobs.trim().isNotEmpty ? userJobs : '프로필 상세 정보를 확인해 보세요.');
     final String condensedPrimary = _condense(primaryDetail, maxChars: 34);
 
     final borderRadius = BorderRadius.circular(28.r);
@@ -197,8 +195,7 @@ class _MatchCardAllListApplyCorpState extends State<MatchCardAllListApplyCorp> {
               matchScore: item['matchScore'] ?? {},
               currentIndex: index,
               isLiked: isLiked,
-              summaryText:
-                  summary.isNotEmpty ? summary : 'AI 요약이 없습니다.',
+              summaryText: summary.isNotEmpty ? summary : 'AI 요약이 없습니다.',
               allUsers: appliedUsers,
               onLike: (bool liked) {
                 setState(() => item['isLiked'] = liked);

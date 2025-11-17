@@ -797,7 +797,8 @@ class _HrmPageState extends State<HrmPage>
             },
       child: Text(
         buttonText,
-        style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR'),
+        style: const TextStyle(
+            fontWeight: FontWeight.bold, fontFamily: 'NotoSansKR'),
       ),
     );
   }
@@ -1101,16 +1102,19 @@ class _HrmPageState extends State<HrmPage>
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(_buildEmploymentText(emp),
-                                    style:
-                                        const TextStyle(color: Colors.black, fontFamily: 'NotoSansKR')),
+                                    style: const TextStyle(
+                                        color: Colors.black,
+                                        fontFamily: 'NotoSansKR')),
                                 const SizedBox(height: 6),
                                 Text(_buildSalaryText(emp),
-                                    style:
-                                        const TextStyle(color: Colors.black, fontFamily: 'NotoSansKR')),
+                                    style: const TextStyle(
+                                        color: Colors.black,
+                                        fontFamily: 'NotoSansKR')),
                                 const SizedBox(height: 6),
                                 Text("권한 : ${emp['role'] ?? '일반'}",
-                                    style:
-                                        const TextStyle(color: Colors.black, fontFamily: 'NotoSansKR')),
+                                    style: const TextStyle(
+                                        color: Colors.black,
+                                        fontFamily: 'NotoSansKR')),
                               ],
                             ),
                           ),
@@ -1179,13 +1183,18 @@ class _HrmPageState extends State<HrmPage>
                 ),
                 daysOfWeekHeight: 36,
                 daysOfWeekStyle: const DaysOfWeekStyle(
-                  weekdayStyle: TextStyle(color: Colors.black, fontFamily: 'NotoSansKR'),
-                  weekendStyle: TextStyle(color: Colors.red, fontFamily: 'NotoSansKR'),
+                  weekdayStyle:
+                      TextStyle(color: Colors.black, fontFamily: 'NotoSansKR'),
+                  weekendStyle:
+                      TextStyle(color: Colors.red, fontFamily: 'NotoSansKR'),
                 ),
                 calendarStyle: CalendarStyle(
-                  defaultTextStyle: const TextStyle(color: Colors.black, fontFamily: 'NotoSansKR'),
-                  weekendTextStyle: const TextStyle(color: Colors.red, fontFamily: 'NotoSansKR'),
-                  outsideTextStyle: const TextStyle(color: Colors.black38, fontFamily: 'NotoSansKR'),
+                  defaultTextStyle: const TextStyle(
+                      color: Colors.black, fontFamily: 'NotoSansKR'),
+                  weekendTextStyle: const TextStyle(
+                      color: Colors.red, fontFamily: 'NotoSansKR'),
+                  outsideTextStyle: const TextStyle(
+                      color: Colors.black38, fontFamily: 'NotoSansKR'),
                   todayDecoration: const BoxDecoration(
                     color: Color.fromARGB(255, 0, 0, 0),
                     shape: BoxShape.circle,
@@ -1356,7 +1365,9 @@ class _HrmPageState extends State<HrmPage>
                           children: [
                             Expanded(
                               child: Text(displayText,
-                                  style: const TextStyle(color: Colors.black, fontFamily: 'NotoSansKR')),
+                                  style: const TextStyle(
+                                      color: Colors.black,
+                                      fontFamily: 'NotoSansKR')),
                             ),
                             Container(
                               width: 40,
@@ -1406,5 +1417,3 @@ class _HrmPageState extends State<HrmPage>
     }
   }
 }
-
-

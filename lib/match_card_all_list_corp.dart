@@ -305,8 +305,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
         ? media.viewPadding.top
         : baseTopPadding;
-    final double navHeight =
-        dynamicTopPadding + 40.h + 30.h; // dynamicTopPadding + title area + tab area
+    final double navHeight = dynamicTopPadding +
+        40.h +
+        30.h; // dynamicTopPadding + title area + tab area
 
     return Scaffold(
       backgroundColor: Colors.white,

@@ -7,7 +7,7 @@ import 'components/top_navigation_bar_nomal_form_main.dart';
 
 class ProposalHistoryPage extends StatefulWidget {
   final String currentUserType;
-  
+
   const ProposalHistoryPage({
     super.key,
     required this.currentUserType,
@@ -39,7 +39,7 @@ class _ProposalHistoryPageState extends State<ProposalHistoryPage> {
   void _onScroll() {
     final scrollOffset = _scrollController.offset;
     final isScrolled = scrollOffset > 50;
-    
+
     if (isScrolled != _isScrolled) {
       setState(() {
         _isScrolled = isScrolled;
@@ -52,12 +52,14 @@ class _ProposalHistoryPageState extends State<ProposalHistoryPage> {
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? '';
       final corpId = prefs.getString('corpId') ?? '';
-      final currentUserType = prefs.getString('currentUserType') ?? widget.currentUserType;
-      
+      final currentUserType =
+          prefs.getString('currentUserType') ?? widget.currentUserType;
+
       final proposerId = currentUserType == 'corp' ? corpId : userId;
-      
+
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/proposals?proposer_id=$proposerId&proposer_type=$currentUserType'),
+        Uri.parse(
+            'https://api.itlab.io.kr/proposals?proposer_id=$proposerId&proposer_type=$currentUserType'),
       );
 
       if (response.statusCode == 200) {
@@ -91,7 +93,7 @@ class _ProposalHistoryPageState extends State<ProposalHistoryPage> {
             currentUserType: widget.currentUserType,
             isScrolled: _isScrolled,
           ),
-          
+
           // 내용
           Expanded(
             child: _isLoading
@@ -161,11 +163,11 @@ class _ProposalHistoryPageState extends State<ProposalHistoryPage> {
     final postTitle = proposal['post_title']?.toString() ?? '제목 없음';
     final message = proposal['message']?.toString() ?? '';
     final createdAt = proposal['created_at']?.toString() ?? '';
-    
+
     Color statusColor;
     String statusText;
     IconData statusIcon;
-    
+
     switch (status) {
       case 'accepted':
         statusColor = Colors.green;
@@ -231,9 +233,9 @@ class _ProposalHistoryPageState extends State<ProposalHistoryPage> {
                 ),
               ],
             ),
-            
+
             SizedBox(height: 12.h),
-            
+
             // 게시물 제목
             Text(
               postTitle,
@@ -246,9 +248,9 @@ class _ProposalHistoryPageState extends State<ProposalHistoryPage> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            
+
             SizedBox(height: 8.h),
-            
+
             // 제안 메시지
             if (message.isNotEmpty) ...[
               Container(
@@ -272,14 +274,15 @@ class _ProposalHistoryPageState extends State<ProposalHistoryPage> {
               ),
               SizedBox(height: 12.h),
             ],
-            
+
             // 액션 버튼
             if (status == 'pending') ...[
               Row(
                 children: [
                   Expanded(
                     child: TextButton(
-                      onPressed: () => _cancelProposal(proposal['id']?.toString() ?? ''),
+                      onPressed: () =>
+                          _cancelProposal(proposal['id']?.toString() ?? ''),
                       style: TextButton.styleFrom(
                         backgroundColor: Colors.grey.shade100,
                         shape: RoundedRectangleBorder(
@@ -337,7 +340,7 @@ class _ProposalHistoryPageState extends State<ProposalHistoryPage> {
       final date = DateTime.parse(dateString);
       final now = DateTime.now();
       final difference = now.difference(date);
-      
+
       if (difference.inDays > 0) {
         return '${difference.inDays}일 전';
       } else if (difference.inHours > 0) {

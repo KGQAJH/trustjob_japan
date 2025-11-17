@@ -17,7 +17,8 @@ class CorpCareerInputTargetEdit extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  CorpCareerInputTargetEditState createState() => CorpCareerInputTargetEditState();
+  CorpCareerInputTargetEditState createState() =>
+      CorpCareerInputTargetEditState();
 }
 
 class CorpCareerInputTargetEditState extends State<CorpCareerInputTargetEdit> {
@@ -108,7 +109,8 @@ class CorpCareerInputTargetEditState extends State<CorpCareerInputTargetEdit> {
       selectedLocations = parseList(widget.recruitmentData['locations']);
       _selectedAge = parseList(widget.recruitmentData['age']);
       _selectedGender = widget.recruitmentData['gender']?.toString() ?? "";
-      _selectedNationality = widget.recruitmentData['nationality']?.toString() ?? "";
+      _selectedNationality =
+          widget.recruitmentData['nationality']?.toString() ?? "";
       // pay는 더 이상 로드하지 않음 (기존 값 유지)
     });
 
@@ -128,7 +130,8 @@ class CorpCareerInputTargetEditState extends State<CorpCareerInputTargetEdit> {
     });
 
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/corp_career_input3/saveWorkConditions');
+      final url = Uri.parse(
+          'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions');
 
       final data = {
         'corpId': widget.corpId,
@@ -181,7 +184,6 @@ class CorpCareerInputTargetEditState extends State<CorpCareerInputTargetEdit> {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -229,8 +231,11 @@ class CorpCareerInputTargetEditState extends State<CorpCareerInputTargetEdit> {
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               SizedBox(height: 10),
               PopupEmCorpInfo(
-                initialGender: _selectedGender.isNotEmpty ? [_selectedGender] : [],
-                initialNationality: _selectedNationality.isNotEmpty ? [_mapCodeToNationality(_selectedNationality)] : [],
+                initialGender:
+                    _selectedGender.isNotEmpty ? [_selectedGender] : [],
+                initialNationality: _selectedNationality.isNotEmpty
+                    ? [_mapCodeToNationality(_selectedNationality)]
+                    : [],
                 initialAge: _selectedAge,
                 initialCareer: [], // career는 현재 사용하지 않음
                 onChanged: ({

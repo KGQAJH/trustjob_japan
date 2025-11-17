@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import '/components/top_navigation_bar_nomal_form.dart';
+import 'components/top_navigation_bar_nomal_form.dart';
 import 'popup/msgbox.dart';
 
 class JobReviewWritePage extends StatefulWidget {
@@ -314,7 +314,8 @@ class _JobReviewWritePageState extends State<JobReviewWritePage> {
                   _buildRatingSlider(
                     label: '답변 속도',
                     value: _ratingResponseSpeed,
-                    onChanged: (val) => setState(() => _ratingResponseSpeed = val),
+                    onChanged: (val) =>
+                        setState(() => _ratingResponseSpeed = val),
                   ),
 
                   Divider(height: 1.h, color: Colors.grey[300]),
@@ -332,7 +333,8 @@ class _JobReviewWritePageState extends State<JobReviewWritePage> {
                   _buildRatingSlider(
                     label: '일하는 환경',
                     value: _ratingEnvironment,
-                    onChanged: (val) => setState(() => _ratingEnvironment = val),
+                    onChanged: (val) =>
+                        setState(() => _ratingEnvironment = val),
                   ),
 
                   SizedBox(height: 24.h),
@@ -368,7 +370,8 @@ class _JobReviewWritePageState extends State<JobReviewWritePage> {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8.r),
-                        borderSide: const BorderSide(color: Colors.black, width: 2),
+                        borderSide:
+                            const BorderSide(color: Colors.black, width: 2),
                       ),
                       contentPadding: EdgeInsets.all(12.r),
                     ),
@@ -386,7 +389,8 @@ class _JobReviewWritePageState extends State<JobReviewWritePage> {
                       width: double.infinity,
                       padding: EdgeInsets.all(16.r),
                       decoration: BoxDecoration(
-                        color: _getRatingColor(_averageRating).withValues(alpha: 0.1),
+                        color: _getRatingColor(_averageRating)
+                            .withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8.r),
                         border: Border.all(
                           color: _getRatingColor(_averageRating),

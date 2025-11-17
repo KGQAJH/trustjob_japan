@@ -166,8 +166,7 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
   Future<void> _sendRegisterRequest(Map<String, dynamic> data) async {
     // 실제 가입 로직은 register API로
     // 여기서는 예시로 /register_google_user 라고 가정
-    final apiUrl =
-        'https://api.itlab.io.kr/login_google/register_google_user';
+    final apiUrl = 'https://api.itlab.io.kr/login_google/register_google_user';
 
     try {
       final response = await http.post(
@@ -453,4 +452,3 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
 }
 
 /// 상단 공백 영역
-

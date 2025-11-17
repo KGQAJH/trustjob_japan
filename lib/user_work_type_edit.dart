@@ -83,11 +83,13 @@ class UserWorkTypeEditState extends State<UserWorkTypeEdit> {
 
   void _loadWorkTypeData() {
     setState(() {
-      selectedWorkTypes = Set<String>.from(parseList(widget.workTypeData['work_types']));
+      selectedWorkTypes =
+          Set<String>.from(parseList(widget.workTypeData['work_types']));
 
       _selectedWorkPeriod = widget.workTypeData['period']?.toString() ?? "";
       String rawDate = widget.workTypeData['date']?.toString() ?? "";
-      _selectedWorkDate = rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
+      _selectedWorkDate =
+          rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
       _selectedWorkPay = widget.workTypeData['pay']?.toString() ?? "";
 
       // 작업 조건 업데이트
@@ -113,7 +115,8 @@ class UserWorkTypeEditState extends State<UserWorkTypeEdit> {
     });
 
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/user_career_input2/saveJobData');
+      final url =
+          Uri.parse('https://api.itlab.io.kr/user_career_input2/saveJobData');
 
       final Map<String, dynamic> jobData = {
         'userId': widget.userId,
@@ -237,7 +240,9 @@ class UserWorkTypeEditState extends State<UserWorkTypeEdit> {
                           _workingConditions = {
                             "근무기간": _selectedWorkPeriod,
                             "근무일시": _selectedWorkDate,
-                            "급여": _selectedWorkPay.isNotEmpty ? "${_selectedWorkPay}만원" : "",
+                            "급여": _selectedWorkPay.isNotEmpty
+                                ? "${_selectedWorkPay}만원"
+                                : "",
                           };
                         });
                       },

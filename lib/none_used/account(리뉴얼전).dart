@@ -742,8 +742,6 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 }
 
-
-
 // SNS 로그인 API 연결
 void _handleNaverLogin() {
   print('네이버 로그인 API 호출');

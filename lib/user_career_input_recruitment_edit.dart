@@ -18,10 +18,12 @@ class UserCareerInputRecruitmentEdit extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  UserCareerInputRecruitmentEditState createState() => UserCareerInputRecruitmentEditState();
+  UserCareerInputRecruitmentEditState createState() =>
+      UserCareerInputRecruitmentEditState();
 }
 
-class UserCareerInputRecruitmentEditState extends State<UserCareerInputRecruitmentEdit> {
+class UserCareerInputRecruitmentEditState
+    extends State<UserCareerInputRecruitmentEdit> {
   bool _isSaving = false;
   bool _isDialogOpen = false;
 
@@ -96,7 +98,8 @@ class UserCareerInputRecruitmentEditState extends State<UserCareerInputRecruitme
     });
 
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/user_career_input2/saveJobData');
+      final url =
+          Uri.parse('https://api.itlab.io.kr/user_career_input2/saveJobData');
 
       final data = {
         'userId': widget.userId,

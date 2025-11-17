@@ -48,13 +48,13 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
   String selectedJobCategory = '상관없어요'; // '상관없어요' 또는 직무명
   String? selectedJob;
   String matchSummary = ''; // summary 입력 필드
-  
+
   // 추가 매칭 조건
   String hopePay = ''; // 희망 급여
   int minimumWage = 10030; // 2025년 최저시급
   String payType = '시급'; // 급여 타입: 시급, 일급, 건당
   int workHours = 0; // 근무 시간 (0~24시간)
-  
+
   // 급여 입력 컨트롤러
   final TextEditingController _payController = TextEditingController();
   final FocusNode _payFocusNode = FocusNode();
@@ -81,7 +81,7 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _initialize();
-    
+
     // 급여 입력 포커스 리스너
     _payFocusNode.addListener(() {
       setState(() {}); // 포커스 변경 시 UI 업데이트
@@ -132,7 +132,8 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
       print('corpId: $currentCorpId');
 
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/daily_match/check_status?corpId=$currentCorpId&userType=corp'),
+        Uri.parse(
+            'https://api.itlab.io.kr/daily_match/check_status?corpId=$currentCorpId&userType=corp'),
       );
 
       print('check_status Response status: ${response.statusCode}');
@@ -246,14 +247,15 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
   /// 기업 정보 완성도 체크
   void _checkCorpInfo() {
     hasCorpInfo = corpName.isNotEmpty &&
-                  representativeName.isNotEmpty &&
-                  address.isNotEmpty;
-                  // businessType은 선택 사항으로 변경 (DB에 없는 경우가 많음)
+        representativeName.isNotEmpty &&
+        address.isNotEmpty;
+    // businessType은 선택 사항으로 변경 (DB에 없는 경우가 많음)
 
     // 🔍 디버깅 로그
     debugPrint('========== 진입 조건 체크 ==========');
     debugPrint('corpName.isNotEmpty: ${corpName.isNotEmpty} (값: "$corpName")');
-    debugPrint('representativeName.isNotEmpty: ${representativeName.isNotEmpty} (값: "$representativeName")');
+    debugPrint(
+        'representativeName.isNotEmpty: ${representativeName.isNotEmpty} (값: "$representativeName")');
     debugPrint('address.isNotEmpty: ${address.isNotEmpty} (값: "$address")');
     debugPrint('businessType: "$businessType" (선택)');
     debugPrint('hasCorpInfo: $hasCorpInfo');
@@ -270,7 +272,8 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
       if (response.statusCode == 200) {
         final json = jsonDecode(utf8.decode(response.bodyBytes));
         final data = json['data']['users']; // InquireCorp 응답 구조에 맞춤
-        final jobPreferences = json['data']['job_preferences']; // ✅ corp_target 정보
+        final jobPreferences =
+            json['data']['job_preferences']; // ✅ corp_target 정보
 
         if (mounted) {
           setState(() {
@@ -286,7 +289,8 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
               existingJobs = _parseList(jobPreferences['jobs']);
               existingLocations = _parseList(jobPreferences['locations']);
               existingPay = jobPreferences['pay'] ?? '';
-              existingWorkType = _parseList(jobPreferences['work_types']).join(', ');
+              existingWorkType =
+                  _parseList(jobPreferences['work_types']).join(', ');
 
               // 첫 번째 직무를 기본 선택
               if (existingJobs.isNotEmpty) {
@@ -367,7 +371,8 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
         headers: {'Content-Type': 'application/json; charset=UTF-8'},
         body: jsonEncode({
           'corpId': currentCorpId,
-          'selectedJob': selectedJobCategory == '상관없어요' ? null : selectedJobCategory,
+          'selectedJob':
+              selectedJobCategory == '상관없어요' ? null : selectedJobCategory,
           'address': address,
           'pay': hopePay == 'minimum' ? '10030' : hopePay, // 최저시급은 10030으로 변환
           'payType': payType, // 급여 타입 추가
@@ -425,13 +430,16 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
           });
 
           // 매칭이 완료되었거나 테스트용으로 한쪽만 수락해도 바텀시트 표시
-          if (matchState == 'complete' || matchState == 'user_accept' || matchState == 'corp_accept') {
+          if (matchState == 'complete' ||
+              matchState == 'user_accept' ||
+              matchState == 'corp_accept') {
             print('부모 컨텍스트에서 바텀시트 표시 예정');
             // 약간의 딜레이 후 부모 컨텍스트에서 바텀시트 표시
             Future.delayed(const Duration(milliseconds: 300), () {
               if (mounted) {
                 print('부모 컨텍스트에서 바텀시트 표시 시작');
-                showDailyWorkCorpBottomSheet(context, matchData['matchId'], matchData);
+                showDailyWorkCorpBottomSheet(
+                    context, matchData['matchId'], matchData);
               } else {
                 print('부모 컨텍스트가 unmounted 상태');
               }
@@ -452,7 +460,9 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
         ? media.viewPadding.top
         : baseTopPadding;
-    final double navHeight = dynamicTopPadding + 40.h + 30.h; // dynamicTopPadding + title area + tab area
+    final double navHeight = dynamicTopPadding +
+        40.h +
+        30.h; // dynamicTopPadding + title area + tab area
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -691,7 +701,8 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
       children: [
         SingleChildScrollView(
           controller: _scrollController,
-          padding: EdgeInsets.only(left: 20.r, right: 20.r, top: 20.r, bottom: 150.h),
+          padding: EdgeInsets.only(
+              left: 20.r, right: 20.r, top: 20.r, bottom: 150.h),
           child: Column(
             children: [
               SizedBox(height: 20.h),
@@ -768,7 +779,8 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.location_on, size: 24.sp, color: Colors.blue.shade700),
+                    Icon(Icons.location_on,
+                        size: 24.sp, color: Colors.blue.shade700),
                     SizedBox(width: 12.w),
                     Expanded(
                       child: Text(
@@ -937,7 +949,8 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
                 GestureDetector(
                   onTap: _showAddJobDialog,
                   child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
                     decoration: BoxDecoration(
                       color: Colors.grey.shade100,
                       borderRadius: BorderRadius.circular(10.r),
@@ -948,7 +961,8 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.add, size: 16.sp, color: Colors.grey.shade600),
+                        Icon(Icons.add,
+                            size: 16.sp, color: Colors.grey.shade600),
                         SizedBox(width: 4.w),
                         Text(
                           '추가하기',
@@ -975,7 +989,7 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
   /// 직무 추가 다이얼로그
   void _showAddJobDialog() {
     final TextEditingController jobController = TextEditingController();
-    
+
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -1130,7 +1144,7 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
   Widget _buildPaySection() {
     // 선택된 탭 확인
     bool isMinimumWageSelected = hopePay == 'minimum';
-    
+
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
@@ -1156,7 +1170,7 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
             ),
           ),
           SizedBox(height: 16.h),
-          
+
           // 급여 타입 선택 탭
           Row(
             children: [
@@ -1168,7 +1182,7 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
             ],
           ),
           SizedBox(height: 16.h),
-          
+
           // 탭 영역
           Row(
             children: [
@@ -1186,15 +1200,21 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
                     decoration: BoxDecoration(
                       gradient: isMinimumWageSelected
                           ? LinearGradient(
-                              colors: [Colors.blue.shade400, Colors.blue.shade600],
+                              colors: [
+                                Colors.blue.shade400,
+                                Colors.blue.shade600
+                              ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             )
                           : null,
-                      color: isMinimumWageSelected ? null : Colors.grey.shade100,
+                      color:
+                          isMinimumWageSelected ? null : Colors.grey.shade100,
                       borderRadius: BorderRadius.circular(10.r),
                       border: Border.all(
-                        color: isMinimumWageSelected ? Colors.blue.shade700 : Colors.grey.shade300,
+                        color: isMinimumWageSelected
+                            ? Colors.blue.shade700
+                            : Colors.grey.shade300,
                         width: isMinimumWageSelected ? 2 : 1,
                       ),
                       boxShadow: isMinimumWageSelected
@@ -1212,8 +1232,12 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14.sp,
-                        fontWeight: isMinimumWageSelected ? FontWeight.bold : FontWeight.w500,
-                        color: isMinimumWageSelected ? Colors.white : Colors.grey.shade700,
+                        fontWeight: isMinimumWageSelected
+                            ? FontWeight.bold
+                            : FontWeight.w500,
+                        color: isMinimumWageSelected
+                            ? Colors.white
+                            : Colors.grey.shade700,
                         fontFamily: 'NotoSansKR',
                       ),
                     ),
@@ -1221,17 +1245,20 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
                 ),
               ),
               SizedBox(width: 12.w),
-              
+
               // 급여 입력 탭
               Expanded(
                 child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
                   decoration: BoxDecoration(
                     color: Colors.grey.shade50,
                     borderRadius: BorderRadius.circular(10.r),
                     border: Border.all(
-                      color: !isMinimumWageSelected && (_payFocusNode.hasFocus || (hopePay.isNotEmpty && hopePay != 'minimum'))
-                          ? Colors.blue.shade400 
+                      color: !isMinimumWageSelected &&
+                              (_payFocusNode.hasFocus ||
+                                  (hopePay.isNotEmpty && hopePay != 'minimum'))
+                          ? Colors.blue.shade400
                           : Colors.grey.shade300,
                       width: 1,
                     ),
@@ -1254,29 +1281,32 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
                           },
                           onChanged: (value) {
                             // 숫자만 추출
-                            String numbers = value.replaceAll(RegExp(r'[^0-9]'), '');
-                            
+                            String numbers =
+                                value.replaceAll(RegExp(r'[^0-9]'), '');
+
                             if (numbers.isNotEmpty) {
                               // 천 단위 콤마 추가
-                              final formatter = RegExp(r'(\d)(?=(\d{3})+(?!\d))');
+                              final formatter =
+                                  RegExp(r'(\d)(?=(\d{3})+(?!\d))');
                               String formatted = numbers.replaceAllMapped(
                                 formatter,
                                 (Match m) => '${m[1]},',
                               );
-                              
+
                               // DB에는 숫자만 저장
                               hopePay = numbers;
-                              
+
                               // TextField 업데이트 (커서 위치 유지)
                               final cursorPos = formatted.length;
                               _payController.value = TextEditingValue(
                                 text: formatted,
-                                selection: TextSelection.collapsed(offset: cursorPos),
+                                selection:
+                                    TextSelection.collapsed(offset: cursorPos),
                               );
                             } else {
                               hopePay = '';
                             }
-                            
+
                             _checkConditions();
                           },
                           decoration: InputDecoration(
@@ -1314,7 +1344,7 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
               ),
             ],
           ),
-          
+
           // 최저시급 선택 시 설명 표시
           if (isMinimumWageSelected) ...[
             SizedBox(height: 12.h),
@@ -1327,7 +1357,8 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
               ),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline, size: 16.sp, color: Colors.blue.shade700),
+                  Icon(Icons.info_outline,
+                      size: 16.sp, color: Colors.blue.shade700),
                   SizedBox(width: 8.w),
                   Text(
                     '*현재 최저시급 : 10,030원',
@@ -1425,7 +1456,7 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
             ),
           ),
           SizedBox(height: 16.h),
-          
+
           // 프로그레스바 (24개의 직사각형)
           Row(
             children: List.generate(24, (index) {
@@ -1461,19 +1492,19 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
               );
             }),
           ),
-          
+
           SizedBox(height: 12.h),
-          
+
           // 선택된 시간 표시
           Center(
             child: Text(
-              workHours == 0 
-                  ? '시간을 선택해주세요'
-                  : '총 $workHours시간 선택됨',
+              workHours == 0 ? '시간을 선택해주세요' : '총 $workHours시간 선택됨',
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w600,
-                color: workHours == 0 ? Colors.grey.shade600 : Colors.blue.shade800,
+                color: workHours == 0
+                    ? Colors.grey.shade600
+                    : Colors.blue.shade800,
                 fontFamily: 'NotoSansKR',
               ),
             ),
@@ -1504,8 +1535,11 @@ class _DailyJobMatchCorpState extends State<DailyJobMatchCorp>
           ElevatedButton(
             onPressed: isConditionComplete ? _startMatching : null,
             style: ElevatedButton.styleFrom(
-              backgroundColor: isConditionComplete ? Colors.blue.shade600 : Colors.grey.shade300,
-              foregroundColor: isConditionComplete ? Colors.white : Colors.grey.shade600,
+              backgroundColor: isConditionComplete
+                  ? Colors.blue.shade600
+                  : Colors.grey.shade300,
+              foregroundColor:
+                  isConditionComplete ? Colors.white : Colors.grey.shade600,
               minimumSize: Size(double.infinity, 56.h),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),

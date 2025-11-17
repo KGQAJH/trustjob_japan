@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
-import '/components/top_navigation_bar_nomal_form.dart';
+import 'components/top_navigation_bar_nomal_form.dart';
 import 'noti_page.dart';
 import 'letterbox_main_page.dart';
 import 'package:http/http.dart' as http;
@@ -62,13 +62,13 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   // 채팅방 초기화 (재시도 로직 포함)
   Future<void> _initializeChatRoom() async {
     await fetchRoomIdAndMessages();
-    
+
     // 채팅방을 찾지 못한 경우 재시도
     if (roomId == null) {
       debugPrint('🔄 [채팅방 초기화] 채팅방을 찾지 못해 재시도...');
       await Future.delayed(const Duration(seconds: 2));
       await fetchRoomIdAndMessages();
-      
+
       // 여전히 찾지 못한 경우 한 번 더 재시도
       if (roomId == null) {
         debugPrint('🔄 [채팅방 초기화] 두 번째 재시도...');
@@ -118,7 +118,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   Future<void> fetchRoomIdAndMessages() async {
-    debugPrint('🔍 [채팅방 조회] corpId: ${widget.corpId}, userId: ${widget.userId}');
+    debugPrint(
+        '🔍 [채팅방 조회] corpId: ${widget.corpId}, userId: ${widget.userId}');
 
     // corpId나 userId가 비어있는 경우 오류 처리
     if (widget.corpId.isEmpty || widget.userId.isEmpty) {
@@ -212,8 +213,9 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       return;
     }
 
-    debugPrint('🔍 [공지사항 조회] roomId: $roomId, targetType: ${widget.currentUserType}');
-    
+    debugPrint(
+        '🔍 [공지사항 조회] roomId: $roomId, targetType: ${widget.currentUserType}');
+
     final response = await http.get(Uri.parse(
       'https://api.itlab.io.kr/chat_notices/list?roomId=$roomId&targetType=${widget.currentUserType}',
     ));
@@ -235,7 +237,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         _notices = list.map((e) => ChatNotice.fromJson(e)).toList()
           ..sort((a, b) => a.priority.compareTo(b.priority));
       });
-      
+
       debugPrint('🔍 [공지사항 조회] 최종 공지사항 수: ${_notices.length}');
     } else {
       debugPrint('❌ [공지사항 조회] API 호출 실패: ${response.statusCode}');
@@ -266,8 +268,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   Future<void> fetchMessages() async {
     if (roomId == null) return;
 
-    final response = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/chat/chat_messages?roomId=$roomId'));
+    final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/chat/chat_messages?roomId=$roomId'));
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
@@ -477,7 +479,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     // ✅ 낙관적 업데이트: 메시지를 즉시 UI에 표시
     // 백엔드와 동일한 형식으로 UTC 시간 생성
     final nowUtc = DateTime.now().toUtc();
-    final utcTimeString = '${nowUtc.year}-${nowUtc.month.toString().padLeft(2, '0')}-${nowUtc.day.toString().padLeft(2, '0')} ${nowUtc.hour.toString().padLeft(2, '0')}:${nowUtc.minute.toString().padLeft(2, '0')}:${nowUtc.second.toString().padLeft(2, '0')}';
+    final utcTimeString =
+        '${nowUtc.year}-${nowUtc.month.toString().padLeft(2, '0')}-${nowUtc.day.toString().padLeft(2, '0')} ${nowUtc.hour.toString().padLeft(2, '0')}:${nowUtc.minute.toString().padLeft(2, '0')}:${nowUtc.second.toString().padLeft(2, '0')}';
 
     final tempMessage = {
       'id': 'temp', // 임시 ID
@@ -529,7 +532,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
     // 입력창 기본 높이 계산 (+ 버튼 + 입력창 + 보내기 버튼 + 패딩)
     final inputAreaHeight = 62.h; // 약 62h (12 + 38 + 12)
     final actionBarHeight = _isActionBarVisible ? 80.h : 0.h; // 액션바 높이
-    final totalBottomPadding = inputAreaHeight + actionBarHeight + 20.h; // 여유 공간 추가
+    final totalBottomPadding =
+        inputAreaHeight + actionBarHeight + 20.h; // 여유 공간 추가
 
     return ListView.builder(
       controller: _scrollController,
@@ -573,7 +577,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
           formattedTime = '$monthStr월 $dayStr일';
         }
         final readStatus = message['read'] == 1 ? '읽음' : '안 읽음';
-
 
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -668,7 +671,9 @@ class _ChatDetailPageState extends State<ChatDetailPage>
         Text(
           label,
           style: TextStyle(
-              color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.w600),
+              color: Colors.white,
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w600),
         ),
       ],
     );
@@ -730,72 +735,71 @@ class _ChatDetailPageState extends State<ChatDetailPage>
               FocusScope.of(context).requestFocus(_focusNode);
               SystemChannels.textInput.invokeMethod('TextInput.show');
             },
-          child: Container(
-            color: const Color.fromARGB(255, 0, 0, 0),
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-            child: Row(
-              children: [
-                GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _isActionBarVisible = !_isActionBarVisible;
-                    });
-                  },
-                  child: Icon(
-                    _isActionBarVisible ? Icons.remove : Icons.add,
-                    color: Colors.white,
-                    size: 28.sp,
-                  ),
-                ),
-                SizedBox(width: 10.w),
-                Expanded(
-                  child: Container(
-                    height: 38.h,
-                    padding: EdgeInsets.symmetric(horizontal: 8.h),
-                    decoration: BoxDecoration(
+            child: Container(
+              color: const Color.fromARGB(255, 0, 0, 0),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _isActionBarVisible = !_isActionBarVisible;
+                      });
+                    },
+                    child: Icon(
+                      _isActionBarVisible ? Icons.remove : Icons.add,
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(6.r),
+                      size: 28.sp,
                     ),
-                    child: TextField(
-                      focusNode: _focusNode,
-                      controller: _controller,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      decoration: const InputDecoration(
-                        isCollapsed: false,
-                        contentPadding: EdgeInsets.symmetric(vertical: 14),
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                        errorBorder: InputBorder.none,
-                        focusedErrorBorder: InputBorder.none,
-                      ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Container(
+                        height: 38.h,
+                        padding: EdgeInsets.symmetric(horizontal: 8.h),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(6.r),
+                        ),
+                        child: TextField(
+                          focusNode: _focusNode,
+                          controller: _controller,
+                          autocorrect: false,
+                          enableSuggestions: false,
+                          decoration: const InputDecoration(
+                            isCollapsed: false,
+                            contentPadding: EdgeInsets.symmetric(vertical: 14),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            disabledBorder: InputBorder.none,
+                            errorBorder: InputBorder.none,
+                            focusedErrorBorder: InputBorder.none,
+                          ),
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.black,
+                          ),
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => sendMessage(),
+                        )),
+                  ),
+                  SizedBox(width: 10.w),
+                  TextButton(
+                    onPressed: sendMessage,
+                    style: TextButton.styleFrom(minimumSize: Size(48.w, 36.h)),
+                    child: Text(
+                      '보내기',
                       style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.black,
-                      ),
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => sendMessage(),
-                    )
+                          color: Colors.white,
+                          fontSize: 15.sp,
+                          fontWeight: FontWeight.w700),
+                    ),
                   ),
-                ),
-                SizedBox(width: 10.w),
-                TextButton(
-                  onPressed: sendMessage,
-                  style: TextButton.styleFrom(minimumSize: Size(48.w, 36.h)),
-                  child: Text(
-                    '보내기',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           )
         ],
       ),
@@ -817,16 +821,16 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
     try {
       if (finalUserName.isEmpty) {
-        final userRes = await http.get(
-            Uri.parse('https://api.itlab.io.kr/users/${widget.userId}'));
+        final userRes = await http
+            .get(Uri.parse('https://api.itlab.io.kr/users/${widget.userId}'));
         if (userRes.statusCode == 200) {
           final data = json.decode(userRes.body);
           finalUserName = data['name'] ?? '유저';
         }
       }
       if (finalCorpName.isEmpty) {
-        final corpRes = await http.get(
-            Uri.parse('https://api.itlab.io.kr/company/${widget.corpId}'));
+        final corpRes = await http
+            .get(Uri.parse('https://api.itlab.io.kr/company/${widget.corpId}'));
         if (corpRes.statusCode == 200) {
           final data = json.decode(corpRes.body);
           finalCorpName = data['corp_name'] ?? '기업';
@@ -910,7 +914,6 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       ),
     );
   }
-
 
   @override
   void dispose() {

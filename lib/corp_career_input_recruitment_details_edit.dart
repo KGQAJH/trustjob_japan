@@ -18,10 +18,12 @@ class CorpCareerInputRecruitmentDetailsEdit extends StatefulWidget {
   }) : super(key: key);
 
   @override
-  CorpCareerInputRecruitmentDetailsEditState createState() => CorpCareerInputRecruitmentDetailsEditState();
+  CorpCareerInputRecruitmentDetailsEditState createState() =>
+      CorpCareerInputRecruitmentDetailsEditState();
 }
 
-class CorpCareerInputRecruitmentDetailsEditState extends State<CorpCareerInputRecruitmentDetailsEdit> {
+class CorpCareerInputRecruitmentDetailsEditState
+    extends State<CorpCareerInputRecruitmentDetailsEdit> {
   bool _isSaving = false;
 
   bool _isDialogOpen = false;
@@ -57,7 +59,9 @@ class CorpCareerInputRecruitmentDetailsEditState extends State<CorpCareerInputRe
             .expand((item) {
               try {
                 // 이중 인코딩된 항목 처리: '["정규직"]' 같은 것
-                if (item is String && item.startsWith('[') && item.endsWith(']')) {
+                if (item is String &&
+                    item.startsWith('[') &&
+                    item.endsWith(']')) {
                   final decoded = jsonDecode(item);
                   return decoded is List ? decoded : [item];
                 }
@@ -85,11 +89,13 @@ class CorpCareerInputRecruitmentDetailsEditState extends State<CorpCareerInputRe
   void _loadRecruitmentData() {
     setState(() {
       selectedJobs = parseList(widget.recruitmentData['jobs']);
-      selectedWorkTypes = Set<String>.from(parseList(widget.recruitmentData['work_types']));
+      selectedWorkTypes =
+          Set<String>.from(parseList(widget.recruitmentData['work_types']));
 
       _selectedWorkPeriod = widget.recruitmentData['period'] ?? "";
       String rawDate = widget.recruitmentData['date']?.toString() ?? "";
-      _selectedWorkDate = rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
+      _selectedWorkDate =
+          rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
       _selectedWorkPay = widget.recruitmentData['pay']?.toString() ?? "";
       _selectedCareer = widget.recruitmentData['career']?.toString() ?? "";
       _payController.text = widget.recruitmentData['pay']?.toString() ?? '';
@@ -104,7 +110,8 @@ class CorpCareerInputRecruitmentDetailsEditState extends State<CorpCareerInputRe
     });
 
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/corp_career_input3/saveWorkConditions');
+      final url = Uri.parse(
+          'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions');
 
       final data = {
         'corpId': widget.corpId,
@@ -156,7 +163,6 @@ class CorpCareerInputRecruitmentDetailsEditState extends State<CorpCareerInputRe
       }
     }
   }
-
 
   @override
   Widget build(BuildContext context) {

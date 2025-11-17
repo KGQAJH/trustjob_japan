@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '/function/back_act_btn.dart';
-import '/components/top_navigation_bar_nomal_form.dart';
+import 'components/top_navigation_bar_nomal_form.dart';
 
 class LetterboxMainPage extends StatefulWidget {
   final String? userId;
@@ -146,5 +146,3 @@ class _LetterboxMainPageState extends State<LetterboxMainPage> {
     );
   }
 }
-
-

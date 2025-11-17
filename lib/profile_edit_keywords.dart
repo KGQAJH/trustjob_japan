@@ -26,22 +26,60 @@ class _ProfileEditKeywordsState extends State<ProfileEditKeywords> {
   bool _isSaving = false;
 
   final List<String> jobExperienceOptions = [
-    '웹 개발', '앱 개발', '게임 개발', 'AI/ML', '데이터 분석',
-    '디자인', '마케팅', '영업', '고객 서비스', '기획',
-    '운영', '회계', '인사', '총무', '물류', '제조', '서비스업', '기타'
+    '웹 개발',
+    '앱 개발',
+    '게임 개발',
+    'AI/ML',
+    '데이터 분석',
+    '디자인',
+    '마케팅',
+    '영업',
+    '고객 서비스',
+    '기획',
+    '운영',
+    '회계',
+    '인사',
+    '총무',
+    '물류',
+    '제조',
+    '서비스업',
+    '기타'
   ];
 
   final List<String> mbtiOptions = [
-    'INTJ', 'INTP', 'ENTJ', 'ENTP',
-    'INFJ', 'INFP', 'ENFJ', 'ENFP',
-    'ISTJ', 'ISFJ', 'ESTJ', 'ESFJ',
-    'ISTP', 'ISFP', 'ESTP', 'ESFP'
+    'INTJ',
+    'INTP',
+    'ENTJ',
+    'ENTP',
+    'INFJ',
+    'INFP',
+    'ENFJ',
+    'ENFP',
+    'ISTJ',
+    'ISFJ',
+    'ESTJ',
+    'ESFJ',
+    'ISTP',
+    'ISFP',
+    'ESTP',
+    'ESFP'
   ];
 
   final List<String> appealStatusOptions = [
-    '성실함', '적극적', '창의적', '꼼꼼함', '리더십',
-    '협업 능력', '문제 해결 능력', '학습 능력', '커뮤니케이션',
-    '시간 관리', '책임감', '열정적', '친화력', '전문성'
+    '성실함',
+    '적극적',
+    '창의적',
+    '꼼꼼함',
+    '리더십',
+    '협업 능력',
+    '문제 해결 능력',
+    '학습 능력',
+    '커뮤니케이션',
+    '시간 관리',
+    '책임감',
+    '열정적',
+    '친화력',
+    '전문성'
   ];
 
   @override
@@ -112,7 +150,9 @@ class _ProfileEditKeywordsState extends State<ProfileEditKeywords> {
       children: [
         Row(
           children: [
-            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text(title,
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             const SizedBox(width: 8),
             Text(
               '(${selectedItems.length}/$maxSelections)',
@@ -133,12 +173,14 @@ class _ProfileEditKeywordsState extends State<ProfileEditKeywords> {
             runSpacing: 8,
             children: options.map((option) {
               final isSelected = selectedItems.contains(option);
-              final canSelect = selectedItems.length < maxSelections || isSelected;
+              final canSelect =
+                  selectedItems.length < maxSelections || isSelected;
 
               return GestureDetector(
                 onTap: canSelect ? () => onToggle(option) : null,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? Colors.black
@@ -175,7 +217,8 @@ class _ProfileEditKeywordsState extends State<ProfileEditKeywords> {
     });
 
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
+      final url =
+          Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
 
       final keywords = {
         'job_experience': selectedJobExperience,
@@ -333,7 +376,8 @@ class _ProfileEditKeywordsState extends State<ProfileEditKeywords> {
                           ),
                         ),
                         child: _isSaving
-                            ? const CircularProgressIndicator(color: Colors.white)
+                            ? const CircularProgressIndicator(
+                                color: Colors.white)
                             : const Text(
                                 '저장하기',
                                 style: TextStyle(
@@ -354,4 +398,3 @@ class _ProfileEditKeywordsState extends State<ProfileEditKeywords> {
     );
   }
 }
-
