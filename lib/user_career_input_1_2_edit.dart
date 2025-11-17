@@ -331,7 +331,7 @@ class _UserCareerInputEditState extends State<UserCareerInputEdit> {
                     child: ElevatedButton(
                       onPressed: _isSaving ? null : _saveCareerData,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.black,
+                        backgroundColor: Color(0xFFEAB349),
                         shape: const RoundedRectangleBorder(
                           borderRadius: BorderRadius.zero,
                         ),

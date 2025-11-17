@@ -404,7 +404,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> {
                               }
                             },
                             style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.blue),
+                                backgroundColor: Color(0xFFEAB349)),
                             child: _isSaving
                                 ? const SizedBox(
                                     width: 20,

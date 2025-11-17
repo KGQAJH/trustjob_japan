@@ -252,7 +252,7 @@ class UserCareerInputKeyWordEditState extends State<UserCareerInputKeyWordEdit> 
                             child: ElevatedButton(
                               onPressed: _isSaving ? null : _saveKeywordData,
                               style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.black),
+                                  backgroundColor: Color(0xFFEAB349)),
                               child: _isSaving
                                   ? const SizedBox(
                                       width: 20,

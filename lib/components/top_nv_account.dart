@@ -50,7 +50,7 @@ class TopNavigationAccount extends StatelessWidget {
                     fontFamily: 'NotoSansKR',
                     fontSize: 20.sp,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black,
+                    color: Color(0xFFEAB349),
                   ),
                 ),
               ),
@@ -80,7 +80,7 @@ class TopNavigationAccount extends StatelessWidget {
                     : 0.0,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.black,
+                    color: Color(0xFFEAB349),
                     borderRadius: BorderRadius.circular(3.r),
                   ),
                 ),

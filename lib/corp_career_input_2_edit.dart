@@ -307,7 +307,7 @@ class CorpCareerInputDataEditState extends State<CorpCareerInputDataEdit> {
                               onPressed:
                                   _isSaving ? null : _onSaveButtonPressed,
                               style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.black),
+                                  backgroundColor: Color(0xFFEAB349)),
                               child: _isSaving
                                   ? const SizedBox(
                                       width: 20,

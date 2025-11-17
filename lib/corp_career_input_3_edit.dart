@@ -277,7 +277,7 @@ class CorpCareerInputTargetEditState extends State<CorpCareerInputTargetEdit> {
                     child: ElevatedButton(
                       onPressed: _isSaving ? null : _saveRecruitmentData,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.black,
+                        backgroundColor: Color(0xFFEAB349),
                         shape: const RoundedRectangleBorder(
                           borderRadius: BorderRadius.zero,
                         ),

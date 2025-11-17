@@ -209,7 +209,7 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
                                 }
                               },
                               style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.blue),
+                                  backgroundColor: Color(0xFFEAB349)),
                               child: _isSaving
                                   ? const SizedBox(
                                       width: 20,

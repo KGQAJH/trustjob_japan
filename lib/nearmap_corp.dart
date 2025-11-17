@@ -833,8 +833,8 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: Color.fromARGB(255, 234, 179, 73),
+                            backgroundColor: Color.fromARGB(255, 234, 179, 73),
+                            foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 32,
                               vertical: 16,
@@ -873,7 +873,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                         '검색 버튼을 클릭하여 주변 인재를 찾아보세요!',
                         style: TextStyle(
                           fontSize: 16,
-                          color: Color.fromARGB(255, 234, 179, 73),
+                          color: Colors.black,
                           fontWeight: FontWeight.w600,
                         ),
                         textAlign: TextAlign.center,

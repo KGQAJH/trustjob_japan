@@ -158,7 +158,7 @@ class _FindAccountPageState extends State<FindAccountPage>
           ),
           prefixIcon: Icon(
             iconData,
-            color: focusNode.hasFocus ? Colors.black : const Color(0xFF929292),
+            color: focusNode.hasFocus ? Color(0xFFEAB349) : const Color(0xFF929292),
           ),
           contentPadding: EdgeInsets.symmetric(vertical: 10.h),
           enabledBorder: OutlineInputBorder(
@@ -171,7 +171,7 @@ class _FindAccountPageState extends State<FindAccountPage>
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(5.r),
-            borderSide: const BorderSide(color: Colors.black),
+            borderSide: const BorderSide(color: Color(0xFFEAB349)),
           ),
         ),
       ),
@@ -184,7 +184,7 @@ class _FindAccountPageState extends State<FindAccountPage>
       child: ElevatedButton(
         onPressed: _isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.black,
+          backgroundColor: Color(0xFFEAB349),
           padding: EdgeInsets.symmetric(vertical: 15.h),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
         ),
@@ -257,7 +257,7 @@ class _FindAccountPageState extends State<FindAccountPage>
                       Tab(text: '아이디 찾기'),
                       Tab(text: '비밀번호 찾기'),
                     ],
-                    labelColor: Colors.black,
+                    labelColor: Color(0xFFEAB349),
                     unselectedLabelColor: Color(0xFF929292),
                     labelStyle: TextStyle(
                       fontFamily: 'NotoSansKR',
