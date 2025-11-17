@@ -15,6 +15,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:typed_data'; // ✅ Uint8List 사용 가능해짐
 import 'components/upload_shortform.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
+import 'components/photo_upload_card.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class UserCareerImage extends StatefulWidget {
   final String userId; // ✅ 이 줄 추가
@@ -31,11 +33,21 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   String? shortformVideoUrl; // 서버 업로드 후 S3 URL (응답으로 받음)
   String? shortformVideoPath; // 실제 파일 경로
   // 이미지 경로 저장
+  String? idPhotoPath; // 필수: 증명사진
+  String? optionalPhoto1Path; // 선택1: 전신샷 또는 측면 사진
+  String? optionalPhoto2Path; // 선택2: 전신샷 또는 측면 사진
+  String? optionalPhoto1Type; // 'full' or 'side'
+  String? optionalPhoto2Type; // 'full' or 'side'
+  
+  // 기존 변수들 (하위 호환성을 위해 유지)
   List<String> idPhotoPaths = [];
   List<String> fullPhotoPaths = [];
   List<String> facePhotoPaths = [];
   List<String> facePhotoPaths2 = [];
   List<String> facePhotoPaths3 = [];
+  
+  int currentFrameIndex = 0; // 현재 프레임 인덱스 (0: 첫 번째, 1: 두 번째, 2: 세 번째)
+  final ScrollController _horizontalScrollController = ScrollController();
 
   final int groupLimit = 2;
 
@@ -181,7 +193,21 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     final String userId = widget.userId;
 
     try {
-      // ✅ 3. 이미지 업로드 (증명사진, 전신사진, 얼굴사진)
+      // ✅ 3. 이미지 업로드 (새로운 로직)
+      // 필수: 증명사진
+      if (idPhotoPath != null && idPhotoPath!.isNotEmpty) {
+        await _uploadImageWithType(idPhotoPath!, userId, 'id', 'id');
+      }
+      // 선택1: 전신샷 또는 측면 사진
+      if (optionalPhoto1Path != null && optionalPhoto1Path!.isNotEmpty) {
+        await _uploadImageWithType(optionalPhoto1Path!, userId, optionalPhoto1Type ?? 'side', optionalPhoto1Type ?? 'side');
+      }
+      // 선택2: 전신샷 또는 측면 사진
+      if (optionalPhoto2Path != null && optionalPhoto2Path!.isNotEmpty) {
+        await _uploadImageWithType(optionalPhoto2Path!, userId, optionalPhoto2Type ?? 'side', optionalPhoto2Type ?? 'side');
+      }
+      
+      // 기존 로직 (하위 호환성)
       await _uploadImages(idPhotoPaths, userId, 'id');
       await _uploadImages(fullPhotoPaths, userId, 'full');
       await _uploadImages(facePhotoPaths, userId, 'face');
@@ -209,6 +235,66 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       await _uploadShortform(File(shortformVideoPath!));
     } else {
       debugPrint('[INFO] 선택된 숏폼 없음 - 업로드 건너뜀');
+    }
+  }
+
+  /// 단일 이미지 업로드 (photo_type 포함)
+  Future<void> _uploadImageWithType(
+      String imagePath, String userId, String fileType, String photoType) async {
+    try {
+      debugPrint('[INFO] $fileType 이미지 업로드 시작: $imagePath (photoType: $photoType)');
+
+      final file = File(imagePath);
+      if (!await file.exists()) {
+        debugPrint('[WARN] 파일이 존재하지 않음: $imagePath');
+        return;
+      }
+
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('$serverUrl/uploadFiles'),
+      );
+
+      request.fields['userId'] = userId;
+      request.fields['fileType'] = fileType;
+      request.fields['photoType'] = photoType; // ✅ photo_type 추가
+
+      final filename = imagePath.split('/').last;
+      final ext = filename.toLowerCase();
+
+      String contentType;
+      if (ext.endsWith('.jpg') || ext.endsWith('.jpeg')) {
+        contentType = 'image/jpeg';
+      } else if (ext.endsWith('.png')) {
+        contentType = 'image/png';
+      } else if (ext.endsWith('.heic')) {
+        contentType = 'image/heic';
+      } else {
+        contentType = 'image/jpeg';
+      }
+
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          'file',
+          imagePath,
+          filename: filename,
+          contentType: http_parser.MediaType.parse(contentType),
+        ),
+      );
+
+      final response = await request.send();
+      debugPrint('[INFO] 업로드 응답 코드: ${response.statusCode}');
+
+      if (response.statusCode != 200) {
+        final responseBody = await response.stream.bytesToString();
+        debugPrint('[ERROR] 업로드 실패: ${response.statusCode} $responseBody');
+        throw Exception('$fileType 이미지 업로드 실패');
+      }
+
+      debugPrint('[INFO] $fileType 이미지 업로드 성공: $imagePath');
+    } catch (e) {
+      debugPrint('[ERROR] $fileType 이미지 업로드 중 오류: $e');
+      rethrow;
     }
   }
 
@@ -314,6 +400,71 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     super.initState();
     _loadCachedData(); // ✅ 캐시에서 데이터 복원
     _checkExistingShortform(); // ✅ 서버에서 기존 숏폼 체크
+    
+    // 선택된 프레임이 가운데로 오도록 스크롤
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollToCenter();
+    });
+  }
+
+  @override
+  void dispose() {
+    _horizontalScrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToCenter() {
+    if (!_horizontalScrollController.hasClients || !mounted) return;
+    
+    final screenWidth = MediaQuery.of(context).size.width;
+    final cardWidth = 240.w; // 프레임 가로 크기
+    final spacing = 12.w; // 프레임 간 간격
+    final leftPadding = screenWidth / 2 - 120.w; // 왼쪽 여백
+    
+    // 선택된 프레임이 가운데로 오도록 계산
+    final targetOffset = leftPadding + currentFrameIndex * (cardWidth + spacing) - (screenWidth / 2) + (cardWidth / 2);
+    
+    _horizontalScrollController.animateTo(
+      targetOffset.clamp(0.0, _horizontalScrollController.position.maxScrollExtent),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  // 스크롤 위치에 따라 가장 가까운 프레임 인덱스 계산 및 자동 스냅
+  void _updateFrameIndexFromScroll() {
+    if (!_horizontalScrollController.hasClients || !mounted) return;
+    
+    final screenWidth = MediaQuery.of(context).size.width;
+    final cardWidth = 240.w;
+    final spacing = 12.w;
+    final leftPadding = screenWidth / 2 - 120.w;
+    final scrollOffset = _horizontalScrollController.offset;
+    
+    // 현재 스크롤 위치에서 가장 가까운 프레임 인덱스 계산
+    final centerX = scrollOffset + (screenWidth / 2);
+    final relativeX = centerX - leftPadding;
+    
+    int nearestIndex = 0;
+    double minDistance = double.infinity;
+    
+    for (int i = 0; i < 3; i++) {
+      final cardCenterX = i * (cardWidth + spacing) + (cardWidth / 2);
+      final distance = (relativeX - cardCenterX).abs();
+      if (distance < minDistance) {
+        minDistance = distance;
+        nearestIndex = i;
+      }
+    }
+    
+    if (nearestIndex != currentFrameIndex) {
+      setState(() {
+        currentFrameIndex = nearestIndex;
+      });
+      _saveCachedData();
+      // 가장 가까운 프레임으로 자동 스냅
+      _scrollToCenter();
+    }
   }
 
   /// 서버에서 기존 숏폼 체크
@@ -416,6 +567,14 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       try {
         final data = jsonDecode(cachedJson) as Map<String, dynamic>;
         setState(() {
+          // 새로운 변수들 복원
+          idPhotoPath = data['idPhotoPath'];
+          optionalPhoto1Path = data['optionalPhoto1Path'];
+          optionalPhoto2Path = data['optionalPhoto2Path'];
+          optionalPhoto1Type = data['optionalPhoto1Type'];
+          optionalPhoto2Type = data['optionalPhoto2Type'];
+          currentFrameIndex = data['currentFrameIndex'] ?? 0;
+          // 기존 변수들 복원 (하위 호환성)
           idPhotoPaths = List<String>.from(data['idPhotoPaths'] ?? []);
           fullPhotoPaths = List<String>.from(data['fullPhotoPaths'] ?? []);
           facePhotoPaths = List<String>.from(data['facePhotoPaths'] ?? []);
@@ -450,6 +609,14 @@ class UserCareerInputImageState extends State<UserCareerImage> {
 
     final cacheKey = 'career_input_cache_${userId}_page0';
     final data = {
+      // 새로운 변수들
+      'idPhotoPath': idPhotoPath,
+      'optionalPhoto1Path': optionalPhoto1Path,
+      'optionalPhoto2Path': optionalPhoto2Path,
+      'optionalPhoto1Type': optionalPhoto1Type,
+      'optionalPhoto2Type': optionalPhoto2Type,
+      'currentFrameIndex': currentFrameIndex,
+      // 기존 변수들 (하위 호환성)
       'idPhotoPaths': idPhotoPaths,
       'fullPhotoPaths': fullPhotoPaths,
       'facePhotoPaths': facePhotoPaths,
@@ -466,175 +633,285 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 255, 253, 253),
+      backgroundColor: Colors.white,
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
           title: '구직자 상세정보',
         ),
       ),
-      body: SingleChildScrollView(
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          color: const Color.fromARGB(255, 255, 253, 253),
+      body: Stack(
+        children: [
+          // 스크롤 가능한 컨텐츠
+          SingleChildScrollView(
+            padding: EdgeInsets.only(
+              left: 16.w,
+              right: 16.w,
+              top: 16.h,
+              bottom: 100.h, // 하단 버튼 공간 확보
+            ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 사진등록 헤더
-              const Align(
-                alignment: Alignment.topLeft, // ✅ 가운데 정렬로 변경
-                child: Padding(
-                  padding: EdgeInsets.only(left: 0, bottom: 0),
-                  child: Text(
-                    "1.사진등록",
+                Text(
+                    "증명사진과 일상사진을 등록해요!",
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: 20.sp,
                       fontWeight: FontWeight.bold,
                       color: Colors.black,
                     ),
                   ),
-                ),
-              ),
-              // 🔲 첫 번째 줄 - 3개 이미지
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+                SizedBox(height: 24.h),
+                
+                // 3개 프레임이 같은 열에 함께 노출 (가운데 원본 크기, 좌우 0.75배)
+                SizedBox(
+                  height: 400.h, // 프레임 세로 크기 증가
+                  child: Stack(
+                    children: [
+                      NotificationListener<ScrollNotification>(
+                        onNotification: (notification) {
+                          if (notification is ScrollEndNotification) {
+                            // 스크롤이 끝났을 때 가장 가까운 프레임으로 이동
+                            _updateFrameIndexFromScroll();
+                          }
+                          return false;
+                        },
+                        child: SingleChildScrollView(
+                          controller: _horizontalScrollController,
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                        child: Row(
                 children: [
-                  Expanded(
-                    child: UploadImg(
-                      main: '',
-                      sub: "정면 얼굴",
-                      numbers: 1,
-                      imageType: 'id',
-                      initialPaths: idPhotoPaths,
-                      onImagesSelected: (paths) {
+                            SizedBox(width: MediaQuery.of(context).size.width / 2 - 120.w), // 왼쪽 여백 (가운데 정렬용)
+                            // 1번 프레임 (필수 - 증명사진)
+                            Padding(
+                              padding: EdgeInsets.symmetric(vertical: 20.h), // 상하단 간격 추가
+                              child: SizedBox(
+                                width: 240.w, // 프레임 가로 크기 키움
+                                child: Transform.scale(
+                                  scale: currentFrameIndex == 0 ? 1.0 : 0.75,
+                                  child: PhotoUploadCard(
+                                    iconPath: 'assets/icon_img/input/id_pic_user.svg',
+                                    title: '필수',
+                                    subtitle: '증명사진',
+                                    isRequired: true,
+                                    initialPath: idPhotoPath,
+                                    onPhotoSelected: (path, photoType) {
                         setState(() {
-                          idPhotoPaths = paths;
+                                        idPhotoPath = path;
                         });
-                        _saveCachedData(); // ✅ 자동 저장
+                                      _saveCachedData();
                       },
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: UploadImg(
-                      main: '',
-                      sub: "전체 몸이 보이게",
-                      numbers: 1,
-                      imageType: 'full',
-                      initialPaths: fullPhotoPaths,
-                      onImagesSelected: (paths) {
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            // 2번 프레임 (선택 - 전신샷 또는 측면 사진)
+                            Padding(
+                              padding: EdgeInsets.symmetric(vertical: 20.h), // 상하단 간격 추가
+                              child: SizedBox(
+                                width: 240.w, // 프레임 가로 크기 키움
+                                child: Transform.scale(
+                                  scale: currentFrameIndex == 1 ? 1.0 : 0.75,
+                                  child: PhotoUploadCard(
+                                    title: '선택',
+                                    subtitle: '전신샷 또는 측면 사진',
+                                    initialPath: optionalPhoto1Path,
+                                    onPhotoSelected: (path, photoType) {
                         setState(() {
-                          fullPhotoPaths = paths;
+                                        optionalPhoto1Path = path;
+                                        optionalPhoto1Type = photoType;
                         });
-                        _saveCachedData(); // ✅ 자동 저장
+                                      _saveCachedData();
                       },
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: UploadImg(
-                      main: '',
-                      sub: "셀카 또는 얼굴 중심",
-                      numbers: 1,
-                      imageType: 'face',
-                      initialPaths: facePhotoPaths,
-                      onImagesSelected: (paths) {
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            // 3번 프레임 (선택 - 전신샷 또는 측면 사진)
+                            Padding(
+                              padding: EdgeInsets.symmetric(vertical: 20.h), // 상하단 간격 추가
+                              child: SizedBox(
+                                width: 240.w, // 프레임 가로 크기 키움
+                                child: Transform.scale(
+                                  scale: currentFrameIndex == 2 ? 1.0 : 0.75,
+                                  child: PhotoUploadCard(
+                                    title: '선택',
+                                    subtitle: '전신샷 또는 측면 사진',
+                                    initialPath: optionalPhoto2Path,
+                                    onPhotoSelected: (path, photoType) {
                         setState(() {
-                          facePhotoPaths = paths;
+                                        optionalPhoto2Path = path;
+                                        optionalPhoto2Type = photoType;
                         });
-                        _saveCachedData(); // ✅ 자동 저장
+                                      _saveCachedData();
                       },
+                    ),
+                  ),
+                              ),
+                            ),
+                            SizedBox(width: MediaQuery.of(context).size.width / 2 - 120.w), // 오른쪽 여백 (가운데 정렬용)
+                          ],
+                        ),
+                        ),
+                      ),
+                      // 좌측 < 버튼 (2번, 3번 프레임이 가운데일 때만 표시)
+                      if (currentFrameIndex > 0)
+                        Positioned(
+                          left: 5.w,
+                          top: 0,
+                          bottom: 0,
+                          child: Center(
+                            child: GestureDetector(
+                              onTap: () {
+                        setState(() {
+                                  currentFrameIndex--;
+                                });
+                                _saveCachedData();
+                                _scrollToCenter();
+                              },
+                              child: Container(
+                                padding: EdgeInsets.all(8.w),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.5),
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.2),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(
+                                  Icons.arrow_back_ios,
+                                  size: 20.sp,
+                                  color: const Color(0xFFEAB349),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      // 우측 > 버튼 (1번, 2번 프레임이 가운데일 때만 표시)
+                      if (currentFrameIndex < 2)
+                        Positioned(
+                          right: 5.w,
+                          top: 0,
+                          bottom: 0,
+                          child: Center(
+                            child: GestureDetector(
+                              onTap: () {
+                        setState(() {
+                                  currentFrameIndex++;
+                                });
+                                _saveCachedData();
+                                _scrollToCenter();
+                              },
+                              child: Container(
+                                padding: EdgeInsets.all(8.w),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.5),
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withOpacity(0.2),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Icon(
+                                  Icons.arrow_forward_ios,
+                                  size: 20.sp,
+                                  color: const Color(0xFFEAB349),
+                                ),
+                              ),
+                            ),
                     ),
                   ),
                 ],
+                  ),
               ),
 
-              const SizedBox(height: 8),
+                SizedBox(height: 24.h),
 
-              // 🔲 두 번째 줄 - 2개 이미지
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: UploadImg(
-                      main: '',
-                      sub: "추가 사진1(셀카)",
-                      numbers: 1,
-                      imageType: 'face',
-                      initialPaths: facePhotoPaths2,
-                      onImagesSelected: (paths) {
-                        setState(() {
-                          facePhotoPaths2 = paths;
-                        });
-                        _saveCachedData(); // ✅ 자동 저장
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: UploadImg(
-                      main: '',
-                      sub: "추가 사진2(셀카)",
-                      numbers: 1,
-                      imageType: 'face',
-                      initialPaths: facePhotoPaths3,
-                      onImagesSelected: (paths) {
-                        setState(() {
-                          facePhotoPaths3 = paths;
-                        });
-                        _saveCachedData(); // ✅ 자동 저장
-                      },
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 24),
-
-              // 🔲 숏폼
+                // 🔲 숏폼 (기존 디자인 유지)
               UploadShortForm(
-                initialVideoPath: shortformVideoPath, // ✅ 캐시된 경로 전달
+                  initialVideoPath: shortformVideoPath,
                 onShortformUploaded: (file) async {
-                  // ✅ 비디오 선택 시 경로 저장 (서버 업로드는 "다음" 버튼 클릭 시)
                   debugPrint('[INFO] 숏폼 선택됨: ${file.path}');
                   shortformVideoPath = file.path;
-                  shortformVideoUrl = null; // URL 초기화 (재업로드를 위해)
-                  _saveCachedData(); // ✅ 자동 저장
+                    shortformVideoUrl = null;
+                    _saveCachedData();
                 },
                 onShortformDeleted: () async {
-                  // ✅ 숏폼 삭제 처리
                   await _deleteShortform();
                 },
+                ),
+              ],
+            ),
+          ),
+          
+          // 하단 고정 버튼 (job_post_create 스타일)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              padding: EdgeInsets.all(16.r),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 10,
+                    offset: const Offset(0, -2),
+                  ),
+                ],
               ),
-
-              const SizedBox(height: 24),
-
-              // 🔲 버튼
-              Row(
+              child: SafeArea(
+                top: false,
+                child: Row(
                 children: [
                   Expanded(
+                      child: SizedBox(
+                        height: 52.h,
                     child: ElevatedButton(
-                      onPressed: null, // ✅ 이전 버튼 비활성화
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.grey,
-                        disabledBackgroundColor:
-                            Colors.grey.shade400, // 비활성화 색상
+                          onPressed: null,
+                          style: ButtonStyle(
+                            backgroundColor: MaterialStateProperty.all(Colors.grey.shade300),
+                            elevation: MaterialStateProperty.all(0),
+                            shape: MaterialStateProperty.all(
+                              RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                            ),
+                          ),
+                          child: Text(
+                            "뒤로",
+                            style: TextStyle(
+                              color: Colors.black,
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
                       ),
-                      child: const Text("뒤로"),
                     ),
-                  ),
-                  const SizedBox(width: 12),
+                    SizedBox(width: 12.w),
                   Expanded(
+                      child: SizedBox(
+                        height: 52.h,
                     child: ElevatedButton(
-                      onPressed: () async {
-                        if (_isSaving) return; // 중복 클릭 방지
-                        await saveDataToServer(); // 1️⃣ 실제 업로드 실행
+                          onPressed: _isSaving ? null : () async {
+                            if (_isSaving) return;
+                            await saveDataToServer();
 
-                        // ✅ 경력 입력 진행 상태 저장
                         final prefs = await SharedPreferences.getInstance();
-                        final userId =
-                            prefs.getString('userId') ?? widget.userId;
+                            final userId = prefs.getString('userId') ?? widget.userId;
                         if (userId.isNotEmpty) {
                           await prefs.setString(
                               'career_input_progress_$userId', 'career_1');
@@ -642,29 +919,49 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                         }
 
                         if (mounted) {
-                          // 2️⃣ 완료 후 페이지 이동
                           Navigator.of(context).push(_createCardRoute());
                         }
                       },
-                      style: ElevatedButton.styleFrom(
-                          backgroundColor: Color(0xFFEAB349)),
+                          style: ButtonStyle(
+                            backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
+                              if (states.contains(MaterialState.disabled)) {
+                                return Colors.grey.shade500;
+                              }
+                              return const Color(0xFFEAB349);
+                            }),
+                            elevation: MaterialStateProperty.all(0),
+                            shadowColor: MaterialStateProperty.all(Colors.transparent),
+                            surfaceTintColor: MaterialStateProperty.all(Colors.transparent),
+                            shape: MaterialStateProperty.all(
+                              RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                            ),
+                          ),
                       child: _isSaving
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text("저장"),
-                    ),
-                  ),
-                  // Bottom safe area padding for Android navigation bar
-                  SizedBox(
-                    height: MediaQuery.of(context).viewPadding.bottom + 20,
-                  ),
-                ],
+                              ? SizedBox(
+                                  width: 20.w,
+                                  height: 20.h,
+                                  child: const CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : Text(
+                                  "저장",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18.sp,
+                                    fontFamily: 'NotoSansKR',
+                                  ),
+                                ),
+                        ),
+                      ),
               ),
             ],
           ),
         ),
+            ),
+          ),
+        ],
       ),
     );
   }

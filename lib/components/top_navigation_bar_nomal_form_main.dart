@@ -9,6 +9,8 @@ import 'package:trustjob/match_card_corp.dart';
 import 'package:trustjob/match_card_user.dart';
 import 'package:trustjob/profile_user.dart';
 import 'package:trustjob/profile_corp.dart';
+import 'package:trustjob/user_career_input_0.dart'; // ✅ 경력 입력 첫 페이지 (user) - 이미지 등록
+import 'package:trustjob/corp_career_input_0.dart'; // ✅ 경력 입력 첫 페이지 (corp) - 이미지 등록
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'dart:async'; // 타이머 추가
@@ -218,6 +220,36 @@ class _TopNavigationBarNomalFormState
                 ),
                 Row(
                   children: [
+                    // ✅ 임시 버튼 추가 (알림 아이콘 왼쪽)
+                    TextButton(
+                      onPressed: () {
+                        // user면 user 경력 입력 첫 페이지(0번)로, corp면 corp 경력 입력 첫 페이지(0번)로 이동
+                        if (widget.currentUserType == 'user' && _userId != null && _userId!.isNotEmpty) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => UserCareerImage(userId: _userId!),
+                            ),
+                          );
+                        } else if (widget.currentUserType == 'corp' && _corpId != null && _corpId!.isNotEmpty) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => CorpCareerImage(corpId: _corpId!),
+                            ),
+                          );
+                        }
+                      },
+                      child: Text(
+                        '임시',
+                        style: TextStyle(
+                          fontFamily: 'NotoSansKR',
+                          fontSize: 14.sp,
+                          color: Color(0xFFEAB349),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 4.w),
                     IconButton(
                       icon: Stack(
                         children: [

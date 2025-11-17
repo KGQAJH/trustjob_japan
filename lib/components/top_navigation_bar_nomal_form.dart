@@ -23,26 +23,13 @@ class TopNavigationBarNomalForm extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border(
-          bottom: BorderSide(
-            color: Color.fromARGB(77, 234, 179, 73),
-            width: 1.0,
-          ),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Color.fromARGB(77, 234, 179, 73),
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
-        ],
       ),
-      height: dynamicTopPadding + 40.h, // 높이 조정
       child: Padding(
         padding: EdgeInsets.only(
           left: 10.w,
           top: dynamicTopPadding,
           right: 10.w,
+          bottom: 0,
         ),
         child: Row(
           children: [
@@ -52,13 +39,13 @@ class TopNavigationBarNomalForm extends StatelessWidget {
                 child: BackActButton(onPressed: onBack),
               )
             else
-              SizedBox(width: 12.w), // 백 버튼이 없을 때 좌측 공백
+              SizedBox(width: 8.w), // 백 버튼이 없을 때 좌측 공백
             SizedBox(width: 8.w),
             Text(
               title,
               style: TextStyle(
                 fontFamily: 'NotoSansKR',
-                fontSize: 20.sp,
+                fontSize: 23.sp,
                 fontWeight: FontWeight.bold,
                 color: Color.fromARGB(255, 234, 179, 73),
               ),

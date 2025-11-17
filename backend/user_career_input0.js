@@ -73,13 +73,14 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
   console.log("➡️ req.body:", req.body);
   console.log("➡️ req.file:", req.file);
   
-  const { userId } = req.body;
+  const { userId, photoType } = req.body;
   const fileType = (req.body.fileType || "").toLowerCase();    // ← 대소문자 정규화
   const file = req.file;
 
   console.log("📥 [uploadFiles] 요청 수신됨");
   console.log("➡️ userId:", userId);
   console.log("➡️ fileType:", fileType);
+  console.log("➡️ photoType:", photoType || "없음");
   console.log("➡️ file.originalname:", file?.originalname || "없음");
   console.log("➡️ file.mimetype:", file?.mimetype || "없음");
   console.log("➡️ file.size:", file?.size || "없음");
@@ -129,14 +130,14 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
     }).promise();
     console.log("📉 S3 압축본 업로드 완료:", compressedS3.Location);
 
-    // DB 저장
+    // DB 저장 (photo_type 포함)
     const result = await conn.execute(
       `INSERT INTO uploaded_images
          (user_id, original_name,
           s3_key,            s3_url,
           compressed_s3_key, compressed_s3_url,
-          saved_name,        compressed_path)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          saved_name,        compressed_path, photo_type)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         userId,
         file.originalname,
@@ -146,6 +147,7 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
         compressedS3.Location,
         baseName,
         compressedKey,
+        photoType || fileType, // photo_type이 없으면 fileType 사용
       ],
     );
     console.log("🛢️ DB 저장 완료:", result[0]);

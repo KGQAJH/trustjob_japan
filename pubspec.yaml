@@ -177,6 +177,8 @@ flutter:
     - assets/nearmap.png
     - assets/daily/note_type.png
     - assets/daily/near_map.png
+    - assets/icon_img/input/id_pic_user.svg
+    - assets/icon_img/input/camera.svg
 
 
     #- assets/location.png
