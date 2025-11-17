@@ -49,7 +49,7 @@ class CompletePopup extends StatelessWidget {
             Container(
               height: 50,
               width: double.infinity,
-              color: Color.fromARGB(255, 0, 0, 0),
+              color: Color(0xFFEAB349),
               alignment: Alignment.centerLeft,
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Text(
@@ -99,7 +99,8 @@ class CompletePopup extends StatelessWidget {
                           context: context,
                           text: '로그인 하러 가기',
                           color: Colors.white,
-                          textColor: Colors.black,
+                          textColor: Color(0xFFEAB349),
+                          borderColor: Color(0xFFEAB349),
                           onPressed: () {
                             Navigator.pushReplacement(
                               context,
@@ -111,8 +112,9 @@ class CompletePopup extends StatelessWidget {
                       _buildButton(
                         context: context,
                         text: _getPrimaryButtonText(),
-                        color: Color.fromARGB(255, 0, 0, 0),
+                        color: Color(0xFFEAB349),
                         textColor: Colors.white,
+                        borderColor: Color(0xFFEAB349),
                         onPressed: () {
                           Navigator.pop(context); // 팝업 닫기
                           Navigator.of(context, rootNavigator: true)
@@ -141,6 +143,7 @@ class CompletePopup extends StatelessWidget {
     required String text,
     required Color color,
     required Color textColor,
+    required Color borderColor,
     required VoidCallback onPressed,
   }) {
     return GestureDetector(
@@ -151,7 +154,7 @@ class CompletePopup extends StatelessWidget {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(5),
-          border: Border.all(color: const Color(0xffc2c2c2), width: 0.5),
+          border: Border.all(color: borderColor, width: 1.5),
         ),
         alignment: Alignment.center,
         child: Text(
