@@ -83,34 +83,31 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
     double iconSize = 25;
     double fontSize = 12;
 
-    // Hero 위젯으로 감싸서 페이지 전환 시 바텀 네비게이션바는 고정
-    return Hero(
-      tag: 'bottom_navigation_bar', // 모든 페이지에서 동일한 태그 사용
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border(
-            top: BorderSide(
-              color: Color.fromARGB(77, 234, 179, 73),
-              width: 1.0,
-            ),
+    // ✅ bottomNavigationBar 슬롯에서는 Container만 사용
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          top: BorderSide(
+            color: Color.fromARGB(77, 234, 179, 73),
+            width: 1.0,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Color.fromARGB(77, 234, 179, 73),
-              blurRadius: 4,
-              offset: Offset(0, -2),
-            ),
-          ],
         ),
-        child: BottomAppBar(
-          height: 60, // ✅ 명시적인 높이 설정
-          color: Colors.white,
-          padding: EdgeInsets.zero, // ✅ 기본 패딩 제거
-          elevation: 0, // ✅ 그림자 제거 (경계선만 보이게)
+        boxShadow: [
+          BoxShadow(
+            color: Color.fromARGB(77, 234, 179, 73),
+            blurRadius: 4,
+            offset: Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Container(
+          height: 60,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
-            crossAxisAlignment: CrossAxisAlignment.center, // ✅ 세로 중앙 정렬
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               buildNavItem(
                 label: '데일리',
@@ -258,7 +255,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
           ),
         ),
       ),
-    ); // Hero 위젯 닫기
+    );
   }
 
   Widget buildNavItem({

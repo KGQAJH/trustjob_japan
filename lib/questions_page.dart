@@ -117,7 +117,7 @@ class _InquiryPageState extends State<QuestionsPage> {
                                 fillColor: Colors.white, // ✅ 입력 필드 배경색 흰색
                                 contentPadding: EdgeInsets.symmetric(
                                   horizontal: 16,
-                                  vertical: 16,
+                                  vertical: 12,
                                 ),
                               ),
                               items: _inquiryTypes.map((String type) {
@@ -143,6 +143,10 @@ class _InquiryPageState extends State<QuestionsPage> {
                                 border: OutlineInputBorder(),
                                 labelText: '이메일 주소',
                                 hintText: 'example@email.com',
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 16),
@@ -238,6 +242,10 @@ class _InquiryPageState extends State<QuestionsPage> {
                                 border: OutlineInputBorder(),
                                 labelText: '의견을 남겨주세요',
                                 alignLabelWithHint: true,
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
                               ),
                               style: const TextStyle(fontSize: 14),
                             ),
