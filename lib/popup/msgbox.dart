@@ -106,7 +106,7 @@ Future<Future<Object?>?> msgbox(
                               onYesPressed();
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF000000), // ✅ 색상 코드 통일
+                              backgroundColor: const Color(0xFFEAB349), // ✅ 브랜드 색상
                               elevation: 0, // ✅ 그림자 제거
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8), // ✅ 둥근 모서리
@@ -162,7 +162,7 @@ Future<Future<Object?>?> msgbox(
                                     onYesPressed();
                                   },
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF000000), // ✅ 색상 코드 통일
+                                    backgroundColor: const Color(0xFFEAB349), // ✅ 브랜드 색상
                                     elevation: 0, // ✅ 그림자 제거
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(8), // ✅ 둥근 모서리

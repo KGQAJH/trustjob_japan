@@ -103,6 +103,7 @@ const portfolioDownloadRoutes = require('./portfolio_download');
 const adminRoutes = require('./admin');
 const adminJobPostsRoutes = require('./admin_jobposts');
 const ipWhitelist = require('./middleware/ip_whitelist');
+const checkAppVersion = require('./middleware/version_check');
 
 require('./chat_cleanup_cron');
 require('./ad_expiry_notifications');
@@ -133,6 +134,9 @@ app.set('io', io);
 
 // 미들웨어 설정
 app.use(cors());
+
+// ✅ 앱 버전 체크 미들웨어 (모든 API 요청에 적용)
+app.use(checkAppVersion);
 
 // ✅ 요청 타임아웃 설정 (5분)
 app.use((req, res, next) => {

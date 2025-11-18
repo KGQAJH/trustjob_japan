@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:async';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +10,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'ads/full_overlay_ads.dart';
 import 'login.dart';
+import 'main.dart' as main_file;
 import 'match_card_all_list.dart';
 import 'match_card_all_list_corp.dart';
 import 'user_career_input_0.dart';
@@ -103,6 +106,12 @@ class _SplashStoryPageState extends State<SplashStoryPage>
   // 네비게이션 한 군데로 모으기: 모든 로딩 완료 후 광고 표시 → 페이지 이동
   Future<void> _showOverlayThenGo() async {
     if (!mounted) return;
+
+    // ✅ 버전 체크: 업데이트 필요 시 앱 종료
+    if (main_file.updateRequired) {
+      await _showUpdateRequiredDialog();
+      return;
+    }
 
     setState(() => _loadingPercent = 70.0);
 
@@ -491,6 +500,52 @@ class _SplashStoryPageState extends State<SplashStoryPage>
             child: const Text('업데이트'),
           ),
         ],
+      ),
+    );
+  }
+
+  /// ✅ 앱 버전 업데이트 필요 다이얼로그 표시 (앱 종료)
+  Future<void> _showUpdateRequiredDialog() async {
+    if (!mounted) return;
+
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          title: const Text(
+            '업데이트 필요',
+            style: TextStyle(
+              fontFamily: 'NotoSansKR',
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: const Text(
+            '앱 업데이트가 필요합니다. 최신 버전으로 업데이트해 주세요.',
+            style: TextStyle(fontFamily: 'NotoSansKR'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                // 앱 종료
+                if (Platform.isAndroid) {
+                  SystemNavigator.pop(); // Android
+                } else {
+                  exit(0); // iOS
+                }
+              },
+              child: const Text(
+                '확인',
+                style: TextStyle(
+                  fontFamily: 'NotoSansKR',
+                  color: Color(0xFFEAB349),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

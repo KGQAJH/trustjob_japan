@@ -1,0 +1,193 @@
+import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'dart:convert';
+import 'dart:io';
+
+/// ✅ 앱 버전 정보를 포함한 HTTP 클라이언트 유틸리티
+class AppHttpClient {
+  static String? _appVersion;
+  static bool _initialized = false;
+  static BuildContext? _context;
+
+  /// 앱 버전 정보를 초기화 (앱 시작 시 한 번만 호출)
+  static Future<void> initialize() async {
+    if (_initialized) return;
+
+    try {
+      final packageInfo = await PackageInfo.fromPlatform();
+      _appVersion = '${packageInfo.version}+${packageInfo.buildNumber}';
+      _initialized = true;
+      print('✅ [HTTP Client] 앱 버전 초기화: $_appVersion');
+    } catch (e) {
+      print('🟥 [HTTP Client] 앱 버전 초기화 실패: $e');
+      _appVersion = '1.5.2+8'; // 폴백 버전
+    }
+  }
+
+  /// 전역 컨텍스트 설정 (다이얼로그 표시용)
+  static void setContext(BuildContext context) {
+    _context = context;
+  }
+
+  /// 426 응답 처리 (업데이트 필요)
+  static Future<void> _handleUpdateRequired(http.Response response) async {
+    try {
+      final body = jsonDecode(response.body);
+      final message = body['message'] ?? '앱 업데이트가 필요합니다.';
+
+      // 다이얼로그 표시
+      if (_context != null && _context!.mounted) {
+        await showDialog(
+          context: _context!,
+          barrierDismissible: false,
+          builder: (context) => PopScope(
+            canPop: false,
+            child: AlertDialog(
+              title: const Text(
+                '업데이트 필요',
+                style: TextStyle(
+                  fontFamily: 'NotoSansKR',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: Text(
+                message,
+                style: const TextStyle(fontFamily: 'NotoSansKR'),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    // 앱 종료
+                    if (Platform.isAndroid) {
+                      SystemNavigator.pop(); // Android
+                    } else {
+                      exit(0); // iOS
+                    }
+                  },
+                  child: const Text(
+                    '확인',
+                    style: TextStyle(
+                      fontFamily: 'NotoSansKR',
+                      color: Color(0xFFEAB349),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      } else {
+        // 컨텍스트가 없으면 바로 종료
+        print('🟥 [HTTP Client] 업데이트 필요 - 앱 종료');
+        if (Platform.isAndroid) {
+          SystemNavigator.pop();
+        } else {
+          exit(0);
+        }
+      }
+    } catch (e) {
+      print('🟥 [HTTP Client] 업데이트 필요 처리 실패: $e');
+      // 에러 발생 시에도 앱 종료
+      if (Platform.isAndroid) {
+        SystemNavigator.pop();
+      } else {
+        exit(0);
+      }
+    }
+  }
+
+  /// 기본 헤더 (앱 버전 포함)
+  static Map<String, String> get defaultHeaders {
+    return {
+      'Content-Type': 'application/json; charset=UTF-8',
+      'app-version': _appVersion ?? '1.5.2+8',
+    };
+  }
+
+  /// GET 요청 (앱 버전 헤더 자동 포함)
+  static Future<http.Response> get(
+    Uri url, {
+    Map<String, String>? headers,
+  }) async {
+    final mergedHeaders = {...defaultHeaders, ...?headers};
+    final response = await http.get(url, headers: mergedHeaders);
+
+    // 426 응답 체크
+    if (response.statusCode == 426) {
+      await _handleUpdateRequired(response);
+    }
+
+    return response;
+  }
+
+  /// POST 요청 (앱 버전 헤더 자동 포함)
+  static Future<http.Response> post(
+    Uri url, {
+    Map<String, String>? headers,
+    Object? body,
+  }) async {
+    final mergedHeaders = {...defaultHeaders, ...?headers};
+    final response = await http.post(url, headers: mergedHeaders, body: body);
+
+    // 426 응답 체크
+    if (response.statusCode == 426) {
+      await _handleUpdateRequired(response);
+    }
+
+    return response;
+  }
+
+  /// PUT 요청 (앱 버전 헤더 자동 포함)
+  static Future<http.Response> put(
+    Uri url, {
+    Map<String, String>? headers,
+    Object? body,
+  }) async {
+    final mergedHeaders = {...defaultHeaders, ...?headers};
+    final response = await http.put(url, headers: mergedHeaders, body: body);
+
+    // 426 응답 체크
+    if (response.statusCode == 426) {
+      await _handleUpdateRequired(response);
+    }
+
+    return response;
+  }
+
+  /// DELETE 요청 (앱 버전 헤더 자동 포함)
+  static Future<http.Response> delete(
+    Uri url, {
+    Map<String, String>? headers,
+    Object? body,
+  }) async {
+    final mergedHeaders = {...defaultHeaders, ...?headers};
+    final response = await http.delete(url, headers: mergedHeaders, body: body);
+
+    // 426 응답 체크
+    if (response.statusCode == 426) {
+      await _handleUpdateRequired(response);
+    }
+
+    return response;
+  }
+
+  /// PATCH 요청 (앱 버전 헤더 자동 포함)
+  static Future<http.Response> patch(
+    Uri url, {
+    Map<String, String>? headers,
+    Object? body,
+  }) async {
+    final mergedHeaders = {...defaultHeaders, ...?headers};
+    final response = await http.patch(url, headers: mergedHeaders, body: body);
+
+    // 426 응답 체크
+    if (response.statusCode == 426) {
+      await _handleUpdateRequired(response);
+    }
+
+    return response;
+  }
+}

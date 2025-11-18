@@ -488,6 +488,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
             DropdownButtonFormField<String>(
               value: selectedNationality,
               decoration: const InputDecoration(labelText: '국적'),
+              dropdownColor: Colors.white, // ✅ 드롭다운 배경색 흰색으로 설정
               items: const [
                 DropdownMenuItem(value: 'korean', child: Text('대한민국')),
                 DropdownMenuItem(value: 'other', child: Text('기타')),
@@ -560,9 +561,9 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
               style: ButtonStyle(
                 backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {
-                    return Colors.grey.shade500;
+                    return Colors.grey.shade300;
                   }
-                  return Colors.black;
+                  return const Color.fromARGB(255, 234, 179, 73);
                 }),
                 elevation: MaterialStateProperty.all(0),
                 shape: MaterialStateProperty.all(

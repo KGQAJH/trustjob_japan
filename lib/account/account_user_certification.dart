@@ -698,9 +698,9 @@ class _AccountUserCertificationState extends State<AccountUserCertification> {
                 backgroundColor:
                     MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {
-                    return Colors.grey.shade500;
+                    return Colors.grey.shade300;
                   }
-                  return Colors.black;
+                  return const Color.fromARGB(255, 234, 179, 73);
                 }),
                 elevation: MaterialStateProperty.all(0),
                 shape: MaterialStateProperty.all(

@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
+import 'package:trustjob/components/bottom_nv.dart';
 
 // ───────────────────────────────────────────────────────────────────────────────
 class SubscriptionPage extends StatefulWidget {
@@ -804,6 +805,10 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
     return Scaffold(
       backgroundColor: Colors.white,
+      bottomNavigationBar: BottomNavigationBarWidget(
+        selectedMenu: 'MY',
+        currentUserType: widget.currentUserType,
+      ),
       body: Stack(
         children: [
           // 스크롤 컨텐츠

@@ -39,7 +39,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
   String? userId;
   String userName = '';
   String companyName = '';
-  bool isLoading = true;
   String userImageUrl = ''; // ← 프로필 이미지 URL 저장용
   bool _imageLoadFailed = false; // 이미지 로딩 실패 여부
   int _viewCount = 0; // ✅ '내 프로필 조회' 실시간 카운트
@@ -349,10 +348,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
     await _fetchUserCoin(); // ✅ 코인도 서버에서 최신값으로
     await _fetchUserLikeCount(); // ✅ 유저가 받은 찜 개수
     await _fetchCorpApplyCount(); // ✅ 기업이 받은 지원 개수
-
-    setState(() {
-      isLoading = false;
-    });
   }
 
   bool _isScrolled = false;
@@ -371,12 +366,6 @@ class _MyInfoPageState extends State<MyInfoPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-
     _scrollController.addListener(_handleScroll);
     final media = MediaQuery.of(context);
     final double baseTopPadding = 12.h;

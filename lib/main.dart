@@ -108,10 +108,14 @@ import 'job_post_create.dart';
 import 'job_review_form.dart';
 import 'proposal_history_page.dart';
 import 'main_container.dart'; // ✅ 바텀바 고정 컨테이너
+import 'utils/http_client.dart'; // ✅ 앱 버전 체크용 HTTP 클라이언트
 
 // Create a RouteObserver instance
 final RouteObserver<ModalRoute<void>> routeObserver =
     RouteObserver<ModalRoute<void>>();
+
+// ✅ 앱 업데이트 필요 여부 (전역 변수, run_app.dart에서 접근 가능)
+bool updateRequired = false;
 
 void main() async {
   print("===== 앱 시작 =====");
@@ -132,6 +136,33 @@ void main() async {
       print('📦 PackageName/BundleId = ${info.packageName}');
     } catch (e) {
       print("❌ PackageInfo 실패: $e");
+    }
+
+    // ✅ HTTP 클라이언트 초기화 (앱 버전 헤더 추가)
+    try {
+      await AppHttpClient.initialize();
+      print("✅ HTTP Client 초기화 완료");
+
+      // ✅ 앱 시작 시 버전 체크
+      try {
+        final response = await http.get(
+          Uri.parse('https://api.itlab.io.kr/ping'),
+          headers: {
+            'app-version': AppHttpClient.defaultHeaders['app-version'] ?? '1.5.2+8',
+          },
+        );
+
+        if (response.statusCode == 426) {
+          print('🚫 [Version Check] 앱 업데이트 필요 - 앱 종료 예정');
+          updateRequired = true;
+        } else {
+          print('✅ [Version Check] 버전 체크 통과');
+        }
+      } catch (e) {
+        print('⚠️  [Version Check] 버전 체크 실패 (서버 연결 불가): $e');
+      }
+    } catch (e) {
+      print("❌ HTTP Client 초기화 실패: $e");
     }
 
     // 날짜 초기화
@@ -405,8 +436,12 @@ class FigmaToCodeApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false, // 디버그 배너 제거 (애플 심사 요구사항)
-      useInheritedMediaQuery: true,
       navigatorKey: AppNavigator.key, // ✅ 전역 루트 네비게이터 키로 통일
+      // ✅ 전역 컨텍스트 설정 (앱 버전 체크용)
+      builder: (context, child) {
+        AppHttpClient.setContext(context);
+        return child ?? const SizedBox.shrink();
+      },
       theme: ThemeData.light().copyWith(
         primaryColor: const Color.fromARGB(255, 234, 179, 73), // 앱 대표 색상
         colorScheme: ColorScheme.light(

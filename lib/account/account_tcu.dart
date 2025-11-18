@@ -633,7 +633,7 @@ class _AccountTcuState extends State<AccountTcu> {
             color: terms
                     .where((e) => e['required'] == true && e['checked'] != true)
                     .isEmpty
-                ? Colors.black
+                ? const Color.fromARGB(255, 234, 179, 73)
                 : Colors.grey.shade300,
             alignment: Alignment.center,
             child: Text(

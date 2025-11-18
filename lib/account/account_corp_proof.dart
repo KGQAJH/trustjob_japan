@@ -512,18 +512,25 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                               fontWeight: FontWeight.w700)),
                       content: Text(
                         '사업자등록증을 등록하지 않아 서비스에 제한이 됩니다.\n\nitlab@itlab.io.kr에 사업자등록증을 첨부하여 보내주세요.',
-                        style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR'),
+                        style: TextStyle(
+                            fontSize: 14.sp, fontFamily: 'NotoSansKR'),
                       ),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(context, false),
                           child: Text('취소',
-                              style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR')),
+                              style: TextStyle(
+                                  fontSize: 14.sp,
+                                  fontFamily: 'NotoSansKR',
+                                  color: Colors.black)),
                         ),
                         TextButton(
                           onPressed: () => Navigator.pop(context, true),
                           child: Text('건너뛰기',
-                              style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR', color: Colors.red)),
+                              style: TextStyle(
+                                  fontSize: 14.sp,
+                                  fontFamily: 'NotoSansKR',
+                                  color: Colors.red)),
                         ),
                       ],
                     ),
@@ -535,7 +542,8 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                     });
                     await saveCertificationCache();
                     if (mounted) {
-                      Navigator.pushNamed(context, '/account_corp_certification');
+                      Navigator.pushNamed(
+                          context, '/account_corp_certification');
                     }
                   }
                 },
@@ -589,11 +597,8 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
               ? 'image/png'
               : 'image/jpeg';
 
-      uploadReq.files.add(http.MultipartFile.fromBytes(
-          'file',
-          fileBytes,
-          filename: fileName,
-          contentType: MediaType.parse(mimeType)));
+      uploadReq.files.add(http.MultipartFile.fromBytes('file', fileBytes,
+          filename: fileName, contentType: MediaType.parse(mimeType)));
 
       final uploadRes = await uploadReq.send();
       final uploadBody = await uploadRes.stream.bytesToString();
@@ -978,9 +983,9 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                 backgroundColor:
                     MaterialStateProperty.resolveWith<Color>((states) {
                   if (states.contains(MaterialState.disabled)) {
-                    return Colors.grey.shade500;
+                    return Colors.grey.shade300;
                   }
-                  return Colors.black;
+                  return const Color.fromARGB(255, 234, 179, 73);
                 }),
                 elevation: MaterialStateProperty.all(0),
                 shape: MaterialStateProperty.all(

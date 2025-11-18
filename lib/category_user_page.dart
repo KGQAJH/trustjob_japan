@@ -187,7 +187,9 @@ class _CategoryUserPageState extends State<CategoryUserPage>
               child: Text(
                 '검색을 진행해 주세요',
                 style: TextStyle(
-                    color: Colors.black54, fontSize: 16, fontWeight: FontWeight.w500),
+                    color: Colors.black54,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500),
               ),
             ),
           ),
@@ -285,7 +287,8 @@ class _CategoryUserPageState extends State<CategoryUserPage>
         label,
         style: const TextStyle(color: Colors.white),
       ),
-      backgroundColor: Colors.black,
+      backgroundColor: Color.fromARGB(255, 234, 179, 73),
+      side: BorderSide.none, // ✅ 테두리 제거
       onPressed: () async {
         /* ───────────── 초기화 전용 처리 ───────────── */
         if (label == '초기화') {
@@ -897,11 +900,13 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                             imageUrl: images[0],
                             fit: BoxFit.cover,
                             errorWidget: Center(
-                              child: Icon(Icons.image_not_supported, color: Colors.grey[600]),
+                              child: Icon(Icons.image_not_supported,
+                                  color: Colors.grey[600]),
                             ),
                           )
                         : Center(
-                            child: Icon(Icons.image_not_supported, color: Colors.grey[600]),
+                            child: Icon(Icons.image_not_supported,
+                                color: Colors.grey[600]),
                           ),
                   ),
                 ),
@@ -922,11 +927,13 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                                 imageUrl: images[1],
                                 fit: BoxFit.cover,
                                 errorWidget: Center(
-                                  child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
+                                  child: Icon(Icons.image_not_supported,
+                                      size: 24, color: Colors.grey[600]),
                                 ),
                               )
                             : Center(
-                                child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
+                                child: Icon(Icons.image_not_supported,
+                                    size: 24, color: Colors.grey[600]),
                               ),
                       ),
                       const SizedBox(height: 8),
@@ -941,11 +948,13 @@ class _CategoryUserPageState extends State<CategoryUserPage>
                                 imageUrl: images[2],
                                 fit: BoxFit.cover,
                                 errorWidget: Center(
-                                  child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
+                                  child: Icon(Icons.image_not_supported,
+                                      size: 24, color: Colors.grey[600]),
                                 ),
                               )
                             : Center(
-                                child: Icon(Icons.image_not_supported, size: 24, color: Colors.grey[600]),
+                                child: Icon(Icons.image_not_supported,
+                                    size: 24, color: Colors.grey[600]),
                               ),
                       ),
                     ],

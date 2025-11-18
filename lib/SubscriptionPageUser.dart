@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // flutter_svg 패키지 import
+import 'package:trustjob/components/bottom_nv.dart';
 
 // ───────────────────────────────────────────────────────────────────────────────
 class SubscriptionPageUser extends StatefulWidget {
@@ -847,6 +848,10 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
     return Scaffold(
       backgroundColor: Colors.white,
+      bottomNavigationBar: BottomNavigationBarWidget(
+        selectedMenu: 'MY',
+        currentUserType: widget.currentUserType,
+      ),
       body: Stack(
         children: [
           // 스크롤 컨텐츠
