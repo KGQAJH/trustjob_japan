@@ -17,6 +17,8 @@ import 'components/upload_shortform.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
 import 'components/photo_upload_card.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:image_picker/image_picker.dart';
 
 class UserCareerImage extends StatefulWidget {
   final String userId; // ✅ 이 줄 추가
@@ -46,8 +48,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   List<String> facePhotoPaths2 = [];
   List<String> facePhotoPaths3 = [];
   
-  int currentFrameIndex = 0; // 현재 프레임 인덱스 (0: 첫 번째, 1: 두 번째, 2: 세 번째)
-  final ScrollController _horizontalScrollController = ScrollController();
+  final ScrollController _verticalScrollController = ScrollController();
+  bool _isScrolled = false; // 스크롤 상태
 
   final int groupLimit = 2;
 
@@ -400,71 +402,170 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     super.initState();
     _loadCachedData(); // ✅ 캐시에서 데이터 복원
     _checkExistingShortform(); // ✅ 서버에서 기존 숏폼 체크
-    
-    // 선택된 프레임이 가운데로 오도록 스크롤
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _scrollToCenter();
-    });
   }
 
   @override
   void dispose() {
-    _horizontalScrollController.dispose();
+    _verticalScrollController.dispose();
     super.dispose();
   }
 
-  void _scrollToCenter() {
-    if (!_horizontalScrollController.hasClients || !mounted) return;
-    
-    final screenWidth = MediaQuery.of(context).size.width;
-    final cardWidth = 240.w; // 프레임 가로 크기
-    final spacing = 12.w; // 프레임 간 간격
-    final leftPadding = screenWidth / 2 - 120.w; // 왼쪽 여백
-    
-    // 선택된 프레임이 가운데로 오도록 계산
-    final targetOffset = leftPadding + currentFrameIndex * (cardWidth + spacing) - (screenWidth / 2) + (cardWidth / 2);
-    
-    _horizontalScrollController.animateTo(
-      targetOffset.clamp(0.0, _horizontalScrollController.position.maxScrollExtent),
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
+  // 업로드 프레임 빌드 (90x90 정사각형)
+  Widget _buildUploadFrame({
+    required bool isRequired,
+    required String? imagePath,
+    required VoidCallback onTap,
+    required VoidCallback onRemove,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 95.w,
+        height: 90.w,
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: Colors.grey[400]!,
+            width: 1.5,
+          ),
+          borderRadius: BorderRadius.circular(8.r),
+          color: Colors.white,
+        ),
+        child: Stack(
+          children: [
+            // 메인 콘텐츠
+            if (imagePath != null && imagePath.isNotEmpty)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8.r),
+                child: Image.file(
+                  File(imagePath),
+                  width: 95.w,
+                  height: 90.w,
+                  fit: BoxFit.cover,
+                ),
+              )
+            else
+              Center(
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SvgPicture.asset(
+                      'assets/icon_img/input/camera.svg',
+                      width: 100.w,
+                      height: 100.w,
+                      fit: BoxFit.contain,
+                    ),
+                    // 플로팅 텍스트 (아이콘 위에 겹침)
+                    Container(
+                      child: Text(
+                        '추가',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'NotoSansKR',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              
+            
+            // 삭제 버튼 (이미지가 있을 때만)
+            if (imagePath != null && imagePath.isNotEmpty)
+              Positioned(
+                top: 4.h,
+                right: 4.w,
+                child: GestureDetector(
+                  onTap: onRemove,
+                  child: Container(
+                    padding: EdgeInsets.all(2.r),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.6),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.close,
+                      color: Colors.white,
+                      size: 14.sp,
+                    ),
+                  ),
+                ),
+              ),
+            
+            // 하단 라벨
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: Container(
+                width: 90.w,
+                padding: EdgeInsets.symmetric(vertical: 4.h),
+                decoration: BoxDecoration(
+                  color: isRequired 
+                      ? Colors.red.withOpacity(0.9) 
+                      : Colors.blue.withOpacity(0.9),
+                  borderRadius: BorderRadius.only(
+                    bottomLeft: Radius.circular(6.r),
+                    bottomRight: Radius.circular(6.r),
+                  ),
+                ),
+                child: Text(
+                  isRequired ? '필수' : '선택',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'NotoSansKR',
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
-  // 스크롤 위치에 따라 가장 가까운 프레임 인덱스 계산 및 자동 스냅
-  void _updateFrameIndexFromScroll() {
-    if (!_horizontalScrollController.hasClients || !mounted) return;
-    
-    final screenWidth = MediaQuery.of(context).size.width;
-    final cardWidth = 240.w;
-    final spacing = 12.w;
-    final leftPadding = screenWidth / 2 - 120.w;
-    final scrollOffset = _horizontalScrollController.offset;
-    
-    // 현재 스크롤 위치에서 가장 가까운 프레임 인덱스 계산
-    final centerX = scrollOffset + (screenWidth / 2);
-    final relativeX = centerX - leftPadding;
-    
-    int nearestIndex = 0;
-    double minDistance = double.infinity;
-    
-    for (int i = 0; i < 3; i++) {
-      final cardCenterX = i * (cardWidth + spacing) + (cardWidth / 2);
-      final distance = (relativeX - cardCenterX).abs();
-      if (distance < minDistance) {
-        minDistance = distance;
-        nearestIndex = i;
-      }
-    }
-    
-    if (nearestIndex != currentFrameIndex) {
+  // 이미지 선택 (프레임 인덱스별)
+  Future<void> _pickImageForFrame(int frameIndex) async {
+    final ImagePicker picker = ImagePicker();
+    final XFile? pickedFile = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 1920,
+      maxHeight: 1920,
+      imageQuality: 85,
+    );
+
+    if (pickedFile != null) {
       setState(() {
-        currentFrameIndex = nearestIndex;
+        if (frameIndex == 0) {
+          idPhotoPath = pickedFile.path;
+        } else if (frameIndex == 1) {
+          optionalPhoto1Path = pickedFile.path;
+        } else if (frameIndex == 2) {
+          optionalPhoto2Path = pickedFile.path;
+        }
       });
       _saveCachedData();
-      // 가장 가까운 프레임으로 자동 스냅
-      _scrollToCenter();
     }
+  }
+
+  // 이미지 제거 (프레임 인덱스별)
+  void _removeImageForFrame(int frameIndex) {
+    setState(() {
+      if (frameIndex == 0) {
+        idPhotoPath = null;
+      } else if (frameIndex == 1) {
+        optionalPhoto1Path = null;
+        optionalPhoto1Type = null;
+      } else if (frameIndex == 2) {
+        optionalPhoto2Path = null;
+        optionalPhoto2Type = null;
+      }
+    });
+    _saveCachedData();
   }
 
   /// 서버에서 기존 숏폼 체크
@@ -573,7 +674,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           optionalPhoto2Path = data['optionalPhoto2Path'];
           optionalPhoto1Type = data['optionalPhoto1Type'];
           optionalPhoto2Type = data['optionalPhoto2Type'];
-          currentFrameIndex = data['currentFrameIndex'] ?? 0;
           // 기존 변수들 복원 (하위 호환성)
           idPhotoPaths = List<String>.from(data['idPhotoPaths'] ?? []);
           fullPhotoPaths = List<String>.from(data['fullPhotoPaths'] ?? []);
@@ -615,7 +715,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       'optionalPhoto2Path': optionalPhoto2Path,
       'optionalPhoto1Type': optionalPhoto1Type,
       'optionalPhoto2Type': optionalPhoto2Type,
-      'currentFrameIndex': currentFrameIndex,
       // 기존 변수들 (하위 호환성)
       'idPhotoPaths': idPhotoPaths,
       'fullPhotoPaths': fullPhotoPaths,
@@ -637,226 +736,292 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(60.0),
         child: TopNavigationBarNomalForm(
-          title: '구직자 상세정보',
+          title: '프로필 정보 입력하기',
+          isScrolled: _isScrolled,
         ),
       ),
       body: Stack(
         children: [
-          // 스크롤 가능한 컨텐츠
-          SingleChildScrollView(
-            padding: EdgeInsets.only(
-              left: 16.w,
-              right: 16.w,
-              top: 16.h,
-              bottom: 100.h, // 하단 버튼 공간 확보
-            ),
-          child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          // 1. 스크롤 가능한 컨텐츠 (헤더 + 공간 + 숏폼)
+          NotificationListener<ScrollNotification>(
+            onNotification: (ScrollNotification notification) {
+              if (notification is ScrollUpdateNotification) {
+                final bool scrolled = notification.metrics.pixels > 10;
+                if (scrolled != _isScrolled) {
+                  setState(() {
+                    _isScrolled = scrolled;
+                  });
+                }
+              }
+              return false;
+            },
+            child: SingleChildScrollView(
+              controller: _verticalScrollController,
+              padding: EdgeInsets.only(
+                left: 16.w,
+                right: 16.w,
+                top: 16.h,
+                bottom: 160.h,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 사진등록 헤더
-                Text(
-                    "증명사진과 일상사진을 등록해요!",
+                  Text(
+                    "사진과 숏폼을 통해 일상을 공유해봐요!",
                     style: TextStyle(
                       fontSize: 20.sp,
                       fontWeight: FontWeight.bold,
                       color: Colors.black,
                     ),
                   ),
-                SizedBox(height: 24.h),
-                
-                // 3개 프레임이 같은 열에 함께 노출 (가운데 원본 크기, 좌우 0.75배)
-                SizedBox(
-                  height: 400.h, // 프레임 세로 크기 증가
-                  child: Stack(
-                    children: [
-                      NotificationListener<ScrollNotification>(
-                        onNotification: (notification) {
-                          if (notification is ScrollEndNotification) {
-                            // 스크롤이 끝났을 때 가장 가까운 프레임으로 이동
-                            _updateFrameIndexFromScroll();
-                          }
-                          return false;
-                        },
-                        child: SingleChildScrollView(
-                          controller: _horizontalScrollController,
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                        child: Row(
-                children: [
-                            SizedBox(width: MediaQuery.of(context).size.width / 2 - 120.w), // 왼쪽 여백 (가운데 정렬용)
-                            // 1번 프레임 (필수 - 증명사진)
-                            Padding(
-                              padding: EdgeInsets.symmetric(vertical: 20.h), // 상하단 간격 추가
-                              child: SizedBox(
-                                width: 240.w, // 프레임 가로 크기 키움
-                                child: Transform.scale(
-                                  scale: currentFrameIndex == 0 ? 1.0 : 0.75,
-                                  child: PhotoUploadCard(
-                                    iconPath: 'assets/icon_img/input/id_pic_user.svg',
-                                    title: '필수',
-                                    subtitle: '증명사진',
-                                    isRequired: true,
-                                    initialPath: idPhotoPath,
-                                    onPhotoSelected: (path, photoType) {
-                        setState(() {
-                                        idPhotoPath = path;
-                        });
-                                      _saveCachedData();
-                      },
-                    ),
-                  ),
-                              ),
-                            ),
-                            SizedBox(width: 12.w),
-                            // 2번 프레임 (선택 - 전신샷 또는 측면 사진)
-                            Padding(
-                              padding: EdgeInsets.symmetric(vertical: 20.h), // 상하단 간격 추가
-                              child: SizedBox(
-                                width: 240.w, // 프레임 가로 크기 키움
-                                child: Transform.scale(
-                                  scale: currentFrameIndex == 1 ? 1.0 : 0.75,
-                                  child: PhotoUploadCard(
-                                    title: '선택',
-                                    subtitle: '전신샷 또는 측면 사진',
-                                    initialPath: optionalPhoto1Path,
-                                    onPhotoSelected: (path, photoType) {
-                        setState(() {
-                                        optionalPhoto1Path = path;
-                                        optionalPhoto1Type = photoType;
-                        });
-                                      _saveCachedData();
-                      },
-                    ),
-                  ),
-                              ),
-                            ),
-                            SizedBox(width: 12.w),
-                            // 3번 프레임 (선택 - 전신샷 또는 측면 사진)
-                            Padding(
-                              padding: EdgeInsets.symmetric(vertical: 20.h), // 상하단 간격 추가
-                              child: SizedBox(
-                                width: 240.w, // 프레임 가로 크기 키움
-                                child: Transform.scale(
-                                  scale: currentFrameIndex == 2 ? 1.0 : 0.75,
-                                  child: PhotoUploadCard(
-                                    title: '선택',
-                                    subtitle: '전신샷 또는 측면 사진',
-                                    initialPath: optionalPhoto2Path,
-                                    onPhotoSelected: (path, photoType) {
-                        setState(() {
-                                        optionalPhoto2Path = path;
-                                        optionalPhoto2Type = photoType;
-                        });
-                                      _saveCachedData();
-                      },
-                    ),
-                  ),
-                              ),
-                            ),
-                            SizedBox(width: MediaQuery.of(context).size.width / 2 - 120.w), // 오른쪽 여백 (가운데 정렬용)
-                          ],
-                        ),
-                        ),
-                      ),
-                      // 좌측 < 버튼 (2번, 3번 프레임이 가운데일 때만 표시)
-                      if (currentFrameIndex > 0)
-                        Positioned(
-                          left: 5.w,
-                          top: 0,
-                          bottom: 0,
-                          child: Center(
-                            child: GestureDetector(
-                              onTap: () {
-                        setState(() {
-                                  currentFrameIndex--;
-                                });
-                                _saveCachedData();
-                                _scrollToCenter();
-                              },
-                              child: Container(
-                                padding: EdgeInsets.all(8.w),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.5),
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.2),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: Icon(
-                                  Icons.arrow_back_ios,
-                                  size: 20.sp,
-                                  color: const Color(0xFFEAB349),
-                                ),
-                              ),
-                            ),
+                  SizedBox(height: 24.h),
+                  
+                  // 1열: 예시 이미지 섹션 (중앙 정렬)
+                  Align(
+                    alignment: Alignment.center,
+                    child: Column(
+                      children: [
+                        Text(
+                          '예시 이미지',
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            color: Colors.grey[600],
+                            fontFamily: 'NotoSansKR',
                           ),
                         ),
-                      // 우측 > 버튼 (1번, 2번 프레임이 가운데일 때만 표시)
-                      if (currentFrameIndex < 2)
-                        Positioned(
-                          right: 5.w,
-                          top: 0,
-                          bottom: 0,
-                          child: Center(
-                            child: GestureDetector(
-                              onTap: () {
-                        setState(() {
-                                  currentFrameIndex++;
-                                });
-                                _saveCachedData();
-                                _scrollToCenter();
-                              },
-                              child: Container(
-                                padding: EdgeInsets.all(8.w),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.5),
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withOpacity(0.2),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
+                        SizedBox(height: 12.h),
+                        
+                        // 예시 이미지 2개 나란히 (중앙 정렬)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                            // 예시 이미지 1 (필수)
+                            Stack(
+                              children: [
+                                Container(
+                                  width: 150.w,
+                                  height: 200.h,
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: Colors.grey[300]!),
+                                    borderRadius: BorderRadius.circular(8.r),
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(8.r),
+                                    child: Image.asset(
+                                      'assets/icon_img/input/id_pic_user.png',
+                                      fit: BoxFit.cover,
                                     ),
-                                  ],
+                                  ),
                                 ),
-                                child: Icon(
-                                  Icons.arrow_forward_ios,
-                                  size: 20.sp,
-                                  color: const Color(0xFFEAB349),
+                                // 하단 라벨
+                                Positioned(
+                                  bottom: 0,
+                                  left: 0,
+                                  right: 0,
+                                  child: Container(
+                                    width: 150.w,
+                                    padding: EdgeInsets.symmetric(vertical: 6.h),
+                                    decoration: BoxDecoration(
+                                      color: Colors.red.withOpacity(0.9),
+                                      borderRadius: BorderRadius.only(
+                                        bottomLeft: Radius.circular(8.r),
+                                        bottomRight: Radius.circular(8.r),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      '필수',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12.sp,
+                                        fontWeight: FontWeight.bold,
+                                        fontFamily: 'NotoSansKR',
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
-                    ),
+                            SizedBox(width: 16.w),
+                            // 예시 이미지 2 (선택)
+                            Stack(
+                              children: [
+                                Container(
+                                  width: 150.w,
+                                  height: 200.h,
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: Colors.grey[300]!),
+                                    borderRadius: BorderRadius.circular(8.r),
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(8.r),
+                                    child: Image.asset(
+                                      'assets/icon_img/input/id_pic_user_2.png',
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                ),
+                                // 하단 라벨
+                                Positioned(
+                                  bottom: 0,
+                                  left: 0,
+                                  right: 0,
+                                  child: Container(
+                                    width: 150.w,
+                                    padding: EdgeInsets.symmetric(vertical: 6.h),
+                                    decoration: BoxDecoration(
+                                      color: Colors.blue.withOpacity(0.9),
+                                      borderRadius: BorderRadius.only(
+                                        bottomLeft: Radius.circular(8.r),
+                                        bottomRight: Radius.circular(8.r),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      '선택',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12.sp,
+                                        fontWeight: FontWeight.bold,
+                                        fontFamily: 'NotoSansKR',
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                   ),
                 ],
-                  ),
               ),
 
-                SizedBox(height: 24.h),
+                        SizedBox(height: 32.h),
 
-                // 🔲 숏폼 (기존 디자인 유지)
+                        // 2열: 실제 업로드 프레임 3개 (중앙 정렬)
+              Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                            // 업로드 프레임 1 (필수)
+                            _buildUploadFrame(
+                              isRequired: true,
+                              imagePath: idPhotoPath,
+                              onTap: () => _pickImageForFrame(0),
+                              onRemove: () => _removeImageForFrame(0),
+                            ),
+                            SizedBox(width: 16.w),
+                            // 업로드 프레임 2 (선택)
+                            _buildUploadFrame(
+                              isRequired: false,
+                              imagePath: optionalPhoto1Path,
+                              onTap: () => _pickImageForFrame(1),
+                              onRemove: () => _removeImageForFrame(1),
+                            ),
+                            SizedBox(width: 16.w),
+                            // 업로드 프레임 3 (선택)
+                            _buildUploadFrame(
+                              isRequired: false,
+                              imagePath: optionalPhoto2Path,
+                              onTap: () => _pickImageForFrame(2),
+                              onRemove: () => _removeImageForFrame(2),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  SizedBox(height: 8.h),
+                  Align(
+                    alignment: Alignment.center,
+                    child: SizedBox(
+                      width: (95.w * 3) + (32.w),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '필수 이미지는 정면을 보고 있는 사진을 업로드 해주세요!',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: Colors.grey[600],
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                          SizedBox(height: 6.h),
+                          Text(
+                            '본인 사진이 아닌 경우 운영정책에 따라 처벌을 받을 수 있습니다.',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: Colors.grey[600],
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+                  Align(
+                    alignment: Alignment.center,
+                    child: Container(
+                      width: (95.w * 3) + (32.w),
+                      height: 2.h,
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Color(0x00EAB349),
+                            Color(0xFFEAB349),
+                            Color(0x00EAB349),
+                          ],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 24.h),
+
+                  // 🔲 숏폼 (기존 디자인 유지)
               UploadShortForm(
-                  initialVideoPath: shortformVideoPath,
+                    initialVideoPath: shortformVideoPath,
                 onShortformUploaded: (file) async {
                   debugPrint('[INFO] 숏폼 선택됨: ${file.path}');
                   shortformVideoPath = file.path;
-                    shortformVideoUrl = null;
-                    _saveCachedData();
+                      shortformVideoUrl = null;
+                      _saveCachedData();
                 },
                 onShortformDeleted: () async {
                   await _deleteShortform();
                 },
+                  ),
+
+          // 스크롤 시 상단 그라데이션 오버레이
+          if (_isScrolled)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 48.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        const Color(0xFFEAB349).withOpacity(0.18),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
                 ),
+              ),
+            ),
               ],
             ),
           ),
+        ),
           
-          // 하단 고정 버튼 (job_post_create 스타일)
-          Positioned(
+        // 2. 하단 고정 버튼 (job_post_create 스타일)
+        Positioned(
             left: 0,
             right: 0,
             bottom: 0,
@@ -922,44 +1087,44 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                           Navigator.of(context).push(_createCardRoute());
                         }
                       },
-                          style: ButtonStyle(
-                            backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
-                              if (states.contains(MaterialState.disabled)) {
-                                return Colors.grey.shade500;
-                              }
-                              return const Color(0xFFEAB349);
-                            }),
-                            elevation: MaterialStateProperty.all(0),
-                            shadowColor: MaterialStateProperty.all(Colors.transparent),
-                            surfaceTintColor: MaterialStateProperty.all(Colors.transparent),
-                            shape: MaterialStateProperty.all(
-                              RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12.r),
-                              ),
-                            ),
+                      style: ButtonStyle(
+                        backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
+                          if (states.contains(MaterialState.disabled)) {
+                            return Colors.grey.shade500;
+                          }
+                          return const Color(0xFFEAB349);
+                        }),
+                        elevation: MaterialStateProperty.all(0),
+                        shadowColor: MaterialStateProperty.all(Colors.transparent),
+                        surfaceTintColor: MaterialStateProperty.all(Colors.transparent),
+                        shape: MaterialStateProperty.all(
+                          RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12.r),
                           ),
-                      child: _isSaving
-                              ? SizedBox(
-                                  width: 20.w,
-                                  height: 20.h,
-                                  child: const CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : Text(
-                                  "저장",
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 18.sp,
-                                    fontFamily: 'NotoSansKR',
-                                  ),
-                                ),
                         ),
                       ),
+                      child: _isSaving
+                          ? SizedBox(
+                              width: 20.w,
+                              height: 20.h,
+                              child: const CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(
+                              "저장",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18.sp,
+                                fontFamily: 'NotoSansKR',
+                              ),
+                            ),
+                    ),
+                  ),
               ),
             ],
           ),
         ),
-            ),
+        ),
           ),
         ],
       ),

@@ -23,6 +23,15 @@ class TopNavigationBarNomalForm extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
+        boxShadow: isScrolled
+            ? [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.08),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : [],
       ),
       child: Padding(
         padding: EdgeInsets.only(
@@ -47,7 +56,7 @@ class TopNavigationBarNomalForm extends StatelessWidget {
                 fontFamily: 'NotoSansKR',
                 fontSize: 23.sp,
                 fontWeight: FontWeight.bold,
-                color: Color.fromARGB(255, 234, 179, 73),
+                color: const Color.fromARGB(255, 234, 179, 73),
               ),
             ),
           ],

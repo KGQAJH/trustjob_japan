@@ -169,6 +169,47 @@ class _PhotoUploadCardState extends State<PhotoUploadCard> {
     widget.onPhotoSelected?.call('', '');
   }
 
+  // 아이콘 위젯 빌드 (SVG 또는 PNG 자동 감지)
+  Widget _buildIconWidget(String iconPath, {bool fillCard = false}) {
+    final isSvg = iconPath.toLowerCase().endsWith('.svg');
+    final iconWidth = fillCard ? double.infinity : (widget.isSmall ? 30.w : 50.w);
+    final iconHeight = fillCard ? double.infinity : (widget.isSmall ? 30.h : 50.h);
+
+    Widget imageWidget;
+    if (isSvg) {
+      imageWidget = SvgPicture.asset(
+        iconPath,
+        width: iconWidth,
+        height: iconHeight,
+        fit: fillCard ? BoxFit.cover : BoxFit.contain,
+        allowDrawingOutsideViewBox: true,
+        placeholderBuilder: (_) => Container(
+          width: iconWidth,
+          height: iconHeight,
+          color: Colors.transparent,
+        ),
+      );
+    } else {
+      // PNG, JPG 등 일반 이미지
+      imageWidget = Image.asset(
+        iconPath,
+        width: iconWidth,
+        height: iconHeight,
+        fit: fillCard ? BoxFit.cover : BoxFit.contain,
+      );
+    }
+
+    // fillCard인 경우 모서리 둥글게 처리
+    if (fillCard) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12.r),
+        child: imageWidget,
+      );
+    }
+
+    return imageWidget;
+  }
+
   @override
   Widget build(BuildContext context) {
     final cardHeight = widget.isSmall ? 120.h : 280.h; // 크기 키움
@@ -222,73 +263,78 @@ class _PhotoUploadCardState extends State<PhotoUploadCard> {
                       ),
                     ),
                   ),
-                  if (widget.isRequired)
-                    Positioned(
-                      top: 8.h,
-                      left: 8.w,
-                      child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                        decoration: BoxDecoration(
-                          color: Colors.red,
-                          borderRadius: BorderRadius.circular(4.r),
-                        ),
-                        child: Text(
-                          '필수',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10.sp,
-                            fontWeight: FontWeight.bold,
-                          ),
+                  // 필수/선택 배지 (최하단 중앙)
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+                      decoration: BoxDecoration(
+                        color: widget.isRequired 
+                            ? Colors.red.withOpacity(0.8) 
+                            : Colors.blue.withOpacity(0.8),
+                        borderRadius: BorderRadius.only(
+                          bottomLeft: Radius.circular(12.r),
+                          bottomRight: Radius.circular(12.r),
                         ),
                       ),
-                    ),
-                ],
-              )
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (widget.iconPath != null)
-                    SvgPicture.asset(
-                      widget.iconPath!,
-                      width: widget.isSmall ? 30.w : 50.w,
-                      height: widget.isSmall ? 30.h : 50.h,
-                      colorFilter: null, // 색상 필터 제거 (원본 색상 유지)
-                      fit: BoxFit.contain,
-                    )
-                  else
-                    SvgPicture.asset(
-                      'assets/icon_img/input/camera.svg',
-                      width: widget.isSmall ? 30.w : 50.w,
-                      height: widget.isSmall ? 30.h : 50.h,
-                    ),
-                  SizedBox(height: 8.h),
-                  Text(
-                    widget.title,
-                    style: TextStyle(
-                      fontSize: widget.isSmall ? 12.sp : 14.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+                      child: Text(
+                        widget.isRequired ? '필수' : '선택',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
-                  if (widget.subtitle != null) ...[
-                    SizedBox(height: 4.h),
-                    Text(
-                      widget.subtitle!,
-                      style: TextStyle(
-                        fontSize: widget.isSmall ? 10.sp : 12.sp,
-                        color: Colors.grey[600],
+                ],
+              )
+            : Stack(
+                children: [
+                  // 아이콘 이미지 (1번 프레임의 경우 전체 크기로)
+                  if (widget.iconPath != null)
+                    _buildIconWidget(
+                      widget.iconPath!,
+                      fillCard: widget.iconPath!.contains('id_pic_user'),
+                    )
+                  else
+                    Center(
+                      child: SvgPicture.asset(
+                        'assets/icon_img/input/camera.svg',
+                        width: widget.isSmall ? 30.w : 50.w,
+                        height: widget.isSmall ? 30.h : 50.h,
                       ),
-                      textAlign: TextAlign.center,
                     ),
-                  ],
-                  if (widget.onTap != null && _imagePath == null) ...[
-                    SizedBox(height: 8.h),
-                    Icon(
-                      Icons.arrow_forward_ios,
-                      size: 16.sp,
-                      color: Colors.grey[600],
+                  // 필수/선택 배지 (최하단 중앙)
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
+                      decoration: BoxDecoration(
+                        color: widget.isRequired 
+                            ? Colors.red.withOpacity(0.8) 
+                            : Colors.blue.withOpacity(0.8),
+                        borderRadius: BorderRadius.only(
+                          bottomLeft: Radius.circular(12.r),
+                          bottomRight: Radius.circular(12.r),
+                        ),
+                      ),
+                      child: Text(
+                        widget.isRequired ? '필수' : '선택',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
-                  ],
+                  ),
                 ],
               ),
       ),
