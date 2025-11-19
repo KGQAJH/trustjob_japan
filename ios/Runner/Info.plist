@@ -36,7 +36,7 @@
 				<string>saet.naver.login</string>
 				<string>ed69126b87625ccd6f432cbc1635c95f</string>
 				<string>com.itlab.saet</string>
-				<string>kakao602cc271e58cd684027eae8f220d8b14</string>
+				<string>kakaoc6d113462e7c862436640538f70607b2</string>
 			</array>
 		</dict>
 	</array>
@@ -52,7 +52,7 @@
 	<key>GIDClientID</key>
 	<string>1025029412593-2aquefmg1a5ilc1ii6hgnahb5psl9jbu.apps.googleusercontent.com</string>
 	<key>KAKAO_APP_KEY</key>
-	<string>602cc271e58cd684027eae8f220d8b14</string>
+	<string>c6d113462e7c862436640538f70607b2</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>naver</string>

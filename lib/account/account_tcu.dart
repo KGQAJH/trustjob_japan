@@ -18,6 +18,7 @@ class _AccountTcuState extends State<AccountTcu> {
   late List<Map<String, dynamic>> terms;
   String userType = 'user'; // ✅ 기본값으로 초기화
   bool allChecked = false;
+  Map<String, dynamic> snsUserInfo = {}; // ✅ SNS 정보 저장
 
   @override
   void initState() {
@@ -28,8 +29,10 @@ class _AccountTcuState extends State<AccountTcu> {
     // context 접근은 frame 이후 안전하게
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final args = ModalRoute.of(context)?.settings.arguments;
-      final parsedArgs = args is Map<String, dynamic> ? args : {};
+      final parsedArgs =
+          args is Map<String, dynamic> ? args : <String, dynamic>{};
       userType = parsedArgs['type'] ?? 'user';
+      snsUserInfo = Map<String, dynamic>.from(parsedArgs); // ✅ SNS 정보 저장
 
       final raw = <Map<String, dynamic>>[
         {
@@ -46,7 +49,7 @@ class _AccountTcuState extends State<AccountTcu> {
 ③ "개인회원"은 구직 활동을 목적으로 서비스를 이용하는 개인을 말합니다.
 ④ "기업회원"은 구인 활동을 목적으로 서비스를 이용하는 사업자 또는 법인을 말합니다.
 ⑤ "매칭"이란 AI 알고리즘이 개인회원과 기업회원의 조건을 분석하여 상호 적합한 상대를 추천하는 기능을 말합니다.
-⑥ "코인"이란 서비스 내에서 프리미엄 기능 이용을 위해 사용되는 가상 화폐를 말합니다.
+⑥ "씨앗"이란 서비스 내에서 프리미엄 기능 이용을 위해 사용되는 가상 화폐를 말합니다.
 
 제3조 (약관의 효력 및 변경)
 ① 본 약관은 서비스 화면에 게시하거나 기타의 방법으로 회원에게 공지함으로써 효력이 발생합니다.
@@ -62,7 +65,7 @@ class _AccountTcuState extends State<AccountTcu> {
   - 일자리 게시 및 지원
   - 기업 정보 조회 및 리뷰
   - 리뷰 및 평가 시스템
-  - 코인 구매 및 프리미엄 기능
+  - 씨앗 구매 및 프리미엄 기능
 ② 서비스는 연중무휴 1일 24시간 제공됨을 원칙으로 하나, 시스템 정기점검, 증설 및 교체 등의 사유로 서비스가 일시 중단될 수 있습니다.
 
 제5조 (회원가입)
@@ -80,10 +83,10 @@ class _AccountTcuState extends State<AccountTcu> {
 ② 회사는 안정적인 서비스 제공을 위해 최선을 다하며, 지속적으로 서비스를 개선합니다.
 ③ 회사는 이용자의 의견이나 불만이 정당하다고 판단되는 경우 이를 처리하기 위해 노력합니다.
 
-제8조 (코인 및 유료 서비스)
+제8조 (씨앗 및 유료 서비스)
 ① 회사는 프리미엄 기능 이용을 위한 유료 서비스를 제공할 수 있습니다.
-② 코인은 현금 또는 다른 결제수단을 통해 구매할 수 있으며, 구매한 코인의 환불은 관련 법령에 따릅니다.
-③ 코인의 유효기간, 사용방법 등은 서비스 내에서 별도로 안내합니다.
+② 씨앗은 현금 또는 다른 결제수단을 통해 구매할 수 있으며, 구매한 씨앗의 환불은 관련 법령에 따릅니다.
+③ 씨앗의 유효기간, 사용방법 등은 서비스 내에서 별도로 안내합니다.
 
 제9조 (매칭 서비스의 특성)
 ① 매칭 결과는 AI 알고리즘에 의해 생성되며, 회사는 매칭의 정확성을 보장하지 않습니다.
@@ -128,7 +131,7 @@ class _AccountTcuState extends State<AccountTcu> {
 ② "기업회원"이란 본 약관에 동의하고 구인 활동을 목적으로 서비스를 이용하는 법인 또는 사업자를 말합니다.
 ③ "개인회원"이란 구직 활동을 목적으로 서비스를 이용하는 개인을 말합니다.
 ④ "매칭"이란 AI 알고리즘이 기업회원과 개인회원의 조건을 분석하여 상호 적합한 상대를 추천하는 기능을 말합니다.
-⑤ "코인"이란 서비스 내에서 프리미엄 기능 이용을 위해 사용되는 가상 화폐를 말합니다.
+⑤ "씨앗"이란 서비스 내에서 프리미엄 기능 이용을 위해 사용되는 가상 화폐를 말합니다.
 
 제3조 (약관의 효력 및 변경)
 ① 본 약관은 기업회원이 서비스 가입 시 동의함으로써 효력을 발생합니다.
@@ -144,7 +147,7 @@ class _AccountTcuState extends State<AccountTcu> {
   - 위치 기반 주변 인재 검색 (앱 사용 중에만)
   - 기업 정보 등록 및 관리
   - 기업 리뷰 및 평가 조회
-  - 코인 구매 및 프리미엄 기능
+  - 씨앗 구매 및 프리미엄 기능
 ② 서비스는 연중무휴 1일 24시간 제공됨을 원칙으로 하나, 시스템 정기점검 등의 사유로 일시 중단될 수 있습니다.
 
 제5조 (기업회원 가입)
@@ -162,9 +165,9 @@ class _AccountTcuState extends State<AccountTcu> {
 ② 회사는 기업회원의 사전 동의 없이 광고나 마케팅 등의 목적으로 연락하지 않습니다.
 ③ 회사는 안정적인 서비스 제공을 위해 최선을 다하며, 지속적으로 서비스를 개선합니다.
 
-제8조 (코인 및 유료 서비스)
+제8조 (씨앗 및 유료 서비스)
 ① 회사는 기업회원을 위한 프리미엄 기능을 제공할 수 있습니다.
-② 코인은 현금 또는 다른 결제수단을 통해 구매할 수 있으며, 구매한 코인의 환불은 관련 법령에 따릅니다.
+② 씨앗은 현금 또는 다른 결제수단을 통해 구매할 수 있으며, 구매한 씨앗의 환불은 관련 법령에 따릅니다.
 
 제9조 (매칭 서비스의 특성)
 ① 매칭 결과는 AI 알고리즘에 의해 생성되며, 회사는 매칭의 정확성을 보장하지 않습니다.
@@ -233,7 +236,7 @@ class _AccountTcuState extends State<AccountTcu> {
   - AI 기반 구직자-기업 매칭 서비스 제공
   - 위치 기반 주변 일자리 검색 서비스 제공 (앱 사용 중에만)
   - 실시간 채팅 및 메시징 서비스 제공
-  - 코인 구매 및 프리미엄 서비스 제공
+  - 씨앗 구매 및 프리미엄 서비스 제공
 
 ③ 서비스 개선 및 통계 분석
   - 서비스 이용 통계 분석 및 신규 서비스 개발
@@ -264,7 +267,7 @@ class _AccountTcuState extends State<AccountTcu> {
 
 ② 현재 개인정보 처리 위탁 현황:
   - AWS(Amazon Web Services): 클라우드 서버 호스팅
-  - 결제대행사: 코인 결제 처리
+  - 결제대행사: 씨앗 결제 처리
   - 문자발송 업체(NCP SENS): SMS 인증
 
 제6조 (개인정보의 파기)
@@ -393,9 +396,10 @@ class _AccountTcuState extends State<AccountTcu> {
 
 제14조 (사업자 정보)
   - 상호: 사잇
-  - 대표자: 정호영
-  - 주소: [회사 주소]
-  - 사업자등록번호: [사업자번호]
+  - 대표자: 이승주
+  - 주소: 서울시 송파구 올림픽로 4길 42
+  - 전화: 070-7776-8229
+  - 이메일: itlab@itlab.io.kr
 
 제15조 (규정의 준용)
 ① 본 약관은 대한민국 법령에 의하여 규정되고 이행됩니다.
@@ -437,7 +441,7 @@ class _AccountTcuState extends State<AccountTcu> {
 ② 이벤트 및 프로모션 안내
   - 사잇 앱 내 새로운 기능 및 서비스 소개
   - 이벤트, 프로모션, 할인 혜택 안내
-  - 코인 충전 이벤트 및 프리미엄 기능 안내
+  - 씨앗 충전 이벤트 및 프리미엄 기능 안내
 
 ③ 제휴 혜택 제공
   - 제휴사의 채용 관련 혜택 및 서비스 안내
@@ -585,78 +589,94 @@ class _AccountTcuState extends State<AccountTcu> {
         child: SizedBox(
           height: 50.h,
           child: InkWell(
-          onTap: terms
-                  .where((e) => e['required'] == true && e['checked'] != true)
-                  .isEmpty
-              ? () async {
-                  final now = DateTime.now().toIso8601String();
-
-                  final payload = {
-                    'type': userType,
-                    'terms': terms
-                        .map((e) => {
-                              'title': e['title'],
-                              'required': e['required'],
-                              'checked': e['checked'],
-                              'agreedAt': e['checked'] == true ? now : null,
-                            })
-                        .toList(),
-                  };
-
-                  // ✅ 여기! SharedPreferences에 저장
-                  final prefs = await SharedPreferences.getInstance();
-                  final List<Map<String, dynamic>> termsList =
-                      List<Map<String, dynamic>>.from(payload['terms'] as List);
-
-                  await prefs.setBool(
-                      'service_terms', termsList[0]['checked'] ?? false);
-                  await prefs.setBool(
-                      'information_terms', termsList[1]['checked'] ?? false);
-                  await prefs.setBool(
-                      'gps_terms', termsList[2]['checked'] ?? false);
-                  await prefs.setBool(
-                      'marketing_terms', termsList[3]['checked'] ?? false);
-                  await prefs.setString('terms_agree_time', now);
-
-                  // ✅ 다음 페이지로 이동
-                  if (userType == 'user') {
-                    Navigator.pushNamed(context, '/account_user_certification',
-                        arguments: payload);
-                  } else if (userType == 'corp') {
-                    Navigator.pushNamed(context, '/account_corp_proof',
-                        arguments: payload);
-                  }
-                }
-              : null,
-          child: Container(
-            width: double.infinity,
-            color: terms
+            onTap: terms
                     .where((e) => e['required'] == true && e['checked'] != true)
                     .isEmpty
-                ? const Color.fromARGB(255, 234, 179, 73)
-                : Colors.grey.shade300,
-            alignment: Alignment.center,
-            child: Text(
-              terms
+                ? () async {
+                    final now = DateTime.now().toIso8601String();
+
+                    final payload = {
+                      'type': userType,
+                      'terms': terms
+                          .map((e) => {
+                                'title': e['title'],
+                                'required': e['required'],
+                                'checked': e['checked'],
+                                'agreedAt': e['checked'] == true ? now : null,
+                              })
+                          .toList(),
+                    };
+
+                    // ✅ 여기! SharedPreferences에 저장
+                    final prefs = await SharedPreferences.getInstance();
+                    final List<Map<String, dynamic>> termsList =
+                        List<Map<String, dynamic>>.from(
+                            payload['terms'] as List);
+
+                    await prefs.setBool(
+                        'service_terms', termsList[0]['checked'] ?? false);
+                    await prefs.setBool(
+                        'information_terms', termsList[1]['checked'] ?? false);
+                    await prefs.setBool(
+                        'gps_terms', termsList[2]['checked'] ?? false);
+                    await prefs.setBool(
+                        'marketing_terms', termsList[3]['checked'] ?? false);
+                    await prefs.setString('terms_agree_time', now);
+
+                    // ✅ SNS 회원가입인지 확인
+                    final bool isSnsSignup = snsUserInfo['snsType'] != null;
+
+                    // ✅ 다음 페이지로 이동
+                    if (isSnsSignup) {
+                      // SNS 회원가입: account_sns_unified로 이동
+                      Navigator.pushNamed(
+                        context,
+                        '/account_sns_unified',
+                        arguments: {
+                          ...snsUserInfo,
+                          'termsAgreed': payload['terms'], // 약관 동의 정보 전달
+                        },
+                      );
+                    } else if (userType == 'user') {
+                      Navigator.pushNamed(
+                          context, '/account_user_certification',
+                          arguments: payload);
+                    } else if (userType == 'corp') {
+                      Navigator.pushNamed(context, '/account_corp_proof',
+                          arguments: payload);
+                    }
+                  }
+                : null,
+            child: Container(
+              width: double.infinity,
+              color: terms
                       .where(
                           (e) => e['required'] == true && e['checked'] != true)
                       .isEmpty
-                  ? '다음'
-                  : '약관동의 필요',
-              style: TextStyle(
-                color: terms
+                  ? const Color.fromARGB(255, 234, 179, 73)
+                  : Colors.grey.shade300,
+              alignment: Alignment.center,
+              child: Text(
+                terms
                         .where((e) =>
                             e['required'] == true && e['checked'] != true)
                         .isEmpty
-                    ? Colors.white
-                    : const Color.fromARGB(255, 154, 154, 154),
-                fontSize: 18.sp,
-                fontWeight: FontWeight.bold,
+                    ? '다음'
+                    : '약관동의 필요',
+                style: TextStyle(
+                  color: terms
+                          .where((e) =>
+                              e['required'] == true && e['checked'] != true)
+                          .isEmpty
+                      ? Colors.white
+                      : const Color.fromARGB(255, 154, 154, 154),
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),
         ),
-      ),
       ), // SafeArea 닫기
     );
   }

@@ -282,4 +282,118 @@ router.get('/broadcast/stats', async (req, res) => {
   }
 });
 
+// ✅ POST /fcm/force-update - 강제 업데이트 푸시 발송
+router.post('/force-update', async (req, res) => {
+  const {
+    minimum_version,  // 최소 요구 버전 (예: "1.5.2+9")
+    admin_id          // 관리자 ID (보안을 위해)
+  } = req.body;
+
+  // 필수 필드 검증
+  if (!minimum_version) {
+    return res.status(400).json({
+      success: false,
+      message: 'minimum_version은 필수입니다.',
+    });
+  }
+
+  // 관리자 권한 검증 (필요시)
+  if (!admin_id) {
+    return res.status(401).json({
+      success: false,
+      message: '관리자 권한이 필요합니다.',
+    });
+  }
+
+  try {
+    // 전체 회원 (개인 + 기업)의 FCM 토큰 조회
+    const [tokens] = await db.query(`
+      SELECT ft.token
+      FROM fcm_tokens ft
+      LEFT JOIN users u ON (ft.target_type = 'user' AND u.id = ft.target_id)
+      WHERE ft.is_active = 1
+      AND (u.deleted_at IS NULL OR ft.target_type = 'corp')
+    `);
+
+    const fcmTokens = tokens.map(row => row.token);
+
+    if (fcmTokens.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: '전송할 FCM 토큰이 없습니다.',
+      });
+    }
+
+    // FCM 배치 전송
+    let successCount = 0;
+    let failCount = 0;
+    const batchSize = 100; // 배치 단위
+
+    const title = '앱 업데이트 필요';
+    const body = '새로운 버전이 출시되었습니다. 최신 버전으로 업데이트해 주세요.';
+    const data = {
+      type: 'FORCE_UPDATE',
+      minimum_version: String(minimum_version)
+    };
+
+    console.log(`[강제 업데이트 푸시 시작] 최소 버전: ${minimum_version}, 토큰 수: ${fcmTokens.length}`);
+
+    // 배치별로 FCM 전송
+    for (let i = 0; i < fcmTokens.length; i += batchSize) {
+      const batch = fcmTokens.slice(i, i + batchSize);
+
+      // 배치 내 토큰들을 순차적으로 전송
+      for (const token of batch) {
+        try {
+          const success = await sendFCMNotification(token, title, body, data);
+          if (success) {
+            successCount++;
+          } else {
+            failCount++;
+          }
+        } catch (err) {
+          console.error(`[FCM 전송 실패] 토큰: ${token.substring(0, 20)}...`, err.message);
+          failCount++;
+        }
+      }
+
+      // 배치 간 짧은 대기 (API 제한 방지)
+      if (i + batchSize < fcmTokens.length) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+    }
+
+    // 강제 업데이트 로그 저장
+    await db.query(`
+      INSERT INTO broadcast_logs (
+        admin_id, target_type, title, body,
+        total_tokens, success_count, fail_count,
+        created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())
+    `, [admin_id, 'force_update', title, body, fcmTokens.length, successCount, failCount]);
+
+    console.log(`[강제 업데이트 푸시 완료] 성공: ${successCount}, 실패: ${failCount}`);
+
+    res.json({
+      success: true,
+      message: '강제 업데이트 푸시가 발송되었습니다.',
+      result: {
+        minimum_version,
+        total_tokens: fcmTokens.length,
+        success_count: successCount,
+        fail_count: failCount,
+        success_rate: `${((successCount / fcmTokens.length) * 100).toFixed(1)}%`
+      }
+    });
+
+  } catch (err) {
+    console.error('[강제 업데이트 푸시 오류]', err);
+    res.status(500).json({
+      success: false,
+      message: '강제 업데이트 푸시 발송에 실패했습니다.',
+      error: err.message
+    });
+  }
+});
+
 module.exports = router;

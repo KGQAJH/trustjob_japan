@@ -231,4 +231,149 @@ router.post("/", async (req, res) => {
   }
 });
 
+/* =========================================================
+   5) SNS 기업 회원가입
+   POST /company/sns-register
+   body: snsType, snsId, corp_name, representative_name,
+         business_number, address, detailed_address, phone
+========================================================= */
+router.post("/sns-register", async (req, res) => {
+  try {
+    const {
+      snsType,
+      snsId,
+      snsUserInfo = {},
+      username,
+      corp_name,
+      representative_name,
+      business_number,
+      address,
+      detailed_address,
+      phone
+    } = req.body;
+
+    console.log('[SNS 기업회원가입] 요청:', { snsType, snsId, corp_name, business_number });
+
+    // 필수 값 검증
+    if (!snsType || !snsId) {
+      return res.status(400).json({ success: false, message: 'snsType, snsId는 필수입니다.' });
+    }
+    if (!corp_name || !business_number) {
+      return res.status(400).json({ success: false, message: '회사명, 사업자번호는 필수입니다.' });
+    }
+
+    const normalizedBizNo = onlyDigits(business_number);
+    const normalizedPhone = onlyDigits(phone || '');
+
+    // 사업자번호 중복 체크
+    const [existingBiz] = await db.query(
+      "SELECT id FROM company WHERE business_number = ? LIMIT 1",
+      [normalizedBizNo]
+    );
+    if (existingBiz.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: '이미 등록된 사업자번호입니다.'
+      });
+    }
+
+    // SNS UID 중복 체크 (SNS 타입별 컬럼이 있다면)
+    let snsUidColumn = null;
+    switch (snsType.toLowerCase()) {
+      case 'kakao':
+        snsUidColumn = 'kakao_uid';
+        break;
+      case 'naver':
+        snsUidColumn = 'naver_uid';
+        break;
+      case 'google':
+        snsUidColumn = 'google_uid';
+        break;
+      case 'apple':
+        snsUidColumn = 'apple_uid';
+        break;
+    }
+
+    if (snsUidColumn) {
+      try {
+        const [existingSns] = await db.query(
+          `SELECT id FROM company WHERE ${snsUidColumn} = ? LIMIT 1`,
+          [snsId]
+        );
+        if (existingSns.length > 0) {
+          return res.status(409).json({
+            success: false,
+            message: '이미 가입된 SNS 계정입니다.'
+          });
+        }
+      } catch (err) {
+        // 컬럼이 없을 수 있으므로 무시하고 계속 진행
+        console.log(`[SNS 기업회원가입] ${snsUidColumn} 컬럼 없음, 계속 진행`);
+      }
+    }
+
+    // 자동 생성 username (SNS 기반)
+    const autoUsername = username || `${snsType}_${snsId}_corp`;
+
+    // INSERT 쿼리 구성
+    let insertQuery = `
+      INSERT INTO company
+      (username, password, business_name, representative_name, business_number,
+       address, detailed_address, companyphonenumber`;
+
+    const insertValues = [
+      autoUsername,
+      '', // 비밀번호 빈값 (SNS 로그인)
+      corp_name,
+      representative_name,
+      normalizedBizNo,
+      address || '',
+      detailed_address || '',
+      normalizedPhone
+    ];
+
+    // SNS UID 컬럼 추가 (컬럼이 있는 경우만)
+    if (snsUidColumn) {
+      try {
+        // 컬럼 존재 여부 확인을 위해 테스트 쿼리
+        await db.query(`SELECT ${snsUidColumn} FROM company LIMIT 0`);
+        insertQuery += `, ${snsUidColumn}`;
+        insertValues.push(snsId);
+      } catch (err) {
+        console.log(`[SNS 기업회원가입] ${snsUidColumn} 컬럼 없음`);
+      }
+    }
+
+    // Google email 처리
+    if (snsType.toLowerCase() === 'google' && snsUserInfo.googleEmail) {
+      try {
+        await db.query('SELECT google_email FROM company LIMIT 0');
+        insertQuery += ', google_email';
+        insertValues.push(snsUserInfo.googleEmail);
+      } catch (err) {
+        console.log('[SNS 기업회원가입] google_email 컬럼 없음');
+      }
+    }
+
+    insertQuery += `) VALUES (${insertValues.map(() => '?').join(', ')})`;
+
+    const [result] = await db.query(insertQuery, insertValues);
+
+    console.log('[SNS 기업회원가입] 성공, corpId:', result.insertId);
+    return res.status(200).json({
+      success: true,
+      corpId: result.insertId,
+      message: 'SNS 기업회원가입이 완료되었습니다.'
+    });
+
+  } catch (error) {
+    console.error('[SNS 기업회원가입] 오류:', error);
+    return res.status(500).json({
+      success: false,
+      message: '서버 오류가 발생했습니다.',
+      error: error.message
+    });
+  }
+});
+
 module.exports = router;

@@ -65,7 +65,7 @@ class LoginPopup extends StatelessWidget {
               Expanded(
                 child: ActionButton(
                   text: '로그인 하러가기',
-                  color: Color.fromARGB(255, 0, 0, 0),
+                  color: Color.fromARGB(255, 234, 179, 73),
                   onPressed: onConfirm, // `onConfirm` 호출
                 ),
               ),

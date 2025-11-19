@@ -34,18 +34,27 @@ class AppleLoginService {
       }
 
       // 2) 필요한 정보(토큰, 이메일, 이름 등) 추출
-      final String? email = credential.email; // null 가능(“Hide My Email” 등)
+      final String? email = credential.email; // null 가능("Hide My Email" 등)
       final String? givenName = credential.givenName;
       final String? familyName = credential.familyName;
       final String? userIdentifier = credential.userIdentifier; // Apple 고유 식별자
       final String identityToken = credential.identityToken ?? '';
+      final String? authorizationCode = credential.authorizationCode;
 
-      debugPrint('Apple 로그인 성공');
-      debugPrint('email: $email');
-      debugPrint('givenName: $givenName');
-      debugPrint('familyName: $familyName');
-      debugPrint('userIdentifier: $userIdentifier');
-      debugPrint('identityToken: $identityToken');
+      // ✅ 애플 로그인 수집 정보 전체 로그
+      debugPrint('========================================');
+      debugPrint('🍎 [애플 로그인] 수집된 정보:');
+      debugPrint('========================================');
+      debugPrint('사용자 식별자 (userIdentifier): ${userIdentifier ?? '(수집되지 않음)'}');
+      debugPrint('이메일 (email): ${email ?? '(수집되지 않음 또는 Hide My Email)'}');
+      debugPrint('이름 (givenName): ${givenName ?? '(수집되지 않음)'}');
+      debugPrint('성 (familyName): ${familyName ?? '(수집되지 않음)'}');
+      debugPrint('전체 이름: ${'${givenName ?? ''} ${familyName ?? ''}'.trim()}');
+      debugPrint('실명 여부 확인: ${credential.state ?? '(수집되지 않음)'}');
+      debugPrint('========================================');
+      debugPrint('Identity Token: $identityToken');
+      debugPrint('Authorization Code: ${authorizationCode ?? '(수집되지 않음)'}');
+      debugPrint('========================================');
 
       // userIdentifier는 null이 거의 없으나 혹시 대비
       if (userIdentifier == null || userIdentifier.isEmpty) {
@@ -85,8 +94,9 @@ class AppleLoginService {
 
           Navigator.pushReplacementNamed(
             context,
-            memberType == 'corp' ? '/account_sns_corp_unified' : '/account_sns_unified',
+            '/account_tcu',
             arguments: {
+              'type': memberType,
               'snsType': 'apple',
               'snsId': userIdentifier ?? '',
               'appleEmail': email ?? '',

@@ -445,11 +445,11 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     //   ),
     // );
 
-    // 로그인 안내 팝업
-    await _showConstrainedDialog(
-      context: context,
-      child: LoginPopup(onConfirm: () => Navigator.of(context).pop()),
-    );
+    // ✅ 로그인 안내 팝업 - full_overlay_ads에서만 표시
+    // await _showConstrainedDialog(
+    //   context: context,
+    //   child: LoginPopup(onConfirm: () => Navigator.of(context).pop()),
+    // );
 
     await prefs.setBool('first_run', false);
   }

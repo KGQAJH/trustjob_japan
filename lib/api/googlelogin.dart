@@ -32,11 +32,22 @@ class GoogleLoginService {
       final String displayName = account.displayName ?? '';
       final String googleIdToken = auth.idToken ?? '';
       final String googleAccessToken = auth.accessToken ?? '';
+      final String? photoUrl = account.photoUrl;
+      final String? id = account.id;
 
-      print('Google ID Token: $googleIdToken');
-      print('Google Access Token: $googleAccessToken');
-      print('Google User Email: $email');
-      print('Google Display Name: $displayName');
+      // ✅ 구글 로그인 수집 정보 전체 로그
+      debugPrint('========================================');
+      debugPrint('🔴 [구글 로그인] 수집된 정보:');
+      debugPrint('========================================');
+      debugPrint('ID (고유값): ${id ?? '(수집되지 않음)'}');
+      debugPrint('이메일 (email): $email');
+      debugPrint('이름 (displayName): $displayName');
+      debugPrint('프로필 사진 URL: ${photoUrl ?? '(수집되지 않음)'}');
+      debugPrint('서버 인증 코드: ${account.serverAuthCode ?? '(수집되지 않음)'}');
+      debugPrint('========================================');
+      debugPrint('ID Token: $googleIdToken');
+      debugPrint('Access Token: $googleAccessToken');
+      debugPrint('========================================');
 
       // ---------------------------------------
       // 1) 서버로 가입 여부 조회 API 호출 (개인 회원)
@@ -63,8 +74,9 @@ class GoogleLoginService {
         if (responseData['isRegistered'] == false) {
           Navigator.pushReplacementNamed(
             context,
-            memberType == 'corp' ? '/account_sns_corp_unified' : '/account_sns_unified',
+            '/account_tcu',
             arguments: {
+              'type': memberType,
               'snsType': 'google',
               'snsId': email,
               'googleEmail': email,

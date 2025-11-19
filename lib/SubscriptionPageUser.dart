@@ -65,7 +65,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   bool isSearchELocked = false;
   bool isSearchFLocked = false;
 
-  int userCoin = 0; // 보유 코인 (서버에서 가져옴)
+  int userCoin = 0; // 보유 씨앗 (서버에서 가져옴)
   final userId = "123"; // 예제 user_id
 
   bool _isScrolled = false;
@@ -261,7 +261,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
   Future<void> _initPage() async {
     await _loadUserId(); // 반드시 먼저 userId 가져오기
-    await _fetchUserCoin(); // 그 다음 → corpId가 있으니 코인 불러오기
+    await _fetchUserCoin(); // 그 다음 → corpId가 있으니 씨앗 불러오기
     _prepareIAP(); // 인앱결제 준비는 userId
   }
 
@@ -276,7 +276,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     debugPrint("✅ userId 불러옴(위젯/Prefs): $_userId");
   }
 
-  /// 서버에서 보유 코인 가져오기
+  /// 서버에서 보유 씨앗 가져오기
   Future<void> _fetchUserCoin() async {
     if (_userId == null || _userId!.isEmpty) return;
 
@@ -292,10 +292,10 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
               0; // ← 여기서 문자열을 int로 변환
         });
       } else {
-        debugPrint("보유 코인 가져오기 실패 ${res.statusCode}");
+        debugPrint("보유 씨앗 가져오기 실패 ${res.statusCode}");
       }
     } catch (e) {
-      debugPrint("보유 코인 가져오기 오류 $e");
+      debugPrint("보유 씨앗 가져오기 오류 $e");
     }
   }
 
@@ -342,7 +342,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     });
   }
 
-  /// 상품 구매 처리 (코인 차감)
+  /// 상품 구매 처리 (씨앗 차감)
   Future<void> _buyItem(Map<String, dynamic> item) async {
     // 🔒 중복 클릭 방지: 이미 다른 구매가 진행 중이면 무시
     if (_processingItemId != null) {
@@ -643,7 +643,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
       // 서버 기록
       await _sendPurchaseToServer(widget.userId, p);
 
-      // 최신 코인 잔액 반영
+      // 최신 씨앗 잔액 반영
       await _fetchUserCoin();
 
       // 플랫폼별 소비 처리
@@ -689,7 +689,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     final userId = prefs.getString('userId');
     final isUser = userId != null && userId.isNotEmpty;
 
-    // 상품별 지급 코인 수량 (productCoinMap은 클래스 상단에 이미 존재)
+    // 상품별 지급 씨앗 수량 (productCoinMap은 클래스 상단에 이미 존재)
     final coinAmount = productCoinMap[p.productID] ?? 1;
 
     final body = {
@@ -722,7 +722,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
     final isUser = userId != null && userId.isNotEmpty;
 
-    // 🔥 상품 ID → 코인 수량 가져오기
+    // 🔥 상품 ID → 씨앗 수량 가져오기
     final coinAmount = productCoinMap[p.productID] ?? 1;
 
     final body = {
@@ -730,7 +730,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
       'product_id': p.productID,
       'order_id': orderId,
       'receipt': p.verificationData.serverVerificationData,
-      'quantity': coinAmount, // 코인 수량 적용
+      'quantity': coinAmount, // 씨앗 수량 적용
     };
 
     final url = isUser
@@ -844,7 +844,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
         ? media.viewPadding.top
         : baseTopPadding;
-    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+    final double navHeight =
+        dynamicTopPadding + 40.h; // dynamicTopPadding + title area
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -1039,7 +1040,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     );
   }
 
-  /// 보유 코인 표시
+  /// 보유 씨앗 표시
   Widget _buildCoinStatus() {
     return Center(
       child: Column(
@@ -1058,7 +1059,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     );
   }
 
-  /// 코인 구매 버튼
+  /// 씨앗 구매 버튼
   Widget _buildGridButtons(List<String> items, Function(String) onTap) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),

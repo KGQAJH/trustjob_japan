@@ -57,6 +57,8 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
   bool _bizChecking = false;
   bool _bizChecked = false;
 
+  bool phoneAutoFilled = false; // 전화번호가 SNS에서 자동으로 입력되었는지 여부
+
   // SNS 정보
   String snsType = '';  // google, naver, apple, kakao
   String snsId = '';
@@ -144,9 +146,19 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
         idController.text = snsUserInfo['googleEmail'];
       }
 
-      // 휴대폰 번호 자동 입력 (네이버의 경우)
+      // 휴대폰 번호 자동 입력 (SNS에서 제공하는 경우)
       if (snsUserInfo['mobile']?.isNotEmpty == true) {
-        phoneController.text = snsUserInfo['mobile'].replaceAll('-', '');
+        // 네이버: mobile
+        phoneController.text = snsUserInfo['mobile'].replaceAll(RegExp(r'[^0-9]'), '');
+        phoneAutoFilled = true;
+      } else if (snsUserInfo['phoneNumber']?.isNotEmpty == true) {
+        // 카카오: phoneNumber (형식: +82 10-1234-5678)
+        phoneController.text = snsUserInfo['phoneNumber'].replaceAll(RegExp(r'[^0-9]'), '');
+        phoneAutoFilled = true;
+      } else if (snsUserInfo['phone']?.isNotEmpty == true) {
+        // 구글/애플: phone
+        phoneController.text = snsUserInfo['phone'].replaceAll(RegExp(r'[^0-9]'), '');
+        phoneAutoFilled = true;
       }
 
       // 카카오의 경우 닉네임을 아이디로 사용하거나 별도 생성
@@ -437,25 +449,76 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
           },
         );
 
-      case 1: // 대표자명
+      case 1: // 대표자명 + 전화번호
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) FocusScope.of(context).requestFocus(ownerNameFocusNode);
         });
-        focusLabel.value = '대표자 성함을\n알려주세요! 😝';
+        focusLabel.value = '대표자 정보를\n알려주세요! 😝';
 
-        return TextField(
-          controller: ownerNameController,
-          focusNode: ownerNameFocusNode,
-          autofocus: true,
-          style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
-          decoration: const InputDecoration(labelText: '대표자 성함'),
-          textInputAction: TextInputAction.done,
-          onChanged: (_) => setState(() {}),
-          onSubmitted: (_) {
-            if (_canProceedToNextStep()) {
-              setState(() => stepIndex++);
-            }
-          },
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: ownerNameController,
+              focusNode: ownerNameFocusNode,
+              autofocus: true,
+              style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
+              decoration: const InputDecoration(labelText: '대표자 성함'),
+              onChanged: (value) {
+                // 한글만 입력되도록 필터링, 최대 5자
+                final filtered = value.replaceAll(RegExp(r'[^ㄱ-ㅎ가-힣]'), '');
+                final limited = filtered.length > 5 ? filtered.substring(0, 5) : filtered;
+                if (limited != value) {
+                  ownerNameController.text = limited;
+                  ownerNameController.selection = TextSelection.fromPosition(
+                    TextPosition(offset: limited.length),
+                  );
+                }
+                setState(() {});
+              },
+            ),
+            SizedBox(height: 16.h),
+            // 전화번호 (SNS에서 자동 입력되었다면 표시, 아니면 직접 입력)
+            TextField(
+              controller: phoneController,
+              style: TextStyle(fontSize: 18.sp, fontFamily: 'NotoSansKR'),
+              decoration: InputDecoration(
+                labelText: '휴대폰 번호',
+                hintText: '숫자만 입력해주세요',
+                hintStyle: TextStyle(color: Colors.grey, fontSize: 18.sp),
+                helperText: phoneAutoFilled && phoneController.text.length == 11
+                    ? '✓ ${_getSnsDisplayName()}에서 자동으로 입력되었습니다'
+                    : null,
+                helperStyle: TextStyle(
+                  color: Colors.green.shade700,
+                  fontSize: 13.sp,
+                ),
+              ),
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.done,
+              onChanged: (value) {
+                // 사용자가 직접 입력하기 시작하면 자동 입력 플래그 해제
+                if (phoneAutoFilled) {
+                  phoneAutoFilled = false;
+                }
+                // 숫자만 입력되도록 필터링, 최대 11자리
+                final filtered = value.replaceAll(RegExp(r'[^0-9]'), '');
+                final limited = filtered.length > 11 ? filtered.substring(0, 11) : filtered;
+                if (limited != value) {
+                  phoneController.text = limited;
+                  phoneController.selection = TextSelection.fromPosition(
+                    TextPosition(offset: limited.length),
+                  );
+                }
+                setState(() {});
+              },
+              onSubmitted: (_) {
+                if (_canProceedToNextStep()) {
+                  setState(() => stepIndex++);
+                }
+              },
+            ),
+          ],
         );
 
       case 2: // 주소
@@ -587,8 +650,10 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
     switch (stepIndex) {
       case 0: // 업체명
         return corpnameController.text.trim().isNotEmpty;
-      case 1: // 대표자명
-        return ownerNameController.text.trim().isNotEmpty;
+      case 1: // 대표자명 + 전화번호
+        final phone = phoneController.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
+        return ownerNameController.text.trim().isNotEmpty &&
+               phone.length == 11; // 전화번호 정확히 11자리
       case 2: // 주소
         return addressController.text.trim().isNotEmpty;
       case 3: // 상세주소

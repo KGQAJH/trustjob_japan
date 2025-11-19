@@ -46,11 +46,13 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
   String? selectedGender;
   String? selectedNationality;
   String? selectedCarrier;
+  bool phoneAutoFilled = false; // 전화번호가 SNS에서 자동으로 입력되었는지 여부
 
   // SNS 정보
   String snsType = '';  // google, naver, apple, kakao
   String snsId = '';
   Map<String, dynamic> snsUserInfo = {};
+  List<Map<String, dynamic>> termsAgreed = []; // ✅ 약관 동의 정보
 
   final ValueNotifier<String> focusLabel = ValueNotifier('회원정보를 입력해주세요.');
 
@@ -105,6 +107,11 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
       snsId = args['snsId'] ?? '';
       snsUserInfo = args;
 
+      // ✅ 약관 동의 정보 받기
+      if (args['termsAgreed'] != null) {
+        termsAgreed = List<Map<String, dynamic>>.from(args['termsAgreed'] as List);
+      }
+
       // SNS에서 제공받은 정보로 자동 입력
       _fillSnsData();
     }
@@ -125,9 +132,19 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
         idController.text = snsUserInfo['googleEmail'];
       }
 
-      // 휴대폰 번호 자동 입력 (네이버의 경우)
+      // 휴대폰 번호 자동 입력 (SNS에서 제공하는 경우)
       if (snsUserInfo['mobile']?.isNotEmpty == true) {
-        phoneController.text = snsUserInfo['mobile'].replaceAll('-', '');
+        // 네이버: mobile
+        phoneController.text = snsUserInfo['mobile'].replaceAll(RegExp(r'[^0-9]'), '');
+        phoneAutoFilled = true;
+      } else if (snsUserInfo['phoneNumber']?.isNotEmpty == true) {
+        // 카카오: phoneNumber (형식: +82 10-1234-5678)
+        phoneController.text = snsUserInfo['phoneNumber'].replaceAll(RegExp(r'[^0-9]'), '');
+        phoneAutoFilled = true;
+      } else if (snsUserInfo['phone']?.isNotEmpty == true) {
+        // 구글/애플: phone
+        phoneController.text = snsUserInfo['phone'].replaceAll(RegExp(r'[^0-9]'), '');
+        phoneAutoFilled = true;
       }
 
       // 카카오의 경우 닉네임을 아이디로 사용하거나 별도 생성
@@ -264,7 +281,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
       );
     }
 
-    if (phoneController.text.isNotEmpty) {
+    if (phoneAutoFilled && phoneController.text.isNotEmpty) {
       autoFields.add(
         Container(
           padding: EdgeInsets.all(12.w),
@@ -417,7 +434,54 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
               controller: nameController,
               style: TextStyle(fontSize: 18.sp, fontFamily: 'NotoSansKR'),
               decoration: const InputDecoration(labelText: '이름'),
-              onChanged: (_) => setState(() {}),
+              onChanged: (value) {
+                // 한글만 입력되도록 필터링, 최대 5자
+                final filtered = value.replaceAll(RegExp(r'[^ㄱ-ㅎ가-힣]'), '');
+                final limited = filtered.length > 5 ? filtered.substring(0, 5) : filtered;
+                if (limited != value) {
+                  nameController.text = limited;
+                  nameController.selection = TextSelection.fromPosition(
+                    TextPosition(offset: limited.length),
+                  );
+                }
+                setState(() {});
+              },
+            ),
+            SizedBox(height: 16.h),
+
+            // 전화번호 (SNS에서 자동 입력되었다면 표시, 아니면 직접 입력)
+            TextField(
+              controller: phoneController,
+              style: TextStyle(fontSize: 18.sp, fontFamily: 'NotoSansKR'),
+              decoration: InputDecoration(
+                labelText: '휴대폰 번호',
+                hintText: '숫자만 입력해주세요',
+                hintStyle: TextStyle(color: Colors.grey, fontSize: 18.sp),
+                helperText: phoneAutoFilled && phoneController.text.length == 11
+                    ? '✓ ${_getSnsDisplayName()}에서 자동으로 입력되었습니다'
+                    : null,
+                helperStyle: TextStyle(
+                  color: Colors.green.shade700,
+                  fontSize: 13.sp,
+                ),
+              ),
+              keyboardType: TextInputType.phone,
+              onChanged: (value) {
+                // 사용자가 직접 입력하기 시작하면 자동 입력 플래그 해제
+                if (phoneAutoFilled) {
+                  phoneAutoFilled = false;
+                }
+                // 숫자만 입력되도록 필터링, 최대 11자리
+                final filtered = value.replaceAll(RegExp(r'[^0-9]'), '');
+                final limited = filtered.length > 11 ? filtered.substring(0, 11) : filtered;
+                if (limited != value) {
+                  phoneController.text = limited;
+                  phoneController.selection = TextSelection.fromPosition(
+                    TextPosition(offset: limited.length),
+                  );
+                }
+                setState(() {});
+              },
             ),
             SizedBox(height: 16.h),
 
@@ -495,6 +559,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
               ],
               onChanged: (value) => setState(() => selectedNationality = value),
             ),
+            SizedBox(height: 30),
           ],
         );
 
@@ -510,7 +575,9 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
       case 1: // 상세주소
         return detailaddressController.text.trim().isNotEmpty;
       case 2: // 추가정보
+        final phone = phoneController.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
         return nameController.text.trim().isNotEmpty &&
+               phone.length == 11 && // 전화번호 정확히 11자리
                birthDate != null &&
                selectedGender != null &&
                selectedNationality != null;
@@ -654,6 +721,9 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
       // 국적 변환 (korean -> 1, other -> 2)
       final nationalityValue = selectedNationality == 'korean' ? 1 : selectedNationality == 'other' ? 2 : null;
 
+      // ✅ 휴대폰 번호 추출
+      final phoneNumber = phoneController.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
+
       switch (snsType) {
         case 'kakao':
           endpoint = 'https://api.itlab.io.kr/login_kakao/register_kakao_user';
@@ -666,7 +736,8 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
             'nationality': nationalityValue,
             'address': addressController.text.trim(),
             'detailedAddress': detailaddressController.text.trim(),
-            'phone': '',
+            'phone': phoneNumber,
+            'termsAgreed': termsAgreed, // ✅ 약관 동의 정보 추가
           };
           break;
 
@@ -680,7 +751,8 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
             'nationality': nationalityValue,
             'address': addressController.text.trim(),
             'detailedAddress': detailaddressController.text.trim(),
-            'mobile': '',
+            'mobile': phoneNumber,
+            'termsAgreed': termsAgreed, // ✅ 약관 동의 정보 추가
           };
           break;
 
@@ -695,7 +767,8 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
             'nationality': nationalityValue,
             'address': addressController.text.trim(),
             'detailedAddress': detailaddressController.text.trim(),
-            'phone': '',
+            'phone': phoneNumber,
+            'termsAgreed': termsAgreed, // ✅ 약관 동의 정보 추가
           };
           break;
 
@@ -710,7 +783,8 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
             'nationality': nationalityValue,
             'address': addressController.text.trim(),
             'detailedAddress': detailaddressController.text.trim(),
-            'phone': '',
+            'phone': phoneNumber,
+            'termsAgreed': termsAgreed, // ✅ 약관 동의 정보 추가
           };
           break;
 

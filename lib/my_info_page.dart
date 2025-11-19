@@ -42,7 +42,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
   String userImageUrl = ''; // ← 프로필 이미지 URL 저장용
   bool _imageLoadFailed = false; // 이미지 로딩 실패 여부
   int _viewCount = 0; // ✅ '내 프로필 조회' 실시간 카운트
-  int _coin = 0; // ✅ 잔여 코인(서버에서 동기화)
+  int _coin = 0; // ✅ 잔여 씨앗(서버에서 동기화)
   int _likeCount = 0; // ✅ '내가 받은 찜' 카운트
 
   @override
@@ -56,12 +56,12 @@ class _MyInfoPageState extends State<MyInfoPage> {
     fetchUserInfo();
   }
 
-  /// ✅ 기업 계정일 때 서버에서 잔여 코인 조회
+  /// ✅ 기업 계정일 때 서버에서 잔여 씨앗 조회
   Future<void> _fetchCorpCoin() async {
     if (widget.currentUserType != 'corp') return;
     final cid = (widget.corpId).toString().trim();
     if (cid.isEmpty || cid == '0') {
-      debugPrint('🟥 [MyInfoPage] corpId 비어있음 → 코인 조회 스킵');
+      debugPrint('🟥 [MyInfoPage] corpId 비어있음 → 씨앗 조회 스킵');
       return;
     }
     try {
@@ -75,22 +75,22 @@ class _MyInfoPageState extends State<MyInfoPage> {
             int.tryParse('${data['balance'] ?? 0}') ?? 0; // 문자열/숫자 모두 대응
         if (!mounted) return;
         setState(() => _coin = parsed);
-        debugPrint('🟢 [MyInfoPage] 코인 동기화=_coin=$_coin');
+        debugPrint('🟢 [MyInfoPage] 씨앗 동기화=_coin=$_coin');
       } else {
         debugPrint(
-            '🟥 [MyInfoPage] 코인 조회 실패 status=${res.statusCode} body=${res.body}');
+            '🟥 [MyInfoPage] 씨앗 조회 실패 status=${res.statusCode} body=${res.body}');
       }
     } catch (e) {
-      debugPrint('🟥 [MyInfoPage] 코인 조회 예외: $e');
+      debugPrint('🟥 [MyInfoPage] 씨앗 조회 예외: $e');
     }
   }
 
-  /// ✅ 개인 계정일 때 서버에서 잔여 코인 조회
+  /// ✅ 개인 계정일 때 서버에서 잔여 씨앗 조회
   Future<void> _fetchUserCoin() async {
     if (widget.currentUserType != 'user') return;
     final cid = (widget.userId).toString().trim();
     if (cid.isEmpty || cid == '0') {
-      debugPrint('🟥 [MyInfoPage] userId 비어있음 → 코인 조회 스킵');
+      debugPrint('🟥 [MyInfoPage] userId 비어있음 → 씨앗 조회 스킵');
       return;
     }
     try {
@@ -104,17 +104,17 @@ class _MyInfoPageState extends State<MyInfoPage> {
             int.tryParse('${data['balance'] ?? 0}') ?? 0; // 문자열/숫자 모두 대응
         if (!mounted) return;
         setState(() => _coin = parsed);
-        debugPrint('🟢 [MyInfoPage] 코인 동기화=_coin=$_coin');
+        debugPrint('🟢 [MyInfoPage] 씨앗 동기화=_coin=$_coin');
       } else {
         debugPrint(
-            '🟥 [MyInfoPage] 코인 조회 실패 status=${res.statusCode} body=${res.body}');
+            '🟥 [MyInfoPage] 씨앗 조회 실패 status=${res.statusCode} body=${res.body}');
       }
     } catch (e) {
-      debugPrint('🟥 [MyInfoPage] 코인 조회 예외: $e');
+      debugPrint('🟥 [MyInfoPage] 씨앗 조회 예외: $e');
     }
   }
 
-  /// ✅ 잔여 코인 '+' 클릭 시: 계정 타입에 따라 해당 결제/구독 페이지로 이동
+  /// ✅ 잔여 씨앗 '+' 클릭 시: 계정 타입에 따라 해당 결제/구독 페이지로 이동
   void _openSubscription() {
     final isCorp = (widget.currentUserType == 'corp');
     if (isCorp) {
@@ -344,8 +344,8 @@ class _MyInfoPageState extends State<MyInfoPage> {
     // ✅ 유저 정보 로딩 후, 프로필 조회수도 함께 갱신
     await _fetchProfileViewCount();
     await _fetchProfileViewCountCorp();
-    await _fetchCorpCoin(); // ✅ 코인도 서버에서 최신값으로
-    await _fetchUserCoin(); // ✅ 코인도 서버에서 최신값으로
+    await _fetchCorpCoin(); // ✅ 씨앗도 서버에서 최신값으로
+    await _fetchUserCoin(); // ✅ 씨앗도 서버에서 최신값으로
     await _fetchUserLikeCount(); // ✅ 유저가 받은 찜 개수
     await _fetchCorpApplyCount(); // ✅ 기업이 받은 지원 개수
   }
@@ -711,7 +711,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
           const Divider(thickness: 0.5, height: 1, color: Color(0xFFE0E0E0)),
           const SizedBox(height: 16),
 
-          /// ✅ 코인 영역
+          /// ✅ 씨앗 영역
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 25),
             child: Row(

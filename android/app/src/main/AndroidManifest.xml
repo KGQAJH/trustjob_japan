@@ -96,7 +96,7 @@
             android:name="com.naver.sdk.clientName"
             android:value="@string/client_name" />
 
-        <!-- ✅ 카카오 로그인 (웹뷰 OAuth 복귀용 설정) -->
+        <!-- ✅ 카카오 로그인 (웹뷰 OAuth 복귀용 설정) - 프로덕션 -->
         <activity
             android:name="com.kakao.sdk.flutter.AuthCodeCustomTabsActivity"
             android:exported="true">
@@ -104,9 +104,9 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <!-- ⚠️ 네이티브 앱 키를 반드시 정확히 사용 -->
+                <!-- ⚠️ 네이티브 앱 키를 반드시 정확히 사용 (프로덕션: 사잇) -->
                 <data
-                    android:scheme="kakao602cc271e58cd684027eae8f220d8b14"
+                    android:scheme="kakaoc6d113462e7c862436640538f70607b2"
                     android:host="oauth" />
             </intent-filter>
         </activity>

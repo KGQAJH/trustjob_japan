@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// 블라인드 카드 오픈 전 코인 차감 여부를 확인하는 다이얼로그.
+/// 블라인드 카드 오픈 전 씨앗 차감 여부를 확인하는 다이얼로그.
 ///
-/// [cost] : 소모될 코인 수 (예: 200)
-/// [onConfirm] : 확인 버튼을 눌렀을 때 호출할 콜백 (코인 차감 & 카드 오픈 실행)
+/// [cost] : 소모될 씨앗 수 (예: 200)
+/// [onConfirm] : 확인 버튼을 눌렀을 때 호출할 콜백 (씨앗 차감 & 카드 오픈 실행)
 class CoinConfirmDialog extends StatelessWidget {
   final int cost;
   final VoidCallback onConfirm;
@@ -19,7 +19,7 @@ class CoinConfirmDialog extends StatelessWidget {
     return AlertDialog(
       title: const Text('확인'),
       content: Text(
-        '블라인드 카드 오픈 시 $cost코인을 소모합니다.\n그래도 하시겠습니까!?',
+        '블라인드 카드 오픈 시 $cost씨앗을 소모합니다.\n그래도 하시겠습니까!?',
       ),
       actions: [
         TextButton(

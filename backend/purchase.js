@@ -102,7 +102,7 @@ function sendVerificationRequest(url, receiptData) {
 }
 
 
-// 상품별 코인 수량 매핑
+// 상품별 씨앗 수량 매핑
 const productCoinMap = {
   'seed_1200': 150,
   'seed_2200': 300,
@@ -113,7 +113,7 @@ const productCoinMap = {
 };
 
 // -----------------------------
-// 유저 코인 구매
+// 유저 씨앗 구매
 router.post('/user', async (req, res) => {
   const { user_id, product_id, order_id, receipt } = req.body;
 
@@ -167,7 +167,7 @@ router.post('/user', async (req, res) => {
       [user_id, product_id, transactionId, coinAmount, coinAmount, receipt]
     );
 
-    console.log(`✅ 구매 저장 완료: ${coinAmount} 코인 지급`);
+    console.log(`✅ 구매 저장 완료: ${coinAmount} 씨앗 지급`);
 
     return res.json({
       success: true,
@@ -180,7 +180,7 @@ router.post('/user', async (req, res) => {
   }
 });
 
-// 유저 코인 사용
+// 유저 씨앗 사용
 router.post('/user/use', async (req, res) => {
   const { user_id, product_id, use_quantity, usage_type, order_id, receipt } = req.body;
   const coinAmount = productCoinMap[product_id] || 0;  // ★ 추가
@@ -226,17 +226,17 @@ router.post('/user/use', async (req, res) => {
         console.log('⚠️  이미 처리된 구매:', transactionId);
         // 이미 처리된 경우에도 성공 반환 (중복 구매 방지)
       } else {
-        // 4. 코인 구매 기록
+        // 4. 씨앗 구매 기록
         await pool.query(
           `INSERT INTO user_consumable_purchases
             (user_id, product_id, order_id, quantity, remaining, receipt)
            VALUES (?, ?, ?, ?, ?, ?)`,
           [user_id, product_id, transactionId, coinAmount, coinAmount, receipt]
         );
-        console.log(`✅ 구매 저장 완료: ${coinAmount} 코인 지급`);
+        console.log(`✅ 구매 저장 완료: ${coinAmount} 씨앗 지급`);
       }
     } else {
-      // 기존 코인에서 차감
+      // 기존 씨앗에서 차감
         const [rows] = await pool.query(
             `SELECT * FROM user_consumable_purchases
              WHERE user_id = ? AND product_id LIKE 'seed_%' AND remaining > 0
@@ -259,7 +259,7 @@ router.post('/user/use', async (req, res) => {
       }
 
       if (toUse > 0) {
-        return res.status(400).json({ success: false, message: '잔여 코인 부족' });
+        return res.status(400).json({ success: false, message: '잔여 씨앗 부족' });
       }
       // ✅ 기간형 기능(유저) 활성/연장 (30일)
       const timeLimitedUser = {
@@ -282,7 +282,7 @@ router.post('/user/use', async (req, res) => {
       }
     }
 
-    // ✅ 코인 사용 또는 구매 후, 남은 코인 잔액 조회
+    // ✅ 씨앗 사용 또는 구매 후, 남은 씨앗 잔액 조회
     const [[balanceResult]] = await pool.query(
       `SELECT COALESCE(SUM(remaining), 0) AS total_balance
        FROM user_consumable_purchases
@@ -302,12 +302,12 @@ router.post('/user/use', async (req, res) => {
 
     return res.json({ success: true });
   } catch (e) {
-    console.error("❌ 유저 코인 처리 실패:", e);
+    console.error("❌ 유저 씨앗 처리 실패:", e);
     return res.status(500).json({ success:false });
   }
 });
 
-// 기업 총 코인 조회
+// 기업 총 씨앗 조회
 router.get('/user/total_balance', async (req, res) => {
   const { user_id } = req.query;
 
@@ -325,7 +325,7 @@ router.get('/user/total_balance', async (req, res) => {
 
     res.json({ success: true, balance: row.total_balance });
   } catch (err) {
-    console.error('❌ 기업 총 코인 조회 실패', err);
+    console.error('❌ 기업 총 씨앗 조회 실패', err);
     res.status(500).json({ success: false });
   }
 });
@@ -373,7 +373,7 @@ router.get('/user/check_purchase', async (req, res) => {
           );
           purchased = active.length > 0;
         } else {
-          /* ② 일반 상품 → 코인 사용 로그 존재 여부로 판단 */
+          /* ② 일반 상품 → 씨앗 사용 로그 존재 여부로 판단 */
           const [rows] = await pool.query(
             `SELECT COUNT(*) AS cnt
                FROM user_coin_use_logs
@@ -392,7 +392,7 @@ router.get('/user/check_purchase', async (req, res) => {
 });
 
 // -----------------------------
-// 기업 코인 구매
+// 기업 씨앗 구매
 router.post('/corp', async (req, res) => {
   console.log('🎯 [IAP/CORP] 구매 요청 수신');
   console.log('📦 [IAP/CORP] Body:', JSON.stringify(req.body).substring(0, 300));
@@ -429,7 +429,7 @@ router.post('/corp', async (req, res) => {
   }
 });
 
-// 기업 코인 사용
+// 기업 씨앗 사용
 router.post('/corp/use', async (req, res) => {
   const { corp_id, product_id, use_quantity, usage_type, order_id, receipt } = req.body;
 
@@ -462,7 +462,7 @@ router.post('/corp/use', async (req, res) => {
           return res.status(400).json({ success: false, message: '구매 시 order_id, receipt 필요' });
       }
 
-      // 코인 구매 기록
+      // 씨앗 구매 기록
       await conn.query(
         `INSERT INTO corp_consumable_purchases 
           (corp_id, product_id, order_id, quantity, remaining, receipt)
@@ -474,7 +474,7 @@ router.post('/corp/use', async (req, res) => {
         [corp_id, product_id, order_id, useQty, useQty, receipt]
       );
     } else {
-      // 기존 코인에서 차감
+      // 기존 씨앗에서 차감
       const [rows] = await conn.query(
            `SELECT * FROM corp_consumable_purchases
             WHERE corp_id = ? AND product_id LIKE 'seed_%' AND remaining > 0
@@ -499,7 +499,7 @@ router.post('/corp/use', async (req, res) => {
       if (toUse > 0) {
         await conn.rollback();
         conn.release();
-        return res.status(400).json({ success: false, message: '잔여 코인 부족' });      }
+        return res.status(400).json({ success: false, message: '잔여 씨앗 부족' });      }
 
       // ✅ 기간형 기능(기업) 활성/연장 (7일) — 정규화된 featureType 사용
       if (featureType) {
@@ -518,7 +518,7 @@ router.post('/corp/use', async (req, res) => {
       }
     }
 
-    // ✅ 코인 사용 또는 구매 후, 남은 코인 잔액 조회
+    // ✅ 씨앗 사용 또는 구매 후, 남은 씨앗 잔액 조회
     const [[balanceResult]] = await conn.query(
       `SELECT COALESCE(SUM(remaining), 0) AS total_balance
        FROM corp_consumable_purchases
@@ -545,12 +545,12 @@ router.post('/corp/use', async (req, res) => {
       throw txErr;
     }
   } catch (e) {
-    console.error("❌ 기업 코인 처리 실패:", e);
+    console.error("❌ 기업 씨앗 처리 실패:", e);
     return res.status(500).json({ success: false });
   }
 });
 
-// 기업 총 코인 조회
+// 기업 총 씨앗 조회
 router.get('/corp/total_balance', async (req, res) => {
   const { corp_id } = req.query;
 
@@ -568,7 +568,7 @@ router.get('/corp/total_balance', async (req, res) => {
 
     res.json({ success: true, balance: row.total_balance });
   } catch (err) {
-    console.error('❌ 기업 총 코인 조회 실패', err);
+    console.error('❌ 기업 총 씨앗 조회 실패', err);
     res.status(500).json({ success: false });
   }
 });
