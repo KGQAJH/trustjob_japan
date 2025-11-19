@@ -6,12 +6,14 @@ class TopNavigationBarNomalForm extends StatelessWidget {
   final String title;
   final VoidCallback? onBack;
   final bool isScrolled; // Scroll state for gradient effect
+  final double bottomPadding;
 
   const TopNavigationBarNomalForm({
     Key? key,
     required this.title,
     this.onBack,
     this.isScrolled = false,
+    this.bottomPadding = 0,
   }) : super(key: key);
 
   @override
@@ -20,7 +22,9 @@ class TopNavigationBarNomalForm extends StatelessWidget {
     final double baseTopPadding = 12.h;
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding ? media.viewPadding.top : baseTopPadding;
 
-    return Container(
+    final baseColor = const Color(0xFFEAB349);
+
+    final navBar = Container(
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: isScrolled
@@ -38,7 +42,7 @@ class TopNavigationBarNomalForm extends StatelessWidget {
           left: 10.w,
           top: dynamicTopPadding,
           right: 10.w,
-          bottom: 0,
+          bottom: bottomPadding,
         ),
         child: Row(
           children: [
@@ -56,12 +60,37 @@ class TopNavigationBarNomalForm extends StatelessWidget {
                 fontFamily: 'NotoSansKR',
                 fontSize: 23.sp,
                 fontWeight: FontWeight.bold,
-                color: const Color.fromARGB(255, 234, 179, 73),
+                color: baseColor,
               ),
             ),
           ],
         ),
       ),
+    );
+
+    return Stack(
+      children: [
+        navBar,
+        if (isScrolled)
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              height: 8.h,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    baseColor,
+                    baseColor.withOpacity(0.0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

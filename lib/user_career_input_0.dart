@@ -20,6 +20,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 
+enum CareerInputStep { images, shortform }
+
 class UserCareerImage extends StatefulWidget {
   final String userId; // ✅ 이 줄 추가
 
@@ -57,6 +59,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   final String serverUrl = "https://api.itlab.io.kr/user_career_input0";
 
   bool _isSaving = false;
+  CareerInputStep _currentStep = CareerInputStep.images;
 
   Future<String?> _getUserId() async {
     final prefs = await SharedPreferences.getInstance();
@@ -190,54 +193,75 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     return false;
   }
 
-  // _saveData() 함수: 학력, 경력, 이미지 데이터를 순차적으로 저장한 후 다음 페이지로 이동
-  Future<void> _saveData() async {
+  Future<void> _uploadImageData() async {
     final String userId = widget.userId;
 
     try {
-      // ✅ 3. 이미지 업로드 (새로운 로직)
-      // 필수: 증명사진
       if (idPhotoPath != null && idPhotoPath!.isNotEmpty) {
         await _uploadImageWithType(idPhotoPath!, userId, 'id', 'id');
       }
-      // 선택1: 전신샷 또는 측면 사진
       if (optionalPhoto1Path != null && optionalPhoto1Path!.isNotEmpty) {
-        await _uploadImageWithType(optionalPhoto1Path!, userId, optionalPhoto1Type ?? 'side', optionalPhoto1Type ?? 'side');
+        await _uploadImageWithType(
+            optionalPhoto1Path!, userId, optionalPhoto1Type ?? 'side', optionalPhoto1Type ?? 'side');
       }
-      // 선택2: 전신샷 또는 측면 사진
       if (optionalPhoto2Path != null && optionalPhoto2Path!.isNotEmpty) {
-        await _uploadImageWithType(optionalPhoto2Path!, userId, optionalPhoto2Type ?? 'side', optionalPhoto2Type ?? 'side');
+        await _uploadImageWithType(
+            optionalPhoto2Path!, userId, optionalPhoto2Type ?? 'side', optionalPhoto2Type ?? 'side');
       }
       
-      // 기존 로직 (하위 호환성)
       await _uploadImages(idPhotoPaths, userId, 'id');
       await _uploadImages(fullPhotoPaths, userId, 'full');
       await _uploadImages(facePhotoPaths, userId, 'face');
       await _uploadImages(facePhotoPaths2, userId, 'face');
       await _uploadImages(facePhotoPaths3, userId, 'face');
     } catch (e) {
-      debugPrint('저장 실패: $e');
-      showDialog(
-        context: context,
-        builder: (_) => AlertDialog(
-          title: const Text("저장 오류"),
-          content: Text("데이터 저장 중 오류가 발생했습니다.\n${e.toString()}"),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text("확인")),
-          ],
-        ),
-      );
+      debugPrint('이미지 업로드 중 오류: $e');
+      rethrow;
     }
-    // ✅ 4. 숏폼 업로드 (영상이 선택되어 있으면 업로드)
-    // 서버에서 user_id로 기존 것 확인하고 있으면 삭제 후 새로 등록
-    if (shortformVideoPath != null) {
-      debugPrint('[INFO] 숏폼 업로드 시작: $shortformVideoPath');
-      await _uploadShortform(File(shortformVideoPath!));
-    } else {
-      debugPrint('[INFO] 선택된 숏폼 없음 - 업로드 건너뜀');
+  }
+
+  Future<void> _completeShortformStep() async {
+    try {
+      if (shortformVideoPath != null) {
+        debugPrint('[INFO] 숏폼 업로드 시작: $shortformVideoPath');
+        await _uploadShortform(File(shortformVideoPath!));
+      } else {
+        debugPrint('[INFO] 선택된 숏폼 없음 - 업로드 건너뜀');
+      }
+
+      await _saveCachedData();
+
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId') ?? widget.userId;
+      if (userId.isNotEmpty) {
+        await prefs.setString('career_input_progress_$userId', 'career_1');
+        debugPrint('📍 진행 상태 저장: career_1');
+      }
+
+      if (mounted) {
+        Navigator.of(context).push(_createCardRoute());
+      }
+    } catch (e) {
+      debugPrint('숏폼 단계 처리 중 오류: $e');
+      rethrow;
     }
+  }
+
+  void _showSaveError(Object error) {
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text("저장 오류"),
+        content: Text("데이터 저장 중 오류가 발생했습니다.\n${error.toString()}"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("확인"),
+          ),
+        ],
+      ),
+    );
   }
 
   /// 단일 이미지 업로드 (photo_type 포함)
@@ -381,19 +405,36 @@ class UserCareerInputImageState extends State<UserCareerImage> {
 
   // 외부에서 호출할 수 있는 public 메서드
   Future<void> saveDataToServer() async {
+    if (_isSaving) return;
     setState(() {
       _isSaving = true;
     });
     try {
-      await _saveData();
+      if (_currentStep == CareerInputStep.images) {
+        await _uploadImageData();
+        await _saveCachedData();
+        if (!mounted) return;
+        setState(() {
+          _currentStep = CareerInputStep.shortform;
+        });
+        if (_verticalScrollController.hasClients) {
+          await _verticalScrollController.animateTo(
+            0,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+        }
+      } else {
+        await _completeShortformStep();
+      }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("데이터 저장 중 오류가 발생했습니다. 다시 시도해주세요.")),
-      );
+      _showSaveError(e);
     } finally {
+      if (mounted) {
       setState(() {
         _isSaving = false;
       });
+      }
     }
   }
 
@@ -423,16 +464,15 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         width: 95.w,
         height: 90.w,
         decoration: BoxDecoration(
+          color: Colors.white,
           border: Border.all(
             color: Colors.grey[400]!,
             width: 1.5,
           ),
           borderRadius: BorderRadius.circular(8.r),
-          color: Colors.white,
         ),
         child: Stack(
           children: [
-            // 메인 콘텐츠
             if (imagePath != null && imagePath.isNotEmpty)
               ClipRRect(
                 borderRadius: BorderRadius.circular(8.r),
@@ -450,12 +490,19 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                   children: [
                     SvgPicture.asset(
                       'assets/icon_img/input/camera.svg',
-                      width: 100.w,
-                      height: 100.w,
+                      width: 80.w,
+                      height: 80.w,
                       fit: BoxFit.contain,
                     ),
-                    // 플로팅 텍스트 (아이콘 위에 겹침)
                     Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 6.w,
+                        vertical: 2.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.45),
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
                       child: Text(
                         '추가',
                         style: TextStyle(
@@ -469,9 +516,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                   ],
                 ),
               ),
-              
-            
-            // 삭제 버튼 (이미지가 있을 때만)
             if (imagePath != null && imagePath.isNotEmpty)
               Positioned(
                 top: 4.h,
@@ -492,22 +536,19 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                   ),
                 ),
               ),
-            
-            // 하단 라벨
             Positioned(
               bottom: 0,
               left: 0,
               right: 0,
               child: Container(
-                width: 90.w,
                 padding: EdgeInsets.symmetric(vertical: 4.h),
                 decoration: BoxDecoration(
-                  color: isRequired 
-                      ? Colors.red.withOpacity(0.9) 
+                  color: isRequired
+                      ? const Color.fromARGB(255, 234, 179, 73)
                       : Colors.blue.withOpacity(0.9),
                   borderRadius: BorderRadius.only(
-                    bottomLeft: Radius.circular(6.r),
-                    bottomRight: Radius.circular(6.r),
+                    bottomLeft: Radius.circular(8.r),
+                    bottomRight: Radius.circular(8.r),
                   ),
                 ),
                 child: Text(
@@ -729,15 +770,288 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     debugPrint('💾 캐시 저장 완료 (page0): $cacheKey');
   }
 
+  void _handleBackAction() {
+    if (_currentStep == CareerInputStep.shortform) {
+      setState(() {
+        _currentStep = CareerInputStep.images;
+      });
+      if (_verticalScrollController.hasClients) {
+        _verticalScrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
+      }
+    } else {
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  Widget _buildStepIndicator() {
+    final bool isImageStep = _currentStep == CareerInputStep.images;
+    final String stepLabel = isImageStep ? 'STEP 1 / 2' : 'STEP 2 / 2';
+    final String stepTitle = isImageStep ? '사진 등록' : '숏폼 등록';
+
+    return Row(
+      children: [
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEAB349).withOpacity(0.12),
+            borderRadius: BorderRadius.circular(20.r),  
+          ),
+          child: Text(
+            stepLabel,
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFFEAB349),
+            ),
+            ),
+            ),
+        SizedBox(width: 8.w),
+        Text(
+          stepTitle,
+          style: TextStyle(
+            fontSize: 20.sp,
+            fontWeight: FontWeight.bold,
+            color: Colors.black,
+        ),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _buildImageStepWidgets() {
+    return [
+      Text(
+        "나를 표현할 수 있는 사진을 공유해봐요!",
+        style: TextStyle(
+          fontSize: 20.sp,
+          fontWeight: FontWeight.bold,
+          color: Colors.black,
+        ),
+      ),
+      SizedBox(height: 24.h),
+      Align(
+        alignment: Alignment.center,
+        child: Column(
+          children: [
+            Text(
+              '예시 이미지',
+              style: TextStyle(
+                fontSize: 16.sp,
+                color: Colors.grey[600],
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+            SizedBox(height: 12.h),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Stack(
+                  children: [
+                    Container(
+                      width: 150.w,
+                      height: 200.h,
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.grey[300]!),
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8.r),
+                        child: Image.asset(
+                          'assets/icon_img/input/id_pic_user.png',
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      child: Container(
+                        width: 150.w,
+                        padding: EdgeInsets.symmetric(vertical: 6.h),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.9),
+                          borderRadius: BorderRadius.only(
+                            bottomLeft: Radius.circular(8.r),
+                            bottomRight: Radius.circular(8.r),
+                          ),
+                        ),
+                        child: Text(
+                          '필수',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'NotoSansKR',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(width: 16.w),
+                Stack(
+                  children: [
+                    Container(
+                      width: 150.w,
+                      height: 200.h,
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.grey[300]!),
+                        borderRadius: BorderRadius.circular(8.r),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8.r),
+                        child: Image.asset(
+                          'assets/icon_img/input/id_pic_user_2.png',
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      child: Container(
+                        width: 150.w,
+                        padding: EdgeInsets.symmetric(vertical: 6.h),
+                        decoration: BoxDecoration(
+                          color: Colors.blue.withOpacity(0.9),
+                          borderRadius: BorderRadius.only(
+                            bottomLeft: Radius.circular(8.r),
+                            bottomRight: Radius.circular(8.r),
+                          ),
+                        ),
+                        child: Text(
+                          '선택',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'NotoSansKR',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            SizedBox(height: 32.h),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _buildUploadFrame(
+                  isRequired: true,
+                  imagePath: idPhotoPath,
+                  onTap: () => _pickImageForFrame(0),
+                  onRemove: () => _removeImageForFrame(0),
+                ),
+                SizedBox(width: 16.w),
+                _buildUploadFrame(
+                  isRequired: false,
+                  imagePath: optionalPhoto1Path,
+                  onTap: () => _pickImageForFrame(1),
+                  onRemove: () => _removeImageForFrame(1),
+                ),
+                SizedBox(width: 16.w),
+                _buildUploadFrame(
+                  isRequired: false,
+                  imagePath: optionalPhoto2Path,
+                  onTap: () => _pickImageForFrame(2),
+                  onRemove: () => _removeImageForFrame(2),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      SizedBox(height: 8.h),
+      Align(
+        alignment: Alignment.center,
+        child: SizedBox(
+          width: (95.w * 3) + (32.w),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '필수 이미지는 정면을 보고 있는 사진을 업로드 해주세요!',
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  color: Colors.grey[600],
+                  fontFamily: 'NotoSansKR',
+                ),
+              ),
+              SizedBox(height: 6.h),
+              Text(
+                '본인 사진이 아닌 경우 운영정책에 따라 처벌을 받을 수 있습니다.',
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  color: Colors.grey[600],
+                  fontFamily: 'NotoSansKR',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      SizedBox(height: 24.h),
+    ];
+  }
+
+  List<Widget> _buildShortformStepWidgets() {
+    return [
+      Text(
+        "이제 짧은 영상으로 나를 소개해봐요!",
+        style: TextStyle(
+          fontSize: 20.sp,
+          fontWeight: FontWeight.bold,
+          color: Colors.black,
+        ),
+      ),
+      SizedBox(height: 12.h),
+      Text(
+        '30초 내외의 숏폼 영상으로 개성과 매력을 보여주세요.\n영상이 길거나 파일이 손상되면 업로드가 실패할 수 있어요.',
+        style: TextStyle(
+          fontSize: 13.sp,
+          color: Colors.grey[600],
+          fontFamily: 'NotoSansKR',
+          height: 1.4,
+        ),
+      ),
+      SizedBox(height: 24.h),
+      UploadShortForm(
+        initialVideoPath: shortformVideoPath,
+        onShortformUploaded: (file) async {
+          debugPrint('[INFO] 숏폼 선택됨: ${file.path}');
+          shortformVideoPath = file.path;
+          shortformVideoUrl = null;
+          _saveCachedData();
+        },
+        onShortformDeleted: () async {
+          await _deleteShortform();
+        },
+      ),
+      SizedBox(height: 24.h),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
+    final double navBottomPadding = 16.h;
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0),
+        preferredSize: Size.fromHeight(60.0 + navBottomPadding),
         child: TopNavigationBarNomalForm(
-          title: '프로필 정보 입력하기',
+          title: '프로필 정보',
           isScrolled: _isScrolled,
+          bottomPadding: navBottomPadding,
         ),
       ),
       body: Stack(
@@ -766,262 +1080,18 @@ class UserCareerInputImageState extends State<UserCareerImage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 사진등록 헤더
-                  Text(
-                    "사진과 숏폼을 통해 일상을 공유해봐요!",
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
-                  ),
-                  SizedBox(height: 24.h),
-                  
-                  // 1열: 예시 이미지 섹션 (중앙 정렬)
-                  Align(
-                    alignment: Alignment.center,
-                    child: Column(
-                      children: [
-                        Text(
-                          '예시 이미지',
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            color: Colors.grey[600],
-                            fontFamily: 'NotoSansKR',
-                          ),
-                        ),
-                        SizedBox(height: 12.h),
-                        
-                        // 예시 이미지 2개 나란히 (중앙 정렬)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                            // 예시 이미지 1 (필수)
-                            Stack(
-                              children: [
-                                Container(
-                                  width: 150.w,
-                                  height: 200.h,
-                                  decoration: BoxDecoration(
-                                    border: Border.all(color: Colors.grey[300]!),
-                                    borderRadius: BorderRadius.circular(8.r),
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(8.r),
-                                    child: Image.asset(
-                                      'assets/icon_img/input/id_pic_user.png',
-                                      fit: BoxFit.cover,
-                                    ),
-                                  ),
-                                ),
-                                // 하단 라벨
-                                Positioned(
-                                  bottom: 0,
-                                  left: 0,
-                                  right: 0,
-                                  child: Container(
-                                    width: 150.w,
-                                    padding: EdgeInsets.symmetric(vertical: 6.h),
-                                    decoration: BoxDecoration(
-                                      color: Colors.red.withOpacity(0.9),
-                                      borderRadius: BorderRadius.only(
-                                        bottomLeft: Radius.circular(8.r),
-                                        bottomRight: Radius.circular(8.r),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      '필수',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12.sp,
-                                        fontWeight: FontWeight.bold,
-                                        fontFamily: 'NotoSansKR',
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(width: 16.w),
-                            // 예시 이미지 2 (선택)
-                            Stack(
-                              children: [
-                                Container(
-                                  width: 150.w,
-                                  height: 200.h,
-                                  decoration: BoxDecoration(
-                                    border: Border.all(color: Colors.grey[300]!),
-                                    borderRadius: BorderRadius.circular(8.r),
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(8.r),
-                                    child: Image.asset(
-                                      'assets/icon_img/input/id_pic_user_2.png',
-                                      fit: BoxFit.cover,
-                                    ),
-                                  ),
-                                ),
-                                // 하단 라벨
-                                Positioned(
-                                  bottom: 0,
-                                  left: 0,
-                                  right: 0,
-                                  child: Container(
-                                    width: 150.w,
-                                    padding: EdgeInsets.symmetric(vertical: 6.h),
-                                    decoration: BoxDecoration(
-                                      color: Colors.blue.withOpacity(0.9),
-                                      borderRadius: BorderRadius.only(
-                                        bottomLeft: Radius.circular(8.r),
-                                        bottomRight: Radius.circular(8.r),
-                                      ),
-                                    ),
-                                    child: Text(
-                                      '선택',
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12.sp,
-                                        fontWeight: FontWeight.bold,
-                                        fontFamily: 'NotoSansKR',
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                  ),
+                  _buildStepIndicator(),
+                  SizedBox(height: 16.h),
+                  if (_currentStep == CareerInputStep.images)
+                    ..._buildImageStepWidgets()
+                  else
+                    ..._buildShortformStepWidgets(),
                 ],
               ),
-
-                        SizedBox(height: 32.h),
-
-                        // 2열: 실제 업로드 프레임 3개 (중앙 정렬)
-              Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                            // 업로드 프레임 1 (필수)
-                            _buildUploadFrame(
-                              isRequired: true,
-                              imagePath: idPhotoPath,
-                              onTap: () => _pickImageForFrame(0),
-                              onRemove: () => _removeImageForFrame(0),
-                            ),
-                            SizedBox(width: 16.w),
-                            // 업로드 프레임 2 (선택)
-                            _buildUploadFrame(
-                              isRequired: false,
-                              imagePath: optionalPhoto1Path,
-                              onTap: () => _pickImageForFrame(1),
-                              onRemove: () => _removeImageForFrame(1),
-                            ),
-                            SizedBox(width: 16.w),
-                            // 업로드 프레임 3 (선택)
-                            _buildUploadFrame(
-                              isRequired: false,
-                              imagePath: optionalPhoto2Path,
-                              onTap: () => _pickImageForFrame(2),
-                              onRemove: () => _removeImageForFrame(2),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  SizedBox(height: 8.h),
-                  Align(
-                    alignment: Alignment.center,
-                    child: SizedBox(
-                      width: (95.w * 3) + (32.w),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '필수 이미지는 정면을 보고 있는 사진을 업로드 해주세요!',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              color: Colors.grey[600],
-                              fontFamily: 'NotoSansKR',
-                            ),
-                          ),
-                          SizedBox(height: 6.h),
-                          Text(
-                            '본인 사진이 아닌 경우 운영정책에 따라 처벌을 받을 수 있습니다.',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              color: Colors.grey[600],
-                              fontFamily: 'NotoSansKR',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-                  Align(
-                    alignment: Alignment.center,
-                    child: Container(
-                      width: (95.w * 3) + (32.w),
-                      height: 2.h,
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            Color(0x00EAB349),
-                            Color(0xFFEAB349),
-                            Color(0x00EAB349),
-                          ],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 24.h),
-
-                  // 🔲 숏폼 (기존 디자인 유지)
-              UploadShortForm(
-                    initialVideoPath: shortformVideoPath,
-                onShortformUploaded: (file) async {
-                  debugPrint('[INFO] 숏폼 선택됨: ${file.path}');
-                  shortformVideoPath = file.path;
-                      shortformVideoUrl = null;
-                      _saveCachedData();
-                },
-                onShortformDeleted: () async {
-                  await _deleteShortform();
-                },
-                  ),
-
-          // 스크롤 시 상단 그라데이션 오버레이
-          if (_isScrolled)
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: IgnorePointer(
-                child: Container(
-                  height: 48.h,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        const Color(0xFFEAB349).withOpacity(0.18),
-                        Colors.white.withOpacity(0.0),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-              ],
             ),
           ),
-        ),
-          
-        // 2. 하단 고정 버튼 (job_post_create 스타일)
-        Positioned(
+          // 2. 하단 고정 버튼 (job_post_create 스타일)
+          Positioned(
             left: 0,
             right: 0,
             bottom: 0,
@@ -1040,14 +1110,15 @@ class UserCareerInputImageState extends State<UserCareerImage> {
               child: SafeArea(
                 top: false,
                 child: Row(
-                children: [
-                  Expanded(
+                  children: [
+                    Expanded(
                       child: SizedBox(
                         height: 52.h,
-                    child: ElevatedButton(
-                          onPressed: null,
+                        child: ElevatedButton(
+                          onPressed: _isSaving ? null : _handleBackAction,
                           style: ButtonStyle(
-                            backgroundColor: MaterialStateProperty.all(Colors.grey.shade300),
+                            backgroundColor:
+                                MaterialStateProperty.all(Colors.grey.shade300),
                             elevation: MaterialStateProperty.all(0),
                             shape: MaterialStateProperty.all(
                               RoundedRectangleBorder(
@@ -1056,7 +1127,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                             ),
                           ),
                           child: Text(
-                            "뒤로",
+                            _currentStep == CareerInputStep.shortform ? "이전" : "뒤로",
                             style: TextStyle(
                               color: Colors.black,
                               fontSize: 18.sp,
@@ -1067,64 +1138,57 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                       ),
                     ),
                     SizedBox(width: 12.w),
-                  Expanded(
+                    Expanded(
                       child: SizedBox(
                         height: 52.h,
-                    child: ElevatedButton(
-                          onPressed: _isSaving ? null : () async {
-                            if (_isSaving) return;
-                            await saveDataToServer();
-
-                        final prefs = await SharedPreferences.getInstance();
-                            final userId = prefs.getString('userId') ?? widget.userId;
-                        if (userId.isNotEmpty) {
-                          await prefs.setString(
-                              'career_input_progress_$userId', 'career_1');
-                          debugPrint('📍 진행 상태 저장: career_1');
-                        }
-
-                        if (mounted) {
-                          Navigator.of(context).push(_createCardRoute());
-                        }
-                      },
-                      style: ButtonStyle(
-                        backgroundColor: MaterialStateProperty.resolveWith<Color>((states) {
-                          if (states.contains(MaterialState.disabled)) {
-                            return Colors.grey.shade500;
-                          }
-                          return const Color(0xFFEAB349);
-                        }),
-                        elevation: MaterialStateProperty.all(0),
-                        shadowColor: MaterialStateProperty.all(Colors.transparent),
-                        surfaceTintColor: MaterialStateProperty.all(Colors.transparent),
-                        shape: MaterialStateProperty.all(
-                          RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12.r),
-                          ),
-                        ),
-                      ),
-                      child: _isSaving
-                          ? SizedBox(
-                              width: 20.w,
-                              height: 20.h,
-                              child: const CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(
-                              "저장",
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18.sp,
-                                fontFamily: 'NotoSansKR',
+                        child: ElevatedButton(
+                          onPressed: _isSaving
+                              ? null
+                              : () async {
+                                  await saveDataToServer();
+                                },
+                          style: ButtonStyle(
+                            backgroundColor:
+                                MaterialStateProperty.resolveWith<Color>((states) {
+                              if (states.contains(MaterialState.disabled)) {
+                                return Colors.grey.shade500;
+                              }
+                              return const Color(0xFFEAB349);
+                            }),
+                            elevation: MaterialStateProperty.all(0),
+                            shadowColor:
+                                MaterialStateProperty.all(Colors.transparent),
+                            surfaceTintColor:
+                                MaterialStateProperty.all(Colors.transparent),
+                            shape: MaterialStateProperty.all(
+                              RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12.r),
                               ),
                             ),
+                          ),
+                          child: _isSaving
+                              ? SizedBox(
+                                  width: 20.w,
+                                  height: 20.h,
+                                  child:
+                                      const CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : Text(
+                                  _currentStep == CareerInputStep.images ? "다음" : "저장",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18.sp,
+                                    fontFamily: 'NotoSansKR',
+                                  ),
+                                ),
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
+                ),
               ),
-            ],
-          ),
-        ),
-        ),
+            ),
           ),
         ],
       ),
