@@ -135,8 +135,23 @@ app.set('io', io);
 // 미들웨어 설정
 app.use(cors());
 
-// ✅ 앱 버전 체크 미들웨어 (모든 API 요청에 적용)
-app.use(checkAppVersion);
+// ✅ 앱 버전 체크 미들웨어 (비활성화 - 클라이언트에서 스플래시 화면에서만 체크)
+// app.use((req, res, next) => {
+//   // 버전 체크 제외 경로
+//   const excludedPaths = [
+//     '/ping',           // 헬스체크
+//     '/static/',        // 정적 파일 (이미지, CSS, JS 등)
+//     '/assets/',        // 에셋 파일
+//     '/privacy-policy.html',  // 개인정보처리방침
+//   ];
+//
+//   // 제외 경로 체크
+//   if (excludedPaths.some(path => req.path.startsWith(path) || req.path === path)) {
+//     return next();
+//   }
+//
+//   checkAppVersion(req, res, next);
+// });
 
 // ✅ 요청 타임아웃 설정 (5분)
 app.use((req, res, next) => {
@@ -591,6 +606,15 @@ console.log("[DEBUG] /job_review 라우트 마운트 완료.");
 // app.get("/", (req, res) => {
 //     res.send("Node.js 서버가 정상적으로 작동하고 있습니다.");
 // });
+
+// ✅ 버전 체크용 /ping 엔드포인트
+app.get('/ping', checkAppVersion, (req, res) => {
+  res.json({
+    ok: true,
+    message: 'Server is running',
+    timestamp: new Date().toISOString()
+  });
+});
 
 app.get('/ocr/env-check', (req, res) => {
   res.json({

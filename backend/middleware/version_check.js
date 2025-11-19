@@ -6,7 +6,7 @@
 
 // 최소 요구 버전 설정
 const MINIMUM_APP_VERSION = '1.5.2';
-const MINIMUM_BUILD_NUMBER = 9; // +9
+const MINIMUM_BUILD_NUMBER = 9; // +9 (실제 배포용)
 
 /**
  * 버전 문자열을 숫자 배열로 변환
@@ -60,18 +60,20 @@ function checkAppVersion(req, res, next) {
   // 헤더에서 앱 버전 가져오기
   const clientVersion = req.headers['app-version'] || req.headers['x-app-version'];
 
-  // ✅ 버전 헤더가 없으면 구버전으로 간주하고 차단
+  // ✅ 버전 헤더가 없으면 경고만 하고 통과 (개발/테스트용)
+  // TODO: 실제 배포 시에는 차단하도록 변경
   if (!clientVersion) {
-    console.warn('🚫 [Version Check] 앱 버전 헤더 없음 → 구버전으로 간주하여 차단');
+    //return next();
 
-    return res.status(426).json({
-      success: false,
-      error: 'APP_UPDATE_REQUIRED',
-      message: '앱 업데이트가 필요합니다. 최신 버전으로 업데이트해 주세요.',
-      current_version: 'unknown',
-      minimum_version: `${MINIMUM_APP_VERSION}+${MINIMUM_BUILD_NUMBER}`,
-      update_required: true
-    });
+    // 실제 배포 시 아래 코드 활성화:
+     return res.status(426).json({
+       success: false,
+       error: 'APP_UPDATE_REQUIRED',
+       message: '앱 업데이트가 필요합니다. 최신 버전으로 업데이트해 주세요.',
+       current_version: 'unknown',
+       minimum_version: `${MINIMUM_APP_VERSION}+${MINIMUM_BUILD_NUMBER}`,
+       update_required: true
+     });
   }
 
   // 버전 비교
@@ -80,7 +82,6 @@ function checkAppVersion(req, res, next) {
 
   // 버전이 낮거나, 버전은 같지만 빌드 번호가 낮은 경우
   if (versionCompare < 0 || (versionCompare === 0 && clientBuildNumber < MINIMUM_BUILD_NUMBER)) {
-    console.warn(`🚫 [Version Check] 구버전 앱 접근 차단: ${clientVersion} < ${MINIMUM_APP_VERSION}+${MINIMUM_BUILD_NUMBER}`);
 
     return res.status(426).json({
       success: false,

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'dart:io';
 import 'package:trustjob/account/account_corp_proof.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -295,13 +297,25 @@ Future<void> _initializeFCM() async {
       // ✅ 포그라운드 메시지 처리 추가
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         print('📩 포그라운드 메시지 수신: ${message.notification?.title}');
-        // 필요시 로컬 알림 표시 로직 추가
+
+        // 강제 업데이트 메시지 처리
+        final messageType = message.data['type'];
+        if (messageType == 'FORCE_UPDATE') {
+          print('🚫 [FCM] 강제 업데이트 푸시 수신');
+          _handleForceUpdateMessage(message.data);
+        }
       });
 
       // ✅ 백그라운드 메시지 클릭 처리 추가
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
         print('📱 백그라운드에서 메시지 클릭: ${message.notification?.title}');
-        // 필요시 특정 페이지로 이동 로직 추가
+
+        // 강제 업데이트 메시지 처리
+        final messageType = message.data['type'];
+        if (messageType == 'FORCE_UPDATE') {
+          print('🚫 [FCM] 강제 업데이트 푸시 클릭');
+          _handleForceUpdateMessage(message.data);
+        }
       });
     } else {
       print('❌ FCM 알림 권한 거부됨');
@@ -337,6 +351,63 @@ Future<void> _updateTokenOnServer(String token) async {
   } catch (e) {
     print('❌ FCM 토큰 서버 업데이트 실패: $e');
   }
+}
+
+// ✅ 강제 업데이트 메시지 처리 함수
+void _handleForceUpdateMessage(Map<String, dynamic> data) async {
+  final minimumVersion = data['minimum_version'] ?? '알 수 없음';
+  print('🚫 [Force Update] 최소 요구 버전: $minimumVersion');
+
+  // 전역 네비게이터 컨텍스트 사용
+  final context = AppNavigator.key.currentContext;
+  if (context == null) {
+    print('❌ [Force Update] 컨텍스트를 찾을 수 없음');
+    return;
+  }
+
+  // 강제 업데이트 다이얼로그 표시
+  showDialog(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => PopScope(
+      canPop: false,
+      child: AlertDialog(
+        title: const Text(
+          '업데이트 필요',
+          style: TextStyle(
+            fontFamily: 'NotoSansKR',
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Text(
+          '새로운 버전이 출시되었습니다.\n최신 버전으로 업데이트해 주세요.\n\n최소 요구 버전: $minimumVersion',
+          style: const TextStyle(
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              if (Platform.isAndroid) {
+                // Android: 앱 종료
+                SystemNavigator.pop();
+              } else {
+                // iOS: 앱 종료
+                exit(0);
+              }
+            },
+            child: const Text(
+              '확인',
+              style: TextStyle(
+                color: Color(0xFFEAB349),
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// 앱 라이프사이클 가드: 재개 시 보호 재적용 (일부 단말/OS 대응)

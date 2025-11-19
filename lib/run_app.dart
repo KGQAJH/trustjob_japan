@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:async';
 import 'dart:io';
-import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -11,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'ads/full_overlay_ads.dart';
 import 'login.dart';
 import 'main.dart' as main_file;
+import 'utils/http_client.dart';
 import 'match_card_all_list.dart';
 import 'match_card_all_list_corp.dart';
 import 'user_career_input_0.dart';
@@ -48,6 +48,9 @@ class _SplashStoryPageState extends State<SplashStoryPage>
   // 로딩 퍼센트 상태
   double _loadingPercent = 0.0;
 
+  // 앱 버전 정보
+  String _appVersion = '';
+
   // 사전 로드된 네비게이션 정보
   Widget? _targetPage;
   bool _needsInfoPopup = false; // 추가 정보 입력 필요 팝업 표시 여부
@@ -65,11 +68,25 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     return '$_adsBase$path';
   }
 
+  // 앱 버전 정보 로드
+  Future<void> _loadAppVersion() async {
+    try {
+      final packageInfo = await PackageInfo.fromPlatform();
+      if (mounted) {
+        setState(() {
+          _appVersion = '${packageInfo.version}+${packageInfo.buildNumber}';
+        });
+      }
+    } catch (e) {
+      debugPrint('[Splash] 버전 정보 로드 실패: $e');
+    }
+  }
+
   Future<void> _prefetchOverlayImage() async {
     try {
       setState(() => _loadingPercent = 10.0); // 프리패치 시작
 
-      final res = await http
+      final res = await AppHttpClient
           .get(Uri.parse('https://api.itlab.io.kr/post-ads/overlay'))
           .timeout(const Duration(seconds: 5));
       if (res.statusCode != 200) {
@@ -224,7 +241,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     if (userId != null && userId != "-1") {
       // ✅ 개인 사용자 경력/학력 체크
       try {
-        final response = await http
+        final response = await AppHttpClient
             .get(
               Uri.parse('https://api.itlab.io.kr/user-data?userId=$userId'),
             )
@@ -272,7 +289,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     } else if (corpId != null && corpId != "-1") {
       // ✅ 기업 사용자 정보 체크
       try {
-        final response = await http
+        final response = await AppHttpClient
             .get(
               Uri.parse('https://api.itlab.io.kr/corp-data?corpId=$corpId'),
             )
@@ -450,7 +467,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
 
       final url =
           Uri.parse('https://dj28w9sb1co2m.cloudfront.net/app/latest_ios.json');
-      final res = await http.get(url).timeout(const Duration(seconds: 5));
+      final res = await AppHttpClient.get(url).timeout(const Duration(seconds: 5));
       if (res.statusCode != 200) return;
 
       final body = jsonDecode(res.body);
@@ -592,6 +609,9 @@ class _SplashStoryPageState extends State<SplashStoryPage>
   void initState() {
     super.initState();
 
+    // 앱 버전 정보 가져오기
+    _loadAppVersion();
+
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
@@ -676,6 +696,21 @@ class _SplashStoryPageState extends State<SplashStoryPage>
                 ],
               ),
             ),
+
+            // ③ 앱 버전 정보 (좌측 상단)
+            if (_appVersion.isNotEmpty)
+              Positioned(
+                top: 50,
+                left: 20,
+                child: Text(
+                  'v$_appVersion',
+                  style: TextStyle(
+                    color: textColor.withValues(alpha: 0.7),
+                    fontSize: 10.sp,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

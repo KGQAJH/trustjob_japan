@@ -1,5 +1,6 @@
 // lib/server_monitor.dart
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // SystemNavigator 추가
 import 'package:shared_preferences/shared_preferences.dart'; // 이벤트/광고 플래그 확인
@@ -146,8 +147,12 @@ class ServerMonitor {
                     const SizedBox(height: 24),
                     ElevatedButton(
                       onPressed: () {
-                        // 앱 종료
-                        SystemNavigator.pop();
+                        // 앱 종료 (Android와 iOS 모두 지원)
+                        if (Platform.isAndroid) {
+                          SystemNavigator.pop();
+                        } else {
+                          exit(0);
+                        }
                       },
                       style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.white),
