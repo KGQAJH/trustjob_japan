@@ -1,12 +1,6 @@
 import 'dart:async';
 import 'dart:io'; // Add this at the top of your file
 import 'package:flutter/material.dart';
-import 'components/text_combo_box.dart';
-import 'components/career_textedit.dart';
-import 'components/calendar.dart';
-import 'package:intl/intl.dart';
-import 'components/upload_img_user.dart';
-import 'components/add_frame.dart';
 import 'user_career_input_1.dart'; // 유저 2페이지
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart' as http_parser;
@@ -15,12 +9,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:typed_data'; // ✅ Uint8List 사용 가능해짐
 import 'components/upload_shortform.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
-import 'components/photo_upload_card.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 
 enum CareerInputStep { images, shortform }
+
+class _PreviewItem {
+  final bool isRequired;
+  final String label;
+  final String defaultAsset;
+  final String? imagePath;
+  final VoidCallback onRemove;
+
+  const _PreviewItem({
+    required this.isRequired,
+    required this.label,
+    required this.defaultAsset,
+    required this.imagePath,
+    required this.onRemove,
+  });
+}
 
 class UserCareerImage extends StatefulWidget {
   final String userId; // ✅ 이 줄 추가
@@ -42,6 +51,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   String? optionalPhoto2Path; // 선택2: 전신샷 또는 측면 사진
   String? optionalPhoto1Type; // 'full' or 'side'
   String? optionalPhoto2Type; // 'full' or 'side'
+  bool _isShortformPendingUpload = false;
   
   // 기존 변수들 (하위 호환성을 위해 유지)
   List<String> idPhotoPaths = [];
@@ -52,6 +62,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false; // 스크롤 상태
+  int _previewIndex = 0;
 
   final int groupLimit = 2;
 
@@ -60,13 +71,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
 
   bool _isSaving = false;
   CareerInputStep _currentStep = CareerInputStep.images;
-
-  Future<String?> _getUserId() async {
-    final prefs = await SharedPreferences.getInstance();
-    final uid = prefs.getString('userId'); // ← null 이면 그대로 null
-    debugPrint("[DART] _getUserId() → $uid"); // ★ 로그 추가
-    return uid;
-  }
 
   Future<void> _uploadShortform(File file) async {
     debugPrint('[INFO] 숏폼 업로드 시작: ${file.path}');
@@ -143,8 +147,10 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         if (mounted) {
           setState(() {
             shortformVideoUrl = json['url'];
+            _isShortformPendingUpload = false;
           });
         }
+        await _saveCachedData();
         debugPrint('[INFO] 숏폼 업로드 성공: ${json['url']}');
       } else {
         final responseBody = await response.stream.bytesToString();
@@ -155,6 +161,19 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       debugPrint('[ERROR] 숏폼 업로드 중 오류: $e');
       rethrow;
     }
+  }
+
+  bool get _hasAnyPreviewImage =>
+      (idPhotoPath?.isNotEmpty ?? false) ||
+      (optionalPhoto1Path?.isNotEmpty ?? false) ||
+      (optionalPhoto2Path?.isNotEmpty ?? false);
+
+  bool get _isPrimaryButtonEnabled {
+    if (_isSaving) return false;
+    if (_currentStep == CareerInputStep.images) {
+      return idPhotoPath?.isNotEmpty ?? false;
+    }
+    return true;
   }
 
   Future<bool> checkIfIDPhoto(Uint8List imageBytes) async {
@@ -193,6 +212,68 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     return false;
   }
 
+  void _handleScrollChange() {
+    final bool scrolled =
+        _verticalScrollController.hasClients &&
+            _verticalScrollController.offset > 10;
+    if (scrolled != _isScrolled) {
+      if (!mounted) return;
+      setState(() {
+        _isScrolled = scrolled;
+      });
+    }
+  }
+
+  List<_PreviewItem> _getPreviewItems() {
+    final List<_PreviewItem> items = [];
+
+    if (idPhotoPath?.isNotEmpty ?? false) {
+      items.add(
+        _PreviewItem(
+          isRequired: true,
+          label: '필수',
+          defaultAsset: 'assets/icon_img/input/id_pic_user.png',
+          imagePath: idPhotoPath,
+          onRemove: () => _removeImageForFrame(0),
+        ),
+      );
+    }
+
+    if (optionalPhoto1Path?.isNotEmpty ?? false) {
+      items.add(
+        _PreviewItem(
+          isRequired: false,
+          label: '선택',
+          defaultAsset: 'assets/icon_img/input/id_pic_user_2.png',
+          imagePath: optionalPhoto1Path,
+          onRemove: () => _removeImageForFrame(1),
+        ),
+      );
+    }
+
+    if (optionalPhoto2Path?.isNotEmpty ?? false) {
+      items.add(
+        _PreviewItem(
+          isRequired: false,
+          label: '선택',
+          defaultAsset: 'assets/icon_img/input/id_pic_user_2.png',
+          imagePath: optionalPhoto2Path,
+          onRemove: () => _removeImageForFrame(2),
+        ),
+      );
+    }
+
+    return items;
+  }
+
+  void _changePreviewIndex(int delta, int length) {
+    if (length <= 1) return;
+    setState(() {
+      final next = _previewIndex + delta;
+      _previewIndex = ((next % length) + length) % length;
+    });
+  }
+
   Future<void> _uploadImageData() async {
     final String userId = widget.userId;
 
@@ -222,7 +303,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
 
   Future<void> _completeShortformStep() async {
     try {
-      if (shortformVideoPath != null) {
+      if (shortformVideoPath != null && _isShortformPendingUpload) {
         debugPrint('[INFO] 숏폼 업로드 시작: $shortformVideoPath');
         await _uploadShortform(File(shortformVideoPath!));
       } else {
@@ -441,12 +522,21 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   @override
   void initState() {
     super.initState();
+    _verticalScrollController.addListener(_handleScrollChange);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
     _loadCachedData(); // ✅ 캐시에서 데이터 복원
     _checkExistingShortform(); // ✅ 서버에서 기존 숏폼 체크
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
+  }
+
+  @override
   void dispose() {
+    _verticalScrollController.removeListener(_handleScrollChange);
     _verticalScrollController.dispose();
     super.dispose();
   }
@@ -458,6 +548,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     required VoidCallback onTap,
     required VoidCallback onRemove,
   }) {
+    final bool hasImage = imagePath?.isNotEmpty ?? false;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -473,11 +564,11 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         ),
         child: Stack(
           children: [
-            if (imagePath != null && imagePath.isNotEmpty)
+            if (hasImage)
               ClipRRect(
                 borderRadius: BorderRadius.circular(8.r),
                 child: Image.file(
-                  File(imagePath),
+                  File(imagePath!),
                   width: 95.w,
                   height: 90.w,
                   fit: BoxFit.cover,
@@ -516,7 +607,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                   ],
                 ),
               ),
-            if (imagePath != null && imagePath.isNotEmpty)
+            if (hasImage)
               Positioned(
                 top: 4.h,
                 right: 4.w,
@@ -544,7 +635,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                 padding: EdgeInsets.symmetric(vertical: 4.h),
                 decoration: BoxDecoration(
                   color: isRequired
-                      ? const Color.fromARGB(255, 234, 179, 73)
+                      ? Colors.red.withOpacity(0.9)
                       : Colors.blue.withOpacity(0.9),
                   borderRadius: BorderRadius.only(
                     bottomLeft: Radius.circular(8.r),
@@ -565,6 +656,108 @@ class UserCareerInputImageState extends State<UserCareerImage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildPreviewCard({
+    required bool isRequired,
+    required String label,
+    required String defaultAsset,
+    required String? imagePath,
+    required VoidCallback onRemove,
+    double? customWidth,
+    double? customHeight,
+  }) {
+    final bool hasImage = imagePath?.isNotEmpty ?? false;
+    final double targetWidth =
+        customWidth ?? (hasImage ? 210.w : 180.w);
+    final double targetHeight =
+        customHeight ?? (hasImage ? 270.h : 230.h);
+    final Color tagColor =
+        isRequired ? Colors.red.withOpacity(0.9) : Colors.blue.withOpacity(0.9);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+      width: targetWidth,
+      height: targetHeight,
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey[300]!),
+        borderRadius: BorderRadius.circular(14.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 22,
+            spreadRadius: 2,
+            offset: Offset.zero,
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14.r),
+            child: hasImage
+                ? Image.file(
+                    File(imagePath!),
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    height: double.infinity,
+                  )
+                : Image.asset(
+                    defaultAsset,
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    height: double.infinity,
+                  ),
+          ),
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              padding: EdgeInsets.symmetric(vertical: 8.h),
+              decoration: BoxDecoration(
+                color: tagColor,
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(14.r),
+                  bottomRight: Radius.circular(14.r),
+                ),
+              ),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'NotoSansKR',
+                ),
+              ),
+            ),
+          ),
+          if (hasImage)
+            Positioned(
+              top: 8.h,
+              right: 8.w,
+              child: GestureDetector(
+                onTap: onRemove,
+                child: Container(
+                  padding: EdgeInsets.all(4.r),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.6),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.close,
+                    color: Colors.white,
+                    size: 16.sp,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -604,6 +797,9 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       } else if (frameIndex == 2) {
         optionalPhoto2Path = null;
         optionalPhoto2Type = null;
+      }
+      if (!_hasAnyPreviewImage) {
+        _previewIndex = 0;
       }
     });
     _saveCachedData();
@@ -651,38 +847,22 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     try {
       debugPrint('[INFO] 숏폼 삭제 시작 - userId: $userId');
 
+      if (shortformVideoUrl == null || shortformVideoUrl!.isEmpty) {
+        await _removeLocalShortform(showMessage: true);
+        return;
+      }
+
       final response = await http.delete(
         Uri.parse('$serverUrl/deleteShortform/$userId'),
       ).timeout(const Duration(seconds: 10));
 
       debugPrint('[INFO] 숏폼 삭제 응답 코드: ${response.statusCode}');
 
-      if (response.statusCode == 200) {
-        // 로컬 파일도 삭제
-        if (shortformVideoPath != null && shortformVideoPath!.isNotEmpty) {
-          try {
-            final file = File(shortformVideoPath!);
-            if (await file.exists()) {
-              await file.delete();
-              debugPrint('[INFO] 로컬 숏폼 파일 삭제 완료');
-            }
-          } catch (e) {
-            debugPrint('[WARN] 로컬 숏폼 파일 삭제 실패: $e');
-          }
+      if (response.statusCode == 200 || response.statusCode == 404) {
+        await _removeLocalShortform(showMessage: response.statusCode == 200);
+        if (response.statusCode == 404) {
+          debugPrint('[WARN] 서버에 삭제할 숏폼이 없어 404 반환 - 로컬만 초기화');
         }
-
-        setState(() {
-          shortformVideoPath = null;
-          shortformVideoUrl = null;
-        });
-        await _saveCachedData();
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('숏폼이 삭제되었습니다.')),
-          );
-        }
-        debugPrint('[INFO] 숏폼 삭제 완료');
       } else {
         throw Exception('숏폼 삭제 실패: ${response.statusCode}');
       }
@@ -693,6 +873,33 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           const SnackBar(content: Text('숏폼 삭제 중 오류가 발생했습니다.')),
         );
       }
+    }
+  }
+
+  Future<void> _removeLocalShortform({bool showMessage = false}) async {
+    if (shortformVideoPath != null && shortformVideoPath!.isNotEmpty) {
+      try {
+        final file = File(shortformVideoPath!);
+        if (await file.exists()) {
+          await file.delete();
+          debugPrint('[INFO] 로컬 숏폼 파일 삭제 완료');
+        }
+      } catch (e) {
+        debugPrint('[WARN] 로컬 숏폼 파일 삭제 실패: $e');
+      }
+    }
+
+    setState(() {
+      shortformVideoPath = null;
+      shortformVideoUrl = null;
+      _isShortformPendingUpload = false;
+    });
+    await _saveCachedData();
+
+    if (showMessage && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('숏폼이 삭제되었습니다.')),
+      );
     }
   }
 
@@ -722,7 +929,9 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           facePhotoPaths2 = List<String>.from(data['facePhotoPaths2'] ?? []);
           facePhotoPaths3 = List<String>.from(data['facePhotoPaths3'] ?? []);
           shortformVideoPath = data['shortformVideoPath'];
-          shortformVideoUrl = data['shortformVideoUrl'];
+      shortformVideoUrl = data['shortformVideoUrl'];
+      _isShortformPendingUpload =
+          data['shortformPendingUpload'] == true;
         });
         debugPrint('📥 캐시 복원 완료 (page0): $cacheKey');
         debugPrint('📹 복원된 숏폼 경로: $shortformVideoPath');
@@ -764,6 +973,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       'facePhotoPaths3': facePhotoPaths3,
       'shortformVideoPath': shortformVideoPath,
       'shortformVideoUrl': shortformVideoUrl,
+      'shortformPendingUpload': _isShortformPendingUpload,
     };
 
     await prefs.setString(cacheKey, jsonEncode(data));
@@ -787,40 +997,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     }
   }
 
-  Widget _buildStepIndicator() {
-    final bool isImageStep = _currentStep == CareerInputStep.images;
-    final String stepLabel = isImageStep ? 'STEP 1 / 2' : 'STEP 2 / 2';
-    final String stepTitle = isImageStep ? '사진 등록' : '숏폼 등록';
-
-    return Row(
-      children: [
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-          decoration: BoxDecoration(
-            color: const Color(0xFFEAB349).withOpacity(0.12),
-            borderRadius: BorderRadius.circular(20.r),  
-          ),
-          child: Text(
-            stepLabel,
-            style: TextStyle(
-              fontSize: 12.sp,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFFEAB349),
-            ),
-            ),
-            ),
-        SizedBox(width: 8.w),
-        Text(
-          stepTitle,
-          style: TextStyle(
-            fontSize: 20.sp,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
-        ),
-        ),
-      ],
-    );
-  }
 
   List<Widget> _buildImageStepWidgets() {
     return [
@@ -838,7 +1014,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         child: Column(
           children: [
             Text(
-              '예시 이미지',
+              _hasAnyPreviewImage ? '미리 보기' : '예시 이미지',
               style: TextStyle(
                 fontSize: 16.sp,
                 color: Colors.grey[600],
@@ -846,128 +1022,132 @@ class UserCareerInputImageState extends State<UserCareerImage> {
               ),
             ),
             SizedBox(height: 12.h),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Stack(
-                  children: [
-                    Container(
-                      width: 150.w,
-                      height: 200.h,
+            if (_hasAnyPreviewImage)
+              Builder(
+                builder: (context) {
+                  final previewItems = _getPreviewItems();
+                  final length = previewItems.length;
+                  final safeIndex =
+                      length == 0 ? 0 : _previewIndex.clamp(0, length - 1);
+                  final currentItem =
+                      length == 0 ? null : previewItems[safeIndex];
+
+                  Color _arrowColor(bool enabled) =>
+                      enabled ? const Color(0xFFEAB349) : Colors.grey[300]!;
+
+                  Widget _buildArrowButton({
+                    required bool enabled,
+                    required IconData icon,
+                    required VoidCallback onTap,
+                  }) {
+                    return Container(
                       decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey[300]!),
-                        borderRadius: BorderRadius.circular(8.r),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8.r),
-                        child: Image.asset(
-                          'assets/icon_img/input/id_pic_user.png',
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      bottom: 0,
-                      left: 0,
-                      right: 0,
-                      child: Container(
-                        width: 150.w,
-                        padding: EdgeInsets.symmetric(vertical: 6.h),
-                        decoration: BoxDecoration(
-                          color: Colors.red.withOpacity(0.9),
-                          borderRadius: BorderRadius.only(
-                            bottomLeft: Radius.circular(8.r),
-                            bottomRight: Radius.circular(8.r),
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.08),
+                            blurRadius: 18,
+                            spreadRadius: 0,
+                            offset: Offset.zero,
                           ),
-                        ),
-                        child: Text(
-                          '필수',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'NotoSansKR',
-                          ),
+                        ],
+                      ),
+                      child: IconButton(
+                        onPressed: enabled ? onTap : null,
+                        icon: Icon(
+                          icon,
+                          size: 30.sp,
+                          color: _arrowColor(enabled),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                SizedBox(width: 16.w),
-                Stack(
-                  children: [
-                    Container(
-                      width: 150.w,
-                      height: 200.h,
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey[300]!),
-                        borderRadius: BorderRadius.circular(8.r),
+                    );
+                  }
+
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildArrowButton(
+                        enabled: length > 1,
+                        icon: Icons.chevron_left,
+                        onTap: () => _changePreviewIndex(-1, length),
                       ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8.r),
-                        child: Image.asset(
-                          'assets/icon_img/input/id_pic_user_2.png',
-                          fit: BoxFit.cover,
+                      SizedBox(width: 16.w),
+                      if (currentItem != null)
+                        _buildPreviewCard(
+                          isRequired: currentItem.isRequired,
+                          label: currentItem.label,
+                          defaultAsset: currentItem.defaultAsset,
+                          imagePath: currentItem.imagePath,
+                          onRemove: currentItem.onRemove,
                         ),
+                      SizedBox(width: 16.w),
+                      _buildArrowButton(
+                        enabled: length > 1,
+                        icon: Icons.chevron_right,
+                        onTap: () => _changePreviewIndex(1, length),
                       ),
-                    ),
-                    Positioned(
-                      bottom: 0,
-                      left: 0,
-                      right: 0,
-                      child: Container(
-                        width: 150.w,
-                        padding: EdgeInsets.symmetric(vertical: 6.h),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.withOpacity(0.9),
-                          borderRadius: BorderRadius.only(
-                            bottomLeft: Radius.circular(8.r),
-                            bottomRight: Radius.circular(8.r),
-                          ),
-                        ),
-                        child: Text(
-                          '선택',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'NotoSansKR',
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+                    ],
+                  );
+                },
+              )
+            else
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _buildPreviewCard(
+                    isRequired: true,
+                    label: '필수',
+                    defaultAsset: 'assets/icon_img/input/id_pic_user.png',
+                    imagePath: null,
+                    onRemove: () {},
+                    customWidth: 165.w,
+                    customHeight: 215.h,
+                  ),
+                  SizedBox(width: 16.w),
+                  _buildPreviewCard(
+                    isRequired: false,
+                    label: '선택',
+                    defaultAsset: 'assets/icon_img/input/id_pic_user_2.png',
+                    imagePath: null,
+                    onRemove: () {},
+                    customWidth: 165.w,
+                    customHeight: 215.h,
+                  ),
+                ],
+              ),
             SizedBox(height: 32.h),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildUploadFrame(
-                  isRequired: true,
-                  imagePath: idPhotoPath,
-                  onTap: () => _pickImageForFrame(0),
-                  onRemove: () => _removeImageForFrame(0),
-                ),
-                SizedBox(width: 16.w),
-                _buildUploadFrame(
-                  isRequired: false,
-                  imagePath: optionalPhoto1Path,
-                  onTap: () => _pickImageForFrame(1),
-                  onRemove: () => _removeImageForFrame(1),
-                ),
-                SizedBox(width: 16.w),
-                _buildUploadFrame(
-                  isRequired: false,
-                  imagePath: optionalPhoto2Path,
-                  onTap: () => _pickImageForFrame(2),
-                  onRemove: () => _removeImageForFrame(2),
-                ),
-              ],
-            ),
+            if (idPhotoPath == null ||
+                optionalPhoto1Path == null ||
+                optionalPhoto2Path == null)
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 16.w,
+                runSpacing: 12.h,
+                children: [
+                  if (idPhotoPath == null)
+                    _buildUploadFrame(
+                      isRequired: true,
+                      imagePath: idPhotoPath,
+                      onTap: () => _pickImageForFrame(0),
+                      onRemove: () => _removeImageForFrame(0),
+                    ),
+                  if (optionalPhoto1Path == null)
+                    _buildUploadFrame(
+                      isRequired: false,
+                      imagePath: optionalPhoto1Path,
+                      onTap: () => _pickImageForFrame(1),
+                      onRemove: () => _removeImageForFrame(1),
+                    ),
+                  if (optionalPhoto2Path == null)
+                    _buildUploadFrame(
+                      isRequired: false,
+                      imagePath: optionalPhoto2Path,
+                      onTap: () => _pickImageForFrame(2),
+                      onRemove: () => _removeImageForFrame(2),
+                    ),
+                ],
+              ),
           ],
         ),
       ),
@@ -1007,7 +1187,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   List<Widget> _buildShortformStepWidgets() {
     return [
       Text(
-        "이제 짧은 영상으로 나를 소개해봐요!",
+        "짧은 영상으로 나를 소개해봐요!",
         style: TextStyle(
           fontSize: 20.sp,
           fontWeight: FontWeight.bold,
@@ -1016,7 +1196,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       ),
       SizedBox(height: 12.h),
       Text(
-        '30초 내외의 숏폼 영상으로 개성과 매력을 보여주세요.\n영상이 길거나 파일이 손상되면 업로드가 실패할 수 있어요.',
+        '30초 내외의 숏폼 영상으로 개성과 매력을 보여주세요.\n영상이 길거나 파일이 손상되면 업로드가 실패할 수 있어요.\n\n숏폼은 필수 업로드가 아닌 선택 사항입니다.',
         style: TextStyle(
           fontSize: 13.sp,
           color: Colors.grey[600],
@@ -1024,13 +1204,14 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           height: 1.4,
         ),
       ),
-      SizedBox(height: 24.h),
+      SizedBox(height: 100.h),
       UploadShortForm(
         initialVideoPath: shortformVideoPath,
         onShortformUploaded: (file) async {
           debugPrint('[INFO] 숏폼 선택됨: ${file.path}');
           shortformVideoPath = file.path;
           shortformVideoUrl = null;
+          _isShortformPendingUpload = true;
           _saveCachedData();
         },
         onShortformDeleted: () async {
@@ -1039,6 +1220,99 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       ),
       SizedBox(height: 24.h),
     ];
+  }
+
+  Widget _buildBottomButton() {
+    return Container(
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 52.h,
+                child: ElevatedButton(
+                  onPressed: _isSaving ? null : _handleBackAction,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.grey.shade100,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  child: Text(
+                    _currentStep == CareerInputStep.shortform ? "이전" : "뒤로",
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: SizedBox(
+                height: 52.h,
+                child: ElevatedButton(
+                          onPressed: _isPrimaryButtonEnabled
+                              ? () async {
+                                  await saveDataToServer();
+                                }
+                              : null,
+                          style: ButtonStyle(
+                            elevation: MaterialStateProperty.all(0),
+                            shape: MaterialStateProperty.all(
+                              RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12.r),
+                              ),
+                            ),
+                            backgroundColor:
+                                MaterialStateProperty.resolveWith((states) {
+                              if (states.contains(MaterialState.disabled)) {
+                                return Colors.grey.shade700;
+                              }
+                              return const Color(0xFFEAB349);
+                            }),
+                          ),
+                  child: _isSaving
+                      ? SizedBox(
+                          width: 24.w,
+                          height: 24.h,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          _currentStep == CareerInputStep.images ? "다음" : "다음",
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'NotoSansKR',
+                            color: Colors.white,
+                          ),
+                        ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -1054,34 +1328,21 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           bottomPadding: navBottomPadding,
         ),
       ),
-      body: Stack(
+      body: Column(
         children: [
           // 1. 스크롤 가능한 컨텐츠 (헤더 + 공간 + 숏폼)
-          NotificationListener<ScrollNotification>(
-            onNotification: (ScrollNotification notification) {
-              if (notification is ScrollUpdateNotification) {
-                final bool scrolled = notification.metrics.pixels > 10;
-                if (scrolled != _isScrolled) {
-                  setState(() {
-                    _isScrolled = scrolled;
-                  });
-                }
-              }
-              return false;
-            },
+          Expanded(
             child: SingleChildScrollView(
               controller: _verticalScrollController,
               padding: EdgeInsets.only(
                 left: 16.w,
                 right: 16.w,
                 top: 16.h,
-                bottom: 160.h,
+                bottom: 20.h,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-                  _buildStepIndicator(),
-                  SizedBox(height: 16.h),
+                children: [
                   if (_currentStep == CareerInputStep.images)
                     ..._buildImageStepWidgets()
                   else
@@ -1091,105 +1352,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
             ),
           ),
           // 2. 하단 고정 버튼 (job_post_create 스타일)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              padding: EdgeInsets.all(16.r),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 10,
-                    offset: const Offset(0, -2),
-                  ),
-                ],
-              ),
-              child: SafeArea(
-                top: false,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: SizedBox(
-                        height: 52.h,
-                        child: ElevatedButton(
-                          onPressed: _isSaving ? null : _handleBackAction,
-                          style: ButtonStyle(
-                            backgroundColor:
-                                MaterialStateProperty.all(Colors.grey.shade300),
-                            elevation: MaterialStateProperty.all(0),
-                            shape: MaterialStateProperty.all(
-                              RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12.r),
-                              ),
-                            ),
-                          ),
-                          child: Text(
-                            _currentStep == CareerInputStep.shortform ? "이전" : "뒤로",
-                            style: TextStyle(
-                              color: Colors.black,
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: SizedBox(
-                        height: 52.h,
-                        child: ElevatedButton(
-                          onPressed: _isSaving
-                              ? null
-                              : () async {
-                                  await saveDataToServer();
-                                },
-                          style: ButtonStyle(
-                            backgroundColor:
-                                MaterialStateProperty.resolveWith<Color>((states) {
-                              if (states.contains(MaterialState.disabled)) {
-                                return Colors.grey.shade500;
-                              }
-                              return const Color(0xFFEAB349);
-                            }),
-                            elevation: MaterialStateProperty.all(0),
-                            shadowColor:
-                                MaterialStateProperty.all(Colors.transparent),
-                            surfaceTintColor:
-                                MaterialStateProperty.all(Colors.transparent),
-                            shape: MaterialStateProperty.all(
-                              RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12.r),
-                              ),
-                            ),
-                          ),
-                          child: _isSaving
-                              ? SizedBox(
-                                  width: 20.w,
-                                  height: 20.h,
-                                  child:
-                                      const CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : Text(
-                                  _currentStep == CareerInputStep.images ? "다음" : "저장",
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 18.sp,
-                                    fontFamily: 'NotoSansKR',
-                                  ),
-                                ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          _buildBottomButton(),
         ],
       ),
     );

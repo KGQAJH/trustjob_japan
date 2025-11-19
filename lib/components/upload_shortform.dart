@@ -342,118 +342,133 @@ class _UploadShortFormState extends State<UploadShortForm> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // ✅ 화면 좌측에 정렬되도록 Align 추가
-        const Align(
-          alignment: Alignment.center,
-          child: Padding(
-            padding: EdgeInsets.only(left: 0.0, bottom: 10),
-            child: Text("숏폼 영상 등록", style: TextStyle(fontSize: 13)),
-          ),
-        ),
+    final double frameSize =
+        (MediaQuery.of(context).size.width * 0.85).clamp(300.0, 480.0);
 
-        // 🔽 전체 터치 영역 (썸네일 or 영상)
-        Center(
-          // ✅ 비디오 박스는 가운데 정렬
-          child: Stack(
-            children: [
-              GestureDetector(
-                onTap: _pickVideo,
-                child: Container(
-                  width: 200,
-                  height: 200, // 썸네일 사이즈 조절
-                  decoration: BoxDecoration(
-                    color: Colors.black12,
-                    borderRadius: BorderRadius.circular(12), // 모서리 둥글게
+    return Center(
+      child: Stack(
+        children: [
+          GestureDetector(
+            onTap: _pickVideo,
+            child: Container(
+              width: frameSize,
+              height: frameSize,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFEAB349).withOpacity(0.35),
+                    blurRadius: 32,
+                    spreadRadius: 0,
+                    offset: Offset.zero,
                   ),
-                  child: _isCompressing
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const CircularProgressIndicator(),
-                              const SizedBox(height: 10),
-                              Text(
-                                "압축 중... ${(_compressionProgress * 100).toStringAsFixed(0)}%",
-                                style: const TextStyle(fontSize: 14, color: Colors.black87),
-                              ),
-                            ],
+                ],
+              ),
+              child: _isCompressing
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const CircularProgressIndicator(),
+                          const SizedBox(height: 10),
+                          Text(
+                            "압축 중... ${(_compressionProgress * 100).toStringAsFixed(0)}%",
+                            style:
+                                const TextStyle(fontSize: 14, color: Colors.black87),
+                          ),
+                        ],
+                      ),
+                    )
+                  : _videoFile != null &&
+                          _controller != null &&
+                          _controller!.value.isInitialized
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(24),
+                          child: AspectRatio(
+                            aspectRatio: _controller!.value.aspectRatio,
+                            child: VideoPlayer(_controller!),
                           ),
                         )
-                      : _videoFile != null &&
-                              _controller != null &&
-                              _controller!.value.isInitialized
-                          ? ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: AspectRatio(
-                                aspectRatio: _controller!.value.aspectRatio,
-                                child: VideoPlayer(_controller!),
-                              ),
-                            )
-                          : const Center(
-                              child: Text(
-                                "+ 영상 선택하기\n(최대 200MB)",
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 14, color: Colors.black54),
+                      : Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Image.asset(
+                              'assets/icon_img/input/short_form.png',
+                              width: frameSize * 0.4,
+                              height: frameSize * 0.4,
+                              fit: BoxFit.contain,
+                            ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              "영상 선택하기",
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.black87,
                               ),
                             ),
-                ),
-              ),
-              // ✅ 삭제 버튼 (비디오가 있을 때만 표시)
-              if (_videoFile != null && !_isCompressing && widget.onShortformDeleted != null)
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: GestureDetector(
-                    onTap: () {
-                      // 삭제 확인 다이얼로그
-                      showDialog(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          title: const Text('숏폼 삭제'),
-                          content: const Text('등록된 숏폼을 삭제하시겠습니까?'),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: const Text('취소'),
-                            ),
-                            TextButton(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                setState(() {
-                                  _videoFile = null;
-                                  _controller?.dispose();
-                                  _controller = null;
-                                });
-                                widget.onShortformDeleted?.call();
-                              },
-                              child: const Text('삭제', style: TextStyle(color: Colors.red)),
+                            const SizedBox(height: 4),
+                            const Text(
+                              "(최대 200MB)",
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.black54,
+                              ),
                             ),
                           ],
                         ),
-                      );
-                    },
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: Colors.black54,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.close,
-                        color: Colors.white,
-                        size: 20,
-                      ),
+            ),
+          ),
+          if (_videoFile != null && !_isCompressing && widget.onShortformDeleted != null)
+            Positioned(
+              top: 12,
+              right: 12,
+              child: GestureDetector(
+                onTap: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: const Text('숏폼 삭제'),
+                      content: const Text('등록된 숏폼을 삭제하시겠습니까?'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('취소'),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            setState(() {
+                              _videoFile = null;
+                              _controller?.dispose();
+                              _controller = null;
+                            });
+                            widget.onShortformDeleted?.call();
+                          },
+                          child: const Text('삭제', style: TextStyle(color: Colors.red)),
+                        ),
+                      ],
                     ),
+                  );
+                },
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: Colors.black54,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.close,
+                    color: Colors.white,
+                    size: 20,
                   ),
                 ),
-            ],
-          ),
-        ),
-      ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
