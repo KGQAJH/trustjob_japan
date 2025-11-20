@@ -7,19 +7,19 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:trustjob/maching_card/match_card_corp.dart';
+import 'package:trustjob/maching_card/user/match_card_corp.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form_main.dart';
 import 'package:trustjob/components/bottom_nv.dart';
 
-import '../components/ads_card.dart';
-import '../components/ads_user.dart';
-import '../components/big_ads.dart';
-import '../components/community_posts_corp.dart';
-import '../components/search_nearby_button_corp.dart';
-import '../components/watermarked_image.dart';
-import '../string_list_parser.dart';
-import '../widgets/safe_network_image.dart';
-import '../widgets/report_dialog.dart';
+import '../../components/ads_card.dart';
+import '../../components/ads_user.dart';
+import '../../components/big_ads.dart';
+import '../../components/community_posts_corp.dart';
+import '../../components/search_nearby_button_corp.dart';
+import '../../components/watermarked_image.dart';
+import '../../string_list_parser.dart';
+import '../../widgets/safe_network_image.dart';
+import '../../widgets/report_dialog.dart';
 
 const Duration kCacheDuration = Duration(hours: 12);
 

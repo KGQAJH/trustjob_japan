@@ -4,20 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:trustjob/maching_card/match_card_user.dart';
+import 'package:trustjob/maching_card/corp/match_card_user.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form_main.dart';
 import 'package:trustjob/components/bottom_nv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../string_list_parser.dart';
-import '../components/big_ads.dart'; // AdSlider import
-import '../components/community_posts.dart';
-import '../components/ads_card.dart';
-import '../components/search_nearby_button.dart';
-import '../components/watermarked_image.dart';
-import '../widgets/safe_network_image.dart';
+import '../../string_list_parser.dart';
+import '../../components/big_ads.dart'; // AdSlider import
+import '../../components/community_posts.dart';
+import '../../components/ads_card.dart';
+import '../../components/search_nearby_button.dart';
+import '../../components/watermarked_image.dart';
+import '../../widgets/safe_network_image.dart';
 import 'dart:async';
-import '../components/ads_company.dart';
-import '../widgets/report_dialog.dart';
+import '../../components/ads_company.dart';
+import '../../widgets/report_dialog.dart';
 
 const Duration kCacheDuration = Duration(hours: 12);
 

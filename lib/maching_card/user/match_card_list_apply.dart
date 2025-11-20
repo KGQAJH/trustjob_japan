@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:trustjob/maching_card/match_card_user.dart';
+import 'package:trustjob/maching_card/corp/match_card_user.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
-import '../widgets/safe_network_image.dart';
+import '../../widgets/safe_network_image.dart';
 
 class MatchCardAllListApply extends StatefulWidget {
   final String title;

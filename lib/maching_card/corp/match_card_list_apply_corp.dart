@@ -1,10 +1,10 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
-import 'package:trustjob/maching_card/match_card_corp.dart';
+import 'package:trustjob/maching_card/user/match_card_corp.dart';
 
-import '../string_list_parser.dart';
-import '../widgets/safe_network_image.dart';
+import '../../string_list_parser.dart';
+import '../../widgets/safe_network_image.dart';
 
 class MatchCardAllListApplyCorp extends StatefulWidget {
   final String title;

@@ -4,18 +4,18 @@ import 'package:flutter/material.dart';
 import 'dart:math';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../components/top_navigation_bar_nomal_form.dart';
+import '../../components/top_navigation_bar_nomal_form.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart'; // ML Kit for Face
-import '../face.dart'; // face.dart 파일 (관상 로직) import
+import '../../face.dart'; // face.dart 파일 (관상 로직) import
 import 'package:path_provider/path_provider.dart'; // 임시 디렉토리
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
 import 'package:video_player/video_player.dart';
-import '../components/watermarked_image.dart';
-import '../chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
+import '../../components/watermarked_image.dart';
+import '../../chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
 import 'package:trustjob/utils/summary_cache.dart'; // ⬅️ 추가
-import '../widgets/safe_network_image.dart';
+import '../../widgets/safe_network_image.dart';
 import 'package:url_launcher/url_launcher.dart'; // ✅ 포트폴리오 다운로드용
-import '../portfolio_viewer_page.dart'; // ✅ 포트폴리오 뷰어
+import '../../portfolio_viewer_page.dart'; // ✅ 포트폴리오 뷰어
 
 class MatchUserCardFromCorp extends StatefulWidget {
   final Map<String, dynamic> userData;

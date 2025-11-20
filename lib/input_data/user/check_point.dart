@@ -27,11 +27,12 @@ void showCheckPointPopupWithButtons(
   required String yesButtonText,
   required String title,
 }) {
-  showDialog(
+  showGeneralDialog(
     context: context,
     barrierColor: Colors.transparent, // 투명하게 설정하고 위젯 내에서 딤드 처리
     barrierDismissible: false,
-    builder: (dialogContext) {
+    transitionDuration: Duration.zero, // 애니메이션 없음
+    pageBuilder: (dialogContext, animation, secondaryAnimation) {
       return CheckPointPopupWithButtons(
         userId: userId,
         onNoTap: onNoTap,
@@ -415,9 +416,13 @@ class _CheckPointPopupWithButtonsState extends State<CheckPointPopupWithButtons>
         width: screenSize.width,
         height: screenSize.height,
         child: Stack(
+          fit: StackFit.expand,
           children: [
             // 딤드 배경 (하단 여백 20만 제외, 상단은 0부터 시작)
-            Positioned.fill(
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
               bottom: bottomMargin,
               child: IgnorePointer(
                 ignoring: false,
