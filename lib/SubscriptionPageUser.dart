@@ -74,6 +74,9 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
   // 🔐 중복 클릭 방지: 현재 처리 중인 상품 ID
   String? _processingItemId;
 
+  // 🔄 구매 정리 중 플래그
+  bool _isCleaningPurchase = false;
+
   void _handleScroll() {
     if (_scrollController.hasClients) {
       final bool scrolled = _scrollController.offset > 10;
@@ -278,24 +281,33 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
   /// 서버에서 보유 씨앗 가져오기
   Future<void> _fetchUserCoin() async {
-    if (_userId == null || _userId!.isEmpty) return;
+    if (_userId == null || _userId!.isEmpty) {
+      debugPrint("⚠️ [COIN] userId가 null 또는 비어있음");
+      return;
+    }
+
+    debugPrint("💰 [COIN] 씨앗 조회 시작: userId=$_userId");
 
     try {
       final url = Uri.parse(
           'https://api.itlab.io.kr/purchase/user/total_balance?user_id=$_userId');
       final res = await http.get(url);
 
+      debugPrint("💰 [COIN] 서버 응답: ${res.statusCode}");
+
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
+        final newBalance = int.tryParse(data['balance'].toString()) ?? 0;
+        debugPrint("💰 [COIN] 응답 데이터: $data");
+        debugPrint("💰 [COIN] 새 잔액: $newBalance");
         setState(() {
-          userCoin = int.tryParse(data['balance'].toString()) ??
-              0; // ← 여기서 문자열을 int로 변환
+          userCoin = newBalance;
         });
       } else {
-        debugPrint("보유 씨앗 가져오기 실패 ${res.statusCode}");
+        debugPrint("❌ [COIN] 보유 씨앗 가져오기 실패 ${res.statusCode}: ${res.body}");
       }
     } catch (e) {
-      debugPrint("보유 씨앗 가져오기 오류 $e");
+      debugPrint("❌ [COIN] 보유 씨앗 가져오기 오류 $e");
     }
   }
 
@@ -583,7 +595,31 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
       onError: (e) => debugPrint('[04-E] 스트림 오류 → $e'),
     );
 
+    // ✅ 미완료 구매 처리
+    debugPrint('[04-1] 미완료 구매 확인 중...');
+    await _restorePendingPurchases();
+
     await _loadProducts();
+  }
+
+  // ✅ 미완료 구매 복원 및 처리
+  Future<void> _restorePendingPurchases() async {
+    try {
+      debugPrint('[RESTORE] 🔄 구매 복원 시작...');
+
+      // ✅ 구매 복원 (Android/iOS 모두 지원)
+      await _iap.restorePurchases();
+      debugPrint('[RESTORE] 구매 복원 요청 완료 - purchaseStream을 통해 처리됨');
+
+      // restorePurchases()는 복원된 구매를 purchaseStream으로 전달하므로
+      // _onPurchaseUpdated()에서 자동으로 처리됩니다.
+
+      // 복원 완료될 때까지 잠시 대기
+      await Future.delayed(const Duration(milliseconds: 1500));
+      debugPrint('[RESTORE] ✅ 구매 복원 완료');
+    } catch (e) {
+      debugPrint('[RESTORE-E] 구매 복원 실패: $e');
+    }
   }
 
   // ────────────────────────────────────────────────────────────────────────────
@@ -630,29 +666,192 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
     debugPrint('[07] _buy → ${pd.id}');
     debugPrint('  - 상품명: ${pd.title}');
     debugPrint('  - 가격: ${pd.price}');
+    debugPrint('  - 설명: ${pd.description}');
+    debugPrint('  - 소모성 여부: ${_isConsumable(pd.id)}');
+
+    // 현재 구매 중인 상품 ID 저장 (에러 처리용)
+    _processingItemId = pd.id;
+
     final param = PurchaseParam(productDetails: pd);
-    _iap.buyConsumable(purchaseParam: param, autoConsume: false);
-    debugPrint('💰 [BUY] buyConsumable 호출 완료');
+
+    try {
+      _iap.buyConsumable(purchaseParam: param, autoConsume: false);
+      debugPrint('💰 [BUY] buyConsumable 호출 완료 - Google Play 화면으로 이동 대기 중');
+    } catch (e) {
+      debugPrint('❌ [BUY] buyConsumable 호출 실패: $e');
+      _processingItemId = null; // 실패 시 초기화
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('구매 시작 실패: $e')),
+        );
+      }
+    }
+  }
+
+  // ✅ 소모성 판별: 씨앗류만 소모 처리
+  bool _isConsumable(String productId) {
+    return productId.startsWith('seed_');
+  }
+
+  // ✅ 기존에 소유한 구매 정리 (itemAlreadyOwned 에러 해결)
+  Future<void> _consumeOwnedPurchase(String? productId) async {
+    // 이미 정리 중이면 중복 실행 방지
+    if (_isCleaningPurchase) {
+      debugPrint('⚠️ [CONSUME] 이미 구매 정리 중입니다. 스킵.');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('구매 정리 중입니다. 잠시만 기다려주세요...'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+      return;
+    }
+
+    _isCleaningPurchase = true;
+
+    try {
+      final targetProduct = productId ?? 'unknown';
+      debugPrint('🔄 [CONSUME] 기존 구매 정리 시작: $targetProduct');
+
+      // restorePurchases 호출 - pending 구매들이 purchaseStream으로 전달됨
+      // purchaseStream에서 자동으로 consume됨
+      await _iap.restorePurchases();
+      debugPrint('🔄 [CONSUME] restorePurchases() 호출 완료');
+
+      // 복원된 구매가 purchaseStream으로 들어와서 처리될 때까지 대기
+      await Future.delayed(const Duration(seconds: 3));
+
+      debugPrint('✅ [CONSUME] 구매 정리 완료');
+
+      // 사용자에게 안내
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('구매 정리가 완료되었습니다.\n5초 후 다시 시도해주세요.'),
+            duration: Duration(seconds: 4),
+            backgroundColor: Color(0xFFEAB349),
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('❌ [CONSUME] 구매 정리 실패: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('구매 정리 중 오류가 발생했습니다.\n잠시 후 다시 시도해주세요.'),
+            duration: Duration(seconds: 3),
+          ),
+        );
+      }
+    } finally {
+      _isCleaningPurchase = false;
+    }
   }
 
   // ───────────────────────── 구매 콜백 ─────────────────────────────────────────
   Future<void> _onPurchaseUpdated(List<PurchaseDetails> details) async {
-    for (final p in details) {
-      if (p.status != PurchaseStatus.purchased) continue;
+    debugPrint('🎯 [IAP] _onPurchaseUpdated 호출됨, 구매 건수: ${details.length}');
 
-      // 서버 기록
+    for (final p in details) {
+      debugPrint('🎯 [IAP] 구매 상태: ${p.status}, 상품ID: ${p.productID}');
+
+      if (p.status == PurchaseStatus.error) {
+        final errorCode = p.error?.code ?? '';
+        final errorMessage = p.error?.message ?? '';
+        debugPrint('❌ [IAP] 구매 실패');
+        debugPrint('   - 메시지: $errorMessage');
+        debugPrint('   - 코드: $errorCode');
+        debugPrint('   - 상품ID: ${p.productID}');
+        debugPrint('   - _processingItemId: $_processingItemId');
+
+        // itemAlreadyOwned 에러 처리: 메시지에 'itemAlreadyOwned' 또는 'Already owned' 포함
+        if (errorMessage.contains('itemAlreadyOwned') ||
+            errorMessage.contains('Already owned') ||
+            errorCode.contains('itemAlreadyOwned')) {
+          debugPrint('🔄 [IAP] itemAlreadyOwned 감지 - pending 구매 정리 시도');
+
+          // productID가 비어있으면 _processingItemId 사용
+          final productToConsume = p.productID.isNotEmpty ? p.productID : _processingItemId;
+
+          if (productToConsume != null && _isConsumable(productToConsume)) {
+            debugPrint('🔥 [IAP] 기존 구매 consume 시도: $productToConsume');
+            await _consumeOwnedPurchase(productToConsume);
+          } else {
+            debugPrint('⚠️ [IAP] productToConsume이 null이거나 consumable이 아님');
+          }
+        }
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('구매 실패: ${p.error?.message}')),
+          );
+        }
+        if (p.pendingCompletePurchase) await _iap.completePurchase(p);
+        _processingItemId = null; // 에러 시 초기화
+        continue;
+      }
+
+      if (p.status == PurchaseStatus.pending) {
+        debugPrint('⏳ [IAP] 구매 대기 중...');
+        // pending은 나중에 다시 처리될 수 있으므로 초기화하지 않음
+        continue;
+      }
+
+      if (p.status == PurchaseStatus.canceled) {
+        debugPrint('🚫 [IAP] 구매 취소됨: ${p.productID}');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('구매가 취소되었습니다.')),
+          );
+        }
+        if (p.pendingCompletePurchase) await _iap.completePurchase(p);
+        _processingItemId = null; // 취소 시 초기화
+        continue;
+      }
+
+      // ✅ purchased 또는 restored 상태만 처리
+      if (p.status != PurchaseStatus.purchased && p.status != PurchaseStatus.restored) {
+        debugPrint('⚠️ [IAP] 알 수 없는 구매 상태: ${p.status}');
+        continue;
+      }
+
+      final isRestored = p.status == PurchaseStatus.restored;
+      debugPrint('✅ [IAP] 구매 ${isRestored ? "복원" : "완료"}! 상품: ${p.productID}');
+      debugPrint('📝 [IAP] 영수증 길이: ${p.verificationData.serverVerificationData.length}');
+      debugPrint('📝 [IAP] 구매 ID: ${p.purchaseID}');
+
+      // 서버 기록 (중복 구매는 서버에서 자동으로 필터링됨)
       await _sendPurchaseToServer(widget.userId, p);
 
       // 최신 씨앗 잔액 반영
       await _fetchUserCoin();
+      debugPrint('💰 [IAP] 씨앗 갱신 완료, 현재 잔액: $userCoin');
 
-      // 플랫폼별 소비 처리
-      if (p.pendingCompletePurchase) await _iap.completePurchase(p);
-      if (Platform.isAndroid && p is GooglePlayPurchaseDetails) {
+      // ✅ 소모성 상품만 consume (completePurchase 전에 해야 함!)
+      if (Platform.isAndroid &&
+          p is GooglePlayPurchaseDetails &&
+          _isConsumable(p.productID)) {
+        debugPrint('🔥 [IAP] 소모성 상품 consume 시작: ${p.productID}');
         final androidAdd =
             _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
-        await androidAdd.consumePurchase(p);
+        try {
+          await androidAdd.consumePurchase(p);
+          debugPrint('✅ [IAP] consume 완료');
+        } catch (e) {
+          debugPrint('❌ [IAP] consume 실패: $e');
+        }
       }
+
+      // 플랫폼별 구매 완료 처리
+      if (p.pendingCompletePurchase) {
+        await _iap.completePurchase(p);
+        debugPrint('✅ [IAP] completePurchase 완료');
+      }
+
+      // 구매 완료 후 _processingItemId 초기화
+      _processingItemId = null;
 
       if (mounted) {
         final productName = productNameMap[p.productID] ?? p.productID;
@@ -683,70 +882,48 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
 
 // ───────────────────────────────────────────── IAP 구매 서버 기록 ──────────
   Future<void> _sendPurchaseToServer(String uid, PurchaseDetails p) async {
+    debugPrint('📤 [IAP] _sendPurchaseToServer 시작');
+
     final orderId =
         p.purchaseID ?? p.transactionDate ?? DateTime.now().toIso8601String();
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId');
     final isUser = userId != null && userId.isNotEmpty;
 
+    debugPrint('📤 [IAP] isUser: $isUser, userId: $userId, uid: $uid');
+
     // 상품별 지급 씨앗 수량 (productCoinMap은 클래스 상단에 이미 존재)
     final coinAmount = productCoinMap[p.productID] ?? 1;
 
+    debugPrint('💰 [IAP] 상품ID: ${p.productID}, 씨앗 수량: $coinAmount');
+
     final body = {
-      if (isUser) 'user_id': userId else 'user_id': uid,
+      'user_id': isUser ? userId : uid,
       'product_id': p.productID,
       'order_id': orderId,
       'receipt': p.verificationData.serverVerificationData,
       'quantity': coinAmount,
     };
 
-    final url = isUser
-        ? 'https://api.itlab.io.kr/purchase/corp'
-        : 'https://api.itlab.io.kr/purchase/user';
+    // ✅ 유저는 user API로 보내야 함
+    final url = 'https://api.itlab.io.kr/purchase/user';
+
+    debugPrint('📤 [IAP] 서버 URL: $url');
+    debugPrint('📤 [IAP] Body: ${jsonEncode(body).substring(0, 200)}...');
 
     try {
-      await http.post(Uri.parse(url),
+      final response = await http.post(Uri.parse(url),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(body));
+
+      debugPrint('✅ [IAP] 서버 응답: ${response.statusCode}');
+      debugPrint('✅ [IAP] 응답 Body: ${response.body}');
+
+      if (response.statusCode != 200) {
+        debugPrint('❌ [IAP] 서버 에러: ${response.statusCode} ${response.body}');
+      }
     } catch (e) {
-      debugPrint('서버 전송 실패: $e');
-    }
-  }
-
-  // ───────────────────────── 서버 POST ────────────────────────────────────────
-  Future<void> _sendPurchase(String uid, PurchaseDetails p) async {
-    final orderId =
-        p.purchaseID ?? p.transactionDate ?? DateTime.now().toIso8601String();
-    final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId');
-
-    final isUser = userId != null && userId.isNotEmpty;
-
-    // 🔥 상품 ID → 씨앗 수량 가져오기
-    final coinAmount = productCoinMap[p.productID] ?? 1;
-
-    final body = {
-      if (isUser) 'user_id': userId else 'user_id': uid,
-      'product_id': p.productID,
-      'order_id': orderId,
-      'receipt': p.verificationData.serverVerificationData,
-      'quantity': coinAmount, // 씨앗 수량 적용
-    };
-
-    final url = isUser
-        ? 'https://api.itlab.io.kr/purchase/corp'
-        : 'https://api.itlab.io.kr/purchase/user';
-
-    debugPrint('[11] 서버 전송 시작 → $body');
-    try {
-      final res = await http.post(
-        Uri.parse(url),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(body),
-      );
-      debugPrint('[11-OK] 응답 ${res.statusCode} ${res.body}');
-    } catch (e) {
-      debugPrint('[11-E] 서버 전송 실패 → $e');
+      debugPrint('❌ [IAP] 서버 전송 실패: $e');
     }
   }
 

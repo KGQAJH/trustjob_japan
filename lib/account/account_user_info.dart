@@ -293,7 +293,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
   Widget _buildStepContent() {
     switch (stepIndex) {
       case 0:
-        focusLabel.value = '사-잇에서 사용할\n아이디를 입력해주세요!';
+        focusLabel.value = '사잇에서 사용할\n아이디를 입력해주세요!';
         final idText = idController.text.trim();
         final isIdValid = RegExp(r'^[a-z0-9]{6,}$').hasMatch(idText);
         final isIdEmpty = idText.isEmpty;

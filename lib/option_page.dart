@@ -140,7 +140,8 @@ class _OptionPageState extends State<OptionPage> {
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
         ? media.viewPadding.top
         : baseTopPadding;
-    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+    final double navHeight =
+        dynamicTopPadding + 40.h; // dynamicTopPadding + title area
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -160,7 +161,7 @@ class _OptionPageState extends State<OptionPage> {
                         _buildMenuItem(
                           context,
                           '알림',
-                          '사-잇의 모든 알림 수신을 허용/거부할 수 있어요!',
+                          '사잇의 모든 알림 수신을 허용/거부할 수 있어요!',
                           titleColor: Colors.black, // 원하는 색상 지정
                           onTap: () {
                             // ➡ 문의하기 페이지로 이동
@@ -179,7 +180,7 @@ class _OptionPageState extends State<OptionPage> {
                         _buildMenuItem(
                           context,
                           '문의하기',
-                          '사-잇의 도움이 필요하면 언제든지!',
+                          '사잇의 도움이 필요하면 언제든지!',
                           titleColor: Colors.black, // 원하는 색상 지정
                           onTap: () {
                             // ➡ 문의하기 페이지로 이동
@@ -207,7 +208,7 @@ class _OptionPageState extends State<OptionPage> {
                         _buildMenuItem(
                           context,
                           '오픈소스',
-                          '사-잇 내 모든 오픈소스에 대한 저작권 안내',
+                          '사잇 내 모든 오픈소스에 대한 저작권 안내',
                           titleColor: Colors.black, // 원하는 색상 지정
                           onTap: () {
                             showSourceModal(context);

@@ -128,26 +128,46 @@ router.post('/user', async (req, res) => {
   }
 
   try {
-    // 1. Apple 서버에서 영수증 검증
-    console.log(`📝 영수증 검증 시작: user_id=${user_id}, product_id=${product_id}, order_id=${order_id}`);
-    const verificationResult = await verifyAppleReceipt(receipt);
+    // 플랫폼 감지 (Google Play 주문 ID는 GPA.로 시작)
+    const isGooglePlay = order_id.startsWith('GPA.');
+    const isApple = !isGooglePlay;
 
-    if (!verificationResult.success) {
-      console.error('❌ 영수증 검증 실패:', verificationResult);
-      return res.status(400).json({
-        success: false,
-        message: '영수증 검증 실패',
-        error: verificationResult.error,
-        status: verificationResult.status
-      });
+    console.log(`📝 영수증 검증 시작: user_id=${user_id}, product_id=${product_id}, order_id=${order_id}, platform=${isGooglePlay ? 'Google Play' : 'Apple'}`);
+
+    let transactionId = order_id;
+    let environment = 'unknown';
+
+    // 1. 플랫폼별 영수증 검증
+    if (isApple) {
+      // Apple 영수증 검증
+      const verificationResult = await verifyAppleReceipt(receipt);
+
+      if (!verificationResult.success) {
+        console.error('❌ Apple 영수증 검증 실패:', verificationResult);
+        return res.status(400).json({
+          success: false,
+          message: '영수증 검증 실패',
+          error: verificationResult.error,
+          status: verificationResult.status
+        });
+      }
+
+      console.log(`✅ Apple 영수증 검증 성공 (환경: ${verificationResult.environment})`);
+      environment = verificationResult.environment;
+
+      // transaction_id 추출
+      transactionId = verificationResult.data.receipt?.in_app?.[0]?.transaction_id ||
+                     verificationResult.data.latest_receipt_info?.[0]?.transaction_id ||
+                     order_id;
+    } else {
+      // Google Play - 개발 단계에서는 검증 스킵
+      // TODO: 프로덕션에서는 Google Play Developer API로 검증 필요
+      console.log('⚠️  Google Play 영수증 - 검증 스킵 (개발 모드)');
+      environment = 'google-play-dev';
+      transactionId = order_id;
     }
 
-    console.log(`✅ 영수증 검증 성공 (환경: ${verificationResult.environment})`);
-
     // 2. 중복 구매 확인 (transaction_id로 체크)
-    const transactionId = verificationResult.data.receipt?.in_app?.[0]?.transaction_id ||
-                         verificationResult.data.latest_receipt_info?.[0]?.transaction_id ||
-                         order_id;
 
     const [existingPurchase] = await pool.query(
       `SELECT id FROM user_consumable_purchases WHERE order_id = ?`,
@@ -195,28 +215,41 @@ router.post('/user/use', async (req, res) => {
         return res.status(400).json({ success: false, message: '구매 시 order_id, receipt 필요' });
       }
 
-      // 1. Apple 서버에서 영수증 검증
-      console.log(`📝 [/user/use] 영수증 검증 시작: user_id=${user_id}, product_id=${product_id}`);
-      const verificationResult = await verifyAppleReceipt(receipt);
+      // 플랫폼 감지
+      const isGooglePlay = order_id.startsWith('GPA.');
+      const isApple = !isGooglePlay;
 
-      if (!verificationResult.success) {
-        console.error('❌ 영수증 검증 실패:', verificationResult);
-        return res.status(400).json({
-          success: false,
-          message: '영수증 검증 실패',
-          error: verificationResult.error,
-          status: verificationResult.status
-        });
+      console.log(`📝 [/user/use] 영수증 검증 시작: user_id=${user_id}, product_id=${product_id}, platform=${isGooglePlay ? 'Google Play' : 'Apple'}`);
+
+      let transactionId = order_id;
+
+      // 1. 플랫폼별 영수증 검증
+      if (isApple) {
+        const verificationResult = await verifyAppleReceipt(receipt);
+
+        if (!verificationResult.success) {
+          console.error('❌ Apple 영수증 검증 실패:', verificationResult);
+          return res.status(400).json({
+            success: false,
+            message: '영수증 검증 실패',
+            error: verificationResult.error,
+            status: verificationResult.status
+          });
+        }
+
+        console.log(`✅ Apple 영수증 검증 성공 (환경: ${verificationResult.environment})`);
+
+        // transaction_id 추출
+        transactionId = verificationResult.data.receipt?.in_app?.[0]?.transaction_id ||
+                       verificationResult.data.latest_receipt_info?.[0]?.transaction_id ||
+                       order_id;
+      } else {
+        // Google Play - 개발 단계에서는 검증 스킵
+        console.log('⚠️  [/user/use] Google Play 영수증 - 검증 스킵 (개발 모드)');
+        transactionId = order_id;
       }
 
-      console.log(`✅ 영수증 검증 성공 (환경: ${verificationResult.environment})`);
-
-      // 2. transaction_id 추출
-      const transactionId = verificationResult.data.receipt?.in_app?.[0]?.transaction_id ||
-                           verificationResult.data.latest_receipt_info?.[0]?.transaction_id ||
-                           order_id;
-
-      // 3. 중복 구매 확인
+      // 2. 중복 구매 확인
       const [existingPurchase] = await pool.query(
         `SELECT id FROM user_consumable_purchases WHERE order_id = ?`,
         [transactionId]
@@ -399,9 +432,9 @@ router.post('/corp', async (req, res) => {
 
   const { corp_id, product_id, order_id, receipt } = req.body;
 
-  if (!corp_id || !product_id || !order_id) {
+  if (!corp_id || !product_id || !order_id || !receipt) {
     console.log('❌ [IAP/CORP] 필수 값 누락:', { corp_id, product_id, order_id });
-    return res.status(400).json({ success:false, message:'필수 값 누락' });
+    return res.status(400).json({ success:false, message:'필수 값 누락 (corp_id, product_id, order_id, receipt 필요)' });
   }
 
   const coinAmount = productCoinMap[product_id] || 0;
@@ -413,16 +446,71 @@ router.post('/corp', async (req, res) => {
   }
 
   try {
+    // 플랫폼 감지 (Google Play 주문 ID는 GPA.로 시작)
+    const isGooglePlay = order_id.startsWith('GPA.');
+    const isApple = !isGooglePlay;
+
+    console.log(`📝 [IAP/CORP] 영수증 검증 시작: corp_id=${corp_id}, product_id=${product_id}, order_id=${order_id}, platform=${isGooglePlay ? 'Google Play' : 'Apple'}`);
+
+    let transactionId = order_id;
+    let environment = 'unknown';
+
+    // 1. 플랫폼별 영수증 검증
+    if (isApple) {
+      // Apple 영수증 검증
+      const verificationResult = await verifyAppleReceipt(receipt);
+
+      if (!verificationResult.success) {
+        console.error('❌ [IAP/CORP] Apple 영수증 검증 실패:', verificationResult);
+        return res.status(400).json({
+          success: false,
+          message: '영수증 검증 실패',
+          error: verificationResult.error,
+          status: verificationResult.status
+        });
+      }
+
+      console.log(`✅ [IAP/CORP] Apple 영수증 검증 성공 (환경: ${verificationResult.environment})`);
+      environment = verificationResult.environment;
+
+      // transaction_id 추출
+      transactionId = verificationResult.data.receipt?.in_app?.[0]?.transaction_id ||
+                     verificationResult.data.latest_receipt_info?.[0]?.transaction_id ||
+                     order_id;
+    } else {
+      // Google Play - 개발 단계에서는 검증 스킵
+      // TODO: 프로덕션에서는 Google Play Developer API로 검증 필요
+      console.log('⚠️  [IAP/CORP] Google Play 영수증 - 검증 스킵 (개발 모드)');
+      environment = 'google-play-dev';
+      transactionId = order_id;
+    }
+
+    // 2. 중복 구매 확인 (transaction_id로 체크)
+    const [existingPurchase] = await pool.query(
+      `SELECT id FROM corp_consumable_purchases WHERE order_id = ?`,
+      [transactionId]
+    );
+
+    if (existingPurchase.length > 0) {
+      console.log('⚠️  [IAP/CORP] 이미 처리된 구매:', transactionId);
+      return res.json({ success: true, message: '이미 처리된 구매입니다' });
+    }
+
+    // 3. 구매 내역 저장
     console.log('📝 [IAP/CORP] DB에 구매 기록 저장 중...');
     const result = await pool.query(
       `INSERT INTO corp_consumable_purchases
         (corp_id, product_id, order_id, quantity, remaining, receipt)
-       VALUES (?, ?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE receipt=VALUES(receipt)`,
-      [corp_id, product_id, order_id, coinAmount, coinAmount, receipt]
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [corp_id, product_id, transactionId, coinAmount, coinAmount, receipt]
     );
-    console.log('✅ [IAP/CORP] DB 저장 성공:', result.insertId || 'updated');
-    return res.json({ success: true, coinAmount });
+    console.log(`✅ [IAP/CORP] 구매 저장 완료: ${coinAmount} 씨앗 지급`);
+
+    return res.json({
+      success: true,
+      coins_added: coinAmount,
+      environment: environment
+    });
   } catch (e) {
     console.error("❌ [IAP/CORP] 기업 구매 저장 실패:", e.message);
     return res.status(500).json({ success: false, error: e.message });

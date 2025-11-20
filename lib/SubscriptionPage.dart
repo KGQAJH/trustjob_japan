@@ -534,7 +534,25 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       onError: (e) => debugPrint('[04-E] 스트림 오류 → $e'),
     );
 
+    // ✅ 미완료 구매 처리
+    debugPrint('[04-1] 미완료 구매 확인 중...');
+    await _restorePendingPurchases();
+
     await _loadProducts();
+  }
+
+  // ✅ 미완료 구매 복원 및 처리
+  Future<void> _restorePendingPurchases() async {
+    try {
+      // ✅ 구매 복원 (Android/iOS 모두 지원)
+      await _iap.restorePurchases();
+      debugPrint('[RESTORE] 구매 복원 요청 완료 - purchaseStream을 통해 처리됨');
+
+      // restorePurchases()는 복원된 구매를 purchaseStream으로 전달하므로
+      // _onPurchaseUpdated()에서 자동으로 처리됩니다.
+    } catch (e) {
+      debugPrint('[RESTORE-E] 구매 복원 실패: $e');
+    }
   }
 
   // ────────────────────────────────────────────────────────────────────────────
@@ -581,9 +599,22 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     debugPrint('[07] _buy → ${pd.id}');
     debugPrint('  - 상품명: ${pd.title}');
     debugPrint('  - 가격: ${pd.price}');
+    debugPrint('  - 설명: ${pd.description}');
+    debugPrint('  - 소모성 여부: ${_isConsumable(pd.id)}');
+
     final param = PurchaseParam(productDetails: pd);
-    _iap.buyConsumable(purchaseParam: param, autoConsume: false);
-    debugPrint('💰 [BUY] buyConsumable 호출 완료');
+
+    try {
+      _iap.buyConsumable(purchaseParam: param, autoConsume: false);
+      debugPrint('💰 [BUY] buyConsumable 호출 완료 - Google Play 화면으로 이동 대기 중');
+    } catch (e) {
+      debugPrint('❌ [BUY] buyConsumable 호출 실패: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('구매 시작 실패: $e')),
+        );
+      }
+    }
   }
 
   // ───────────────────────── 구매 콜백 ─────────────────────────────────────────
@@ -609,7 +640,21 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         continue;
       }
 
-      if (p.status != PurchaseStatus.purchased) continue;
+      if (p.status == PurchaseStatus.canceled) {
+        debugPrint('🚫 [IAP] 구매 취소됨: ${p.productID}');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('구매가 취소되었습니다.')),
+          );
+        }
+        if (p.pendingCompletePurchase) await _iap.completePurchase(p);
+        continue;
+      }
+
+      if (p.status != PurchaseStatus.purchased) {
+        debugPrint('⚠️ [IAP] 알 수 없는 구매 상태: ${p.status}');
+        continue;
+      }
 
       debugPrint('✅ [IAP] 구매 완료! 상품: ${p.productID}');
       debugPrint(
@@ -635,14 +680,25 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         }
       }
 
-      if (p.pendingCompletePurchase) await _iap.completePurchase(p);
-      // ✅ 소모성 상품만 consume (예: coin 계열)
+      // ✅ 소모성 상품만 consume (completePurchase 전에 해야 함!)
       if (Platform.isAndroid &&
           p is GooglePlayPurchaseDetails &&
           _isConsumable(p.productID)) {
+        debugPrint('🔥 [IAP] 소모성 상품 consume 시작: ${p.productID}');
         final androidAdd =
             _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
-        await androidAdd.consumePurchase(p);
+        try {
+          await androidAdd.consumePurchase(p);
+          debugPrint('✅ [IAP] consume 완료');
+        } catch (e) {
+          debugPrint('❌ [IAP] consume 실패: $e');
+        }
+      }
+
+      // 플랫폼별 구매 완료 처리
+      if (p.pendingCompletePurchase) {
+        await _iap.completePurchase(p);
+        debugPrint('✅ [IAP] completePurchase 완료');
       }
 
       if (mounted) {
@@ -656,7 +712,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
   // ✅ 소모성 판별: 씨앗류만 소모 처리 (필요시 목록 확장)
   bool _isConsumable(String productId) {
-    return productId.startsWith('coin_');
+    return productId.startsWith('seed_');
   }
 
   // ───────────────────────────────────────────── A광고 후처리 ───────────────
@@ -722,43 +778,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
       }
     } catch (e) {
       debugPrint('❌ [IAP] 서버 전송 실패: $e');
-    }
-  }
-
-  // ───────────────────────── 서버 POST ────────────────────────────────────────
-  Future<void> _sendPurchase(String uid, PurchaseDetails p) async {
-    final orderId =
-        p.purchaseID ?? p.transactionDate ?? DateTime.now().toIso8601String();
-    final prefs = await SharedPreferences.getInstance();
-    final corpId = prefs.getString('corpId');
-
-    final isCorp = corpId != null && corpId.isNotEmpty;
-
-    // 🔥 상품 ID → 씨앗 수량 가져오기
-    final coinAmount = productCoinMap[p.productID] ?? 1;
-
-    final body = {
-      if (isCorp) 'corp_id': corpId else 'user_id': uid,
-      'product_id': p.productID,
-      'order_id': orderId,
-      'receipt': p.verificationData.serverVerificationData,
-      'quantity': coinAmount, // 씨앗 수량 적용
-    };
-
-    final url = isCorp
-        ? 'https://api.itlab.io.kr/purchase/corp'
-        : 'https://api.itlab.io.kr/purchase/user';
-
-    debugPrint('[11] 서버 전송 시작 → $body');
-    try {
-      final res = await http.post(
-        Uri.parse(url),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(body),
-      );
-      debugPrint('[11-OK] 응답 ${res.statusCode} ${res.body}');
-    } catch (e) {
-      debugPrint('[11-E] 서버 전송 실패 → $e');
     }
   }
 
@@ -874,8 +893,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Color(0xFFEAB349).withOpacity(0.15),
-                        Colors.white.withOpacity(0.0),
+                        Color(0xFFEAB349).withValues(alpha: 0.15),
+                        Colors.white.withValues(alpha: 0.0),
                       ],
                     ),
                   ),
@@ -954,7 +973,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 border: Border.all(color: Colors.orange.shade100),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.grey.withOpacity(0.1),
+                    color: Colors.grey.withValues(alpha: 0.1),
                     spreadRadius: 1,
                     blurRadius: 3,
                     offset: const Offset(0, 1),
@@ -1013,33 +1032,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue),
           ),
         ],
-      ),
-    );
-  }
-
-  /// 씨앗 구매 버튼
-  Widget _buildGridButtons(List<String> items, Function(String) onTap) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: GridView.count(
-        physics: const NeverScrollableScrollPhysics(),
-        shrinkWrap: true,
-        crossAxisCount: 3,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 2.5,
-        children: items
-            .map(
-              (text) => ElevatedButton(
-                onPressed: () => onTap(text),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blueGrey[50],
-                  foregroundColor: Colors.black,
-                ),
-                child: Text(text),
-              ),
-            )
-            .toList(),
       ),
     );
   }
@@ -1154,7 +1146,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     ? []
                     : [
                         BoxShadow(
-                          color: accentColor.withOpacity(0.15),
+                          color: accentColor.withValues(alpha: 0.15),
                           spreadRadius: 1,
                           blurRadius: 8,
                           offset: const Offset(0, 3),
@@ -1163,7 +1155,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 border: Border.all(
                   color: isDisabled
                       ? Colors.grey.shade300
-                      : accentColor.withOpacity(0.3),
+                      : accentColor.withValues(alpha: 0.3),
                   width: 1.5,
                 ),
               ),
@@ -1182,7 +1174,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                           decoration: BoxDecoration(
                             color: isDisabled
                                 ? Colors.grey.shade300
-                                : accentColor.withOpacity(0.15),
+                                : accentColor.withValues(alpha: 0.15),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
@@ -1215,7 +1207,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                           decoration: BoxDecoration(
                             color: isDisabled
                                 ? Colors.grey.shade300
-                                : accentColor.withOpacity(0.15),
+                                : accentColor.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
