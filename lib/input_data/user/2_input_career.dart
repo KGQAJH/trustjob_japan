@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import '../../components/add_frame.dart';
-import '../../components/popup/popup_add_career.dart';
 import '3_select_job_category.dart';
 import '1_input_school.dart';
 import 'check_point.dart';
@@ -13,6 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:intl/intl.dart';
+import 'package:table_calendar/table_calendar.dart';
 
 class UserCareerInput extends StatefulWidget {
   final String userId;
@@ -30,7 +30,7 @@ class UserCareerInput extends StatefulWidget {
 
 class UserCareerInputState extends State<UserCareerInput> with TickerProviderStateMixin {
   // 스텝 관리
-  int stepIndex = 0; // 0: 경력 추가하기, 1: 자격증 업로드, 2: 포트폴리오 업로드
+  int stepIndex = 0; // 0: 회사명, 1: 근무기간, 2: 담당업무, 3: 자격증 업로드, 4: 포트폴리오 업로드
   
   // 외부에서 스텝 인덱스 설정 가능하도록
   void setStepIndex(int index) {
@@ -48,10 +48,21 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
     }
   }
 
+  // 입력 필드
+  final TextEditingController companyNameController = TextEditingController();
+  final FocusNode companyNameFocusNode = FocusNode();
+  final TextEditingController taskController = TextEditingController();
+  final FocusNode taskFocusNode = FocusNode();
+  DateTimeRange? selectedDateRange; // 근무기간
+  DateTime? selectedStartDate; // 시작 날짜
+  DateTime? selectedEndDate; // 종료 날짜
+  String dateSelectionMode = 'start'; // 'start' 또는 'end'
+  bool isCurrentlyWorking = false; // 재직 중 여부
+  DateTime _focusedDay = DateTime.now(); // 캘린더 포커스 날짜
+
   int careerCount = 0;
   final int careerLimit = 3;
   List<Map<String, String>> careers = [];
-  bool _isDialogOpen = false;
   List<Map<String, dynamic>> uploadedFiles = [];
 
   // 자격증 파일
@@ -70,6 +81,8 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
   
+  // 체크포인트 팝업 상태
+  int _checkPointStep = 0; // 0: 자격증, 1: 포트폴리오
 
   // 자격증 이미지 애니메이션
   AnimationController? _certificateImageAnimationController;
@@ -167,6 +180,10 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
   void dispose() {
     _verticalScrollController.removeListener(_handleScrollChange);
     _verticalScrollController.dispose();
+    companyNameController.dispose();
+    companyNameFocusNode.dispose();
+    taskController.dispose();
+    taskFocusNode.dispose();
     _certificateImageAnimationController?.dispose();
     _portfolioImageAnimationController?.dispose();
     super.dispose();
@@ -208,6 +225,46 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
           }
           careerCount = careers.length;
           uploadedFiles = List<Map<String, dynamic>>.from(data['uploadedFiles'] ?? []);
+          
+          // 현재 입력 중인 데이터 복원
+          if (data['currentCompany'] != null) {
+            companyNameController.text = data['currentCompany'] ?? '';
+          }
+          if (data['currentTask'] != null) {
+            taskController.text = data['currentTask'] ?? '';
+          }
+          if (data['currentDuration'] != null && data['currentDuration'].toString().isNotEmpty) {
+            final durationStr = data['currentDuration'].toString();
+            if (durationStr.contains('재직 중')) {
+              isCurrentlyWorking = true;
+              final parts = durationStr.split(' ~ ');
+              if (parts.isNotEmpty) {
+                try {
+                  final start = DateTime.parse(parts[0]);
+                  selectedStartDate = start;
+                  selectedEndDate = null;
+                  selectedDateRange = DateTimeRange(start: start, end: DateTime.now());
+                  dateSelectionMode = 'start';
+                } catch (e) {
+                  debugPrint('날짜 파싱 오류: $e');
+                }
+              }
+            } else {
+              final parts = durationStr.split(' ~ ');
+              if (parts.length == 2) {
+                try {
+                  final start = DateTime.parse(parts[0]);
+                  final end = DateTime.parse(parts[1]);
+                  selectedStartDate = start;
+                  selectedEndDate = end;
+                  selectedDateRange = DateTimeRange(start: start, end: end);
+                  dateSelectionMode = 'start';
+                } catch (e) {
+                  debugPrint('날짜 파싱 오류: $e');
+                }
+              }
+            }
+          }
         });
         debugPrint('📥 캐시 복원 완료 (page1_2): $cacheKey');
     } catch (e) {
@@ -223,9 +280,21 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
     if (userId.isEmpty) return;
 
     final cacheKey = 'career_input_cache_${userId}_page1_2';
+    String? durationStr;
+    if (selectedDateRange != null) {
+      if (isCurrentlyWorking) {
+        durationStr = "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ 재직 중";
+      } else {
+        durationStr = "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ ${DateFormat('yyyy-MM-dd').format(selectedDateRange!.end)}";
+      }
+    }
+    
     final data = {
       'careers': careers,
       'uploadedFiles': uploadedFiles,
+      'currentCompany': companyNameController.text.trim(),
+      'currentTask': taskController.text.trim(),
+      'currentDuration': durationStr,
     };
 
     await prefs.setString(cacheKey, jsonEncode(data));
@@ -305,237 +374,553 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
     }
   }
 
-  void _showPopupAddCareer({Map<String, String>? existingCareer, int? index}) async {
-    if (_isDialogOpen) return;
-    _isDialogOpen = true;
-    final result = await showDialog<Map<String, String>>(
-      context: context,
-      builder: (context) => PopupAddCareer(
-        existingCareer: existingCareer,
-      ),
-    );
-    _isDialogOpen = false;
-    if (result != null && mounted) {
+  // 현재 입력 중인 경력을 careers 리스트에 추가
+  void _saveCurrentCareer() {
+    final company = companyNameController.text.trim();
+    final task = taskController.text.trim();
+    String? duration;
+    
+    if (selectedDateRange != null) {
+      if (isCurrentlyWorking) {
+        duration = "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ 재직 중";
+      } else {
+        duration = "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ ${DateFormat('yyyy-MM-dd').format(selectedDateRange!.end)}";
+      }
+    }
+    
+    if (company.isNotEmpty && task.isNotEmpty && duration != null) {
       setState(() {
-        if (index != null) {
-          careers[index] = result;
-        } else {
-          careers.add(result);
-          careerCount++;
-        }
+        careers.add({
+          'company': company,
+          'task': task,
+          'duration': duration!,
+        });
+        careerCount++;
+        // 입력 필드 초기화
+        companyNameController.clear();
+        taskController.clear();
+        selectedDateRange = null;
+        selectedStartDate = null;
+        selectedEndDate = null;
+        dateSelectionMode = 'start';
+        isCurrentlyWorking = false;
       });
       _saveCachedData();
     }
-  }
-
-  Widget _buildCareerItem(Map<String, String> career, int index) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 5.h),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-        decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFFC2C2C2), width: 0.5),
-          color: Colors.white,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      Text(
-                        "회사명",
-                        style: TextStyle(
-                          fontSize: 15.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                          fontFamily: 'NotoSansKR',
-                        ),
-                      ),
-                      SizedBox(width: 70.w),
-                      Expanded(
-                        child: Text(
-                          career['company']!,
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.normal,
-                            color: Colors.black,
-                            fontFamily: 'NotoSansKR',
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    GestureDetector(
-                      onTap: () {
-                        _showPopupAddCareer(existingCareer: career, index: index);
-                      },
-                      child: Icon(
-                        Icons.edit,
-                        color: Colors.grey,
-                        size: 20.sp,
-                      ),
-                    ),
-                    SizedBox(width: 10.w),
-                  ],
-                ),
-              ],
-            ),
-            SizedBox(height: 10.h),
-            Row(
-              children: [
-                Text(
-                  "근무 기간",
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                    fontFamily: 'NotoSansKR',
-                  ),
-                ),
-                SizedBox(width: 52.w),
-                Row(
-                  children: [
-                    Text(
-                      career['duration']!.split('~')[0].trim(),
-                      style: TextStyle(
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.normal,
-                        color: Colors.black,
-                        fontFamily: 'NotoSansKR',
-                      ),
-                    ),
-                    Text(" ~ ",
-                        style: TextStyle(
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                            fontFamily: 'NotoSansKR')),
-                    career['duration']!.contains("재직 중")
-                        ? Container(
-                            padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
-                            decoration: BoxDecoration(
-                              color: Colors.black,
-                              border: Border.all(
-                                  color: const Color.fromARGB(255, 82, 17, 162),
-                                  width: 0.3),
-                              borderRadius: BorderRadius.circular(3.r),
-                            ),
-                            child: Text(
-                              '재직 중',
-                              style: TextStyle(
-                                fontSize: 13.sp,
-                                color: Colors.white,
-                                fontWeight: FontWeight.normal,
-                                fontFamily: 'NotoSansKR',
-                              ),
-                            ),
-                          )
-                        : Text(
-                            career['duration']!.split('~')[1].trim(),
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.normal,
-                              color: Colors.black,
-                              fontFamily: 'NotoSansKR',
-                            ),
-                          ),
-                  ],
-                ),
-              ],
-            ),
-            SizedBox(height: 10.h),
-            Row(
-              children: [
-                Text(
-                  "담당 업무",
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                    fontFamily: 'NotoSansKR',
-                  ),
-                ),
-                SizedBox(width: 50.w),
-                Expanded(
-                  child: Text(
-                  career['task']!,
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                    fontWeight: FontWeight.normal,
-                    color: Colors.black,
-                      fontFamily: 'NotoSansKR',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   // 스텝별 컨텐츠 빌드
   Widget _buildStepContent() {
     switch (stepIndex) {
       case 0:
-        return _buildCareerStep();
+        return _buildCompanyNameStep();
       case 1:
-        return _buildCertificateStep();
+        return _buildDateStep();
       case 2:
+        return _buildTaskStep();
+      case 3:
+        return _buildCertificateStep();
+      case 4:
         return _buildPortfolioStep();
       default:
         return const SizedBox.shrink();
     }
   }
 
-  // 스텝 0: 경력 추가하기
-  Widget _buildCareerStep() {
+  // 스텝 0: 회사명 입력
+  Widget _buildCompanyNameStep() {
+    // 스텝이 변경될 때 포커스 설정
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (stepIndex == 0 && mounted) {
+        companyNameFocusNode.requestFocus();
+      }
+    });
+
     return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
-          '경력을 추가해주세요!',
-                          style: TextStyle(
+          '회사명을 입력해주세요!',
+          style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
             fontFamily: 'NotoSansKR',
           ),
         ),
         SizedBox(height: 100.h),
-                      ...careers
-                          .asMap()
-                          .entries
-            .map((entry) => _buildCareerItem(entry.value, entry.key))
-                          .toList(),
-        SizedBox(height: 20.h),
-                      Padding(
-          padding: EdgeInsets.symmetric(horizontal: 25.w),
-                        child: AddFrame(
-                          text: "+ 경력 추가하기",
-                          limit: careerLimit,
-                          currentCount: careers.length,
-                          onAddFrame: () {
-                            if (careers.length < careerLimit) {
-                              _showPopupAddCareer();
-                            }
-                          },
-                        ),
-                      ),
+        TextField(
+          controller: companyNameController,
+          focusNode: companyNameFocusNode,
+          autofocus: true,
+          style: TextStyle(fontSize: 20.sp, fontFamily: 'NotoSansKR'),
+          decoration: const InputDecoration(
+            labelText: '회사명',
+            hintText: '회사명을 입력해주세요',
+          ),
+          textInputAction: TextInputAction.done,
+          onChanged: (_) {
+            setState(() {});
+            _saveCachedData();
+          },
+          onSubmitted: (_) {
+            if (companyNameController.text.trim().isNotEmpty) {
+              setState(() {
+                stepIndex++;
+              });
+              companyNameFocusNode.unfocus();
+            }
+          },
+        ),
       ],
     );
   }
 
-  // 스텝 1: 자격증 업로드
+  // 스텝 1: 근무기간 선택
+  Widget _buildDateStep() {
+    final firstDay = DateTime(1950, 1, 1);
+    final lastDay = DateTime.now().add(const Duration(days: 365));
+    
+    // focusedDay가 firstDay와 lastDay 사이에 있도록 제한
+    final safeFocusedDay = _focusedDay.isBefore(firstDay)
+        ? firstDay
+        : (_focusedDay.isAfter(lastDay) ? lastDay : _focusedDay);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '근무 기간을 선택해주세요!',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 100.h),
+        // 커스텀 헤더: 년도/월 클릭 가능
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // 왼쪽 화살표
+              IconButton(
+                icon: Icon(Icons.chevron_left, color: Colors.black),
+                onPressed: () {
+                  final prevMonth = DateTime(_focusedDay.year, _focusedDay.month - 1);
+                  if (prevMonth.isAfter(firstDay) || isSameDay(prevMonth, firstDay)) {
+                    setState(() {
+                      _focusedDay = prevMonth;
+                    });
+                  }
+                },
+              ),
+              // 년도/월 (클릭 가능)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  GestureDetector(
+                    onTap: () => _showYearPicker(),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4.w),
+                      child: Text(
+                        '${_focusedDay.year}년',
+                        style: TextStyle(
+                          fontSize: 20.sp,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'NotoSansKR',
+                        ),
+                      ),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => _showMonthPicker(),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4.w),
+                      child: Text(
+                        '${_focusedDay.month}월',
+                        style: TextStyle(
+                          fontSize: 20.sp,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'NotoSansKR',
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              // 오른쪽 화살표
+              IconButton(
+                icon: Icon(Icons.chevron_right, color: Colors.black),
+                onPressed: () {
+                  final nextMonth = DateTime(_focusedDay.year, _focusedDay.month + 1);
+                  if (nextMonth.isBefore(lastDay) || isSameDay(nextMonth, lastDay)) {
+                    setState(() {
+                      _focusedDay = nextMonth;
+                    });
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+        // 시작 날짜 ~ 종료 날짜 표시 (년/월 헤더 바로 아래)
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              GestureDetector(
+                onTap: () {
+                  setState(() {
+                    dateSelectionMode = 'start';
+                  });
+                },
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                  decoration: BoxDecoration(
+                    color: dateSelectionMode == 'start' ? Colors.grey.shade200 : Colors.transparent,
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                  child: Text(
+                    selectedStartDate != null
+                        ? DateFormat('yyyy-MM-dd').format(selectedStartDate!)
+                        : '시작 날짜',
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'NotoSansKR',
+                      color: dateSelectionMode == 'start' ? Colors.black : Colors.grey,
+                    ),
+                  ),
+                ),
+              ),
+              Text(
+                ' ~ ',
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.black,
+                ),
+              ),
+              GestureDetector(
+                onTap: () {
+                  if (selectedStartDate != null) {
+                    setState(() {
+                      dateSelectionMode = 'end';
+                    });
+                  }
+                },
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                  decoration: BoxDecoration(
+                    color: dateSelectionMode == 'end' ? Colors.grey.shade200 : Colors.transparent,
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                  child: Text(
+                    isCurrentlyWorking
+                        ? '재직 중'
+                        : (selectedEndDate != null
+                            ? DateFormat('yyyy-MM-dd').format(selectedEndDate!)
+                            : '종료 날짜'),
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'NotoSansKR',
+                      color: dateSelectionMode == 'end' ? Colors.black : Colors.grey,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        TableCalendar(
+          locale: 'ko_KR',
+          firstDay: firstDay,
+          lastDay: lastDay,
+          focusedDay: safeFocusedDay,
+          selectedDayPredicate: (day) {
+            if (dateSelectionMode == 'start') {
+              return selectedStartDate != null && isSameDay(selectedStartDate!, day);
+            } else {
+              return selectedEndDate != null && isSameDay(selectedEndDate!, day);
+            }
+          },
+          rangeStartDay: selectedStartDate,
+          rangeEndDay: isCurrentlyWorking ? null : selectedEndDate,
+          calendarFormat: CalendarFormat.month,
+          startingDayOfWeek: StartingDayOfWeek.monday,
+          onDaySelected: (selected, focused) {
+            if (dateSelectionMode == 'start') {
+              // 시작 날짜 선택 시 재직중 팝업 표시
+              setState(() {
+                selectedStartDate = selected;
+              });
+              // 체크포인트 팝업 표시
+              showCheckPointPopupWithButtons(
+                context,
+                userId: widget.userId,
+                onNoTap: () {
+                  // "아니요"를 누르면 팝업이 닫히고 재직 중이 아님, 종료 날짜 선택 모드로 전환
+                  setState(() {
+                    isCurrentlyWorking = false;
+                    dateSelectionMode = 'end';
+                    selectedDateRange = DateTimeRange(start: selectedStartDate!, end: selectedStartDate!);
+                    selectedEndDate = selectedStartDate;
+                  });
+                  _saveCachedData();
+                },
+                onYesTap: () {
+                  // "네! 재직중입니다."를 누르면 재직 중으로 설정
+                  setState(() {
+                    isCurrentlyWorking = true;
+                    if (selectedStartDate != null) {
+                      selectedDateRange = DateTimeRange(start: selectedStartDate!, end: DateTime.now());
+                      selectedEndDate = null;
+                    }
+                  });
+                  _saveCachedData();
+                },
+                yesButtonText: "네! 재직중입니다.",
+                title: '현재 재직중이신가요?',
+              );
+            } else {
+              // 종료 날짜 선택
+              setState(() {
+                if (selectedStartDate != null && selected.isAfter(selectedStartDate!)) {
+                  selectedEndDate = selected;
+                  selectedDateRange = DateTimeRange(start: selectedStartDate!, end: selected);
+                } else if (selectedStartDate != null && selected.isBefore(selectedStartDate!)) {
+                  // 종료 날짜가 시작 날짜보다 이전이면 시작 날짜로 변경
+                  selectedEndDate = selectedStartDate;
+                  selectedStartDate = selected;
+                  selectedDateRange = DateTimeRange(start: selected, end: selectedEndDate!);
+                }
+              });
+              _saveCachedData();
+            }
+          },
+          onPageChanged: (focused) {
+            // 페이지 변경 시 focusedDay 업데이트
+            setState(() {
+              _focusedDay = focused;
+            });
+          },
+          headerStyle: HeaderStyle(
+            formatButtonVisible: false,
+            titleCentered: false,
+            leftChevronVisible: false,
+            rightChevronVisible: false,
+            titleTextStyle: TextStyle(
+              fontSize: 0.sp,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'NotoSansKR',
+            ),
+          ),
+          daysOfWeekVisible: false,
+          calendarStyle: CalendarStyle(
+            outsideDaysVisible: false,
+            weekendTextStyle: TextStyle(
+              color: Colors.red[400],
+              fontSize: 16.sp,
+              fontFamily: 'NotoSansKR',
+            ),
+            defaultTextStyle: TextStyle(
+              fontSize: 16.sp,
+              fontFamily: 'NotoSansKR',
+            ),
+            selectedDecoration: BoxDecoration(
+              color: Colors.black,
+              shape: BoxShape.circle,
+            ),
+            rangeStartDecoration: BoxDecoration(
+              color: Colors.blue.shade300,
+              shape: BoxShape.circle,
+            ),
+            rangeEndDecoration: BoxDecoration(
+              color: Colors.blue.shade300,
+              shape: BoxShape.circle,
+            ),
+            todayDecoration: BoxDecoration(
+              color: Colors.grey.shade300,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // 스텝 2: 담당업무 입력
+  Widget _buildTaskStep() {
+    // 스텝이 변경될 때 포커스 설정
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (stepIndex == 2 && mounted) {
+        taskFocusNode.requestFocus();
+      }
+    });
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '담당 업무를 입력해주세요! (최대 100자)',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 100.h),
+        TextField(
+          controller: taskController,
+          focusNode: taskFocusNode,
+          autofocus: true,
+          maxLength: 100,
+          maxLines: 5,
+          style: TextStyle(fontSize: 16.sp, fontFamily: 'NotoSansKR'),
+          decoration: const InputDecoration(
+            labelText: '담당 업무',
+            hintText: '담당 업무를 입력해주세요',
+            counterText: '',
+          ),
+          textInputAction: TextInputAction.done,
+          onChanged: (_) {
+            setState(() {});
+            _saveCachedData();
+          },
+          onSubmitted: (_) {
+            if (taskController.text.trim().isNotEmpty) {
+              taskFocusNode.unfocus();
+            }
+          },
+        ),
+        SizedBox(height: 8.h),
+        Text(
+          '${taskController.text.length}/100',
+          style: TextStyle(
+            fontSize: 12.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+      ],
+    );
+  }
+
+  // 년도 선택 팝업
+  Future<void> _showYearPicker() async {
+    final currentYear = (selectedStartDate ?? DateTime.now()).year;
+    final firstDay = DateTime(1950, 1, 1);
+    final lastDay = DateTime.now().add(const Duration(days: 365));
+    final years = List.generate(
+      lastDay.year - firstDay.year + 1,
+      (i) => lastDay.year - i,
+    );
+    
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => _YearMonthPicker(
+        title: '년도 선택',
+        items: years.map((y) => '$y년').toList(),
+        selectedIndex: years.contains(currentYear) ? years.indexOf(currentYear) : 0,
+        values: years,
+        onSelected: (index) => years[index],
+      ),
+    );
+
+    if (selected != null && mounted) {
+      final currentDate = _focusedDay;
+      final newDate = DateTime(selected, currentDate.month, currentDate.day);
+      final safeDate = newDate.isBefore(firstDay)
+          ? DateTime(selected, 1, 1)
+          : (newDate.isAfter(lastDay) ? lastDay : newDate);
+      
+      setState(() {
+        _focusedDay = safeDate;
+      });
+    }
+  }
+
+  // 월 선택 팝업
+  Future<void> _showMonthPicker() async {
+    final currentMonth = _focusedDay.month;
+    final months = List.generate(12, (i) => i + 1);
+    
+    final selected = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => _YearMonthPicker(
+        title: '월 선택',
+        items: months.map((m) => '$m월').toList(),
+        selectedIndex: currentMonth - 1,
+        values: months,
+        onSelected: (index) => months[index],
+      ),
+    );
+
+    if (selected != null && mounted) {
+      final currentDate = _focusedDay;
+      setState(() {
+        _focusedDay = DateTime(currentDate.year, selected, currentDate.day);
+      });
+    }
+  }
+
+  // 종료일 선택 팝업
+  Future<void> _showEndDatePicker() async {
+    if (selectedStartDate == null) return;
+    
+    final firstDay = selectedStartDate!;
+    final lastDay = DateTime.now().add(const Duration(days: 365));
+    final currentEndDate = selectedDateRange?.end ?? selectedStartDate!;
+    
+    final selected = await showDialog<DateTime>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('종료일 선택', style: TextStyle(fontFamily: 'NotoSansKR')),
+        content: Container(
+          height: 300.h,
+          child: TableCalendar(
+            locale: 'ko_KR',
+            firstDay: firstDay,
+            lastDay: lastDay,
+            focusedDay: currentEndDate,
+            selectedDayPredicate: (day) => isSameDay(currentEndDate, day),
+            calendarFormat: CalendarFormat.month,
+            onDaySelected: (selected, focused) {
+              Navigator.pop(context, selected);
+            },
+            headerStyle: HeaderStyle(
+              formatButtonVisible: false,
+              titleCentered: true,
+            ),
+            calendarStyle: CalendarStyle(
+              outsideDaysVisible: false,
+              selectedDecoration: BoxDecoration(
+                color: Colors.black,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (selected != null && mounted && selectedStartDate != null) {
+      setState(() {
+        selectedDateRange = DateTimeRange(start: selectedStartDate!, end: selected);
+      });
+      _saveCachedData();
+    }
+  }
+
+  // 스텝 3: 자격증 업로드
   Widget _buildCertificateStep() {
     // 스텝 진입 시 애니메이션 실행 (1회만)
     if (!_hasCertificateAnimated && _certificateFiles.isEmpty) {
@@ -565,7 +950,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
     );
   }
 
-  // 스텝 2: 포트폴리오 업로드
+  // 스텝 4: 포트폴리오 업로드
   Widget _buildPortfolioStep() {
     // 스텝 진입 시 애니메이션 실행 (1회만)
     if (!_hasPortfolioAnimated && _portfolioFiles.isEmpty) {
@@ -1101,10 +1486,14 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
       case 0:
-        return true; // 경력은 선택사항
+        return companyNameController.text.trim().isNotEmpty;
       case 1:
-        return true; // 자격증은 선택사항
+        return selectedStartDate != null && (isCurrentlyWorking || selectedEndDate != null);
       case 2:
+        return taskController.text.trim().isNotEmpty;
+      case 3:
+        return true; // 자격증은 선택사항
+      case 4:
         return true; // 포트폴리오는 선택사항
       default:
         return false;
@@ -1115,13 +1504,27 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
   void _nextStep() {
     if (!_isNextButtonEnabled) return;
 
+    // 현재 스텝의 데이터 저장
     _saveCachedData();
 
-    if (stepIndex < 2) {
+    // 스텝 2에서 다음으로 넘어갈 때 현재 경력을 저장
+    if (stepIndex == 2) {
+      _saveCurrentCareer();
+    }
+
+    if (stepIndex < 4) {
+      // 현재 스텝에서 포커스 해제
+      if (stepIndex == 0) {
+        companyNameFocusNode.unfocus();
+      } else if (stepIndex == 2) {
+        taskFocusNode.unfocus();
+      }
+      
       setState(() {
         stepIndex++;
       });
       
+      // 스크롤 초기화
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -1129,22 +1532,60 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
           curve: Curves.easeOut,
         );
       }
+      
+      // 다음 스텝으로 이동 시 포커스 설정
+      if (stepIndex == 0) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            companyNameFocusNode.requestFocus();
+          }
+        });
+      } else if (stepIndex == 2) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            taskFocusNode.requestFocus();
+          }
+        });
+      }
     }
   }
 
   // 이전 스텝으로 이동 또는 이전 페이지로 이동
   void _previousStep() async {
     if (stepIndex > 0) {
+      // 현재 스텝에서 포커스 해제
+      if (stepIndex == 0) {
+        companyNameFocusNode.unfocus();
+      } else if (stepIndex == 2) {
+        taskFocusNode.unfocus();
+      }
+      
       setState(() {
         stepIndex--;
       });
       
+      // 스크롤 초기화
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeOut,
         );
+      }
+      
+      // 이전 스텝으로 이동 시 포커스 설정
+      if (stepIndex == 0) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            companyNameFocusNode.requestFocus();
+          }
+        });
+      } else if (stepIndex == 2) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            taskFocusNode.requestFocus();
+          }
+        });
       }
     } else {
       await _saveCachedData();
@@ -1166,7 +1607,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
   }
 
   Widget _buildBottomButton() {
-    final isLastStep = stepIndex == 2;
+    final isLastStep = stepIndex == 4;
 
     return Container(
       padding: EdgeInsets.all(16.r),
@@ -1228,18 +1669,24 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                             }
 
                               if (mounted) {
-                                // 체크포인트 팝업 표시 (하단 버튼 포함)
-                                showCheckPointPopupWithButtons(
-                                  context,
-                                  userId: userId,
-                                  onNoTap: _handleCheckPointNo,
-                                  onYesTap: _handleCheckPointYes,
-                                  yesButtonText: "네! 포트폴리오가 있어요!",
-                                  title: '준비된 포트폴리오 자료가 있나요?',
+                                // 포트폴리오 업로드 후 바로 다음 페이지로 이동
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute(
+                                    builder: (_) => const UserCareerInputJob(),
+                                  ),
                                 );
                               }
                             }
-                          : _nextStep),
+                          : (stepIndex == 2
+                              ? () {
+                                  // 담당업무 입력 후 경력 저장하고 체크포인트 팝업 표시
+                                  _saveCurrentCareer();
+                                  setState(() {
+                                    _checkPointStep = 0;
+                                  });
+                                  _showCheckPointPopupWithButtons();
+                                }
+                              : _nextStep)),
                   style: ButtonStyle(
                     elevation: MaterialStateProperty.all(0),
                     shape: MaterialStateProperty.all(
@@ -1281,20 +1728,99 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
     );
   }
 
-  // 체크포인트 "아니요!" 버튼 핸들러
-  void _handleCheckPointNo() {
-    // 3_select_job_category.dart로 이동
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => const UserCareerInputJob(),
-      ),
-    );
+  // 체크포인트 스텝별 데이터
+  Map<String, dynamic> _getCheckPointStepData(int step) {
+    final steps = [
+      {
+        'title': '자랑하고 싶은 자격증 정보가 있나요?',
+        'items': [
+          {'text': '아니요!', 'hasCertificate': false},
+          {'text': '네! 자격증이 있어요!', 'hasCertificate': true},
+        ],
+      },
+      {
+        'title': '준비된 포트폴리오 자료가 있나요?',
+        'items': [
+          {'text': '아니요!', 'hasPortfolio': false},
+          {'text': '네! 포트폴리오가 있어요!', 'hasPortfolio': true},
+        ],
+      },
+    ];
+    return steps[step];
   }
 
-  // 체크포인트 "네! 포트폴리오가 있어요!" 버튼 핸들러
-  void _handleCheckPointYes() {
-    // 포트폴리오 업로드 스텝은 이미 현재 스텝이므로 그대로 유지
-    // 추가 동작이 필요하면 여기에 구현
+  // 체크포인트 "아니요!" 버튼 핸들러
+  void _handleCheckPointNo() {
+    if (_checkPointStep < 1) {
+      // 다음 스텝으로 이동
+      setState(() {
+        _checkPointStep++;
+      });
+      // 다음 팝업 표시
+      Future.delayed(Duration(milliseconds: 100), () {
+        if (mounted) {
+          _showCheckPointPopupWithButtons();
+        }
+      });
+    } else {
+      // 마지막 스텝에서 "아니요!" 선택 시 이동
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => const UserCareerInputJob(),
+        ),
+      );
+    }
+  }
+
+  // 체크포인트 "네! xxx" 버튼 핸들러
+  void _handleCheckPointYes(Map<String, dynamic> stepData) async {
+    if (_checkPointStep == 0) {
+      // 자격증 업로드 스텝으로 이동
+      if (mounted) {
+        setState(() {
+          stepIndex = 3; // 자격증 업로드 스텝
+        });
+        if (_verticalScrollController.hasClients) {
+          _verticalScrollController.animateTo(
+            0,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+        }
+      }
+    } else if (_checkPointStep == 1) {
+      // 포트폴리오 업로드 스텝으로 이동
+      if (mounted) {
+        setState(() {
+          stepIndex = 4; // 포트폴리오 업로드 스텝
+        });
+        if (_verticalScrollController.hasClients) {
+          _verticalScrollController.animateTo(
+            0,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+        }
+      }
+    }
+  }
+
+  // 체크포인트 팝업 표시 (하단 버튼 포함)
+  void _showCheckPointPopupWithButtons() {
+    final stepData = _getCheckPointStepData(_checkPointStep);
+    final yesButtonText = stepData['items'][1]['text'] as String;
+    final title = stepData['title'] as String;
+    
+    showCheckPointPopupWithButtons(
+      context,
+      userId: widget.userId,
+      onNoTap: _handleCheckPointNo,
+      onYesTap: () {
+        _handleCheckPointYes(stepData);
+      },
+      yesButtonText: yesButtonText,
+      title: title,
+    );
   }
 
   @override
@@ -1349,3 +1875,248 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
     );
   }
 }
+
+// 체크마크 그리기 Painter (볼펜으로 그리는 듯한 애니메이션)
+class CheckmarkPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+
+  CheckmarkPainter({
+    required this.progress,
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0) return;
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final width = size.width;
+    final height = size.height;
+
+    // 체크마크 경로
+    final checkPath = Path();
+    checkPath.moveTo(width * 0.2, height * 0.5);
+    checkPath.lineTo(width * 0.45, height * 0.75);
+    checkPath.lineTo(width * 0.8, height * 0.25);
+
+    // 경로를 따라 애니메이션
+    final metrics = checkPath.computeMetrics().first;
+    final totalLength = metrics.length;
+    final animatedLength = totalLength * progress;
+
+    final animatedPath = Path();
+    final extractPath = metrics.extractPath(0, animatedLength);
+    animatedPath.addPath(extractPath, Offset.zero);
+
+    canvas.drawPath(animatedPath, paint);
+  }
+
+  @override
+  bool shouldRepaint(CheckmarkPainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.color != color;
+  }
+}
+
+// 년도/월 선택 팝업 위젯
+class _YearMonthPicker extends StatefulWidget {
+  final String title;
+  final List<String> items;
+  final int selectedIndex;
+  final List<int> values; // 실제 값들 (년도 또는 월)
+  final Function(int) onSelected; // index를 받아서 값을 반환
+
+  const _YearMonthPicker({
+    required this.title,
+    required this.items,
+    required this.selectedIndex,
+    required this.values,
+    required this.onSelected,
+  });
+
+  @override
+  State<_YearMonthPicker> createState() => _YearMonthPickerState();
+}
+
+class _YearMonthPickerState extends State<_YearMonthPicker> with TickerProviderStateMixin {
+  int _selectedIndex = 0;
+  final Map<String, AnimationController> _checkAnimationControllers = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex = widget.selectedIndex;
+  }
+
+  @override
+  void dispose() {
+    for (var controller in _checkAnimationControllers.values) {
+      controller.dispose();
+    }
+    _checkAnimationControllers.clear();
+    super.dispose();
+  }
+
+  Widget _buildCheckboxItem({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    if (!_checkAnimationControllers.containsKey(label)) {
+      _checkAnimationControllers[label] = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 400),
+      );
+    }
+    final controller = _checkAnimationControllers[label]!;
+
+    if (isSelected && controller.status != AnimationStatus.completed) {
+      controller.forward();
+    } else if (!isSelected && controller.status != AnimationStatus.dismissed) {
+      controller.reverse();
+    }
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.all(16.r),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.grey.shade200 : Colors.white,
+          border: isSelected ? Border.all(
+            color: Colors.grey.shade300,
+            width: 1,
+          ) : null,
+          borderRadius: BorderRadius.circular(12.r),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.black,
+                ),
+              ),
+            ),
+            SizedBox(width: 12.w),
+            AnimatedBuilder(
+              animation: controller,
+              builder: (context, child) {
+                return CustomPaint(
+                  size: Size(24.w, 24.w),
+                  painter: CheckmarkPainter(
+                    progress: controller.value,
+                    color: const Color(0xFFEAB349),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      initialChildSize: 0.6,
+      maxChildSize: 0.9,
+      minChildSize: 0.4,
+      builder: (_, scrollController) => Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            children: [
+              // 닫기 버튼
+              Align(
+                alignment: Alignment.topLeft,
+                child: IconButton(
+                  icon: Icon(Icons.close, color: Colors.black),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ),
+              SizedBox(height: 4.h),
+              // 제목
+              Text(
+                widget.title,
+                style: TextStyle(
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.black,
+                ),
+              ),
+              SizedBox(height: 24.h),
+              // 스크롤 가능한 리스트
+              Expanded(
+                child: ListView.builder(
+                  controller: scrollController,
+                  padding: EdgeInsets.symmetric(horizontal: 16.w),
+                  itemCount: widget.items.length,
+                  itemBuilder: (context, index) {
+                    final isSelected = _selectedIndex == index;
+                    return _buildCheckboxItem(
+                      label: widget.items[index],
+                      isSelected: isSelected,
+                      onTap: () {
+                        setState(() {
+                          _selectedIndex = index;
+                        });
+                      },
+                    );
+                  },
+                ),
+              ),
+              // 확인 버튼
+              Padding(
+                padding: EdgeInsets.all(16.r),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 52.h,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      // 선택된 인덱스로 값을 가져와서 팝업 닫기
+                      final selectedValue = widget.onSelected(_selectedIndex);
+                      Navigator.of(context).pop(selectedValue);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFEAB349),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    child: Text(
+                      '확인',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'NotoSansKR',
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
