@@ -7,14 +7,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:file_picker/file_picker.dart';
 import 'dart:io';
-import '../popup/popup_address.dart';
+import '../components/popup/popup_address.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart'; // MediaType을 위해 추가
 import 'dart:convert';
-import '../widget/blur_effect_loading.dart';
 import '../api/services/ocr_service.dart';
 import '../api/services/ocr_result.dart';
-import 'package:trustjob/popup/msgbox_ocr.dart';
+import 'package:trustjob/components/popup/msgbox_ocr.dart';
 
 class AccountCorpProof extends StatefulWidget {
   const AccountCorpProof({super.key});

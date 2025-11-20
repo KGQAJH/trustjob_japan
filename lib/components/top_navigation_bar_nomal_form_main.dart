@@ -5,12 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/function/back_act_btn.dart';
 import 'package:trustjob/info_page_user.dart';
 import 'package:trustjob/info_page_corp.dart';
-import 'package:trustjob/match_card_corp.dart';
-import 'package:trustjob/match_card_user.dart';
+import 'package:trustjob/maching_card/match_card_corp.dart';
+import 'package:trustjob/maching_card/match_card_user.dart';
 import 'package:trustjob/profile_user.dart';
 import 'package:trustjob/profile_corp.dart';
-import 'package:trustjob/user_career_input_0.dart'; // ✅ 경력 입력 첫 페이지 (user) - 이미지 등록
-import 'package:trustjob/corp_career_input_0.dart'; // ✅ 경력 입력 첫 페이지 (corp) - 이미지 등록
+import 'package:trustjob/input_data/user/0_upload_shape.dart'; // ✅ 경력 입력 첫 페이지 (user) - 이미지 등록
+import 'package:trustjob/input_data/corp/corp_career_input_0.dart'; // ✅ 경력 입력 첫 페이지 (corp) - 이미지 등록
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'dart:async'; // 타이머 추가

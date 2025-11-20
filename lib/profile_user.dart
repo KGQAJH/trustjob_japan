@@ -12,17 +12,17 @@ import 'profile_edit_education.dart';
 import 'profile_edit_career.dart';
 import 'profile_edit_recruitment.dart';
 import 'profile_edit_keywords.dart';
-import 'user_career_input_3_edit.dart';
-import 'user_career_input_2_edit.dart';
-import 'user_career_input_1_2_edit.dart';
-import 'user_career_input_1_edit.dart';
-import 'user_career_input_3_2_edit.dart';
-import 'user_career_input_add_edit.dart';
-import 'user_career_input_recruitment_edit.dart';
+import 'input_data/user/edit/user_career_input_3_edit.dart';
+import 'input_data/user/edit/user_career_input_2_edit.dart';
+import 'input_data/user/edit/user_career_input_1_2_edit.dart';
+import 'input_data/user/edit/user_career_input_1_edit.dart';
+import 'input_data/user/edit/user_career_input_3_2_edit.dart';
+import 'input_data/user/edit/user_career_input_add_edit.dart';
+import 'input_data/user/edit/user_career_input_recruitment_edit.dart';
 import 'user_work_type_edit.dart';
 import 'user_work_conditions_edit.dart';
 import 'user_personal_characteristics_edit.dart';
-import 'user_career_multiple_edit.dart';
+import 'input_data/user/edit/user_career_multiple_edit.dart';
 
 class UserProfile extends StatefulWidget {
   final String userId;

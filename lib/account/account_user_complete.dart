@@ -5,7 +5,7 @@ import '../components/top_nv_account.dart';
 import '../components/animated_text_lines.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../user_career_input_0.dart'; // ✅ 추가
+import '../input_data/user/0_upload_shape.dart'; // ✅ 추가
 import '../login.dart'; // ✅ 추가
 
 class AccountUserComplete extends StatefulWidget {

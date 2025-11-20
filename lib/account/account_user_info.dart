@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../components/top_nv_account.dart';
 import '../components/animated_text_lines.dart';
-import '../popup/popup_address.dart';
+import '../components/popup/popup_address.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:async'; // ✅ Timer 클래스가 여기 정의됨
 import 'package:http/http.dart' as http;
-import '../popup/msgbox.dart';
+import '../components/popup/msgbox.dart';
 
 class AccountUserInfo extends StatefulWidget {
   const AccountUserInfo({super.key});

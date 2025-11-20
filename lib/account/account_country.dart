@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../components/top_nv_account.dart';
-import '../popup/popup_combo_box.dart';
+import '../components/popup/popup_combo_box.dart';
 import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart'; // ✅ 올바른 패키지
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import '../popup/popup_birthday.dart';
+import '../components/popup/popup_birthday.dart';
 import 'dart:async';
 import '../components/animated_text_lines.dart';
 import 'package:flutter/services.dart'; // ✅ 이 줄 추가

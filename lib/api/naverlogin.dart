@@ -6,8 +6,8 @@ import 'package:flutter_naver_login/interface/types/naver_login_result.dart';
 import 'package:flutter_naver_login/interface/types/naver_token.dart';
 import 'package:flutter_naver_login/interface/types/naver_account_result.dart';
 import 'package:flutter_naver_login/interface/types/naver_login_status.dart';
-import 'package:trustjob/match_card_all_list.dart';
-import 'package:trustjob/user_career_input_0.dart'; // ✅ 추가
+import 'package:trustjob/maching_card/match_card_all_list.dart';
+import 'package:trustjob/input_data/user/0_upload_shape.dart'; // ✅ 추가
 
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform, kIsWeb;

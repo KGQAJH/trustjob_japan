@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../components/top_nv_account.dart';
-import '../popup/popup_tcu.dart';
+import '../components/popup/popup_tcu.dart';
 import '../components/animated_text_lines.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가 필요
 import 'package:shared_preferences/shared_preferences.dart';

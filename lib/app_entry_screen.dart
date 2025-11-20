@@ -6,29 +6,29 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:async';
 import 'login.dart';
-import 'match_card_all_list.dart';
-import 'match_card_all_list_corp.dart';
+import 'maching_card/match_card_all_list.dart';
+import 'maching_card/match_card_all_list_corp.dart';
 import 'ads/full_overlay_ads.dart';
-import 'user_career_input_0.dart'; // ✅ 추가: 이미지 등록 페이지
-import 'user_career_input_1.dart'; // ✅ 추가: 학력 입력 페이지
-import 'user_career_input_1_2.dart'; // ✅ 추가: 경력 입력 페이지 (UserCareerInput)
-import 'user_career_input_2.dart'; // ✅ 추가: 근무위치/업종 선택 페이지
-import 'user_career_input_2_2.dart'; // ✅ 추가: 근무형태 선택 페이지
-import 'user_career_input_3.dart'; // ✅ 추가: 키워드 입력 페이지
-import 'user_career_input_3_2.dart'; // ✅ 추가: 자기소개 입력 페이지
-import 'corp_career_input_0.dart'; // ✅ 추가: 기업 이미지 등록 페이지
-import 'corp_career_input_1.dart'; // ✅ 추가: 기업 정보 입력 페이지
-import 'corp_career_input_2.dart'; // ✅ 추가: 기업 소개 입력 페이지
-import 'corp_career_input_3.dart'; // ✅ 추가: 기업 타겟 설정 페이지
-import 'corp_career_input_3_2.dart'; // ✅ 추가: 기업 타겟 설정 2 페이지
-import 'corp_career_input_4.dart'; // ✅ 추가: 기업 키워드 입력 페이지
-import 'corp_career_input_4_2.dart'; // ✅ 추가: 기업 키워드 2 페이지
-import 'corp_career_input_4_3.dart'; // ✅ 추가: 기업 키워드 3 페이지
-import 'corp_career_input_5.dart'; // ✅ 추가: 기업 자기소개 입력 페이지
+import 'input_data/user/0_upload_shape.dart'; // ✅ 추가: 이미지 등록 페이지
+import 'input_data/user/1_input_school.dart'; // ✅ 추가: 학력 입력 페이지
+import 'input_data/user/2_input_career.dart'; // ✅ 추가: 경력 입력 페이지 (UserCareerInput)
+import 'input_data/user/3_select_job_category.dart'; // ✅ 추가: 근무위치/업종 선택 페이지
+import 'input_data/user/4_select_work_type.dart'; // ✅ 추가: 근무형태 선택 페이지
+import 'input_data/user/5_select_personality.dart'; // ✅ 추가: 키워드 입력 페이지
+import 'input_data/user/6_input_self_introduce.dart'; // ✅ 추가: 자기소개 입력 페이지
+import 'input_data/corp/corp_career_input_0.dart'; // ✅ 추가: 기업 이미지 등록 페이지
+import 'input_data/corp/corp_career_input_1.dart'; // ✅ 추가: 기업 정보 입력 페이지
+import 'input_data/corp/corp_career_input_2.dart'; // ✅ 추가: 기업 소개 입력 페이지
+import 'input_data/corp/corp_career_input_3.dart'; // ✅ 추가: 기업 타겟 설정 페이지
+import 'input_data/corp/corp_career_input_3_2.dart'; // ✅ 추가: 기업 타겟 설정 2 페이지
+import 'input_data/corp/corp_career_input_4.dart'; // ✅ 추가: 기업 키워드 입력 페이지
+import 'input_data/corp/corp_career_input_4_2.dart'; // ✅ 추가: 기업 키워드 2 페이지
+import 'input_data/corp/corp_career_input_4_3.dart'; // ✅ 추가: 기업 키워드 3 페이지
+import 'input_data/corp/corp_career_input_5.dart'; // ✅ 추가: 기업 자기소개 입력 페이지
 
 // ✅ 추가: 서버 모니터, 권한/로그인 팝업들
 import 'server_monitor.dart';
-import 'popup/popup_login.dart';
+import 'components/popup/popup_login.dart';
 import 'ads/ads_repository.dart';
 import 'services/proposal_notification_service.dart';
 import 'services/socket_service.dart'; // ✅ 글로벌 Socket.io 서비스

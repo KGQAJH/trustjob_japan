@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
-import 'popup/msgbox.dart';
+import 'components/popup/msgbox.dart';
 
 class JobPostDetailPage extends StatefulWidget {
   final String postId;

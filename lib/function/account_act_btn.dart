@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:trustjob/account/account_type.dart';
-import '../none_used/account(리뉴얼전).dart'; // 회원가입 페이지 import
 
 class AccountActBtn extends StatelessWidget {
   const AccountActBtn({Key? key}) : super(key: key);

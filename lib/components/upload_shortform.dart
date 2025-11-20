@@ -23,19 +23,68 @@ class UploadShortForm extends StatefulWidget {
   _UploadShortFormState createState() => _UploadShortFormState();
 }
 
-class _UploadShortFormState extends State<UploadShortForm> {
+class _UploadShortFormState extends State<UploadShortForm> with TickerProviderStateMixin {
   File? _videoFile;
   VideoPlayerController? _controller;
   bool _isPicking = false; // ✅ 중복 호출 방지 플래그
   bool _isCompressing = false; // ✅ 압축 중 플래그
   double _compressionProgress = 0.0; // ✅ 압축 진행률
+  
+  // 이미지 애니메이션
+  AnimationController? _imageAnimationController;
+  Animation<double>? _scaleAnimation;
+  Animation<double>? _rotationAnimation;
+  bool _hasAnimated = false; // 1회만 실행
 
   @override
   void initState() {
     super.initState();
+    
+    // 이미지 애니메이션 컨트롤러 초기화
+    final controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    );
+    _imageAnimationController = controller;
+    
+    // Scale 애니메이션: 1.0 -> 2.0 -> 1.0
+    _scaleAnimation = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 2.0).chain(
+        CurveTween(curve: Curves.easeOut),
+      ), weight: 0.3),
+      TweenSequenceItem(tween: Tween(begin: 2.0, end: 1.0).chain(
+        CurveTween(curve: Curves.easeIn),
+      ), weight: 0.3),
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.0), weight: 0.4),
+    ]).animate(controller);
+    
+    // Rotation 애니메이션: 0 -> -15도 -> 15도 -> 0 (갸우뚱)
+    _rotationAnimation = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: 0.0), weight: 0.4),
+      TweenSequenceItem(tween: Tween(begin: 0.0, end: -0.26).chain(
+        CurveTween(curve: Curves.easeInOut),
+      ), weight: 0.15), // -15도 (라디안)
+      TweenSequenceItem(tween: Tween(begin: -0.26, end: 0.26).chain(
+        CurveTween(curve: Curves.easeInOut),
+      ), weight: 0.15), // 15도
+      TweenSequenceItem(tween: Tween(begin: 0.26, end: 0.0).chain(
+        CurveTween(curve: Curves.easeInOut),
+      ), weight: 0.3), // 0도로 복귀
+    ]).animate(controller);
+    
     // ✅ 캐시된 비디오 경로가 있으면 복원
     if (widget.initialVideoPath != null && widget.initialVideoPath!.isNotEmpty) {
       _loadInitialVideo(widget.initialVideoPath!);
+    } else {
+      // 비디오가 없을 때만 애니메이션 실행
+      _startImageAnimation();
+    }
+  }
+  
+  void _startImageAnimation() {
+    if (!_hasAnimated && _videoFile == null && _imageAnimationController != null) {
+      _hasAnimated = true;
+      _imageAnimationController!.forward();
     }
   }
 
@@ -47,6 +96,11 @@ class _UploadShortFormState extends State<UploadShortForm> {
       if (widget.initialVideoPath != null && widget.initialVideoPath!.isNotEmpty) {
         print('[INFO] initialVideoPath 변경 감지: ${widget.initialVideoPath}');
         _loadInitialVideo(widget.initialVideoPath!);
+      } else if (widget.initialVideoPath == null || widget.initialVideoPath!.isEmpty) {
+        // 비디오가 제거되었을 때 애니메이션 실행 (1회만)
+        if (!_hasAnimated && _videoFile == null) {
+          _startImageAnimation();
+        }
       }
     }
   }
@@ -336,6 +390,7 @@ class _UploadShortFormState extends State<UploadShortForm> {
   @override
   void dispose() {
     _controller?.dispose();
+    _imageAnimationController?.dispose();
     VideoCompress.cancelCompression(); // ✅ 압축 취소
     super.dispose();
   }
@@ -393,12 +448,30 @@ class _UploadShortFormState extends State<UploadShortForm> {
                       : Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Image.asset(
-                              'assets/icon_img/input/short_form.png',
-                              width: frameSize * 0.4,
-                              height: frameSize * 0.4,
-                              fit: BoxFit.contain,
-                            ),
+                            _imageAnimationController != null && _scaleAnimation != null && _rotationAnimation != null
+                                ? AnimatedBuilder(
+                                    animation: _imageAnimationController!,
+                                    builder: (context, child) {
+                                      return Transform.scale(
+                                        scale: _scaleAnimation!.value,
+                                        child: Transform.rotate(
+                                          angle: _rotationAnimation!.value,
+                                          child: Image.asset(
+                                            'assets/icon_img/input/short_form.png',
+                                            width: frameSize * 0.4,
+                                            height: frameSize * 0.4,
+                                            fit: BoxFit.contain,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  )
+                                : Image.asset(
+                                    'assets/icon_img/input/short_form.png',
+                                    width: frameSize * 0.4,
+                                    height: frameSize * 0.4,
+                                    fit: BoxFit.contain,
+                                  ),
                             const SizedBox(height: 16),
                             const Text(
                               "영상 선택하기",

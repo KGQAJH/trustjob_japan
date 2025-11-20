@@ -8,7 +8,7 @@ import '../../components/textedit_btn.dart';
 import '../../components/sns_btn.dart';
 import '../../api/address_search.dart'; // 주소 가져오기 api
 import 'package:http/http.dart' as http;
-import '../../signup.dart';
+import '../../account/sns/signup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// [애플 로그인 전용] 개인회원 가입 화면

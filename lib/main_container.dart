@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:trustjob/match_card_all_list.dart';
-import 'package:trustjob/match_card_all_list_corp.dart';
+import 'package:trustjob/maching_card/match_card_all_list.dart';
+import 'package:trustjob/maching_card/match_card_all_list_corp.dart';
 import 'package:trustjob/search_main_page.dart';
 import 'package:trustjob/job_post_list.dart';
 import 'package:trustjob/communication_tab_page.dart';

@@ -4,8 +4,8 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/account/sns/account_sns_apple.dart';
-import 'package:trustjob/match_card_all_list.dart';
-import 'package:trustjob/user_career_input_0.dart'; // ✅ 추가
+import 'package:trustjob/maching_card/match_card_all_list.dart';
+import 'package:trustjob/input_data/user/0_upload_shape.dart'; // ✅ 추가
 
 class AppleLoginService {
   Future<void> loginWithApple(BuildContext context, {String memberType = 'user'}) async {

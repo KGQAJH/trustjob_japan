@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'components/top_navigation_bar_nomal_form.dart';
-import 'popup/popup_work_input_1.dart';
+import 'components/popup/popup_work_input_1.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 

@@ -6,7 +6,7 @@ import 'noti_page.dart';
 import 'letterbox_main_page.dart';
 import 'components/bottom_nv.dart';
 import 'chat_detail_page.dart';
-import 'popup/msgbox.dart';
+import 'components/popup/msgbox.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가 필요
 

@@ -12,10 +12,10 @@ import 'dart:convert'; // JSON 처리를 위한 import
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'main_container.dart'; // ✅ 바텀바 고정 컨테이너
-import 'user_career_input_0.dart';
-import 'corp_career_input_0.dart';
+import 'input_data/user/0_upload_shape.dart';
+import 'input_data/corp/corp_career_input_0.dart';
 import 'components/sns_login_btn.dart';
-import 'popup/msgbox.dart';
+import 'components/popup/msgbox.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'find_account_page.dart'; // 아이디/비밀번호 찾기 페이지 import
 

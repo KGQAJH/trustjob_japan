@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../components/top_nv_account.dart';
 import '../../components/animated_text_lines.dart';
-import '../../popup/popup_address.dart';
+import '../../components/popup/popup_address.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:convert';
 import 'dart:async';

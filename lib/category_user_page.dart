@@ -12,10 +12,10 @@ import 'profile_corp.dart';
 import 'nearmap.dart';
 import 'components/bottom_nv.dart';
 import 'info_page_corp.dart';
-import 'popup/popup_select_job_search.dart';
+import 'components/popup/popup_select_job_search.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
-import 'match_card_corp.dart';
-import 'popup/popup_sort.dart';
+import 'maching_card/match_card_corp.dart';
+import 'components/popup/popup_sort.dart';
 import 'dart:async';
 
 class CategoryUserPage extends StatefulWidget {

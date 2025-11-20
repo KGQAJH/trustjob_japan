@@ -7,44 +7,47 @@ import 'dart:convert';
 import 'run_app.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:trustjob/none_used/account_corp(%EB%A6%AC%EB%89%B4%EC%96%BC%EC%A0%84).dart';
 import 'package:trustjob/account/account_user_certification.dart';
 import 'package:trustjob/components/infomation_check.dart';
 import 'package:url_launcher/link.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/server_monitor.dart';
-import 'package:trustjob/user_career_input_add.dart';
-import 'corp_career_input_4_2.dart';
-import 'corp_career_input_4_3.dart';
-import 'popup/popup_login.dart';
-import 'signup.dart'; // SignUpScreen
-import 'none_used/account(리뉴얼전).dart'; // AccountForm
+import 'package:trustjob/input_data/user/7_select_additional_data.dart';
+import 'input_data/corp/corp_career_input_4_2.dart';
+import 'input_data/corp/corp_career_input_4_3.dart';
+import 'components/popup/popup_login.dart';
+import 'account/sns/signup.dart'; // SignUpScreen
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'package:kakao_flutter_sdk_auth/kakao_flutter_sdk_auth.dart'; // Kakao SDK
 import 'package:google_sign_in/google_sign_in.dart'; // Google Sign-In
-import 'user_career_input_0.dart';
-import 'user_career_input_1.dart';
-import 'user_career_input_2.dart';
-import 'user_career_input_3.dart';
-import 'user_career_input_4.dart';
-import 'corp_career_input_1.dart';
-import 'corp_career_input_2.dart';
-import 'corp_career_input_3.dart';
-import 'corp_career_input_4.dart';
+import 'input_data/user/0_upload_shape.dart';
+import 'input_data/user/1_input_school.dart';
+import 'input_data/user/2_input_career.dart';
+import 'input_data/user/3_select_job_category.dart';
+import 'input_data/user/4_select_work_type.dart';
+import 'input_data/user/5_select_personality.dart';
+import 'input_data/user/6_input_self_introduce.dart';
+import 'input_data/user/7_select_additional_data.dart';
+import 'input_data/user/user_career_input_4.dart';
+import 'input_data/user/user_career_input_4_1.dart';
+import 'input_data/user/user_career_input_add_2.dart';
+import 'input_data/corp/corp_career_input_1.dart';
+import 'input_data/corp/corp_career_input_2.dart';
+import 'input_data/corp/corp_career_input_3.dart';
+import 'input_data/corp/corp_career_input_4.dart';
 import 'login.dart';
 //import 'match_result_user.txt';
-import 'none_used/account_corp(리뉴얼전).dart';
-import 'popup/popup_complete.dart';
-import 'match_card_corp.dart';
-import 'match_card_user.dart';
+import 'components/popup/popup_complete.dart';
+import 'maching_card/match_card_corp.dart';
+import 'maching_card/match_card_user.dart';
 import 'info_page_corp.dart';
 import 'info_page_user.dart';
 import 'profile_corp.dart';
 import 'profile_user.dart';
 import 'face.dart';
-import 'match_card_all_list.dart';
+import 'maching_card/match_card_all_list.dart';
 import 'category_corp_page.dart';
 import 'category_user_page.dart';
 import 'account/sns/account_sns.dart';
@@ -52,7 +55,7 @@ import 'account/sns/account_sns_apple.dart';
 import 'account/sns/account_sns_kakao.dart';
 import 'account/sns/account_sns_unified.dart';
 import 'account/sns/account_sns_corp_unified.dart';
-import 'match_card_all_list_corp.dart';
+import 'maching_card/match_card_all_list_corp.dart';
 import 'nearmap.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import 'nearmap_corp.dart';
@@ -63,15 +66,15 @@ import 'chat_detail_page.dart';
 import 'chat_main_page.dart';
 import 'noti_page.dart';
 import 'communication_tab_page.dart';
-import 'user_career_input_1_2.dart';
-import 'user_career_input_2_2.dart';
-import 'user_career_input_add_2.dart';
-import 'user_career_input_3_2.dart';
-import 'user_career_input_4_1.dart';
-import 'corp_career_input_0.dart';
-import 'corp_career_input_3_2.dart';
-import 'corp_career_input_5.dart';
-import 'popup/popup_sort.dart';
+import 'input_data/user/2_input_career.dart';
+import 'input_data/user/4_select_work_type.dart';
+import 'input_data/user/user_career_input_add_2.dart';
+import 'input_data/user/6_input_self_introduce.dart';
+import 'input_data/user/user_career_input_4_1.dart';
+import 'input_data/corp/corp_career_input_0.dart';
+import 'input_data/corp/corp_career_input_3_2.dart';
+import 'input_data/corp/corp_career_input_5.dart';
+import 'components/popup/popup_sort.dart';
 import 'my_info_page.dart';
 import 'hrm_page.dart';
 import 'option_page.dart';
@@ -605,14 +608,8 @@ class FigmaToCodeApp extends StatelessWidget {
         '/career_corp_input_5': (context) =>
             const CorpCareerInputKeyWordIntro(),
 
-        // ✅ 홈/계정 관련
-        //'/home_belogin': (context) => HomeScreen(),
-        //'/home_no_data_user': (context) => HomeScreenNoDataUser(),
-        //'/home_data_user': (context) => HomeScreenDataUser(userId: ''),
-        //'/home_data_corp': (context) => HomeScreenDataCorp(corpId: ''),
         '/signup': (context) => const SignUpScreen(),
-        //'/account': (context) => const AccountForm(),
-        '/account_corp': (context) => const AccountCorpForm(),
+        //'/account_corp': (context) => const AccountCorpForm(),
         '/login': (context) => const LoginScreen(),
 
         // ✅ 정보 페이지
@@ -769,23 +766,6 @@ class FigmaToCodeApp extends StatelessWidget {
             postId: args['postId']?.toString(),
           );
         },
-        // '/job_apply_form': (context) { // 사용하지 않는 페이지
-        //   final args = ModalRoute.of(context)!.settings.arguments
-        //       as Map<String, dynamic>;
-        //   return JobApplyFormPage(
-        //     postId: args['postId']?.toString() ?? '',
-        //     currentUserType: args['currentUserType']?.toString() ?? 'user',
-        //   );
-        // },
-        // '/job_match_detail': (context) { // 사용하지 않는 페이지
-        //   final args = ModalRoute.of(context)!.settings.arguments
-        //       as Map<String, dynamic>;
-        //   return JobMatchDetailPage(
-        //     matchId: args['matchId'] as int,
-        //     matchData: args['matchData'] as Map<String, dynamic>,
-        //     currentUserType: args['currentUserType']?.toString() ?? 'user',
-        //   );
-        // },
         '/job_review_form': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
               as Map<String, dynamic>;
