@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:trustjob/input_data/user/7_select_additional_data.dart';
 import '../../login.dart';
-import '../../maching_card/match_card_all_list_corp.dart';
+import '../../maching_card/corp/match_card_all_list_corp.dart';
 import 'popup_matching.dart';
-import 'package:trustjob/maching_card/match_card_all_list.dart';
+import 'package:trustjob/maching_card/user/match_card_all_list.dart';
 import 'package:trustjob/input_data/user/user_career_input_add_2.dart';
 
 class AllCompletePopupCorp extends StatelessWidget {

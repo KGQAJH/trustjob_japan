@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:trustjob/maching_card/match_card_all_list.dart';
+import 'package:trustjob/maching_card/user/match_card_all_list.dart';
 import 'package:trustjob/input_data/user/0_upload_shape.dart'; // ✅ 추가
 
 class KakaoLoginService {

@@ -9,7 +9,7 @@ import 'dart:convert';
 import '../../profile_corp.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import '../../components/popup/popup_state_basic.dart';
-import '../../maching_card/match_card_all_list_corp.dart'; // ✅ 추가: 기업 데일리 페이지로 이동
+import '../../maching_card/corp/match_card_all_list_corp.dart'; // ✅ 추가: 기업 데일리 페이지로 이동
 
 class corpCareerbasicState extends StatefulWidget {
   const corpCareerbasicState({Key? key}) : super(key: key);

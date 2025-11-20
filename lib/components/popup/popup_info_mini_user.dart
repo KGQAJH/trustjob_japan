@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart'; // ← 추가
 import 'package:http/http.dart' as http;
-import 'package:trustjob/maching_card/match_card_corp.dart';
+import 'package:trustjob/maching_card/user/match_card_corp.dart';
 import 'package:trustjob/components/watermarked_image.dart';
 import 'package:trustjob/widgets/safe_network_image.dart';
 

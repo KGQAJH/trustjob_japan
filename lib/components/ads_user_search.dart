@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/components/vip_ribbon.dart';
-import 'package:trustjob/maching_card/match_card_corp.dart'; // 페이지 import
+import 'package:trustjob/maching_card/user/match_card_corp.dart'; // 페이지 import
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 

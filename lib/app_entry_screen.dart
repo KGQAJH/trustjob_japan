@@ -6,8 +6,8 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:async';
 import 'login.dart';
-import 'maching_card/match_card_all_list.dart';
-import 'maching_card/match_card_all_list_corp.dart';
+import 'maching_card/user/match_card_all_list.dart';
+import 'maching_card/corp/match_card_all_list_corp.dart';
 import 'ads/full_overlay_ads.dart';
 import 'input_data/user/0_upload_shape.dart'; // ✅ 추가: 이미지 등록 페이지
 import 'input_data/user/1_input_school.dart'; // ✅ 추가: 학력 입력 페이지

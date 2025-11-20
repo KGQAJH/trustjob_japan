@@ -10,7 +10,7 @@ import 'dart:convert';
 import '../../profile_user.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import '../../components/popup/popup_state_basic.dart';
-import '../../maching_card/match_card_all_list.dart'; // ✅ 추가: 데일리 페이지로 이동
+import '../../maching_card/user/match_card_all_list.dart'; // ✅ 추가: 데일리 페이지로 이동
 
 class UserCareerbasicState extends StatefulWidget {
   const UserCareerbasicState({Key? key}) : super(key: key);

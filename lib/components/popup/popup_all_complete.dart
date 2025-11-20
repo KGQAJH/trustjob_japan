@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:trustjob/input_data/user/7_select_additional_data.dart';
 import '../../login.dart';
 import 'popup_matching.dart';
-import 'package:trustjob/maching_card/match_card_all_list.dart';
+import 'package:trustjob/maching_card/user/match_card_all_list.dart';
 import 'package:trustjob/input_data/user/user_career_input_add_2.dart';
 
 class AllCompletePopup extends StatelessWidget {

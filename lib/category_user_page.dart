@@ -14,7 +14,7 @@ import 'components/bottom_nv.dart';
 import 'info_page_corp.dart';
 import 'components/popup/popup_select_job_search.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
-import 'maching_card/match_card_corp.dart';
+import 'maching_card/user/match_card_corp.dart';
 import 'components/popup/popup_sort.dart';
 import 'dart:async';
 

@@ -13,7 +13,7 @@ import 'components/bottom_nv.dart';
 import 'info_page_corp.dart';
 import 'components/popup/popup_select_job_search.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
-import 'maching_card/match_card_user.dart';
+import 'maching_card/corp/match_card_user.dart';
 import 'components/popup/popup_sort.dart';
 
 class CategoryCorpPage extends StatefulWidget {

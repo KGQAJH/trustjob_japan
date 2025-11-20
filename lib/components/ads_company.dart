@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:trustjob/components/vip_ribbon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:trustjob/maching_card/match_card_user.dart';
+import 'package:trustjob/maching_card/corp/match_card_user.dart';
 import 'dart:async';
 
 class AdComponent extends StatefulWidget {
