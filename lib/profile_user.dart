@@ -5,8 +5,8 @@ import 'package:http/http.dart' as http;
 import 'components/bottom_nv.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 추가
 import 'components/watermarked_image.dart';
-import 'hrm_page.dart';
-import 'user_profile_edit_page.dart';
+import '0_none_used/hrm/hrm_page.dart';
+import '0_none_used/hrm/user_profile_edit_page.dart';
 import 'profile_edit_basic_info.dart';
 import 'profile_edit_education.dart';
 import 'profile_edit_career.dart';
@@ -19,9 +19,9 @@ import 'input_data/user/edit/user_career_input_1_edit.dart';
 import 'input_data/user/edit/user_career_input_3_2_edit.dart';
 import 'input_data/user/edit/user_career_input_add_edit.dart';
 import 'input_data/user/edit/user_career_input_recruitment_edit.dart';
-import 'user_work_type_edit.dart';
-import 'user_work_conditions_edit.dart';
-import 'user_personal_characteristics_edit.dart';
+import '0_none_used/hrm/user_work_type_edit.dart';
+import '0_none_used/hrm/user_work_conditions_edit.dart';
+import '0_none_used/hrm/user_personal_characteristics_edit.dart';
 import 'input_data/user/edit/user_career_multiple_edit.dart';
 
 class UserProfile extends StatefulWidget {

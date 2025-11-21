@@ -5,7 +5,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
 import '../../components/watermarked_image.dart';
-import '../../chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
+import '../../comunity/chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
 import 'package:trustjob/utils/summary_cache.dart'; // ⬅️ 추가
 
 class MatchUserCardUnified extends StatefulWidget {

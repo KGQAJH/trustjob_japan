@@ -5,7 +5,7 @@ import 'package:table_calendar/table_calendar.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
-import 'components/top_navigation_bar_nomal_form_main.dart';
+import '../components/top_navigation_bar_nomal_form_main.dart';
 import 'dart:io';
 
 class JobPostCreatePage extends StatefulWidget {

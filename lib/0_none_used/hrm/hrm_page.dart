@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
-import 'components/popup/popup_money.dart';
-import 'components/popup/popup_hrm_input.dart';
-import 'components/popup/popup_hrm_event.dart';
+import '../../components/top_navigation_bar_nomal_form.dart';
+import '../../components/popup/popup_money.dart';
+import '../../components/popup/popup_hrm_input.dart';
+import '../../components/popup/popup_hrm_event.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'components/popup/popup_hrm_manager.dart'; // ✅ 추가
+import '../../components/popup/popup_hrm_manager.dart'; // ✅ 추가
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'components/popup/msgbox.dart';
-import 'main.dart';
-import 'profile_corp.dart';
-import 'profile_user.dart';
-import 'components/popup/popup_hrm_event_request.dart'; // ✅ 요청 승인 팝업
+import '../../components/popup/msgbox.dart';
+import '../../main.dart';
+import '../../profile_corp.dart';
+import '../../profile_user.dart';
+import '../../components/popup/popup_hrm_event_request.dart'; // ✅ 요청 승인 팝업
 
 class HrmPage extends StatefulWidget {
   final int initialTabIndex;

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shimmer/shimmer.dart';
-import 'components/top_navigation_bar_nomal_form_main.dart';
-import 'components/bottom_nv.dart';
+import '../components/top_navigation_bar_nomal_form_main.dart';
+import '../components/bottom_nv.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'my_job_posts_page.dart';
+import '../my_job_posts_page.dart';
 import 'package:cached_network_image/cached_network_image.dart'; // ✅ 이미지 캐싱
 import 'package:socket_io_client/socket_io_client.dart' as IO; // ✅ WebSocket
 

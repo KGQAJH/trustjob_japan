@@ -3,8 +3,8 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'chat_detail_page.dart';
-import 'maching_card/user/match_card_corp.dart';
-import 'maching_card/corp/match_card_user.dart';
+import '../maching_card/user/match_card_corp.dart';
+import '../maching_card/corp/match_card_user.dart';
 
 class ChatAlarmRedirectPage extends StatefulWidget {
   final String? userId;

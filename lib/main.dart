@@ -62,10 +62,10 @@ import 'nearmap_corp.dart';
 import 'package:intl/date_symbol_data_local.dart'; // ✅ 추가
 import 'SubscriptionPage.dart';
 import 'SubscriptionPageUser.dart';
-import 'chat_detail_page.dart';
-import 'chat_main_page.dart';
-import 'noti_page.dart';
-import 'communication_tab_page.dart';
+import 'comunity/chat_detail_page.dart';
+import 'comunity/chat_main_page.dart';
+import 'comunity/noti_page.dart';
+import 'comunity/communication_tab_page.dart';
 import 'input_data/user/2_input_career.dart';
 import 'input_data/user/4_select_work_type.dart';
 import 'input_data/user/user_career_input_add_2.dart';
@@ -76,7 +76,7 @@ import 'input_data/corp/corp_career_input_3_2.dart';
 import 'input_data/corp/corp_career_input_5.dart';
 import 'components/popup/popup_sort.dart';
 import 'my_info_page.dart';
-import 'hrm_page.dart';
+import '0_none_used/hrm/hrm_page.dart';
 import 'option_page.dart';
 import 'in_app_notic_and_event.dart';
 import 'package:trustjob/account/account_type.dart';
@@ -105,12 +105,12 @@ import 'account/account_corp_certification.dart';
 import 'account/account_user_info.dart';
 import 'account/account_corp_info.dart';
 import 'account/account_country.dart';
-import 'job_post_list.dart';
-import 'job_post_detail.dart';
-import 'job_post_create.dart';
+import 'jicjob/job_post_list.dart';
+import 'jicjob/job_post_detail.dart';
+import 'jicjob/job_post_create.dart';
 // import 'job_apply_form.dart'; // 사용하지 않는 페이지
 // import 'job_match_detail.dart'; // 사용하지 않는 페이지
-import 'job_review_form.dart';
+import 'jicjob/job_review_form.dart';
 import 'proposal_history_page.dart';
 import 'main_container.dart'; // ✅ 바텀바 고정 컨테이너
 import 'utils/http_client.dart'; // ✅ 앱 버전 체크용 HTTP 클라이언트

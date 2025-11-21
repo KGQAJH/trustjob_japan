@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:socket_io_client/socket_io_client.dart' as IO;
-import 'components/top_navigation_bar_nomal_form.dart';
-import 'noti_page.dart';
-import 'letterbox_main_page.dart';
+import '../components/top_navigation_bar_nomal_form.dart';
+import '../comunity/noti_page.dart';
+import '../comunity/letterbox_main_page.dart';
 import 'package:http/http.dart' as http;
-import 'components/popup/msgbox.dart';
+import '../components/popup/msgbox.dart';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';

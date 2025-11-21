@@ -2,15 +2,15 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'noti_page.dart';
 import 'chat_main_page.dart';
-import 'services/alarm_onoff.dart'; // ✅ 추가
-import 'components/bottom_nv.dart' as user_nav;
-import 'components/bottom_nv.dart' as corp_nav;
-import 'components/top_navigation_bar_nomal_form_main.dart';
+import '../services/alarm_onoff.dart'; // ✅ 추가
+import '../components/bottom_nv.dart' as user_nav;
+import '../components/bottom_nv.dart' as corp_nav;
+import '../components/top_navigation_bar_nomal_form_main.dart';
 import 'letterbox_main_page.dart';
-import 'components/popup/msgbox.dart';
+import '../components/popup/msgbox.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
-import 'function/back_act_btn.dart';
+import '../function/back_act_btn.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가 필요
 
 class CommunicationHubPage extends StatefulWidget {

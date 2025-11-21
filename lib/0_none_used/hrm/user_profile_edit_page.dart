@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
-import 'components/popup/popup_address.dart';
+import '../../components/top_navigation_bar_nomal_form.dart';
+import '../../components/popup/popup_address.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'components/popup/msgbox.dart';
+import '../../components/popup/msgbox.dart';
 
 class UserProfileEditPage extends StatefulWidget {
   final String userId;

@@ -3,8 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/maching_card/user/match_card_all_list.dart';
 import 'package:trustjob/maching_card/corp/match_card_all_list_corp.dart';
 import 'package:trustjob/search_main_page.dart';
-import 'package:trustjob/job_post_list.dart';
-import 'package:trustjob/communication_tab_page.dart';
+import 'package:trustjob/jicjob/job_post_list.dart';
+import 'package:trustjob/comunity/communication_tab_page.dart';
 import 'package:trustjob/my_info_page.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
