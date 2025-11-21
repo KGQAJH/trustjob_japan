@@ -36,17 +36,19 @@ async function verifyAppleReceipt(receiptData) {
 
   // 21007 = 샌드박스 영수증이 프로덕션에서 사용됨
   if (productionResult.status === 21007) {
-    console.log('📝 샌드박스 영수증 감지, 샌드박스 환경에서 재검증...');
     const sandboxResult = await sendVerificationRequest(SANDBOX_URL, receiptData);
 
     if (sandboxResult.status === 0) {
       return { success: true, data: sandboxResult, environment: 'sandbox' };
     }
 
+    // 샌드박스 검증 실패 시 상세 정보 로그
+    console.error('[Apple IAP] 샌드박스 검증 실패:', sandboxResult.status);
     return { success: false, error: '샌드박스 검증 실패', status: sandboxResult.status };
   }
 
   // 기타 에러
+  console.error('[Apple IAP] 프로덕션 검증 실패:', productionResult.status);
   return { success: false, error: '영수증 검증 실패', status: productionResult.status };
 }
 
@@ -60,10 +62,11 @@ function sendVerificationRequest(url, receiptData) {
       'exclude-old-transactions': true
     };
 
-    // 공유 비밀키가 있으면 추가 (구독형 앱의 경우 필수)
-    if (process.env.APPLE_SHARED_SECRET) {
-      requestBody.password = process.env.APPLE_SHARED_SECRET;
-    }
+    // 공유 비밀키 설정 (구독형 앱의 경우 필요)
+    // 소모품(Consumable) IAP의 경우 shared secret이 필요 없음
+    // if (process.env.APPLE_SHARED_SECRET) {
+    //   requestBody.password = process.env.APPLE_SHARED_SECRET;
+    // }
 
     const postData = JSON.stringify(requestBody);
 
@@ -118,12 +121,14 @@ router.post('/user', async (req, res) => {
   const { user_id, product_id, order_id, receipt } = req.body;
 
   if (!user_id || !product_id || !order_id || !receipt) {
+    console.log('❌ [IAP/USER] 필수 값 누락:', { user_id, product_id, order_id, receipt: receipt ? 'exists' : 'missing' });
     return res.status(400).json({ success:false, message:'필수 값 누락 (user_id, product_id, order_id, receipt 필요)' });
   }
 
   const coinAmount = productCoinMap[product_id] || 0;
 
   if (coinAmount === 0) {
+    console.log('❌ [IAP/USER] 유효하지 않은 상품 ID:', product_id);
     return res.status(400).json({ success: false, message: '유효하지 않은 상품 ID' });
   }
 
@@ -132,10 +137,10 @@ router.post('/user', async (req, res) => {
     const isGooglePlay = order_id.startsWith('GPA.');
     const isApple = !isGooglePlay;
 
-    console.log(`📝 영수증 검증 시작: user_id=${user_id}, product_id=${product_id}, order_id=${order_id}, platform=${isGooglePlay ? 'Google Play' : 'Apple'}`);
+    console.log(`[IAP/USER] 구매 시작: user_id=${user_id}, product=${product_id}, platform=${isGooglePlay ? 'GooglePlay' : 'Apple'}`);
 
     let transactionId = order_id;
-    let environment = 'unknown';
+    let environment = isGooglePlay ? 'google-play' : 'unknown';
 
     // 1. 플랫폼별 영수증 검증
     if (isApple) {
@@ -143,7 +148,7 @@ router.post('/user', async (req, res) => {
       const verificationResult = await verifyAppleReceipt(receipt);
 
       if (!verificationResult.success) {
-        console.error('❌ Apple 영수증 검증 실패:', verificationResult);
+        console.error('❌ [IAP/USER] Apple 영수증 검증 실패:', verificationResult.error, 'status:', verificationResult.status);
         return res.status(400).json({
           success: false,
           message: '영수증 검증 실패',
@@ -152,7 +157,7 @@ router.post('/user', async (req, res) => {
         });
       }
 
-      console.log(`✅ Apple 영수증 검증 성공 (환경: ${verificationResult.environment})`);
+      console.log(`✅ [IAP/USER] Apple 영수증 검증 성공 (${verificationResult.environment})`);
       environment = verificationResult.environment;
 
       // transaction_id 추출
@@ -162,21 +167,20 @@ router.post('/user', async (req, res) => {
     } else {
       // Google Play - 개발 단계에서는 검증 스킵
       // TODO: 프로덕션에서는 Google Play Developer API로 검증 필요
-      console.log('⚠️  Google Play 영수증 - 검증 스킵 (개발 모드)');
+      console.log('⚠️  [IAP/USER] Google Play 영수증 - 검증 스킵 (개발 모드)');
       environment = 'google-play-dev';
       transactionId = order_id;
     }
 
     // 2. 중복 구매 확인 (transaction_id로 체크)
-
     const [existingPurchase] = await pool.query(
       `SELECT id FROM user_consumable_purchases WHERE order_id = ?`,
       [transactionId]
     );
 
     if (existingPurchase.length > 0) {
-      console.log('⚠️  이미 처리된 구매:', transactionId);
-      return res.json({ success: true, message: '이미 처리된 구매입니다' });
+      console.log('⚠️  [IAP/USER] 이미 처리된 구매:', transactionId);
+      return res.json({ success: true, message: '이미 처리된 구매입니다', environment });
     }
 
     // 3. 구매 내역 저장
@@ -187,15 +191,16 @@ router.post('/user', async (req, res) => {
       [user_id, product_id, transactionId, coinAmount, coinAmount, receipt]
     );
 
-    console.log(`✅ 구매 저장 완료: ${coinAmount} 씨앗 지급`);
+    console.log(`✅ [IAP/USER] 구매 완료: user_id=${user_id}, ${coinAmount}씨앗 지급`);
 
     return res.json({
       success: true,
       coins_added: coinAmount,
-      environment: verificationResult.environment
+      environment: environment
     });
   } catch (e) {
-    console.error("❌ 개인 구매 처리 실패:", e);
+    console.error("❌ [IAP/USER] 구매 처리 실패:", e.message);
+    console.error("❌ [IAP/USER] Stack:", e.stack);
     return res.status(500).json({ success: false, message: '구매 처리 중 오류 발생', error: e.message });
   }
 });
