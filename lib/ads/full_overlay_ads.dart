@@ -516,11 +516,18 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
 
   Widget _buildTextPanel() {
     final hasSummary = (widget.summary != null && widget.summary!.trim().isNotEmpty);
+    // 안드로이드 네비게이션 바 높이를 고려한 bottom padding
+    final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
     return Align(
       alignment: Alignment.bottomCenter,
       child: Container(
         width: double.infinity,
-        margin: EdgeInsets.all(16.w),
+        margin: EdgeInsets.only(
+          left: 16.w,
+          right: 16.w,
+          top: 16.w,
+          bottom: 16.w + bottomPadding, // 네비게이션 바 높이 추가
+        ),
         padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
         decoration: BoxDecoration(
           color: widget.fontBgColor.withValues(alpha: widget.fontBgOpacity),

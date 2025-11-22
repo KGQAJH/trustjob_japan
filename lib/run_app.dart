@@ -572,14 +572,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     final firstRun = prefs.getBool('first_run') ?? true;
     if (!firstRun) return;
 
-    if (!mounted) return;
-
-    // 로그인 안내 팝업
-    await _showConstrainedDialog(
-      context: context,
-      child: LoginPopup(onConfirm: () => Navigator.of(context).pop()),
-    );
-
+    // ✅ 최초 실행 플래그만 설정 (로그인 팝업은 광고 표시 후 _showInfoPopupIfNeeded()에서 표시)
     await prefs.setBool('first_run', false);
   }
 
