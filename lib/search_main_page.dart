@@ -9,7 +9,7 @@ import 'nearmap.dart';
 import 'nearmap_corp.dart';
 import 'category_user_page.dart';
 import 'category_corp_page.dart';
-import 'SubscriptionPage.dart';
+import 'cash/SubscriptionPage.dart';
 
 /// 통합 검색 페이지 (니어 + 검색)
 /// 상단에 탭이 있고, 하단에는 바텀 네비게이션이 있음

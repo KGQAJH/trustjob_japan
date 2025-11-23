@@ -21,7 +21,7 @@ import '../popup/popup_access.dart';
 import '../popup/popup_noti.dart';
 import '../popup/popup_login.dart';
 import '../signup.dart'; // SignUpScreen
-import 'account(리뉴얼전).dart'; // AccountForm
+import '../0_none_used/account(리뉴얼전).dart'; // AccountForm
 import 'package:firebase_core/firebase_core.dart';
 import '../firebase_options.dart';
 import 'package:kakao_flutter_sdk_auth/kakao_flutter_sdk_auth.dart'; // Kakao SDK
@@ -37,7 +37,7 @@ import '../corp_career_input_3.dart';
 import '../corp_career_input_4.dart';
 import '../login.dart';
 //import 'match_result_user.txt';
-import 'account_corp(리뉴얼전).dart';
+import '../0_none_used/account_corp(리뉴얼전).dart';
 import '../popup/popup_complete.dart';
 import '../match_card_corp.dart';
 import '../match_card_user.dart';

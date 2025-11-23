@@ -8,8 +8,8 @@ import 'option_page.dart';
 import 'in_app_notic_and_event.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'SubscriptionPage.dart'; // ✅ 기업용 구독/충전 페이지
-import 'SubscriptionPageUser.dart'; // ✅ 개인용 구독/충전 페이지
+import 'cash/SubscriptionPage.dart'; // ✅ 기업용 구독/충전 페이지
+import 'cash/SubscriptionPageUser.dart'; // ✅ 개인용 구독/충전 페이지
 
 class MyInfoPage extends StatefulWidget {
   final String userId;

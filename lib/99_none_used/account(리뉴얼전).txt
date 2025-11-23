@@ -15,7 +15,7 @@ import 'package:firebase_core/firebase_core.dart';
 // ignore: depend_on_referenced_packages
 import 'package:http/http.dart' as http;
 import '../signup.dart';
-import 'account_corp(리뉴얼전).txt';
+import '../0_none_used/account_corp(리뉴얼전).txt';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void logDebug(String message) {

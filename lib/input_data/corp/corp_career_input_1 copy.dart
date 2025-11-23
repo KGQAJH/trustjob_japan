@@ -15,7 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:typed_data'; // ✅ Uint8List 사용 가능해짐
 import '../../components/top_navigation_bar_nomal_form.dart';
 import '../user/2_input_career.dart';
-import '../user/user_career_input_4.dart';
+import '../user/00_ocr_image.dart';
 import 'dart:math' as math; // ⬅️ 파일 맨 위 import 구역에 삽입
 
 class CorpCareerInput extends StatefulWidget {

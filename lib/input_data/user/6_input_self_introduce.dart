@@ -4,11 +4,11 @@ import '../../components/popup/popup_keyword.dart';
 import '../../components/input_bottom_navigation.dart';
 import '3_select_job_category.dart'; //유저 2페이지
 import '5_select_personality.dart'; //유저 3페이지
-import 'user_career_input_4.dart'; //유저 4페이지
+import '00_ocr_image.dart'; //유저 4페이지
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import '../../profile_user.dart';
+import '../../my_profile/user/profile_user.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import '../../components/popup/popup_complete.dart';
 

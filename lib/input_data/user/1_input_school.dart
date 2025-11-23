@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '0_upload_shape.dart'; // UserCareerImage
-import 'user_career_input_4.dart'; // UserCareerUploadFile
+import '00_ocr_image.dart'; // UserCareerUploadFile
 import '2_input_career.dart'; // UserCareerInput
 import '3_select_job_category.dart'; // UserCareerInputJob
-import 'check_point.dart'; // showCheckPointPopupWithButtons
+import '00_check_point.dart'; // showCheckPointPopupWithButtons
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'dart:convert';

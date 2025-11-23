@@ -3,40 +3,30 @@ import '../../components/add_frame.dart';
 import '../../components/popup/popup_keyword.dart';
 import '../../components/input_bottom_navigation.dart';
 import '3_select_job_category.dart'; //유저 2페이지
-import 'user_career_input_4.dart'; //유저 4페이지
+import '00_ocr_image.dart'; //유저 4페이지
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import '../../profile_user.dart';
+import '../../my_profile/user/profile_user.dart';
+import '../../components/popup/popup_state.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
-import '../../components/popup/popup_state_basic.dart';
-import '../../maching_card/user/match_card_all_list.dart'; // ✅ 추가: 데일리 페이지로 이동
+import '../../components/popup/popup_all_complete.dart';
 
-class UserCareerbasicState extends StatefulWidget {
-  const UserCareerbasicState({Key? key}) : super(key: key);
+class UserCareerState extends StatefulWidget {
+  const UserCareerState({Key? key}) : super(key: key);
 
   @override
-  UserCareerInputbasicState createState() => UserCareerInputbasicState();
+  UserCareerInputStateState createState() => UserCareerInputStateState();
 }
 
-class UserCareerInputbasicState extends State<UserCareerbasicState> {
+class UserCareerInputStateState extends State<UserCareerState> {
   bool _isDialogOpen = false;
   bool _isSaving = false;
 
   // 각 섹션별 선택 상태
-  List<String> selectedSmoke = [];
-  List<String> selectedDrunk = [];
-  List<String> selectedReligion = [];
-  List<String> selectedSpecialty = [];
-
-  void setData(Map<String, dynamic> keywordData) {
-    setState(() {
-      selectedSmoke = List<String>.from(keywordData['smoke'] ?? []);
-      selectedDrunk = List<String>.from(keywordData['drunk'] ?? []);
-      selectedReligion = List<String>.from(keywordData['religion'] ?? []);
-      selectedSpecialty = List<String>.from(keywordData['specialty'] ?? []);
-    });
-  }
+  String? selectedHeight;
+  String? selectedBody;
+  String? selectedFace;
 
   @override
   void initState() {
@@ -60,34 +50,37 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
       return;
     }
 
-    final Map<String, dynamic> payload = {'userId': userId};
-
-    if (selectedSmoke.isNotEmpty) payload['smoke'] = selectedSmoke;
-    if (selectedDrunk.isNotEmpty) payload['drunk'] = selectedDrunk;
-    if (selectedReligion.isNotEmpty) payload['religion'] = selectedReligion;
-    if (selectedSpecialty.isNotEmpty) payload['specialty'] = selectedSpecialty;
+    final payload = {
+      'userId': userId,
+      'height': selectedHeight,
+      'body': selectedBody,
+      'face': selectedFace,
+    };
 
     try {
-      final res = await http.post(
-        Uri.parse('https://api.itlab.io.kr/user_career_input3/saveKeywordData'),
-        headers: const {'Content-Type': 'application/json'},
+      final response = await http.post(
+        Uri.parse(
+            'https://api.itlab.io.kr/user_career_input3/saveKeywordData'), // 서버 주소 입력
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: jsonEncode(payload),
       );
 
-      if (res.statusCode == 200) {
+      if (response.statusCode == 200) {
+        print("키워드 정보 저장 성공!");
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("키워드 정보가 저장되었습니다.")),
         );
       } else {
-        debugPrint('❌ 저장 실패: ${res.body}');
+        print("저장 실패: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("저장에 실패했습니다.")),
         );
       }
     } catch (e) {
-      debugPrint('❌ 서버 오류: $e');
-      if (!mounted) return;
+      print("서버 오류 발생: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
       );
@@ -96,10 +89,9 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
 
   Map<String, dynamic> getKeywordData() {
     return {
-      "smoke": selectedSmoke,
-      "drunk": selectedDrunk,
-      "religion": selectedReligion,
-      "specialty": selectedSpecialty,
+      "height": selectedHeight,
+      "body": selectedBody,
+      "face": selectedFace,
     };
   }
 
@@ -127,7 +119,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('추가.음주/흡연/종교/특기',
+              Text('추가.',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               // 본문
               Container(
@@ -137,24 +129,22 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 20),
-                    WorkInputStateWrap2(
+                    WorkInputStateWrap(
                       onChanged: ({
-                        required List<String> smoke,
-                        required List<String> drunk,
-                        required List<String> religion,
-                        required List<String> specialty,
+                        required double height, // ← double 로 수정
+                        required List<String> body,
+                        required List<String> face,
                       }) {
                         setState(() {
-                          selectedSmoke = smoke;
-                          selectedDrunk = drunk;
-                          selectedReligion = religion;
-                          selectedSpecialty = specialty;
+                          selectedHeight =
+                              height.round().toString(); // String 으로 저장
+                          selectedBody = body.isNotEmpty ? body.first : null;
+                          selectedFace = face.isNotEmpty ? face.first : null;
                         });
 
-                        debugPrint('선택한 흡연여부     : $smoke');
-                        debugPrint('선택한 음주여부    : $drunk');
-                        debugPrint('선택한 종교: $religion');
-                        debugPrint('선택한 특기: $specialty');
+                        debugPrint('선택한 키       : $selectedHeight');
+                        debugPrint('선택한 체형     : $selectedBody');
+                        debugPrint('선택한 얼굴형   : $selectedFace');
                       },
                     ),
                     const SizedBox(height: 50),
@@ -178,27 +168,10 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
                             child: ElevatedButton(
                               onPressed: () async {
                                 if (_isSaving) return; // 중복 클릭 방지
-                                setState(() => _isSaving = true);
-
                                 await _saveKeywordData(); // 1️⃣ 실제 서버 저장
-
-                                setState(() => _isSaving = false);
-
                                 if (mounted) {
-                                  // ✅ 추가 정보 입력 완료 - 데일리 페이지로 이동
-                                  final prefs =
-                                      await SharedPreferences.getInstance();
-                                  final userId = prefs.getString('userId');
-
-                                  Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute(
-                                      builder: (_) => MatchCardAllList(
-                                        title: "데일리",
-                                        userId: userId ?? '',
-                                        currentUserType: 'user',
-                                      ),
-                                    ),
-                                  );
+                                  Navigator.of(context)
+                                      .push(_createCardRoute()); // 2️⃣ 성공 시 이동
                                 }
                               },
                               style: ElevatedButton.styleFrom(
@@ -208,9 +181,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
                                       width: 20,
                                       height: 20,
                                       child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
+                                          strokeWidth: 2),
                                     )
                                   : const Text("저장"),
                             ),
@@ -229,6 +200,34 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
           ),
         ),
       ),
+    );
+  }
+
+  Route _createCardRoute() {
+    return PageRouteBuilder(
+      transitionDuration: const Duration(milliseconds: 700),
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          const AllCompletePopup(
+        type: '',
+        userId: '',
+      ), // 이 페이지가 있어야 함
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        final rotate = Tween(begin: -1.0, end: 0.0).animate(
+          CurvedAnimation(parent: animation, curve: Curves.easeInOut),
+        );
+        return AnimatedBuilder(
+          animation: rotate,
+          child: child,
+          builder: (context, child) {
+            final angle = rotate.value * 3.1416 / 2;
+            return Transform(
+              transform: Matrix4.rotationY(angle),
+              alignment: Alignment.center,
+              child: child,
+            );
+          },
+        );
+      },
     );
   }
 }

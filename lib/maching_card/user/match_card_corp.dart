@@ -6,7 +6,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../components/top_navigation_bar_nomal_form.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart'; // ML Kit for Face
-import '../../face.dart'; // face.dart 파일 (관상 로직) import
+import '../../function/face.dart'; // face.dart 파일 (관상 로직) import
 import 'package:path_provider/path_provider.dart'; // 임시 디렉토리
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
 import 'package:video_player/video_player.dart';

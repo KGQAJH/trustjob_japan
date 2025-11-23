@@ -24,9 +24,11 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
   
   // 근무위치 선택 상태
   String? selectedMainLocation; // 선택된 대분류
+  String? selectedLocationInitial; // 선택된 초성 필터 (근무위치)
   
   // 구직직종 선택 상태
   String? selectedMainJob; // 선택된 대분류
+  String? selectedJobInitial; // 선택된 초성 필터 (구직직종)
   
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
@@ -228,6 +230,8 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
           selectedJobs = List<String>.from(data['selectedJobs'] ?? []);
           selectedLocations = List<String>.from(data['selectedLocations'] ?? []);
           stepIndex = data['stepIndex'] ?? 0;
+          selectedLocationInitial = data['selectedLocationInitial'];
+          selectedJobInitial = data['selectedJobInitial'];
         });
         debugPrint('📥 캐시 복원 완료 (page2_2): $cacheKey');
       } catch (e) {
@@ -247,6 +251,8 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
       'selectedJobs': selectedJobs,
       'selectedLocations': selectedLocations,
       'stepIndex': stepIndex,
+      'selectedLocationInitial': selectedLocationInitial,
+      'selectedJobInitial': selectedJobInitial,
     };
 
     await prefs.setString(cacheKey, jsonEncode(data));
@@ -255,6 +261,85 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
 
   Future<void> saveJobData() async {
     await _saveJobData();
+  }
+  
+  // 한글 초성 추출 함수
+  String getInitialConsonant(String text) {
+    if (text.isEmpty) return '';
+    final firstChar = text[0];
+    final code = firstChar.codeUnitAt(0);
+    
+    // 한글 유니코드 범위: AC00(가) ~ D7A3(힣)
+    if (code >= 0xAC00 && code <= 0xD7A3) {
+      final initialIndex = (code - 0xAC00) ~/ (21 * 28);
+      const initials = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+      return initials[initialIndex];
+    }
+    return '';
+  }
+  
+  // 초성 필터 버튼 위젯
+  Widget _buildInitialFilter({
+    required List<String> items,
+    required String? selectedInitial,
+    required Function(String?) onInitialSelected,
+  }) {
+    // 모든 한글 초성 목록 (ㄱ~ㅎ, 쌍자음 제외)
+    const allInitials = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+    
+    return Wrap(
+      spacing: 8.w,
+      runSpacing: 8.h,
+      children: [
+        // 전체 버튼
+        GestureDetector(
+          onTap: () => onInitialSelected(null),
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20.r),
+            ),
+            child: Text(
+              '전체',
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'NotoSansKR',
+                color: selectedInitial == null 
+                    ? const Color(0xFFEAB349) 
+                    : Colors.grey,
+              ),
+            ),
+          ),
+        ),
+        // 초성 버튼들 (모든 초성 표시)
+        ...allInitials.map((initial) {
+          final isSelected = selectedInitial == initial;
+          return GestureDetector(
+            onTap: () => onInitialSelected(isSelected ? null : initial),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20.r),
+              ),
+              child: Text(
+                initial,
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'NotoSansKR',
+                  color: isSelected 
+                      ? const Color(0xFFEAB349) 
+                      : Colors.grey,
+                ),
+              ),
+            ),
+          );
+        }),
+      ],
+    );
   }
   
   // 체크박스 위젯 (애니메이션 포함)
@@ -339,6 +424,13 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
     // 대분류 목록 (ㄱ, ㄴ, ㄷ 순서)
     final sortedMainLocations = locationData.keys.toList()..sort();
     
+    // 초성 필터 적용
+    final filteredMainLocations = selectedLocationInitial == null
+        ? sortedMainLocations
+        : sortedMainLocations.where((location) {
+            return getInitialConsonant(location) == selectedLocationInitial;
+          }).toList();
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -364,11 +456,15 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontFamily: 'NotoSansKR',
-                    color: Colors.white,
+                    color: const Color(0xFFEAB349),
                   ),
                 ),
-                backgroundColor: const Color(0xFFEAB349),
-                deleteIcon: Icon(Icons.close, size: 18.sp, color: Colors.white),
+                backgroundColor: Colors.white,
+                side: BorderSide(
+                  color: const Color(0xFFEAB349),
+                  width: 1.5,
+                ),
+                deleteIcon: Icon(Icons.close, size: 18.sp, color: const Color(0xFFEAB349)),
                 onDeleted: () {
                   setState(() {
                     selectedLocations.remove(location);
@@ -395,8 +491,22 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
         ),
         SizedBox(height: 8.h),
         
+        // 초성 필터 (대분류 선택 중이 아닐 때만 표시)
         if (selectedMainLocation == null) ...[
-          ...sortedMainLocations.map((mainLocation) {
+          _buildInitialFilter(
+            items: sortedMainLocations,
+            selectedInitial: selectedLocationInitial,
+            onInitialSelected: (initial) {
+              setState(() {
+                selectedLocationInitial = initial;
+              });
+            },
+          ),
+          SizedBox(height: 16.h),
+        ],
+        
+        if (selectedMainLocation == null) ...[
+          ...filteredMainLocations.map((mainLocation) {
             return _buildCheckboxItem(
               label: mainLocation,
               isSelected: false,
@@ -440,6 +550,13 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
     // 대분류 목록 (ㄱ, ㄴ, ㄷ 순서)
     final sortedMainJobs = jobData.keys.toList()..sort();
     
+    // 초성 필터 적용
+    final filteredMainJobs = selectedJobInitial == null
+        ? sortedMainJobs
+        : sortedMainJobs.where((job) {
+            return getInitialConsonant(job) == selectedJobInitial;
+          }).toList();
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -465,11 +582,15 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontFamily: 'NotoSansKR',
-                    color: Colors.white,
+                    color: const Color(0xFFEAB349),
                   ),
                 ),
-                backgroundColor: const Color(0xFFEAB349),
-                deleteIcon: Icon(Icons.close, size: 18.sp, color: Colors.white),
+                backgroundColor: Colors.white,
+                side: BorderSide(
+                  color: const Color(0xFFEAB349),
+                  width: 1.5,
+                ),
+                deleteIcon: Icon(Icons.close, size: 18.sp, color: const Color(0xFFEAB349)),
                 onDeleted: () {
                   setState(() {
                     selectedJobs.remove(job);
@@ -496,8 +617,22 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
         ),
         SizedBox(height: 8.h),
         
+        // 초성 필터 (대분류 선택 중이 아닐 때만 표시)
         if (selectedMainJob == null) ...[
-          ...sortedMainJobs.map((mainJob) {
+          _buildInitialFilter(
+            items: sortedMainJobs,
+            selectedInitial: selectedJobInitial,
+            onInitialSelected: (initial) {
+              setState(() {
+                selectedJobInitial = initial;
+              });
+            },
+          ),
+          SizedBox(height: 16.h),
+        ],
+        
+        if (selectedMainJob == null) ...[
+          ...filteredMainJobs.map((mainJob) {
             return _buildCheckboxItem(
               label: mainJob,
               isSelected: false,
@@ -889,3 +1024,5 @@ class CheckmarkPainter extends CustomPainter {
     return oldDelegate.progress != progress || oldDelegate.color != color;
   }
 }
+
+

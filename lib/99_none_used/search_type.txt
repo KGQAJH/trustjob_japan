@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'search_main_page.dart';
-import 'match_card_all_list.dart';
-import 'match_card_all_list_corp.dart';
+import '../0_none_used/search_main_page.dart';
+import '../0_none_used/match_card_all_list.dart';
+import '../0_none_used/match_card_all_list_corp.dart';
 
 class SearchType extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'

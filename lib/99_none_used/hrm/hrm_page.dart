@@ -11,8 +11,8 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../../components/popup/msgbox.dart';
 import '../../main.dart';
-import '../../profile_corp.dart';
-import '../../profile_user.dart';
+import '../../my_profile/corp/profile_corp.dart';
+import '../../my_profile/user/profile_user.dart';
 import '../../components/popup/popup_hrm_event_request.dart'; // ✅ 요청 승인 팝업
 
 class HrmPage extends StatefulWidget {

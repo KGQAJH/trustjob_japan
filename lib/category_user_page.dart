@@ -8,7 +8,7 @@ import 'package:trustjob/components/ads_company.dart';
 import 'components/big_ads2.dart';
 import 'components/ads_user_search.dart';
 import 'components/watermarked_image.dart';
-import 'profile_corp.dart';
+import 'my_profile/corp/profile_corp.dart';
 import 'nearmap.dart';
 import 'components/bottom_nv.dart';
 import 'info_page_corp.dart';

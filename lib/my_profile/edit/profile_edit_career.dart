@@ -1,97 +1,50 @@
 import 'package:flutter/material.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
+import '../../components/top_navigation_bar_nomal_form.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
-class ProfileEditEducation extends StatefulWidget {
+class ProfileEditCareer extends StatefulWidget {
   final String userId;
-  final Map<String, dynamic> educationData;
+  final Map<String, dynamic> careerData;
 
-  const ProfileEditEducation({
+  const ProfileEditCareer({
     Key? key,
     required this.userId,
-    required this.educationData,
+    required this.careerData,
   }) : super(key: key);
 
   @override
-  State<ProfileEditEducation> createState() => _ProfileEditEducationState();
+  State<ProfileEditCareer> createState() => _ProfileEditCareerState();
 }
 
-class _ProfileEditEducationState extends State<ProfileEditEducation> {
-  final schoolNameController = TextEditingController();
+class _ProfileEditCareerState extends State<ProfileEditCareer> {
+  final companyController = TextEditingController();
+  final taskController = TextEditingController();
   final durationController = TextEditingController();
 
-  String? selectedLevel;
-  String? selectedState;
   bool _isSaving = false;
-
-  final List<String> educationLevels = [
-    '고등학교',
-    '전문대학교',
-    '대학교',
-    '대학원(석사)',
-    '대학원(박사)',
-  ];
-
-  final List<String> educationStates = [
-    '졸업',
-    '재학',
-    '휴학',
-    '중퇴',
-    '수료',
-  ];
 
   @override
   void initState() {
     super.initState();
-    _loadEducationData();
+    _loadCareerData();
   }
 
-  void _loadEducationData() {
-    schoolNameController.text = widget.educationData['school_name'] ?? '';
-    durationController.text = widget.educationData['duration'] ?? '';
-    selectedLevel = widget.educationData['level'];
-    selectedState = widget.educationData['state'];
+  void _loadCareerData() {
+    companyController.text = widget.careerData['company'] ?? '';
+    taskController.text = widget.careerData['task'] ?? '';
+    durationController.text = widget.careerData['duration'] ?? '';
   }
 
   @override
   void dispose() {
-    schoolNameController.dispose();
+    companyController.dispose();
+    taskController.dispose();
     durationController.dispose();
     super.dispose();
   }
 
-  Widget _buildDropdown({
-    required String label,
-    required String? value,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          value: value,
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-          ),
-          items: items.map((String item) {
-            return DropdownMenuItem<String>(
-              value: item,
-              child: Text(item),
-            );
-          }).toList(),
-          onChanged: onChanged,
-          hint: Text('$label을 선택하세요'),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _saveEducationData() async {
+  Future<void> _saveCareerData() async {
     if (_isSaving) return;
 
     setState(() {
@@ -102,20 +55,19 @@ class _ProfileEditEducationState extends State<ProfileEditEducation> {
       final url =
           Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
 
-      final educationList = [
+      final careerList = [
         {
-          'level': selectedLevel ?? '',
-          'state': selectedState ?? '',
-          'school_name': schoolNameController.text.trim(),
+          'company': companyController.text.trim(),
+          'task': taskController.text.trim(),
           'duration': durationController.text.trim(),
         }
       ];
 
       final data = {
-        'educationList': educationList,
+        'careerList': careerList,
       };
 
-      print('💾 [학력] 저장할 데이터: $data');
+      print('💾 [경력] 저장할 데이터: $data');
 
       final response = await http.post(
         url,
@@ -131,7 +83,7 @@ class _ProfileEditEducationState extends State<ProfileEditEducation> {
         if (responseData['success'] == true) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('학력 정보가 성공적으로 수정되었습니다.'),
+              content: Text('경력 정보가 성공적으로 수정되었습니다.'),
               backgroundColor: Colors.green,
             ),
           );
@@ -164,7 +116,7 @@ class _ProfileEditEducationState extends State<ProfileEditEducation> {
       body: Column(
         children: [
           const SizedBox(height: 30),
-          const TopNavigationBarNomalForm(title: "학력 수정"),
+          const TopNavigationBarNomalForm(title: "경력 수정"),
           Expanded(
             child: SingleChildScrollView(
               child: Padding(
@@ -174,56 +126,71 @@ class _ProfileEditEducationState extends State<ProfileEditEducation> {
                   children: [
                     const SizedBox(height: 20),
 
-                    // 최종 학력
-                    _buildDropdown(
-                      label: '최종 학력',
-                      value: selectedLevel,
-                      items: educationLevels,
-                      onChanged: (value) {
-                        setState(() => selectedLevel = value);
-                      },
-                    ),
-                    const SizedBox(height: 20),
-
-                    // 상태
-                    _buildDropdown(
-                      label: '상태',
-                      value: selectedState,
-                      items: educationStates,
-                      onChanged: (value) {
-                        setState(() => selectedState = value);
-                      },
-                    ),
-                    const SizedBox(height: 20),
-
-                    // 학교명
+                    // 회사명
                     TextFormField(
-                      controller: schoolNameController,
+                      controller: companyController,
                       decoration: const InputDecoration(
-                        labelText: '학교명',
-                        hintText: '학교명을 입력하세요',
+                        labelText: '회사명',
+                        hintText: '회사명을 입력하세요',
                         border: OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 20),
 
-                    // 기간
+                    // 담당 업무/직책
+                    TextFormField(
+                      controller: taskController,
+                      decoration: const InputDecoration(
+                        labelText: '담당 업무/직책',
+                        hintText: '담당 업무나 직책을 입력하세요',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // 근무 기간
                     TextFormField(
                       controller: durationController,
                       decoration: const InputDecoration(
-                        labelText: '기간',
-                        hintText: '예: 2018.03 ~ 2022.02',
+                        labelText: '근무 기간',
+                        hintText: '예: 2020.01 ~ 2023.12',
                         border: OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 40),
+
+                    // 안내 텍스트
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.blue[50],
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.blue[200]!),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.info_outline, color: Colors.blue[600]),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '경력이 없는 경우 "신입" 또는 "경력 없음"으로 입력해주세요.',
+                              style: TextStyle(
+                                color: Colors.blue[800],
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
 
                     // 저장 버튼
                     SizedBox(
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
-                        onPressed: _isSaving ? null : _saveEducationData,
+                        onPressed: _isSaving ? null : _saveCareerData,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.black,
                           shape: const RoundedRectangleBorder(

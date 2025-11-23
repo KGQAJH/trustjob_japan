@@ -7,8 +7,8 @@ import 'package:trustjob/info_page_user.dart';
 import 'package:trustjob/info_page_corp.dart';
 import 'package:trustjob/maching_card/user/match_card_corp.dart';
 import 'package:trustjob/maching_card/corp/match_card_user.dart';
-import 'package:trustjob/profile_user.dart';
-import 'package:trustjob/profile_corp.dart';
+import 'package:trustjob/my_profile/user/profile_user.dart';
+import 'package:trustjob/my_profile/corp/profile_corp.dart';
 import 'package:trustjob/input_data/user/0_upload_shape.dart'; // ✅ 경력 입력 첫 페이지 (user) - 이미지 등록
 import 'package:trustjob/input_data/corp/corp_career_input_0.dart'; // ✅ 경력 입력 첫 페이지 (corp) - 이미지 등록
 import 'dart:convert';

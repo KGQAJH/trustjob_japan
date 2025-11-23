@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import '3_select_job_category.dart';
 import '1_input_school.dart';
-import 'check_point.dart';
+import '00_check_point.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'dart:convert';

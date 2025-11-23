@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:trustjob/services/auto_login_check_user.dart';
-import 'components/top_navigation_bar_nomal_form_info.dart';
+import '../../components/top_navigation_bar_nomal_form_info.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'components/watermarked_image.dart';
-import '0_none_used/hrm/hrm_page.dart';
-import 'components/bottom_nv.dart';
-import 'input_data/corp/corp_career_input_2_edit.dart';
-import 'input_data/corp/corp_career_input_4_edit.dart';
-import 'input_data/corp/corp_career_input_add_edit.dart';
-import 'input_data/corp/corp_career_input_target_edit.dart';
-import 'input_data/corp/corp_career_input_3_edit.dart';
-import 'input_data/corp/corp_career_input_job_exp_edit.dart';
-import 'input_data/corp/corp_career_input_recruitment_details_edit.dart';
+import '../../components/watermarked_image.dart';
+import '../../99_none_used/hrm/hrm_page.dart';
+import '../../components/bottom_nv.dart';
+import '../../input_data/corp/corp_career_input_2_edit.dart';
+import '../../input_data/corp/corp_career_input_4_edit.dart';
+import '../../input_data/corp/corp_career_input_add_edit.dart';
+import '../../input_data/corp/corp_career_input_target_edit.dart';
+import '../../input_data/corp/corp_career_input_3_edit.dart';
+import '../../input_data/corp/corp_career_input_job_exp_edit.dart';
+import '../../input_data/corp/corp_career_input_recruitment_details_edit.dart';
 
 class CorpProfile extends StatefulWidget {
   final String corpId; // 전달받은 userId

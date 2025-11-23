@@ -6,7 +6,7 @@ import 'corp_career_input_5.dart'; //유저 4페이지
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import '../../profile_corp.dart';
+import '../../my_profile/corp/profile_corp.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import '../../components/popup/popup_state_basic.dart';
 import '../../maching_card/corp/match_card_all_list_corp.dart'; // ✅ 추가: 기업 데일리 페이지로 이동

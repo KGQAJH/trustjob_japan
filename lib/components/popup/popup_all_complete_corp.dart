@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:trustjob/input_data/user/7_select_additional_data.dart';
+import 'package:trustjob/input_data/user/7_select_additional_data_etc.dart';
 import '../../login.dart';
 import '../../maching_card/corp/match_card_all_list_corp.dart';
 import 'popup_matching.dart';
 import 'package:trustjob/maching_card/user/match_card_all_list.dart';
-import 'package:trustjob/input_data/user/user_career_input_add_2.dart';
+import 'package:trustjob/input_data/user/8_select_additional_data_look.dart';
 
 class AllCompletePopupCorp extends StatelessWidget {
   final String type; // 'user' 또는 'corp'

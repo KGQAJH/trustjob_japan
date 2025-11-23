@@ -7,8 +7,8 @@ import 'package:trustjob/info_page_user.dart';
 import 'package:trustjob/info_page_corp.dart';
 import 'package:trustjob/maching_card/user/match_card_corp.dart';
 import 'package:trustjob/maching_card/corp/match_card_user.dart';
-import 'package:trustjob/profile_user.dart';
-import 'package:trustjob/profile_corp.dart';
+import 'package:trustjob/my_profile/user/profile_user.dart';
+import 'package:trustjob/my_profile/corp/profile_corp.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'dart:async'; // 상단에 추가
