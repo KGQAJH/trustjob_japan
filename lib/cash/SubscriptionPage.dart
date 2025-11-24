@@ -53,6 +53,14 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   bool isSearchBLocked = false;
   bool isSearchCLocked = false;
 
+  // ⏱️ 다른 기업이 점유 중인 광고의 만료 시간
+  DateTime? _lockedAExpiresAt;
+  DateTime? _lockedBExpiresAt;
+  DateTime? _lockedCExpiresAt;
+  DateTime? _lockedSearchAExpiresAt;
+  DateTime? _lockedSearchBExpiresAt;
+  DateTime? _lockedSearchCExpiresAt;
+
   int userCoin = 0; // 보유 씨앗 (서버에서 가져옴)
   final userId = "123"; // 예제 user_id
 
@@ -61,6 +69,14 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
   // 🔐 중복 클릭 방지: 현재 처리 중인 상품 ID
   String? _processingItemId;
+
+  // ✅ 초기 데이터 로딩 완료 여부
+  bool _isDataLoaded = false;
+
+  // ⏱️ 만료 시간 (카운트다운용)
+  DateTime? _mainAdExpiresAt;    // 메인 광고 만료 시간
+  DateTime? _searchAdExpiresAt;  // 검색 광고 만료 시간
+  Timer? _countdownTimer;        // 카운트다운 타이머
 
   void _handleScroll() {
     if (_scrollController.hasClients) {
@@ -165,9 +181,150 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     _scrollController.addListener(_handleScroll);
     debugPrint('[00] initState 호출');
     userCoin = widget.initialCoin ?? 0;
-    _loadPurchaseStatus();
-    _initPage();
-    _checkGlobalLocks(); // ← 다른 기업 사용 여부
+    _initializeAll(); // ✅ 모든 초기화를 순차적으로 실행
+  }
+
+  /// ✅ 모든 초기 데이터 로딩을 완료한 후 화면 표시
+  Future<void> _initializeAll() async {
+    try {
+      // 1. corpId 로드
+      await _loadCorpId();
+
+      // 2. 동시에 실행 가능한 작업들을 병렬로 처리
+      await Future.wait([
+        _fetchUserCoin(),
+        _loadPurchaseStatus(),
+        _checkGlobalLocks(),
+        _loadExpirationTimes(),  // ⏱️ 만료 시간 로드
+      ]);
+
+      // 3. IAP 준비 (상품 정보 로딩)
+      await _prepareIAP();
+
+      // 4. ⏱️ 카운트다운 타이머 시작
+      _startCountdownTimer();
+
+    } catch (e) {
+      debugPrint('❌ 초기화 실패: $e');
+    } finally {
+      // ✅ 모든 로딩 완료
+      if (mounted) {
+        setState(() {
+          _isDataLoaded = true;
+        });
+      }
+    }
+  }
+
+  /// ⏱️ 만료 시간 로드
+  Future<void> _loadExpirationTimes() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null) return;
+
+    try {
+      // 메인 광고 만료 시간 조회
+      final mainRes = await http.get(Uri.parse(
+        'https://api.itlab.io.kr/ads/my_active?corp_id=$corpId&group=MAIN'
+      ));
+      if (mainRes.statusCode == 200) {
+        final data = jsonDecode(mainRes.body);
+        if (data['expires_at'] != null) {
+          _mainAdExpiresAt = DateTime.parse(data['expires_at']);
+        }
+      }
+
+      // 검색 광고 만료 시간 조회
+      final searchRes = await http.get(Uri.parse(
+        'https://api.itlab.io.kr/ads/my_active?corp_id=$corpId&group=SEARCH'
+      ));
+      if (searchRes.statusCode == 200) {
+        final data = jsonDecode(searchRes.body);
+        if (data['expires_at'] != null) {
+          _searchAdExpiresAt = DateTime.parse(data['expires_at']);
+        }
+      }
+    } catch (e) {
+      debugPrint('⏱️ 만료 시간 로드 실패: $e');
+    }
+  }
+
+  /// ⏱️ 카운트다운 타이머 시작
+  void _startCountdownTimer() {
+    _countdownTimer?.cancel();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      // 만료 체크
+      final now = DateTime.now();
+      bool needsRefresh = false;
+
+      // 내 광고 만료 체크
+      if (_mainAdExpiresAt != null && _mainAdExpiresAt!.isBefore(now)) {
+        _mainAdExpiresAt = null;
+        needsRefresh = true;
+      }
+      if (_searchAdExpiresAt != null && _searchAdExpiresAt!.isBefore(now)) {
+        _searchAdExpiresAt = null;
+        needsRefresh = true;
+      }
+
+      // ✅ 다른 기업 점유 광고 만료 체크 (자동 새로고침)
+      if (_lockedAExpiresAt != null && _lockedAExpiresAt!.isBefore(now)) {
+        _lockedAExpiresAt = null;
+        needsRefresh = true;
+      }
+      if (_lockedBExpiresAt != null && _lockedBExpiresAt!.isBefore(now)) {
+        _lockedBExpiresAt = null;
+        needsRefresh = true;
+      }
+      if (_lockedCExpiresAt != null && _lockedCExpiresAt!.isBefore(now)) {
+        _lockedCExpiresAt = null;
+        needsRefresh = true;
+      }
+      if (_lockedSearchAExpiresAt != null && _lockedSearchAExpiresAt!.isBefore(now)) {
+        _lockedSearchAExpiresAt = null;
+        needsRefresh = true;
+      }
+      if (_lockedSearchBExpiresAt != null && _lockedSearchBExpiresAt!.isBefore(now)) {
+        _lockedSearchBExpiresAt = null;
+        needsRefresh = true;
+      }
+      if (_lockedSearchCExpiresAt != null && _lockedSearchCExpiresAt!.isBefore(now)) {
+        _lockedSearchCExpiresAt = null;
+        needsRefresh = true;
+      }
+
+      // 만료된 항목이 있으면 상태 갱신
+      if (needsRefresh) {
+        _loadPurchaseStatus();
+        _checkGlobalLocks();
+      }
+
+      setState(() {});
+    });
+  }
+
+  /// ⏱️ 남은 시간 포맷팅
+  String _formatRemainingTime(DateTime expiresAt) {
+    final now = DateTime.now();
+    final diff = expiresAt.difference(now);
+    if (diff.isNegative) return '만료됨';
+
+    final hours = diff.inHours;
+    final minutes = diff.inMinutes % 60;
+    final seconds = diff.inSeconds % 60;
+
+    if (hours > 0) {
+      return '${hours}시간 ${minutes}분 ${seconds}초';
+    } else if (minutes > 0) {
+      return '${minutes}분 ${seconds}초';
+    } else {
+      return '${seconds}초';
+    }
   }
 
   Future<void> _loadPurchaseStatus() async {
@@ -224,13 +381,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     return false;
   }
 
-  Future<void> _initPage() async {
-    await _loadCorpId(); // 반드시 먼저 corpId 가져오기
-    await _fetchUserCoin(); // 그 다음 → corpId가 있으니 씨앗 불러오기
-
-    _prepareIAP(); // 인앱결제 준비는 마지막
-  }
-
   Future<void> _loadCorpId() async {
     // ✅ 이미 생성자에서 corpId를 필수로 받으므로 그대로 사용
     _corpId = widget.corpId;
@@ -260,33 +410,44 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     }
   }
 
-  // ───────── 다른 기업이 활성화한 광고 존재 여부 ─────────
+  // ───────── 다른 기업이 활성화한 광고 존재 여부 및 만료 시간 ─────────
   Future<void> _checkGlobalLocks() async {
-    Future<bool> _exists(String type) async {
-      final url = Uri.parse('https://api.itlab.io.kr/ads/active?ad_type=$type');
+    // 잠금 여부와 만료 시간을 함께 반환
+    Future<Map<String, dynamic>> _checkLock(String type) async {
+      final url = Uri.parse('https://api.itlab.io.kr/ads/lock_info?ad_type=$type');
       final res = await http.get(url);
-      if (res.statusCode != 200) return false;
+      if (res.statusCode != 200) return {'locked': false, 'expires_at': null};
       final data = jsonDecode(res.body);
-      final list = (data['data'] ?? []) as List;
-      return list.isNotEmpty;
+      return {
+        'locked': data['locked'] == true,
+        'expires_at': data['expires_at'],
+      };
     }
 
     final results = await Future.wait([
-      _exists('A'),
-      _exists('B'),
-      _exists('C'),
-      _exists('SEARCH_A'),
-      _exists('SEARCH_B'),
-      _exists('SEARCH_C'),
+      _checkLock('A'),
+      _checkLock('B'),
+      _checkLock('C'),
+      _checkLock('SEARCH_A'),
+      _checkLock('SEARCH_B'),
+      _checkLock('SEARCH_C'),
     ]);
     if (!mounted) return;
     setState(() {
-      isALocked = results[0];
-      isBLocked = results[1];
-      isCLocked = results[2];
-      isSearchALocked = results[3];
-      isSearchBLocked = results[4];
-      isSearchCLocked = results[5];
+      isALocked = results[0]['locked'];
+      isBLocked = results[1]['locked'];
+      isCLocked = results[2]['locked'];
+      isSearchALocked = results[3]['locked'];
+      isSearchBLocked = results[4]['locked'];
+      isSearchCLocked = results[5]['locked'];
+
+      // 만료 시간 저장
+      _lockedAExpiresAt = results[0]['expires_at'] != null ? DateTime.parse(results[0]['expires_at']) : null;
+      _lockedBExpiresAt = results[1]['expires_at'] != null ? DateTime.parse(results[1]['expires_at']) : null;
+      _lockedCExpiresAt = results[2]['expires_at'] != null ? DateTime.parse(results[2]['expires_at']) : null;
+      _lockedSearchAExpiresAt = results[3]['expires_at'] != null ? DateTime.parse(results[3]['expires_at']) : null;
+      _lockedSearchBExpiresAt = results[4]['expires_at'] != null ? DateTime.parse(results[4]['expires_at']) : null;
+      _lockedSearchCExpiresAt = results[5]['expires_at'] != null ? DateTime.parse(results[5]['expires_at']) : null;
     });
   }
 
@@ -503,6 +664,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   @override
   void dispose() {
     debugPrint('[99] dispose – purchaseStream 구독 해제');
+    _countdownTimer?.cancel();  // ⏱️ 카운트다운 타이머 해제
     _scrollController.dispose();
     _sub.cancel();
     super.dispose();
@@ -823,6 +985,46 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         : baseTopPadding;
     final double navHeight =
         dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+
+    // ✅ 데이터 로딩 중이면 로딩 화면 표시
+    if (!_isDataLoaded) {
+      return Scaffold(
+        backgroundColor: Colors.white,
+        body: Stack(
+          children: [
+            // 로딩 인디케이터
+            const Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(
+                    color: Color(0xFFEAB349),
+                  ),
+                  SizedBox(height: 16),
+                  Text(
+                    '씨앗과 상품을 준비중...',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // 네비게이션 바
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: TopNavigationBarNomalForm(
+                title: "씨앗 결제",
+                onBack: () => Navigator.pop(context),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -1234,39 +1436,134 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                             isDisabled ? Colors.grey.shade600 : Colors.black87,
                       ),
                     ),
-                    // 구매 불가 메시지
+                    // 구매 불가 메시지 또는 카운트다운
                     if (isDisabled) ...[
                       const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isThisPurchased
-                              ? Colors.green.shade400
-                              : Colors.grey.shade400,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          isThisPurchased
-                              ? '✓ 구매 완료 - 활성화 중'
-                              : isThisLocked
-                                  ? '다른 기업이 점유 중'
-                                  : isMainAd && hasActiveMainAd
-                                      ? '다른 광고 사용 중 (1개만 가능)'
-                                      : isSearchAd && hasActiveSearchAd
-                                          ? '다른 검색 광고 사용 중 (1개만 가능)'
-                                          : productId == 'search_unlock'
-                                              ? '이미 구매함'
-                                              : '구매 불가',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
+                      // ⏱️ 구매 완료된 아이템: 카운트다운 표시
+                      if (isThisPurchased) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.green.shade400,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: const Text(
+                            '✓ 구매 완료 - 활성화 중',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                      ),
+                        // ⏱️ 카운트다운 표시
+                        if ((isMainAd && _mainAdExpiresAt != null) ||
+                            (isSearchAd && _searchAdExpiresAt != null)) ...[
+                          const SizedBox(height: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEAB349),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.timer, size: 12, color: Colors.white),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '남은 시간: ${_formatRemainingTime(isMainAd ? _mainAdExpiresAt! : _searchAdExpiresAt!)}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ] else ...[
+                        // 구매 불가 메시지
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade400,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            isThisLocked
+                                ? '다른 기업이 점유 중'
+                                : isMainAd && hasActiveMainAd
+                                    ? '다른 광고 사용 중 (1개만 가능)'
+                                    : isSearchAd && hasActiveSearchAd
+                                        ? '다른 검색 광고 사용 중 (1개만 가능)'
+                                        : productId == 'search_unlock'
+                                            ? '이미 구매함'
+                                            : '구매 불가',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        // ⏱️ 잠금된 광고의 카운트다운 표시
+                        if (isThisLocked) ...[
+                          Builder(builder: (context) {
+                            // 해당 광고의 잠금 만료 시간 가져오기
+                            DateTime? lockedExpiresAt;
+                            if (productId == 'corp_ad_A') lockedExpiresAt = _lockedAExpiresAt;
+                            else if (productId == 'corp_ad_B') lockedExpiresAt = _lockedBExpiresAt;
+                            else if (productId == 'corp_ad_C') lockedExpiresAt = _lockedCExpiresAt;
+                            else if (productId == 'corp_ad_search_a') lockedExpiresAt = _lockedSearchAExpiresAt;
+                            else if (productId == 'corp_ad_search_b') lockedExpiresAt = _lockedSearchBExpiresAt;
+                            else if (productId == 'corp_ad_search_c') lockedExpiresAt = _lockedSearchCExpiresAt;
+
+                            if (lockedExpiresAt == null) return const SizedBox.shrink();
+
+                            return Column(
+                              children: [
+                                const SizedBox(height: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.orange.shade400,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.timer, size: 12, color: Colors.white),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '해제까지: ${_formatRemainingTime(lockedExpiresAt)}',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            );
+                          }),
+                        ],
+                      ],
                     ],
                   ],
                 ),

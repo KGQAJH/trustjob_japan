@@ -3,7 +3,7 @@ const router = express.Router();
 const pool = require("./db");
 const { getPresignedUrl } = require("./getPresignedUrl"); // presigned-URL 함수
 
-// // ad_type = 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
+// // ad_type = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'SEARCH_A' ~ 'SEARCH_F'
 router.post('/activate', async (req, res) => {
   const { user_id, ad_type } = req.body;
 
@@ -16,6 +16,23 @@ router.post('/activate', async (req, res) => {
       return res.status(400).json({ success:false, message:'invalid_ad_type' });
     }
 
+    /* ✅ 묶음별 광고 그룹 정의 */
+    const adGroups = {
+      'MAIN': ['A', 'B', 'C', 'D', 'E', 'F'],   // 메인 광고 묶음 (탑 쇼케이스 + 쇼케이스 + 라이트 쇼케이스)
+      'SEARCH': ['SEARCH_A', 'SEARCH_B', 'SEARCH_C', 'SEARCH_D', 'SEARCH_E', 'SEARCH_F'],  // 검색 광고 묶음
+    };
+
+    /* 현재 ad_type이 속한 그룹 찾기 */
+    let currentGroup = null;
+    let groupTypes = [];
+    for (const [groupName, types] of Object.entries(adGroups)) {
+      if (types.includes(ad_type)) {
+        currentGroup = groupName;
+        groupTypes = types;
+        break;
+      }
+    }
+
   const conn = await pool.getConnection();
   await conn.beginTransaction();
 
@@ -23,19 +40,22 @@ router.post('/activate', async (req, res) => {
   await conn.query('DELETE FROM user_active_ads WHERE expires_at <= NOW()');
 
   try {
-    /* ② 유저가 이미 광고 1개 보유? */
+    /* ② 유저가 같은 직군의 광고를 이미 보유? */
     const [[existing]] = await conn.query(
       `SELECT ad_type FROM user_active_ads
-        WHERE user_id = ? AND expires_at > NOW() LIMIT 1`,
-      [user_id]
+        WHERE user_id = ?
+          AND ad_type IN (?)
+          AND expires_at > NOW() LIMIT 1`,
+      [user_id, groupTypes]
     );
 
     if (existing) {
       if (existing.ad_type !== ad_type) {
+        /* 같은 직군의 다른 광고를 보유 중 → 차단 */
         await conn.rollback();
         return res.status(409).json({
           success: false,
-          message: 'active_ad_exists'
+          message: 'same_group_ad_exists'
         });
       }
       /* 같은 광고 → 기간 연장 (24시간) */
@@ -62,7 +82,7 @@ router.post('/activate', async (req, res) => {
 
     await conn.rollback();              // ❸ 실패 시 롤백
 
-    /* ad_type 중복(다른 기업 선점) → 409 Conflict */
+    /* ad_type 중복(다른 유저 선점) → 409 Conflict */
     if (err.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({
         success: false,
@@ -80,8 +100,9 @@ router.post('/activate', async (req, res) => {
 router.get("/active", async (req, res) => {
     const { ad_type } = req.query;           // ?ad_type=A | B
     try {
+      // ✅ expires_at > NOW() 조건만 사용 (NULL은 만료로 처리)
       const where =
-        '(ua.expires_at IS NULL OR ua.expires_at > NOW())' +   // ★ ca → ua
+        'ua.expires_at > NOW()' +
         (ad_type ? ' AND ua.ad_type = ?' : '');
       const params = ad_type ? [ad_type] : [];
       
@@ -192,6 +213,87 @@ router.get("/active", async (req, res) => {
       res.status(500).json({ success: false, message: "서버 오류" });
     }
   });
+
+// ✅ 특정 광고의 잠금 정보 조회 (다른 유저가 점유 중인지 + 만료 시간)
+router.get('/lock_info', async (req, res) => {
+  const { ad_type } = req.query;
+
+  if (!ad_type) {
+    return res.status(400).json({ success: false, message: 'ad_type 필요' });
+  }
+
+  try {
+    // 해당 광고 타입의 활성 광고 조회
+    const [rows] = await pool.query(
+      `SELECT user_id, expires_at
+         FROM user_active_ads
+        WHERE ad_type = ?
+          AND expires_at > NOW()
+        LIMIT 1`,
+      [ad_type]
+    );
+
+    if (rows.length > 0) {
+      return res.json({
+        success: true,
+        locked: true,
+        user_id: rows[0].user_id,
+        expires_at: rows[0].expires_at
+      });
+    }
+
+    return res.json({ success: true, locked: false, expires_at: null });
+  } catch (e) {
+    console.error('[lock_info] 조회 실패:', e);
+    return res.status(500).json({ success: false });
+  }
+});
+
+// ✅ 내 활성 광고 만료 시간 조회 (카운트다운용)
+router.get('/my_active', async (req, res) => {
+  const { user_id, group } = req.query;
+
+  if (!user_id) {
+    return res.status(400).json({ success: false, message: 'user_id 필요' });
+  }
+
+  try {
+    // 그룹별 ad_type 목록
+    let adTypes = [];
+    if (group === 'MAIN') {
+      adTypes = ['A', 'B', 'C', 'D', 'E', 'F'];
+    } else if (group === 'SEARCH') {
+      adTypes = ['SEARCH_A', 'SEARCH_B', 'SEARCH_C', 'SEARCH_D', 'SEARCH_E', 'SEARCH_F'];
+    } else {
+      return res.json({ success: true, expires_at: null, ad_type: null });
+    }
+
+    // 해당 그룹의 활성 광고 조회
+    const [rows] = await pool.query(
+      `SELECT ad_type, expires_at
+         FROM user_active_ads
+        WHERE user_id = ?
+          AND ad_type IN (?)
+          AND expires_at > NOW()
+        ORDER BY expires_at DESC
+        LIMIT 1`,
+      [user_id, adTypes]
+    );
+
+    if (rows.length > 0) {
+      return res.json({
+        success: true,
+        ad_type: rows[0].ad_type,
+        expires_at: rows[0].expires_at
+      });
+    }
+
+    return res.json({ success: true, expires_at: null, ad_type: null });
+  } catch (e) {
+    console.error('[my_active] 조회 실패:', e);
+    return res.status(500).json({ success: false });
+  }
+});
 
   // ✅ 유저 전체 이미지 (상세 화면 전용)
 router.get('/ads/user_images', async (req, res) => {

@@ -385,19 +385,24 @@ router.get('/user/check_purchase', async (req, res) => {
               '채팅 열기' : 'CHAT_UNLOCK'
             };
     
-            /* ② 광고 세트(동시에 1개 제한) */
-            const adSet = new Set(['A광고', 'B광고', 'C광고']);
-    
-            /* ────── 광고인지 먼저 판단 ────── */
-            if (adSet.has(usage_type)) {
-              /* user_active_ads 에 “하나라도” 살아 있으면 잠금 */
+            /* ② 광고 타입 매핑 (usage_type → ad_type) */
+            const adTypeMap = {
+              'A광고': 'A', 'B광고': 'B', 'C광고': 'C', 'D광고': 'D', 'E광고': 'E', 'F광고': 'F',
+              '서치A광고': 'SEARCH_A', '서치B광고': 'SEARCH_B', '서치C광고': 'SEARCH_C',
+              '서치D광고': 'SEARCH_D', '서치E광고': 'SEARCH_E', '서치F광고': 'SEARCH_F'
+            };
+            const adType = adTypeMap[usage_type];
+
+            /* ────── 광고 구매 확인 (해당 광고 타입 자체만 확인) ────── */
+            if (adType) {
+              /* 해당 광고 타입이 본인에 의해 활성화되어 있는지 확인 */
               const [active] = await pool.query(
                 `SELECT 1 FROM user_active_ads
-                  WHERE user_id = ? AND expires_at > NOW() LIMIT 1`,
-                [user_id]
+                  WHERE user_id = ? AND ad_type = ? AND expires_at > NOW() LIMIT 1`,
+                [user_id, adType]
               );
               purchased = active.length > 0;
-    
+
             } else if (timeLimited[usage_type]) {
           /* ① 유효 기간이 남은 레코드가 있으면 purchased = true */
           const [active] = await pool.query(

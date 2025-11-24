@@ -193,4 +193,85 @@ router.get('/company_images', async (req, res) => {
   }
 });
 
+// ✅ 특정 광고의 잠금 정보 조회 (다른 기업이 점유 중인지 + 만료 시간)
+router.get('/lock_info', async (req, res) => {
+  const { ad_type } = req.query;
+
+  if (!ad_type) {
+    return res.status(400).json({ success: false, message: 'ad_type 필요' });
+  }
+
+  try {
+    // 해당 광고 타입의 활성 광고 조회
+    const [rows] = await pool.query(
+      `SELECT corp_id, expires_at
+         FROM corp_active_ads
+        WHERE ad_type = ?
+          AND expires_at > NOW()
+        LIMIT 1`,
+      [ad_type]
+    );
+
+    if (rows.length > 0) {
+      return res.json({
+        success: true,
+        locked: true,
+        corp_id: rows[0].corp_id,
+        expires_at: rows[0].expires_at
+      });
+    }
+
+    return res.json({ success: true, locked: false, expires_at: null });
+  } catch (e) {
+    console.error('[lock_info] 조회 실패:', e);
+    return res.status(500).json({ success: false });
+  }
+});
+
+// ✅ 내 활성 광고 만료 시간 조회 (카운트다운용)
+router.get('/my_active', async (req, res) => {
+  const { corp_id, group } = req.query;
+
+  if (!corp_id) {
+    return res.status(400).json({ success: false, message: 'corp_id 필요' });
+  }
+
+  try {
+    // 그룹별 ad_type 목록
+    let adTypes = [];
+    if (group === 'MAIN') {
+      adTypes = ['A', 'B', 'C', 'D', 'E', 'F'];
+    } else if (group === 'SEARCH') {
+      adTypes = ['SEARCH_A', 'SEARCH_B', 'SEARCH_C'];
+    } else {
+      return res.json({ success: true, expires_at: null, ad_type: null });
+    }
+
+    // 해당 그룹의 활성 광고 조회
+    const [rows] = await pool.query(
+      `SELECT ad_type, expires_at
+         FROM corp_active_ads
+        WHERE corp_id = ?
+          AND ad_type IN (?)
+          AND expires_at > NOW()
+        ORDER BY expires_at DESC
+        LIMIT 1`,
+      [corp_id, adTypes]
+    );
+
+    if (rows.length > 0) {
+      return res.json({
+        success: true,
+        ad_type: rows[0].ad_type,
+        expires_at: rows[0].expires_at
+      });
+    }
+
+    return res.json({ success: true, expires_at: null, ad_type: null });
+  } catch (e) {
+    console.error('[my_active] 조회 실패:', e);
+    return res.status(500).json({ success: false });
+  }
+});
+
 module.exports = router;
