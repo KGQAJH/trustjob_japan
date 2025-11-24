@@ -1,33 +1,63 @@
 import 'package:flutter/material.dart';
-import '../../components/add_frame.dart';
-import '../../components/popup/popup_keyword.dart';
-import '../../components/input_bottom_navigation.dart';
-import '3_select_job_category.dart'; //유저 2페이지
-import '00_ocr_image.dart'; //유저 4페이지
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import '../../my_profile/user/profile_user.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
-import '../../components/popup/popup_state_basic.dart';
-import '../../maching_card/user/match_card_all_list.dart'; // ✅ 추가: 데일리 페이지로 이동
+import '../../maching_card/user/match_card_all_list.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class UserCareerbasicState extends StatefulWidget {
-  const UserCareerbasicState({Key? key}) : super(key: key);
+  final bool isEditMode;
+  final Map<String, dynamic>? existingData;
+
+  const UserCareerbasicState({
+    Key? key,
+    this.isEditMode = false,
+    this.existingData,
+  }) : super(key: key);
 
   @override
   UserCareerInputbasicState createState() => UserCareerInputbasicState();
 }
 
-class UserCareerInputbasicState extends State<UserCareerbasicState> {
-  bool _isDialogOpen = false;
+class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerProviderStateMixin {
+  // 스텝 관리
+  int stepIndex = 0; // 0: 흡연, 1: 음주, 2: 종교, 3: 특기
+  
   bool _isSaving = false;
 
-  // 각 섹션별 선택 상태
   List<String> selectedSmoke = [];
   List<String> selectedDrunk = [];
   List<String> selectedReligion = [];
   List<String> selectedSpecialty = [];
+  
+  final ScrollController _verticalScrollController = ScrollController();
+  bool _isScrolled = false;
+  
+  // 체크박스 애니메이션 컨트롤러
+  final Map<String, AnimationController> _checkAnimationControllers = {};
+
+  // 옵션 리스트
+  final List<String> _smokeOptions = [
+    "비흡연", "금연중", "전자담배", "흡연중",
+  ];
+  
+  final List<String> _drunkOptions = [
+    '안 마셔요', '가끔 마셔요', '즐기는 편',
+  ];
+  
+  final List<String> _religionOptions = [
+    "무교", "기독교", "천주교", "불교", "원불교", "기타", "선택안함",
+  ];
+  
+  final List<String> _specialtyOptions = [
+    "커뮤니케이션", "문제 해결 능력", "팀워크/협업", "빠른 학습 능력",
+    "리더십", "시간 관리", "멀티태스킹", "문서 작성",
+    "프레젠테이션/발표", "서비스 마인드", "외국어 능력", "데이터 분석",
+    "디자인 툴 활용", "SNS·콘텐츠 제작", "마케팅 감각", "협상·세일즈 스킬",
+    "창의적인 아이디어", "분석적 사고", "통계 해석", "스트레스 관리",
+    "긍정 마인드", "글로벌 이해",
+  ];
 
   void setData(Map<String, dynamic> keywordData) {
     setState(() {
@@ -41,14 +71,130 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
   @override
   void initState() {
     super.initState();
+    _verticalScrollController.addListener(_handleScrollChange);
+    _loadCachedData();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
+  }
+  
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
 
   @override
   void dispose() {
+    _verticalScrollController.removeListener(_handleScrollChange);
+    _verticalScrollController.dispose();
+    for (var controller in _checkAnimationControllers.values) {
+      controller.dispose();
+    }
+    _checkAnimationControllers.clear();
     super.dispose();
   }
 
-  /// 1. 서버로 데이터 전송하는 API 호출 메서드 추가
+  void _handleScrollChange() {
+    final bool scrolled =
+        _verticalScrollController.hasClients &&
+            _verticalScrollController.offset > 10;
+    if (scrolled != _isScrolled) {
+      if (!mounted) return;
+      setState(() {
+        _isScrolled = scrolled;
+      });
+    }
+  }
+
+  /// 캐시에서 데이터 복원
+  Future<void> _loadCachedData() async {
+    // 수정 모드이고 existingData가 있으면 우선 사용
+    if (widget.isEditMode && widget.existingData != null) {
+      try {
+        final data = widget.existingData!;
+        setState(() {
+          // 서버에서 받은 데이터 형식에 맞게 파싱
+          if (data['smoke'] != null) {
+            if (data['smoke'] is List) {
+              selectedSmoke = List<String>.from(data['smoke']);
+            } else if (data['smoke'] is String) {
+              selectedSmoke = data['smoke'].split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+            }
+          }
+          if (data['drunk'] != null) {
+            if (data['drunk'] is List) {
+              selectedDrunk = List<String>.from(data['drunk']);
+            } else if (data['drunk'] is String) {
+              selectedDrunk = data['drunk'].split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+            }
+          }
+          if (data['religion'] != null) {
+            if (data['religion'] is List) {
+              selectedReligion = List<String>.from(data['religion']);
+            } else if (data['religion'] is String) {
+              selectedReligion = data['religion'].split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+            }
+          }
+          if (data['specialty'] != null) {
+            if (data['specialty'] is List) {
+              selectedSpecialty = List<String>.from(data['specialty']);
+            } else if (data['specialty'] is String) {
+              selectedSpecialty = data['specialty'].split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+            }
+          }
+          stepIndex = 0; // 첫 번째 스텝으로
+        });
+        debugPrint('📥 수정 모드 데이터 로드 완료');
+        return;
+      } catch (e) {
+        debugPrint('⚠️ 수정 모드 데이터 로드 실패: $e');
+      }
+    }
+
+    // 캐시에서 데이터 복원
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (userId == null || userId.isEmpty) return;
+
+    final cacheKey = 'career_input_cache_${userId}_page4';
+    final cachedJson = prefs.getString(cacheKey);
+
+    if (cachedJson != null) {
+      try {
+        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
+        setState(() {
+          selectedSmoke = List<String>.from(data['selectedSmoke'] ?? []);
+          selectedDrunk = List<String>.from(data['selectedDrunk'] ?? []);
+          selectedReligion = List<String>.from(data['selectedReligion'] ?? []);
+          selectedSpecialty = List<String>.from(data['selectedSpecialty'] ?? []);
+          stepIndex = data['stepIndex'] ?? 0;
+        });
+        debugPrint('📥 캐시 복원 완료 (page4): $cacheKey');
+      } catch (e) {
+        debugPrint('⚠️ 캐시 복원 실패: $e');
+      }
+    }
+  }
+
+  /// 캐시에 데이터 저장
+  Future<void> _saveCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (userId == null || userId.isEmpty) return;
+
+    final cacheKey = 'career_input_cache_${userId}_page4';
+    final data = {
+      'selectedSmoke': selectedSmoke,
+      'selectedDrunk': selectedDrunk,
+      'selectedReligion': selectedReligion,
+      'selectedSpecialty': selectedSpecialty,
+      'stepIndex': stepIndex,
+    };
+
+    await prefs.setString(cacheKey, jsonEncode(data));
+    debugPrint('💾 캐시 저장 완료 (page4): $cacheKey');
+  }
+
+  /// 서버로 데이터 전송
   Future<void> _saveKeywordData() async {
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId');
@@ -107,87 +253,374 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
     await _saveKeywordData();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    // Scaffold, Expanded, SingleChildScrollView 제거
-    // 단순 Column으로 수정
-    return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 255, 253, 253),
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0),
-        child: TopNavigationBarNomalForm(
-          title: '구직자 상세정보',
+  // 체크박스 위젯 (애니메이션 포함)
+  Widget _buildCheckboxItem({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    // 애니메이션 컨트롤러 가져오기 또는 생성
+    if (!_checkAnimationControllers.containsKey(label)) {
+      _checkAnimationControllers[label] = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 400),
+      );
+    }
+    final controller = _checkAnimationControllers[label]!;
+
+    if (isSelected && controller.status != AnimationStatus.completed) {
+      controller.forward();
+    } else if (!isSelected && controller.status != AnimationStatus.dismissed) {
+      controller.reverse();
+    }
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.all(16.r),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.grey.shade200 : Colors.white,
+          border: isSelected ? Border.all(
+            color: Colors.grey.shade300,
+            width: 1,
+          ) : null,
+          borderRadius: BorderRadius.circular(0.r),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.black,
+                ),
+              ),
+            ),
+            SizedBox(width: 12.w),
+            AnimatedBuilder(
+              animation: controller,
+              builder: (context, child) {
+                return CustomPaint(
+                  size: Size(24.w, 24.w),
+                  painter: CheckmarkPainter(
+                    progress: controller.value,
+                    color: const Color(0xFFEAB349),
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ),
-      body: SingleChildScrollView(
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          color: const Color.fromARGB(255, 255, 253, 253),
-          child: Column(
+    );
+  }
+
+  // 스텝별 컨텐츠 빌드
+  Widget _buildStepContent() {
+    switch (stepIndex) {
+      case 0:
+        return _buildSmokeStep();
+      case 1:
+        return _buildDrunkStep();
+      case 2:
+        return _buildReligionStep();
+      case 3:
+        return _buildSpecialtyStep();
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+  
+  // 스텝 0: 흡연 선택
+  Widget _buildSmokeStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '흡연 여부를 선택해주세요!',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._smokeOptions.map((smoke) {
+          final isSelected = selectedSmoke.contains(smoke);
+          return _buildCheckboxItem(
+            label: smoke,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  selectedSmoke.remove(smoke);
+                } else {
+                  selectedSmoke = [smoke]; // 단일 선택
+                }
+              });
+              _saveCachedData();
+            },
+          );
+        }),
+      ],
+    );
+  }
+  
+  // 스텝 1: 음주 선택
+  Widget _buildDrunkStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '음주 여부를 선택해주세요!',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._drunkOptions.map((drunk) {
+          final isSelected = selectedDrunk.contains(drunk);
+          return _buildCheckboxItem(
+            label: drunk,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  selectedDrunk.remove(drunk);
+                } else {
+                  selectedDrunk = [drunk]; // 단일 선택
+                }
+              });
+              _saveCachedData();
+            },
+          );
+        }),
+      ],
+    );
+  }
+  
+  // 스텝 2: 종교 선택
+  Widget _buildReligionStep() {
+    return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('추가.음주/흡연/종교/특기',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              // 본문
-              Container(
-                color: const Color.fromARGB(255, 255, 253, 253),
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Column(
+        Text(
+          '종교를 선택해주세요!',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._religionOptions.map((religion) {
+          final isSelected = selectedReligion.contains(religion);
+          return _buildCheckboxItem(
+            label: religion,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  selectedReligion.remove(religion);
+                } else {
+                  selectedReligion = [religion]; // 단일 선택
+                }
+              });
+              _saveCachedData();
+            },
+          );
+        }),
+      ],
+    );
+  }
+  
+  // 스텝 3: 특기 선택
+  Widget _buildSpecialtyStep() {
+    return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 20),
-                    WorkInputStateWrap2(
-                      onChanged: ({
-                        required List<String> smoke,
-                        required List<String> drunk,
-                        required List<String> religion,
-                        required List<String> specialty,
-                      }) {
+        Text(
+          '특기를 선택해주세요! (최대 3개)',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._specialtyOptions.map((specialty) {
+          final isSelected = selectedSpecialty.contains(specialty);
+          return _buildCheckboxItem(
+            label: specialty,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  selectedSpecialty.remove(specialty);
+                } else {
+                  if (selectedSpecialty.length < 3) {
+                    selectedSpecialty.add(specialty);
+                  }
+                }
+              });
+              _saveCachedData();
+            },
+          );
+        }),
+      ],
+    );
+  }
+  
+  // 다음 버튼 활성화 여부
+  bool get _isNextButtonEnabled {
+    switch (stepIndex) {
+      case 0:
+        return selectedSmoke.isNotEmpty;
+      case 1:
+        return selectedDrunk.isNotEmpty;
+      case 2:
+        return selectedReligion.isNotEmpty;
+      case 3:
+        return selectedSpecialty.isNotEmpty;
+      default:
+        return false;
+    }
+  }
+  
+  // 다음 스텝으로 이동
+  void _nextStep() {
+    if (!_isNextButtonEnabled) return;
+    
+    _saveCachedData();
+    
+    if (stepIndex < 3) {
+      setState(() {
+        stepIndex++;
+      });
+      
+      if (_verticalScrollController.hasClients) {
+        _verticalScrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    }
+  }
+  
+  // 이전 스텝으로 이동
+  void _previousStep() async {
+    if (stepIndex > 0) {
                         setState(() {
-                          selectedSmoke = smoke;
-                          selectedDrunk = drunk;
-                          selectedReligion = religion;
-                          selectedSpecialty = specialty;
-                        });
-
-                        debugPrint('선택한 흡연여부     : $smoke');
-                        debugPrint('선택한 음주여부    : $drunk');
-                        debugPrint('선택한 종교: $religion');
-                        debugPrint('선택한 특기: $specialty');
-                      },
-                    ),
-                    const SizedBox(height: 50),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12.0),
+        stepIndex--;
+      });
+      
+      if (_verticalScrollController.hasClients) {
+        _verticalScrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+      _saveCachedData();
+    } else {
+      // 수정 모드이고 첫 번째 스텝이면 profile_user.dart로 이동
+      if (widget.isEditMode) {
+        if (mounted) {
+          Navigator.pop(context, true);
+        }
+        return;
+      }
+      
+      await _saveCachedData();
+      if (mounted) {
+        Navigator.pop(context);
+      }
+    }
+  }
+  
+  // 하단 버튼
+  Widget _buildBottomButton() {
+    final isLastStep = stepIndex == 3;
+    
+    return Container(
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
                       child: Row(
                         children: [
                           Expanded(
+              child: SizedBox(
+                height: 52.h,
                             child: ElevatedButton(
-                              onPressed: () {
-                                Navigator.pop(context); // 뒤로가기
-                              },
+                  onPressed: _isSaving ? null : _previousStep,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.grey,
-                              ),
-                              child: const Text("뒤로"),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
+                    backgroundColor: Colors.grey.shade100,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  child: Text(
+                    "뒤로",
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(width: 12.w),
                           Expanded(
+              child: SizedBox(
+                height: 52.h,
                             child: ElevatedButton(
-                              onPressed: () async {
-                                if (_isSaving) return; // 중복 클릭 방지
-                                setState(() => _isSaving = true);
-
-                                await _saveKeywordData(); // 1️⃣ 실제 서버 저장
-
-                                setState(() => _isSaving = false);
+                  onPressed: _isSaving || !_isNextButtonEnabled
+                      ? null
+                      : (isLastStep
+                          ? () async {
+                              if (_isSaving) return;
+                              setState(() {
+                                _isSaving = true;
+                              });
+                              
+                              await _saveKeywordData();
+                              
+                              // 수정 모드이면 profile_user.dart로 이동
+                              if (widget.isEditMode) {
+                                setState(() {
+                                  _isSaving = false;
+                                });
+                                if (mounted) {
+                                  Navigator.pop(context, true);
+                                }
+                                return;
+                              }
+                              
+                              setState(() {
+                                _isSaving = false;
+                              });
 
                                 if (mounted) {
-                                  // ✅ 추가 정보 입력 완료 - 데일리 페이지로 이동
-                                  final prefs =
-                                      await SharedPreferences.getInstance();
+                                final prefs = await SharedPreferences.getInstance();
                                   final userId = prefs.getString('userId');
 
                                   Navigator.of(context).pushReplacement(
@@ -200,35 +633,182 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> {
                                     ),
                                   );
                                 }
-                              },
-                              style: ElevatedButton.styleFrom(
-                                  backgroundColor: Color(0xFFEAB349)),
+                            }
+                          : _nextStep),
+                  style: ButtonStyle(
+                    elevation: MaterialStateProperty.all(0),
+                    shape: MaterialStateProperty.all(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    backgroundColor: MaterialStateProperty.resolveWith((states) {
+                      if (states.contains(MaterialState.disabled)) {
+                        return Colors.grey.shade700;
+                      }
+                      return const Color(0xFFEAB349);
+                    }),
+                  ),
                               child: _isSaving
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
+                      ? SizedBox(
+                          width: 24.w,
+                          height: 24.h,
+                          child: const CircularProgressIndicator(
                                         strokeWidth: 2,
                                         color: Colors.white,
                                       ),
                                     )
-                                  : const Text("저장"),
+                      : Text(
+                          isLastStep ? "저장" : "다음",
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'NotoSansKR',
+                            color: Colors.white,
+                          ),
+                        ),
+                ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    // Bottom safe area padding for Android navigation bar
-                    SizedBox(
-                      height: MediaQuery.of(context).viewPadding.bottom + 20,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h;
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          // 스크롤 컨텐츠 (네비게이션 높이만큼 padding 추가)
+          Positioned.fill(
+            child: Column(
+              children: [
+                SizedBox(height: navHeight),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: _verticalScrollController,
+                    padding: EdgeInsets.only(
+                      left: 16.w,
+                      right: 16.w,
+                      top: 16.h,
+                      bottom: 20.h,
                     ),
-                  ],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "추가 정보를 입력해주세요!",
+                          style: TextStyle(
+                            fontSize: 20.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                            fontFamily: 'NotoSansKR',
+                          ),
+                        ),
+                        SizedBox(height: 12.h),
+                        _buildStepContent(),
+                      ],
+                    ),
+                  ),
+                ),
+                _buildBottomButton(),
+              ],
+            ),
+          ),
+
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFFEAB349).withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ],
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalForm(
+              title: '프로필 정보',
+              isScrolled: false,
+            ),
           ),
-        ),
+        ],
       ),
     );
+  }
+}
+
+// 체크마크 그리기 Painter (볼펜으로 그리는 듯한 애니메이션)
+class CheckmarkPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+
+  CheckmarkPainter({
+    required this.progress,
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0) return;
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final width = size.width;
+    final height = size.height;
+
+    // 체크마크 경로
+    final checkPath = Path();
+    checkPath.moveTo(width * 0.2, height * 0.5);
+    checkPath.lineTo(width * 0.45, height * 0.75);
+    checkPath.lineTo(width * 0.8, height * 0.25);
+
+    // 경로를 따라 애니메이션
+    final metrics = checkPath.computeMetrics().first;
+    final totalLength = metrics.length;
+    final animatedLength = totalLength * progress;
+
+    final animatedPath = Path();
+    final extractPath = metrics.extractPath(0, animatedLength);
+    animatedPath.addPath(extractPath, Offset.zero);
+
+    canvas.drawPath(animatedPath, paint);
+  }
+
+  @override
+  bool shouldRepaint(CheckmarkPainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.color != color;
   }
 }

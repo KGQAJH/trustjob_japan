@@ -1,37 +1,133 @@
 import 'package:flutter/material.dart';
-import '../../components/add_frame.dart';
-import '../../components/popup/popup_keyword_1.dart';
-import '../../components/input_bottom_navigation.dart';
-import '3_select_job_category.dart'; //유저 2페이지
-import '4_select_work_type.dart'; //유저 2-2페이지
-import '00_ocr_image.dart'; //유저 4페이지
+import '4_select_work_type.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import '../../my_profile/user/profile_user.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import '6_input_self_introduce.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class UserCareerInputKeyWord extends StatefulWidget {
-  const UserCareerInputKeyWord({Key? key}) : super(key: key);
+  final bool isEditMode;
+  final Map<String, dynamic>? existingData;
+
+  const UserCareerInputKeyWord({
+    Key? key,
+    this.isEditMode = false,
+    this.existingData,
+  }) : super(key: key);
 
   @override
   UserCareerInputKeyWordState createState() => UserCareerInputKeyWordState();
 }
 
-class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
-  bool _isDialogOpen = false;
-
-  // 각 섹션별 선택 상태
-  List<String> jobExperience = []; // 업‧직종 관련 경험
-  List<String> mbtiList = []; // MBTI
-  List<String> appealList = []; // 어필 키워드
+class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with TickerProviderStateMixin {
+  // 스텝 관리
+  int stepIndex = 0; // 0: 경험, 1: MBTI, 2: 어필
+  
+  List<String> jobExperience = [];
+  List<String> appealList = [];
   bool _isSaving = false;
+  
+  // MBTI 선택 상태 (각 컬럼별로 0 또는 1)
+  int _mbtiEnergy = 0; // 0: E, 1: I
+  int _mbtiPerception = 0; // 0: S, 1: N
+  int _mbtiJudgment = 0; // 0: T, 1: F
+  int _mbtiPlanning = 0; // 0: J, 1: P
+  
+  final ScrollController _verticalScrollController = ScrollController();
+  bool _isScrolled = false;
+  
+  // 체크박스 애니메이션 컨트롤러
+  final Map<String, AnimationController> _checkAnimationControllers = {};
+
+  // 옵션 리스트
+  final List<String> _experienceOptions = [
+    "개발", "데이터 분석", "디자인", "기획/PM", "마케팅/광고",
+    "영업/CS", "금융/회계", "법률/정책", "의료/보건", "교육/강사",
+    "제조/엔지니어", "건축/설계", "부동산", "물류/운송", "예술/미디어",
+    "스포츠/트레이너", "요식업/푸드", "패션/뷰티", "서비스업", "관광/항공"
+  ];
+  
+  final List<String> _appealOptions = [
+    '차분한', '쿨한', '현실적인', '신중한', '상냥한', '자상한',
+    '꼼꼼한', '센스있는', '창의적인', '도도한', '열정적인', '낙천적인',
+    '리더형', '유머있는', '귀여운', '조용한', '신뢰적인', '사교적인',
+    '성실한', '느긋한', '논리적인', '센치한', '사고적인'
+  ];
+  
+  // MBTI 설명 맵 (개별 이니셜)
+  final Map<String, String> _mbtiDescriptions = {
+    'E': '외향형',
+    'I': '내향형',
+    'S': '감각형',
+    'N': '직관형',
+    'T': '사고형',
+    'F': '감정형',
+    'J': '판단형(체계적)',
+    'P': '인식형(융통성)',
+  };
+  
+  // MBTI 조합 설명 맵
+  final Map<String, String> _mbtiCombinationDescriptions = {
+    'INTJ': '목표를 향해 조용히 전략을 설계하는 완벽주의 전략가',
+    'INTP': '호기심으로 세상을 해부하는 논리적 탐구자',
+    'ENTJ': '효율과 성과를 위해 움직이는 타고난 리더형 지휘관',
+    'ENTP': '토론과 아이디어로 세상을 뒤흔드는 발명가형 혁신가',
+    'INFJ': '깊은 통찰로 사람을 이해하는 조용한 상담가',
+    'INFP': '마음속 가치에 충실하며 따뜻함을 전하는 이상주의자',
+    'ENFJ': '타인을 이끄는 따뜻하고 karisma 있는 조화중재자',
+    'ENFP': '열정과 창의력으로 주변을 밝히는 에너지 폭발형 탐험가',
+    'ISTJ': '책임감 강하고 체계적으로 움직이는 현실주의 관리자',
+    'ISFJ': '세심하고 헌신적으로 주변을 챙기는 수호자',
+    'ESTJ': '규율과 조직을 중요시하는 현실적 리더형 관리자',
+    'ESFJ': '배려와 화합을 중시하는 따뜻한 조화주의자',
+    'ISTP': '문제 해결 중심으로 조용히 움직이는 실전형 장인',
+    'ISFP': '자유롭고 온화하며 감성적인 아티스트',
+    'ESTP': '순간 판단과 행동력이 뛰어난 모험가형 사업가',
+    'ESFP': '사람들 속에서 에너지를 발산하는 천생 엔터테이너',
+  };
+  
+  // MBTI 한글 이름 맵
+  final Map<String, String> _mbtiKoreanNames = {
+    'INTJ': '인티제',
+    'INTP': '인팁',
+    'ENTJ': '엔티제',
+    'ENTP': '엔팁',
+    'INFJ': '인프제',
+    'INFP': '인프피',
+    'ENFJ': '엔프제',
+    'ENFP': '엔프피',
+    'ISTJ': '잇티제',
+    'ISFJ': '잇프제',
+    'ESTJ': '엣티제',
+    'ESFJ': '엣프제',
+    'ISTP': '잇티피',
+    'ISFP': '잇프피',
+    'ESTP': '엣티피',
+    'ESFP': '엣프피',
+  };
+  
+  // 현재 선택된 MBTI 리스트 생성
+  List<String> get mbtiList {
+    final energy = _mbtiEnergy == 0 ? 'E' : 'I';
+    final perception = _mbtiPerception == 0 ? 'S' : 'N';
+    final judgment = _mbtiJudgment == 0 ? 'T' : 'F';
+    final planning = _mbtiPlanning == 0 ? 'J' : 'P';
+    return [energy, perception, judgment, planning];
+  }
 
   void setData(Map<String, dynamic> keywordData) {
     setState(() {
       jobExperience = List<String>.from(keywordData['job_experience'] ?? []);
-      mbtiList = List<String>.from(keywordData['mbti'] ?? []);
+      final savedMbti = List<String>.from(keywordData['mbti'] ?? []);
+      if (savedMbti.length >= 4) {
+        // MBTI를 각 컬럼으로 변환
+        _mbtiEnergy = savedMbti[0] == 'I' ? 1 : 0;
+        _mbtiPerception = savedMbti[1] == 'N' ? 1 : 0;
+        _mbtiJudgment = savedMbti[2] == 'F' ? 1 : 0;
+        _mbtiPlanning = savedMbti[3] == 'P' ? 1 : 0;
+      }
       appealList = List<String>.from(keywordData['appeal_status'] ?? []);
     });
   }
@@ -39,11 +135,66 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
   @override
   void initState() {
     super.initState();
-    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+    _verticalScrollController.addListener(_handleScrollChange);
+    _loadCachedData();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
+  }
+  
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
+  }
+  
+  @override
+  void dispose() {
+    _verticalScrollController.removeListener(_handleScrollChange);
+    _verticalScrollController.dispose();
+    for (var controller in _checkAnimationControllers.values) {
+      controller.dispose();
+    }
+    _checkAnimationControllers.clear();
+    super.dispose();
+  }
+  
+  void _handleScrollChange() {
+    final bool scrolled =
+        _verticalScrollController.hasClients &&
+            _verticalScrollController.offset > 10;
+    if (scrolled != _isScrolled) {
+      if (!mounted) return;
+      setState(() {
+        _isScrolled = scrolled;
+      });
+    }
   }
 
   /// 캐시에서 데이터 복원
   Future<void> _loadCachedData() async {
+    // 수정 모드이고 existingData가 있으면 우선 사용
+    if (widget.isEditMode && widget.existingData != null) {
+      try {
+        final data = widget.existingData!;
+        final savedMbti = parseList(data['mbti'] ?? []);
+        setState(() {
+          jobExperience = parseList(data['job_experience'] ?? []);
+          if (savedMbti.length >= 4) {
+            // MBTI를 각 컬럼으로 변환
+            _mbtiEnergy = savedMbti[0] == 'I' ? 1 : 0;
+            _mbtiPerception = savedMbti[1] == 'N' ? 1 : 0;
+            _mbtiJudgment = savedMbti[2] == 'F' ? 1 : 0;
+            _mbtiPlanning = savedMbti[3] == 'P' ? 1 : 0;
+          }
+          appealList = parseList(data['appeal_status'] ?? []);
+          stepIndex = 0; // 첫 번째 스텝으로
+        });
+        debugPrint('📥 수정 모드 데이터 로드 완료: jobExperience=$jobExperience, mbti=$savedMbti, appealList=$appealList');
+        return;
+      } catch (e) {
+        debugPrint('⚠️ 수정 모드 데이터 로드 실패: $e');
+      }
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId');
     if (userId == null || userId.isEmpty) return;
@@ -56,14 +207,54 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
         final data = jsonDecode(cachedJson) as Map<String, dynamic>;
         setState(() {
           jobExperience = List<String>.from(data['jobExperience'] ?? []);
-          mbtiList = List<String>.from(data['mbtiList'] ?? []);
+          _mbtiEnergy = data['mbtiEnergy'] ?? 0;
+          _mbtiPerception = data['mbtiPerception'] ?? 0;
+          _mbtiJudgment = data['mbtiJudgment'] ?? 0;
+          _mbtiPlanning = data['mbtiPlanning'] ?? 0;
           appealList = List<String>.from(data['appealList'] ?? []);
+          stepIndex = data['stepIndex'] ?? 0;
         });
         debugPrint('📥 캐시 복원 완료 (page3): $cacheKey');
       } catch (e) {
         debugPrint('⚠️ 캐시 복원 실패: $e');
       }
     }
+  }
+
+  /// 리스트 파싱 헬퍼 메서드
+  List<String> parseList(dynamic raw) {
+    try {
+      if (raw is String) {
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is List) {
+            return decoded.map((e) => e.toString().trim()).toList();
+          }
+        } catch (_) {
+          return raw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        }
+      }
+      if (raw is List) {
+        return raw
+            .expand((item) {
+              try {
+                final decoded = jsonDecode(item);
+                if (decoded is List) {
+                  return decoded;
+                } else {
+                  return [decoded.toString()];
+                }
+              } catch (_) {
+                return [item.toString()];
+              }
+            })
+            .map((e) => e.toString().trim())
+            .toList();
+      }
+    } catch (e) {
+      print("parseList 오류: $e");
+    }
+    return [];
   }
 
   /// 캐시에 데이터 저장
@@ -75,20 +266,19 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     final cacheKey = 'career_input_cache_${userId}_page3';
     final data = {
       'jobExperience': jobExperience,
-      'mbtiList': mbtiList,
+      'mbtiEnergy': _mbtiEnergy,
+      'mbtiPerception': _mbtiPerception,
+      'mbtiJudgment': _mbtiJudgment,
+      'mbtiPlanning': _mbtiPlanning,
       'appealList': appealList,
+      'stepIndex': stepIndex,
     };
 
     await prefs.setString(cacheKey, jsonEncode(data));
     debugPrint('💾 캐시 저장 완료 (page3): $cacheKey');
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
-  /// 1. 서버로 데이터 전송하는 API 호출 메서드 추가
+  /// 서버로 데이터 전송
   Future<void> _saveKeywordData() async {
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId');
@@ -106,9 +296,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     if (mbtiList.isNotEmpty) payload['mbti'] = mbtiList;
     if (appealList.isNotEmpty) payload['appeal_status'] = appealList;
 
-    /* (선택) 자기소개/키/체형/얼굴 등 다른 필드 추가 */
-
-    debugPrint('📤 전송할 데이터: $payload'); // 반드시 [] 로 찍히는지 확인
+    debugPrint('📤 전송할 데이터: $payload');
 
     try {
       final res = await http.post(
@@ -149,139 +337,664 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     await _saveKeywordData();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    // Scaffold, Expanded, SingleChildScrollView 제거
-    // 단순 Column으로 수정
-    return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 255, 253, 253),
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0),
-        child: TopNavigationBarNomalForm(
-          title: '구직자 상세정보',
+  // 체크박스 위젯 (애니메이션 포함)
+  Widget _buildCheckboxItem({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    // 애니메이션 컨트롤러 가져오기 또는 생성
+    if (!_checkAnimationControllers.containsKey(label)) {
+      _checkAnimationControllers[label] = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 400),
+      );
+    }
+    final controller = _checkAnimationControllers[label]!;
+
+    if (isSelected && controller.status != AnimationStatus.completed) {
+      controller.forward();
+    } else if (!isSelected && controller.status != AnimationStatus.dismissed) {
+      controller.reverse();
+    }
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.all(16.r),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.grey.shade200 : Colors.white,
+          border: isSelected ? Border.all(
+            color: Colors.grey.shade300,
+            width: 1,
+          ) : null,
+          borderRadius: BorderRadius.circular(0.r),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.black,
+                ),
+              ),
+            ),
+            SizedBox(width: 12.w),
+            AnimatedBuilder(
+              animation: controller,
+              builder: (context, child) {
+                return CustomPaint(
+                  size: Size(24.w, 24.w),
+                  painter: CheckmarkPainter(
+                    progress: controller.value,
+                    color: const Color(0xFFEAB349),
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ),
-      body: SingleChildScrollView(
+    );
+  }
+
+  // 스텝별 컨텐츠 빌드
+  Widget _buildStepContent() {
+    switch (stepIndex) {
+      case 0:
+        return _buildExperienceStep();
+      case 1:
+        return _buildMbtiStep();
+      case 2:
+        return _buildAppealStep();
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+  
+  // 스텝 0: 경험 선택
+  Widget _buildExperienceStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '업‧직종 관련 경험을 선택해주세요! (최대 3개)',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._experienceOptions.map((experience) {
+          final isSelected = jobExperience.contains(experience);
+          return _buildCheckboxItem(
+            label: experience,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  jobExperience.remove(experience);
+                } else {
+                  if (jobExperience.length < 3) {
+                    jobExperience.add(experience);
+                  }
+                }
+              });
+              _saveCachedData();
+            },
+          );
+        }),
+      ],
+    );
+  }
+  
+  // MBTI 컬럼 위젯 빌드
+  Widget _buildMbtiColumn({
+    required String title,
+    required List<String> options,
+    required int selectedIndex,
+    required Function(int) onChanged,
+  }) {
+    final selectedValue = options[selectedIndex];
+    final description = _mbtiDescriptions[selectedValue] ?? '';
+    
+    return Expanded(
+      child: Column(
+        children: [
+          // 위 화살표 버튼 (▲)
+          GestureDetector(
+            onTap: () {
+              if (selectedIndex > 0) {
+                onChanged(selectedIndex - 1);
+              }
+            },
+            child: Icon(
+              Icons.keyboard_arrow_up,
+              size: 20.sp,
+              color: selectedIndex > 0 ? const Color(0xFFEAB349) : Colors.grey,
+            ),
+          ),
+          SizedBox(height: 8.h),
+          // 드래그 가능한 영역
+          GestureDetector(
+            onVerticalDragUpdate: (details) {
+              // 드래그 중에는 아무것도 하지 않음
+            },
+            onVerticalDragEnd: (details) {
+              if (details.primaryVelocity != null) {
+                if (details.primaryVelocity! < -500 && selectedIndex < options.length - 1) {
+                  // 아래로 드래그 (다음 옵션)
+                  onChanged(selectedIndex + 1);
+                } else if (details.primaryVelocity! > 500 && selectedIndex > 0) {
+                  // 위로 드래그 (이전 옵션)
+                  onChanged(selectedIndex - 1);
+                }
+              }
+            },
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          color: const Color.fromARGB(255, 255, 253, 253),
+              padding: EdgeInsets.symmetric(vertical: 20.h),
           child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // 제목
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.black87,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  SizedBox(height: 8.h),
+                  // 선택된 이니셜
+                  Text(
+                    selectedValue,
+                    style: TextStyle(
+                      fontSize: 28.sp,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.black,
+                    ),
+                  ),
+                  SizedBox(height: 6.h),
+                  // 설명
+                  Text(
+                    description,
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.black,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(height: 8.h),
+          // 아래 화살표 버튼 (▼)
+          GestureDetector(
+            onTap: () {
+              if (selectedIndex < options.length - 1) {
+                onChanged(selectedIndex + 1);
+              }
+            },
+            child: Icon(
+              Icons.keyboard_arrow_down,
+              size: 20.sp,
+              color: selectedIndex < options.length - 1 ? const Color(0xFFEAB349) : Colors.grey,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  // 스텝 1: MBTI 선택
+  Widget _buildMbtiStep() {
+    return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 본문
-              Text('7.경험/MBTI/성격',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              Container(
-                color: const Color.fromARGB(255, 255, 253, 253),
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Column(
+        Text(
+          'MBTI를 선택해주세요!',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 60.h),
+        // 선택된 이니셜을 좌측 정렬로 표시 (INTJ, 인티제 형식)
+        if (mbtiList.length == 4) ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                mbtiList.join(''),
+                style: TextStyle(
+                  fontSize: 32.sp,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'NotoSansKR',
+                  color: const Color(0xFFEAB349),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Text(
+                _mbtiKoreanNames[mbtiList.join('')] ?? '',
+                style: TextStyle(
+                  fontSize: 28.sp,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.grey,
+                ),
+              ),
+            ],
+          ),
+          // MBTI 조합 설명
+          Text(
+            _mbtiCombinationDescriptions[mbtiList.join('')] ?? '',
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'NotoSansKR',
+              color: const Color(0xFFEAB349),
+            ),
+            textAlign: TextAlign.left,
+          ),
+        ],
+        SizedBox(height: 60.h),
+        // 4개 컬럼을 가로로 배치
+        Row(
+          children: [
+            _buildMbtiColumn(
+              title: '에너지 방향',
+              options: ['E', 'I'],
+              selectedIndex: _mbtiEnergy,
+              onChanged: (index) {
+                setState(() {
+                  _mbtiEnergy = index;
+                });
+                _saveCachedData();
+              },
+            ),
+            SizedBox(width: 8.w),
+            _buildMbtiColumn(
+              title: '인식',
+              options: ['S', 'N'],
+              selectedIndex: _mbtiPerception,
+              onChanged: (index) {
+                setState(() {
+                  _mbtiPerception = index;
+                });
+                _saveCachedData();
+              },
+            ),
+            SizedBox(width: 8.w),
+            _buildMbtiColumn(
+              title: '판단',
+              options: ['T', 'F'],
+              selectedIndex: _mbtiJudgment,
+              onChanged: (index) {
+                setState(() {
+                  _mbtiJudgment = index;
+                });
+                _saveCachedData();
+              },
+            ),
+            SizedBox(width: 8.w),
+            _buildMbtiColumn(
+              title: '계획성',
+              options: ['J', 'P'],
+              selectedIndex: _mbtiPlanning,
+              onChanged: (index) {
+                setState(() {
+                  _mbtiPlanning = index;
+                });
+                _saveCachedData();
+              },
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+  
+  // 스텝 2: 어필 선택
+  Widget _buildAppealStep() {
+    return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 20),
-                    WorkInputKeyWordWrap(
-                      onChanged: ({
-                        required List<String> job_experience,
-                        required List<String> mbti,
-                        required List<String> appeal_status,
-                      }) {
+        Text(
+          '성격 키워드를 선택해주세요! (최대 3개)',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._appealOptions.map((appeal) {
+          final isSelected = appealList.contains(appeal);
+          return _buildCheckboxItem(
+            label: appeal,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  appealList.remove(appeal);
+                } else {
+                  if (appealList.length < 3) {
+                    appealList.add(appeal);
+                  }
+                }
+              });
+              _saveCachedData();
+            },
+          );
+        }),
+      ],
+    );
+  }
+  
+  // 다음 버튼 활성화 여부
+  bool get _isNextButtonEnabled {
+    switch (stepIndex) {
+      case 0:
+        return jobExperience.isNotEmpty;
+      case 1:
+        return true; // MBTI는 항상 선택됨 (기본값)
+      case 2:
+        return appealList.isNotEmpty;
+      default:
+        return false;
+    }
+  }
+  
+  // 다음 스텝으로 이동
+  void _nextStep() {
+    if (!_isNextButtonEnabled) return;
+    
+    _saveCachedData();
+    
+    if (stepIndex < 2) {
                         setState(() {
-                          jobExperience = job_experience;
-                          mbtiList = mbti;
-                          appealList = appeal_status;
-                        });
-
-                        debugPrint('선택한 경험     : $jobExperience');
-                        debugPrint('선택한 MBTI    : $mbtiList');
-                        debugPrint('선택한 어필 키워드: $appealList');
-                        _saveCachedData(); // ✅ 자동 저장
-                      },
-                    ),
-                    const SizedBox(height: 50),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12.0),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: ElevatedButton(
-                              onPressed: () async {
-                                await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
-
-                                // ✅ 진행 상태를 이전 페이지로 되돌리기
-                                final prefs =
-                                    await SharedPreferences.getInstance();
+        stepIndex++;
+      });
+      
+      if (_verticalScrollController.hasClients) {
+        _verticalScrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    }
+  }
+  
+  // 이전 스텝으로 이동
+  void _previousStep() async {
+    if (stepIndex > 0) {
+      setState(() {
+        stepIndex--;
+      });
+      
+      if (_verticalScrollController.hasClients) {
+        _verticalScrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+      _saveCachedData();
+    } else {
+      // 수정 모드이고 첫 번째 스텝이면 profile_user.dart로 이동
+      if (widget.isEditMode) {
+        if (mounted) {
+          Navigator.pop(context, true);
+        }
+        return;
+      }
+      
+      await _saveCachedData();
+      final prefs = await SharedPreferences.getInstance();
                                 final userId = prefs.getString('userId');
                                 if (userId != null && userId.isNotEmpty) {
-                                  await prefs.setString(
-                                      'career_input_progress_$userId',
-                                      'career_2_3');
+        await prefs.setString('career_input_progress_$userId', 'career_2_3');
                                   debugPrint('📍 진행 상태 되돌림: career_2_3');
                                 }
 
                                 if (mounted) {
-                                  // ✅ 이전 페이지로 이동
                                   Navigator.of(context).pushReplacement(
                                     MaterialPageRoute(
-                                      builder: (_) =>
-                                          const UserCareerInputJobType(),
+            builder: (_) => const UserCareerInputJobType(),
                                     ),
                                   );
                                 }
-                              },
+    }
+  }
+  
+  // 하단 버튼
+  Widget _buildBottomButton() {
+    final isLastStep = stepIndex == 2;
+    
+    return Container(
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 52.h,
+                child: ElevatedButton(
+                  onPressed: _isSaving ? null : _previousStep,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.grey,
-                              ),
-                              child: const Text("뒤로"),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
+                    backgroundColor: Colors.grey.shade100,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  child: Text(
+                    "뒤로",
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(width: 12.w),
                           Expanded(
+              child: SizedBox(
+                height: 52.h,
                             child: ElevatedButton(
-                              onPressed: () async {
-                                if (_isSaving) return; // 중복 클릭 방지
-                                await _saveKeywordData(); // 1️⃣ 실제 서버 저장
-
-                                // ✅ 경력 입력 진행 상태 저장
-                                final prefs =
-                                    await SharedPreferences.getInstance();
+                  onPressed: _isSaving || !_isNextButtonEnabled
+                      ? null
+                      : (isLastStep
+                          ? () async {
+                              if (_isSaving) return;
+                              setState(() {
+                                _isSaving = true;
+                              });
+                              
+                              await _saveKeywordData();
+                              
+                              // 수정 모드이면 profile_user.dart로 이동
+                              if (widget.isEditMode) {
+                                setState(() {
+                                  _isSaving = false;
+                                });
+                                if (mounted) {
+                                  Navigator.pop(context, true);
+                                }
+                                return;
+                              }
+                              
+                              final prefs = await SharedPreferences.getInstance();
                                 final userId = prefs.getString('userId');
                                 if (userId != null && userId.isNotEmpty) {
                                   await prefs.setString(
-                                      'career_input_progress_$userId',
-                                      'career_3_2');
+                                    'career_input_progress_$userId', 'career_3_2');
                                   debugPrint('📍 진행 상태 저장: career_3_2');
                                 }
+                              
+                              setState(() {
+                                _isSaving = false;
+                              });
 
                                 if (mounted) {
-                                  Navigator.of(context)
-                                      .push(_createCardRoute()); // 2️⃣ 성공 시 이동
-                                }
-                              },
-                              style: ElevatedButton.styleFrom(
-                                  backgroundColor: Color(0xFFEAB349)),
+                                Navigator.of(context).push(_createCardRoute());
+                              }
+                            }
+                          : _nextStep),
+                  style: ButtonStyle(
+                    elevation: MaterialStateProperty.all(0),
+                    shape: MaterialStateProperty.all(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    backgroundColor: MaterialStateProperty.resolveWith((states) {
+                      if (states.contains(MaterialState.disabled)) {
+                        return Colors.grey.shade700;
+                      }
+                      return const Color(0xFFEAB349);
+                    }),
+                  ),
                               child: _isSaving
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2),
-                                    )
-                                  : const Text("저장"),
+                      ? SizedBox(
+                          width: 24.w,
+                          height: 24.h,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          isLastStep ? "저장" : "다음",
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'NotoSansKR',
+                            color: Colors.white,
+                          ),
+                        ),
+                ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    // Bottom safe area padding for Android navigation bar
-                    SizedBox(
-                      height: MediaQuery.of(context).viewPadding.bottom + 20,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h;
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          // 스크롤 컨텐츠 (네비게이션 높이만큼 padding 추가)
+          Positioned.fill(
+            child: Column(
+              children: [
+                SizedBox(height: navHeight),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: _verticalScrollController,
+                    padding: EdgeInsets.only(
+                      left: 16.w,
+                      right: 16.w,
+                      top: 16.h,
+                      bottom: 20.h,
                     ),
-                  ],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "경험과 성격을 입력해주세요!",
+                          style: TextStyle(
+                            fontSize: 20.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                            fontFamily: 'NotoSansKR',
+                          ),
+                        ),
+                        SizedBox(height: 12.h),
+                        _buildStepContent(),
+                      ],
+                    ),
+                  ),
+                ),
+                _buildBottomButton(),
+              ],
+            ),
+          ),
+
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFFEAB349).withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ],
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalForm(
+              title: '프로필 정보',
+              isScrolled: false,
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -290,7 +1003,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
     return PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 700),
       pageBuilder: (context, animation, secondaryAnimation) =>
-          const UserCareerInputSelfIntro(), // 이 페이지가 있어야 함
+          const UserCareerInputSelfIntro(),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         final rotate = Tween(begin: -1.0, end: 0.0).animate(
           CurvedAnimation(parent: animation, curve: Curves.easeInOut),
@@ -309,5 +1022,53 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> {
         );
       },
     );
+  }
+}
+
+// 체크마크 그리기 Painter (볼펜으로 그리는 듯한 애니메이션)
+class CheckmarkPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+
+  CheckmarkPainter({
+    required this.progress,
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0) return;
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final width = size.width;
+    final height = size.height;
+
+    // 체크마크 경로
+    final checkPath = Path();
+    checkPath.moveTo(width * 0.2, height * 0.5);
+    checkPath.lineTo(width * 0.45, height * 0.75);
+    checkPath.lineTo(width * 0.8, height * 0.25);
+
+    // 경로를 따라 애니메이션
+    final metrics = checkPath.computeMetrics().first;
+    final totalLength = metrics.length;
+    final animatedLength = totalLength * progress;
+
+    final animatedPath = Path();
+    final extractPath = metrics.extractPath(0, animatedLength);
+    animatedPath.addPath(extractPath, Offset.zero);
+
+    canvas.drawPath(animatedPath, paint);
+  }
+
+  @override
+  bool shouldRepaint(CheckmarkPainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.color != color;
   }
 }

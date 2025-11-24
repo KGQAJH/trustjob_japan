@@ -18,9 +18,15 @@ import 'package:file_picker/file_picker.dart';
 
 class UserEducationInput extends StatefulWidget {
   final String userId;
+  final bool isEditMode;
+  final Map<String, dynamic>? existingData;
 
-  const UserEducationInput({Key? key, required this.userId, required})
-      : super(key: key);
+  const UserEducationInput({
+    Key? key,
+    required this.userId,
+    this.isEditMode = false,
+    this.existingData,
+  }) : super(key: key);
 
   @override
   UserEducationInputState createState() => UserEducationInputState();
@@ -118,6 +124,10 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
       ), weight: 0.3), // 0도로 복귀
     ]).animate(certificateController);
     
+    // 수정 모드일 때 기존 데이터 로드
+    if (widget.isEditMode && widget.existingData != null) {
+      _loadExistingData();
+    } else {
     // 학력 입력란이 하나도 없으면 기본 그룹 1개 자동 추가
     if (widgetGroupKeys.isEmpty) {
       widgetGroupKeys.add(currentKey++);
@@ -127,10 +137,10 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
         'schoolName': null,
         'duration': null,
       });
-      groupCount++;
+        groupCount++;
+      }
+      _loadCachedData();
     }
-
-    _loadCachedData();
   }
 
   @override
@@ -163,6 +173,82 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
         _isScrolled = scrolled;
       });
     }
+  }
+
+  /// 수정 모드일 때 기존 데이터 로드
+  void _loadExistingData() {
+    if (widget.existingData == null) return;
+    
+    setState(() {
+      // 기존 데이터 파싱
+      final level = widget.existingData!['level'];
+      final state = widget.existingData!['state'];
+      final schoolName = widget.existingData!['school_name'];
+      final duration = widget.existingData!['duration'];
+      
+      // educationData 초기화 및 기존 데이터 추가
+      widgetGroupKeys.clear();
+      educationData.clear();
+      groupCount = 0;
+      
+      if (level != null || state != null || schoolName != null || duration != null) {
+      widgetGroupKeys.add(currentKey++);
+      educationData.add({
+          'level': _convertToDisplayString(level),
+          'state': _convertToDisplayString(state),
+          'schoolName': schoolName?.toString() ?? '',
+          'duration': duration?.toString() ?? '',
+        });
+        groupCount++;
+        
+        // 현재 입력 필드에 값 설정
+        selectedLevel = _convertToDisplayString(level);
+        selectedState = _convertToDisplayString(state);
+        schoolNameController.text = schoolName?.toString() ?? '';
+        
+        // duration 파싱
+        if (duration != null && duration.toString().isNotEmpty) {
+          final durationStr = duration.toString();
+          if (durationStr.contains('~')) {
+            final parts = durationStr.split('~');
+            if (parts.length == 2) {
+              try {
+                final startStr = parts[0].trim();
+                final endStr = parts[1].trim();
+                final start = DateTime.parse(startStr);
+                final end = DateTime.parse(endStr);
+                selectedDateRange = DateTimeRange(start: start, end: end);
+                selectedStartDate = start;
+              } catch (e) {
+                debugPrint('날짜 파싱 오류: $e');
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  
+  /// 리스트 or JSON배열 → 콤마로 join
+  String _convertToDisplayString(dynamic value) {
+    if (value == null) return '';
+    if (value is List) {
+      return value.join(", ");
+    }
+    if (value is String) {
+      if (value.trim().startsWith('[') && value.trim().endsWith(']')) {
+        try {
+          final parsed = jsonDecode(value);
+          if (parsed is List) {
+            return parsed.join(", ");
+          }
+        } catch (e) {
+          // 파싱 실패 → 원본 그대로
+        }
+      }
+      return value;
+    }
+    return value.toString();
   }
 
   /// 캐시에서 데이터 복원
@@ -271,17 +357,41 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
 
     try {
       if (validEduList.isNotEmpty) {
+        // 수정 모드면 수정 API 호출, 아니면 저장 API 호출
+        final url = widget.isEditMode
+            ? Uri.parse('https://api.itlab.io.kr/update_user/$userId')
+            : Uri.parse('$serverUrl/saveEducation');
+        
+        final body = widget.isEditMode
+            ? jsonEncode({
+                'educationList': validEduList,
+              })
+            : jsonEncode({
+                'userId': userId,
+                'educationList': validEduList,
+              });
+        
         final eduResponse = await http.post(
-          Uri.parse('$serverUrl/saveEducation'),
+          url,
           headers: const {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'userId': userId,
-            'educationList': validEduList,
-          }),
+          body: body,
         );
 
         if (eduResponse.statusCode != 200) {
           throw Exception('학력 저장 실패');
+        }
+        
+        // 수정 모드일 때는 성공 메시지 표시 후 이전 페이지로 돌아감
+        if (widget.isEditMode) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('학력 정보가 성공적으로 수정되었습니다.'),
+              backgroundColor: Colors.green,
+            ),
+          );
+          Navigator.pop(context, true);
+          return;
         }
       }
     } catch (e) {
@@ -1118,7 +1228,15 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
           curve: Curves.easeOut,
         );
       }
-      } else {
+    } else {
+      // 수정 모드이고 첫 번째 스텝이면 profile_user.dart로 이동
+      if (widget.isEditMode) {
+        if (mounted) {
+          Navigator.pop(context, true);
+        }
+        return;
+      }
+      
       // 첫 번째 스텝에서 뒤로 버튼을 누르면 이전 페이지로 이동
       await _saveCachedData();
       final prefs = await SharedPreferences.getInstance();
@@ -1195,6 +1313,14 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                           ? () async {
                           await _fileKey.currentState?.uploadFilesToServer();
                           await saveDataToServer();
+
+                          // 수정 모드이면 profile_user.dart로 이동
+                          if (widget.isEditMode) {
+                            if (mounted) {
+                              Navigator.pop(context, true);
+                            }
+                            return;
+                          }
 
                           final prefs = await SharedPreferences.getInstance();
                               final userId = prefs.getString('userId') ?? widget.userId;
@@ -1350,6 +1476,11 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
 
   // 체크포인트 팝업 표시 (하단 버튼 포함)
   void _showCheckPointPopupWithButtons() {
+    // 수정 모드일 때는 팝업을 표시하지 않음
+    if (widget.isEditMode) {
+      return;
+    }
+    
     final stepData = _getCheckPointStepData(_checkPointStep);
     final yesButtonText = stepData['items'][1]['text'] as String;
     final title = stepData['title'] as String;

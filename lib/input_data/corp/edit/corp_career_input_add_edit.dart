@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import '../../components/top_navigation_bar_nomal_form.dart';
-import '../../components/add_frame.dart';
-import '../../components/popup/popup_keyword.dart';
-import '../../components/popup/popup_state_basic.dart';
-import '../../components/textedit_check.dart';
+import '../../../components/top_navigation_bar_nomal_form.dart';
+import '../../../components/add_frame.dart';
+import '../../../components/popup/popup_keyword.dart';
+import '../../../components/popup/popup_state_basic.dart';
+import '../../../components/textedit_check.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'corp_career_input_add_2.dart';
+import '../corp_career_input_add_2.dart';
 
 class CorpCareerBasicStateEdit extends StatefulWidget {
   final String corpId;

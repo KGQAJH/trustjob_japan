@@ -19,7 +19,7 @@ import 'input_data/corp/corp_career_input_4_3.dart';
 import 'components/popup/popup_login.dart';
 import 'account/sns/signup.dart'; // SignUpScreen
 import 'package:firebase_core/firebase_core.dart';
-import 'firebase_options.dart';
+import 'services/firebase_options.dart';
 import 'package:kakao_flutter_sdk_auth/kakao_flutter_sdk_auth.dart'; // Kakao SDK
 import 'package:google_sign_in/google_sign_in.dart'; // Google Sign-In
 import 'input_data/user/0_upload_shape.dart';
@@ -32,33 +32,29 @@ import 'input_data/user/6_input_self_introduce.dart';
 import 'input_data/user/7_select_additional_data_etc.dart';
 import 'input_data/user/00_ocr_image.dart';
 import 'input_data/user/00_upload_file_server.dart';
-import 'input_data/user/8_select_additional_data_look.dart';
 import 'input_data/corp/corp_career_input_1.dart';
 import 'input_data/corp/corp_career_input_2.dart';
 import 'input_data/corp/corp_career_input_3.dart';
 import 'input_data/corp/corp_career_input_4.dart';
 import 'login.dart';
-//import 'match_result_user.txt';
 import 'components/popup/popup_complete.dart';
 import 'maching_card/user/match_card_corp.dart';
 import 'maching_card/corp/match_card_user.dart';
-import 'info_page_corp.dart';
-import 'info_page_user.dart';
 import 'my_profile/corp/profile_corp.dart';
 import 'my_profile/user/profile_user.dart';
 import 'function/face.dart';
 import 'maching_card/user/match_card_all_list.dart';
-import 'category_corp_page.dart';
-import 'category_user_page.dart';
+import 'search/category_corp_page.dart';
+import 'search/category_user_page.dart';
 import 'account/sns/account_sns.dart';
 import 'account/sns/account_sns_apple.dart';
 import 'account/sns/account_sns_kakao.dart';
 import 'account/sns/account_sns_unified.dart';
 import 'account/sns/account_sns_corp_unified.dart';
 import 'maching_card/corp/match_card_all_list_corp.dart';
-import 'nearmap.dart';
+import 'search/nearmap.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
-import 'nearmap_corp.dart';
+import 'search/nearmap_corp.dart';
 import 'package:intl/date_symbol_data_local.dart'; // ✅ 추가
 import 'cash/SubscriptionPage.dart';
 import 'cash/SubscriptionPageUser.dart';
@@ -68,17 +64,16 @@ import 'comunity/noti_page.dart';
 import 'comunity/communication_tab_page.dart';
 import 'input_data/user/2_input_career.dart';
 import 'input_data/user/4_select_work_type.dart';
-import 'input_data/user/8_select_additional_data_look.dart';
 import 'input_data/user/6_input_self_introduce.dart';
 import 'input_data/user/00_upload_file_server.dart';
 import 'input_data/corp/corp_career_input_0.dart';
 import 'input_data/corp/corp_career_input_3_2.dart';
 import 'input_data/corp/corp_career_input_5.dart';
 import 'components/popup/popup_sort.dart';
-import 'my_info_page.dart';
+import 'option/my_info_page.dart';
 import '99_none_used/hrm/hrm_page.dart';
-import 'option_page.dart';
-import 'in_app_notic_and_event.dart';
+import 'option/option_page.dart';
+import 'services/in_app_notic_and_event.dart';
 import 'package:trustjob/account/account_type.dart';
 import 'package:trustjob/account/account_tcu.dart';
 import 'package:trustjob/account/account_user_info.dart';
@@ -93,8 +88,8 @@ import 'ads/full_overlay_ads.dart'; // ⬅️ 추가: Loader + View (한 파일�
 import 'package:hive_flutter/hive_flutter.dart'; // main.dart & summary_cache.dart
 import 'package:path_provider/path_provider.dart'; // iOS 파일 경로 문제 예방(선택)
 import 'package:trustjob/account/account_country.dart';
-import 'app_navigator.dart';
-import 'package:trustjob/app_entry_screen.dart';
+import 'services/app_navigator.dart';
+import 'package:trustjob/services/app_entry_screen.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:crypto/crypto.dart';
 import 'dart:convert';
@@ -587,7 +582,6 @@ class FigmaToCodeApp extends StatelessWidget {
         '/career_user_input_2_2': (context) => const UserCareerInputJobType(),
         '/career_user_input_3': (context) => const UserCareerInputKeyWord(),
         '/career_user_input_add': (context) => const UserCareerbasicState(),
-        '/career_user_input_add_2': (context) => const UserCareerState(),
         '/career_user_input_3_2': (context) => const UserCareerInputSelfIntro(),
         '/career_user_input_4': (context) =>
             UserCareerUploadFile(onUploadSuccess: (_) {}),
@@ -613,8 +607,8 @@ class FigmaToCodeApp extends StatelessWidget {
         '/login': (context) => const LoginScreen(),
 
         // ✅ 정보 페이지
-        '/info_page_user': (context) => InfoPageUser(userId: '', corpId: ''),
-        '/info_page_corp': (context) => InfoPageCorp(corpId: '', userId: ''),
+        //'/info_page_user': (context) => InfoPageUser(userId: '', corpId: ''),
+        //'/info_page_corp': (context) => InfoPageCorp(corpId: '', userId: ''),
         '/profile_user': (context) {
           final args = ModalRoute.of(context)!.settings.arguments
                   as Map<String, dynamic>? ??

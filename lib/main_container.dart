@@ -5,7 +5,7 @@ import 'package:trustjob/maching_card/corp/match_card_all_list_corp.dart';
 import 'package:trustjob/search_main_page.dart';
 import 'package:trustjob/jicjob/job_post_list.dart';
 import 'package:trustjob/comunity/communication_tab_page.dart';
-import 'package:trustjob/my_info_page.dart';
+import 'package:trustjob/option/my_info_page.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 /// 바텀 네비게이션바를 고정하고 콘텐츠만 슬라이드 애니메이션으로 전환하는 메인 컨테이너

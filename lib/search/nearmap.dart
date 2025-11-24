@@ -6,27 +6,27 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'components/popup/popup_info_mini_user.dart';
-import 'widgets/safe_network_image.dart';
+import '../components/popup/popup_info_mini_corp.dart';
+import '../widgets/safe_network_image.dart';
 import 'dart:async';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
-import 'utils/location_permission_disclosure.dart'; // ✅ Google Play 정책 준수용 명시적 고지
+import '../utils/location_permission_disclosure.dart'; // ✅ Google Play 정책 준수용 명시적 고지
 
 const String kApiBase = 'https://api.itlab.io.kr'; // ← 서버 주소
 
-class NearbyUserScreen extends StatefulWidget {
+class NearbyCorpsScreen extends StatefulWidget {
   final String currentUserType; // ✅ 추가
 
-  const NearbyUserScreen({
+  const NearbyCorpsScreen({
     super.key,
     required this.currentUserType, // ✅ 필수 전달
   });
 
   @override
-  State<NearbyUserScreen> createState() => _NearbyUsersScreenState();
+  State<NearbyCorpsScreen> createState() => _NearbyCorpsScreenState();
 }
 
-class _NearbyUsersScreenState extends State<NearbyUserScreen> {
+class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
   static const double _searchRadiusKm = 5.0;
   static const int _markerCount = 5;
   static const double _circleRadiusPx = 120;
@@ -35,22 +35,21 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   final Random _rng = Random();
   bool _loading = false;
   bool _hasSearched = false; // ✅ 검색 시작 여부
-  LatLng? _corpLatLng;
-  List<Map<String, dynamic>> _pickedUsers = [];
+  LatLng? _userLatLng;
+  List<Map<String, dynamic>> _pickedCorps = [];
   int _visibleMarkerCount = 0;
-
   Timer? _markerTimer;
   NaverMapController? _mapController;
 
   void _onMapReady(NaverMapController controller) async {
     _mapController = controller;
-    if (_pickedUsers.isNotEmpty) {
+    if (_pickedCorps.isNotEmpty) {
       await _syncMapMarkers();
     }
-    if (_corpLatLng != null) {
+    if (_userLatLng != null) {
       await _mapController!.updateCamera(
         NCameraUpdate.scrollAndZoomTo(
-          target: NLatLng(_corpLatLng!.latitude, _corpLatLng!.longitude),
+          target: NLatLng(_userLatLng!.latitude, _userLatLng!.longitude),
           zoom: 12,
         ),
       );
@@ -62,7 +61,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
 
   // 서버에서 내려오는 회사 데이터 예시 형태
   // [{corpId: 1, name: "권상주의 백…", lat: 37.4979, lng: 127.0276, ...}, ...]
-  List<Map<String, dynamic>> _users = [];
+  List<Map<String, dynamic>> _corps = [];
 
   @override
   void initState() {
@@ -73,15 +72,15 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   // ✅ 캐시된 데이터 불러오기 (캐시 존재 여부 반환)
   Future<bool> _loadCachedData() async {
     final prefs = await SharedPreferences.getInstance();
-    final cachedData = prefs.getString('nearmap_corp_cached_data');
-    final cachedAddress = prefs.getString('nearmap_corp_cached_address');
-    final cachedLat = prefs.getDouble('nearmap_corp_cached_lat');
-    final cachedLng = prefs.getDouble('nearmap_corp_cached_lng');
+    final cachedData = prefs.getString('nearmap_cached_data');
+    final cachedAddress = prefs.getString('nearmap_cached_address');
+    final cachedLat = prefs.getDouble('nearmap_cached_lat');
+    final cachedLng = prefs.getDouble('nearmap_cached_lng');
 
     if (cachedData != null && cachedLat != null && cachedLng != null) {
       try {
         final List<dynamic> decoded = json.decode(cachedData);
-        final List<Map<String, dynamic>> users = decoded.map((item) {
+        final List<Map<String, dynamic>> corps = decoded.map((item) {
           return {
             ...Map<String, dynamic>.from(item),
             'latLng': LatLng(
@@ -92,27 +91,27 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
         }).toList();
 
         setState(() {
-          _corpLatLng = LatLng(cachedLat, cachedLng);
+          _userLatLng = LatLng(cachedLat, cachedLng);
           _currentAddress = cachedAddress;
-          _pickedUsers = users;
-          _users = users;
-          _visibleMarkerCount = users.length;
+          _pickedCorps = corps;
+          _corps = corps;
+          _visibleMarkerCount = corps.length;
           _loading = false;
         });
 
         // 지도에 마커 반영
         await _syncMapMarkers();
-        if (_mapController != null && _corpLatLng != null) {
+        if (_mapController != null && _userLatLng != null) {
           await _mapController!.updateCamera(
             NCameraUpdate.scrollAndZoomTo(
-              target: NLatLng(_corpLatLng!.latitude, _corpLatLng!.longitude),
+              target: NLatLng(_userLatLng!.latitude, _userLatLng!.longitude),
               zoom: 12,
             ),
           );
         }
         return true; // ✅ 캐시 데이터 로드 성공
       } catch (e) {
-        print('캐시 데이터 로드 오류: $e');
+        debugPrint('캐시 데이터 로드 오류: $e');
         setState(() => _loading = false);
         return false; // ✅ 캐시 데이터 로드 실패
       }
@@ -124,137 +123,91 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
 
   // ✅ 데이터를 캐시에 저장
   Future<void> _saveCachedData(
-      List<Map<String, dynamic>> users, String? address, LatLng? latLng) async {
+      List<Map<String, dynamic>> corps, String? address, LatLng? latLng) async {
     if (latLng == null) return;
 
     final prefs = await SharedPreferences.getInstance();
 
     // LatLng 객체를 제외한 데이터만 저장
-    final usersForCache = users.map((user) {
-      final Map<String, dynamic> copy = Map.from(user);
+    final corpsForCache = corps.map((corp) {
+      final Map<String, dynamic> copy = Map.from(corp);
       copy.remove('latLng'); // LatLng 객체 제거
       return copy;
     }).toList();
 
-    await prefs.setString(
-        'nearmap_corp_cached_data', json.encode(usersForCache));
-    await prefs.setString('nearmap_corp_cached_address', address ?? '');
-    await prefs.setDouble('nearmap_corp_cached_lat', latLng.latitude);
-    await prefs.setDouble('nearmap_corp_cached_lng', latLng.longitude);
+    await prefs.setString('nearmap_cached_data', json.encode(corpsForCache));
+    await prefs.setString('nearmap_cached_address', address ?? '');
+    await prefs.setDouble('nearmap_cached_lat', latLng.latitude);
+    await prefs.setDouble('nearmap_cached_lng', latLng.longitude);
   }
 
   Future<void> _init() async {
-    print('==================== _init 시작 ====================');
-
     setState(() {
       _loading = true;
       _hasSearched = true; // ✅ 검색 시작됨
-      _visibleMarkerCount = 0;
+      _visibleMarkerCount = 0; // 💡 초기화
     });
-    print('🔄 loading = true, visibleMarkerCount = 0 설정 완료');
 
     try {
-      print('📍 STEP 1: 현재 위치 획득 시작');
-      print('🕐 시간: ${DateTime.now()}');
-
-      _corpLatLng = await _getCurrentPosition();
-
-      print('📍 STEP 1 결과: _corpLatLng = $_corpLatLng');
-      print('📍 위도: ${_corpLatLng?.latitude}');
-      print('📍 경도: ${_corpLatLng?.longitude}');
-
-      if (_corpLatLng == null) {
-        print('❌ STEP 1 실패: 위치 정보 없음 - 초기화 중단');
-        print('==================== _init 종료 (실패) ====================');
-        return;
+      // 1) 현재 위치
+      _userLatLng = await _getCurrentPosition();
+      if (_userLatLng == null) {
+        if (mounted) setState(() => _loading = false);
+        return; // 위치 권한 거부/실패
       }
 
-      print('✅ STEP 1 성공: 위치 획득 완료');
-      print('📍 STEP 2: 주소 변환 시작');
+      // 2) 주소/주변 업체 불러오기 (현재 위치 기반)
+      final addr = await _getAddressFromLatLng(_userLatLng!);
+      final corps = await _fetchNearbyCorps();
 
-      final addr = await _getAddressFromLatLng(_corpLatLng!);
-
-      print('📍 STEP 2 결과: addr = $addr');
-
-      print('👥 STEP 3: 주변 유저 검색 시작');
-      print('🕐 시간: ${DateTime.now()}');
-
-      final users = await _fetchNearbyUsers();
-
-      print('👥 STEP 3 결과: users.length = ${users.length}');
-      if (users.isNotEmpty) {
-        print('👥 첫 번째 유저 샘플: ${users.first}');
-      }
-
-      print('🔄 STEP 4: 상태 업데이트 시작');
-
+      // 3) 상태 반영 및 캐시 저장
       if (mounted) {
         setState(() {
           _currentAddress = addr;
-          _pickedUsers = users;
-          _users = users;
-          _visibleMarkerCount = users.length;
+          _pickedCorps = corps;
+          _corps = corps; // 🔗 지도 마커 로직과 데이터 소스 통일
+          _visibleMarkerCount = corps.length;
         });
 
         // ✅ 캐시에 저장
-        await _saveCachedData(users, addr, _corpLatLng);
-
-        print('✅ STEP 4 완료: 상태 업데이트 완료');
-        print('🏠 _currentAddress = $_currentAddress');
-        print('👥 _pickedUsers.length = ${_pickedUsers.length}');
-      } else {
-        print('❌ STEP 4 실패: widget이 mounted되지 않음');
+        await _saveCachedData(corps, addr, _userLatLng);
       }
 
-      print('🗺️ STEP 5: 지도 마커 동기화 시작');
-      await _syncMapMarkers();
-      print('✅ STEP 5 완료: 지도 마커 동기화 완료');
+      // 4) 지도에 마커 반영 + 카메라 맞춤
+      //    (NaverMapController가 준비된 뒤에도 다시 호출됨)
+      await _syncMapMarkers(); // _pickedCorps → NMarker
 
-      print('📷 STEP 6: 카메라 현재 위치로 이동 시작');
       // 현재 위치 중심으로 카메라 이동 (반경 10km가 보이도록 줌 레벨 12)
-      if (_mapController != null && _corpLatLng != null) {
+      if (_mapController != null && _userLatLng != null) {
         await _mapController!.updateCamera(
           NCameraUpdate.scrollAndZoomTo(
-            target: NLatLng(_corpLatLng!.latitude, _corpLatLng!.longitude),
+            target: NLatLng(_userLatLng!.latitude, _userLatLng!.longitude),
             zoom: 12,
           ),
         );
       }
-      print('✅ STEP 6 완료: 카메라 현재 위치로 이동 완료');
-
-      print('⏰ STEP 7: 타이머 설정 시작');
-      if (_pickedUsers.isNotEmpty) {
-        _markerTimer =
-            Timer.periodic(const Duration(milliseconds: 300), (timer) {
-          if (_visibleMarkerCount < _pickedUsers.length) {
-            setState(() {
-              _visibleMarkerCount++;
-            });
-            print('⏰ 타이머: visibleMarkerCount = $_visibleMarkerCount');
-          } else {
-            print('⏰ 타이머 완료: 모든 마커 표시됨');
-            _markerTimer?.cancel();
-          }
-        });
-        print('✅ STEP 7 완료: 타이머 설정 완료');
-      } else {
-        print('⚠️ STEP 7 생략: pickedUsers가 비어있음');
-      }
     } catch (e, st) {
-      print('❌❌❌ [_init] 예외 발생 ❌❌❌');
-      print('에러: $e');
-      print('스택트레이스: $st');
-    } finally {
-      print('🔄 STEP FINAL: loading = false 설정');
+      debugPrint('[_init] error: $e\n$st');
       if (mounted) {
-        setState(() => _loading = false);
-        print('✅ STEP FINAL 완료: loading = false');
-      } else {
-        print('❌ STEP FINAL 실패: widget이 mounted되지 않음');
+        // 에러 메시지 노출이 필요하면 상태에 저장하세요.
+        // _errorMessage = '위치 초기화에 실패했습니다.';
       }
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
 
-    print('==================== _init 완료 ====================');
+    // ✅ _pickedCorps 세팅 후에 타이머 시작!
+    if (_pickedCorps.isNotEmpty) {
+      _markerTimer = Timer.periodic(const Duration(milliseconds: 300), (timer) {
+        if (_visibleMarkerCount < _pickedCorps.length) {
+          setState(() {
+            _visibleMarkerCount++;
+          });
+        } else {
+          _markerTimer?.cancel();
+        }
+      });
+    }
   }
 
   Future<void> _syncMapMarkers() async {
@@ -273,16 +226,21 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
     _markerPayloadById.clear();
 
     // 2) 새 마커 모두 추가
-    debugPrint('[마커 동기화] ${_pickedUsers.length}개 마커 추가 시작');
+    debugPrint('[마커 동기화] ${_pickedCorps.length}개 마커 추가 시작');
 
-    for (final u in _pickedUsers) {
-      final id = 'user_${u['userId']}';
-      final LatLng ll = u['latLng'] as LatLng;
+    for (final c in _pickedCorps) {
+      final id = 'corp_${c['corpId']}';
+
+      // 📍 서버 결과: {..., 'latLng': LatLng(latitude, longitude)}
+      final LatLng ll = c['latLng'] as LatLng;
       final pos = NLatLng(ll.latitude, ll.longitude);
 
+      // 새 마커 생성
       final marker = NMarker(id: id, position: pos);
       marker.setCaption(
-          NOverlayCaption(text: u['name']?.toString() ?? '', textSize: 11));
+          NOverlayCaption(text: c['corpName']?.toString() ?? '', textSize: 11));
+
+      // ✅ 마커 탭 → 기업 팝업 노출
       marker.setOnTapListener((_) {
         _onMarkerTappedShowCorp(id);
         return true;
@@ -291,8 +249,8 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
       try {
         await controller.addOverlay(marker);
         _markers[id] = marker;
-        _markerPayloadById[id] = Map<String, dynamic>.from(u);
-        debugPrint('[마커 추가] $id - ${u['name']}');
+        _markerPayloadById[id] = Map<String, dynamic>.from(c);
+        debugPrint('[마커 추가] $id - ${c['corpName']}');
       } catch (e) {
         debugPrint('[마커 추가 오류] $id: $e');
       }
@@ -307,7 +265,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
     if (corp == null) return;
     showDialog(
       context: context,
-      builder: (_) => PopupInfoMiniUser(user: corp),
+      builder: (_) => PopupInfoMiniCorp(corp: corp),
     );
   }
 
@@ -323,95 +281,71 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   }
 
   Future<LatLng?> _getCurrentPosition() async {
-    print('┌─ _getCurrentPosition 시작 ─┐');
-
     try {
-      print('│ 1️⃣ 위치 서비스 활성화 확인 중...');
+      debugPrint('🔍 위치 서비스 확인 중...');
 
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      print('│ 위치 서비스 활성화 여부: $serviceEnabled');
-
       if (!serviceEnabled) {
-        print('│ ❌ 위치 서비스가 비활성화되어 있음');
+        debugPrint('❌ 위치 서비스 비활성화됨');
+        // 위치 서비스 비활성화 시 설정 화면 안내
         if (mounted) {
           await _showLocationServiceDisabledDialog();
         }
-        print('└─ _getCurrentPosition 종료 (서비스 비활성화) ─┘');
         return null;
       }
 
-      print('│ 2️⃣ 권한 상태 확인 중...');
+      debugPrint('✅ 위치 서비스 활성화됨, 권한 확인 중...');
 
       // ✅ Google Play 정책 준수: 명시적 고지 다이얼로그 → 런타임 권한 요청
       LocationPermission permission = await Geolocator.checkPermission();
-      print('│ 현재 권한 상태: $permission');
+      debugPrint('📋 현재 권한 상태: $permission');
 
       if (permission == LocationPermission.denied) {
         if (!mounted) return null;
 
-        print('│ 🔒 권한이 거부됨. 명시적 고지 다이얼로그 표시 중...');
         // ✅ 명시적 고지 다이얼로그 표시 (Google Play 필수 요구사항)
+        debugPrint('📋 위치 권한 명시적 고지 다이얼로그 표시 중...');
         permission = await LocationPermissionDisclosure
             .requestLocationPermissionWithDisclosure(context);
-        print('│ 권한 요청 결과: $permission');
+        debugPrint('📋 권한 요청 결과: $permission');
 
         if (permission == LocationPermission.denied) {
-          print('│ ❌ 사용자가 권한을 거부함');
-          print('└─ _getCurrentPosition 종료 (권한 거부) ─┘');
+          debugPrint('❌ 위치 권한 거부됨');
           return null;
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
-        print('│ ❌ 권한이 영구적으로 거부됨');
-        print('└─ _getCurrentPosition 종료 (권한 영구 거부) ─┘');
+        debugPrint('❌ 위치 권한 영구 거부됨');
         return null;
       }
 
-      print('│ 3️⃣ 현재 위치 획득 시도 중...');
-      print('│ 정확도: LocationAccuracy.high');
-      print('│ 타임아웃: 15초');
+      debugPrint('📍 현재 위치 획득 중...');
 
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
         timeLimit: const Duration(seconds: 15),
       );
 
-      print('│ ✅ 위치 획득 성공!');
-      print('│ 위도: ${position.latitude}');
-      print('│ 경도: ${position.longitude}');
-      print('│ 정확도: ${position.accuracy}m');
-      print('│ 고도: ${position.altitude}m');
-      print('│ 시간: ${position.timestamp}');
-
-      final result = LatLng(position.latitude, position.longitude);
-      print('└─ _getCurrentPosition 성공 완료 ─┘');
-      return result;
+      debugPrint(
+          '✅ 위치 획득 성공: lat=${position.latitude}, lng=${position.longitude}');
+      return LatLng(position.latitude, position.longitude);
     } catch (e) {
-      print('│ ❌ 위치 획득 중 예외 발생: $e');
-      print('│ 예외 타입: ${e.runtimeType}');
+      debugPrint('❌ 현재 위치 가져오기 실패: $e');
 
+      // 마지막 알려진 위치 시도
       try {
-        print('│ 4️⃣ 마지막 알려진 위치 확인 시도...');
+        debugPrint('🔄 마지막 알려진 위치 확인 중...');
         final lastPosition = await Geolocator.getLastKnownPosition();
-
         if (lastPosition != null) {
-          print('│ ✅ 마지막 위치 발견!');
-          print('│ 위도: ${lastPosition.latitude}');
-          print('│ 경도: ${lastPosition.longitude}');
-          print('│ 시간: ${lastPosition.timestamp}');
-
-          final result = LatLng(lastPosition.latitude, lastPosition.longitude);
-          print('└─ _getCurrentPosition 완료 (마지막 위치 사용) ─┘');
-          return result;
-        } else {
-          print('│ ❌ 마지막 위치도 없음');
+          debugPrint(
+              '📍 마지막 위치 사용: lat=${lastPosition.latitude}, lng=${lastPosition.longitude}');
+          return LatLng(lastPosition.latitude, lastPosition.longitude);
         }
       } catch (e2) {
-        print('│ ❌ 마지막 위치 확인 중 예외: $e2');
+        debugPrint('❌ 마지막 위치도 실패: $e2');
       }
 
-      print('└─ _getCurrentPosition 실패 완료 ─┘');
       return null;
     }
   }
@@ -443,7 +377,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
             ],
           ),
           content: Text(
-            '주변 구직자 검색 기능을 사용하려면 기기의 위치 서비스를 활성화해 주세요.',
+            '주변 기업 검색 기능을 사용하려면 기기의 위치 서비스를 활성화해 주세요.',
             style: TextStyle(
               fontSize: 15,
               fontFamily: 'NotoSansKR',
@@ -522,18 +456,18 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   // ───────── 기존 메서드 수정 ─────────
   Future<void> _loadUserAndCorps() async {
     final prefs = await SharedPreferences.getInstance();
-    final corpId = prefs.getString('corpId');
-    debugPrint('🔑 corpId = $corpId');
+    final userId = prefs.getString('userId');
+    debugPrint('🔑 userId = $userId');
 
-    // (corpId 가 다른 곳에 필요하면 그대로 사용)
+    // (userId 가 다른 곳에 필요하면 그대로 사용)
 
     // ★ 주소 대신, 실시간 GPS 좌표 사용 ★
     final latlng = await _getCurrentLatLng();
     debugPrint('📍 현재 좌표 = $latlng');
 
     if (latlng != null && mounted) {
-      setState(() => _corpLatLng = latlng);
-      await _fetchNearbyUsers(); // ← 기존 로직 그대로
+      setState(() => _userLatLng = latlng);
+      await _fetchNearbyCorps(); // ← 기존 로직 그대로
     }
   }
 
@@ -591,139 +525,121 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
     }
   }
 
-  Future<List<Map<String, dynamic>>> _fetchNearbyUsers() async {
-    print('┌─ _fetchNearbyUsers 시작 (점진적 확장 버전) ─┐');
-
-    if (_corpLatLng == null) {
-      print('│ ❌ 기업 위치 정보 없음');
-      print('└─ _fetchNearbyUsers 실패 완료 ─┘');
+  Future<List<Map<String, dynamic>>> _fetchNearbyCorps() async {
+    if (_userLatLng == null) {
+      debugPrint('❌ _fetchNearbyCorps: 사용자 위치 없음');
       return [];
     }
 
     // 검색 반경을 점진적으로 확장 (5km → 10km → 15km → 20km)
     final radiusList = [5, 10, 15, 20];
-    final targetCount = 5; // 목표 유저 수
+    final targetCount = 5; // 목표 기업 수
 
     try {
       for (final radius in radiusList) {
-        print('│ 🔍 검색 반경: ${radius}km로 시도...');
+        debugPrint('🔍 [니어 탭] 검색 반경: ${radius}km로 시도...');
         final startTime = DateTime.now();
 
-        final uri = Uri.parse('https://api.itlab.io.kr/nearby-users').replace(
+        final uri = Uri.parse('https://api.itlab.io.kr/nearby-corps').replace(
           queryParameters: {
-            'lat': _corpLatLng!.latitude.toString(),
-            'lng': _corpLatLng!.longitude.toString(),
+            'lat': _userLatLng!.latitude.toString(),
+            'lng': _userLatLng!.longitude.toString(),
             'radius': radius.toString(),
             'limit': targetCount.toString(),
           },
         );
 
-        print('│ URL: $uri');
-
         final res = await http.get(uri);
-        print('│ 응답 상태 코드: ${res.statusCode}');
 
         if (res.statusCode != 200) {
-          print('│ ⚠️ ${radius}km 검색 실패, 다음 반경 시도...');
+          debugPrint('⚠️ ${radius}km 검색 실패, 다음 반경 시도...');
           continue;
         }
 
         final responseData = json.decode(res.body);
         final elapsed = DateTime.now().difference(startTime).inMilliseconds;
 
-        print('│ ✅ API 응답 성공: ${elapsed}ms');
-        print('│ 📊 반환된 유저 수: ${responseData['meta']['returned']}명');
-        print('│ 📊 총 주변 유저: ${responseData['meta']['total']}명');
+        debugPrint('✅ [니어 탭] API 응답 성공: ${elapsed}ms');
+        debugPrint('📊 반환된 기업 수: ${responseData['meta']['returned']}개');
+        debugPrint('📊 총 주변 기업: ${responseData['meta']['total']}개');
 
         final List data = responseData['data'] ?? [];
 
         if (data.length >= targetCount) {
-          print('│ ✅ ${radius}km에서 ${data.length}명 발견! 검색 완료');
+          debugPrint('✅ ${radius}km에서 ${data.length}개 발견! 검색 완료');
 
-          final result = data.map<Map<String, dynamic>>((user) {
+          return data.map<Map<String, dynamic>>((corp) {
             return <String, dynamic>{
-              'userId': user['userId'],
-              'id': user['userId'],
-              'name': user['name'],
-              'address': user['address'],
-              'birthdate': user['birthdate'],
-              'gender': user['gender'],
-              'images': user['images'] ?? [],
-              'userLocations': user['userLocations'],
-              'userJobs': user['userJobs'],
-              'userWorkTypes': user['userWorkTypes'],
-              'userPay': user['userPay'],
-              'userPeriod': user['userPeriod'],
-              'userDate': user['userDate'],
-              'job_experience': user['job_experience'],
-              'appeal_status': user['appeal_status'],
-              'matchScore': user['matchScore'] ?? <String, dynamic>{},
+              'corpId': corp['corpId'],
+              'corp_id': corp['corpId'],
+              'corpName': corp['corpName'],
+              'corpAdrees': corp['address'],
+              'address': corp['address'],
+              'category': corp['category'],
+              'corp_images': corp['corp_images'] ?? [],
+              'short_form_url': corp['short_form_url'],
+              'corpLocations': corp['corpLocations'],
+              'corpJobs': corp['corpJobs'],
+              'corpWorkTypes': corp['corpWorkTypes'],
+              'workPay': corp['workPay'],
+              'careerNoPref': corp['careerNoPref'],
+              'workerAge': corp['workerAge'],
+              'genderNoPref': corp['genderNoPref'],
+              'nationalityNoPref': corp['nationalityNoPref'],
               'latLng': LatLng(
-                (user['lat'] as num).toDouble(),
-                (user['lng'] as num).toDouble(),
+                (corp['lat'] as num).toDouble(),
+                (corp['lng'] as num).toDouble(),
               ),
-              'distance': user['distance'],
+              'distance': corp['distance'],
             };
           }).toList();
-
-          print('│ 최종 유저 수: ${result.length}');
-          print('└─ _fetchNearbyUsers 완료 ─┘');
-          return result;
         } else {
-          print('│ ⚠️ ${radius}km에서 ${data.length}명만 발견, 반경 확장...');
+          debugPrint('⚠️ ${radius}km에서 ${data.length}개만 발견, 반경 확장...');
 
           // 마지막 반경인 경우, 찾은 만큼이라도 반환
           if (radius == radiusList.last && data.isNotEmpty) {
-            print('│ ℹ️ 최대 반경(${radius}km) 도달, ${data.length}명 반환');
+            debugPrint('ℹ️ 최대 반경(${radius}km) 도달, ${data.length}개 반환');
 
-            final result = data.map<Map<String, dynamic>>((user) {
+            return data.map<Map<String, dynamic>>((corp) {
               return <String, dynamic>{
-                'userId': user['userId'],
-                'id': user['userId'],
-                'name': user['name'],
-                'address': user['address'],
-                'birthdate': user['birthdate'],
-                'gender': user['gender'],
-                'images': user['images'] ?? [],
-                'userLocations': user['userLocations'],
-                'userJobs': user['userJobs'],
-                'userWorkTypes': user['userWorkTypes'],
-                'userPay': user['userPay'],
-                'userPeriod': user['userPeriod'],
-                'userDate': user['userDate'],
-                'job_experience': user['job_experience'],
-                'appeal_status': user['appeal_status'],
-                'matchScore': user['matchScore'] ?? <String, dynamic>{},
+                'corpId': corp['corpId'],
+                'corp_id': corp['corpId'],
+                'corpName': corp['corpName'],
+                'corpAdrees': corp['address'],
+                'address': corp['address'],
+                'category': corp['category'],
+                'corp_images': corp['corp_images'] ?? [],
+                'short_form_url': corp['short_form_url'],
+                'corpLocations': corp['corpLocations'],
+                'corpJobs': corp['corpJobs'],
+                'corpWorkTypes': corp['corpWorkTypes'],
+                'workPay': corp['workPay'],
+                'careerNoPref': corp['careerNoPref'],
+                'workerAge': corp['workerAge'],
+                'genderNoPref': corp['genderNoPref'],
+                'nationalityNoPref': corp['nationalityNoPref'],
                 'latLng': LatLng(
-                  (user['lat'] as num).toDouble(),
-                  (user['lng'] as num).toDouble(),
+                  (corp['lat'] as num).toDouble(),
+                  (corp['lng'] as num).toDouble(),
                 ),
-                'distance': user['distance'],
+                'distance': corp['distance'],
               };
             }).toList();
-
-            print('│ 최종 유저 수: ${result.length}');
-            print('└─ _fetchNearbyUsers 완료 ─┘');
-            return result;
           }
         }
       }
 
-      print('│ ❌ 모든 반경에서 충분한 유저를 찾지 못함');
-      print('└─ _fetchNearbyUsers 완료 ─┘');
+      debugPrint('❌ 모든 반경에서 충분한 기업을 찾지 못함');
       return [];
-    } catch (e, st) {
-      print('│ ❌ _fetchNearbyUsers 예외 발생');
-      print('│ 에러: $e');
-      print('│ 스택: $st');
-      print('└─ _fetchNearbyUsers 실패 완료 ─┘');
+    } catch (e) {
+      debugPrint('❌ _fetchNearbyCorps 오류: $e');
       return [];
     }
   }
 
   List<Widget> _buildMarkers(Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final angleStep = 2 * pi / _pickedUsers.length;
+    final angleStep = 2 * pi / _pickedCorps.length;
     final radius = 180.0; // 🎯 반지름 고정값 (가장자리로 너무 밀리지 않도록 적당한 값)
     final verticalShift = 60.0; // 🎯 전체 마커를 위로 올릴 값
 
@@ -734,10 +650,10 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
         center.dy + radius * sin(angle) - verticalShift,
       );
 
-      final user = _pickedUsers[i];
-      final hasLogo = user['images'] != null &&
-          user['images'] is List &&
-          user['images'].isNotEmpty;
+      final corp = _pickedCorps[i];
+      final hasLogo = corp['corp_images'] != null &&
+          corp['corp_images'] is List &&
+          corp['corp_images'].isNotEmpty;
 
       return Positioned(
         left: offset.dx - 60, // 📍 마커 중앙 정렬 보정 (marker width의 절반)
@@ -746,18 +662,15 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
           onTap: () {
             showDialog(
               context: context,
-              builder: (_) => PopupInfoMiniUser(user: user),
+              builder: (_) => PopupInfoMiniCorp(corp: corp),
             );
           },
           child: Column(
             children: [
-              Stack(
-                alignment: Alignment.center,
-              ),
               SizedBox(
                 width: 80,
                 child: Text(
-                  user['name'] ?? '(이름없음)',
+                  corp['corpName'] ?? '(이름없음)',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 14,
@@ -870,7 +783,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                     height: listH,
                     child: const Center(
                       child: Text(
-                        '검색 버튼을 클릭하여 주변 인재를 찾아보세요!',
+                        '검색 버튼을 클릭하여 주변 기업을 찾아보세요!',
                         style: TextStyle(
                           fontSize: 16,
                           color: Colors.black,
@@ -943,7 +856,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                                   ),
                                   SizedBox(height: 20),
                                   Text(
-                                    '주변 인재를 검색하고 있습니다',
+                                    '주변 기업을 검색하고 있습니다',
                                     style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600,
@@ -988,7 +901,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                     height: listH,
                     child: const Center(
                       child: Text(
-                        '검색 버튼을 클릭하여 주변 인재를 찾아보세요!',
+                        '검색 버튼을 클릭하여 주변 기업을 찾아보세요!',
                         style: TextStyle(
                           fontSize: 16,
                           color: Color.fromARGB(255, 234, 179, 73),
@@ -1002,10 +915,10 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
               ],
             );
           }
-          if (_corpLatLng == null) {
+          if (_userLatLng == null) {
             return const Center(child: Text('위치 정보를 가져올 수 없습니다.'));
           }
-          debugPrint('📡 build(): _userLatLng = $_corpLatLng');
+          debugPrint('📡 build(): _userLatLng = $_userLatLng');
 
           final double listH = MediaQuery.of(context).size.height * 0.25;
           return Column(
@@ -1036,55 +949,32 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                       top: 60,
                       left: 16,
                       right: 16,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _currentAddress ?? '현재 위치를 불러오는 중...',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white, // ✅ 흰색으로 변경
-                              shadows: const [
-                                // ✅ 더 강한 드롭섀도우 효과
-                                Shadow(
-                                  offset: Offset(0, 0),
-                                  blurRadius: 8.0,
-                                  color: Colors.black87,
-                                ),
-                                Shadow(
-                                  offset: Offset(2.0, 2.0),
-                                  blurRadius: 6.0,
-                                  color: Colors.black54,
-                                ),
-                                Shadow(
-                                  offset: Offset(-2.0, -2.0),
-                                  blurRadius: 6.0,
-                                  color: Colors.black54,
-                                ),
-                              ],
+                      child: Text(
+                        _currentAddress ?? '현재 위치를 불러오는 중...',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white, // ✅ 흰색으로 변경
+                          shadows: const [
+                            // ✅ 드롭섀도우 강화
+                            Shadow(
+                              offset: Offset(0, 0),
+                              blurRadius: 8.0,
+                              color: Colors.black87,
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            '실제 유저의 위치가 아닙니다.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.red,
-                              shadows: [
-                                // ✅ 드롭섀도우 추가
-                                Shadow(
-                                  offset: Offset(1.0, 1.0),
-                                  blurRadius: 2.0,
-                                  color: Colors.white,
-                                ),
-                              ],
+                            Shadow(
+                              offset: Offset(2.0, 2.0),
+                              blurRadius: 6.0,
+                              color: Colors.black54,
                             ),
-                          ),
-                        ],
+                            Shadow(
+                              offset: Offset(-2.0, -2.0),
+                              blurRadius: 6.0,
+                              color: Colors.black54,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     // 새로고침 버튼
@@ -1110,27 +1000,32 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
 
                           // 현재 위치 다시 가져오기
                           final newPosition = await _getCurrentPosition();
+                          debugPrint(
+                              '[새로고침] 현재 위치: lat=${newPosition?.latitude}, lng=${newPosition?.longitude}');
+
                           if (newPosition != null) {
-                            _corpLatLng = newPosition;
+                            _userLatLng = newPosition;
 
                             // 주소 업데이트
                             final addr =
                                 await _getAddressFromLatLng(newPosition);
+                            debugPrint('[새로고침] 주소: $addr');
 
-                            // 주변 유저 재검색
-                            final users = await _fetchNearbyUsers();
+                            // 주변 기업 재검색
+                            final corps = await _fetchNearbyCorps();
+                            debugPrint('[새로고침] 검색된 기업 수: ${corps.length}');
 
                             if (mounted) {
                               setState(() {
                                 _currentAddress = addr;
-                                _pickedUsers = users;
-                                _users = users;
-                                _visibleMarkerCount = users.length;
+                                _pickedCorps = corps;
+                                _corps = corps;
+                                _visibleMarkerCount = corps.length;
                                 _loading = false;
                               });
 
                               // ✅ 캐시에 저장
-                              await _saveCachedData(users, addr, newPosition);
+                              await _saveCachedData(corps, addr, newPosition);
 
                               // 플러그인 준비 대기
                               await Future.delayed(
@@ -1140,12 +1035,14 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                               try {
                                 await _syncMapMarkers();
                               } catch (e) {
-                                print('마커 업데이트 오류: $e');
+                                debugPrint('[새로고침] 마커 업데이트 오류: $e');
                               }
 
                               // 카메라 이동
                               if (_mapController != null) {
                                 try {
+                                  debugPrint(
+                                      '[새로고침] 카메라 이동 시작: lat=${newPosition.latitude}, lng=${newPosition.longitude}, zoom=12');
                                   await _mapController!.updateCamera(
                                     NCameraUpdate.scrollAndZoomTo(
                                       target: NLatLng(newPosition.latitude,
@@ -1153,8 +1050,9 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                                       zoom: 12,
                                     ),
                                   );
+                                  debugPrint('[새로고침] 카메라 이동 완료');
                                 } catch (e) {
-                                  print('카메라 업데이트 오류: $e');
+                                  debugPrint('[새로고침] 카메라 업데이트 오류: $e');
                                 }
                               }
                             }
@@ -1182,11 +1080,11 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                 top: false,
                 bottom: false,
                 child: _BottomCorpList(
-                  users: _pickedUsers.length <= 5
-                      ? _pickedUsers
-                      : _pickedUsers.take(5).toList(),
-                  onTapItem: (user) {
-                    final id = 'user_${user['userId']}';
+                  corps: _pickedCorps.length <= 5
+                      ? _pickedCorps
+                      : _pickedCorps.take(5).toList(),
+                  onTapItem: (corp) {
+                    final id = 'corp_${corp['corpId']}';
                     _onCorpTapped(id);
                   },
                 ),
@@ -1201,20 +1099,20 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
   // ───────────────── 마커/리스트 탭: 카메라 이동 + 팝업 ─────────────────
   void _onCorpTapped(String markerId) async {
     // _markerPayloadById 를 쓰지 않더라도, 리스트의 corp map 을 그대로 활용 가능
-    final user = _pickedUsers.firstWhere(
-      (c) => 'user_${c['userId']}' == markerId,
+    final corp = _pickedCorps.firstWhere(
+      (c) => 'corp_${c['corpId']}' == markerId,
       orElse: () => {},
     );
-    if (user.isEmpty) return;
+    if (corp.isEmpty) return;
 
     // latLng 또는 lat/lng 형태를 지원
     NLatLng? target;
-    if (user['latLng'] != null && user['latLng'] is LatLng) {
-      final ll = user['latLng'] as LatLng;
+    if (corp['latLng'] != null && corp['latLng'] is LatLng) {
+      final ll = corp['latLng'] as LatLng;
       target = NLatLng(ll.latitude, ll.longitude);
-    } else if (user['lat'] != null && user['lng'] != null) {
+    } else if (corp['lat'] != null && corp['lng'] != null) {
       target = NLatLng(
-          (user['lat'] as num).toDouble(), (user['lng'] as num).toDouble());
+          (corp['lat'] as num).toDouble(), (corp['lng'] as num).toDouble());
     }
     if (target != null) {
       await _mapController?.updateCamera(
@@ -1226,23 +1124,23 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
     if (!mounted) return;
     showDialog(
       context: context,
-      builder: (_) => PopupInfoMiniUser(user: user),
+      builder: (_) => PopupInfoMiniCorp(corp: corp),
     );
   }
 }
 
 // ───────────────── 하단 리스트 위젯 ─────────────────
 class _BottomCorpList extends StatelessWidget {
-  final List<Map<String, dynamic>> users;
-  final void Function(Map<String, dynamic> user) onTapItem;
-  const _BottomCorpList({required this.users, required this.onTapItem});
+  final List<Map<String, dynamic>> corps;
+  final void Function(Map<String, dynamic> corp) onTapItem;
+  const _BottomCorpList({required this.corps, required this.onTapItem});
 
   @override
   Widget build(BuildContext context) {
     final double h = MediaQuery.of(context).size.height * 0.25; // 화면의 1/4
 
     // 결과가 없을 때 안내 메시지 표시
-    if (users.isEmpty) {
+    if (corps.isEmpty) {
       return Container(
         decoration: const BoxDecoration(
           color: Colors.white,
@@ -1259,7 +1157,7 @@ class _BottomCorpList extends StatelessWidget {
         height: h,
         child: const Center(
           child: Text(
-            '주변에 유저가 없습니다',
+            '주변에 기업이 없습니다',
             style: TextStyle(
               fontSize: 16,
               color: Colors.black54,
@@ -1286,52 +1184,19 @@ class _BottomCorpList extends StatelessWidget {
       height: h,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: users.length,
+        itemCount: corps.length,
         separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
-          final user = users[index];
-          final name = (user['name'] ?? user['name'] ?? '이름').toString();
-          // ✅ jobs: List 또는 JSON 문자열로 오는 경우가 있어 보기 좋게 정리
-          final String jobs = (() {
-            final raw = user['jobs'];
-            if (raw is List) {
-              return raw
-                  .whereType<String>()
-                  .map((e) => e.trim())
-                  .where((e) => e.isNotEmpty)
-                  .join(', ');
-            } else if (raw is String) {
-              final t = raw.trim();
-              if (t.startsWith('[') && t.endsWith(']')) {
-                try {
-                  final parsed = jsonDecode(t);
-                  if (parsed is List) {
-                    return parsed
-                        .whereType<String>()
-                        .map((e) => e.trim())
-                        .where((e) => e.isNotEmpty)
-                        .join(', ');
-                  }
-                } catch (_) {/* fallback 아래 처리 */}
-                return t
-                    .replaceAll('[', '')
-                    .replaceAll(']', '')
-                    .replaceAll('"', '')
-                    .split(',')
-                    .map((e) => e.trim())
-                    .where((e) => e.isNotEmpty)
-                    .join(', ');
-              }
-              return t;
-            }
-            return '구직';
-          })();
-          final img =
-              (user['images'] is List && (user['images'] as List).isNotEmpty)
-                  ? (user['images'] as List).first.toString()
-                  : null;
+          final corp = corps[index];
+          final name = (corp['name'] ?? corp['corpName'] ?? '회사명').toString();
+          final category =
+              (corp['category'] ?? corp['category'] ?? '카테고리').toString();
+          final img = (corp['corp_images'] is List &&
+                  (corp['corp_images'] as List).isNotEmpty)
+              ? (corp['corp_images'] as List).first.toString()
+              : null;
           return GestureDetector(
-            onTap: () => onTapItem(user),
+            onTap: () => onTapItem(corp),
             child: SizedBox(
               width: 180,
               height: h - 16, // ✅ 패딩(8*2)을 제외한 높이
@@ -1373,7 +1238,7 @@ class _BottomCorpList extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(10, 0, 10, 4),
                       child: Text(
-                        jobs,
+                        category,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(

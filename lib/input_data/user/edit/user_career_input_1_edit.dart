@@ -51,8 +51,27 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
 
   void _loadEducationData() {
     schoolNameController.text = widget.educationData['school_name'] ?? '';
-    selectedLevel = widget.educationData['level'];
-    selectedState = widget.educationData['state'];
+    
+    // level이 리스트에 있는지 확인
+    final levelValue = widget.educationData['level'];
+    if (levelValue != null && educationLevels.contains(levelValue)) {
+      selectedLevel = levelValue;
+    } else {
+      // "대학원"을 "대학원(석사)"로 매핑 (서버 데이터 호환성)
+      if (levelValue == '대학원') {
+        selectedLevel = '대학원(석사)';
+      } else {
+        selectedLevel = null;
+      }
+    }
+    
+    // state가 리스트에 있는지 확인
+    final stateValue = widget.educationData['state'];
+    if (stateValue != null && educationStates.contains(stateValue)) {
+      selectedState = stateValue;
+    } else {
+      selectedState = null;
+    }
 
     // 기존 기간 데이터 파싱 (예: "2018.03 ~ 2022.02")
     String duration = widget.educationData['duration'] ?? '';
@@ -79,6 +98,9 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
     required List<String> items,
     required ValueChanged<String?> onChanged,
   }) {
+    // value가 items 리스트에 있는지 확인, 없으면 null로 설정
+    final validValue = (value != null && items.contains(value)) ? value : null;
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -86,7 +108,7 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: value,
+          value: validValue,
           decoration: const InputDecoration(
             border: OutlineInputBorder(),
           ),

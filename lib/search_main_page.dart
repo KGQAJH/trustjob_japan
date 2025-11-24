@@ -5,10 +5,10 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'components/top_navigation_bar_nomal_form_main.dart';
 import 'components/bottom_nv.dart';
-import 'nearmap.dart';
-import 'nearmap_corp.dart';
-import 'category_user_page.dart';
-import 'category_corp_page.dart';
+import 'search/nearmap.dart';
+import 'search/nearmap_corp.dart';
+import 'search/category_user_page.dart';
+import 'search/category_corp_page.dart';
 import 'cash/SubscriptionPage.dart';
 
 /// 통합 검색 페이지 (니어 + 검색)

@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
-import 'components/bottom_nv.dart';
+import '../components/top_navigation_bar_nomal_form.dart';
+import '../components/bottom_nv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'components/popup/option_tcu.dart';
-import 'components/popup/option_open_source.dart';
-import 'components/popup/option_itLAB_information.dart';
+import '../components/popup/option_tcu.dart';
+import '../components/popup/option_open_source.dart';
+import '../components/popup/option_itLAB_information.dart';
 import 'change_password_page.dart'; // ★ 추가
-import 'components/popup/msgbox_delete.dart';
-import 'components/popup/msgbox_cardhide.dart';
-import 'questions_page.dart';
-import 'services/alarm_onoff.dart';
+import '../components/popup/msgbox_delete.dart';
+import '../components/popup/msgbox_cardhide.dart';
+import '../questions_page.dart';
+import '../services/alarm_onoff.dart';
 
 class OptionPage extends StatefulWidget {
   final String userId;

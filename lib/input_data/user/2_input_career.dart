@@ -17,11 +17,15 @@ import 'package:table_calendar/table_calendar.dart';
 class UserCareerInput extends StatefulWidget {
   final String userId;
   final int? initialStep; // 초기 스텝 설정
+  final bool isEditMode;
+  final Map<String, dynamic>? existingData;
 
   const UserCareerInput({
     Key? key,
     required this.userId,
     this.initialStep,
+    this.isEditMode = false,
+    this.existingData,
   }) : super(key: key);
 
   @override
@@ -203,6 +207,69 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
 
   /// 캐시에서 데이터 복원
   Future<void> _loadCachedData() async {
+    // 수정 모드이고 existingData가 있으면 우선 사용
+    if (widget.isEditMode && widget.existingData != null) {
+      try {
+        final data = widget.existingData!;
+        setState(() {
+          // 기존 경력 데이터를 careers 리스트에 추가
+          careers.clear();
+          if (data['company'] != null || data['task'] != null || data['duration'] != null) {
+            careers.add({
+              'company': data['company']?.toString() ?? "",
+              'task': data['task']?.toString() ?? "",
+              'duration': data['duration']?.toString() ?? "",
+            });
+          }
+          careerCount = careers.length;
+          
+          // 현재 입력 필드에 값 설정
+          companyNameController.text = data['company']?.toString() ?? '';
+          taskController.text = data['task']?.toString() ?? '';
+          
+          // duration 파싱
+          if (data['duration'] != null && data['duration'].toString().isNotEmpty) {
+            final durationStr = data['duration'].toString();
+            if (durationStr.contains('재직 중')) {
+              isCurrentlyWorking = true;
+              final parts = durationStr.split(' ~ ');
+              if (parts.isNotEmpty) {
+                try {
+                  final start = DateTime.parse(parts[0]);
+                  selectedStartDate = start;
+                  selectedEndDate = null;
+                  selectedDateRange = DateTimeRange(start: start, end: DateTime.now());
+                  dateSelectionMode = 'start';
+                } catch (e) {
+                  debugPrint('날짜 파싱 오류: $e');
+                }
+              }
+            } else {
+              final parts = durationStr.split(' ~ ');
+              if (parts.length == 2) {
+                try {
+                  final start = DateTime.parse(parts[0]);
+                  final end = DateTime.parse(parts[1]);
+                  selectedStartDate = start;
+                  selectedEndDate = end;
+                  selectedDateRange = DateTimeRange(start: start, end: end);
+                  dateSelectionMode = 'start';
+                } catch (e) {
+                  debugPrint('날짜 파싱 오류: $e');
+                }
+              }
+            }
+          }
+          
+          stepIndex = 0; // 첫 번째 스텝으로
+        });
+        debugPrint('📥 수정 모드 데이터 로드 완료: company=${data['company']}, task=${data['task']}, duration=${data['duration']}');
+        return;
+      } catch (e) {
+        debugPrint('⚠️ 수정 모드 데이터 로드 실패: $e');
+      }
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId') ?? widget.userId;
     if (userId.isEmpty) return;
@@ -245,7 +312,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                   selectedEndDate = null;
                   selectedDateRange = DateTimeRange(start: start, end: DateTime.now());
                   dateSelectionMode = 'start';
-                } catch (e) {
+    } catch (e) {
                   debugPrint('날짜 파싱 오류: $e');
                 }
               }
@@ -389,7 +456,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
     }
     
     if (company.isNotEmpty && task.isNotEmpty && duration != null) {
-      setState(() {
+    setState(() {
         careers.add({
           'company': company,
           'task': task,
@@ -464,7 +531,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
           },
           onSubmitted: (_) {
             if (companyNameController.text.trim().isNotEmpty) {
-              setState(() {
+      setState(() {
                 stepIndex++;
               });
               companyNameFocusNode.unfocus();
@@ -486,8 +553,8 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
         : (_focusedDay.isAfter(lastDay) ? lastDay : _focusedDay);
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
         Text(
           '근무 기간을 선택해주세요!',
           style: TextStyle(
@@ -501,8 +568,8 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
         Container(
           padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
               // 왼쪽 화살표
               IconButton(
                 icon: Icon(Icons.chevron_left, color: Colors.black),
@@ -518,7 +585,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
               // 년도/월 (클릭 가능)
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: [
+                    children: [
                   GestureDetector(
                     onTap: () => _showYearPicker(),
                     child: Padding(
@@ -537,7 +604,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                     onTap: () => _showMonthPicker(),
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: 4.w),
-                      child: Text(
+                        child: Text(
                         '${_focusedDay.month}월',
                         style: TextStyle(
                           fontSize: 20.sp,
@@ -545,10 +612,10 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                           fontFamily: 'NotoSansKR',
                         ),
                       ),
-                    ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
               // 오른쪽 화살표
               IconButton(
                 icon: Icon(Icons.chevron_right, color: Colors.black),
@@ -569,9 +636,9 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
           padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              GestureDetector(
-                onTap: () {
+                  children: [
+                    GestureDetector(
+                      onTap: () {
                   setState(() {
                     dateSelectionMode = 'start';
                   });
@@ -632,9 +699,9 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
+                ),
+              ],
+            ),
         ),
         TableCalendar(
           locale: 'ko_KR',
@@ -764,10 +831,10 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+              children: [
         Text(
           '담당 업무를 입력해주세요! (최대 100자)',
-          style: TextStyle(
+                  style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
             fontFamily: 'NotoSansKR',
@@ -903,7 +970,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
             calendarStyle: CalendarStyle(
               outsideDaysVisible: false,
               selectedDecoration: BoxDecoration(
-                color: Colors.black,
+                    color: Colors.black,
                 shape: BoxShape.circle,
               ),
             ),
@@ -934,8 +1001,8 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
+                  children: [
+                    Text(
           '자격증을 인증하고 뱃지를 얻어봐요!\n자격증이 없어도 다음 단계로 진행할 수 있습니다.',
           style: TextStyle(
             fontSize: 16.sp,
@@ -967,7 +1034,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
       children: [
         Text(
           '포트폴리오를 업로드해봐요!\n포트폴리오가 없어도 다음 단계로 진행할 수 있습니다.',
-          style: TextStyle(
+                        style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
             fontFamily: 'NotoSansKR',
@@ -990,7 +1057,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
             child: Container(
               width: (MediaQuery.of(context).size.width * 0.85).clamp(300.0, 480.0),
               height: (MediaQuery.of(context).size.width * 0.85).clamp(300.0, 480.0),
-              decoration: BoxDecoration(
+                            decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(24.r),
                 boxShadow: [
@@ -1028,14 +1095,14 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                          ],
-                        ),
+                ),
+              ],
+            ),
                       ),
                     )
                   : Column(
                       mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
+              children: [
                         _certificateImageAnimationController != null && _certificateScaleAnimation != null && _certificateRotationAnimation != null
                             ? AnimatedBuilder(
                                 animation: _certificateImageAnimationController!,
@@ -1063,7 +1130,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                         SizedBox(height: 16.h),
                         Text(
                           "자격증 업로드하기",
-                          style: TextStyle(
+                  style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w600,
                             fontFamily: 'NotoSansKR',
@@ -1071,16 +1138,16 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                           ),
                         ),
                         SizedBox(height: 4.h),
-                        Text(
+                Text(
                           "pdf, jpg, jpeg, png 파일만 업로드 가능",
                           style: TextStyle(
                             fontSize: 13.sp,
                             fontFamily: 'NotoSansKR',
                             color: Colors.black54,
-                          ),
-                        ),
-                      ],
-                    ),
+                  ),
+                ),
+              ],
+            ),
             ),
           ),
           if (_certificateFiles.isNotEmpty)
@@ -1122,10 +1189,10 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
         children: [
           GestureDetector(
             onTap: _pickPortfolioFile,
-            child: Container(
+          child: Container(
               width: (MediaQuery.of(context).size.width * 0.85).clamp(300.0, 480.0),
               height: (MediaQuery.of(context).size.width * 0.85).clamp(300.0, 480.0),
-              decoration: BoxDecoration(
+            decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(24.r),
                 boxShadow: [
@@ -1141,9 +1208,9 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(24.r),
                       child: Center(
-                        child: Column(
+            child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
+              children: [
                             Icon(
                               Icons.description,
                               size: 80.sp,
@@ -1152,9 +1219,9 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                             SizedBox(height: 8.h),
                             Padding(
                               padding: EdgeInsets.symmetric(horizontal: 16.w),
-                              child: Text(
+                        child: Text(
                                 _portfolioFileNames.isNotEmpty ? _portfolioFileNames.first : '파일',
-                                style: TextStyle(
+                          style: TextStyle(
                                   fontSize: 14.sp,
                                   fontFamily: 'NotoSansKR',
                                   color: Colors.grey[600],
@@ -1214,9 +1281,9 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                             color: Colors.black54,
                           ),
                         ),
-                      ],
-                    ),
-            ),
+                    ],
+                  ),
+                ),
           ),
           if (_portfolioFiles.isNotEmpty)
             Positioned(
@@ -1588,6 +1655,14 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
         });
       }
     } else {
+      // 수정 모드이고 첫 번째 스텝이면 profile_user.dart로 이동
+      if (widget.isEditMode) {
+        if (mounted) {
+          Navigator.pop(context, true);
+        }
+        return;
+      }
+      
       await _saveCachedData();
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? widget.userId;
@@ -1660,6 +1735,14 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                           ? () async {
                               await saveDataToServer();
 
+                              // 수정 모드이면 profile_user.dart로 이동
+                              if (widget.isEditMode) {
+                                if (mounted) {
+                                  Navigator.pop(context, true);
+                                }
+                                return;
+                              }
+
                             final prefs = await SharedPreferences.getInstance();
                               final userId = prefs.getString('userId') ?? widget.userId;
                             if (userId.isNotEmpty) {
@@ -1668,7 +1751,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                               debugPrint('📍 진행 상태 저장: career_2_2');
                             }
 
-                              if (mounted) {
+                            if (mounted) {
                                 // 포트폴리오 업로드 후 바로 다음 페이지로 이동
                                 Navigator.of(context).pushReplacement(
                                   MaterialPageRoute(
@@ -1679,8 +1762,25 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                             }
                           : (stepIndex == 2
                               ? () {
-                                  // 담당업무 입력 후 경력 저장하고 체크포인트 팝업 표시
+                                  // 담당업무 입력 후 경력 저장
                                   _saveCurrentCareer();
+                                  
+                                  // 수정 모드이면 체크포인트 팝업 없이 다음 스텝으로 이동
+                                  if (widget.isEditMode) {
+                                    setState(() {
+                                      stepIndex++;
+                                    });
+                                    if (_verticalScrollController.hasClients) {
+                                      _verticalScrollController.animateTo(
+                                        0,
+                                        duration: const Duration(milliseconds: 300),
+                                        curve: Curves.easeOut,
+                                      );
+                                    }
+                                    return;
+                                  }
+                                  
+                                  // 신규 등록 모드일 때만 체크포인트 팝업 표시
                                   setState(() {
                                     _checkPointStep = 0;
                                   });
@@ -1720,11 +1820,11 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                           ),
                         ),
                 ),
-              ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
-          ),
     );
   }
 
@@ -1807,6 +1907,11 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
 
   // 체크포인트 팝업 표시 (하단 버튼 포함)
   void _showCheckPointPopupWithButtons() {
+    // 수정 모드일 때는 팝업을 표시하지 않음
+    if (widget.isEditMode) {
+      return;
+    }
+    
     final stepData = _getCheckPointStepData(_checkPointStep);
     final yesButtonText = stepData['items'][1]['text'] as String;
     final title = stepData['title'] as String;
@@ -1863,10 +1968,10 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                       ),
                       SizedBox(height: 12.h),
                       _buildStepContent(),
-                    ],
-                  ),
-                ),
-              ),
+              ],
+            ),
+          ),
+        ),
               _buildBottomButton(),
             ],
           ),
@@ -2010,7 +2115,7 @@ class _YearMonthPickerState extends State<_YearMonthPicker> with TickerProviderS
             SizedBox(width: 12.w),
             AnimatedBuilder(
               animation: controller,
-              builder: (context, child) {
+        builder: (context, child) {
                 return CustomPaint(
                   size: Size(24.w, 24.w),
                   painter: CheckmarkPainter(

@@ -3,8 +3,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/function/back_act_btn.dart';
-import 'package:trustjob/info_page_user.dart';
-import 'package:trustjob/info_page_corp.dart';
 import 'package:trustjob/maching_card/user/match_card_corp.dart';
 import 'package:trustjob/maching_card/corp/match_card_user.dart';
 import 'package:trustjob/my_profile/user/profile_user.dart';
@@ -57,10 +55,12 @@ class _TopNavigationBarNomalFormState
 
   Future<void> _loadUserInfo() async {
     final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _userId = prefs.getString('userId') ?? '';
-      _corpId = prefs.getString('corpId') ?? '';
-    });
+    if (mounted) {
+      setState(() {
+        _userId = prefs.getString('userId') ?? '';
+        _corpId = prefs.getString('corpId') ?? '';
+      });
+    }
 
     // 기존 개별 함수 대신 통합 함수 호출
     await _checkAlarm();
@@ -104,9 +104,11 @@ class _TopNavigationBarNomalFormState
 
       // 2. 모든 알람이 꺼져있으면 빨간점 숨김
       if (!notificationEnabled && !chatEnabled) {
-        setState(() {
-          _hasNewAlarm = false;
-        });
+        if (mounted) {
+          setState(() {
+            _hasNewAlarm = false;
+          });
+        }
         return;
       }
 
@@ -160,9 +162,11 @@ class _TopNavigationBarNomalFormState
       }
 
       // 5. 알림 또는 채팅에 읽지 않은 것이 있으면 빨간점 표시
-      setState(() {
-        _hasNewAlarm = hasUnreadNotifications || hasUnreadChats;
-      });
+      if (mounted) {
+        setState(() {
+          _hasNewAlarm = hasUnreadNotifications || hasUnreadChats;
+        });
+      }
     } catch (e) {
       print("[통합 알람 체크] error: $e");
     }

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:trustjob/app_navigator.dart';
+import 'package:trustjob/services/app_navigator.dart';
 
 
 Future<Future<Object?>?> msgbox(

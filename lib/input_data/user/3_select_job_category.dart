@@ -8,7 +8,14 @@ import '4_select_work_type.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class UserCareerInputJob extends StatefulWidget {
-  const UserCareerInputJob({Key? key}) : super(key: key);
+  final bool isEditMode;
+  final Map<String, dynamic>? existingData;
+
+  const UserCareerInputJob({
+    Key? key,
+    this.isEditMode = false,
+    this.existingData,
+  }) : super(key: key);
 
   @override
   UserCareerInputJobState createState() => UserCareerInputJobState();
@@ -24,11 +31,13 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
   
   // 근무위치 선택 상태
   String? selectedMainLocation; // 선택된 대분류
-  String? selectedLocationInitial; // 선택된 초성 필터 (근무위치)
+  String? selectedLocationInitial; // 선택된 초성 필터 (근무위치 대분류)
+  String? selectedSubLocationInitial; // 선택된 초성 필터 (근무위치 소분류)
   
   // 구직직종 선택 상태
   String? selectedMainJob; // 선택된 대분류
-  String? selectedJobInitial; // 선택된 초성 필터 (구직직종)
+  String? selectedJobInitial; // 선택된 초성 필터 (구직직종 대분류)
+  String? selectedSubJobInitial; // 선택된 초성 필터 (구직직종 소분류)
   
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
@@ -38,40 +47,184 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
   
   // 근무위치 데이터 (대분류 > 소분류)
   final Map<String, List<String>> locationData = {
-    '강원도': ['강릉시', '원주시', '춘천시'],
-    '경기도': ['고양시', '남양주시', '부천시', '성남시 (분당/판교)', '수원시', '시흥시', '안산시', '안양시', '용인시', '의정부시', '평택시', '하남시', '화성시'],
-    '경상남도': ['김해시', '양산시', '진주시', '창원시'],
-    '경상북도': ['경산시', '구미시', '포항시'],
-    '광주광역시': ['광주 동구', '광주 북구', '광주 서구'],
-    '대구광역시': ['대구 남구', '대구 달서구', '대구 수성구', '대구 중구'],
-    '대전광역시': ['대전 서구', '대전 유성구', '대전 중구'],
-    '부산광역시': ['남구', '북구', '서면시', '해운대구'],
-    '서울특별시': ['강남구', '강동구', '강북구', '강서구', '관악구', '광진구', '구로구', '금천구', '노원구', '도봉구', '동대문구', '동작구', '마포구', '서대문구', '서초구', '성동구', '성북구', '송파구', '양천구', '영등포구', '용산구', '은평구', '종로구', '중구', '중량구'],
-    '세종특별자치시': ['고운동', '새롬동', '종촌동'],
-    '울산광역시': ['울산 남구', '울산 중구'],
-    '인천광역시': ['남동구', '부평구', '송도시', '연수구'],
-    '전라남도': ['목포시', '순천시', '여수시'],
-    '전라북도': ['군산시', '익산시', '전주시'],
+    '강원도': ['강릉시', '춘천시', '철원군', '홍천군', '횡성군', '평창군', '원주시', '화천군', '양구군', '속초시', '인제군', '양양군', '동해시', '영월군', '태백시', '삼척시', '정선군'],
+    '경기도': ['고양시', '남양주시', '부천시', '성남시 (분당/판교)', '수원시', '시흥시', '안산시', '안양시', '용인시', '의정부시', '평택시', '하남시', '화성시', '구리시', '광명시', '군포시', '김포시', '과천시', '안성시', '양주시', '의왕시', '여주시', '오산시', '이천시', '파주시', '포천시', '광주시(경기)', '양평군', '가평군', '동두천시', '연천군'],
+    '경상남도': ['김해시', '진주시', '창원시', '통영시', '사천시', '거제시', '밀양시', '양산시', '의령군', '합천군', '함안군', '창녕군', '고성군', '남해군', '하동군', '산청군', '함양군', '거창군'],
+    '경상북도': ['경산시', '구미시', '포항시', '경주시', '김천시', '안동시', '영주시', '영천시', '상주시', '문경시', '의성군', '청송군', '영양군', '영덕군', '청도군', '고령군', '성주군', '칠곡군', '예천군', '봉화군', '울진군', '울릉군'],
+    '광주광역시': ['동구', '북구', '서구', '광산구', '남구'],
+    '대구광역시': ['남구', '달서구', '수성구', '중구', '달성군', '북구', '동구', '서구'],
+    '대전광역시': ['서구', '유성구', '중구', '동구', '대덕구'],
+    '부산광역시': ['남구', '북구', '금정구', '해운대구','동구','동래구','부산진구','서구','영도구','연제구', '사상구','사하구','중구','기장군'],
+    '서울특별시': ['강남구', '강동구', '강북구', '강서구', '관악구', '광진구', '구로구', '금천구', '노원구', '도봉구', '동대문구', '동작구', '마포구', '서대문구', '서초구', '성동구', '성북구', '송파구', '양천구', '영등포구', '용산구', '은평구', '종로구', '중구', '중랑구'],
+    '세종특별자치시': ['전체'],
+    '울산광역시': ['남구', '중구', '동구', '북구', '울주군'],
+    '인천광역시': ['남동구', '부평구', '계양구','미추홀구', '동구', '서구', '강화군', '옹진군', '연수구'],
+    '전라남도': ['목포시', '순천시', '여수시', '나주시', '광양시', '담양군', '곡성군', '구례군', '고흥군', '보성군', '화순군', '장흥군', '강진군', '해남군', '영암군', '무안군', '함평군', '영광군', '장성군', '완도군', '진도군', '신안군'],
+    '전라북도': ['전주시', '군산시', '익산시', '정읍시', '남원시', '김제시', '완주군', '진안군', '무주군', '장수군', '임실군', '순창군', '고창군', '부안군'],
     '제주특별자치도': ['서귀포시', '제주시'],
-    '충청남도': ['공주시', '서산시', '아산시'],
-    '충청북도': ['제천시', '천안시', '청주시', '충주시'],
+    '충청남도': ['공주시', '보령시', '아산시', '서산시', '논산시', '계룡시', '당진시', '금산군', '부여군', '서천군', '청양군', '홍성군', '예산군', '태안군'],
+    '충청북도': ['청주시', '충주시', '제천시', '보은군', '옥천군', '영동군', '증평군', '진천군', '괴산군', '음성군', '단양군'],
   };
   
   // 구직직종 데이터 (대분류 > 소분류)
   final Map<String, List<String>> jobData = {
-    '서비스직': ['매장관리/판매', '유통/물류', '고객서비스/상담', '미용/뷰티', '음식/조리', '숙박/여행', '레저/스포츠', '이벤트/프로모션'],
-    '사무직': ['경영/기획/전략', '인사/총무/교육', '회계/재무/세무', '마케팅/광고/홍보', '법무/특허'],
-    '생산/기술직': ['제조/생산/조립', '품질관리/검사', '설비/보전/정비', '안전관리'],
-    'IT/개발': ['웹개발', '앱개발', '게임개발', 'DB/네트워크/보안', 'HW/임베디드', 'IT운영/지원'],
-    '디자인': ['그래픽디자인', '웹/모바일디자인', '제품/산업디자인', '영상/편집', '패션디자인', '인테리어디자인'],
-    '영업/판매': ['영업관리/지원', '기술영업', '영업기획/전략', '텔레마케팅'],
-    '건설/건축': ['건축설계/감리', '토목설계/감리', '현장관리/시공', '건설기술/안전관리'],
-    '의료/보건': ['의료/간호', '보건/위생', '제약/식품', '의료기기'],
-    '교육': ['유치원/초등교육', '중등교육', '고등교육', '학원강사', '기업교육/강사'],
-    '미디어': ['방송/연예', '출판/편집', '광고/카피', '언론/신문'],
-    '전문직': ['금융/보험', '법률/법무', '회계/세무', '번역/통역', '상담/리서치'],
-    '기타': ['운전/배송', '경비/청소', '단순노무', '농림어업', '기타'],
+    // 1. 서비스직
+    '서비스직': [
+      '매장관리/판매',
+      '유통/물류',
+      '고객서비스/상담',
+      '미용/뷰티',
+      '음식/조리',
+      '바리스타',
+      '숙박/여행/관광',
+      '레저/스포츠',
+      '이벤트/프로모션',
+      '주차/발렛',
+      '안내/리셉션/매표',
+      '반려동물/펫케어',
+      '돌봄/요양/간병',
+      '배달/라이더',
+    ],
+
+    // 2. 사무직
+    '사무직': [
+      '경영/기획/전략',
+      '인사/총무/교육',
+      '회계/재무/세무',
+      '마케팅/광고/홍보',
+      '법무/특허/규제',
+      '사무보조/문서관리',
+      '비서/임원지원',
+      '구매/자재관리',
+      '공공행정/공공기관',
+      'CS/영업관리',
+      'ESG/CSR',
+    ],
+
+    // 3. 생산/기술직
+    '생산/기술직': [
+      '제조/생산/조립',
+      '포장/검수/출고',
+      '품질관리/검사(QC)',
+      '생산관리/공정관리',
+      '설비/보전/정비',
+      '전기/전자기술',
+      '기계/금속(CNC/밀링/선반)',
+      '자동차정비/차량정비',
+      '안전관리',
+      '환경/폐기물관리',
+    ],
+
+    // 4. IT/개발
+    'IT/개발': [
+      '웹개발',
+      '앱개발',
+      '게임개발',
+      '프론트엔드/백엔드',
+      '데이터/AI/ML',
+      'DB/네트워크/보안',
+      '클라우드/DevOps',
+      'HW/임베디드',
+      'QA/테스터',
+      'IT기획/PM',
+      'IT운영/테크니컬지원',
+    ],
+
+    // 5. 디자인
+    '디자인': [
+      '그래픽디자인',
+      '웹/모바일디자인',
+      'UI/UX디자인',
+      '제품/산업디자인',
+      '모션그래픽/영상',
+      '3D디자인',
+      '패션디자인',
+      '인테리어디자인',
+    ],
+
+    // 6. 영업/판매
+    '영업/판매': [
+      '영업관리/지원',
+      '영업기획/전략',
+      'B2B/법인영업',
+      'B2C/소매영업',
+      '기술영업',
+      '해외영업',
+      'MD(상품기획)',
+      '텔레마케팅/아웃바운드',
+    ],
+
+    // 7. 건설/건축
+    '건설/건축': [
+      '건축설계/감리',
+      '토목설계/감리',
+      '현장관리/시공',
+      '전기/통신/소방설비',
+      '건설기술/안전관리',
+      '인테리어시공/실내건축',
+      '건설장비운전',
+    ],
+
+    // 8. 의료/보건
+    '의료/보건': [
+      '의사',
+      '약사',
+      '간호/간호조무사',
+      '물리치료/작업치료',
+      '放射선사/임상병리',
+      '치과위생/치기공',
+      '보건/위생/검사',
+      '의료기기/제약',
+      '임상시험/CRA',
+    ],
+
+    // 9. 교육
+    '교육': [
+      '유치원/초등교육',
+      '중등교육',
+      '고등교육',
+      '학원강사',
+      '기업교육/강사',
+      '직업훈련/자격교육',
+      '한국어교육(TESOL/외국인지도)',
+      '온라인교육/크리에이터강의',
+    ],
+
+    // 10. 미디어
+    '미디어': [
+      '방송/촬영/조명',
+      '연예/매니지먼트',
+      '출판/편집/교정',
+      '광고/카피라이팅',
+      '언론/신문/기자',
+      '포토그래퍼/영상촬영',
+      '크리에이터/유튜버',
+    ],
+
+    // 11. 전문직
+    '전문직': [
+      '금융/보험',
+      '법률/변호/노무',
+      '회계/세무/감사',
+      '변리사/특허',
+      '번역/통역',
+      '컨설팅(경영/전략)',
+      '상담/심리/코칭',
+    ],
+
+    // 12. 기타
+    '기타': [
+      '운전/배송',
+      '경비/보안',
+      '청소/미화',
+      '시설관리/주택관리',
+      '단순노무',
+      '농림어업',
+      '퀵서비스/지입',
+      '기타',
+    ],
   };
+
 
   void setData(Map<String, dynamic> jobPref) {
     setState(() {
@@ -216,6 +369,22 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
 
   /// 캐시에서 데이터 복원
   Future<void> _loadCachedData() async {
+    // 수정 모드이고 existingData가 있으면 우선 사용
+    if (widget.isEditMode && widget.existingData != null) {
+      try {
+        final data = widget.existingData!;
+        setState(() {
+          selectedLocations = parseList(data['locations'] ?? []);
+          selectedJobs = parseList(data['jobs'] ?? []);
+          stepIndex = 0; // 첫 번째 스텝으로
+        });
+        debugPrint('📥 수정 모드 데이터 로드 완료: locations=$selectedLocations, jobs=$selectedJobs');
+        return;
+      } catch (e) {
+        debugPrint('⚠️ 수정 모드 데이터 로드 실패: $e');
+      }
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId');
     if (userId == null || userId.isEmpty) return;
@@ -232,6 +401,8 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
           stepIndex = data['stepIndex'] ?? 0;
           selectedLocationInitial = data['selectedLocationInitial'];
           selectedJobInitial = data['selectedJobInitial'];
+          selectedSubLocationInitial = data['selectedSubLocationInitial'];
+          selectedSubJobInitial = data['selectedSubJobInitial'];
         });
         debugPrint('📥 캐시 복원 완료 (page2_2): $cacheKey');
       } catch (e) {
@@ -253,6 +424,8 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
       'stepIndex': stepIndex,
       'selectedLocationInitial': selectedLocationInitial,
       'selectedJobInitial': selectedJobInitial,
+      'selectedSubLocationInitial': selectedSubLocationInitial,
+      'selectedSubJobInitial': selectedSubJobInitial,
     };
 
     await prefs.setString(cacheKey, jsonEncode(data));
@@ -284,8 +457,25 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
     required String? selectedInitial,
     required Function(String?) onInitialSelected,
   }) {
-    // 모든 한글 초성 목록 (ㄱ~ㅎ, 쌍자음 제외)
-    const allInitials = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+    // 실제로 존재하는 초성만 추출
+    final Set<String> availableInitials = {};
+    for (final item in items) {
+      final initial = getInitialConsonant(item);
+      if (initial.isNotEmpty) {
+        availableInitials.add(initial);
+      }
+    }
+    
+    // 초성을 정렬 (ㄱ, ㄴ, ㄷ, ㄹ, ㅁ, ㅂ, ㅅ, ㅇ, ㅈ, ㅊ, ㅋ, ㅌ, ㅍ, ㅎ 순서)
+    const initialOrder = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+    final sortedInitials = availableInitials.toList()..sort((a, b) {
+      final indexA = initialOrder.indexOf(a);
+      final indexB = initialOrder.indexOf(b);
+      if (indexA == -1 && indexB == -1) return a.compareTo(b);
+      if (indexA == -1) return 1;
+      if (indexB == -1) return -1;
+      return indexA.compareTo(indexB);
+    });
     
     return Wrap(
       spacing: 8.w,
@@ -313,8 +503,8 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
             ),
           ),
         ),
-        // 초성 버튼들 (모든 초성 표시)
-        ...allInitials.map((initial) {
+        // 초성 버튼들 (실제로 존재하는 초성만 표시)
+        ...sortedInitials.map((initial) {
           final isSelected = selectedInitial == initial;
           return GestureDetector(
             onTap: () => onInitialSelected(isSelected ? null : initial),
@@ -522,7 +712,24 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
         // 소분류 선택
         if (selectedMainLocation != null) ...[
           SizedBox(height: 8.h),
-          ...(locationData[selectedMainLocation!] ?? []).map((subLocation) {
+          // 소분류 초성 필터
+          _buildInitialFilter(
+            items: locationData[selectedMainLocation!] ?? [],
+            selectedInitial: selectedSubLocationInitial,
+            onInitialSelected: (initial) {
+              setState(() {
+                selectedSubLocationInitial = initial;
+              });
+            },
+          ),
+          SizedBox(height: 16.h),
+          // 초성 필터 적용된 소분류 목록
+          ...(locationData[selectedMainLocation!] ?? [])
+              .where((subLocation) {
+                if (selectedSubLocationInitial == null) return true;
+                return getInitialConsonant(subLocation) == selectedSubLocationInitial;
+              })
+              .map((subLocation) {
             final locationStr = '$selectedMainLocation > $subLocation';
             final isSelected = selectedLocations.contains(locationStr);
             return _buildCheckboxItem(
@@ -648,7 +855,24 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
         // 소분류 선택
         if (selectedMainJob != null) ...[
           SizedBox(height: 8.h),
-          ...(jobData[selectedMainJob!] ?? []).map((subJob) {
+          // 소분류 초성 필터
+          _buildInitialFilter(
+            items: jobData[selectedMainJob!] ?? [],
+            selectedInitial: selectedSubJobInitial,
+            onInitialSelected: (initial) {
+              setState(() {
+                selectedSubJobInitial = initial;
+              });
+            },
+          ),
+          SizedBox(height: 16.h),
+          // 초성 필터 적용된 소분류 목록
+          ...(jobData[selectedMainJob!] ?? [])
+              .where((subJob) {
+                if (selectedSubJobInitial == null) return true;
+                return getInitialConsonant(subJob) == selectedSubJobInitial;
+              })
+              .map((subJob) {
             final jobStr = '$selectedMainJob > $subJob';
             final isSelected = selectedJobs.contains(jobStr);
             return _buildCheckboxItem(
@@ -705,10 +929,12 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
     if (stepIndex == 0 && selectedMainLocation != null) {
       setState(() {
         selectedMainLocation = null;
+        selectedSubLocationInitial = null; // 소분류 초성 필터 초기화
       });
     } else if (stepIndex == 1 && selectedMainJob != null) {
       setState(() {
         selectedMainJob = null;
+        selectedSubJobInitial = null; // 소분류 초성 필터 초기화
       });
     }
     
@@ -735,6 +961,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
     if (stepIndex == 0 && selectedMainLocation != null) {
       setState(() {
         selectedMainLocation = null;
+        selectedSubLocationInitial = null; // 소분류 초성 필터 초기화
       });
       _saveCachedData();
       return;
@@ -744,6 +971,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
     if (stepIndex == 1 && selectedMainJob != null) {
       setState(() {
         selectedMainJob = null;
+        selectedSubJobInitial = null; // 소분류 초성 필터 초기화
       });
       _saveCachedData();
       return;
@@ -762,6 +990,14 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
         );
       }
     } else {
+      // 수정 모드이고 첫 번째 스텝이면 profile_user.dart로 이동
+      if (widget.isEditMode) {
+        if (mounted) {
+          Navigator.pop(context, true);
+        }
+        return;
+      }
+      
       await _saveCachedData();
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId');
@@ -840,6 +1076,17 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
                               
                               await _saveJobData();
                               
+                              // 수정 모드이면 profile_user.dart로 이동
+                              if (widget.isEditMode) {
+                                setState(() {
+                                  _isSaving = false;
+                                });
+                                if (mounted) {
+                                  Navigator.pop(context, true);
+                                }
+                                return;
+                              }
+                              
                               final prefs = await SharedPreferences.getInstance();
                               final userId = prefs.getString('userId');
                               if (userId != null && userId.isNotEmpty) {
@@ -900,50 +1147,86 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
 
   @override
   Widget build(BuildContext context) {
-    final double navBottomPadding = 16.h;
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area (match_card_all_list와 동일)
+
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0 + navBottomPadding),
-        child: TopNavigationBarNomalForm(
-          title: '프로필 정보',
-          isScrolled: _isScrolled,
-          bottomPadding: navBottomPadding,
-        ),
-      ),
       body: Stack(
         children: [
-          Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: _verticalScrollController,
-                  padding: EdgeInsets.only(
-                    left: 16.w,
-                    right: 16.w,
-                    top: 16.h,
-                    bottom: 20.h,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "채용에 도움이 되는 정보를 입력해주세요!",
-                        style: TextStyle(
-                          fontSize: 20.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                          fontFamily: 'NotoSansKR',
+          // 스크롤 컨텐츠 (네비게이션 높이만큼 padding 추가)
+          Positioned.fill(
+            child: Column(
+              children: [
+                SizedBox(height: navHeight),
+                Expanded(
+                  child: SingleChildScrollView(
+                    controller: _verticalScrollController,
+                    padding: EdgeInsets.only(
+                      left: 16.w,
+                      right: 16.w,
+                      top: 16.h,
+                      bottom: 20.h,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "채용에 도움이 되는 정보를 입력해주세요!",
+                          style: TextStyle(
+                            fontSize: 20.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                            fontFamily: 'NotoSansKR',
+                          ),
                         ),
-                      ),
-                      SizedBox(height: 12.h),
-                      _buildStepContent(),
-                    ],
+                        SizedBox(height: 12.h),
+                        _buildStepContent(),
+                      ],
+                    ),
+                  ),
+                ),
+                _buildBottomButton(),
+              ],
+            ),
+          ),
+
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFFEAB349).withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              _buildBottomButton(),
-            ],
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalForm(
+              title: '프로필 정보',
+              isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
+            ),
           ),
         ],
       ),

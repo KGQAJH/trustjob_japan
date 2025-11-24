@@ -1,47 +1,53 @@
-//유저 로그인 > 회사 노출
+//회사 로그인 > 유저 노출
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'components/big_ads2.dart';
-import 'components/ads_company_search.dart';
-import 'components/watermarked_image.dart';
-import 'my_profile/corp/profile_corp.dart';
+import 'package:trustjob/components/ads_company.dart';
+import '../components/big_ads2.dart';
+import '../components/ads_user_search.dart';
+import '../components/watermarked_image.dart';
+import '../my_profile/corp/profile_corp.dart';
 import 'nearmap.dart';
-import 'components/bottom_nv.dart';
-import 'info_page_corp.dart';
-import 'components/popup/popup_select_job_search.dart';
+import '../components/bottom_nv.dart';
+import '../components/popup/popup_select_job_search.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
-import 'maching_card/corp/match_card_user.dart';
-import 'components/popup/popup_sort.dart';
+import '../maching_card/user/match_card_corp.dart';
+import '../components/popup/popup_sort.dart';
+import 'dart:async';
 
-class CategoryCorpPage extends StatefulWidget {
+class CategoryUserPage extends StatefulWidget {
   final Function(String)? onSearchChanged;
   final String? initialSearchKeyword;
 
-  const CategoryCorpPage({
+  const CategoryUserPage({
     Key? key,
     this.onSearchChanged,
     this.initialSearchKeyword,
   }) : super(key: key);
 
   @override
-  _CategoryCorpPageState createState() => _CategoryCorpPageState();
+  _CategoryUserPageState createState() => _CategoryUserPageState();
 }
 
-class _CategoryCorpPageState extends State<CategoryCorpPage>
+class _CategoryUserPageState extends State<CategoryUserPage>
     with SingleTickerProviderStateMixin {
   TextEditingController _searchController = TextEditingController();
-  List<Map<String, dynamic>> _companyList = [];
+  List<Map<String, dynamic>> _userList = [];
+  // 검색 전 상태 플래그
+  bool _hasSearched = false;
   // _selectedFilters: 드롭다운 및 간단한 칩에서 선택한 필터 조건을 저장 (예: {"지역": "서울", "업종": "요식업"})
   Map<String, dynamic> _selectedFilters = {};
+
   String _jobCategory = ''; // 대분류
   String _jobSubCategory = ''; // 중분류
   String _jobItem = ''; // 소분류(leaf)
+  String? _corpId;
   String? _userId;
-  // 최초 진입 시에는 검색 전 상태
-  bool _hasSearched = false;
+  void _onLike(bool isLiked) {
+    print('찜 상태: $isLiked'); // 실제 구현 시 서버로 찜 상태 전송 등 처리 가능
+  }
 
   /// ── 키 범주(‘170 이상 ~ 175 미만’ 등) 매칭 함수 ──────────────────
   bool _matchHeight(String rawHeight, List<String> ranges) {
@@ -70,20 +76,18 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     return false;
   }
 
-  // + 라벨 → PopupSort 섹션 키 매핑
+  //  라벨 → PopupSort 섹션 키 매핑
   String? _labelToSection(String label) {
     switch (label) {
       case '업종':
         return 'job';
-      case '직원수':
-        return 'corpinfo';
-      case '연매출':
-        return 'corpinfo';
       case '지역':
         return 'city';
       case '나이':
         return 'workcorpeminfo';
       case '성별':
+        return 'workcorpeminfo';
+      case '경력':
         return 'workcorpeminfo';
       case '국적':
         return 'workcorpeminfo';
@@ -109,19 +113,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         return 'workstate2';
       case '특기':
         return 'usercareer';
-      case '직책':
-        return 'workinput2';
-      case '업무환경':
-        return 'workinput2';
-      case '근무요일':
-        return 'workinput2';
-      case '근무시간':
-        return 'workinput2';
-      case '휴무일':
-        return 'workinput2';
-      case '복지':
-        return 'workinput2';
-
       default:
         return null;
     }
@@ -131,7 +122,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   void initState() {
     super.initState();
     //_fetchCompanies(); // 초기 데이터 불러오기
-    _loadUserId(); // ✅ userId 로드
+    _loadCorpId(); // ✅ userId 로드
 
     // 초기 검색어가 있으면 검색 실행
     if (widget.initialSearchKeyword != null &&
@@ -142,17 +133,17 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     }
   }
 
-  Future<void> _loadUserId() async {
+  Future<void> _loadCorpId() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
-      _userId = prefs.getString('userId');
+      _corpId = prefs.getString('corpId') ?? '';
     });
   }
 
   Future<void> _fetchCompanies() async {
     try {
       final response =
-          await http.get(Uri.parse('https://api.itlab.io.kr/allcorp'));
+          await http.get(Uri.parse('https://api.itlab.io.kr/alluser'));
 
       if (!mounted) return; // ⬅️ 추가! 페이지가 살아있을 때만 진행
 
@@ -160,14 +151,14 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         final jsonResponse = json.decode(response.body);
         final List<dynamic> data = jsonResponse['data'];
         setState(() {
-          _companyList = data.cast<Map<String, dynamic>>();
+          _userList = data.cast<Map<String, dynamic>>();
         });
       } else {
         throw Exception('서버 응답 실패: ${response.statusCode}');
       }
     } catch (e) {
       if (!mounted) return; // ⬅️ 에러 처리도 동일
-      debugPrint('회사 데이터 로딩 실패: $e');
+      print('회사 데이터 로딩 실패: $e');
     }
   }
 
@@ -186,7 +177,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: const AdComponentSearch(corpId: '', userId: ''),
+              child: const AdComponentUserSearch(userId: '', corpId: ''),
             ),
           ),
           SliverToBoxAdapter(child: SizedBox(height: 10)),
@@ -207,7 +198,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
       );
     }
 
-    final filtered = _getFilteredCompanyList();
+    final filtered = _getFilteredUserList();
 
     return CustomScrollView(
       slivers: [
@@ -216,13 +207,13 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: const AdComponentSearch(corpId: '', userId: ''),
+            child: const AdComponentUserSearch(userId: '', corpId: ''),
           ),
         ),
         SliverToBoxAdapter(child: SizedBox(height: 10)),
         SliverList(
           delegate: SliverChildBuilderDelegate(
-            (context, index) => _buildCompanyCard(filtered[index], index),
+            (context, index) => _builduserCard(filtered[index], index),
             childCount: filtered.length,
           ),
         ),
@@ -238,10 +229,10 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     setState(() {
       if (keyword.isEmpty) {
         _selectedFilters.remove('keyword'); // 공백이면 필터 제거
-        // 다른 필터가 없으면 검색 전 상태로 전환
+        // 다른 필터가 하나도 없으면 검색 전 상태로 전환
         _hasSearched = _selectedFilters.isNotEmpty;
         if (!_hasSearched) {
-          _companyList = []; // 빈 화면 유지
+          _userList = []; // 빈 화면 유지
         }
       } else {
         _selectedFilters['keyword'] = keyword; // 영문 키로 통일
@@ -267,15 +258,13 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           children: [
             _buildDropdownChip('초기화'),
             _buildDropdownChip('업종'),
-            _buildDropdownChip('직원수'),
-            _buildDropdownChip('연매출'),
-            _buildDropdownChip('지역'), // + 파라미터 1개로 단순화
+            _buildDropdownChip('지역'), //  파라미터 1개로 단순화
             _buildDropdownChip('나이'),
             _buildDropdownChip('성별'),
+            _buildDropdownChip('경력'),
             _buildDropdownChip('국적'),
             _buildDropdownChip('근무형태'),
             _buildDropdownChip('최소근무'),
-            _buildDropdownChip('출근날짜'),
             _buildDropdownChip('출근날짜'),
             _buildDropdownChip('경험'),
             _buildDropdownChip('성격'),
@@ -285,12 +274,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             _buildDropdownChip('음주'),
             _buildDropdownChip('종교'),
             _buildDropdownChip('특기'),
-            _buildDropdownChip('직책'),
-            _buildDropdownChip('업무환경'),
-            _buildDropdownChip('근무요일'),
-            _buildDropdownChip('근무시간'),
-            _buildDropdownChip('휴무일'),
-            _buildDropdownChip('복지'),
           ],
         ),
       ),
@@ -311,13 +294,11 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           setState(() {
             _selectedFilters.clear(); // 모든 필터 해제
             _hasSearched = false; // 검색 전 상태
-            _companyList = []; // 빈 화면 유지
+            _userList = []; // 빈 화면 유지
           });
-          // 초기화는 즉시 목록을 불러오지 않음
           return; // 팝업 열지 않고 종료
         }
         /* ───────────── 기본(필터) 처리 ───────────── */
-
         // 1) 팝업을 열고, 결과(Map<String,dynamic>)를 바로 받음
         final result = await showDialog<Map<String, dynamic>>(
           context: context,
@@ -343,14 +324,11 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               case 'job':
                 _selectedFilters['업종'] = value;
                 break;
-              case 'employee':
-                _selectedFilters['직원수'] = value;
-                break;
-              case 'sales':
-                _selectedFilters['연매출'] = value;
-                break;
               case 'gender':
                 _selectedFilters['성별'] = value;
+                break;
+              case 'career':
+                _selectedFilters['경력'] = value;
                 break;
               case 'nationality':
                 _selectedFilters['국적'] = value;
@@ -385,25 +363,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               case 'specialty':
                 _selectedFilters['특기'] = value;
                 break;
-
-              case 'positions':
-                _selectedFilters['직책'] = value;
-                break;
-              case 'locations':
-                _selectedFilters['업무환경'] = value;
-                break;
-              case 'workday':
-                _selectedFilters['근무요일'] = value;
-                break;
-              case 'worktime':
-                _selectedFilters['근무시간'] = value;
-                break;
-              case 'holiday':
-                _selectedFilters['휴무일'] = value;
-                break;
-              case 'benefits':
-                _selectedFilters['복지'] = value;
-                break;
             }
           });
         });
@@ -416,9 +375,9 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     );
   }
 
-  /// 회사 목록 출력: 선택된 필터 조건에 따라 _companyList를 필터링합니다.
-  List<Map<String, dynamic>> _getFilteredCompanyList() {
-    return _companyList.where((corp) {
+  /// 회사(또는 유저) 목록 출력: 선택된 필터 조건에 따라 _userList를 필터링
+  List<Map<String, dynamic>> _getFilteredUserList() {
+    return _userList.where((user) {
       bool matches = true;
 
       // 1) 단일·다중 값 모두 처리할 수 있게 변환
@@ -429,35 +388,30 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             : [rawVal.toString()];
 
         switch (key) {
-          /* ----------  검색어  ---------- */
-          case 'keyword': // ★ 이름 + 카테고리 + 업종 + 경험까지 통합 검색
-            final String name = (corp['corpName'] ?? corp['name'] ?? '')
-                .toString()
-                .toLowerCase();
-            final String category =
-                (corp['category'] ?? '').toString().toLowerCase();
+          case 'keyword': // ★ 이름  jobs  job_experience( 소개)까지 통합 검색
+            final String name = (user['name'] ?? '').toString().toLowerCase();
 
-            // ★ 업종: jobs 또는 corpJobs 모두 대응
-            final dynamic rawJobs = corp['jobs'] ?? corp['corpJobs'];
+            // jobs: List 또는 JSON 문자열 대응
+            final dynamic jobsRaw = user['jobs'];
             List<String> jobs = [];
-            if (rawJobs is List) {
-              jobs = rawJobs.map((e) => e.toString()).toList();
-            } else if (rawJobs is String && rawJobs.trim().isNotEmpty) {
+            if (jobsRaw is List) {
+              jobs = jobsRaw.map((e) => e.toString()).toList();
+            } else if (jobsRaw is String && jobsRaw.trim().isNotEmpty) {
               try {
-                final decoded = jsonDecode(rawJobs);
+                final decoded = jsonDecode(jobsRaw);
                 if (decoded is List) {
                   jobs = decoded.map((e) => e.toString()).toList();
                 } else {
-                  jobs = [rawJobs];
+                  jobs = [jobsRaw];
                 }
               } catch (_) {
-                jobs = [rawJobs];
+                jobs = [jobsRaw];
               }
             }
             final String jobsText = jobs.map((e) => e.toLowerCase()).join(', ');
 
-            // (선택) 직무 경험 텍스트 포함
-            final dynamic expRaw = corp['corpExp'];
+            // job_experience: List/String 모두 대응
+            final dynamic expRaw = user['job_experience'];
             final List<String> expList = expRaw is List
                 ? expRaw.map((e) => e.toString()).toList()
                 : (expRaw is String && expRaw.isNotEmpty)
@@ -466,7 +420,11 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             final String expText =
                 expList.map((e) => e.toLowerCase()).join(', ');
 
-            final String haystack = [name, category, jobsText, expText]
+            // (선택) 자기소개 필드 포함
+            final String intro =
+                (user['self_intro'] ?? '').toString().toLowerCase();
+
+            final String haystack = [name, jobsText, expText, intro]
                 .where((s) => s.isNotEmpty)
                 .join(' | ');
 
@@ -480,25 +438,23 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           case 'city':
           case '지역':
             {
-              final String addr = (corp['address'] ?? '').toString();
+              // 과거 한글 키도 허용
+              final String addr = (user['address'] ?? '').toString();
               if (addr.length < 2) {
                 matches = false;
                 break;
               }
 
-              final String city2 = addr.substring(0, 2);
+              final String city2 = addr.substring(0, 2); // 서울·경기…
               if (!values.contains(city2)) matches = false;
               break;
             }
-
           /* ----------  업종  ---------- */
           case 'job':
           case '업종':
-            // ★ 서버는 corpJobs 로 내려올 수 있음 → 둘 다 지원
-            final dynamic raw = corp['jobs'] ?? corp['corpJobs'];
-            final List<String> corpJobs = (raw is String)
-                ? List<String>.from(jsonDecode(raw))
-                : List<String>.from(raw ?? []);
+            final List<String> corpJobs = (user['jobs'] is String)
+                ? List<String>.from(jsonDecode(user['jobs']))
+                : List<String>.from(user['jobs'] ?? []);
 
             if (values.isNotEmpty && !values.any(corpJobs.contains)) {
               matches = false;
@@ -508,7 +464,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           /* ----------  성별  ---------- */
           case 'gender':
           case '성별':
-            final int genderVal = corp['gender'] ?? 2; // 0: 남 ‧ 1: 여 ‧ 2: 무관
+            final int genderVal = user['gender'] ?? 2; // 0: 남 ‧ 1: 여 ‧ 2: 무관
 
             // 💡 동의어(대소문자 포함) → Boolean 플래그
             final bool maleSel = values.any(
@@ -525,10 +481,26 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             }
             break;
 
+          /* ----------  경력  ---------- */
+          case 'career':
+          case '경력':
+            final int cnt = (user['careerCount'] ?? 0) as int; // ★ 경력 개수
+
+            bool ok = false;
+            for (final v in values) {
+              if (v == '1번의 회사를 다녔어요' && cnt == 1) ok = true;
+              if (v == '2번의 회사를 다녔어요' && cnt == 2) ok = true;
+              if (v == '3번의 회사를 다녔어요' && cnt >= 3) ok = true;
+              if (v == '신입 입니다.' && cnt == 0) ok = true;
+            }
+            if (!ok) matches = false;
+            break;
+
           /* ----------  국적  ---------- */
           case 'nationality':
           case '국적':
-            final int natCode = corp['nationality'] ?? 4; // 0~4
+            final int natCode =
+                user['nationality'] ?? 4; // 0~4 (한국·중국·일본·미국·기타)
 
             bool ok = false;
             for (final v in values) {
@@ -552,7 +524,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                   ok = true;
                   break;
               }
-              if (ok) break;
+              if (ok) break; // 하나라도 일치하면 통과
             }
             if (!ok) matches = false;
             break;
@@ -560,50 +532,30 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           /* ----------  근무형태  ---------- */
           case 'workType':
           case '근무형태':
-            List<String> workTypes = [];
-
-            /// ↓↓↓ **이 줄만 교체** ↓↓↓
-            final dynamic raw = corp['work_types'] ??
-                corp['corpWorkTypes'] ??
-                corp['workTypes'];
-
-            if (raw is List) {
-              workTypes = raw.map((e) => e.toString()).toList();
-            } else if (raw is String) {
-              try {
-                final decoded = jsonDecode(raw); // JSON 배열인가?
-                if (decoded is List) {
-                  workTypes = decoded.map((e) => e.toString()).toList();
-                } else {
-                  workTypes = raw.split(',').map((e) => e.trim()).toList();
-                }
-              } catch (_) {
-                workTypes = raw.split(',').map((e) => e.trim()).toList();
-              }
-            }
-
+            final List<String> workTypes = List<String>.from(
+                (user['work_types'] ?? []).map((e) => e.toString()));
             if (!values.any(workTypes.contains)) matches = false;
             break;
 
           /* ----------  최소근무 기간  ---------- */
           case 'minwork':
           case '최소근무':
-            final String periodStr = (corp['period'] ?? '').toString();
+            final String periodStr = (user['period'] ?? '').toString();
             if (!values.any(periodStr.contains)) matches = false;
             break;
 
           /* ----------  나이  ---------- */
           case 'age':
           case '나이':
-            final String ageStr = (corp['ageRange'] ?? '').toString();
+            final String ageStr = (user['ageRange'] ?? '').toString();
             if (!values.any(ageStr.contains)) matches = false;
             break;
 
-          /* ----------  성격  ---------- */
+/* ----------  성격  ---------- */
           case 'appealStatus':
           case '성격':
             {
-              final dynamic raw = corp['corpAppeal'];
+              final dynamic raw = user['appeal_status'];
               List<String> appeals = [];
 
               if (raw is List) {
@@ -623,7 +575,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 }
               }
 
-              print('[🔍 appealStatus 검사] values=$values / corp=$appeals');
+              print('[🔍 appealStatus 검사] values=$values / user=$appeals');
               if (!values.any(appeals.contains)) matches = false;
               break;
             }
@@ -632,7 +584,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           case 'jobExperience':
           case '경험':
             {
-              final dynamic raw = corp['corpExp'];
+              final dynamic raw = user['job_experience'];
               List<String> rawVal = [];
 
               if (raw is List) {
@@ -652,7 +604,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 }
               }
 
-              print('[🔍 rawVal 검사] values=$values / corp=$rawVal');
+              print('[🔍 rawVal 검사] values=$values / user=$rawVal');
               if (!values.any(rawVal.contains)) matches = false;
               break;
             }
@@ -661,7 +613,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           case 'mbti':
           case '성격유형검사':
             {
-              final dynamic raw = corp['corpMbti'];
+              final dynamic raw = user['mbti'];
               List<String> mbtis = [];
 
               if (raw is List) {
@@ -679,7 +631,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 }
               }
 
-              print('[🔍 mbti 검사] values=$values / corp=$mbtis');
+              print('[🔍 mbti 검사] values=$values / user=$mbtis');
               print(
                   '[❓ MBTI 매칭 여부] matched = ${values.any((v) => mbtis.contains(v))}');
 
@@ -695,9 +647,9 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           case 'salary':
           case '급여': // _selectedFilters 표시 라벨
             // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
-            final String sal = (corp['workPay'] ??
-                    corp['pay'] ?? // ← DB 컬럼
-                    corp['salary'] ?? // 예비
+            final String sal = (user['expected_salary'] ??
+                    user['pay'] ?? // ← DB 컬럼
+                    user['salary'] ?? // 예비
                     '')
                 .toString()
 
@@ -712,14 +664,13 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 )) {
               matches = false;
             }
-            break;
 
           /* ---------- 흡연 ---------- */
           case 'smoke':
           case '흡연': // _selectedFilters 표시 라벨
             // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
-            final String smoke = (corp['corpSmoke'] ??
-                    corp['smoke'] ?? // ← DB 컬럼
+            final String smoke = (user['smoke_type'] ??
+                    user['smoke'] ?? // ← DB 컬럼
                     '')
                 .toString()
 
@@ -734,14 +685,13 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 )) {
               matches = false;
             }
-            break;
 
           /* ---------- 음주 ---------- */
           case 'drunk':
           case '음주': // _selectedFilters 표시 라벨
             // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
-            final String drink = (corp['corpDrunk'] ??
-                    corp['drunk'] ?? // ← DB 컬럼
+            final String drink = (user['drunk_type'] ??
+                    user['drunk'] ?? // ← DB 컬럼
                     '')
                 .toString()
 
@@ -756,14 +706,13 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 )) {
               matches = false;
             }
-            break;
 
           /* ---------- 종교 ---------- */
           case 'religion':
           case '종교': // _selectedFilters 표시 라벨
             // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
-            final String rel = (corp['corpReligion'] ??
-                    corp['religion'] ?? // ← DB 컬럼
+            final String rel = (user['religion_type'] ??
+                    user['religion'] ?? // ← DB 컬럼
                     '')
                 .toString()
 
@@ -778,13 +727,12 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 )) {
               matches = false;
             }
-            break;
 
           /* ---------- 특기 ---------- */
           case 'specialty':
           case '특기':
             {
-              final dynamic raw = corp['corpSpecialty'];
+              final dynamic raw = user['specialty'];
               List<String> specs = [];
 
               if (raw is List) {
@@ -814,221 +762,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               break;
             }
 
-          /* ---------- 직책 ---------- */
-          case 'positions':
-          case '직책':
-            {
-              final dynamic raw = corp['workpositions'];
-              List<String> position = [];
-
-              if (raw is List) {
-                position = raw.map((e) => e.toString()).toList();
-              } else if (raw is String && raw.trim().isNotEmpty) {
-                try {
-                  final decoded = jsonDecode(raw);
-                  if (decoded is List) {
-                    position = decoded.map((e) => e.toString()).toList();
-                  } else {
-                    position = raw.split(',').map((e) => e.trim()).toList();
-                  }
-                } catch (_) {
-                  position = raw.split(',').map((e) => e.trim()).toList();
-                }
-              }
-
-              print('[🔍 mbti 검사] values=$values / corp=$position');
-              print(
-                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => position.contains(v))}');
-
-              // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
-              if (position.isEmpty ||
-                  !values.any((v) => position.contains(v))) {
-                matches = false;
-              }
-
-              break;
-            }
-
-          /* ---------- 업무환경 ---------- */
-          case 'locations':
-          case '업무환경': // _selectedFilters 표시 라벨
-            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
-            final String loc = (corp['worklocation'] ??
-                    corp['religion'] ?? // ← DB 컬럼
-                    '')
-                .toString()
-
-                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-                .toLowerCase()
-                .trim();
-
-            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-            if (loc.isEmpty ||
-                !values.any(
-                  (v) => loc.contains(v.toString().toLowerCase().trim()),
-                )) {
-              matches = false;
-            }
-            break;
-
-          /* ---------- 근무요일 ---------- */
-          case 'workday':
-          case '근무요일': // _selectedFilters 표시 라벨
-            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
-            final String wod = (corp['workdays'] ??
-                    corp['workdays'] ?? // ← DB 컬럼
-                    '')
-                .toString()
-
-                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-                .toLowerCase()
-                .trim();
-
-            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-            if (wod.isEmpty ||
-                !values.any(
-                  (v) => wod.contains(v.toString().toLowerCase().trim()),
-                )) {
-              matches = false;
-            }
-            break;
-
-          /* ---------- 근무시간 ---------- */
-          case 'worktime':
-          case '근무시간': // _selectedFilters 표시 라벨
-            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
-            final String wot = (corp['worktimes'] ??
-                    corp['worktimes'] ?? // ← DB 컬럼
-                    '')
-                .toString()
-
-                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-                .toLowerCase()
-                .trim();
-
-            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-            if (wot.isEmpty ||
-                !values.any(
-                  (v) => wot.contains(v.toString().toLowerCase().trim()),
-                )) {
-              matches = false;
-            }
-            break;
-
-          /* ---------- 휴무일 ---------- */
-          case 'holiday':
-          case '휴무일':
-            {
-              final dynamic raw = corp['workholidays'];
-              List<String> hod = [];
-
-              if (raw is List) {
-                hod = raw.map((e) => e.toString()).toList();
-              } else if (raw is String && raw.trim().isNotEmpty) {
-                try {
-                  final decoded = jsonDecode(raw);
-                  if (decoded is List) {
-                    hod = decoded.map((e) => e.toString()).toList();
-                  } else {
-                    hod = raw.split(',').map((e) => e.trim()).toList();
-                  }
-                } catch (_) {
-                  hod = raw.split(',').map((e) => e.trim()).toList();
-                }
-              }
-
-              print('[🔍 mbti 검사] values=$values / corp=$hod');
-              print(
-                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => hod.contains(v))}');
-
-              // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
-              if (hod.isEmpty || !values.any((v) => hod.contains(v))) {
-                matches = false;
-              }
-
-              break;
-            }
-
-          /* ---------- 복지 ---------- */
-          case 'benefits':
-          case '복지':
-            {
-              final dynamic raw = corp['workbenefits'];
-              List<String> benefit = [];
-
-              if (raw is List) {
-                benefit = raw.map((e) => e.toString()).toList();
-              } else if (raw is String && raw.trim().isNotEmpty) {
-                try {
-                  final decoded = jsonDecode(raw);
-                  if (decoded is List) {
-                    benefit = decoded.map((e) => e.toString()).toList();
-                  } else {
-                    benefit = raw.split(',').map((e) => e.trim()).toList();
-                  }
-                } catch (_) {
-                  benefit = raw.split(',').map((e) => e.trim()).toList();
-                }
-              }
-
-              print('[🔍 mbti 검사] values=$values / corp=$benefit');
-              print(
-                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => benefit.contains(v))}');
-
-              // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
-              if (benefit.isEmpty || !values.any((v) => benefit.contains(v))) {
-                matches = false;
-              }
-
-              break;
-            }
-
-          /* ---------- 직원수 ---------- */
-          case 'employee':
-          case '직원수': // _selectedFilters 표시 라벨
-            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
-            final String emp = (corp['corpemployee'] ??
-                    corp['employee'] ?? // ← DB 컬럼
-                    '')
-                .toString()
-
-                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-                .toLowerCase()
-                .trim();
-
-            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-            if (emp.isEmpty ||
-                !values.any(
-                  (v) => emp.contains(v.toString().toLowerCase().trim()),
-                )) {
-              matches = false;
-              print('[DEBUG] key=$key values=$values / corp=$emp');
-            }
-            break;
-
-          /* ---------- 연매출 ---------- */
-          case 'sales':
-          case '연매출': // _selectedFilters 표시 라벨
-            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
-            final String sales = (corp['corpsales'] ??
-                    corp['sales'] ?? // ← DB 컬럼
-                    '')
-                .toString()
-
-                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-                .toLowerCase()
-                .trim();
-
-            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-            if (sales.isEmpty ||
-                !values.any(
-                  (v) => sales.contains(v.toString().toLowerCase().trim()),
-                )) {
-              matches = false;
-              print('[DEBUG] key=$key values=$values / corp=$sales');
-            }
-            break;
-
           /* ----------  기타 키 무시 ---------- */
           default:
             break;
@@ -1037,35 +770,40 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         if (!matches) return; // 더 이상 비교할 필요 없으면 탈출
       });
 
-      /* ----------  2) 계층형 업종 강제 적용 ---------- */
-      if (!matches) return false;
-
       return matches;
     }).toList();
   }
 
-  Widget _buildCompanyCard(Map<String, dynamic> company, int index) {
-    final dynamic worktypeRaw =
-        company["corpWorkTypes"] ?? company["work_types"]; // ← 한-줄만 교체
-    List<String> worktypeList = [];
+  Widget _builduserCard(Map<String, dynamic> user, int index) {
+    int genderValue = user["gender"] ?? 2;
+    String genderText = switch (genderValue) {
+      0 => "남자",
+      1 => "여자",
+      _ => "상관없음",
+    };
 
-    if (worktypeRaw is List) {
-      worktypeList = worktypeRaw.map((e) => e.toString()).toList();
-    } else if (worktypeRaw is String) {
-      try {
-        final decoded = jsonDecode(worktypeRaw);
-        if (decoded is List) {
-          worktypeList = decoded.map((e) => e.toString()).toList();
-        } else {
-          worktypeList = [worktypeRaw];
-        }
-      } catch (_) {
-        worktypeList = [worktypeRaw];
-      }
-    }
-    final String worktypeText = worktypeList.join(", ");
+    final int careerValue = user["careerNoPref"] ?? 2;
+    String careerText = switch (careerValue) {
+      0 => "신입",
+      1 => "경력",
+      _ => "상관없음",
+    };
 
-    String rawWorkPeriod = company["workPeriod"] ?? '';
+    final int nationalCode = user["nationality"] ?? 4;
+    String nationalText = switch (nationalCode) {
+      0 => "한국인",
+      1 => "중국인",
+      2 => "일본인",
+      3 => "미국인",
+      4 => "이외 국가",
+      _ => "미설정",
+    };
+
+    final List<dynamic> worktypeList = user["work_types"] ?? [];
+    final String worktypeText =
+        worktypeList.map((e) => e.toString()).join(", ");
+
+    String rawWorkPeriod = user["period"] ?? '';
     List<String> workperiodList = [];
     if (rawWorkPeriod.isNotEmpty) {
       try {
@@ -1076,35 +814,54 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
       }
     }
     final String workperiodText = workperiodList.join(", ");
-    final natCode = company["nationality"] ?? 4;
-    final natText = switch (natCode) {
-      0 => "한국인",
-      1 => "중국인",
-      2 => "일본인",
-      3 => "미국인",
-      4 => "이외 국가",
-      _ => "미설정",
-    };
-    final List<String> images = (company['corp_images'] as List<dynamic>?)
-            ?.map((e) => e.toString())
-            .toList() ??
-        [];
+    final List<String> images =
+        (user['images'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
+            [];
 
-    int index = _companyList.indexOf(company); // ✅ currentIndex 지정용
-    final newItem = Map<String, dynamic>.from(company);
-    newItem['corpId'] = company['corpId']; // ✅ 키 이름 맞춰줌
+    int index = _userList.indexOf(user);
+
+    final raw = (user as Map)['userData'] ?? user;
+
+    final item = Map<String, dynamic>.from(
+      (raw as Map).map((k, v) => MapEntry(k.toString(), v)),
+    );
+
+    final userId = item['user_id']?.toString() ?? item['id']?.toString() ?? '';
+    item['userId'] = userId; // 🔧 이 줄 추가
+
+    final corpId = _corpId ?? '';
+    final matchScoreRaw = item['matchScore'];
+    final matchScore = matchScoreRaw is Map
+        ? Map<String, dynamic>.from(
+            matchScoreRaw.map((k, v) => MapEntry(k.toString(), v)))
+        : {};
+    final summaryText = item['self_intro'] ?? '';
+    final corpShortformUrl = item['corpShortformUrl'] ?? '';
+    item['userImage1'] = (item['images'] != null &&
+            item['images'] is List &&
+            item['images'].isNotEmpty)
+        ? item['images'][0]
+        : null;
 
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => MatchUserCardUnified(
-              item: newItem,
-              userId: _userId ?? '',
-              allCorps: _companyList,
+            builder: (_) => MatchUserCardFromCorp(
+              userId: userId, // 🔧 수정된 부분
+              corpId: _corpId ?? '', // ✅ 찜 요청 주체인 기업 ID
+              userData: item,
+              matchScore: item['matchScore'] is Map
+                  ? Map<String, dynamic>.from((item['matchScore'] as Map)
+                      .map((k, v) => MapEntry(k.toString(), v)))
+                  : {},
+              allUsers: _userList,
               currentIndex: index,
-              adType: '',
+              summaryText: summaryText,
+              item: item,
+              onLike: _onLike,
+              corpShortformUrl: corpShortformUrl, adType: '', viewerId: '',
             ),
           ),
         );
@@ -1211,7 +968,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    company["corpName"] ?? "회사명 없음",
+                    user["name"] ?? "회사명 없음",
                     style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -1223,27 +980,37 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                     children: [
                       Icon(Icons.score_outlined, color: Colors.blue, size: 16),
                       SizedBox(width: 4),
-                      Text(company["workerAge"] ?? "나이 없음",
+                      Text(user["ageRange"] ?? "나이 없음",
                           style: TextStyle(color: Colors.black)),
                       SizedBox(width: 10),
                       Icon(Icons.location_on, color: Colors.blue, size: 16),
                       SizedBox(width: 4),
-                      Text(company["corpAdrees"] ?? "지역 없음",
-                          style: TextStyle(color: Colors.black)),
-                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          "${user["region"] ?? "지역 없음"} • ${formatJobs(user['jobs'])}",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.black),
+                        ),
+                      ),
                     ],
                   ),
                   SizedBox(height: 8),
                   Row(
                     children: [
-                      Icon(Icons.category, color: Colors.blue, size: 16),
+                      Icon(Icons.person, color: Colors.blue, size: 16),
+                      SizedBox(width: 4),
+                      Text("성별: $genderText",
+                          style: TextStyle(color: Colors.black)),
+                      SizedBox(width: 10),
+                      Icon(Icons.work, color: Colors.blue, size: 16),
                       SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          company["category"] ?? "카테고리 없음",
-                          style: TextStyle(color: Colors.black),
-                          overflow: TextOverflow.ellipsis,
+                          "경력: $careerText • 국적: $nationalText",
                           maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Colors.black),
                         ),
                       ),
                     ],
@@ -1257,9 +1024,9 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                       Expanded(
                         child: Text(
                           "근무형태: $worktypeText",
-                          style: TextStyle(color: Colors.black),
-                          overflow: TextOverflow.ellipsis,
                           maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Colors.black),
                         ),
                       ),
                     ],
@@ -1273,15 +1040,15 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                       Expanded(
                         child: Text(
                           "근무기간: $workperiodText",
-                          style: TextStyle(color: Colors.black),
-                          overflow: TextOverflow.ellipsis,
                           maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Colors.black),
                         ),
                       ),
                     ],
                   ),
                   SizedBox(height: 8),
-                  if ((company['badge'] ?? '').isNotEmpty) ...[
+                  if ((user['badge'] ?? '').isNotEmpty) ...[
                     SizedBox(height: 8),
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -1290,7 +1057,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        company['badge'],
+                        user['badge'],
                         style: TextStyle(
                             color: Colors.red,
                             fontSize: 12,

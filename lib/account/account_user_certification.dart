@@ -12,7 +12,7 @@ import 'package:flutter/services.dart'; // ✅ 이 줄 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
-import '../app_navigator.dart'; // ✅ 루트 네비게이터 사용을 위해 추가
+import '../services/app_navigator.dart'; // ✅ 루트 네비게이터 사용을 위해 추가
 import 'package:flutter/foundation.dart'; // 파일 상단에 추가 (이미 있으면 중복 X)
 import 'package:http/http.dart' as http;
 

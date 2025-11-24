@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
-import 'components/bottom_nv.dart';
+import '../components/top_navigation_bar_nomal_form.dart';
+import '../components/bottom_nv.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'comunity/notice_detail_page.dart';
+import '../comunity/notice_detail_page.dart';
 
 const baseUrl = String.fromEnvironment('API_BASE_URL',
     defaultValue: 'https://api.itlab.io.kr');

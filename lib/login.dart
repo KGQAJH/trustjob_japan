@@ -17,7 +17,7 @@ import 'input_data/corp/corp_career_input_0.dart';
 import 'components/sns_login_btn.dart';
 import 'components/popup/msgbox.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'find_account_page.dart'; // 아이디/비밀번호 찾기 페이지 import
+import 'services/find_account_page.dart'; // 아이디/비밀번호 찾기 페이지 import
 
 void main() {
   runApp(const LoginApp());

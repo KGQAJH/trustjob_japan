@@ -3,8 +3,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
-import 'components/bottom_nv.dart';
+import '../components/top_navigation_bar_nomal_form.dart';
+import '../components/bottom_nv.dart';
 
 class MyJobPostsPage extends StatefulWidget {
   final String currentUserType;
@@ -106,7 +106,7 @@ class _MyJobPostsPageState extends State<MyJobPostsPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: '매칭',
+        selectedMenu: '직잡',
         currentUserType: widget.currentUserType,
       ),
       body: Stack(

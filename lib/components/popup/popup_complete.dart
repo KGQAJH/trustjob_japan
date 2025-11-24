@@ -5,7 +5,6 @@ import 'package:trustjob/input_data/user/7_select_additional_data_etc.dart';
 import '../../login.dart';
 import 'popup_matching.dart';
 import 'package:trustjob/maching_card/user/match_card_all_list.dart';
-import 'package:trustjob/input_data/user/8_select_additional_data_look.dart';
 
 class CompletePopup extends StatelessWidget {
   final String type; // 'user' 또는 'corp'

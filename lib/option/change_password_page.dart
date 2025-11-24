@@ -3,8 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'components/top_navigation_bar_nomal_form.dart';
-import 'find_account_page.dart'; // ✅ FindAccountPage import 추가
+import '../components/top_navigation_bar_nomal_form.dart';
+import '../services/find_account_page.dart'; // ✅ FindAccountPage import 추가
 
 class ChangePasswordPage extends StatefulWidget {
   final String? userId; // null 허용

@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'components/top_navigation_bar_nomal_form_info.dart';
-import 'components/bottom_nv.dart';
+import '../components/top_navigation_bar_nomal_form_info.dart';
+import '../components/bottom_nv.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'option_page.dart';
-import 'in_app_notic_and_event.dart';
+import '../services/in_app_notic_and_event.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'cash/SubscriptionPage.dart'; // ✅ 기업용 구독/충전 페이지
-import 'cash/SubscriptionPageUser.dart'; // ✅ 개인용 구독/충전 페이지
+import '../cash/SubscriptionPage.dart'; // ✅ 기업용 구독/충전 페이지
+import '../cash/SubscriptionPageUser.dart'; // ✅ 개인용 구독/충전 페이지
+import '../my_profile/user/profile_user.dart'; // ✅ 프로필 페이지
+import '../my_profile/corp/profile_corp.dart'; // ✅ 기업 프로필 페이지
 
 class MyInfoPage extends StatefulWidget {
   final String userId;
@@ -409,17 +411,23 @@ class _MyInfoPageState extends State<MyInfoPage> {
 
                           if (widget.currentUserType == 'user' &&
                               widget.userId.isNotEmpty) {
-                            Navigator.of(context)
-                                .pushNamed('/profile_user', arguments: {
-                              'userId': widget.userId.toString(),
-                              'currentUserType': widget.currentUserType,
-                            });
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) => UserProfile(
+                                  userId: widget.userId.toString(),
+                                  currentUserType: widget.currentUserType,
+                                ),
+                              ),
+                            );
                           } else if (widget.currentUserType == 'corp' &&
                               widget.corpId.isNotEmpty) {
-                            Navigator.of(context)
-                                .pushNamed('/profile_corp', arguments: {
-                              'corpId': widget.corpId,
-                            });
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) => CorpProfile(
+                                  corpId: widget.corpId,
+                                ),
+                              ),
+                            );
                           } else {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
