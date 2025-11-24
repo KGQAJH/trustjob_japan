@@ -96,31 +96,41 @@ router.post("/:id", async (req, res) => {
     }
 
     // ======= [3] 경력 =======
-    if (careerList && careerList.length > 0) {
-      console.log("[CAREER] 삭제 후 재삽입 시작");
+    if (careerList !== undefined) {
+      // 빈 배열이어도 경력 삭제를 위해 처리
+      if (Array.isArray(careerList)) {
+        console.log("[CAREER] 경력 처리 시작 (개수: " + careerList.length + ")");
 
-      if (careerList.length > 3) {
-        return res.status(400).json({ success: false, message: "경력은 최대 3개까지만 등록 가능합니다." });
-      }
-
-      await conn.query("DELETE FROM user_career WHERE user_id = ?", [userId]);
-
-      for (const career of careerList) {
-        console.log("[CAREER] 삽입 시도:", career);
-
-        if (!career.company || !career.task || !career.duration) {
-          console.warn("[SKIP] 필수 필드 누락 →", career);
-          continue;
+        if (careerList.length > 3) {
+          return res.status(400).json({ success: false, message: "경력은 최대 3개까지만 등록 가능합니다." });
         }
 
-        try {
-          await conn.query(
-            `INSERT INTO user_career (user_id, company, task, duration) VALUES (?, ?, ?, ?)`,
-            [userId, career.company, career.task, career.duration]
-          );
-          console.log("[CAREER] 삽입 성공:", career);
-        } catch (err) {
-          console.error("[CAREER] 삽입 실패:", err);
+        // 기존 경력 삭제
+        await conn.query("DELETE FROM user_career WHERE user_id = ?", [userId]);
+        console.log("[CAREER] 기존 경력 삭제 완료");
+
+        // 경력이 있으면 재삽입
+        if (careerList.length > 0) {
+          for (const career of careerList) {
+            console.log("[CAREER] 삽입 시도:", career);
+
+            if (!career.company || !career.task || !career.duration) {
+              console.warn("[SKIP] 필수 필드 누락 →", career);
+              continue;
+            }
+
+            try {
+              await conn.query(
+                `INSERT INTO user_career (user_id, company, task, duration) VALUES (?, ?, ?, ?)`,
+                [userId, career.company, career.task, career.duration]
+              );
+              console.log("[CAREER] 삽입 성공:", career);
+            } catch (err) {
+              console.error("[CAREER] 삽입 실패:", err);
+            }
+          }
+        } else {
+          console.log("[CAREER] 빈 배열 → 모든 경력 삭제 완료");
         }
       }
     }

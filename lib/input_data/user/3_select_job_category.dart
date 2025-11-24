@@ -304,15 +304,19 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
         body: jsonEncode(jobData),
       );
 
+      debugPrint('📥 직종 정보 저장 응답: ${response.statusCode} - ${response.body}');
+      
       if (response.statusCode == 200) {
-        print("근무 정보 저장 성공!");
+        debugPrint("✅ 직종 정보 저장 성공");
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("근무 정보가 저장되었습니다.")),
+          const SnackBar(content: Text("근무 정보가 저장되었습니다.")),
         );
       } else {
-        print("저장 실패: ${response.body}");
+        debugPrint("❌ 저장 실패: ${response.statusCode} - ${response.body}");
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("저장에 실패했습니다.")),
+          SnackBar(content: Text("저장에 실패했습니다: ${response.statusCode}")),
         );
       }
     } catch (e) {

@@ -107,16 +107,23 @@ router.post("/career", async (req, res) => {
     const { userId, careerList = [] } = req.body;
 
     if (!userId) throw new Error("userId 누락");
-    if (!Array.isArray(careerList) || careerList.length === 0) {
-      console.log("[/career] careerList 비어 있음 → 저장 생략");
-      return res.json({ message: "경력 없음 → 저장 생략" });
+    if (!Array.isArray(careerList)) {
+      throw new Error("careerList는 배열이어야 합니다.");
     }
+    
+    // 기존 경력 삭제 (빈 배열이어도 삭제 실행)
+    await conn.execute("DELETE FROM user_career WHERE user_id = ?", [userId]);
+    
+    if (careerList.length === 0) {
+      console.log("[/career] careerList 비어 있음 → 모든 경력 삭제 완료");
+      await conn.commit();
+      return res.json({ message: "경력 삭제 완료", count: 0 });
+    }
+    
     if (careerList.length > 3)
       throw new Error("경력은 최대 3개까지 입력할 수 있습니다.");
 
-    // 기존 경력 삭제 후 재삽입
-    await conn.execute("DELETE FROM user_career WHERE user_id = ?", [userId]);
-
+    // 경력 재삽입
     for (const { company, task, duration } of careerList) {
       if (!company || !task || !duration) {
         throw new Error("경력 필수 필드 누락");

@@ -206,16 +206,19 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
         body: jsonEncode(keywordData),
       );
 
+      debugPrint('📥 자기소개 저장 응답: ${response.statusCode} - ${response.body}');
+      
       if (response.statusCode == 200) {
-        print("키워드 정보 저장 성공!");
+        debugPrint("✅ 자기소개 정보 저장 성공");
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("키워드 정보가 저장되었습니다.")),
         );
       } else {
-        print("저장 실패: ${response.body}");
+        debugPrint("❌ 저장 실패: ${response.statusCode} - ${response.body}");
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("저장에 실패했습니다.")),
+          SnackBar(content: Text("저장에 실패했습니다: ${response.statusCode}")),
         );
       }
     } catch (e) {

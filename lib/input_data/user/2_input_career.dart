@@ -34,7 +34,7 @@ class UserCareerInput extends StatefulWidget {
 
 class UserCareerInputState extends State<UserCareerInput> with TickerProviderStateMixin {
   // 스텝 관리
-  int stepIndex = 0; // 0: 회사명, 1: 근무기간, 2: 담당업무, 3: 자격증 업로드, 4: 포트폴리오 업로드
+  int stepIndex = 0; // 0: 회사명, 1: 근무기간, 2: 담당업무, 3: 입력 내용 확인, 4: 자격증 업로드, 5: 포트폴리오 업로드
   
   // 외부에서 스텝 인덱스 설정 가능하도록
   void setStepIndex(int index) {
@@ -211,17 +211,57 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
     if (widget.isEditMode && widget.existingData != null) {
       try {
         final data = widget.existingData!;
-        setState(() {
-          // 기존 경력 데이터를 careers 리스트에 추가
-          careers.clear();
-          if (data['company'] != null || data['task'] != null || data['duration'] != null) {
-            careers.add({
-              'company': data['company']?.toString() ?? "",
-              'task': data['task']?.toString() ?? "",
-              'duration': data['duration']?.toString() ?? "",
-            });
+        
+        // 수정 모드에서는 서버에서 전체 경력 리스트를 가져와서 수정 중인 경력을 제외한 나머지를 유지
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final userId = prefs.getString('userId') ?? widget.userId;
+          
+          if (userId.isNotEmpty) {
+            final url = Uri.parse('https://api.itlab.io.kr/InquireUser/$userId');
+            final response = await http.get(url);
+            
+            if (response.statusCode == 200) {
+              final jsonResult = jsonDecode(response.body);
+              if (jsonResult['success'] == true) {
+                final serverData = jsonResult['data'];
+                final serverCareerList = serverData['user_career'] ?? [];
+                
+                // 서버의 전체 경력 리스트를 careers에 로드
+                // 수정 중인 경력은 제외 (나중에 업데이트된 버전으로 교체)
+                final existingCompany = data['company']?.toString() ?? '';
+                final existingTask = data['task']?.toString() ?? '';
+                final existingDuration = data['duration']?.toString() ?? '';
+                
+                setState(() {
+                  careers.clear();
+                  for (var career in serverCareerList) {
+                    // 수정 중인 경력과 일치하지 않는 경력만 추가
+                    if (career['company']?.toString() != existingCompany ||
+                        career['task']?.toString() != existingTask ||
+                        career['duration']?.toString() != existingDuration) {
+                      careers.add({
+                        'company': career['company']?.toString() ?? "",
+                        'task': career['task']?.toString() ?? "",
+                        'duration': career['duration']?.toString() ?? "",
+                      });
+                    }
+                  }
+                  careerCount = careers.length;
+                });
+              }
+            }
           }
-          careerCount = careers.length;
+        } catch (e) {
+          debugPrint('⚠️ 서버에서 경력 리스트 가져오기 실패: $e');
+          // 실패 시 기존 로직 사용
+          setState(() {
+            careers.clear();
+            careerCount = 0;
+          });
+        }
+        
+        setState(() {
           
           // 현재 입력 필드에 값 설정
           companyNameController.text = data['company']?.toString() ?? '';
@@ -377,7 +417,50 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
     if (userId.isEmpty) {
       throw Exception("로그인 정보가 없습니다.");
     }
-    final careerList = careers
+    
+    // 현재 입력 중인 경력도 포함하여 저장
+    List<Map<String, String>> allCareers = List.from(careers);
+    
+    // 수정 모드이고 현재 입력 중인 경력이 있으면 추가
+    if (widget.isEditMode) {
+      final company = companyNameController.text.trim();
+      final task = taskController.text.trim();
+      String? duration;
+      
+      if (selectedDateRange != null) {
+        if (isCurrentlyWorking) {
+          duration = "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ 재직 중";
+        } else {
+          duration = "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ ${DateFormat('yyyy-MM-dd').format(selectedDateRange!.end)}";
+        }
+      }
+      
+      // 현재 입력 중인 경력이 유효하면 추가
+      if (company.isNotEmpty && task.isNotEmpty && duration != null) {
+        // 기존 경력과 동일한지 확인 (수정 모드에서는 기존 데이터를 대체)
+        final existingData = widget.existingData;
+        if (existingData != null) {
+          final existingCompany = existingData['company']?.toString() ?? '';
+          final existingTask = existingData['task']?.toString() ?? '';
+          final existingDuration = existingData['duration']?.toString() ?? '';
+          
+          // 기존 경력 제거 (수정 중인 경력과 일치하는 것)
+          allCareers.removeWhere((c) => 
+            c['company'] == existingCompany &&
+            c['task'] == existingTask &&
+            c['duration'] == existingDuration
+          );
+        }
+        // 수정된 경력 추가
+        allCareers.add({
+          'company': company,
+          'task': task,
+          'duration': duration,
+        });
+      }
+    }
+    
+    final careerList = allCareers
         .where((c) =>
             c['company']?.toString().isNotEmpty == true &&
             c['task']?.toString().isNotEmpty == true &&
@@ -390,38 +473,44 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
         .toList();
 
     try {
-      if (careers.isNotEmpty) {
-        final careerResponse = await http.post(
-          Uri.parse('$serverUrl/career'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({
-            'userId': userId,
-            'careerList': careerList,
-          }),
-        );
+      // 빈 배열이어도 저장 (삭제 처리)
+      final careerResponse = await http.post(
+        Uri.parse('$serverUrl/career'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'userId': userId,
+          'careerList': careerList,
+        }),
+      );
 
-        if (careerResponse.statusCode != 200) {
-          throw Exception('경력 저장 실패');
-        }
+      if (careerResponse.statusCode != 200) {
+        final responseBody = careerResponse.body;
+        debugPrint('경력 저장 실패: ${careerResponse.statusCode} - $responseBody');
+        throw Exception('경력 저장 실패: ${careerResponse.statusCode}');
       }
+      
+      debugPrint('✅ 경력 저장 성공: ${careerList.length}개');
     } catch (e) {
       debugPrint('저장 실패: $e');
-      showDialog(
-        context: context,
-        builder: (_) => AlertDialog(
-          title: const Text("저장 오류"),
-          content: Text("데이터 저장 중 오류가 발생했습니다.\n${e.toString()}"),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text("확인")),
-          ],
-        ),
-      );
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (_) => AlertDialog(
+            title: const Text("저장 오류"),
+            content: Text("데이터 저장 중 오류가 발생했습니다.\n${e.toString()}"),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text("확인")),
+            ],
+          ),
+        );
+      }
+      rethrow; // 상위에서 처리할 수 있도록 예외 재발생
     }
   }
 
-  Future<void> saveDataToServer() async {
+  Future<bool> saveDataToServer() async {
     setState(() {
       _isSaving = true;
     });
@@ -430,10 +519,21 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
       // 자격증 및 포트폴리오 파일 업로드
       await _uploadCertificateFiles();
       await _uploadPortfolioFiles();
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("저장이 완료되었습니다.")),
+        );
+      }
+      return true; // 저장 성공
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("데이터 저장 중 오류가 발생했습니다. 다시 시도해주세요.")),
-      );
+      debugPrint('저장 실패: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("데이터 저장 중 오류가 발생했습니다: $e")),
+        );
+      }
+      return false; // 저장 실패
     } finally {
       setState(() {
         _isSaving = false;
@@ -486,8 +586,10 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
       case 2:
         return _buildTaskStep();
       case 3:
-        return _buildCertificateStep();
+        return _buildCareerReviewStep();
       case 4:
+        return _buildCertificateStep();
+      case 5:
         return _buildPortfolioStep();
       default:
         return const SizedBox.shrink();
@@ -816,6 +918,224 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  // 스텝 3: 입력 내용 확인
+  Widget _buildCareerReviewStep() {
+    String durationText;
+    if (selectedDateRange != null) {
+      if (isCurrentlyWorking) {
+        durationText = "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ 재직 중";
+      } else {
+        durationText = "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ ${DateFormat('yyyy-MM-dd').format(selectedDateRange!.end)}";
+      }
+    } else {
+      durationText = "기간 미입력";
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '입력하신 내용을 확인해주세요!',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 100.h),
+        // 입력 내용 카드
+        Container(
+          padding: EdgeInsets.all(20.w),
+          decoration: BoxDecoration(
+            color: Colors.grey[50],
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(color: Colors.grey[200]!),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 회사명
+              Row(
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(10.w),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFEAB349),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.business, color: Colors.white, size: 22.sp),
+                  ),
+                  SizedBox(width: 14.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '회사명',
+                          style: TextStyle(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                            fontFamily: 'NotoSansKR',
+                          ),
+                        ),
+                        SizedBox(height: 4.h),
+                        Text(
+                          companyNameController.text.trim().isNotEmpty
+                              ? companyNameController.text.trim()
+                              : '회사명 미입력',
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            color: companyNameController.text.trim().isNotEmpty
+                                ? Colors.black54
+                                : Colors.grey[400],
+                            fontFamily: 'NotoSansKR',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 20.h),
+              // 근무기간
+              Row(
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(10.w),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFEAB349),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.access_time, color: Colors.white, size: 22.sp),
+                  ),
+                  SizedBox(width: 14.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '근무기간',
+                          style: TextStyle(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                            fontFamily: 'NotoSansKR',
+                          ),
+                        ),
+                        SizedBox(height: 4.h),
+                        Text(
+                          durationText,
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            color: selectedDateRange != null
+                                ? Colors.black54
+                                : Colors.grey[400],
+                            fontFamily: 'NotoSansKR',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 20.h),
+              // 담당업무
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(10.w),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFEAB349),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.flag, color: Colors.white, size: 22.sp),
+                  ),
+                  SizedBox(width: 14.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '담당업무',
+                          style: TextStyle(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                            fontFamily: 'NotoSansKR',
+                          ),
+                        ),
+                        SizedBox(height: 4.h),
+                        Text(
+                          taskController.text.trim().isNotEmpty
+                              ? taskController.text.trim()
+                              : '담당업무 미입력',
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            color: taskController.text.trim().isNotEmpty
+                                ? Colors.black54
+                                : Colors.grey[400],
+                            fontFamily: 'NotoSansKR',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: 30.h),
+        // 다른 경력 추가하기 버튼
+        if (careerCount < careerLimit)
+          Center(
+            child: GestureDetector(
+              onTap: () {
+                // 현재 경력을 저장하고 새 경력 입력 시작
+                _saveCurrentCareer();
+                setState(() {
+                  stepIndex = 0; // 회사명 입력으로 돌아가기
+                });
+                if (_verticalScrollController.hasClients) {
+                  _verticalScrollController.animateTo(
+                    0,
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOut,
+                  );
+                }
+              },
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8.r),
+                  border: Border.all(color: const Color(0xFFEAB349), width: 1.5),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.add, color: const Color(0xFFEAB349), size: 20.sp),
+                    SizedBox(width: 8.w),
+                    Text(
+                      '다른 경력 추가하기',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFFEAB349),
+                        fontFamily: 'NotoSansKR',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -1559,8 +1879,10 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
       case 2:
         return taskController.text.trim().isNotEmpty;
       case 3:
-        return true; // 자격증은 선택사항
+        return true; // 입력 내용 확인은 항상 다음으로 진행 가능
       case 4:
+        return true; // 자격증은 선택사항
+      case 5:
         return true; // 포트폴리오는 선택사항
       default:
         return false;
@@ -1574,12 +1896,13 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
     // 현재 스텝의 데이터 저장
     _saveCachedData();
 
-    // 스텝 2에서 다음으로 넘어갈 때 현재 경력을 저장
-    if (stepIndex == 2) {
+    // 스텝 2에서 다음으로 넘어갈 때는 입력 내용 확인으로 이동 (경력 저장 안 함)
+    // 스텝 3에서 다음으로 넘어갈 때 현재 경력을 저장하고 자격증 스텝으로 이동
+    if (stepIndex == 3) {
       _saveCurrentCareer();
     }
 
-    if (stepIndex < 4) {
+    if (stepIndex < 5) {
       // 현재 스텝에서 포커스 해제
       if (stepIndex == 0) {
         companyNameFocusNode.unfocus();
@@ -1682,7 +2005,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
   }
 
   Widget _buildBottomButton() {
-    final isLastStep = stepIndex == 4;
+    final isLastStep = stepIndex == 5;
 
     return Container(
       padding: EdgeInsets.all(16.r),
@@ -1733,7 +2056,12 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                       ? null
                       : (isLastStep
                           ? () async {
-                              await saveDataToServer();
+                              final success = await saveDataToServer();
+                              
+                              // 저장 성공 시에만 화면 이동
+                              if (!success) {
+                                return; // 저장 실패 시 화면 이동 안 함
+                              }
 
                               // 수정 모드이면 profile_user.dart로 이동
                               if (widget.isEditMode) {
@@ -1762,31 +2090,65 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                             }
                           : (stepIndex == 2
                               ? () {
-                                  // 담당업무 입력 후 경력 저장
-                                  _saveCurrentCareer();
-                                  
-                                  // 수정 모드이면 체크포인트 팝업 없이 다음 스텝으로 이동
-                                  if (widget.isEditMode) {
-                                    setState(() {
-                                      stepIndex++;
-                                    });
-                                    if (_verticalScrollController.hasClients) {
-                                      _verticalScrollController.animateTo(
-                                        0,
-                                        duration: const Duration(milliseconds: 300),
-                                        curve: Curves.easeOut,
-                                      );
-                                    }
-                                    return;
-                                  }
-                                  
-                                  // 신규 등록 모드일 때만 체크포인트 팝업 표시
+                                  // 담당업무 입력 후 입력 내용 확인 스텝으로 이동
                                   setState(() {
-                                    _checkPointStep = 0;
+                                    stepIndex++;
                                   });
-                                  _showCheckPointPopupWithButtons();
+                                  if (_verticalScrollController.hasClients) {
+                                    _verticalScrollController.animateTo(
+                                      0,
+                                      duration: const Duration(milliseconds: 300),
+                                      curve: Curves.easeOut,
+                                    );
+                                  }
                                 }
-                              : _nextStep)),
+                              : (stepIndex == 3
+                                  ? () async {
+                                      // 입력 내용 확인 후 경력 저장하고 자격증 스텝으로 이동
+                                      // 수정 모드에서는 서버에 바로 저장
+                                      if (widget.isEditMode) {
+                                        try {
+                                          await _saveData();
+                                          if (mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              const SnackBar(content: Text("경력이 저장되었습니다.")),
+                                            );
+                                          }
+                                        } catch (e) {
+                                          if (mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(content: Text("저장 중 오류가 발생했습니다: $e")),
+                                            );
+                                          }
+                                          return; // 저장 실패 시 진행 안 함
+                                        }
+                                      } else {
+                                        // 신규 등록 모드에서는 메모리에만 저장
+                                        _saveCurrentCareer();
+                                      }
+                                      
+                                      // 수정 모드이면 체크포인트 팝업 없이 다음 스텝으로 이동
+                                      if (widget.isEditMode) {
+                                        setState(() {
+                                          stepIndex++;
+                                        });
+                                        if (_verticalScrollController.hasClients) {
+                                          _verticalScrollController.animateTo(
+                                            0,
+                                            duration: const Duration(milliseconds: 300),
+                                            curve: Curves.easeOut,
+                                          );
+                                        }
+                                        return;
+                                      }
+                                      
+                                      // 신규 등록 모드일 때만 체크포인트 팝업 표시
+                                      setState(() {
+                                        _checkPointStep = 0;
+                                      });
+                                      _showCheckPointPopupWithButtons();
+                                    }
+                                  : _nextStep))),
                   style: ButtonStyle(
                     elevation: MaterialStateProperty.all(0),
                     shape: MaterialStateProperty.all(
@@ -1878,7 +2240,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
       // 자격증 업로드 스텝으로 이동
       if (mounted) {
         setState(() {
-          stepIndex = 3; // 자격증 업로드 스텝
+          stepIndex = 4; // 자격증 업로드 스텝
         });
         if (_verticalScrollController.hasClients) {
           _verticalScrollController.animateTo(
@@ -1892,7 +2254,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
       // 포트폴리오 업로드 스텝으로 이동
       if (mounted) {
         setState(() {
-          stepIndex = 4; // 포트폴리오 업로드 스텝
+          stepIndex = 5; // 포트폴리오 업로드 스텝
         });
         if (_verticalScrollController.hasClients) {
           _verticalScrollController.animateTo(
