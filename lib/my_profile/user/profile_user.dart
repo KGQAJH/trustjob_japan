@@ -173,13 +173,29 @@ class _UserProfileState extends State<UserProfile>
   }
 
   Future<void> fetchUserData(String userId) async {
+    setState(() {
+      isLoading = true;
+    });
+    
     final url = Uri.parse('https://api.itlab.io.kr/InquireUser/$userId');
     try {
       final response = await http.get(url);
+      debugPrint('📥 사용자 데이터 조회 응답: ${response.statusCode}');
+      
       if (response.statusCode == 200) {
         final jsonResult = jsonDecode(response.body);
         if (jsonResult['success'] == true) {
           final data = jsonResult['data'];
+          
+          debugPrint('📊 받은 데이터 구조:');
+          debugPrint('  - user_career: ${data['user_career']?.length ?? 0}개 (타입: ${data['user_career']?.runtimeType ?? "null"})');
+          debugPrint('  - job_preferences: ${data['job_preferences']} (타입: ${data['job_preferences']?.runtimeType ?? "null"})');
+          debugPrint('  - user_keywords: ${data['user_keywords']} (타입: ${data['user_keywords']?.runtimeType ?? "null"})');
+          
+          // 경력 삭제 후 데이터 확인용 상세 로그
+          debugPrint('🔍 [상세 데이터 확인]');
+          debugPrint('  - job_preferences 전체: ${jsonEncode(data['job_preferences'])}');
+          debugPrint('  - user_keywords 전체: ${jsonEncode(data['user_keywords'])}');
 
           // setState() 밖에서 무거운 데이터 파싱 작업 수행
           final parsedBasicInfo = data['users'] ?? {};
@@ -192,10 +208,26 @@ class _UserProfileState extends State<UserProfile>
           final parsedCareerList = data['user_career'] ?? [];
           final parsedCareerInfo = parsedCareerList.isNotEmpty ? parsedCareerList[0] : {};
 
-          final parsedRecruitmentInfo = data['job_preferences'] ?? {};
+          // 채용조건 파싱 (null이거나 빈 객체일 수 있음)
+          final rawRecruitment = data['job_preferences'];
+          final parsedRecruitmentInfo = (rawRecruitment != null && rawRecruitment is Map)
+              ? Map<String, dynamic>.from(rawRecruitment)
+              : <String, dynamic>{};
+          
+          debugPrint('📊 채용조건 원본: $rawRecruitment');
+          debugPrint('📊 채용조건 파싱: $parsedRecruitmentInfo');
           
           // keywordsInfo 파싱 (setState 밖에서 처리)
-          Map<String, dynamic> parsedKeywordsInfo = Map<String, dynamic>.from(data['user_keywords'] ?? {});
+          final rawKeywords = data['user_keywords'];
+          Map<String, dynamic> parsedKeywordsInfo = (rawKeywords != null && rawKeywords is Map)
+              ? Map<String, dynamic>.from(rawKeywords)
+              : <String, dynamic>{};
+          
+          debugPrint('📊 키워드 원본: $rawKeywords');
+          debugPrint('📊 키워드 파싱 (초기): $parsedKeywordsInfo');
+          debugPrint('📊 키워드 파싱 (초기) isEmpty: ${parsedKeywordsInfo.isEmpty}');
+          debugPrint('📊 키워드 파싱 (초기) length: ${parsedKeywordsInfo.length}');
+          debugPrint('📊 키워드 파싱 (초기) keys: ${parsedKeywordsInfo.keys.toList()}');
           
           if (parsedKeywordsInfo['job_experience'] is String) {
             try {
@@ -274,21 +306,48 @@ class _UserProfileState extends State<UserProfile>
           final parsedBadgeInfo = data;
           final parsedBadgeAssets = _determineBadges(parsedBadgeInfo);
 
+          // 파싱 완료 후 최종 체크
+          debugPrint('📊 키워드 파싱 (최종): $parsedKeywordsInfo');
+          debugPrint('📊 키워드 파싱 (최종) isEmpty: ${parsedKeywordsInfo.isEmpty}');
+          debugPrint('📊 키워드 파싱 (최종) length: ${parsedKeywordsInfo.length}');
+          debugPrint('📊 키워드 파싱 (최종) keys: ${parsedKeywordsInfo.keys.toList()}');
+
           // 파싱 완료 후 setState()에서 상태만 업데이트
           if (mounted) {
+            // setState 전에 체크 (파싱된 데이터로)
+            debugPrint('🔍 setState 전 체크:');
+            debugPrint('  - parsedKeywordsInfo: $parsedKeywordsInfo');
+            debugPrint('  - parsedKeywordsInfo.isEmpty: ${parsedKeywordsInfo.isEmpty}');
+            debugPrint('  - parsedKeywordsInfo.length: ${parsedKeywordsInfo.length}');
+            debugPrint('  - parsedKeywordsInfo.keys: ${parsedKeywordsInfo.keys.toList()}');
+            debugPrint('  - _hasKeywordsInfo(parsedKeywordsInfo): ${_hasKeywordsInfo(parsedKeywordsInfo)}');
+            
+            // setState 내부에서 직접 할당
             setState(() {
               basicInfo = parsedBasicInfo;
               educationInfo = parsedEducationInfo;
               careerList = parsedCareerList;
               careerInfo = parsedCareerInfo;
               recruitmentInfo = parsedRecruitmentInfo;
-              keywordsInfo = parsedKeywordsInfo;
+              keywordsInfo = Map<String, dynamic>.from(parsedKeywordsInfo); // 명시적 복사
               personalInfo = parsedPersonalInfo;
               extendedIntroInfo = parsedExtendedIntroInfo;
               badgeInfo = parsedBadgeInfo;
               badgeAssets = parsedBadgeAssets;
               isLoading = false;
             });
+            
+            // setState 후 즉시 체크
+            debugPrint('✅ setState 후 즉시 체크:');
+            debugPrint('  - keywordsInfo: $keywordsInfo');
+            debugPrint('  - keywordsInfo.isEmpty: ${keywordsInfo.isEmpty}');
+            debugPrint('  - keywordsInfo.length: ${keywordsInfo.length}');
+            debugPrint('  - _hasKeywordsInfo(keywordsInfo): ${_hasKeywordsInfo(keywordsInfo)}');
+            
+            debugPrint('✅ 상태 업데이트 완료:');
+            debugPrint('  - 경력: ${careerList.length}개');
+            debugPrint('  - 채용조건: ${_hasRecruitmentInfo(recruitmentInfo) ? "있음" : "없음"}');
+            debugPrint('  - 키워드: ${_hasKeywordsInfo(keywordsInfo) ? "있음" : "없음"}');
           }
         } else {
           setState(() {
@@ -624,15 +683,16 @@ class _UserProfileState extends State<UserProfile>
             context,
             title: "경력",
             editRoute: '/career_user_input_2',
-            onEdit: () {
+            showEditButton: false, // 헤더의 큰 연필 아이콘 숨김
+            showAddButton: true, // + 아이콘 표시
+            onAdd: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (context) => UserCareerInput(
                     userId: widget.userId,
                     initialStep: 0,
-                    isEditMode: true,
-                    existingData: careerInfo,
+                    isEditMode: false,
                   ),
                 ),
               ).then((needRefresh) {
@@ -649,25 +709,8 @@ class _UserProfileState extends State<UserProfile>
                 : [
                     // 여러 경력을 표시
                     for (int i = 0; i < careerList.length; i++) ...[
-                      if (i > 0) _buildDivider(),
-                      _buildDetailRowWithFallback(
-                          Icons.work,
-                          "회사명",
-                          _convertToDisplayString(careerList[i]['company']),
-                          "회사명 미입력"),
-                      _buildDivider(),
-                      _buildDetailRowWithFallback(
-                          Icons.flag,
-                          "담당업무",
-                          _convertToDisplayString(careerList[i]['task']),
-                          "담당업무 미입력"),
-                      _buildDivider(),
-                      _buildDetailRowWithFallback(
-                          Icons.access_time,
-                          "기간",
-                          _convertToDisplayString(careerList[i]['duration']),
-                          "기간 미입력"),
-                      if (i < careerList.length - 1) const SizedBox(height: 16),
+                      if (i > 0) const SizedBox(height: 20),
+                      _buildCareerRowWithSummary(i, careerList[i]),
                     ],
                   ],
           ),
@@ -693,7 +736,7 @@ class _UserProfileState extends State<UserProfile>
                 }
               });
             },
-            children: recruitmentInfo.isEmpty
+            children: !_hasRecruitmentInfo(recruitmentInfo)
                 ? [
                     _buildPlaceholderRow(Icons.assignment, "채용 조건 정보가 없습니다",
                         "수정하기를 눌러 희망 조건을 추가해보세요"),
@@ -790,30 +833,7 @@ class _UserProfileState extends State<UserProfile>
                 }
               });
             },
-            children: keywordsInfo.isEmpty
-                ? [
-                    _buildPlaceholderRow(Icons.assignment, "키워드 정보가 없습니다",
-                        "수정하기를 눌러 키워드를 추가해보세요"),
-                  ]
-                : [
-                    _buildDetailRowWithFallback(
-                        Icons.code,
-                        "기술",
-                        _convertToDisplayString(keywordsInfo['job_experience']),
-                        "기술 미설정"),
-                    _buildDivider(),
-                    _buildDetailRowWithFallback(
-                        Icons.psychology,
-                        "MBTI",
-                        _convertToDisplayString(keywordsInfo['mbti']),
-                        "MBTI 미설정"),
-                    _buildDivider(),
-                    _buildDetailRowWithFallback(
-                        Icons.star,
-                        "강점",
-                        _convertToDisplayString(keywordsInfo['appeal_status']),
-                        "강점 미설정"),
-                  ],
+            children: _buildKeywordsChildren(),
           ),
           const SizedBox(height: 30),
 
@@ -977,9 +997,13 @@ class _UserProfileState extends State<UserProfile>
       required String editRoute,
       required List<Widget> children,
       VoidCallback? onEdit,
-      bool showEditButton = true}) {
+      bool showEditButton = true,
+      bool showAddButton = false,
+      VoidCallback? onAdd}) {
     // ✅ onEdit 파라미터 추가 (선택형)
     // ✅ showEditButton 파라미터 추가 (기본값: true)
+    // ✅ showAddButton 파라미터 추가 (기본값: false)
+    // ✅ onAdd 콜백 추가 (선택형)
 
     return Container(
       decoration: BoxDecoration(
@@ -1012,20 +1036,40 @@ class _UserProfileState extends State<UserProfile>
                       fontWeight: FontWeight.bold,
                       color: Color(0xFFEAB349),
                     )),
-                if (showEditButton)
-                  GestureDetector(
-                    onTap:
-                        onEdit ?? () => Navigator.pushNamed(context, editRoute),
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Color.fromARGB(255, 245, 245, 245),
-                        shape: BoxShape.circle,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (showAddButton && onAdd != null)
+                      GestureDetector(
+                        onTap: onAdd,
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: const BoxDecoration(
+                            color: Color.fromARGB(255, 245, 245, 245),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.add,
+                              color: Color(0xFFEAB349), size: 18),
+                        ),
                       ),
-                      child: const Icon(Icons.edit,
-                          color: Color(0xFFEAB349), size: 18),
-                    ),
-                  ),
+                    if (showAddButton && onAdd != null && showEditButton)
+                      const SizedBox(width: 8),
+                    if (showEditButton)
+                      GestureDetector(
+                        onTap:
+                            onEdit ?? () => Navigator.pushNamed(context, editRoute),
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: const BoxDecoration(
+                            color: Color.fromARGB(255, 245, 245, 245),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.edit,
+                              color: Color(0xFFEAB349), size: 18),
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -1050,12 +1094,121 @@ class _UserProfileState extends State<UserProfile>
     return const SizedBox.shrink(); // 밑줄 삭제
   }
 
+  /// 키워드 섹션 children 빌드
+  List<Widget> _buildKeywordsChildren() {
+    // 로딩 중이면 스켈레톤 표시
+    if (isLoading) {
+      return [
+        _buildSkeletonDetailRow(),
+        _buildDivider(),
+        _buildSkeletonDetailRow(),
+        _buildDivider(),
+        _buildSkeletonDetailRow(),
+      ];
+    }
+    
+    // 직접 체크 (job_experience, mbti, appeal_status 중 하나라도 있으면 표시)
+    final jobExpValue = keywordsInfo['job_experience'];
+    final mbtiValue = keywordsInfo['mbti'];
+    final appealValue = keywordsInfo['appeal_status'];
+    
+    final hasJobExp = jobExpValue != null && 
+        (jobExpValue is List ? jobExpValue.isNotEmpty : 
+         jobExpValue.toString().trim().isNotEmpty);
+    final hasMbti = mbtiValue != null && 
+        (mbtiValue is List ? mbtiValue.isNotEmpty : 
+         mbtiValue.toString().trim().isNotEmpty);
+    final hasAppeal = appealValue != null && 
+        (appealValue is List ? appealValue.isNotEmpty : 
+         appealValue.toString().trim().isNotEmpty);
+    final hasInfo = hasJobExp || hasMbti || hasAppeal;
+    
+    if (!hasInfo) {
+      return [
+        _buildPlaceholderRow(Icons.assignment, "키워드 정보가 없습니다",
+            "수정하기를 눌러 키워드를 추가해보세요"),
+      ];
+    }
+    
+    return [
+      _buildDetailRowWithFallback(
+          Icons.code,
+          "기술",
+          _convertToDisplayString(keywordsInfo['job_experience']),
+          "기술 미설정"),
+      _buildDivider(),
+      _buildDetailRowWithFallback(
+          Icons.psychology,
+          "MBTI",
+          _convertToDisplayString(keywordsInfo['mbti']),
+          "MBTI 미설정"),
+      _buildDivider(),
+      _buildDetailRowWithFallback(
+          Icons.star,
+          "강점",
+          _convertToDisplayString(keywordsInfo['appeal_status']),
+          "강점 미설정"),
+    ];
+  }
+
   /// 맵의 모든 값이 비어있는지 확인하는 헬퍼 메서드
   bool _isAllEmpty(Map<String, dynamic> data) {
+    if (data.isEmpty) return true;
     return data.values.every((value) =>
         value == null ||
         value.toString().isEmpty ||
         (value is List && value.isEmpty));
+  }
+
+  /// 채용조건 정보가 실제로 있는지 확인
+  bool _hasRecruitmentInfo(Map<String, dynamic> info) {
+    if (info.isEmpty) return false;
+    // locations, jobs, work_types, period, date, pay 중 하나라도 값이 있으면 true
+    return (info['locations'] != null && info['locations'].toString().isNotEmpty) ||
+           (info['jobs'] != null && info['jobs'].toString().isNotEmpty) ||
+           (info['work_types'] != null && info['work_types'].toString().isNotEmpty) ||
+           (info['period'] != null && info['period'].toString().isNotEmpty) ||
+           (info['date'] != null && info['date'].toString().isNotEmpty) ||
+           (info['pay'] != null && info['pay'].toString().isNotEmpty);
+  }
+
+  /// 키워드 정보가 실제로 있는지 확인
+  bool _hasKeywordsInfo(Map<String, dynamic> info) {
+    debugPrint('🔍 _hasKeywordsInfo 호출됨:');
+    debugPrint('  - info: $info');
+    debugPrint('  - info.isEmpty: ${info.isEmpty}');
+    debugPrint('  - info.length: ${info.length}');
+    debugPrint('  - info.runtimeType: ${info.runtimeType}');
+    
+    if (info.isEmpty) {
+      debugPrint('⚠️ _hasKeywordsInfo: info가 비어있음');
+      return false;
+    }
+    
+    // job_experience, mbti, appeal_status 중 하나라도 값이 있으면 true
+    final jobExpValue = info['job_experience'];
+    final mbtiValue = info['mbti'];
+    final appealValue = info['appeal_status'];
+    
+    final hasJobExp = jobExpValue != null && 
+            (jobExpValue is List ? jobExpValue.isNotEmpty : 
+             jobExpValue.toString().trim().isNotEmpty);
+    final hasMbti = mbtiValue != null && 
+            (mbtiValue is List ? mbtiValue.isNotEmpty : 
+             mbtiValue.toString().trim().isNotEmpty);
+    final hasAppeal = appealValue != null && 
+            (appealValue is List ? appealValue.isNotEmpty : 
+             appealValue.toString().trim().isNotEmpty);
+    
+    final result = hasJobExp || hasMbti || hasAppeal;
+    
+    debugPrint('🔍 _hasKeywordsInfo 체크 상세:');
+    debugPrint('  - job_experience: $jobExpValue (타입: ${jobExpValue?.runtimeType}) → $hasJobExp');
+    debugPrint('  - mbti: $mbtiValue (타입: ${mbtiValue?.runtimeType}) → $hasMbti');
+    debugPrint('  - appeal_status: $appealValue (타입: ${appealValue?.runtimeType}) → $hasAppeal');
+    debugPrint('  - 최종 결과: $result');
+    
+    return result;
   }
 
   Widget _buildDetailRow(IconData icon, String label, String? value) {
@@ -1170,6 +1323,241 @@ class _UserProfileState extends State<UserProfile>
         ],
       ),
     );
+  }
+
+  /// 경력 행 빌드 (회색 요약 정보 + 기존 형식 + 삭제/수정 버튼)
+  Widget _buildCareerRowWithSummary(int index, Map<String, dynamic> career) {
+    final company = _convertToDisplayString(career['company']);
+    final task = _convertToDisplayString(career['task']);
+    final duration = _convertToDisplayString(career['duration']);
+    
+    // 재직 중 여부 확인
+    final isCurrentlyWorking = duration.contains('재직 중');
+    
+    // 경력 요약 텍스트 생성 (회색 배경에 표시)
+    String summaryText;
+    if (isCurrentlyWorking) {
+      summaryText = '현재 $company에서 $task 진행 중';
+    } else {
+      summaryText = '$company에서 $duration 동안 $task 진행';
+    }
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 회색 배경의 요약 정보
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.grey[200],
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(8),
+              topRight: Radius.circular(8),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  summaryText,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey[700],
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // 수정 버튼
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => UserCareerInput(
+                            userId: widget.userId,
+                            initialStep: 0,
+                            isEditMode: true,
+                            existingData: career,
+                          ),
+                        ),
+                      ).then((needRefresh) {
+                        if (needRefresh == true) {
+                          fetchUserData(widget.userId);
+                        }
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: const BoxDecoration(
+                        color: Color.fromARGB(255, 245, 245, 245),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.edit,
+                          color: Color(0xFFEAB349), size: 16),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // 삭제 버튼
+                  GestureDetector(
+                    onTap: () => _showDeleteConfirmDialog(index, career),
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: const BoxDecoration(
+                        color: Color.fromARGB(255, 245, 245, 245),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.delete_outline,
+                          color: Colors.red, size: 16),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        // 기존 형식의 상세 정보
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: const BorderRadius.only(
+              bottomLeft: Radius.circular(8),
+              bottomRight: Radius.circular(8),
+            ),
+            border: Border(
+              left: BorderSide(color: Colors.grey[200]!),
+              right: BorderSide(color: Colors.grey[200]!),
+              bottom: BorderSide(color: Colors.grey[200]!),
+            ),
+          ),
+          child: Column(
+            children: [
+              _buildDetailRowWithFallback(
+                  Icons.work,
+                  "회사명",
+                  company,
+                  "회사명 미입력"),
+              _buildDivider(),
+              _buildDetailRowWithFallback(
+                  Icons.flag,
+                  "담당업무",
+                  task,
+                  "담당업무 미입력"),
+              _buildDivider(),
+              _buildDetailRowWithFallback(
+                  Icons.access_time,
+                  "기간",
+                  duration,
+                  "기간 미입력"),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 경력 삭제 확인 다이얼로그
+  void _showDeleteConfirmDialog(int index, Map<String, dynamic> career) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('경력 삭제'),
+          content: const Text('이 경력을 삭제하시겠습니까?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('취소'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _deleteCareer(index);
+              },
+              child: const Text('삭제', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// 경력 삭제 함수
+  Future<void> _deleteCareer(int index) async {
+    try {
+      // 해당 인덱스의 경력 제거
+      final updatedCareerList = List<Map<String, dynamic>>.from(careerList);
+      updatedCareerList.removeAt(index);
+      
+      // 유효한 경력만 필터링
+      final validCareers = updatedCareerList
+          .where((c) =>
+              c['company']?.toString().trim().isNotEmpty == true &&
+              c['task']?.toString().trim().isNotEmpty == true &&
+              c['duration']?.toString().trim().isNotEmpty == true)
+          .map((c) => {
+                'company': c['company']?.toString().trim() ?? '',
+                'task': c['task']?.toString().trim() ?? '',
+                'duration': c['duration']?.toString().trim() ?? '',
+              })
+          .toList();
+
+      // user_career_input1/career API 사용 (빈 배열도 처리 가능)
+      final url = Uri.parse('https://api.itlab.io.kr/user_career_input1/career');
+
+      final data = {
+        'userId': widget.userId,
+        'careerList': validCareers, // 빈 배열도 전송 가능
+      };
+
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(data),
+      );
+
+      debugPrint('📥 경력 삭제 응답: ${response.statusCode} - ${response.body}');
+      
+      if (response.statusCode == 200) {
+        debugPrint('✅ 경력 삭제 성공, 데이터 새로고침 시작');
+        debugPrint('🔍 [경력 삭제 후] 삭제 전 경력 개수: ${careerList.length}');
+        debugPrint('🔍 [경력 삭제 후] 삭제 후 예상 경력 개수: ${validCareers.length}');
+        
+        // 성공 시 데이터 새로고침 (await로 완료 대기)
+        try {
+          await fetchUserData(widget.userId);
+          debugPrint('✅ 데이터 새로고침 완료');
+          debugPrint('🔍 [경력 삭제 후] 새로고침 후 경력 개수: ${careerList.length}');
+          debugPrint('🔍 [경력 삭제 후] 새로고침 후 채용조건: ${recruitmentInfo.isEmpty ? "비어있음" : "있음"} (keys: ${recruitmentInfo.keys.toList()})');
+          debugPrint('🔍 [경력 삭제 후] 새로고침 후 키워드: ${keywordsInfo.isEmpty ? "비어있음" : "있음"} (keys: ${keywordsInfo.keys.toList()})');
+        } catch (e) {
+          debugPrint('❌ 데이터 새로고침 실패: $e');
+          debugPrint('❌ 에러 스택: ${StackTrace.current}');
+        }
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('경력이 삭제되었습니다.')),
+          );
+        }
+      } else {
+        final responseBody = response.body;
+        debugPrint('경력 삭제 실패: ${response.statusCode} - $responseBody');
+        throw Exception('경력 삭제 실패: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('경력 삭제 오류: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('경력 삭제 중 오류가 발생했습니다: $e')),
+        );
+      }
+    }
   }
 
   /// 스켈레톤 UI 빌드

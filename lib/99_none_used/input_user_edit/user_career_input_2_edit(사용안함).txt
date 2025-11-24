@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../../components/add_frame.dart';
-import '../../../components/popup/popup_select_city_1.dart';
-import '../../../components/popup/popup_select_job_1.dart';
-import '../../../components/popup/popup_work_input.dart';
+import '../../components/add_frame.dart';
+import '../../components/popup/popup_select_city_1.dart';
+import '../../components/popup/popup_select_job_1.dart';
+import '../../components/popup/popup_work_input.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import '../../../components/top_navigation_bar_nomal_form.dart';
+import '../../components/top_navigation_bar_nomal_form.dart';
 import 'package:flutter/services.dart';
 
 class UserCareerInputJobEdit extends StatefulWidget {

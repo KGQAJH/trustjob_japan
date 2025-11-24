@@ -377,9 +377,17 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
           body: body,
         );
 
+        debugPrint('📤 학력 저장 요청: $url');
+        debugPrint('📤 학력 저장 데이터: $body');
+        debugPrint('📥 학력 저장 응답: ${eduResponse.statusCode} - ${eduResponse.body}');
+
         if (eduResponse.statusCode != 200) {
-          throw Exception('학력 저장 실패');
+          final errorBody = eduResponse.body;
+          debugPrint('❌ 학력 저장 실패: $errorBody');
+          throw Exception('학력 저장 실패: ${eduResponse.statusCode} - $errorBody');
         }
+        
+        debugPrint('✅ 학력 저장 성공');
         
         // 수정 모드일 때는 성공 메시지 표시 후 이전 페이지로 돌아감
         if (widget.isEditMode) {

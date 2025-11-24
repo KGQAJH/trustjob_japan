@@ -220,15 +220,19 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
         body: jsonEncode(payload),
       );
 
+      debugPrint('📥 추가 정보 저장 응답: ${res.statusCode} - ${res.body}');
+      
       if (res.statusCode == 200) {
+        debugPrint("✅ 추가 정보 저장 성공");
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("키워드 정보가 저장되었습니다.")),
         );
       } else {
-        debugPrint('❌ 저장 실패: ${res.body}');
+        debugPrint('❌ 저장 실패: ${res.statusCode} - ${res.body}');
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("저장에 실패했습니다.")),
+          SnackBar(content: Text("저장에 실패했습니다: ${res.statusCode}")),
         );
       }
     } catch (e) {

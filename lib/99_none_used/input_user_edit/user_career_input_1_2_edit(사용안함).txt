@@ -1,81 +1,48 @@
 import 'package:flutter/material.dart';
-import '../../../components/top_navigation_bar_nomal_form.dart';
+import '../../components/top_navigation_bar_nomal_form.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
-class UserEducationInputEdit extends StatefulWidget {
+class UserCareerInputEdit extends StatefulWidget {
   final String userId;
-  final Map<String, dynamic> educationData;
+  final Map<String, dynamic> careerData;
 
-  const UserEducationInputEdit({
+  const UserCareerInputEdit({
     Key? key,
     required this.userId,
-    required this.educationData,
+    required this.careerData,
   }) : super(key: key);
 
   @override
-  State<UserEducationInputEdit> createState() => _UserEducationInputEditState();
+  State<UserCareerInputEdit> createState() => _UserCareerInputEditState();
 }
 
-class _UserEducationInputEditState extends State<UserEducationInputEdit> {
-  final schoolNameController = TextEditingController();
+class _UserCareerInputEditState extends State<UserCareerInputEdit> {
+  final companyController = TextEditingController();
+  final taskController = TextEditingController();
   final startDateController = TextEditingController();
   final endDateController = TextEditingController();
 
-  String? selectedLevel;
-  String? selectedState;
   bool _isSaving = false;
-
-  final List<String> educationLevels = [
-    '고등학교',
-    '전문대학교',
-    '대학교',
-    '대학원(석사)',
-    '대학원(박사)',
-  ];
-
-  final List<String> educationStates = [
-    '졸업',
-    '졸업 예정',
-    '재학',
-    '휴학',
-    '중퇴',
-    '수료',
-  ];
+  bool _isCurrentJob = false;
 
   @override
   void initState() {
     super.initState();
-    _loadEducationData();
+    _loadCareerData();
   }
 
-  void _loadEducationData() {
-    schoolNameController.text = widget.educationData['school_name'] ?? '';
-    
-    // level이 리스트에 있는지 확인
-    final levelValue = widget.educationData['level'];
-    if (levelValue != null && educationLevels.contains(levelValue)) {
-      selectedLevel = levelValue;
-    } else {
-      // "대학원"을 "대학원(석사)"로 매핑 (서버 데이터 호환성)
-      if (levelValue == '대학원') {
-        selectedLevel = '대학원(석사)';
-      } else {
-        selectedLevel = null;
-      }
-    }
-    
-    // state가 리스트에 있는지 확인
-    final stateValue = widget.educationData['state'];
-    if (stateValue != null && educationStates.contains(stateValue)) {
-      selectedState = stateValue;
-    } else {
-      selectedState = null;
-    }
+  void _loadCareerData() {
+    companyController.text = widget.careerData['company'] ?? '';
+    taskController.text = widget.careerData['task'] ?? '';
 
-    // 기존 기간 데이터 파싱 (예: "2018.03 ~ 2022.02")
-    String duration = widget.educationData['duration'] ?? '';
-    if (duration.contains('~')) {
+    // 기존 기간 데이터 파싱 (예: "2020.01 ~ 2023.12" 또는 "2020.01 ~ 재직 중")
+    String duration = widget.careerData['duration'] ?? '';
+    if (duration.contains('재직 중')) {
+      _isCurrentJob = true;
+      String startDate = duration.split('~')[0].trim();
+      startDateController.text = startDate;
+    } else if (duration.contains('~')) {
       List<String> dates = duration.split('~');
       if (dates.length == 2) {
         startDateController.text = dates[0].trim();
@@ -86,43 +53,11 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
 
   @override
   void dispose() {
-    schoolNameController.dispose();
+    companyController.dispose();
+    taskController.dispose();
     startDateController.dispose();
     endDateController.dispose();
     super.dispose();
-  }
-
-  Widget _buildDropdown({
-    required String label,
-    required String? value,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-  }) {
-    // value가 items 리스트에 있는지 확인, 없으면 null로 설정
-    final validValue = (value != null && items.contains(value)) ? value : null;
-    
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        DropdownButtonFormField<String>(
-          value: validValue,
-          decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-          ),
-          items: items.map((String item) {
-            return DropdownMenuItem<String>(
-              value: item,
-              child: Text(item),
-            );
-          }).toList(),
-          onChanged: onChanged,
-          hint: Text('$label을 선택하세요'),
-        ),
-      ],
-    );
   }
 
   Future<void> _selectDate(TextEditingController controller) async {
@@ -171,7 +106,7 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
     }
   }
 
-  Future<void> _saveEducationData() async {
+  Future<void> _saveCareerData() async {
     if (_isSaving) return;
 
     setState(() {
@@ -184,28 +119,30 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
 
       // 시작일과 종료일을 합쳐서 기간 문자열 생성
       String duration = '';
-      if (startDateController.text.isNotEmpty &&
-          endDateController.text.isNotEmpty) {
-        duration =
-            '${startDateController.text.trim()} ~ ${endDateController.text.trim()}';
-      } else if (startDateController.text.isNotEmpty) {
-        duration = startDateController.text.trim();
+      if (startDateController.text.isNotEmpty) {
+        if (_isCurrentJob) {
+          duration = '${startDateController.text.trim()} ~ 재직 중';
+        } else if (endDateController.text.isNotEmpty) {
+          duration =
+              '${startDateController.text.trim()} ~ ${endDateController.text.trim()}';
+        } else {
+          duration = startDateController.text.trim();
+        }
       }
 
-      final educationList = [
+      final careerList = [
         {
-          'level': selectedLevel ?? '',
-          'state': selectedState ?? '',
-          'school_name': schoolNameController.text.trim(),
+          'company': companyController.text.trim(),
+          'task': taskController.text.trim(),
           'duration': duration,
         }
       ];
 
       final data = {
-        'educationList': educationList,
+        'careerList': careerList,
       };
 
-      print('💾 [학력] 저장할 데이터: $data');
+      print('💾 [경력] 저장할 데이터: $data');
 
       final response = await http.post(
         url,
@@ -222,7 +159,7 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('학력 정보가 성공적으로 수정되었습니다.'),
+              content: Text('경력 정보가 성공적으로 수정되었습니다.'),
               backgroundColor: Colors.green,
             ),
           );
@@ -258,7 +195,7 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
       appBar: PreferredSize(
         preferredSize: Size.fromHeight(80.0),
         child: TopNavigationBarNomalForm(
-          title: '학력 수정',
+          title: '경력 수정',
         ),
       ),
       body: SingleChildScrollView(
@@ -270,7 +207,7 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                "학력 정보 수정",
+                "경력 정보 수정",
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -279,66 +216,98 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
               ),
               const SizedBox(height: 30),
 
-              // 최종 학력
-              _buildDropdown(
-                label: '최종 학력',
-                value: selectedLevel,
-                items: educationLevels,
-                onChanged: (value) {
-                  setState(() => selectedLevel = value);
-                },
-              ),
-              const SizedBox(height: 20),
-
-              // 상태
-              _buildDropdown(
-                label: '상태',
-                value: selectedState,
-                items: educationStates,
-                onChanged: (value) {
-                  setState(() => selectedState = value);
-                },
-              ),
-              const SizedBox(height: 20),
-
-              // 학교명
+              // 회사명
               TextFormField(
-                controller: schoolNameController,
+                controller: companyController,
                 decoration: const InputDecoration(
-                  labelText: '학교명',
-                  hintText: '학교명을 입력하세요',
+                  labelText: '회사명',
+                  hintText: '회사명을 입력하세요',
                   border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 20),
 
-              // 입학 년월
+              // 담당 업무/직책
+              TextFormField(
+                controller: taskController,
+                decoration: const InputDecoration(
+                  labelText: '담당 업무/직책',
+                  hintText: '담당 업무나 직책을 입력하세요',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // 입사 년월
               TextFormField(
                 controller: startDateController,
                 readOnly: true,
                 onTap: () => _selectDate(startDateController),
                 decoration: const InputDecoration(
-                  labelText: '입학 년월',
-                  hintText: '예: 2018.03',
+                  labelText: '입사 년월',
+                  hintText: '예: 2020.01',
                   border: OutlineInputBorder(),
                   suffixIcon: Icon(Icons.calendar_today),
                 ),
               ),
               const SizedBox(height: 20),
 
-              // 졸업 년월
-              TextFormField(
-                controller: endDateController,
-                readOnly: true,
-                onTap: () => _selectDate(endDateController),
-                decoration: const InputDecoration(
-                  labelText: '졸업 년월',
-                  hintText: '예: 2022.02',
-                  border: OutlineInputBorder(),
-                  suffixIcon: Icon(Icons.calendar_today),
+              // 재직 중 체크박스
+              CheckboxListTile(
+                title: const Text('현재 재직 중'),
+                value: _isCurrentJob,
+                onChanged: (bool? value) {
+                  setState(() {
+                    _isCurrentJob = value ?? false;
+                    if (_isCurrentJob) {
+                      endDateController.clear();
+                    }
+                  });
+                },
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
+              const SizedBox(height: 10),
+
+              // 퇴사 년월 (재직 중이 아닐 때만 표시)
+              if (!_isCurrentJob)
+                TextFormField(
+                  controller: endDateController,
+                  readOnly: true,
+                  onTap: () => _selectDate(endDateController),
+                  decoration: const InputDecoration(
+                    labelText: '퇴사 년월',
+                    hintText: '예: 2023.12',
+                    border: OutlineInputBorder(),
+                    suffixIcon: Icon(Icons.calendar_today),
+                  ),
+                ),
+              const SizedBox(height: 40),
+
+              // 안내 텍스트
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.blue[50],
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.blue[200]!),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline, color: Colors.blue[600]),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '경력이 없는 경우 "신입" 또는 "경력 없음"으로 입력해주세요.',
+                        style: TextStyle(
+                          color: Colors.blue[800],
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 20),
 
               // 저장 버튼
               Row(
@@ -360,7 +329,7 @@ class _UserEducationInputEditState extends State<UserEducationInputEdit> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: _isSaving ? null : _saveEducationData,
+                      onPressed: _isSaving ? null : _saveCareerData,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Color(0xFFEAB349),
                         shape: const RoundedRectangleBorder(
