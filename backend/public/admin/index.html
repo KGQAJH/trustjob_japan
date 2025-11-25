@@ -732,7 +732,7 @@
                   <div class="form-group">
                     <label>🖼️ 이미지 선택 *</label>
                     <input type="file" id="image_big_ads" accept="image/*" required onchange="previewImage('big_ads')">
-                    <small style="color: #666;">권장 크기: 가로 390px × 세로 170px (자동 조정됩니다)</small>
+                    <small style="color: #666;">권장 크기: 가로 390px × 세로 230px (자동 조정됩니다)</small>
                   </div>
 
                   <div class="form-group">
@@ -776,8 +776,8 @@
 
                 <!-- 오른쪽: 미리보기 -->
                 <div>
-                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (390 × 170px)</label>
-                  <div id="preview_big_ads" style="width: 390px; height: 170px; border: 2px dashed #ccc; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden; position: relative;">
+                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (390 × 230px)</label>
+                  <div id="preview_big_ads" style="width: 390px; height: 230px; border: 2px dashed #ccc; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden; position: relative;">
                     <span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>
                   </div>
                   <canvas id="canvas_big_ads" style="display: none;"></canvas>
@@ -807,7 +807,7 @@
                   <div class="form-group">
                     <label>🖼️ 이미지 선택 *</label>
                     <input type="file" id="image_big_ads2" accept="image/*" required onchange="previewImage('big_ads2')">
-                    <small style="color: #666;">권장 크기: 가로 390px × 세로 170px (자동 조정됩니다)</small>
+                    <small style="color: #666;">권장 크기: 가로 390px × 세로 230px (자동 조정됩니다)</small>
                   </div>
 
                   <div class="form-group">
@@ -850,8 +850,8 @@
                 </div>
 
                 <div>
-                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (390 × 170px)</label>
-                  <div id="preview_big_ads2" style="width: 390px; height: 170px; border: 2px dashed #ccc; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden;">
+                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (390 × 230px)</label>
+                  <div id="preview_big_ads2" style="width: 390px; height: 230px; border: 2px dashed #ccc; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden;">
                     <span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>
                   </div>
                   <canvas id="canvas_big_ads2" style="display: none;"></canvas>
@@ -881,7 +881,7 @@
                   <div class="form-group">
                     <label>🖼️ 이미지 선택 *</label>
                     <input type="file" id="image_big_ads3" accept="image/*" required onchange="previewImage('big_ads3')">
-                    <small style="color: #666;">권장 크기: 가로 390px × 세로 170px (자동 조정됩니다)</small>
+                    <small style="color: #666;">권장 크기: 가로 390px × 세로 230px (자동 조정됩니다)</small>
                   </div>
 
                   <div class="form-group">
@@ -924,8 +924,8 @@
                 </div>
 
                 <div>
-                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (390 × 170px)</label>
-                  <div id="preview_big_ads3" style="width: 390px; height: 170px; border: 2px dashed #ccc; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden;">
+                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (390 × 230px)</label>
+                  <div id="preview_big_ads3" style="width: 390px; height: 230px; border: 2px dashed #ccc; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden;">
                     <span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>
                   </div>
                   <canvas id="canvas_big_ads3" style="display: none;"></canvas>
@@ -1048,8 +1048,18 @@
               <!-- 오른쪽: 미리보기 -->
               <div>
                 <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기</label>
-                <div id="preview_panel" style="width: 180px; height: 360px; border: 2px dashed #ccc; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden; position: relative; margin: 0 auto;">
+                <div style="text-align: center; margin-bottom: 8px;">
+                  <span style="color: #667eea; font-size: 13px; font-weight: 600;">
+                    📐 실제 크기: 165×330px (폭:높이 = 1:2)
+                  </span>
+                </div>
+                <div id="preview_panel" style="width: 165px; height: 330px; border: 2px dashed #ccc; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden; position: relative; margin: 0 auto;">
                   <span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>
+                </div>
+                <div style="text-align: center; margin-top: 8px;">
+                  <span style="color: #999; font-size: 12px;">
+                    💡 2×2 그리드 / 간격 10px / 전체 높이 670px
+                  </span>
                 </div>
                 <canvas id="canvas_panel" style="display: none;"></canvas>
               </div>
@@ -1581,10 +1591,10 @@
         // 원본 파일 사용 (Canvas 대신)
         const file = fileInput.files[0];
 
-        // 파일 크기 제한 체크 (5MB)
-        const maxSize = 5 * 1024 * 1024; // 5MB
+        // 파일 크기 제한 체크 (10MB)
+        const maxSize = 10 * 1024 * 1024; // 10MB
         if (file.size > maxSize) {
-          alertDiv.innerHTML = `<div class="alert alert-error">❌ 파일 크기가 너무 큽니다 (${(file.size / 1024 / 1024).toFixed(2)}MB). 5MB 이하 파일을 선택해주세요.</div>`;
+          alertDiv.innerHTML = `<div class="alert alert-error">❌ 파일 크기가 너무 큽니다 (${(file.size / 1024 / 1024).toFixed(2)}MB). 10MB 이하 파일을 선택해주세요.</div>`;
           return;
         }
 

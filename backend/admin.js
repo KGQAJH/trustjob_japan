@@ -1356,10 +1356,10 @@ router.post('/big-ads/create', (req, res, next) => {
     console.log('[ADMIN] start_at (입력):', start_at, '-> (UTC):', start_at_utc);
     console.log('[ADMIN] end_at (입력):', end_at, '-> (UTC):', end_at_utc);
 
-    // 이미지를 390x170으로 리사이징
-    console.log('[ADMIN] 이미지 리사이징 시작 (390x170)');
+    // 이미지를 390x230으로 리사이징
+    console.log('[ADMIN] 이미지 리사이징 시작 (390x230)');
     const resizedBuffer = await sharp(req.file.buffer)
-      .resize(390, 170, {
+      .resize(390, 230, {
         fit: 'cover',
         position: 'center'
       })
