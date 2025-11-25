@@ -70,6 +70,12 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
       (interior1Path?.isNotEmpty ?? false) ||
       (interior2Path?.isNotEmpty ?? false);
 
+  bool get _isPrimaryButtonEnabled {
+    if (_isSaving) return false;
+    // 로고는 필수이므로 로고가 있어야 다음 버튼 활성화
+    return logoPath?.isNotEmpty ?? false;
+  }
+
   // _saveData() 함수: 이미지 데이터를 순차적으로 저장한 후 다음 페이지로 이동
   Future<void> _saveData() async {
     final String corpId = widget.corpId;
@@ -438,11 +444,11 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
               child: SizedBox(
                 height: 52.h,
                 child: ElevatedButton(
-                  onPressed: _isSaving
-                      ? null
-                      : () async {
+                  onPressed: _isPrimaryButtonEnabled
+                      ? () async {
                           await saveDataToServer();
-                        },
+                        }
+                      : null,
                   style: ButtonStyle(
                     elevation: MaterialStateProperty.all(0),
                     shape: MaterialStateProperty.all(
@@ -491,8 +497,8 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
     if (logoPath?.isNotEmpty ?? false) {
       items.add(
         _PreviewItem(
-          isRequired: false,
-          label: '로고',
+          isRequired: true,
+          label: '기업 로고',
           defaultAsset: 'assets/icon_img/input/id_pic_user.png',
           imagePath: logoPath,
           onRemove: () => _removeImageForFrame(0),
@@ -523,31 +529,6 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
         ),
       );
     }
-
-    if (interior1Path?.isNotEmpty ?? false) {
-      items.add(
-        _PreviewItem(
-          isRequired: false,
-          label: '내부',
-          defaultAsset: 'assets/icon_img/input/id_pic_user_2.png',
-          imagePath: interior1Path,
-          onRemove: () => _removeImageForFrame(3),
-        ),
-      );
-    }
-
-    if (interior2Path?.isNotEmpty ?? false) {
-      items.add(
-        _PreviewItem(
-          isRequired: false,
-          label: '내부',
-          defaultAsset: 'assets/icon_img/input/id_pic_user_2.png',
-          imagePath: interior2Path,
-          onRemove: () => _removeImageForFrame(4),
-        ),
-      );
-    }
-
     return items;
   }
 
@@ -735,6 +716,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
     required VoidCallback onRemove,
     double? customWidth,
     double? customHeight,
+    String? customLabelText, // 예시 이미지용 커스텀 라벨 텍스트
   }) {
     final bool hasImage = imagePath?.isNotEmpty ?? false;
     final double targetWidth =
@@ -793,7 +775,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                 ),
               ),
               child: Text(
-                isRequired ? '필수' : '선택',
+                customLabelText ?? (isRequired ? '필수' : '선택'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white,
@@ -928,13 +910,14 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   _buildPreviewCard(
-                    isRequired: false,
+                    isRequired: true,
                     label: '기업 로고',
                     defaultAsset: 'assets/icon_img/input/id_pic_corp_1.png',
                     imagePath: null,
                     onRemove: () {},
                     customWidth: 165.w,
                     customHeight: 215.h,
+                    customLabelText: '기업 로고',
                   ),
                   SizedBox(width: 16.w),
                   _buildPreviewCard(
@@ -961,7 +944,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                 children: [
                   if (logoPath == null)
                     _buildUploadFrame(
-                      isRequired: false,
+                      isRequired: true,
                       imagePath: logoPath,
                       onTap: () => _pickImageForFrame(0),
                       onRemove: () => _removeImageForFrame(0),
@@ -980,20 +963,6 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                       onTap: () => _pickImageForFrame(2),
                       onRemove: () => _removeImageForFrame(2),
                     ),
-                  if (interior1Path == null)
-                    _buildUploadFrame(
-                      isRequired: false,
-                      imagePath: interior1Path,
-                      onTap: () => _pickImageForFrame(3),
-                      onRemove: () => _removeImageForFrame(3),
-                    ),
-                  if (interior2Path == null)
-                    _buildUploadFrame(
-                      isRequired: false,
-                      imagePath: interior2Path,
-                      onTap: () => _pickImageForFrame(4),
-                      onRemove: () => _removeImageForFrame(4),
-                  ),
                 ],
               ),
             ],
@@ -1008,7 +977,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '회사 로고와 전경, 내부 사진을 업로드해주세요!',
+                '기업 로고, 기업과 관련된 사진등을 업로드해주세요!',
                 style: TextStyle(
                   fontSize: 12.sp,
                   color: Colors.grey[600],

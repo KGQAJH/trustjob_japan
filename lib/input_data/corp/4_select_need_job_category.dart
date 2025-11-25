@@ -8,7 +8,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../components/popup/popup_work_input_2.dart'; // PopupWorkInput 파일을 import합니다.
 import '../../components/popup/popup_work_type.dart';
-import '../../components/popup/popup_select_job_1.dart';
+import '../../components/popup/popup_select_job_1(미사용).txt';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class CorpCareerInputTarget2 extends StatefulWidget {

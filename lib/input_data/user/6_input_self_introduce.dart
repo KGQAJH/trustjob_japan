@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '5_select_personality.dart';
-import '00_check_point.dart';
+import '99_check_point.dart';
 import '7_select_additional_data_etc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;

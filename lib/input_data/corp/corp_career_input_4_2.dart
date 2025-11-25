@@ -14,7 +14,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../components/popup/popup_work_input_1.dart'; // PopupWorkInput 파일을 import합니다.
-import '../../components/popup/popup_select_job_1.dart';
+import '../../components/popup/popup_select_job_1(미사용).txt';
 
 class CorpCareerInputKeyWord2 extends StatefulWidget {
   const CorpCareerInputKeyWord2({Key? key}) : super(key: key);
