@@ -7,6 +7,8 @@ import 'package:trustjob/maching_card/user/match_card_corp.dart';
 import 'package:trustjob/maching_card/corp/match_card_user.dart';
 import 'package:trustjob/my_profile/user/profile_user.dart';
 import 'package:trustjob/my_profile/corp/profile_corp.dart';
+import 'package:trustjob/input_data/user/0_upload_shape.dart'; // ✅ 경력 입력 첫 페이지 (user) - 이미지 등록
+import 'package:trustjob/input_data/corp/0_upload_shape.dart'; // ✅ 경력 입력 첫 페이지 (corp) - 이미지 등록
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'dart:async'; // 상단에 추가
@@ -55,11 +57,20 @@ class _TopNavigationBarNomalFormState
 
   Future<void> _loadUserInfo() async {
     final prefs = await SharedPreferences.getInstance();
+    final loadedUserId = prefs.getString('userId') ?? '';
+    final loadedCorpId = prefs.getString('corpId') ?? '';
+    
+    debugPrint('📥 [TopNavInfo] _loadUserInfo 호출됨');
+    debugPrint('📥 [TopNavInfo] loaded userId: $loadedUserId');
+    debugPrint('📥 [TopNavInfo] loaded corpId: $loadedCorpId');
+    debugPrint('📥 [TopNavInfo] currentUserType: ${widget.currentUserType}');
+    
     if (mounted) {
       setState(() {
-        _userId = prefs.getString('userId') ?? '';
-        _corpId = prefs.getString('corpId') ?? '';
+        _userId = loadedUserId;
+        _corpId = loadedCorpId;
       });
+      debugPrint('📥 [TopNavInfo] setState 완료 - _userId: $_userId, _corpId: $_corpId');
     }
 
     // 기존 개별 함수 대신 통합 함수 호출
@@ -67,9 +78,9 @@ class _TopNavigationBarNomalFormState
   }
 
   Future<void> _checkAlarm() async {
-    if (widget.currentUserType == 'corp' && _corpId!.isNotEmpty) {
+    if (widget.currentUserType == 'corp' && _corpId != null && _corpId!.isNotEmpty) {
       await _checkIntegratedAlarm('corp', _corpId!);
-    } else if (widget.currentUserType == 'user' && _userId!.isNotEmpty) {
+    } else if (widget.currentUserType == 'user' && _userId != null && _userId!.isNotEmpty) {
       await _checkIntegratedAlarm('user', _userId!);
     }
   }
@@ -180,6 +191,8 @@ class _TopNavigationBarNomalFormState
         ? media.viewPadding.top
         : baseTopPadding;
 
+    debugPrint('🏗️ [TopNavInfo] build 호출됨 - currentUserType: ${widget.currentUserType}, _userId: $_userId, _corpId: $_corpId');
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -216,6 +229,45 @@ class _TopNavigationBarNomalFormState
                 ),
                 Row(
                   children: [
+                    // ✅ 임시 버튼 추가 (알림 아이콘 왼쪽)
+                    TextButton(
+                      onPressed: () {
+                        debugPrint('🔵 [임시 버튼] 클릭됨!');
+                        debugPrint('🔵 [임시 버튼] currentUserType: ${widget.currentUserType}');
+                        debugPrint('🔵 [임시 버튼] _userId: $_userId');
+                        debugPrint('🔵 [임시 버튼] _corpId: $_corpId');
+                        
+                        // user면 user 경력 입력 첫 페이지(0번)로, corp면 corp 경력 입력 첫 페이지(0번)로 이동
+                        if (widget.currentUserType == 'user' && _userId != null && _userId!.isNotEmpty) {
+                          debugPrint('🔵 [임시 버튼] UserCareerImage로 이동: userId=$_userId');
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => UserCareerImage(userId: _userId!),
+                            ),
+                          );
+                        } else if (widget.currentUserType == 'corp' && _corpId != null && _corpId!.isNotEmpty) {
+                          debugPrint('🔵 [임시 버튼] CorpCareerImage로 이동: corpId=$_corpId');
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => CorpCareerImage(corpId: _corpId!),
+                            ),
+                          );
+                        } else {
+                          debugPrint('⚠️ [임시 버튼] 조건 불만족 - currentUserType: ${widget.currentUserType}, userId: $_userId, corpId: $_corpId');
+                        }
+                      },
+                      child: Text(
+                        '임시',
+                        style: TextStyle(
+                          fontFamily: 'NotoSansKR',
+                          fontSize: 14.sp,
+                          color: Color(0xFFEAB349),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 4.w),
                     IconButton(
                       icon: Stack(
                         children: [

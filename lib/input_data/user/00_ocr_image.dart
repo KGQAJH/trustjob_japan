@@ -70,23 +70,47 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
       educationFiles.clear();
 
       for (var file in userFiles) {
-        final type = (file['file_type'] ?? "").toString().trim().toLowerCase();
+        // 서버 파일인지 로컬 파일인지 구분
+        if (file is Map<String, dynamic>) {
+          // 서버 파일 (file_type이 있는 경우)
+          if (file.containsKey('file_type')) {
+            final type = (file['file_type'] ?? "").toString().trim().toLowerCase();
 
-        // 📌 파일 이름 처리 → original_name 이 없으면 stored_name 사용
-        final fileName = (file['original_name'] ?? "").toString().trim().isEmpty
-            ? (file['stored_name'] ?? "이름없음").toString()
-            : file['original_name'];
+            // 📌 파일 이름 처리 → original_name 이 없으면 stored_name 사용
+            final fileName = (file['original_name'] ?? "").toString().trim().isEmpty
+                ? (file['stored_name'] ?? "이름없음").toString()
+                : file['original_name'];
 
-        final fileData = {
-          'id': file['id'], // 서버 파일 ID 추가
-          'path': file['original_s3_url'],
-          'name': fileName,
-        };
+            final fileData = {
+              'id': file['id'], // 서버 파일 ID 추가
+              'path': file['original_s3_url'],
+              'name': fileName,
+            };
 
-        if (type == 'education') {
-          educationFiles.add(fileData);
+            if (type == 'education') {
+              educationFiles.add(fileData);
+            }
+          } else {
+            // 로컬 파일 (path와 name만 있는 경우)
+            if (file.containsKey('path') && file.containsKey('name')) {
+              educationFiles.add({
+                'path': file['path'],
+                'name': file['name'],
+              });
+            }
+          }
         }
       }
+    });
+  }
+
+  // 로컬 파일 추가 메서드
+  void addLocalFile(String filePath, String fileName) {
+    setState(() {
+      educationFiles.add({
+        'path': filePath,
+        'name': fileName,
+      });
     });
   }
 
@@ -365,7 +389,8 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
 
           if (response.statusCode == 200) {
             final result = jsonDecode(responseBody);
-            print("[SUCCESS] ${file['name']} 업로드 성공: ${result['s3Url']}");
+            print("[SUCCESS] ${file['name']} 업로드 성공: ${result['s3Url'] ?? 'URL 없음'}");
+            print("[SUCCESS] 파일 ID: ${result['fileId'] ?? 'ID 없음'}, 파일 타입: ${file['type']}");
             successCount++;
           } else {
             print("[ERROR] ${file['name']} 업로드 실패 (${response.statusCode}): $responseBody");

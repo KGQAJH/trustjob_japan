@@ -8,7 +8,7 @@ import 'package:trustjob/maching_card/corp/match_card_user.dart';
 import 'package:trustjob/my_profile/user/profile_user.dart';
 import 'package:trustjob/my_profile/corp/profile_corp.dart';
 import 'package:trustjob/input_data/user/0_upload_shape.dart'; // ✅ 경력 입력 첫 페이지 (user) - 이미지 등록
-import 'package:trustjob/input_data/corp/corp_career_input_0.dart'; // ✅ 경력 입력 첫 페이지 (corp) - 이미지 등록
+import 'package:trustjob/input_data/corp/0_upload_shape.dart'; // ✅ 경력 입력 첫 페이지 (corp) - 이미지 등록
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'dart:async'; // 타이머 추가
@@ -66,11 +66,20 @@ class _TopNavigationBarNomalFormState
 
   Future<void> _loadUserInfo() async {
     final prefs = await SharedPreferences.getInstance();
+    final loadedUserId = prefs.getString('userId') ?? '';
+    final loadedCorpId = prefs.getString('corpId') ?? '';
+    
+    debugPrint('📥 [Main TopNav] _loadUserInfo 호출됨');
+    debugPrint('📥 [Main TopNav] loaded userId: $loadedUserId');
+    debugPrint('📥 [Main TopNav] loaded corpId: $loadedCorpId');
+    debugPrint('📥 [Main TopNav] currentUserType: ${widget.currentUserType}');
+    
     if (mounted) {
       setState(() {
-        _userId = prefs.getString('userId') ?? '';
-        _corpId = prefs.getString('corpId') ?? '';
+        _userId = loadedUserId;
+        _corpId = loadedCorpId;
       });
+      debugPrint('📥 [Main TopNav] setState 완료 - _userId: $_userId, _corpId: $_corpId');
     }
 
     // 초기 알람 체크
@@ -78,9 +87,9 @@ class _TopNavigationBarNomalFormState
   }
 
   Future<void> _checkAlarm() async {
-    if (widget.currentUserType == 'corp' && _corpId!.isNotEmpty) {
+    if (widget.currentUserType == 'corp' && _corpId != null && _corpId!.isNotEmpty) {
       await _checkIntegratedAlarm('corp', _corpId!);
-    } else if (widget.currentUserType == 'user' && _userId!.isNotEmpty) {
+    } else if (widget.currentUserType == 'user' && _userId != null && _userId!.isNotEmpty) {
       await _checkIntegratedAlarm('user', _userId!);
     }
   }
@@ -188,6 +197,8 @@ class _TopNavigationBarNomalFormState
         ? media.viewPadding.top
         : baseTopPadding;
 
+    debugPrint('🏗️ [Main TopNav] build 호출됨 - currentUserType: ${widget.currentUserType}, _userId: $_userId, _corpId: $_corpId');
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -227,8 +238,14 @@ class _TopNavigationBarNomalFormState
                     // ✅ 임시 버튼 추가 (알림 아이콘 왼쪽)
                     TextButton(
                       onPressed: () {
+                        debugPrint('🔵 [Main 임시 버튼] 클릭됨!');
+                        debugPrint('🔵 [Main 임시 버튼] currentUserType: ${widget.currentUserType}');
+                        debugPrint('🔵 [Main 임시 버튼] _userId: $_userId');
+                        debugPrint('🔵 [Main 임시 버튼] _corpId: $_corpId');
+                        
                         // user면 user 경력 입력 첫 페이지(0번)로, corp면 corp 경력 입력 첫 페이지(0번)로 이동
                         if (widget.currentUserType == 'user' && _userId != null && _userId!.isNotEmpty) {
+                          debugPrint('🔵 [Main 임시 버튼] UserCareerImage로 이동: userId=$_userId');
                           Navigator.push(
                             context,
                             MaterialPageRoute(
@@ -236,12 +253,15 @@ class _TopNavigationBarNomalFormState
                             ),
                           );
                         } else if (widget.currentUserType == 'corp' && _corpId != null && _corpId!.isNotEmpty) {
+                          debugPrint('🔵 [Main 임시 버튼] CorpCareerImage로 이동: corpId=$_corpId');
                           Navigator.push(
                             context,
                             MaterialPageRoute(
                               builder: (context) => CorpCareerImage(corpId: _corpId!),
                             ),
                           );
+                        } else {
+                          debugPrint('⚠️ [Main 임시 버튼] 조건 불만족 - currentUserType: ${widget.currentUserType}, userId: $_userId, corpId: $_corpId');
                         }
                       },
                       child: Text(

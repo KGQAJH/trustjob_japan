@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:trustjob/input_data/corp/corp_career_input_4.dart';
-import 'package:trustjob/input_data/corp/corp_career_input_4_3.dart';
-import 'package:trustjob/input_data/corp/corp_career_input_5.dart';
+import 'package:trustjob/input_data/corp/5_select_target_personality.dart';
+import 'package:trustjob/input_data/corp/6_select_target_type.dart';
+import 'package:trustjob/input_data/corp/7_input_corp_future.dart';
 import 'package:trustjob/components/popup/popup_work_type_1.dart';
 import '../../components/progress.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import '../../components/add_frame.dart';
 import '../../components/input_bottom_navigation.dart';
-import 'corp_career_input_3.dart'; //유저 2페이지
-import 'corp_career_input_4.dart'; // 이전 페이지
+import '../../input_data/corp/3_select_target_info.dart'; //유저 2페이지
+import '../../input_data/corp/5_select_target_personality.dart'; // 이전 페이지
 import '../../components/popup/popup_complete_corp.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;

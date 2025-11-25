@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:trustjob/input_data/user/7_select_additional_data_etc.dart';
-import '../../input_data/corp/corp_career_input_add.dart';
+import '../../input_data/corp/8_select_target_additional_data_etc.dart';
 import '../../login.dart';
 import 'popup_matching_corp.dart';
 import 'package:trustjob/maching_card/corp/match_card_all_list_corp.dart';

@@ -13,7 +13,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'main_container.dart'; // ✅ 바텀바 고정 컨테이너
 import 'input_data/user/0_upload_shape.dart';
-import 'input_data/corp/corp_career_input_0.dart';
+import 'input_data/corp/0_upload_shape.dart';
 import 'components/sns_login_btn.dart';
 import 'components/popup/msgbox.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';

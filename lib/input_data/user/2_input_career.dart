@@ -13,12 +13,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:image_picker/image_picker.dart';
 
 class UserCareerInput extends StatefulWidget {
   final String userId;
   final int? initialStep; // 초기 스텝 설정
   final bool isEditMode;
   final Map<String, dynamic>? existingData;
+  final bool fileUploadOnly; // 파일 업로드 전용 모드
 
   const UserCareerInput({
     Key? key,
@@ -26,6 +28,7 @@ class UserCareerInput extends StatefulWidget {
     this.initialStep,
     this.isEditMode = false,
     this.existingData,
+    this.fileUploadOnly = false,
   }) : super(key: key);
 
   @override
@@ -421,23 +424,23 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
     // 현재 입력 중인 경력도 포함하여 저장
     List<Map<String, String>> allCareers = List.from(careers);
     
-    // 수정 모드이고 현재 입력 중인 경력이 있으면 추가
-    if (widget.isEditMode) {
-      final company = companyNameController.text.trim();
-      final task = taskController.text.trim();
-      String? duration;
-      
-      if (selectedDateRange != null) {
-        if (isCurrentlyWorking) {
-          duration = "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ 재직 중";
-        } else {
-          duration = "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ ${DateFormat('yyyy-MM-dd').format(selectedDateRange!.end)}";
-        }
+    // 현재 입력 중인 경력 정보 가져오기
+    final company = companyNameController.text.trim();
+    final task = taskController.text.trim();
+    String? duration;
+    
+    if (selectedDateRange != null) {
+      if (isCurrentlyWorking) {
+        duration = "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ 재직 중";
+      } else {
+        duration = "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ ${DateFormat('yyyy-MM-dd').format(selectedDateRange!.end)}";
       }
-      
-      // 현재 입력 중인 경력이 유효하면 추가
-      if (company.isNotEmpty && task.isNotEmpty && duration != null) {
-        // 기존 경력과 동일한지 확인 (수정 모드에서는 기존 데이터를 대체)
+    }
+    
+    // 현재 입력 중인 경력이 유효하면 추가
+    if (company.isNotEmpty && task.isNotEmpty && duration != null) {
+      if (widget.isEditMode) {
+        // 수정 모드: 기존 경력과 동일한지 확인하여 대체
         final existingData = widget.existingData;
         if (existingData != null) {
           final existingCompany = existingData['company']?.toString() ?? '';
@@ -457,6 +460,22 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
           'task': task,
           'duration': duration,
         });
+      } else {
+        // 신규 등록 모드: 현재 입력 중인 경력이 careers 리스트에 이미 있는지 확인
+        final isAlreadyInList = allCareers.any((c) => 
+          c['company'] == company &&
+          c['task'] == task &&
+          c['duration'] == duration
+        );
+        
+        // 리스트에 없으면 추가
+        if (!isAlreadyInList) {
+          allCareers.add({
+            'company': company,
+            'task': task,
+            'duration': duration,
+          });
+        }
       }
     }
     
@@ -472,20 +491,34 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
             })
         .toList();
 
+    debugPrint('📤 경력 저장 요청:');
+    debugPrint('  - userId: $userId');
+    debugPrint('  - careerList 개수: ${careerList.length}');
+    debugPrint('  - careerList 내용: ${jsonEncode(careerList)}');
+    debugPrint('  - 현재 입력 중인 경력: company=$company, task=$task, duration=$duration');
+    debugPrint('  - careers 리스트 개수: ${careers.length}');
+    debugPrint('  - allCareers 개수: ${allCareers.length}');
+
     try {
       // 빈 배열이어도 저장 (삭제 처리)
+      final requestBody = {
+        'userId': userId,
+        'careerList': careerList,
+      };
+      
+      debugPrint('📤 서버 요청 본문: ${jsonEncode(requestBody)}');
+      
       final careerResponse = await http.post(
         Uri.parse('$serverUrl/career'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'userId': userId,
-          'careerList': careerList,
-        }),
+        body: jsonEncode(requestBody),
       );
+
+      debugPrint('📥 서버 응답: statusCode=${careerResponse.statusCode}, body=${careerResponse.body}');
 
       if (careerResponse.statusCode != 200) {
         final responseBody = careerResponse.body;
-        debugPrint('경력 저장 실패: ${careerResponse.statusCode} - $responseBody');
+        debugPrint('❌ 경력 저장 실패: ${careerResponse.statusCode} - $responseBody');
         throw Exception('경력 저장 실패: ${careerResponse.statusCode}');
       }
       
@@ -1637,16 +1670,18 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
     );
   }
 
-  // 자격증 파일 선택
+  // 자격증 파일 선택 (OCR 검증 포함)
   Future<void> _pickCertificateFile() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+      // 이미지 선택
+      final ImagePicker picker = ImagePicker();
+      final XFile? pickedImage = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
       );
 
-      if (result != null && result.files.single.path != null) {
-        final file = File(result.files.single.path!);
+      if (pickedImage != null) {
+        final file = File(pickedImage.path);
         final fileSize = await file.length();
 
         if (fileSize > 200 * 1024 * 1024) {
@@ -1658,14 +1693,29 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
           return;
         }
 
-        setState(() {
-          _certificateFiles.clear();
-          _certificateFileNames.clear();
-          _certificateFiles.add(file);
-          _certificateFileNames.add(result.files.single.name);
-        });
-
-        await _uploadCertificateFile(file);
+        // OCR 검증
+        final isValid = await _analyzeDocumentType(pickedImage.path, "자격증");
+        
+        if (isValid) {
+          setState(() {
+            _certificateFiles.clear();
+            _certificateFileNames.clear();
+            _certificateFiles.add(file);
+            _certificateFileNames.add(pickedImage.path.split('/').last);
+          });
+          
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text("[자격증] 문서가 확인되었습니다.")),
+            );
+          }
+        } else {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text("선택한 파일은 '자격증' 문서가 아닙니다.")),
+            );
+          }
+        }
       }
     } catch (e) {
       debugPrint('파일 선택 오류: $e');
@@ -1674,6 +1724,75 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
           const SnackBar(content: Text('파일 선택 중 오류가 발생했습니다.')),
         );
       }
+    }
+  }
+
+  // OCR 검증 함수 (00_ocr_image.dart의 로직 사용)
+  Future<bool> _analyzeDocumentType(String filePath, String requiredDocType) async {
+    try {
+      debugPrint("[INFO] OCR 검증 시작: $requiredDocType - $filePath");
+
+      final file = File(filePath);
+      if (!await file.exists()) {
+        debugPrint("[ERROR] 파일이 존재하지 않습니다: $filePath");
+        return false;
+      }
+
+      final fileBytes = await file.readAsBytes();
+      final fileName = filePath.split('/').last;
+
+      debugPrint("[INFO] 파일 크기: ${fileBytes.length} bytes");
+
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('https://api.itlab.io.kr/checkDocumentType'),
+      );
+
+      request.fields['requiredDocType'] = requiredDocType;
+
+      final mimeType = fileName.toLowerCase().endsWith('.pdf')
+          ? 'application/pdf'
+          : fileName.toLowerCase().endsWith('.png')
+              ? 'image/png'
+              : 'image/jpeg';
+
+      request.files.add(http.MultipartFile.fromBytes(
+        'file',
+        fileBytes,
+        filename: fileName,
+        contentType: MediaType.parse(mimeType),
+      ));
+
+      debugPrint("[INFO] OCR API 요청 전송 중...");
+
+      final response = await request.send().timeout(
+        const Duration(seconds: 60),
+        onTimeout: () {
+          throw TimeoutException('OCR 검증 타임아웃 (60초 초과)');
+        },
+      );
+
+      final responseBody = await response.stream.bytesToString();
+      debugPrint("[INFO] OCR 응답 상태: ${response.statusCode}");
+      debugPrint("[INFO] OCR 응답 내용: $responseBody");
+
+      if (response.statusCode == 200) {
+        final result = jsonDecode(responseBody);
+        final isValid = result['isValid'] as bool;
+        debugPrint("[INFO] OCR 검증 결과: $isValid");
+
+        if (result.containsKey('extractedText')) {
+          debugPrint("[DEBUG] 추출된 텍스트: ${result['extractedText']}");
+        }
+
+        return isValid;
+      } else {
+        debugPrint("[ERROR] OCR 서버 오류 (${response.statusCode}): $responseBody");
+        return false;
+      }
+    } catch (e) {
+      debugPrint("[ERROR] OCR 검증 중 에러 발생: $e");
+      return false;
     }
   }
 
@@ -1704,8 +1823,8 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
           _portfolioFiles.add(file);
           _portfolioFileNames.add(result.files.single.name);
         });
-
-        await _uploadPortfolioFile(file);
+        
+        // 포트폴리오는 OCR 검증 없이 바로 추가 (저장 시 업로드)
       }
     } catch (e) {
       debugPrint('파일 선택 오류: $e');
@@ -1717,10 +1836,10 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
     }
   }
 
-  // 자격증 파일 업로드
+  // 자격증 파일 업로드 (저장 시에만 호출)
   Future<void> _uploadCertificateFile(File file) async {
     try {
-                            final prefs = await SharedPreferences.getInstance();
+      final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? widget.userId;
 
       if (userId.isEmpty) {
@@ -1761,32 +1880,17 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
       if (response.statusCode == 200) {
         final resp = await http.Response.fromStream(response);
         final json = jsonDecode(resp.body);
-        
-        if (mounted) {
-          setState(() {
-            uploadedFiles.removeWhere((f) => f['fileType'] == 'certificate');
-            uploadedFiles.add({
-              'fileType': 'certificate',
-              's3Url': json['s3Url'] ?? '',
-              'fileId': json['fileId'] ?? '',
-            });
-          });
-          _saveCachedData();
-        }
+        debugPrint('✅ 자격증 파일 업로드 성공: ${json['fileId']}');
       } else {
         throw Exception('파일 업로드 실패: ${response.statusCode}');
       }
     } catch (e) {
       debugPrint('파일 업로드 오류: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('파일 업로드 실패: $e')),
-        );
-      }
+      rethrow;
     }
   }
 
-  // 포트폴리오 파일 업로드
+  // 포트폴리오 파일 업로드 (저장 시에만 호출)
   Future<void> _uploadPortfolioFile(File file) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -1830,28 +1934,13 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
       if (response.statusCode == 200) {
         final resp = await http.Response.fromStream(response);
         final json = jsonDecode(resp.body);
-        
-        if (mounted) {
-          setState(() {
-            uploadedFiles.removeWhere((f) => f['fileType'] == 'portfolio');
-            uploadedFiles.add({
-              'fileType': 'portfolio',
-              's3Url': json['s3Url'] ?? '',
-              'fileId': json['fileId'] ?? '',
-            });
-          });
-          _saveCachedData();
-        }
+        debugPrint('✅ 포트폴리오 파일 업로드 성공: ${json['fileId']}');
       } else {
         throw Exception('파일 업로드 실패: ${response.statusCode}');
       }
     } catch (e) {
       debugPrint('파일 업로드 오류: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('파일 업로드 실패: $e')),
-        );
-      }
+      rethrow;
     }
   }
 
@@ -1942,6 +2031,14 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
 
   // 이전 스텝으로 이동 또는 이전 페이지로 이동
   void _previousStep() async {
+    // fileUploadOnly 모드일 때는 profile_user.dart로 이동
+    if (widget.fileUploadOnly) {
+      if (mounted) {
+        Navigator.pop(context);
+      }
+      return;
+    }
+    
     if (stepIndex > 0) {
       // 현재 스텝에서 포커스 해제
       if (stepIndex == 0) {
@@ -2005,7 +2102,10 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
   }
 
   Widget _buildBottomButton() {
-    final isLastStep = stepIndex == 5;
+    // fileUploadOnly 모드일 때는 stepIndex가 4 또는 5일 때 마지막 스텝
+    final isLastStep = widget.fileUploadOnly 
+        ? (stepIndex == 4 || stepIndex == 5)
+        : (stepIndex == 5);
 
     return Container(
       padding: EdgeInsets.all(16.r),
@@ -2061,6 +2161,14 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                               // 저장 성공 시에만 화면 이동
                               if (!success) {
                                 return; // 저장 실패 시 화면 이동 안 함
+                              }
+
+                              // fileUploadOnly 모드이면 profile_user.dart로 이동
+                              if (widget.fileUploadOnly) {
+                                if (mounted) {
+                                  Navigator.pop(context, true);
+                                }
+                                return;
                               }
 
                               // 수정 모드이면 profile_user.dart로 이동
@@ -2173,7 +2281,7 @@ class UserCareerInputState extends State<UserCareerInput> with TickerProviderSta
                           ),
                         )
                       : Text(
-                          isLastStep ? "저장" : "다음",
+                          (isLastStep || (widget.fileUploadOnly && (stepIndex == 4 || stepIndex == 5))) ? "저장" : "다음",
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,

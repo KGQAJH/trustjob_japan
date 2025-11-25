@@ -20,15 +20,15 @@ import 'input_data/user/3_select_job_category.dart';
 import 'input_data/user/4_select_work_type.dart';
 import 'input_data/user/5_select_personality.dart';
 import 'input_data/user/6_input_self_introduce.dart';
-import 'input_data/corp/corp_career_input_0.dart';
-import 'input_data/corp/corp_career_input_1.dart';
-import 'input_data/corp/corp_career_input_2.dart';
-import 'input_data/corp/corp_career_input_3.dart';
-import 'input_data/corp/corp_career_input_3_2.dart';
-import 'input_data/corp/corp_career_input_4.dart';
+import 'input_data/corp/0_upload_shape.dart';
+import 'input_data/corp/1_select_corp_category.dart';
+import 'input_data/corp/2_input_self_introduce.dart';
+import 'input_data/corp/3_select_target_info.dart';
+import 'input_data/corp/4_select_need_job_category.dart';
+import 'input_data/corp/5_select_target_personality.dart';
 import 'input_data/corp/corp_career_input_4_2.dart';
-import 'input_data/corp/corp_career_input_4_3.dart';
-import 'input_data/corp/corp_career_input_5.dart';
+import 'input_data/corp/6_select_target_type.dart';
+import 'input_data/corp/7_input_corp_future.dart';
 import 'server_monitor.dart';
 import 'components/popup/popup_login.dart';
 import 'ads/ads_repository.dart';
@@ -248,32 +248,46 @@ class _SplashStoryPageState extends State<SplashStoryPage>
             .timeout(const Duration(seconds: 10));
 
         if (response.statusCode == 200) {
-          final responseData = jsonDecode(response.body);
-          debugPrint("✅ 개인 사용자 데이터 응답: $responseData");
+          final responseBody = response.body;
+          if (responseBody.isEmpty) {
+            debugPrint("⚠️ 개인 사용자 데이터 응답이 비어있음 - 홈 화면으로 이동");
+          } else {
+            final responseData = jsonDecode(responseBody) as Map<String, dynamic>?;
+            debugPrint("✅ 개인 사용자 데이터 응답: $responseData");
 
-          final hasCareer = responseData['hasCareer'] == true;
-          final hasEducation = responseData['hasEducation'] == true;
+            if (responseData != null) {
+              // 안전하게 boolean 값 추출 (null이면 false로 처리)
+              final hasCareer = responseData['hasCareer'] == true;
+              final hasEducation = responseData['hasEducation'] == true;
 
-          // 진행 상태 체크
-          final careerProgress = prefs.getString('career_input_progress_$userId');
+              debugPrint("📊 hasCareer: $hasCareer, hasEducation: $hasEducation");
 
-          if (careerProgress != null) {
-            debugPrint("📍 경력 입력 진행 중 ($careerProgress) - 이어서 작성");
-            return _getCareerPageWidget(userId, careerProgress);
+              // 진행 상태 체크
+              final careerProgress = prefs.getString('career_input_progress_$userId');
+
+              if (careerProgress != null) {
+                debugPrint("📍 경력 입력 진행 중 ($careerProgress) - 이어서 작성");
+                return _getCareerPageWidget(userId, careerProgress);
+              }
+
+              // 경력과 학력 정보가 모두 없는 경우에만 입력 페이지로 이동
+              if (!hasCareer && !hasEducation) {
+                debugPrint("🔔 경력/학력 없음 - 경력 입력 페이지로 이동");
+                // 팝업은 네비게이션 단계에서 표시
+                _needsInfoPopup = true;
+                return UserCareerImage(userId: userId);
+              }
+
+              debugPrint("✅ 경력/학력 있음 - 홈 화면으로 이동");
+            } else {
+              debugPrint("⚠️ 개인 사용자 데이터 응답이 null - 홈 화면으로 이동");
+            }
           }
-
-          // 경력과 학력 정보가 모두 없는 경우
-          if (!hasCareer && !hasEducation) {
-            debugPrint("🔔 경력/학력 없음 - 경력 입력 페이지로 이동");
-            // 팝업은 네비게이션 단계에서 표시
-            _needsInfoPopup = true;
-            return UserCareerImage(userId: userId);
-          }
-
-          debugPrint("✅ 경력/학력 있음 - 홈 화면으로 이동");
+        } else {
+          debugPrint("⚠️ 개인 사용자 데이터 조회 실패 (statusCode: ${response.statusCode}) - 홈 화면으로 이동");
         }
       } catch (e) {
-        debugPrint('❌ 개인 사용자 데이터 조회 오류: $e');
+        debugPrint('❌ 개인 사용자 데이터 조회 오류: $e - 홈 화면으로 이동');
       }
 
       // 제안 알림 서비스 시작
@@ -296,31 +310,45 @@ class _SplashStoryPageState extends State<SplashStoryPage>
             .timeout(const Duration(seconds: 10));
 
         if (response.statusCode == 200) {
-          final responseData = jsonDecode(response.body);
-          debugPrint("✅ 기업 사용자 데이터 응답: $responseData");
+          final responseBody = response.body;
+          if (responseBody.isEmpty) {
+            debugPrint("⚠️ 기업 사용자 데이터 응답이 비어있음 - 홈 화면으로 이동");
+          } else {
+            final responseData = jsonDecode(responseBody) as Map<String, dynamic>?;
+            debugPrint("✅ 기업 사용자 데이터 응답: $responseData");
 
-          final hasCorpInfo = responseData['hasCorpinformation'] == true;
+            if (responseData != null) {
+              // 안전하게 boolean 값 추출 (null이면 false로 처리)
+              final hasCorpInfo = responseData['hasCorpinformation'] == true;
 
-          // 진행 상태 체크
-          final corpCareerProgress = prefs.getString('corp_career_input_progress_$corpId');
+              debugPrint("📊 hasCorpinformation: $hasCorpInfo");
 
-          if (corpCareerProgress != null) {
-            debugPrint("📍 기업 경력 입력 진행 중 ($corpCareerProgress) - 이어서 작성");
-            return _getCorpCareerPageWidget(corpId, corpCareerProgress);
+              // 진행 상태 체크
+              final corpCareerProgress = prefs.getString('corp_career_input_progress_$corpId');
+
+              if (corpCareerProgress != null) {
+                debugPrint("📍 기업 경력 입력 진행 중 ($corpCareerProgress) - 이어서 작성");
+                return _getCorpCareerPageWidget(corpId, corpCareerProgress);
+              }
+
+              // 기업 정보가 입력되지 않은 경우에만 입력 페이지로 이동
+              if (!hasCorpInfo) {
+                debugPrint("🔔 기업 정보 없음 - 기업 정보 입력 페이지로 이동");
+                // 팝업은 네비게이션 단계에서 표시
+                _needsInfoPopup = true;
+                return CorpCareerImage(corpId: corpId);
+              }
+
+              debugPrint("✅ 기업 정보 있음 - 홈 화면으로 이동");
+            } else {
+              debugPrint("⚠️ 기업 사용자 데이터 응답이 null - 홈 화면으로 이동");
+            }
           }
-
-          // 기업 정보가 입력되지 않은 경우
-          if (!hasCorpInfo) {
-            debugPrint("🔔 기업 정보 없음 - 기업 정보 입력 페이지로 이동");
-            // 팝업은 네비게이션 단계에서 표시
-            _needsInfoPopup = true;
-            return CorpCareerImage(corpId: corpId);
-          }
-
-          debugPrint("✅ 기업 정보 있음 - 홈 화면으로 이동");
+        } else {
+          debugPrint("⚠️ 기업 사용자 데이터 조회 실패 (statusCode: ${response.statusCode}) - 홈 화면으로 이동");
         }
       } catch (e) {
-        debugPrint('❌ 기업 사용자 데이터 조회 오류: $e');
+        debugPrint('❌ 기업 사용자 데이터 조회 오류: $e - 홈 화면으로 이동');
       }
 
       // 제안 알림 서비스 시작

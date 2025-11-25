@@ -1,19 +1,15 @@
 // corp_career_input1.dart
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../../components/progress.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
-import '../../components/career_textedit.dart';
-import '../../components/input_bottom_navigation.dart';
-import 'corp_career_input_0.dart'; // 이전 페이지
-import 'corp_career_input_2.dart'; // 다음 페이지
+import '0_upload_shape.dart'; // 이전 페이지
+import '2_input_self_introduce.dart'; // 다음 페이지
 import '../../components/popup/popup_select_job_2.dart'; // 업태 선택 팝업 추가
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:io';
-import 'package:intl/intl.dart';
 import '../../components/popup/popup_corp_info.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class CorpCareerInput extends StatefulWidget {
   final String corpId; // ✅ corpId 필드 추가
@@ -33,7 +29,9 @@ class CorpCareerInputState extends State<CorpCareerInput> {
   final int groupLimit = 2;
 
   List<Map<String, String?>> CorpData = [];
-  bool _isDialogOpen = false;
+  
+  final ScrollController _verticalScrollController = ScrollController();
+  bool _isScrolled = false;
 
   void setData(Map<String, dynamic> jobPref) {
     setState(() {
@@ -145,7 +143,34 @@ class CorpCareerInputState extends State<CorpCareerInput> {
   @override
   void initState() {
     super.initState();
+    _verticalScrollController.addListener(_handleScrollChange);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
     _loadCachedData(); // ✅ 캐시에서 데이터 복원
+  }
+  
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
+  }
+  
+  @override
+  void dispose() {
+    _verticalScrollController.removeListener(_handleScrollChange);
+    _verticalScrollController.dispose();
+    super.dispose();
+  }
+  
+  void _handleScrollChange() {
+    final bool scrolled =
+        _verticalScrollController.hasClients &&
+            _verticalScrollController.offset > 10;
+    if (scrolled != _isScrolled) {
+      if (!mounted) return;
+      setState(() {
+        _isScrolled = scrolled;
+      });
+    }
   }
 
   /// 캐시에서 데이터 복원
@@ -193,67 +218,30 @@ class CorpCareerInputState extends State<CorpCareerInput> {
     await _saveJobData();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 255, 253, 253),
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0),
-        child: TopNavigationBarNomalForm(
-          title: '기업 정보 등록',
-        ),
+  Widget _buildBottomButton() {
+    return Container(
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
       ),
-      body: SingleChildScrollView(
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          color: const Color.fromARGB(255, 255, 253, 253),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 업직종
-              Text('현재 기업의 업종 선택',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              SizedBox(height: 10),
-              JobSelectWrap2(
-                selectedJobs: selectedJobs,
-                onChanged: (newList) {
-                  setState(() {
-                    selectedJobs = newList;
-                  });
-                  _saveCachedData(); // ✅ 자동 저장
-                },
-              ),
-              const SizedBox(height: 30),
-
-              // 기업 정보 (종업원 수, 매출액)
-              Text('회사 직원·매출 정보',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              SizedBox(height: 10),
-              PopupCorpInfo(
-                initialEmployee:
-                    selectedemployee.isNotEmpty ? [selectedemployee] : [],
-                initialSales: selectedsales.isNotEmpty ? [selectedsales] : [],
-                onChanged: ({
-                  required List<String> employee,
-                  required List<String> sales,
-                }) {
-                  setState(() {
-                    selectedemployee =
-                        employee.isNotEmpty ? employee.first : "";
-                    selectedsales = sales.isNotEmpty ? sales.first : "";
-                  });
-                  _saveCachedData(); // ✅ 자동 저장
-                },
-              ),
-              const SizedBox(height: 30),
-
-              // ✅ 버튼 추가: 스크롤 내리면 함께 따라감
-              Row(
+      child: SafeArea(
+        top: false,
+        child: Row(
                 children: [
                   Expanded(
+              child: SizedBox(
+                height: 52.h,
                     child: ElevatedButton(
-                      onPressed: () async {
+                  onPressed: _isSaving
+                      ? null
+                      : () async {
                         await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
 
                         // ✅ 진행 상태를 이전 페이지로 되돌리기
@@ -276,15 +264,32 @@ class CorpCareerInputState extends State<CorpCareerInput> {
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.grey,
-                      ),
-                      child: const Text("뒤로"),
+                    backgroundColor: Colors.grey.shade100,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  child: Text(
+                    "뒤로",
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(width: 12.w),
                   Expanded(
+              child: SizedBox(
+                height: 52.h,
                     child: ElevatedButton(
-                      onPressed: () async {
+                  onPressed: _isSaving
+                      ? null
+                      : () async {
                         if (_isSaving) return; // 중복 클릭 방지
                         await _saveJobData(); // 1️⃣ 실제 서버 저장
 
@@ -302,27 +307,124 @@ class CorpCareerInputState extends State<CorpCareerInput> {
                               .push(_createCardRoute()); // 2️⃣ 성공 시 이동
                         }
                       },
-                      style: ElevatedButton.styleFrom(
-                          backgroundColor: Color(0xFFEAB349)),
-                      child: _isSaving
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text("저장"),
+                  style: ButtonStyle(
+                    elevation: MaterialStateProperty.all(0),
+                    shape: MaterialStateProperty.all(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
                     ),
+                    backgroundColor:
+                        MaterialStateProperty.resolveWith((states) {
+                      if (states.contains(MaterialState.disabled)) {
+                        return Colors.grey.shade700;
+                      }
+                      return const Color(0xFFEAB349);
+                    }),
+                  ),
+                  child: _isSaving
+                      ? SizedBox(
+                          width: 24.w,
+                          height: 24.h,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          "저장",
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'NotoSansKR',
+                            color: Colors.white,
+                          ),
+                        ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double navBottomPadding = 16.h;
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(60.0 + navBottomPadding),
+        child: TopNavigationBarNomalForm(
+          title: '기업 정보 등록',
+          isScrolled: _isScrolled,
+          bottomPadding: navBottomPadding,
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _verticalScrollController,
+              padding: EdgeInsets.only(
+                left: 16.w,
+                right: 16.w,
+                top: 16.h,
+                bottom: 20.h,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 업직종
+                  Text('현재 기업의 업종 선택',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'NotoSansKR',
+                      )),
+                  SizedBox(height: 10.h),
+                  JobSelectWrap2(
+                    selectedJobs: selectedJobs,
+                    onChanged: (newList) {
+                      setState(() {
+                        selectedJobs = newList;
+                      });
+                      _saveCachedData(); // ✅ 자동 저장
+                    },
+                  ),
+                  SizedBox(height: 30.h),
+
+                  // 기업 정보 (종업원 수, 매출액)
+                  Text('회사 직원·매출 정보',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'NotoSansKR',
+                      )),
+                  SizedBox(height: 10.h),
+                  PopupCorpInfo(
+                    initialEmployee:
+                        selectedemployee.isNotEmpty ? [selectedemployee] : [],
+                    initialSales: selectedsales.isNotEmpty ? [selectedsales] : [],
+                    onChanged: ({
+                      required List<String> employee,
+                      required List<String> sales,
+                    }) {
+                      setState(() {
+                        selectedemployee =
+                            employee.isNotEmpty ? employee.first : "";
+                        selectedsales = sales.isNotEmpty ? sales.first : "";
+                      });
+                      _saveCachedData(); // ✅ 자동 저장
+                    },
                   ),
                 ],
               ),
-              const SizedBox(height: 50),
-              // Bottom safe area padding for Android navigation bar
-              SizedBox(
-                height: MediaQuery.of(context).viewPadding.bottom + 20,
               ),
-            ],
           ),
-        ),
+          _buildBottomButton(),
+        ],
       ),
     );
   }

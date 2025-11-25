@@ -12,6 +12,10 @@ import '../../input_data/user/4_select_work_type.dart';
 import '../../input_data/user/5_select_personality.dart';
 import '../../input_data/user/6_input_self_introduce.dart';
 import '../../input_data/user/7_select_additional_data_etc.dart';
+import '../../input_data/user/0_upload_shape.dart';
+import 'package:video_player/video_player.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:intl/intl.dart';
 
 class UserProfile extends StatefulWidget {
   final String userId;
@@ -48,6 +52,12 @@ class _UserProfileState extends State<UserProfile>
   Map<String, dynamic> personalInfo = {}; // 개인 특성 정보
   Map<String, dynamic> extendedIntroInfo = {}; // 확장 자기소개
   List<String> badgeAssets = []; // 이미지 경로 리스트
+  
+  // 파일 데이터
+  String? shortformUrl; // 숏폼 URL
+  List<Map<String, dynamic>> graduationFiles = []; // 졸업 증명서 (최대 1개)
+  List<Map<String, dynamic>> certificateFiles = []; // 자격증 (최대 3개)
+  List<Map<String, dynamic>> portfolioFiles = []; // 포트폴리오 (최대 3개)
   List<String> _determineBadges(Map<String, dynamic> b) {
     final int cnt = (b['careerCount'] ?? 0) as int;
     // 🔄 서버에서 넘어온 user_files 전체
@@ -183,9 +193,22 @@ class _UserProfileState extends State<UserProfile>
       debugPrint('📥 사용자 데이터 조회 응답: ${response.statusCode}');
       
       if (response.statusCode == 200) {
-        final jsonResult = jsonDecode(response.body);
-        if (jsonResult['success'] == true) {
-          final data = jsonResult['data'];
+        final responseBody = response.body;
+        if (responseBody.isEmpty) {
+          debugPrint('⚠️ API 응답이 비어있음 - 기존 상태 유지');
+          if (mounted) {
+            setState(() {
+              isLoading = false;
+            });
+          }
+          return;
+        }
+
+        final jsonResult = jsonDecode(responseBody);
+        debugPrint('📊 API 응답 구조: success=${jsonResult['success']}, data=${jsonResult['data'] != null ? "있음" : "null"}');
+        
+        if (jsonResult['success'] == true && jsonResult['data'] != null) {
+          final data = jsonResult['data'] as Map<String, dynamic>;
           
           debugPrint('📊 받은 데이터 구조:');
           debugPrint('  - user_career: ${data['user_career']?.length ?? 0}개 (타입: ${data['user_career']?.runtimeType ?? "null"})');
@@ -198,28 +221,41 @@ class _UserProfileState extends State<UserProfile>
           debugPrint('  - user_keywords 전체: ${jsonEncode(data['user_keywords'])}');
 
           // setState() 밖에서 무거운 데이터 파싱 작업 수행
-          final parsedBasicInfo = data['users'] ?? {};
+          final parsedBasicInfo = (data['users'] != null && data['users'] is Map)
+              ? Map<String, dynamic>.from(data['users'] as Map)
+              : <String, dynamic>{};
           
           // 학력 → 배열 → 첫번째 데이터로
           var educationList = data['user_education'] ?? [];
-          final parsedEducationInfo = educationList.isNotEmpty ? educationList[0] : {};
+          if (educationList is! List) {
+            educationList = [];
+          }
+          final parsedEducationInfo = educationList.isNotEmpty ? Map<String, dynamic>.from(educationList[0] as Map) : <String, dynamic>{};
 
           // 경력 → 배열 → 전체 데이터로 (다중 경력 지원)
-          final parsedCareerList = data['user_career'] ?? [];
-          final parsedCareerInfo = parsedCareerList.isNotEmpty ? parsedCareerList[0] : {};
+          var careerListRaw = data['user_career'] ?? [];
+          if (careerListRaw is! List) {
+            careerListRaw = [];
+          }
+          final parsedCareerList = careerListRaw
+              .map((item) => item is Map ? Map<String, dynamic>.from(item) : <String, dynamic>{})
+              .toList();
+          final parsedCareerInfo = parsedCareerList.isNotEmpty ? parsedCareerList[0] : <String, dynamic>{};
 
           // 채용조건 파싱 (null이거나 빈 객체일 수 있음)
           final rawRecruitment = data['job_preferences'];
-          final parsedRecruitmentInfo = (rawRecruitment != null && rawRecruitment is Map)
+          final parsedRecruitmentInfo = (rawRecruitment != null && rawRecruitment is Map<String, dynamic>)
               ? Map<String, dynamic>.from(rawRecruitment)
               : <String, dynamic>{};
           
           debugPrint('📊 채용조건 원본: $rawRecruitment');
           debugPrint('📊 채용조건 파싱: $parsedRecruitmentInfo');
+          debugPrint('📊 채용조건 파싱 isEmpty: ${parsedRecruitmentInfo.isEmpty}');
+          debugPrint('📊 채용조건 파싱 keys: ${parsedRecruitmentInfo.keys.toList()}');
           
           // keywordsInfo 파싱 (setState 밖에서 처리)
           final rawKeywords = data['user_keywords'];
-          Map<String, dynamic> parsedKeywordsInfo = (rawKeywords != null && rawKeywords is Map)
+          Map<String, dynamic> parsedKeywordsInfo = (rawKeywords != null && rawKeywords is Map<String, dynamic>)
               ? Map<String, dynamic>.from(rawKeywords)
               : <String, dynamic>{};
           
@@ -229,61 +265,81 @@ class _UserProfileState extends State<UserProfile>
           debugPrint('📊 키워드 파싱 (초기) length: ${parsedKeywordsInfo.length}');
           debugPrint('📊 키워드 파싱 (초기) keys: ${parsedKeywordsInfo.keys.toList()}');
           
-          if (parsedKeywordsInfo['job_experience'] is String) {
-            try {
-              parsedKeywordsInfo['job_experience'] =
-                  jsonDecode(parsedKeywordsInfo['job_experience']);
-            } catch (e) {
-              if (parsedKeywordsInfo['job_experience'].toString().isNotEmpty) {
-                parsedKeywordsInfo['job_experience'] =
-                    parsedKeywordsInfo['job_experience']
-                        .toString()
-                        .split(',')
-                        .where((s) => s.trim().isNotEmpty)
-                        .toList();
+          // job_experience 파싱
+          if (parsedKeywordsInfo['job_experience'] != null) {
+            if (parsedKeywordsInfo['job_experience'] is String) {
+              try {
+                final decoded = jsonDecode(parsedKeywordsInfo['job_experience'] as String);
+                parsedKeywordsInfo['job_experience'] = decoded;
+              } catch (e) {
+                final strValue = parsedKeywordsInfo['job_experience'].toString();
+                if (strValue.isNotEmpty) {
+                  parsedKeywordsInfo['job_experience'] = strValue
+                      .split(',')
+                      .where((s) => s.trim().isNotEmpty)
+                      .toList();
+                } else {
+                  parsedKeywordsInfo['job_experience'] = null;
+                }
               }
             }
           }
-          if (parsedKeywordsInfo['mbti'] is String) {
-            try {
-              parsedKeywordsInfo['mbti'] = jsonDecode(parsedKeywordsInfo['mbti']);
-            } catch (e) {
-              if (parsedKeywordsInfo['mbti'].toString().isNotEmpty) {
-                parsedKeywordsInfo['mbti'] = parsedKeywordsInfo['mbti']
-                    .toString()
-                    .split(',')
-                    .where((s) => s.trim().isNotEmpty)
-                    .toList();
+          
+          // mbti 파싱
+          if (parsedKeywordsInfo['mbti'] != null) {
+            if (parsedKeywordsInfo['mbti'] is String) {
+              try {
+                final decoded = jsonDecode(parsedKeywordsInfo['mbti'] as String);
+                parsedKeywordsInfo['mbti'] = decoded;
+              } catch (e) {
+                final strValue = parsedKeywordsInfo['mbti'].toString();
+                if (strValue.isNotEmpty) {
+                  parsedKeywordsInfo['mbti'] = strValue
+                      .split(',')
+                      .where((s) => s.trim().isNotEmpty)
+                      .toList();
+                } else {
+                  parsedKeywordsInfo['mbti'] = null;
+                }
               }
             }
           }
-          if (parsedKeywordsInfo['appeal_status'] is String) {
-            try {
-              parsedKeywordsInfo['appeal_status'] =
-                  jsonDecode(parsedKeywordsInfo['appeal_status']);
-            } catch (e) {
-              if (parsedKeywordsInfo['appeal_status'].toString().isNotEmpty) {
-                parsedKeywordsInfo['appeal_status'] = parsedKeywordsInfo['appeal_status']
-                    .toString()
-                    .split(',')
-                    .where((s) => s.trim().isNotEmpty)
-                    .toList();
+          
+          // appeal_status 파싱
+          if (parsedKeywordsInfo['appeal_status'] != null) {
+            if (parsedKeywordsInfo['appeal_status'] is String) {
+              try {
+                final decoded = jsonDecode(parsedKeywordsInfo['appeal_status'] as String);
+                parsedKeywordsInfo['appeal_status'] = decoded;
+              } catch (e) {
+                final strValue = parsedKeywordsInfo['appeal_status'].toString();
+                if (strValue.isNotEmpty) {
+                  parsedKeywordsInfo['appeal_status'] = strValue
+                      .split(',')
+                      .where((s) => s.trim().isNotEmpty)
+                      .toList();
+                } else {
+                  parsedKeywordsInfo['appeal_status'] = null;
+                }
               }
             }
           }
 
           // 개인특성 데이터도 파싱 (쉼표로 구분된 문자열)
           ['smoke', 'drunk', 'religion', 'specialty'].forEach((field) {
-            if (parsedKeywordsInfo[field] is String &&
-                parsedKeywordsInfo[field].toString().isNotEmpty) {
-              try {
-                parsedKeywordsInfo[field] = jsonDecode(parsedKeywordsInfo[field]);
-              } catch (e) {
-                parsedKeywordsInfo[field] = parsedKeywordsInfo[field]
-                    .toString()
-                    .split(',')
-                    .where((s) => s.trim().isNotEmpty)
-                    .toList();
+            if (parsedKeywordsInfo[field] != null && parsedKeywordsInfo[field] is String) {
+              final strValue = parsedKeywordsInfo[field].toString();
+              if (strValue.isNotEmpty) {
+                try {
+                  parsedKeywordsInfo[field] = jsonDecode(strValue);
+                } catch (e) {
+                  parsedKeywordsInfo[field] = strValue
+                      .split(',')
+                      .where((s) => s.trim().isNotEmpty)
+                      .toList();
+                }
+              } else {
+                parsedKeywordsInfo[field] = null;
               }
             }
           });
@@ -305,6 +361,28 @@ class _UserProfileState extends State<UserProfile>
 
           final parsedBadgeInfo = data;
           final parsedBadgeAssets = _determineBadges(parsedBadgeInfo);
+          
+          // 파일 데이터 파싱
+          final parsedShortformUrl = data['shortform_url']?.toString();
+          final userFilesList = (data['user_files'] ?? []) as List<dynamic>;
+          
+          final parsedGraduationFiles = <Map<String, dynamic>>[];
+          final parsedCertificateFiles = <Map<String, dynamic>>[];
+          final parsedPortfolioFiles = <Map<String, dynamic>>[];
+          
+          for (var file in userFilesList) {
+            if (file is! Map) continue;
+            final fileType = file['file_type']?.toString().toLowerCase();
+            final fileData = Map<String, dynamic>.from(file);
+            
+            if (fileType == 'tax' || fileType == 'education') {
+              parsedGraduationFiles.add(fileData);
+            } else if (fileType == 'certificate' || fileType == 'employment') {
+              parsedCertificateFiles.add(fileData);
+            } else if (fileType == 'portfolio') {
+              parsedPortfolioFiles.add(fileData);
+            }
+          }
 
           // 파싱 완료 후 최종 체크
           debugPrint('📊 키워드 파싱 (최종): $parsedKeywordsInfo');
@@ -334,6 +412,10 @@ class _UserProfileState extends State<UserProfile>
               extendedIntroInfo = parsedExtendedIntroInfo;
               badgeInfo = parsedBadgeInfo;
               badgeAssets = parsedBadgeAssets;
+              shortformUrl = parsedShortformUrl;
+              graduationFiles = parsedGraduationFiles;
+              certificateFiles = parsedCertificateFiles;
+              portfolioFiles = parsedPortfolioFiles;
               isLoading = false;
             });
             
@@ -346,23 +428,33 @@ class _UserProfileState extends State<UserProfile>
             
             debugPrint('✅ 상태 업데이트 완료:');
             debugPrint('  - 경력: ${careerList.length}개');
-            debugPrint('  - 채용조건: ${_hasRecruitmentInfo(recruitmentInfo) ? "있음" : "없음"}');
-            debugPrint('  - 키워드: ${_hasKeywordsInfo(keywordsInfo) ? "있음" : "없음"}');
+            debugPrint('  - 채용조건: ${_hasRecruitmentInfo(recruitmentInfo) ? "있음" : "없음"} (keys: ${recruitmentInfo.keys.toList()})');
+            debugPrint('  - 키워드: ${_hasKeywordsInfo(keywordsInfo) ? "있음" : "없음"} (keys: ${keywordsInfo.keys.toList()})');
           }
         } else {
+          debugPrint('⚠️ API 응답 실패 또는 데이터 없음 - success=${jsonResult['success']}, message=${jsonResult['message'] ?? "없음"}');
+          if (mounted) {
+            setState(() {
+              isLoading = false;
+            });
+          }
+        }
+      } else {
+        debugPrint('❌ API 응답 실패: statusCode=${response.statusCode}, body=${response.body}');
+        if (mounted) {
           setState(() {
             isLoading = false;
           });
         }
-      } else {
+      }
+    } catch (e, stackTrace) {
+      debugPrint('❌ 사용자 데이터 조회 오류: $e');
+      debugPrint('❌ 스택 트레이스: $stackTrace');
+      if (mounted) {
         setState(() {
           isLoading = false;
         });
       }
-    } catch (e) {
-      setState(() {
-        isLoading = false;
-      });
     }
   }
 
@@ -986,6 +1078,11 @@ class _UserProfileState extends State<UserProfile>
                           "특기 정보 미설정"),
                   ],
           ),
+          const SizedBox(height: 30),
+          
+          // [파일]
+          _buildFilesSection(context),
+          
           const SizedBox(height: 50),
         ],
       ),
@@ -1708,5 +1805,542 @@ class _UserProfileState extends State<UserProfile>
         );
       },
     );
+  }
+
+  /// 파일 섹션 빌드
+  Widget _buildFilesSection(BuildContext context) {
+    return _buildInfoSection(
+      context,
+      title: "파일",
+      editRoute: '',
+      showEditButton: false,
+      children: [
+        // 숏폼 (최대 1개)
+        _buildFileItem(
+          context,
+          title: "숏폼",
+          maxCount: 1,
+          files: shortformUrl != null ? [{'url': shortformUrl, 'type': 'shortform'}] : [],
+          onAdd: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => UserCareerImage(
+                  userId: widget.userId,
+                  initialStep: CareerInputStep.shortform,
+                  fileUploadOnly: true,
+                ),
+              ),
+            ).then((_) {
+              fetchUserData(widget.userId);
+            });
+          },
+          onFileTap: (file) {
+            _showShortformPopup(context, file['url']);
+          },
+          onDelete: (file) {
+            _deleteShortform(context);
+          },
+        ),
+        const SizedBox(height: 20),
+        
+        // 졸업 증명서 (최대 1개)
+        _buildFileItem(
+          context,
+          title: "졸업 증명서",
+          maxCount: 1,
+          files: graduationFiles,
+          onAdd: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => UserEducationInput(
+                  userId: widget.userId,
+                  isEditMode: false,
+                  fileUploadOnly: true,
+                  fileUploadStep: 4, // 졸업 증명서 업로드 스텝
+                ),
+              ),
+            ).then((needRefresh) {
+              if (needRefresh == true) {
+                fetchUserData(widget.userId);
+              }
+            });
+          },
+          onFileTap: (file) {
+            // 파일 미리보기 (필요시 구현)
+          },
+          onDelete: (file) {
+            _deleteFile(context, file);
+          },
+        ),
+        const SizedBox(height: 20),
+        
+        // 자격증 (최대 3개)
+        _buildFileItem(
+          context,
+          title: "자격증",
+          maxCount: 3,
+          files: certificateFiles,
+          onAdd: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => UserCareerInput(
+                  userId: widget.userId,
+                  initialStep: 4, // 자격증 업로드 스텝
+                  isEditMode: false,
+                  fileUploadOnly: true,
+                ),
+              ),
+            ).then((needRefresh) {
+              if (needRefresh == true) {
+                fetchUserData(widget.userId);
+              }
+            });
+          },
+          onFileTap: (file) {
+            // 파일 미리보기 (필요시 구현)
+          },
+          onDelete: (file) {
+            _deleteFile(context, file);
+          },
+        ),
+        const SizedBox(height: 20),
+        
+        // 포트폴리오 (최대 3개)
+        _buildFileItem(
+          context,
+          title: "포트폴리오",
+          maxCount: 3,
+          files: portfolioFiles,
+          onAdd: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => UserCareerInput(
+                  userId: widget.userId,
+                  initialStep: 5, // 포트폴리오 업로드 스텝
+                  isEditMode: false,
+                  fileUploadOnly: true,
+                ),
+              ),
+            ).then((needRefresh) {
+              if (needRefresh == true) {
+                fetchUserData(widget.userId);
+              }
+            });
+          },
+          onFileTap: (file) {
+            // 파일 미리보기 (필요시 구현)
+          },
+          onDelete: (file) {
+            _deleteFile(context, file);
+          },
+        ),
+      ],
+    );
+  }
+
+  /// 파일 항목 빌드
+  Widget _buildFileItem(
+    BuildContext context, {
+    required String title,
+    required int maxCount,
+    required List<Map<String, dynamic>> files,
+    required VoidCallback onAdd,
+    required Function(Map<String, dynamic>) onFileTap,
+    required Function(Map<String, dynamic>) onDelete,
+  }) {
+    final canAdd = files.length < maxCount;
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 제목과 + 버튼 (파일이 있을 때만 + 버튼 표시)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.black87,
+              ),
+            ),
+            if (files.isNotEmpty && canAdd)
+              GestureDetector(
+                onTap: onAdd,
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: const BoxDecoration(
+                    color: Color.fromARGB(255, 245, 245, 245),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.add,
+                    color: Color(0xFFEAB349),
+                    size: 18,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (files.isEmpty)
+          GestureDetector(
+            onTap: canAdd ? onAdd : null,
+            child: _buildPlaceholderRow(
+              Icons.insert_drive_file,
+              "$title 파일이 없습니다",
+              "${canAdd ? "클릭하여 파일을 추가해보세요" : "최대 $maxCount개까지 업로드 가능합니다"}",
+            ),
+          )
+        else
+          ...files.map((file) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _buildFileRow(context, file, title, onFileTap, onDelete),
+              )),
+      ],
+    );
+  }
+
+  /// 파일 행 빌드
+  Widget _buildFileRow(
+    BuildContext context,
+    Map<String, dynamic> file,
+    String fileType, // 파일 타입 (숏폼, 졸업 증명서, 자격증, 포트폴리오)
+    Function(Map<String, dynamic>) onTap,
+    Function(Map<String, dynamic>) onDelete,
+  ) {
+    final fileName = file['original_name']?.toString() ?? 
+                     file['stored_name']?.toString() ?? 
+                     '파일';
+    
+    // 업로드 날짜 파싱
+    String uploadDate = '날짜 정보 없음';
+    if (file['created_at'] != null) {
+      try {
+        final date = DateTime.parse(file['created_at'].toString());
+        uploadDate = DateFormat('yyyy-MM-dd').format(date);
+      } catch (e) {
+        debugPrint('날짜 파싱 오류: $e');
+      }
+    }
+    
+    // 인증 상태 (졸업 증명서와 자격증에만 표시)
+    final showVerification = fileType == "졸업 증명서" || fileType == "자격증";
+    final isVerified = file['id'] != null;
+    final verificationStatus = isVerified ? '인증 완료' : '인증 대기';
+    final verificationColor = isVerified ? Colors.green : Colors.orange;
+    
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.grey[200]!),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.insert_drive_file,
+            color: Colors.grey[600],
+            size: 24,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => onTap(file),
+                        child: Text(
+                          fileName,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.black87,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: () => onDelete(file),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: const BoxDecoration(
+                          color: Color.fromARGB(255, 245, 245, 245),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.red,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '업로드 날짜: $uploadDate',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey[600],
+                  ),
+                ),
+                if (showVerification) ...[
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Icon(
+                        isVerified ? Icons.check_circle : Icons.pending,
+                        size: 14,
+                        color: verificationColor,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        verificationStatus,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: verificationColor,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 숏폼 재생 팝업
+  void _showShortformPopup(BuildContext context, String? videoUrl) {
+    if (videoUrl == null || videoUrl.isEmpty) return;
+    
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(16),
+        child: Stack(
+          children: [
+            Center(
+              child: AspectRatio(
+                aspectRatio: 9 / 16,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.black,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: _ShortformPlayer(url: videoUrl),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: const BoxDecoration(
+                    color: Colors.black54,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.close,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 숏폼 삭제
+  Future<void> _deleteShortform(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('숏폼 삭제'),
+        content: const Text('숏폼을 삭제하시겠습니까?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('삭제', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    
+    if (confirmed != true) return;
+    
+    try {
+      // 숏폼 삭제 API 호출 (백엔드에 삭제 API가 있는지 확인 필요)
+      // TODO: 숏폼 삭제 API 구현 필요
+      // final prefs = await SharedPreferences.getInstance();
+      // final userId = prefs.getString('userId') ?? widget.userId;
+      // final response = await http.delete(
+      //   Uri.parse('https://api.itlab.io.kr/user_career_input0/shortform?userId=$userId'),
+      // );
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('숏폼 삭제 기능은 준비 중입니다.')),
+        );
+        // fetchUserData(widget.userId);
+      }
+    } catch (e) {
+      debugPrint('숏폼 삭제 오류: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('숏폼 삭제 중 오류가 발생했습니다: $e')),
+        );
+      }
+    }
+  }
+
+  /// 파일 삭제
+  Future<void> _deleteFile(BuildContext context, Map<String, dynamic> file) async {
+    final fileId = file['id'];
+    if (fileId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('파일 ID를 찾을 수 없습니다.')),
+      );
+      return;
+    }
+    
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('파일 삭제'),
+        content: const Text('파일을 삭제하시겠습니까?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('삭제', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    
+    if (confirmed != true) return;
+    
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId') ?? widget.userId;
+      
+      final response = await http.delete(
+        Uri.parse('https://api.itlab.io.kr/user_career_input4/files/$fileId?userId=$userId'),
+      );
+      
+      debugPrint('📥 파일 삭제 응답: ${response.statusCode} - ${response.body}');
+      
+      if (response.statusCode == 200) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('파일이 삭제되었습니다.')),
+          );
+          fetchUserData(widget.userId);
+        }
+      } else {
+        final responseBody = response.body;
+        debugPrint('파일 삭제 실패: ${response.statusCode} - $responseBody');
+        throw Exception('파일 삭제 실패: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('파일 삭제 오류: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('파일 삭제 중 오류가 발생했습니다: $e')),
+        );
+      }
+    }
+  }
+}
+
+/// 숏폼 플레이어 위젯
+class _ShortformPlayer extends StatefulWidget {
+  final String url;
+  
+  const _ShortformPlayer({required this.url});
+  
+  @override
+  State<_ShortformPlayer> createState() => _ShortformPlayerState();
+}
+
+class _ShortformPlayerState extends State<_ShortformPlayer> {
+  VideoPlayerController? _controller;
+  bool _isInitialized = false;
+  
+  @override
+  void initState() {
+    super.initState();
+    _initializeVideo();
+  }
+  
+  Future<void> _initializeVideo() async {
+    try {
+      _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url))
+        ..initialize().then((_) {
+          if (mounted) {
+            setState(() {
+              _isInitialized = true;
+            });
+            _controller!.setLooping(true);
+            _controller!.play();
+          }
+        }).catchError((error) {
+          debugPrint('비디오 초기화 실패: $error');
+        });
+    } catch (e) {
+      debugPrint('비디오 컨트롤러 생성 실패: $e');
+    }
+  }
+  
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+  
+  @override
+  Widget build(BuildContext context) {
+    if (!_isInitialized || _controller == null) {
+      return const Center(
+        child: CircularProgressIndicator(color: Colors.white),
+      );
+    }
+    
+    return VideoPlayer(_controller!);
   }
 }

@@ -34,11 +34,13 @@ class _PreviewItem {
 class UserCareerImage extends StatefulWidget {
   final String userId; // ✅ 이 줄 추가
   final CareerInputStep? initialStep; // 초기 스텝 설정
+  final bool fileUploadOnly; // 파일 업로드 전용 모드
 
   const UserCareerImage({
     Key? key,
     required this.userId,
     this.initialStep,
+    this.fileUploadOnly = false,
   }) : super(key: key);
 
   @override
@@ -316,6 +318,14 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       }
 
       await _saveCachedData();
+
+      // fileUploadOnly 모드일 때는 profile_user.dart로 이동
+      if (widget.fileUploadOnly) {
+        if (mounted) {
+          Navigator.of(context).pop(true);
+        }
+        return;
+      }
 
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? widget.userId;
@@ -989,6 +999,12 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   }
 
   void _handleBackAction() {
+    // fileUploadOnly 모드일 때는 profile_user.dart로 이동
+    if (widget.fileUploadOnly) {
+      Navigator.of(context).pop();
+      return;
+    }
+    
     if (_currentStep == CareerInputStep.shortform) {
       setState(() {
         _currentStep = CareerInputStep.images;
@@ -1306,7 +1322,9 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                           ),
                         )
                       : Text(
-                          _currentStep == CareerInputStep.images ? "다음" : "다음",
+                          widget.fileUploadOnly && _currentStep == CareerInputStep.shortform
+                              ? "저장"
+                              : (_currentStep == CareerInputStep.images ? "다음" : "다음"),
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,

@@ -131,7 +131,7 @@ router.get("/:id", async (req, res) => {
     // (6) 업로드 파일 전체
     const [userFiles] = await pool.query(
       `
-      SELECT id, file_type, original_name, stored_name, original_s3_url, compressed_s3_url
+      SELECT id, file_type, original_name, stored_name, original_s3_url, compressed_s3_url, created_at
       FROM user_files
       WHERE user_id = ?
       ORDER BY id ASC

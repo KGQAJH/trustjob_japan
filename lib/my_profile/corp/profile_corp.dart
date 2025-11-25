@@ -9,10 +9,10 @@ import '../../components/bottom_nv.dart';
 import '../../99_none_used/input_corp_edit/corp_career_input_2_edit(사용안함).txt';
 import '../../99_none_used/input_corp_edit/corp_career_input_4_edit(사용안함).txt';
 import '../../99_none_used/input_corp_edit/corp_career_input_add_edit(사용안함).txt';
-import '../../input_data/corp/corp_career_input_target_edit.dart';
+import '../../99_none_used/input_corp_edit/corp_career_input_target_edit(미사용).txt';
 import '../../99_none_used/input_corp_edit/corp_career_input_3_edit(사용안함).txt';
 import '../../99_none_used/input_corp_edit/corp_career_input_job_exp_edit(사용안함).txt';
-import '../../input_data/corp/corp_career_input_recruitment_details_edit.dart';
+import '../../99_none_used/input_corp_edit/corp_career_input_recruitment_details_edit(미사용).txt';
 
 class CorpProfile extends StatefulWidget {
   final String corpId; // 전달받은 userId

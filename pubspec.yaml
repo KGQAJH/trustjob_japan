@@ -162,6 +162,8 @@ flutter:
     - assets/icon_img/input/graduation.png
     - assets/icon_img/input/license.png
     - assets/icon_img/input/portfolio.png
+    - assets/icon_img/input/id_pic_corp_1.png
+    - assets/icon_img/input/id_pic_corp_2.png
 
     #- assets/location.png
 

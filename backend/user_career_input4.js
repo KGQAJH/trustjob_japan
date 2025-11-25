@@ -58,7 +58,7 @@ router.get("/files", async (req, res) => {
         }
 
         const [files] = await db.query(
-            "SELECT id, user_id, file_type, original_name, stored_name, original_s3_url, compressed_s3_url FROM user_files WHERE user_id = ? ORDER BY id DESC",
+            "SELECT id, user_id, file_type, original_name, stored_name, original_s3_url, compressed_s3_url, created_at FROM user_files WHERE user_id = ? ORDER BY id DESC",
             [userId]
         );
 

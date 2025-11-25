@@ -1,16 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../components/progress.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
-import '../../components/add_frame.dart';
-import '../../components/popup/popup_keyword.dart';
-import '../../components/input_bottom_navigation.dart';
-import 'corp_career_input_3.dart'; //유저 2페이지
-import 'corp_career_input_4.dart'; // 이전 페이지
-import 'corp_career_input_4_3.dart'; // 이전 페이지
+import '6_select_target_type.dart'; // 이전 페이지
 import '../../components/popup/popup_complete_corp.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class CorpCareerInputKeyWordIntro extends StatefulWidget {
   const CorpCareerInputKeyWordIntro({Key? key}) : super(key: key);
@@ -24,6 +19,9 @@ class CorpCareerInputKeyWordIntroState
     extends State<CorpCareerInputKeyWordIntro> {
   // 각 섹션별 선택 상태
   bool _isSaving = false;
+  
+  final ScrollController _verticalScrollController = ScrollController();
+  bool _isScrolled = false;
 
   late FocusNode _focusNode1;
   late FocusNode _focusNode2;
@@ -32,9 +30,6 @@ class CorpCareerInputKeyWordIntroState
   final TextEditingController _introController1 = TextEditingController();
   final TextEditingController _introController2 = TextEditingController();
   final TextEditingController _introController3 = TextEditingController();
-  final TextEditingController _companyController = TextEditingController();
-  final FocusNode _taskFocusNode = FocusNode();
-  final FocusNode _companyFocusNode = FocusNode();
 
   void setData(Map<String, dynamic> keywordData) {
     setState(() {
@@ -50,12 +45,50 @@ class CorpCareerInputKeyWordIntroState
     _focusNode2 = FocusNode();
     _focusNode3 = FocusNode();
     super.initState();
+    _verticalScrollController.addListener(_handleScrollChange);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
     _loadCachedData(); // ✅ 캐시에서 데이터 복원
 
     // ✅ 텍스트 변경 시 자동 저장
     _introController1.addListener(_saveCachedData);
     _introController2.addListener(_saveCachedData);
     _introController3.addListener(_saveCachedData);
+  }
+  
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
+  }
+  
+  @override
+  void dispose() {
+    // ✅ 리스너 제거
+    _introController1.removeListener(_saveCachedData);
+    _introController2.removeListener(_saveCachedData);
+    _introController3.removeListener(_saveCachedData);
+
+    _focusNode1.dispose();
+    _focusNode2.dispose();
+    _focusNode3.dispose();
+    _introController1.dispose();
+    _introController2.dispose();
+    _introController3.dispose();
+    _verticalScrollController.removeListener(_handleScrollChange);
+    _verticalScrollController.dispose();
+    super.dispose();
+  }
+  
+  void _handleScrollChange() {
+    final bool scrolled =
+        _verticalScrollController.hasClients &&
+            _verticalScrollController.offset > 10;
+    if (scrolled != _isScrolled) {
+      if (!mounted) return;
+      setState(() {
+        _isScrolled = scrolled;
+      });
+    }
   }
 
   /// 캐시에서 데이터 복원
@@ -99,44 +132,7 @@ class CorpCareerInputKeyWordIntroState
     debugPrint('💾 캐시 저장 완료 (corp_page5): $cacheKey');
   }
 
-  @override
-  void dispose() {
-    // ✅ 리스너 제거
-    _introController1.removeListener(_saveCachedData);
-    _introController2.removeListener(_saveCachedData);
-    _introController3.removeListener(_saveCachedData);
 
-    _focusNode1.dispose();
-    _focusNode2.dispose();
-    _focusNode3.dispose();
-    _introController1.dispose();
-    _introController2.dispose();
-    _introController3.dispose();
-    super.dispose();
-  }
-
-  /* ─── ① 여기에 추가 ─── */
-  Future<String?> _showCompleteDialog() {
-    return showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text("모든 정보가 저장되었습니다!"),
-        actionsAlignment: MainAxisAlignment.spaceBetween,
-        actions: [
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, 'goList'),
-            child: const Text("기업 추천 리스트로"),
-          ),
-          OutlinedButton(
-            onPressed: () => Navigator.pop(context, 'goAdd'),
-            child: const Text("추가 정보 입력"),
-          ),
-        ],
-      ),
-    );
-  }
 
   /// 1. 서버로 데이터 전송하는 API 호출 메서드 추가
   Future<void> saveCorpKeywordData() async {
@@ -202,122 +198,30 @@ class CorpCareerInputKeyWordIntroState
     await saveCorpKeywordData();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    // Scaffold, Expanded, SingleChildScrollView 제거
-    // 단순 Column으로 수정
-    return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 255, 253, 253),
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0),
-        child: TopNavigationBarNomalForm(
-          title: '기업 정보 등록',
-        ),
+  Widget _buildBottomButton() {
+    return Container(
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
       ),
-      body: SingleChildScrollView(
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          color: const Color.fromARGB(255, 255, 253, 253),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                "기업 소개·비전 정보",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
-                  fontFamily: 'NotoSansKR',
-                ),
-              ),
-
-// ── 자기소개 TextField 1 ──
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: TextField(
-                  controller: _introController1,
-                  focusNode: _focusNode1,
-                  maxLines: 5,
-                  maxLength: 100,
-                  style: const TextStyle(
-                      fontSize: 15,
-                      color: Colors.black,
-                      fontFamily: 'NotoSansKR'),
-                  decoration: InputDecoration(
-                    labelText: '어떤 방향으로 성장하고 있나요?',
-                    labelStyle: const TextStyle(
-                        fontSize: 15,
-                        color: Colors.grey,
-                        fontFamily: 'NotoSansKR'),
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(5)),
-                    filled: true,
-                    fillColor: Colors.white,
-                  ),
-                ),
-              ),
-
-// ── 자기소개 TextField 2 ──
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: TextField(
-                  controller: _introController2,
-                  focusNode: _focusNode2,
-                  maxLines: 5,
-                  maxLength: 100,
-                  style: const TextStyle(
-                      fontSize: 15,
-                      color: Colors.black,
-                      fontFamily: 'NotoSansKR'),
-                  decoration: InputDecoration(
-                    labelText: '일하기 좋은 환경인가요?',
-                    labelStyle: const TextStyle(
-                        fontSize: 15,
-                        color: Colors.grey,
-                        fontFamily: 'NotoSansKR'),
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(5)),
-                    filled: true,
-                    fillColor: Colors.white,
-                  ),
-                ),
-              ),
-
-// ── 자기소개 TextField 3 ──
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: TextField(
-                  controller: _introController3,
-                  focusNode: _focusNode3,
-                  maxLines: 5,
-                  maxLength: 100,
-                  style: const TextStyle(
-                      fontSize: 15,
-                      color: Colors.black,
-                      fontFamily: 'NotoSansKR'),
-                  decoration: InputDecoration(
-                    labelText: '어떤 사람을 원하나요?',
-                    labelStyle: const TextStyle(
-                        fontSize: 15,
-                        color: Colors.grey,
-                        fontFamily: 'NotoSansKR'),
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(5)),
-                    filled: true,
-                    fillColor: Colors.white,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 50), // 하단 여유
-              Padding(
-                padding: const EdgeInsets.only(top: 12.0),
+      child: SafeArea(
+        top: false,
                 child: Row(
                   children: [
                     Expanded(
+              child: SizedBox(
+                height: 52.h,
                       child: ElevatedButton(
-                        onPressed: () async {
+                  onPressed: _isSaving
+                      ? null
+                      : () async {
                           await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
 
                           // ✅ 진행 상태를 이전 페이지로 되돌리기
@@ -340,15 +244,32 @@ class CorpCareerInputKeyWordIntroState
                           }
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.grey,
-                        ),
-                        child: const Text("뒤로"),
-                      ),
+                    backgroundColor: Colors.grey.shade100,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
-                    const SizedBox(width: 12),
+                  ),
+                  child: Text(
+                    "뒤로",
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(width: 12.w),
                     Expanded(
+              child: SizedBox(
+                height: 52.h,
                       child: ElevatedButton(
-                        onPressed: () async {
+                  onPressed: _isSaving
+                      ? null
+                      : () async {
                           if (_isSaving) return; // 중복 클릭 방지
                           await saveCorpKeywordData(); // 1️⃣ 실제 서버 저장
 
@@ -378,28 +299,162 @@ class CorpCareerInputKeyWordIntroState
                                 .push(_createCardRoute()); // 2️⃣ 성공 시 이동
                           }
                         },
-                        style: ElevatedButton.styleFrom(
-                            backgroundColor: Color(0xFFEAB349)),
-                        child: _isSaving
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              )
-                            : const Text("저장"),
+                  style: ButtonStyle(
+                    elevation: MaterialStateProperty.all(0),
+                    shape: MaterialStateProperty.all(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
                       ),
                     ),
-                  ],
+                    backgroundColor:
+                        MaterialStateProperty.resolveWith((states) {
+                      if (states.contains(MaterialState.disabled)) {
+                        return Colors.grey.shade700;
+                      }
+                      return const Color(0xFFEAB349);
+                    }),
+                  ),
+                  child: _isSaving
+                      ? SizedBox(
+                          width: 24.w,
+                          height: 24.h,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          "저장",
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'NotoSansKR',
+                            color: Colors.white,
+                          ),
+                        ),
                 ),
               ),
-              // Bottom safe area padding for Android navigation bar
-              SizedBox(
-                height: MediaQuery.of(context).viewPadding.bottom + 20,
               ),
             ],
           ),
         ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double navBottomPadding = 16.h;
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(60.0 + navBottomPadding),
+        child: TopNavigationBarNomalForm(
+          title: '기업 정보 등록',
+          isScrolled: _isScrolled,
+          bottomPadding: navBottomPadding,
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _verticalScrollController,
+              padding: EdgeInsets.only(
+                left: 16.w,
+                right: 16.w,
+                top: 16.h,
+                bottom: 20.h,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "기업 소개·비전 정보",
+                    style: TextStyle(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                      fontFamily: 'NotoSansKR',
+                    ),
+                  ),
+                  SizedBox(height: 24.h),
+
+                  // ── 자기소개 TextField 1 ──
+                  TextField(
+                    controller: _introController1,
+                    focusNode: _focusNode1,
+                    maxLines: 5,
+                    maxLength: 100,
+                    style: TextStyle(
+                        fontSize: 15.sp,
+                        color: Colors.black,
+                        fontFamily: 'NotoSansKR'),
+                    decoration: InputDecoration(
+                      labelText: '어떤 방향으로 성장하고 있나요?',
+                      labelStyle: TextStyle(
+                          fontSize: 15.sp,
+                          color: Colors.grey,
+                          fontFamily: 'NotoSansKR'),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(5.r)),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+
+                  // ── 자기소개 TextField 2 ──
+                  TextField(
+                    controller: _introController2,
+                    focusNode: _focusNode2,
+                    maxLines: 5,
+                    maxLength: 100,
+                    style: TextStyle(
+                        fontSize: 15.sp,
+                        color: Colors.black,
+                        fontFamily: 'NotoSansKR'),
+                    decoration: InputDecoration(
+                      labelText: '일하기 좋은 환경인가요?',
+                      labelStyle: TextStyle(
+                          fontSize: 15.sp,
+                          color: Colors.grey,
+                          fontFamily: 'NotoSansKR'),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(5.r)),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+
+                  // ── 자기소개 TextField 3 ──
+                  TextField(
+                    controller: _introController3,
+                    focusNode: _focusNode3,
+                    maxLines: 5,
+                    maxLength: 100,
+                    style: TextStyle(
+                        fontSize: 15.sp,
+                        color: Colors.black,
+                        fontFamily: 'NotoSansKR'),
+                    decoration: InputDecoration(
+                      labelText: '어떤 사람을 원하나요?',
+                      labelStyle: TextStyle(
+                          fontSize: 15.sp,
+                          color: Colors.grey,
+                          fontFamily: 'NotoSansKR'),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(5.r)),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          _buildBottomButton(),
+        ],
       ),
     );
   }

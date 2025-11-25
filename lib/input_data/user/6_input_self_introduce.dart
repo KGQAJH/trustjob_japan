@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import '5_select_personality.dart';
+import '00_check_point.dart';
+import '7_select_additional_data_etc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../../components/top_navigation_bar_nomal_form.dart';
-import '../../components/popup/popup_complete.dart';
+import '../../maching_card/user/match_card_all_list.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class UserCareerInputSelfIntro extends StatefulWidget {
@@ -472,26 +474,46 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
         return;
       }
       
-      final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getString('userId');
-      if (userId != null && userId.isNotEmpty) {
-        await prefs.remove('career_input_progress_$userId');
-        await prefs.remove('career_input_cache_${userId}_page0');
-        await prefs.remove('career_input_cache_${userId}_page1');
-        await prefs.remove('career_input_cache_${userId}_page1_2');
-        await prefs.remove('career_input_cache_${userId}_page2_2');
-        await prefs.remove('career_input_cache_${userId}_page2_3');
-        await prefs.remove('career_input_cache_${userId}_page3');
-        await prefs.remove('career_input_cache_${userId}_page3_2');
-        debugPrint('✅ 경력 입력 완료 - 진행 상태 및 모든 캐시 삭제됨');
-      }
-      
       setState(() {
         _isSaving = false;
       });
       
+      // 체크포인트 팝업 표시
       if (mounted) {
-        Navigator.of(context).push(_createCardRoute());
+        final prefs = await SharedPreferences.getInstance();
+        final userId = prefs.getString('userId') ?? '';
+        
+        showCheckPointPopupWithButtons(
+          context,
+          userId: userId,
+          onNoTap: () {
+            // "아니오" 클릭 시 홈으로 이동
+            if (mounted) {
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(
+                  builder: (_) => MatchCardAllList(
+                    title: "데일리",
+                    userId: userId,
+                    currentUserType: 'user',
+                  ),
+                ),
+                (route) => false,
+              );
+            }
+          },
+          onYesTap: () {
+            // "네!" 클릭 시 추가 정보 입력 페이지로 이동
+            if (mounted) {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (_) => const UserCareerbasicState(),
+                ),
+              );
+            }
+          },
+          yesButtonText: "네!",
+          title: "매칭에 큰! 도움이 되는 추가 정보를 기입하시겠어요?",
+        );
       }
     }
   }
@@ -637,26 +659,46 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                                     return;
                                   }
                                   
-                          final prefs = await SharedPreferences.getInstance();
-                          final userId = prefs.getString('userId');
-                          if (userId != null && userId.isNotEmpty) {
-                            await prefs.remove('career_input_progress_$userId');
-                                    await prefs.remove('career_input_cache_${userId}_page0');
-                                    await prefs.remove('career_input_cache_${userId}_page1');
-                                    await prefs.remove('career_input_cache_${userId}_page1_2');
-                                    await prefs.remove('career_input_cache_${userId}_page2_2');
-                                    await prefs.remove('career_input_cache_${userId}_page2_3');
-                                    await prefs.remove('career_input_cache_${userId}_page3');
-                                    await prefs.remove('career_input_cache_${userId}_page3_2');
-                            debugPrint('✅ 경력 입력 완료 - 진행 상태 및 모든 캐시 삭제됨');
-                          }
-                                  
                                   setState(() {
                                     _isSaving = false;
                                   });
 
-                          if (mounted) {
-                                    Navigator.of(context).push(_createCardRoute());
+                                  // 체크포인트 팝업 표시
+                                  if (mounted) {
+                                    final prefs = await SharedPreferences.getInstance();
+                                    final userId = prefs.getString('userId') ?? '';
+                                    
+                                    showCheckPointPopupWithButtons(
+                                      context,
+                                      userId: userId,
+                                      onNoTap: () {
+                                        // "아니오" 클릭 시 홈으로 이동
+                                        if (mounted) {
+                                          Navigator.of(context).pushAndRemoveUntil(
+                                            MaterialPageRoute(
+                                              builder: (_) => MatchCardAllList(
+                                                title: "데일리",
+                                                userId: userId,
+                                                currentUserType: 'user',
+                                              ),
+                                            ),
+                                            (route) => false,
+                                          );
+                                        }
+                                      },
+                                      onYesTap: () {
+                                        // "네!" 클릭 시 추가 정보 입력 페이지로 이동
+                                        if (mounted) {
+                                          Navigator.of(context).pushReplacement(
+                                            MaterialPageRoute(
+                                              builder: (_) => const UserCareerbasicState(),
+                                            ),
+                                          );
+                                        }
+                                      },
+                                      yesButtonText: "네!",
+                                      title: "매칭에 큰! 도움이 되는 추가 정보를 기입하시겠어요?",
+                                    );
                                   }
                                 }
                               : _skipStep)
@@ -793,30 +835,3 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
   }
 }
 
-Route _createCardRoute() {
-  return PageRouteBuilder(
-    transitionDuration: const Duration(milliseconds: 700),
-    pageBuilder: (context, animation, secondaryAnimation) =>
-        const CompletePopup(
-      userId: '',
-      type: '',
-    ),
-    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final rotate = Tween(begin: -1.0, end: 0.0).animate(
-        CurvedAnimation(parent: animation, curve: Curves.easeInOut),
-      );
-      return AnimatedBuilder(
-        animation: rotate,
-        child: child,
-        builder: (context, child) {
-          final angle = rotate.value * 3.1416 / 2;
-          return Transform(
-            transform: Matrix4.rotationY(angle),
-            alignment: Alignment.center,
-            child: child,
-          );
-        },
-      );
-    },
-  );
-}

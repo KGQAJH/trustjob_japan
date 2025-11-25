@@ -15,17 +15,22 @@ import '../../components/top_navigation_bar_nomal_form.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 
 class UserEducationInput extends StatefulWidget {
   final String userId;
   final bool isEditMode;
   final Map<String, dynamic>? existingData;
+  final bool fileUploadOnly; // 파일 업로드 전용 모드
+  final int? fileUploadStep; // 파일 업로드 스텝 (4: 졸업 증명서)
 
   const UserEducationInput({
     Key? key,
     required this.userId,
     this.isEditMode = false,
     this.existingData,
+    this.fileUploadOnly = false,
+    this.fileUploadStep,
   }) : super(key: key);
 
   @override
@@ -89,6 +94,12 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
   @override
   void initState() {
     super.initState();
+    
+    // fileUploadOnly 모드일 때 지정된 스텝으로 이동
+    if (widget.fileUploadOnly && widget.fileUploadStep != null) {
+      stepIndex = widget.fileUploadStep!;
+    }
+    
     _verticalScrollController.addListener(_handleScrollChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
     
@@ -1053,16 +1064,18 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
     );
   }
 
-  // 졸업 증명서 파일 선택
+  // 졸업 증명서 파일 선택 (OCR 검증 포함)
   Future<void> _pickCertificateFile() async {
     try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+      // 이미지 선택
+      final ImagePicker picker = ImagePicker();
+      final XFile? pickedImage = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
       );
 
-      if (result != null && result.files.single.path != null) {
-        final file = File(result.files.single.path!);
+      if (pickedImage != null) {
+        final file = File(pickedImage.path);
         final fileSize = await file.length();
 
         if (fileSize > 200 * 1024 * 1024) {
@@ -1074,13 +1087,31 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
           return;
         }
 
-    setState(() {
-          _certificateFile = file;
-          _certificateFileName = result.files.single.name;
-        });
-
-        // 파일 업로드
-        await _uploadCertificateFile(file);
+        // OCR 검증
+        final isValid = await _analyzeDocumentType(pickedImage.path, "졸업증명서");
+        
+        if (isValid) {
+          setState(() {
+            _certificateFile = file;
+            _certificateFileName = pickedImage.path.split('/').last;
+          });
+          
+          // UserCareerUploadFile에 파일 추가
+          _fileKey.currentState?.addLocalFile(pickedImage.path, _certificateFileName ?? pickedImage.path.split('/').last);
+          
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text("[졸업증명서] 문서가 확인되었습니다.")),
+            );
+          }
+          // 파일 업로드는 저장 시에만 수행 (UserCareerUploadFile의 uploadFilesToServer에서 처리)
+        } else {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text("선택한 파일은 '졸업증명서' 문서가 아닙니다.")),
+            );
+          }
+        }
       }
     } catch (e) {
       debugPrint('파일 선택 오류: $e');
@@ -1092,79 +1123,75 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
     }
   }
 
-  // 졸업 증명서 파일 업로드
-  Future<void> _uploadCertificateFile(File file) async {
+  // OCR 검증 함수 (00_ocr_image.dart의 로직 사용)
+  Future<bool> _analyzeDocumentType(String filePath, String requiredDocType) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getString('userId') ?? widget.userId;
+      debugPrint("[INFO] OCR 검증 시작: $requiredDocType - $filePath");
 
-      if (userId.isEmpty) {
-        throw Exception('사용자 정보를 찾을 수 없습니다');
+      final file = File(filePath);
+      if (!await file.exists()) {
+        debugPrint("[ERROR] 파일이 존재하지 않습니다: $filePath");
+        return false;
       }
+
+      final fileBytes = await file.readAsBytes();
+      final fileName = filePath.split('/').last;
+
+      debugPrint("[INFO] 파일 크기: ${fileBytes.length} bytes");
 
       final request = http.MultipartRequest(
         'POST',
-        Uri.parse('https://api.itlab.io.kr/user_career_input4/uploadFiles'),
+        Uri.parse('https://api.itlab.io.kr/checkDocumentType'),
       );
 
-      request.fields['userId'] = userId;
-      request.fields['fileType'] = 'education';
+      request.fields['requiredDocType'] = requiredDocType;
 
-      final filename = file.path.split('/').last;
-      final ext = filename.toLowerCase();
+      final mimeType = fileName.toLowerCase().endsWith('.pdf')
+          ? 'application/pdf'
+          : fileName.toLowerCase().endsWith('.png')
+              ? 'image/png'
+              : 'image/jpeg';
 
-      String contentType;
-      if (ext.endsWith('.pdf')) {
-        contentType = 'application/pdf';
-      } else if (ext.endsWith('.png')) {
-        contentType = 'image/png';
-      } else {
-        contentType = 'image/jpeg';
-      }
+      request.files.add(http.MultipartFile.fromBytes(
+        'file',
+        fileBytes,
+        filename: fileName,
+        contentType: MediaType.parse(mimeType),
+      ));
 
-      request.files.add(
-        await http.MultipartFile.fromPath(
-          'file',
-          file.path,
-          filename: filename,
-          contentType: MediaType.parse(contentType),
-        ),
+      debugPrint("[INFO] OCR API 요청 전송 중...");
+
+      final response = await request.send().timeout(
+        const Duration(seconds: 60),
+        onTimeout: () {
+          throw TimeoutException('OCR 검증 타임아웃 (60초 초과)');
+        },
       );
 
-      final response = await request.send();
+      final responseBody = await response.stream.bytesToString();
+      debugPrint("[INFO] OCR 응답 상태: ${response.statusCode}");
+      debugPrint("[INFO] OCR 응답 내용: $responseBody");
 
       if (response.statusCode == 200) {
-        final resp = await http.Response.fromStream(response);
-        final json = jsonDecode(resp.body);
-        
-        if (mounted) {
-          setState(() {
-            uploadedFiles.removeWhere((f) => f['fileType'] == 'education');
-            uploadedFiles.add({
-              'fileType': 'education',
-              's3Url': json['s3Url'] ?? '',
-              'fileId': json['fileId'] ?? '',
-            });
-          });
-          _handleUpload({
-            'fileType': 'education',
-            's3Url': json['s3Url'] ?? '',
-            'fileId': json['fileId'] ?? '',
-          });
-          _saveCachedData();
+        final result = jsonDecode(responseBody);
+        final isValid = result['isValid'] as bool;
+        debugPrint("[INFO] OCR 검증 결과: $isValid");
+
+        if (result.containsKey('extractedText')) {
+          debugPrint("[DEBUG] 추출된 텍스트: ${result['extractedText']}");
         }
+
+        return isValid;
       } else {
-        throw Exception('파일 업로드 실패: ${response.statusCode}');
+        debugPrint("[ERROR] OCR 서버 오류 (${response.statusCode}): $responseBody");
+        return false;
       }
     } catch (e) {
-      debugPrint('파일 업로드 오류: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('파일 업로드 실패: $e')),
-        );
-      }
+      debugPrint("[ERROR] OCR 검증 중 에러 발생: $e");
+      return false;
     }
   }
+
 
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
@@ -1223,6 +1250,14 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
 
   // 이전 스텝으로 이동 또는 이전 페이지로 이동
   void _previousStep() async {
+    // fileUploadOnly 모드일 때는 profile_user.dart로 이동
+    if (widget.fileUploadOnly) {
+      if (mounted) {
+        Navigator.pop(context);
+      }
+      return;
+    }
+    
     if (stepIndex > 0) {
       setState(() {
         stepIndex--;
@@ -1319,8 +1354,31 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                       ? null
                       : (isLastStep
                           ? () async {
-                          await _fileKey.currentState?.uploadFilesToServer();
+                          // 파일 업로드 먼저 수행 (졸업 증명서 등)
+                          try {
+                            debugPrint('📤 파일 업로드 시작...');
+                            await _fileKey.currentState?.uploadFilesToServer();
+                            debugPrint('✅ 파일 업로드 완료');
+                            // 업로드 완료 후 잠시 대기 (서버 처리 시간 확보)
+                            await Future.delayed(const Duration(milliseconds: 500));
+                          } catch (e) {
+                            debugPrint('❌ 파일 업로드 오류: $e');
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('파일 업로드 중 오류가 발생했습니다: $e')),
+                              );
+                            }
+                          }
+                          
                           await saveDataToServer();
+
+                          // fileUploadOnly 모드이면 profile_user.dart로 이동
+                          if (widget.fileUploadOnly) {
+                            if (mounted) {
+                              Navigator.pop(context, true);
+                            }
+                            return;
+                          }
 
                           // 수정 모드이면 profile_user.dart로 이동
                           if (widget.isEditMode) {
