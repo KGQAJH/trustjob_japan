@@ -1048,8 +1048,18 @@
               <!-- 오른쪽: 미리보기 -->
               <div>
                 <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기</label>
-                <div id="preview_panel" style="width: 180px; height: 360px; border: 2px dashed #ccc; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden; position: relative; margin: 0 auto;">
+                <div style="text-align: center; margin-bottom: 8px;">
+                  <span style="color: #667eea; font-size: 13px; font-weight: 600;">
+                    📐 실제 크기: 165×330px (폭:높이 = 1:2)
+                  </span>
+                </div>
+                <div id="preview_panel" style="width: 165px; height: 330px; border: 2px dashed #ccc; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden; position: relative; margin: 0 auto;">
                   <span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>
+                </div>
+                <div style="text-align: center; margin-top: 8px;">
+                  <span style="color: #999; font-size: 12px;">
+                    💡 2×2 그리드 / 간격 10px / 전체 높이 670px
+                  </span>
                 </div>
                 <canvas id="canvas_panel" style="display: none;"></canvas>
               </div>
