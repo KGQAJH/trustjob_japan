@@ -1466,7 +1466,7 @@ router.delete('/big-ads/:id', async (req, res) => {
 // 패널 광고 (post-ads) API
 // ========================================
 
-// Multer 설정 (패널 광고용)
+// Multer 설정 (패널 광고용 - 10MB)
 const panelUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
@@ -1479,8 +1479,28 @@ const panelUpload = multer({
   }
 });
 
-// POST /admin/post-ads - 패널 광고 등록
-router.post('/post-ads', panelUpload.single('image'), async (req, res) => {
+// Multer 설정 (오버레이 광고용 - 20MB)
+const overlayUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 20 * 1024 * 1024 }, // 20MB
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('이미지 파일만 업로드 가능합니다.'));
+    }
+  }
+});
+
+// 동적 multer 선택 미들웨어
+const dynamicUpload = (req, res, next) => {
+  // multipart 파싱 전이므로 ads_type을 알 수 없음
+  // 20MB로 통일하여 overlay와 panel 모두 처리
+  overlayUpload.single('image')(req, res, next);
+};
+
+// POST /admin/post-ads - 패널/오버레이 광고 등록
+router.post('/post-ads', dynamicUpload, async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: '이미지 파일을 선택하세요.' });

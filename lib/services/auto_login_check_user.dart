@@ -139,7 +139,11 @@ class _AutoLoginScreenState extends State<AutoLoginScreen> {
   Widget build(BuildContext context) {
     // 로딩 중에는 CircularProgressIndicator를 표시합니다.
     return const Scaffold(
-      body: Center(child: CircularProgressIndicator()),
+      body: Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+        ),
+      ),
     );
   }
 }

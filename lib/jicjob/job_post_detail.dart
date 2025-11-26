@@ -207,7 +207,11 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
         builder: (context, snap) {
           final data = snap.data;
           if (snap.connectionState != ConnectionState.done) {
-            return Center(child: CircularProgressIndicator());
+            return Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+              ),
+            );
           }
           if (data == null) {
             return Center(child: Text('게시글을 불러오지 못했습니다.', style: TextStyle(fontFamily: 'NotoSansKR')));
@@ -1038,7 +1042,9 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
           return Container(
             color: Colors.grey.shade200,
             child: Center(
-              child: CircularProgressIndicator(),
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+              ),
             ),
           );
         }

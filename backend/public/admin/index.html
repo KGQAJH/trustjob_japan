@@ -588,16 +588,17 @@
 
             <!-- 미리보기 -->
             <div class="form-group">
-              <label>📱 미리보기</label>
+              <label>📱 미리보기 (앱과 동일 - 370px)</label>
               <div id="community-preview" style="
                 background: white;
-                padding: 15px;
-                border-radius: 10px;
-                border: 1px solid #ddd;
+                padding: 16px;
+                border-radius: 12px;
+                border: 2px solid #EAB349;
                 min-height: 100px;
+                max-width: 370px;
               ">
-                <div id="preview-title" style="font-size: 14px; font-weight: 600; color: #000; margin-bottom: 8px;"></div>
-                <div id="preview-snippet" style="font-size: 12px; color: #000; white-space: pre-wrap; line-height: 1.5;"></div>
+                <div id="preview-title" style="font-size: 15px; font-weight: 600; color: #000; margin-bottom: 8px;"></div>
+                <div id="preview-snippet" style="font-size: 13px; color: rgba(0,0,0,0.87); white-space: pre-wrap; line-height: 1.5;"></div>
               </div>
             </div>
 
@@ -732,7 +733,7 @@
                   <div class="form-group">
                     <label>🖼️ 이미지 선택 *</label>
                     <input type="file" id="image_big_ads" accept="image/*" required onchange="previewImage('big_ads')">
-                    <small style="color: #666;">권장 크기: 가로 390px × 세로 230px (자동 조정됩니다)</small>
+                    <small style="color: #666;">📐 권장 크기: 740 × 340px (앱 표시: 370 × 170px, 레티나 2x용) | 최대 10MB</small>
                   </div>
 
                   <div class="form-group">
@@ -776,8 +777,8 @@
 
                 <!-- 오른쪽: 미리보기 -->
                 <div>
-                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (390 × 230px)</label>
-                  <div id="preview_big_ads" style="width: 390px; height: 230px; border: 2px dashed #ccc; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden; position: relative;">
+                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (370 × 170px - 실제 크기)</label>
+                  <div id="preview_big_ads" style="width: 370px; height: 170px; border: 2px dashed #ccc; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden; position: relative;">
                     <span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>
                   </div>
                   <canvas id="canvas_big_ads" style="display: none;"></canvas>
@@ -807,7 +808,7 @@
                   <div class="form-group">
                     <label>🖼️ 이미지 선택 *</label>
                     <input type="file" id="image_big_ads2" accept="image/*" required onchange="previewImage('big_ads2')">
-                    <small style="color: #666;">권장 크기: 가로 390px × 세로 230px (자동 조정됩니다)</small>
+                    <small style="color: #666;">📐 권장 크기: 740 × 340px (앱 표시: 370 × 170px, 레티나 2x용) | 최대 10MB</small>
                   </div>
 
                   <div class="form-group">
@@ -850,8 +851,8 @@
                 </div>
 
                 <div>
-                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (390 × 230px)</label>
-                  <div id="preview_big_ads2" style="width: 390px; height: 230px; border: 2px dashed #ccc; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden;">
+                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (370 × 170px - 실제 크기)</label>
+                  <div id="preview_big_ads2" style="width: 370px; height: 170px; border: 2px dashed #ccc; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden;">
                     <span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>
                   </div>
                   <canvas id="canvas_big_ads2" style="display: none;"></canvas>
@@ -881,7 +882,7 @@
                   <div class="form-group">
                     <label>🖼️ 이미지 선택 *</label>
                     <input type="file" id="image_big_ads3" accept="image/*" required onchange="previewImage('big_ads3')">
-                    <small style="color: #666;">권장 크기: 가로 390px × 세로 230px (자동 조정됩니다)</small>
+                    <small style="color: #666;">📐 권장 크기: 740 × 340px (앱 표시: 370 × 170px, 레티나 2x용) | 최대 10MB</small>
                   </div>
 
                   <div class="form-group">
@@ -924,8 +925,8 @@
                 </div>
 
                 <div>
-                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (390 × 230px)</label>
-                  <div id="preview_big_ads3" style="width: 390px; height: 230px; border: 2px dashed #ccc; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden;">
+                  <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (370 × 170px - 실제 크기)</label>
+                  <div id="preview_big_ads3" style="width: 370px; height: 170px; border: 2px dashed #ccc; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden;">
                     <span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>
                   </div>
                   <canvas id="canvas_big_ads3" style="display: none;"></canvas>
@@ -969,7 +970,7 @@
                 <div class="form-group">
                   <label>🖼️ 이미지 선택 *</label>
                   <input type="file" id="image_panel" accept="image/*" required onchange="previewPanelImage()">
-                  <small style="color: #666;">권장 크기: 세로형 이미지 (자동 조정됩니다)</small>
+                  <small style="color: #666;">📐 권장 크기: 330 × 660px (앱 표시: 165 × 330px, 레티나 2x용) | 최대 10MB</small>
                 </div>
 
                 <div class="form-group">
@@ -1089,7 +1090,7 @@
                 <div class="form-group">
                   <label>🖼️ 이미지 선택 *</label>
                   <input type="file" id="image_overlay" accept="image/*" required onchange="previewOverlayImage()">
-                  <small style="color: #666;">권장 크기: 세로형 이미지 (자동 조정됩니다)</small>
+                  <small style="color: #666;">📐 권장 크기: 1080 × 1920px (Full HD 세로형, 앱 전체 화면용) | 최대 20MB</small>
                 </div>
 
                 <div class="form-group">
@@ -1167,10 +1168,11 @@
 
               <!-- 오른쪽: 미리보기 -->
               <div>
-                <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기</label>
-                <div id="preview_overlay" style="width: 300px; height: 600px; border: 2px dashed #ccc; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden; position: relative; margin: 0 auto;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600;">📱 미리보기 (390 × 844px - 실제 화면 비율)</label>
+                <div id="preview_overlay" style="width: 195px; height: 422px; border: 2px dashed #ccc; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #f0f0f0; overflow: hidden; position: relative; margin: 0 auto;">
                   <span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>
                 </div>
+                <div id="overlay_image_size" style="margin-top: 10px; text-align: center; color: #666; font-size: 14px;"></div>
                 <canvas id="canvas_overlay" style="display: none;"></canvas>
               </div>
             </div>
@@ -1544,6 +1546,15 @@
 
       if (!file) return;
 
+      // 파일 크기 검증 (10MB)
+      const maxSize = 10 * 1024 * 1024; // 10MB
+      if (file.size > maxSize) {
+        alert('❌ 파일 크기는 10MB 이하만 가능합니다.\n현재 파일 크기: ' + (file.size / 1024 / 1024).toFixed(2) + 'MB');
+        fileInput.value = '';
+        previewDiv.innerHTML = '<span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>';
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
@@ -1714,10 +1725,20 @@
 
     // 패널 광고 이미지 미리보기
     function previewPanelImage() {
-      const file = document.getElementById('image_panel').files[0];
+      const fileInput = document.getElementById('image_panel');
+      const file = fileInput.files[0];
       const preview = document.getElementById('preview_panel');
 
       if (!file) {
+        preview.innerHTML = '<span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>';
+        return;
+      }
+
+      // 파일 크기 검증 (10MB)
+      const maxSize = 10 * 1024 * 1024; // 10MB
+      if (file.size > maxSize) {
+        alert('❌ 파일 크기는 10MB 이하만 가능합니다.\n현재 파일 크기: ' + (file.size / 1024 / 1024).toFixed(2) + 'MB');
+        fileInput.value = '';
         preview.innerHTML = '<span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>';
         return;
       }
@@ -1920,13 +1941,33 @@
 
     // 오버레이 광고 이미지 미리보기
     function previewOverlayImage() {
-      const file = document.getElementById('image_overlay').files[0];
+      const fileInput = document.getElementById('image_overlay');
+      const file = fileInput.files[0];
       if (!file) return;
+
+      // 파일 크기 검증 (20MB)
+      const maxSize = 20 * 1024 * 1024; // 20MB
+      if (file.size > maxSize) {
+        alert('❌ 파일 크기는 20MB 이하만 가능합니다.\n현재 파일 크기: ' + (file.size / 1024 / 1024).toFixed(2) + 'MB');
+        fileInput.value = '';
+        const previewDiv = document.getElementById('preview_overlay');
+        previewDiv.innerHTML = '<span style="color: #999;">이미지를 선택하면 미리보기가 표시됩니다</span>';
+        const sizeDiv = document.getElementById('overlay_image_size');
+        sizeDiv.innerHTML = '';
+        return;
+      }
 
       const reader = new FileReader();
       reader.onload = function(e) {
-        const previewDiv = document.getElementById('preview_overlay');
-        previewDiv.innerHTML = `<img src="${e.target.result}" style="width: 100%; height: 100%; object-fit: cover;">`;
+        const img = new Image();
+        img.onload = function() {
+          const previewDiv = document.getElementById('preview_overlay');
+          previewDiv.innerHTML = `<img src="${e.target.result}" style="width: 100%; height: 100%; object-fit: cover;">`;
+
+          const sizeDiv = document.getElementById('overlay_image_size');
+          sizeDiv.innerHTML = `📐 이미지 크기: ${img.width} × ${img.height}px`;
+        };
+        img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }

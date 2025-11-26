@@ -230,7 +230,9 @@ class _PortfolioViewerPageState extends State<PortfolioViewerPage> {
                 ? Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const CircularProgressIndicator(),
+                      const CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+                      ),
                       const SizedBox(height: 24),
                       const Text(
                         '포트폴리오 다운로드 중...',

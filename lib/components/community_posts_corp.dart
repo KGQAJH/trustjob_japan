@@ -93,7 +93,11 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp> {
         if (_isLoading)
           const Padding(
             padding: EdgeInsets.all(20),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+              ),
+            ),
           ),
 
         /* 에러 발생 */
@@ -120,97 +124,73 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp> {
 
   /* ---------------- 카드 ---------------- */
   Widget _buildCard(Map<String, dynamic> post) {
+    // 타이틀 스타일
+    const titleStyle = TextStyle(
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+      color: Colors.black,
+      height: 1.3,
+    );
+
+    // 설명 스타일
+    const snippetStyle = TextStyle(
+      fontSize: 14,
+      color: Colors.black87,
+      height: 1.4,
+    );
+
+    // 타이틀 텍스트
+    final titleText = post['title'] ?? '';
+    // 설명 텍스트
+    final snippetText = post['snippet'] ?? '';
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      child: Container(
-        decoration: BoxDecoration(
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.1),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(
+          color: Color(0xFFEAB349),
+          width: 2,
         ),
-        child: Stack(
-          alignment: Alignment.topLeft,
-          children: [
-            // Render PNG background across full width
-            Image.asset(
-              'assets/daily/note_type.png',
-              width: double.infinity,
-              fit: BoxFit.fitWidth,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.1),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // 타이틀 텍스트
+          if (titleText.isNotEmpty)
+            Text(
+              titleText,
+              style: titleStyle,
+              textAlign: TextAlign.left,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
+              softWrap: true,
             ),
-            // Overlay fetched text on top of the PNG
-            LayoutBuilder(
-              builder: (context, constraints) {
-                // 사용 가능한 너비 계산 (좌우 패딩 제외)
-                // note_type.png의 텍스트 영역에 맞춰 패딩 설정
-                final availableWidth =
-                    constraints.maxWidth - 70 - 40; // left: 70, right: 40
-
-                // 타이틀 스타일
-                const titleStyle = TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black,
-                  height: 1.3,
-                );
-
-                // 설명 스타일
-                const snippetStyle = TextStyle(
-                  fontSize: 14,
-                  color: Colors.black87,
-                  height: 1.4,
-                );
-
-                // 타이틀 텍스트
-                final titleText = post['title'] ?? '';
-                // 설명 텍스트
-                final snippetText = post['snippet'] ?? '';
-
-                return Padding(
-                  padding: const EdgeInsets.only(
-                      top: 100, left: 70, right: 40, bottom: 60),
-                  child: SizedBox(
-                    width: availableWidth,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // 타이틀 텍스트
-                        if (titleText.isNotEmpty)
-                          Text(
-                            titleText,
-                            style: titleStyle,
-                            textAlign: TextAlign.left,
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 2,
-                            softWrap: true,
-                          ),
-                        // 타이틀과 설명 사이 간격
-                        if (titleText.isNotEmpty && snippetText.isNotEmpty)
-                          const SizedBox(height: 12),
-                        // 설명 텍스트
-                        if (snippetText.isNotEmpty)
-                          Text(
-                            snippetText,
-                            style: snippetStyle,
-                            textAlign: TextAlign.left,
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 20,
-                            softWrap: true,
-                          ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+          // 타이틀과 설명 사이 간격
+          if (titleText.isNotEmpty && snippetText.isNotEmpty)
+            const SizedBox(height: 12),
+          // 설명 텍스트
+          if (snippetText.isNotEmpty)
+            Text(
+              snippetText,
+              style: snippetStyle,
+              textAlign: TextAlign.left,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 20,
+              softWrap: true,
             ),
-          ],
-        ),
+        ],
       ),
     );
   }

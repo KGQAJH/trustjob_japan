@@ -18,11 +18,13 @@ class AdSliderDb extends StatefulWidget {
     this.endpoint = _kEndpoint,
     this.height = 170,
     this.interval = const Duration(seconds: 5),
+    this.horizontalPadding = 20,
   });
 
   final String endpoint;
   final double height;
   final Duration interval;
+  final double horizontalPadding;
 
   @override
   State<AdSliderDb> createState() => _AdSliderDbState();
@@ -113,13 +115,13 @@ class _AdSliderDbState extends State<AdSliderDb> {
 
   @override
   Widget build(BuildContext context) {
-    final h = widget.height.h;
+    final h = widget.height; // ScreenUtil 제거 - 모든 디바이스에서 고정 크기
 
-    if (_loading) return _SliderSkeleton(height: h);
-    if (_ads.isEmpty) return _EmptyBanner(height: h);
+    if (_loading) return _SliderSkeleton(height: h, padding: widget.horizontalPadding);
+    if (_ads.isEmpty) return _EmptyBanner(height: h, padding: widget.horizontalPadding);
 
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 20.w),
+      padding: EdgeInsets.symmetric(horizontal: widget.horizontalPadding),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10.r),
         child: SizedBox(
@@ -130,7 +132,11 @@ class _AdSliderDbState extends State<AdSliderDb> {
                 controller: _pageController,
                 onPageChanged: (i) => setState(() => _index = i),
                 itemCount: _ads.length,
-                itemBuilder: (_, i) => _AdPage(item: _ads[i], height: h),
+                itemBuilder: (_, i) => _AdPage(
+                  item: _ads[i],
+                  height: h,
+                  horizontalPadding: widget.horizontalPadding,
+                ),
               ),
               Positioned(
                 right: 8.w,
@@ -139,7 +145,7 @@ class _AdSliderDbState extends State<AdSliderDb> {
                   padding:
                       EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                   decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.6),
+                    color: Colors.black.withValues(alpha: 0.6),
                     borderRadius: BorderRadius.circular(10.r),
                   ),
                   child: Text(
@@ -158,15 +164,20 @@ class _AdSliderDbState extends State<AdSliderDb> {
 
 /// 단일 페이지(이미지 + 하단 텍스트 패널 + 탭 액션)
 class _AdPage extends StatelessWidget {
-  const _AdPage({required this.item, required this.height});
+  const _AdPage({
+    required this.item,
+    required this.height,
+    required this.horizontalPadding,
+  });
   final _AdItem item;
   final double height;
+  final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
-    // 카드 실제 사이즈
-    final w   = MediaQuery.of(context).size.width - 40.w; // 좌우 20.w 패딩
-    final h   = height.h;
+    // 컨테이너 크기에 맞춰 이미지 표시
+    final w = MediaQuery.of(context).size.width - (horizontalPadding * 2);
+    final h = height; // 이미 고정 크기로 전달됨
     final dpr = MediaQuery.of(context).devicePixelRatio;
     final memW = (w * dpr).round();
     final memH = (h * dpr).round();
@@ -174,46 +185,39 @@ class _AdPage extends StatelessWidget {
     final isSvg = item.imageUrl.toLowerCase().endsWith('.svg');
 
     Widget image = isSvg
-        ? Stack(
-            fit: StackFit.expand,
-            children: [
-              _CardSkeleton(),
-              SvgPicture.network(
-                item.imageUrl,
-                width: w, height: h,
-                fit: BoxFit.cover,
-                placeholderBuilder: (_) => _CardSkeleton(),
-              ),
-            ],
+        ? SvgPicture.network(
+            item.imageUrl,
+            fit: BoxFit.cover,
+            placeholderBuilder: (_) => _CardSkeleton(),
           )
         : CachedNetworkImage(
             imageUrl: item.imageUrl,
-            width: w, height: h,
             fit: BoxFit.cover,
-            memCacheWidth:  memW,     // ← 폭 제한
-            memCacheHeight: memH,     // ← 높이 제한 (추가)
-            filterQuality: FilterQuality.low,
+            memCacheWidth: memW,
+            memCacheHeight: memH,
+            filterQuality: FilterQuality.medium,
             placeholder: (_, __) => _CardSkeleton(),
-            errorWidget:  (_, __, ___) => _CardError(),
+            errorWidget: (_, __, ___) => _CardError(),
           );
 
     final hasSummary = item.summary != null && item.summary!.trim().isNotEmpty;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(10.r),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          image,
-          // 하단 텍스트 패널
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              width: double.infinity,
-              margin: EdgeInsets.all(10.w),
+      child: SizedBox(
+        height: h,
+        child: Stack(
+          children: [
+            Positioned.fill(child: image),
+            // 하단 텍스트 패널
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Container(
+                width: double.infinity,
+                margin: EdgeInsets.all(10.w),
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
               decoration: BoxDecoration(
-                color: item.fontBgColor.withOpacity(item.fontBgOpacity),
+                color: item.fontBgColor.withValues(alpha: item.fontBgOpacity),
                 borderRadius: BorderRadius.circular(10.r),
               ),
               child: Column(
@@ -229,7 +233,7 @@ class _AdPage extends StatelessWidget {
                       fontSize: item.titleFontSize.sp,
                       fontWeight: FontWeight.w800,
                       height: 1.2,
-                      shadows: item.textShadow ? _kTextShadows(Colors.black) : null, // ★
+                      shadows: item.textShadow ? _kTextShadows(Colors.black) : null,
                     ),
                   ),
                   if (hasSummary) SizedBox(height: 4.h),
@@ -243,21 +247,22 @@ class _AdPage extends StatelessWidget {
                         fontSize: item.summaryFontSize.sp,
                         fontWeight: FontWeight.w500,
                         height: 1.35,
-                        shadows: item.textShadow ? _kTextShadows(Colors.black) : null, // ★
+                        shadows: item.textShadow ? _kTextShadows(Colors.black) : null,
                       ),
                     ),
                 ],
+                ),
               ),
             ),
-          ),
-          // 탭 액션
-          Positioned.fill(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(onTap: () => _runAdAction(context, item)),
+            // 탭 액션
+            Positioned.fill(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(onTap: () => _runAdAction(context, item)),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -280,7 +285,7 @@ class _AdItem {
   final Color fontBgColor;
   final double fontBgOpacity;
 
-  final bool textShadow;   // ★ 추가
+  final bool textShadow;
   final String? actType; // 'url' | 'route' | null
   final String? action;  // 링크 또는 라우트
 
@@ -297,7 +302,7 @@ class _AdItem {
     required this.fontBgOpacity,
     this.actType,
     this.action,
-    required this.textShadow,  // ★ 추가
+    required this.textShadow,
   });
 
   static bool _toBool(dynamic v, {bool dft = false}) {
@@ -360,8 +365,8 @@ class _AdItem {
       summaryFontSize: _toDouble(j['summary_font_size'], 14),
 
       fontBgColor: _parseHex(j['font_bg_color'] as String?, fallback: Colors.black),
-      fontBgOpacity: _toDouble(j['font_bg_opacity'], 0.2).clamp(0.0, 1.0).toDouble(), // ← 여기가 포인트
-      textShadow: _toBool(j['shadow'], dft: false),   // ★ 추가
+      fontBgOpacity: _toDouble(j['font_bg_opacity'], 0.2).clamp(0.0, 1.0).toDouble(),
+      textShadow: _toBool(j['shadow'], dft: false),
 
       actType: (j['act_type'] ?? j['actType'])?.toString(),
       action: (j['action'])?.toString(),
@@ -371,8 +376,8 @@ class _AdItem {
 
 // 공통 그림자 프리셋
 List<Shadow> _kTextShadows(Color base) => [
-  Shadow(offset: const Offset(0, 1.5), blurRadius: 6, color: base.withOpacity(0.55)),
-  Shadow(offset: const Offset(0, 0),   blurRadius: 1, color: base.withOpacity(0.25)),
+  Shadow(offset: const Offset(0, 1.5), blurRadius: 6, color: base.withValues(alpha: 0.55)),
+  Shadow(offset: const Offset(0, 0),   blurRadius: 1, color: base.withValues(alpha: 0.25)),
 ];
 
 /// act_type/action 실행기
@@ -398,12 +403,13 @@ Future<void> _runAdAction(BuildContext context, _AdItem item) async {
 
 /// UI 보조들
 class _SliderSkeleton extends StatelessWidget {
-  const _SliderSkeleton({required this.height});
+  const _SliderSkeleton({required this.height, required this.padding});
   final double height;
+  final double padding;
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 20.w),
+      padding: EdgeInsets.symmetric(horizontal: padding),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10.r),
         child: Container(
@@ -418,12 +424,13 @@ class _SliderSkeleton extends StatelessWidget {
 }
 
 class _EmptyBanner extends StatelessWidget {
-  const _EmptyBanner({required this.height});
+  const _EmptyBanner({required this.height, required this.padding});
   final double height;
+  final double padding;
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 20.w),
+      padding: EdgeInsets.symmetric(horizontal: padding),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10.r),
         child: Container(
@@ -455,8 +462,8 @@ class _CardError extends StatelessWidget {
 class AdSlider extends AdSliderDb {
   const AdSlider({
     super.key,
-    double height = 130,
-    Duration interval = const Duration(seconds: 5),
-    String endpoint = _kEndpoint,
-  }) : super(height: height, interval: interval, endpoint: endpoint);
+    super.height = 130,
+    super.interval = const Duration(seconds: 5),
+    super.endpoint = _kEndpoint,
+  });
 }

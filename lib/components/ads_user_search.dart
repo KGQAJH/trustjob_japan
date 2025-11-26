@@ -6,6 +6,7 @@ import 'package:trustjob/components/vip_ribbon.dart';
 import 'package:trustjob/maching_card/user/match_card_corp.dart'; // 페이지 import
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
+import 'package:cached_network_image/cached_network_image.dart';
 
 class AdComponentUserSearch extends StatefulWidget {
   final String userId; // 필요하면 확장
@@ -379,10 +380,14 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
     final slotName = placeholder['slotName'] ?? '광고 슬롯';
     final slotDesc = placeholder['slotDesc'] ?? '현재 비어있는 광고 슬롯입니다.';
 
+    // 화면 크기에 맞춰 카드 너비 계산
+    final screenWidth = MediaQuery.of(context).size.width;
+    final cardWidth = (screenWidth / 2) - 33; // margin + border + 여유
+
     return Container(
-      width: 180,
+      width: cardWidth,
       height: 380,
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
       decoration: BoxDecoration(
         color: Colors.grey.shade50,
         borderRadius: BorderRadius.circular(12),
@@ -461,6 +466,10 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
     final age = _calcAge(user['birthdate']);
     const double h = 380; // 카드 높이
 
+    // 화면 크기에 맞춰 카드 너비 계산
+    final screenWidth = MediaQuery.of(context).size.width;
+    final cardWidth = (screenWidth / 2) - 31; // margin + border + 여유
+
     return InkWell(
       // ① 터치 감지
       onTap: () {
@@ -513,9 +522,9 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
         children: [
           /* ── ① 실제 카드 ────────────────────────────── */
           Container(
-            width: 180,
+            width: cardWidth,
             height: h,
-            margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            margin: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
@@ -577,8 +586,26 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
                                 itemCount: urls.length,
                                 onPageChanged: (p) =>
                                     setState(() => _currentPage[uid] = p),
-                                itemBuilder: (_, i) =>
-                                    Image.network(urls[i], fit: BoxFit.cover),
+                                itemBuilder: (ctx, i) {
+                                  // 레티나 디스플레이 최적화
+                                  final dpr = MediaQuery.of(ctx).devicePixelRatio;
+                                  final memWidth = (cardWidth * dpr).round();
+                                  final memHeight = (250 * dpr).round();
+
+                                  return CachedNetworkImage(
+                                    imageUrl: urls[i],
+                                    fit: BoxFit.cover,
+                                    memCacheWidth: memWidth,
+                                    memCacheHeight: memHeight,
+                                    filterQuality: FilterQuality.medium,
+                                    placeholder: (_, __) => Container(color: Colors.grey.shade300),
+                                    errorWidget: (_, __, ___) => Container(
+                                      color: Colors.grey.shade300,
+                                      alignment: Alignment.center,
+                                      child: const Icon(Icons.image_not_supported, size: 40),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                             const SizedBox(height: 8),

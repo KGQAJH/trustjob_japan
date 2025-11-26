@@ -425,7 +425,9 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const CircularProgressIndicator(),
+                          const CircularProgressIndicator(
+                            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+                          ),
                           const SizedBox(height: 10),
                           Text(
                             "압축 중... ${(_compressionProgress * 100).toStringAsFixed(0)}%",

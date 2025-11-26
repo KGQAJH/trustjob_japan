@@ -61,7 +61,9 @@ class _NetImageWithSingleSpinnerState extends State<_NetImageWithSingleSpinner> 
         ),
         if (_loading)
           const Center(
-            child: CircularProgressIndicator(),
+            child: CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+            ),
           ),
       ],
     );
@@ -250,7 +252,11 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
 
           // ✅ 하단 텍스트 자리 플레이스홀더는 제거(배경만 유지)
           // 필요시 로딩 스피너만 중앙에 표시
-          const Center(child: CircularProgressIndicator()),
+          const Center(
+            child: CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+            ),
+          ),
         ],
       ),
     );
@@ -509,7 +515,11 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
       memCacheWidth: memW,
       memCacheHeight: memH,
       filterQuality: FilterQuality.low,
-      placeholder: (_, __) => const Center(child: CircularProgressIndicator()),
+      placeholder: (_, __) => const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+        ),
+      ),
       errorWidget: (_, __, ___) => Image.asset(widget.assetFallback, fit: BoxFit.cover),
     );
   }

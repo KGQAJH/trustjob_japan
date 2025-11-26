@@ -213,7 +213,9 @@ class _SearchMainPageState extends State<SearchMainPage>
       // 기업은 유저 검색 - 검색 열기 구매 확인
       if (_isCheckingAccess) {
         return const Center(
-          child: CircularProgressIndicator(),
+          child: CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+          ),
         );
       }
 

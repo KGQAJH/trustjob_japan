@@ -2467,7 +2467,9 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
         context: context,
         barrierDismissible: false,
         builder: (context) => Center(
-          child: CircularProgressIndicator(),
+          child: CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+          ),
         ),
       );
 

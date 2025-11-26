@@ -55,7 +55,11 @@ class _MainContainerState extends State<MainContainer> {
 
   Widget _getCurrentPage() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+        ),
+      );
     }
 
     final id = widget.currentUserType == 'user' ? _userId : _corpId;
@@ -65,7 +69,11 @@ class _MainContainerState extends State<MainContainer> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         Navigator.of(context).pushReplacementNamed('/login');
       });
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+        ),
+      );
     }
 
     // ✅ 각 페이지를 로드하되, showBottomNav: false로 바텀바 숨김

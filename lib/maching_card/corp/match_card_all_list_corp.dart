@@ -280,7 +280,11 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     if (_isLoading) {
       return const Scaffold(
         backgroundColor: Colors.white,
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(
+          child: CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+          ),
+        ),
       );
     }
 
@@ -451,8 +455,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 16.h),
-              child: const AdSliderDb(),
+              padding: EdgeInsets.symmetric(horizontal: 0.w, vertical: 16.h),
+              child: const AdSliderDb(horizontalPadding: 10),
             ),
           ),
           SliverToBoxAdapter(
@@ -505,8 +509,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         ),
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 16.h),
-            child: const AdSliderDb(height: 230),
+            padding: EdgeInsets.symmetric(horizontal: 0.w, vertical: 16.h),
+            child: const AdSliderDb(horizontalPadding: 10),
           ),
         ),
         SliverToBoxAdapter(

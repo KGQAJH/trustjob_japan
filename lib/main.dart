@@ -16,7 +16,7 @@ import 'package:trustjob/server_monitor.dart';
 import 'package:trustjob/input_data/user/7_select_additional_data_etc.dart';
 import 'input_data/corp/corp_career_input_4_2.dart';
 import 'input_data/corp/6_select_target_type.dart';
-import 'components/popup/popup_login.dart';
+// import 'components/popup/popup_login.dart'; // 사용 안 함
 import 'account/sns/signup.dart'; // SignUpScreen
 import 'package:firebase_core/firebase_core.dart';
 import 'services/firebase_options.dart';
