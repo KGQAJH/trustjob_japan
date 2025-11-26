@@ -93,6 +93,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
   final GlobalKey _jobPreferenceKey = GlobalKey();
   final GlobalKey _introKey = GlobalKey();
   final GlobalKey _educationKey = GlobalKey();
+  final GlobalKey _careerKey = GlobalKey();  // ✅ 경력 키 추가
   final GlobalKey _aiAnalysisKey = GlobalKey();
 
   // ✅ NEW 배지 애니메이션용
@@ -1292,6 +1293,15 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                     const SizedBox(height: 10),
                   ],
 
+                  // ✅ 내 경력 섹션
+                  _buildFramedSection(
+                    title: "내 경력",
+                    sectionKey: _careerKey,  // ✅ 경력 키 추가
+                    content: _buildCareerSection(),
+                  ),
+
+                  const SizedBox(height: 10),
+
                   // ✅ 나는... 섹션
                   _buildFramedSection(
                     title: "나는...",
@@ -1714,6 +1724,10 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
             ),
             _buildDivider(),
             Expanded(
+              child: _buildTabItem("경력", _careerKey),  // ✅ 경력 탭 추가
+            ),
+            _buildDivider(),
+            Expanded(
               child: _buildTabItemWithBadge("AI 분석", _aiAnalysisKey),
             ),
           ],
@@ -1806,6 +1820,156 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       );
     }
   }
+
+  /// ✅ 경력 섹션 빌더 - 경력 있으면 표시, 없으면 '신입입니다'
+  Widget _buildCareerSection() {
+    // careerCount로 경력 유무 확인
+    final careerCount = (_user['careerCount'] ?? 0) as int;
+
+    // 디버그 로그
+    print('[경력섹션] careerCount: $careerCount');
+    print('[경력섹션] _user keys: ${_user.keys.toList()}');
+    print('[경력섹션] user_career: ${_user['user_career']}');
+
+    // 경력이 없으면 '신입입니다' 표시
+    if (careerCount == 0) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16.0),
+          child: Text(
+            '신입입니다',
+            style: TextStyle(
+              fontSize: 16,
+              color: Colors.grey[600],
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      );
+    }
+
+    // 경력 상세 정보 파싱
+    List<Map<String, dynamic>> careerList = [];
+    final rawCareer = _user['user_career'];
+
+    print('[경력섹션] rawCareer type: ${rawCareer.runtimeType}');
+
+    if (rawCareer != null && rawCareer is List) {
+      careerList = rawCareer
+          .map((item) => item is Map ? Map<String, dynamic>.from(item) : <String, dynamic>{})
+          .where((item) =>
+              item['company']?.toString().trim().isNotEmpty == true ||
+              item['task']?.toString().trim().isNotEmpty == true ||
+              item['duration']?.toString().trim().isNotEmpty == true)
+          .toList();
+
+      print('[경력섹션] 파싱된 경력 수: ${careerList.length}');
+      if (careerList.isNotEmpty) {
+        print('[경력섹션] 첫 번째 경력: ${careerList[0]}');
+      }
+    }
+
+    // 경력 정보가 없으면 careerCount만 표시
+    if (careerList.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16.0),
+          child: Column(
+            children: [
+              Icon(
+                Icons.work,
+                size: 48,
+                color: Colors.grey[600],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '경력 보유',
+                style: TextStyle(
+                  fontSize: 18,
+                  color: Colors.grey[800],
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '경력 $careerCount개',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey[600],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // 경력 상세 정보 표시 (학력과 비슷한 형식)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (int i = 0; i < careerList.length; i++) ...[
+          if (i > 0) const SizedBox(height: 16),
+          _buildCareerItem(careerList[i]),
+        ],
+      ],
+    );
+  }
+
+  /// ✅ 개별 경력 항목 빌더 (학력과 비슷한 형식)
+  Widget _buildCareerItem(Map<String, dynamic> career) {
+    final company = career['company']?.toString() ?? '-';
+    final task = career['task']?.toString() ?? '-';
+    final durationStr = career['duration']?.toString() ?? '-';
+
+    // duration에 개월 수 추가 (예: "2000. 01. 24 ~ 2000. 01. 28" -> "2000. 01. 24 ~ 2000. 01. 28 (0개월)")
+    String displayDuration = durationStr;
+    if (durationStr != '-' && !durationStr.contains('재직 중')) {
+      try {
+        final parts = durationStr.split('~');
+        if (parts.length == 2) {
+          final start = parts[0].trim();
+          final end = parts[1].trim();
+
+          // "2000. 01. 24" 형식을 "2000-01-24"로 변환
+          final startFormatted = start.replaceAll('. ', '-').replaceAll('.', '');
+          final endFormatted = end.replaceAll('. ', '-').replaceAll('.', '');
+
+          final startDate = DateTime.parse(startFormatted);
+          final endDate = DateTime.parse(endFormatted);
+
+          // 개월 수 계산
+          int months = (endDate.year - startDate.year) * 12 +
+                      (endDate.month - startDate.month);
+
+          // 일자 차이가 있으면 1개월 추가 (시작일 포함)
+          if (endDate.day >= startDate.day) {
+            months += 1;
+          }
+
+          // 1개월 미만이면 0개월
+          if (months < 1) {
+            months = 0;
+          }
+
+          displayDuration = '$durationStr ($months개월)';
+        }
+      } catch (e) {
+        // 파싱 실패 시 원본 표시
+        print('경력 기간 파싱 실패: $e');
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildTextItem("회사명", company),
+        _buildTextItem("담당업무", task),
+        _buildTextItem("기간", displayDuration),
+      ],
+    );
+  }
+
 }
 
 Widget _buildImage(String? imageUrl) => SizedBox(

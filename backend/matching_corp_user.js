@@ -371,12 +371,19 @@ router.get("/company", async (req, res) => {
            );
         const userEdu = eduRows[0] || {};
 
-        // user_career count
+        // user_career count & details
         const [[careerCountResult]] = await db.query(
           "SELECT COUNT(*) AS cnt FROM user_career WHERE user_id = ?",
           [user.id]
         );
         const userCareerCount = careerCountResult.cnt || 0;
+
+        // ✅ 경력 상세 정보 가져오기
+        const [careerRows] = await db.query(
+          "SELECT company, task, duration FROM user_career WHERE user_id = ? ORDER BY id ASC",
+          [user.id]
+        );
+        const userCareers = careerRows || [];
 
             // (추가) 3‑2) 파일 타입별 존재 여부 및 포트폴리오 URL
         const [fileRows] = await db.query(
@@ -569,6 +576,7 @@ router.get("/company", async (req, res) => {
           gender: user.gender,
           nationality: user.nationality,
           careerCount: userCareerCount,
+          user_career: userCareers,  // ✅ 경력 상세 정보 추가
           hasGrad: hasGrad,
           hasCert: hasCert,
           hasPort: hasPort,
