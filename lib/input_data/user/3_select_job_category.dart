@@ -887,6 +887,8 @@ class UserCareerInputJobState extends State<UserCareerInputJob> with TickerProvi
                   if (isSelected) {
                     selectedJobs.remove(jobStr);
                   } else {
+                    // 1개만 선택 가능
+                    selectedJobs.clear();
                     selectedJobs.add(jobStr);
                   }
                 });

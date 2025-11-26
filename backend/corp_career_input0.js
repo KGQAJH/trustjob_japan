@@ -75,6 +75,7 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
   
   const { corpId } = req.body;
   const fileType = (req.body.fileType || "").toLowerCase();    // ← 대소문자 정규화
+  const imageType = req.body.imageType || (fileType === "overview" && req.body.isLogo === "true" ? "main" : "sub");  // ← type: main 또는 sub
   const file = req.file;
 
   console.log("📥 [uploadFiles] 요청 수신됨");
@@ -129,14 +130,14 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
     }).promise();
     console.log("📉 S3 압축본 업로드 완료:", compressedS3.Location);
 
-    // DB 저장
+    // DB 저장 (type 포함)
     const result = await conn.execute(
       `INSERT INTO uploaded_images_corp
          (corp_id, original_name,
           s3_key,            s3_url,
           compressed_s3_key, compressed_s3_url,
-          saved_name,        compressed_path)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          saved_name,        compressed_path, type)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         corpId,
         file.originalname,
@@ -146,6 +147,7 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
         compressedS3.Location,
         baseName,
         compressedKey,
+        imageType, // type: main 또는 sub
       ],
     );
     console.log("🛢️ DB 저장 완료:", result[0]);

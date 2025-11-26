@@ -113,13 +113,15 @@ const companyInfo = companyRows.length > 0 ? companyRows[0] : {};
     console.log("[SQL RESULT] corp_keywords =>", keywordRows);
     const keywords = keywordRows.length > 0 ? keywordRows[0] : null;
 
-    // 5) 이미지 테이블 - 가장 최신 레코드
+    // 5) 이미지 테이블 - main 우선, 없으면 최신 레코드
     console.log(`[SQL] SELECT s3_key, compressed_s3_key FROM uploaded_images_corp WHERE corp_id=${corpId}`);
     const imageQuery = `
       SELECT s3_key, compressed_s3_key
       FROM uploaded_images_corp
       WHERE corp_id = ?
-      ORDER BY upload_date DESC
+      ORDER BY 
+        CASE WHEN type = 'main' THEN 0 ELSE 1 END,
+        upload_date DESC
       LIMIT 1
     `;
     const [imageRows] = await pool.query(imageQuery, [corpId]);

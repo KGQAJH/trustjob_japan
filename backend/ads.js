@@ -146,12 +146,14 @@ router.get("/active", async (req, res) => {
         });
       }
 
-      // presigned-URL 3장 생성 (allcorp.js 와 동일 로직)
+      // presigned-URL 3장 생성 (main 우선, 나머지는 업로드 순서대로)
       const imgSQL = `
         SELECT compressed_s3_key
         FROM uploaded_images_corp
         WHERE corp_id = ?
-        ORDER BY upload_date DESC
+        ORDER BY 
+          CASE WHEN type = 'main' THEN 0 ELSE 1 END,
+          upload_date ASC
         LIMIT 3
       `;
       for (const row of rows) {

@@ -252,7 +252,10 @@ router.post("/user", async (req, res) => {
         `SELECT COALESCE(compressed_s3_key, s3_key) AS img_key
          FROM uploaded_images_corp
          WHERE corp_id = ?
-         ORDER BY upload_date ASC LIMIT 1`,
+         ORDER BY 
+           CASE WHEN type = 'main' THEN 0 ELSE 1 END,
+           upload_date ASC
+         LIMIT 1`,
         [selectedCorp.corp_id]
       );
       if (imageRows.length > 0) corpImage = imageRows[0].img_key;
@@ -700,7 +703,12 @@ router.get("/check_status", async (req, res) => {
 
         const [imageRows] = await db.query(
           `SELECT COALESCE(compressed_s3_key, s3_key) AS img_key
-           FROM uploaded_images_corp WHERE corp_id = ? ORDER BY upload_date ASC LIMIT 1`,
+           FROM uploaded_images_corp 
+           WHERE corp_id = ? 
+           ORDER BY 
+             CASE WHEN type = 'main' THEN 0 ELSE 1 END,
+             upload_date ASC 
+           LIMIT 1`,
           [matchInfo.target_id]
         );
 

@@ -72,12 +72,15 @@ router.get("/", async (req, res) => {
           user.careerYears = career.reduce((sum, c) => sum + (c.duration ?? 0), 0) / 12;
           user.careerCount = career.length;              // ★ 추가
 
-      /* 4️⃣ 이미지 (최근 3장) → presigned URL */
+      /* 4️⃣ 이미지 (main 우선, 나머지는 업로드 순서대로) → presigned URL */
       const [images] = await pool.query(
         `SELECT s3_key, compressed_s3_key
            FROM uploaded_images
           WHERE user_id = ?
-       ORDER BY upload_date DESC LIMIT 3`, [userId]);
+       ORDER BY 
+         CASE WHEN type = 'main' THEN 0 ELSE 1 END,
+         upload_date ASC
+       LIMIT 3`, [userId]);
 
       user.images = images.map(img =>
         getPresignedUrl(img.compressed_s3_key || img.s3_key));

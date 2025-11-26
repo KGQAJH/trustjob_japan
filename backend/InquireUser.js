@@ -117,13 +117,15 @@ router.get("/:id", async (req, res) => {
 
     
 
-        // ─── 모든 사진 가져오기 (배지 카운트 + 최신 1장은 프로필) ───
+        // ─── 모든 사진 가져오기 (main 우선, 나머지는 업로드 순서대로) ───
         const [imageRows] = await pool.query(
           `
             SELECT s3_key, compressed_s3_key
             FROM uploaded_images
             WHERE user_id = ?
-            ORDER BY upload_date ASC
+            ORDER BY 
+              CASE WHEN type = 'main' THEN 0 ELSE 1 END,
+              upload_date ASC
           `,
           [userId]
         );

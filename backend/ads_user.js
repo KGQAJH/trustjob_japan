@@ -180,12 +180,15 @@ router.get("/active", async (req, res) => {
               user.career    = career;
               user.hasCareer = career.length ? "있음" : "없음";
       
-              /* 이미지 3장 presigned */
+              /* 이미지 3장 presigned (main 우선, 나머지는 업로드 순서대로) */
               const [imgs] = await pool.query(
                 `SELECT s3_key, compressed_s3_key
                    FROM uploaded_images
                   WHERE user_id = ?
-               ORDER BY upload_date DESC LIMIT 3`, [id]);
+               ORDER BY 
+                 CASE WHEN type = 'main' THEN 0 ELSE 1 END,
+                 upload_date ASC
+               LIMIT 3`, [id]);
               user.images = imgs.map(img =>
                 getPresignedUrl(img.compressed_s3_key || img.s3_key));
               user.userImage1 = user.images[0] ?? null;

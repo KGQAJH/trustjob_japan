@@ -3,8 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../../components/top_navigation_bar_nomal_form.dart';
-import '../../components/popup/popup_state_basic.dart';
-import '../../maching_card/corp/match_card_all_list_corp.dart'; // ✅ 추가: 기업 데일리 페이지로 이동
+import '../../maching_card/corp/match_card_all_list_corp.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class corpCareerbasicState extends StatefulWidget {
@@ -14,24 +13,50 @@ class corpCareerbasicState extends StatefulWidget {
   corpCareerInputbasicState createState() => corpCareerInputbasicState();
 }
 
-class corpCareerInputbasicState extends State<corpCareerbasicState> {
-  bool _isSaving = false;
+class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerProviderStateMixin {
+  // 스텝 관리 (0-2, 총 3개 스텝)
+  int stepIndex = 0;
   
+  // 각 섹션별 선택 상태
+  List<String> selectedSmoke = []; // 흡연 여부 (단일 선택)
+  List<String> selectedDrunk = []; // 음주 여부 (단일 선택)
+  List<String> selectedReligion = []; // 종교 여부 (단일 선택)
+
+  bool _isSaving = false;
+
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
-
-  // 각 섹션별 선택 상태
-  List<String> selectedSmoke = [];
-  List<String> selectedDrunk = [];
-  List<String> selectedReligion = [];
-  List<String> selectedSpecialty = [];
+  
+  // 체크박스 애니메이션 컨트롤러
+  final Map<String, AnimationController> _checkAnimationControllers = {};
+  
+  // 흡연 여부 옵션
+  final List<String> _smokeOptions = [
+    "비흡연", "금연중", "전자담배", "흡연중",
+  ];
+  
+  // 음주 여부 옵션
+  final List<String> _drunkOptions = [
+    '안 마셔요', '가끔 마셔요', '즐기는 편',
+  ];
+  
+  // 종교 여부 옵션
+  final List<String> _religionOptions = [
+    "무교", "기독교", "천주교", "불교", "원불교", "기타", "선택안함",
+  ];
+  
+  // 스텝별 제목
+  final List<String> _stepTitles = [
+    '지원자의 흡연 여부를 선택해주세요!',
+    '지원자의 음주 여부를 선택해주세요!',
+    '지원자의 종교 여부를 선택해주세요!',
+  ];
 
   void setData(Map<String, dynamic> keywordData) {
     setState(() {
       selectedSmoke = List<String>.from(keywordData['smoke'] ?? []);
       selectedDrunk = List<String>.from(keywordData['drunk'] ?? []);
       selectedReligion = List<String>.from(keywordData['religion'] ?? []);
-      selectedSpecialty = List<String>.from(keywordData['specialty'] ?? []);
     });
   }
 
@@ -39,6 +64,7 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
   void initState() {
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
+    _loadCachedData();
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
   
@@ -47,14 +73,18 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
     super.didChangeDependencies();
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
-  
+
   @override
   void dispose() {
     _verticalScrollController.removeListener(_handleScrollChange);
     _verticalScrollController.dispose();
+    for (var controller in _checkAnimationControllers.values) {
+      controller.dispose();
+    }
+    _checkAnimationControllers.clear();
     super.dispose();
   }
-  
+
   void _handleScrollChange() {
     final bool scrolled =
         _verticalScrollController.hasClients &&
@@ -67,7 +97,50 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
     }
   }
 
-  /// 1. 서버로 데이터 전송하는 API 호출 메서드 추가
+  /// 캐시에서 데이터 복원
+  Future<void> _loadCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null || corpId.isEmpty) return;
+
+    final cacheKey = 'corp_career_input_cache_${corpId}_page6';
+    final cachedJson = prefs.getString(cacheKey);
+
+    if (cachedJson != null) {
+      try {
+        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
+        setState(() {
+          selectedSmoke = List<String>.from(data['selectedSmoke'] ?? []);
+          selectedDrunk = List<String>.from(data['selectedDrunk'] ?? []);
+          selectedReligion = List<String>.from(data['selectedReligion'] ?? []);
+          stepIndex = data['stepIndex'] ?? 0;
+        });
+        debugPrint('📥 캐시 복원 완료 (corp_page6): $cacheKey');
+      } catch (e) {
+        debugPrint('⚠️ 캐시 복원 실패: $e');
+      }
+    }
+  }
+
+  /// 캐시에 데이터 저장
+  Future<void> _saveCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null || corpId.isEmpty) return;
+
+    final cacheKey = 'corp_career_input_cache_${corpId}_page6';
+    final data = {
+      'selectedSmoke': selectedSmoke,
+      'selectedDrunk': selectedDrunk,
+      'selectedReligion': selectedReligion,
+      'stepIndex': stepIndex,
+    };
+
+    await prefs.setString(cacheKey, jsonEncode(data));
+    debugPrint('💾 캐시 저장 완료 (corp_page6): $cacheKey');
+  }
+
+  /// 서버로 데이터 전송
   Future<void> _saveKeywordData() async {
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
@@ -84,12 +157,10 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
     if (selectedSmoke.isNotEmpty) payload['smoke'] = selectedSmoke;
     if (selectedDrunk.isNotEmpty) payload['drunk'] = selectedDrunk;
     if (selectedReligion.isNotEmpty) payload['religion'] = selectedReligion;
-    if (selectedSpecialty.isNotEmpty) payload['specialty'] = selectedSpecialty;
 
     try {
       final res = await http.post(
-        Uri.parse(
-            'https://api.itlab.io.kr/corp_career_input4/saveKeywordData'),
+        Uri.parse('https://api.itlab.io.kr/corp_career_input4/saveCorpKeywordData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
@@ -119,7 +190,6 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
       "smoke": selectedSmoke,
       "drunk": selectedDrunk,
       "religion": selectedReligion,
-      "specialty": selectedSpecialty,
     };
   }
 
@@ -127,7 +197,253 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
     await _saveKeywordData();
   }
 
+  // 스텝별 컨텐츠 빌드
+  Widget _buildStepContent() {
+    switch (stepIndex) {
+      case 0:
+        return _buildSmokeStep();
+      case 1:
+        return _buildDrunkStep();
+      case 2:
+        return _buildReligionStep();
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+  
+  // 체크박스 위젯 (애니메이션 포함)
+  Widget _buildCheckboxItem({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    if (!_checkAnimationControllers.containsKey(label)) {
+      _checkAnimationControllers[label] = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 400),
+      );
+    }
+    final controller = _checkAnimationControllers[label]!;
+
+    if (isSelected && controller.status != AnimationStatus.completed) {
+      controller.forward();
+    } else if (!isSelected && controller.status != AnimationStatus.dismissed) {
+      controller.reverse();
+    }
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.all(16.r),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.grey.shade200 : Colors.white,
+          border: isSelected ? Border.all(
+            color: Colors.grey.shade300,
+            width: 1,
+          ) : null,
+          borderRadius: BorderRadius.circular(0.r),
+        ),
+        child: Row(
+            children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.black,
+                ),
+              ),
+            ),
+            SizedBox(width: 12.w),
+            AnimatedBuilder(
+              animation: controller,
+              builder: (context, child) {
+                return CustomPaint(
+                  size: Size(24.w, 24.w),
+                  painter: CheckmarkPainter(
+                    progress: controller.value,
+                    color: const Color(0xFFEAB349),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+  
+  // 스텝 0: 흡연 여부
+  Widget _buildSmokeStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _stepTitles[0],
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._smokeOptions.map((option) {
+          final isSelected = selectedSmoke.contains(option);
+          return _buildCheckboxItem(
+            label: option,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  selectedSmoke.clear();
+                } else {
+                  selectedSmoke = [option]; // 단일 선택
+                }
+              });
+              _saveCachedData();
+            },
+          );
+        }),
+      ],
+    );
+  }
+  
+  // 스텝 1: 음주 여부
+  Widget _buildDrunkStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _stepTitles[1],
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._drunkOptions.map((option) {
+          final isSelected = selectedDrunk.contains(option);
+          return _buildCheckboxItem(
+            label: option,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  selectedDrunk.clear();
+                } else {
+                  selectedDrunk = [option]; // 단일 선택
+                }
+              });
+              _saveCachedData();
+            },
+          );
+        }),
+      ],
+    );
+  }
+  
+  // 스텝 2: 종교 여부
+  Widget _buildReligionStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _stepTitles[2],
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._religionOptions.map((option) {
+          final isSelected = selectedReligion.contains(option);
+          return _buildCheckboxItem(
+            label: option,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  selectedReligion.clear();
+                } else {
+                  selectedReligion = [option]; // 단일 선택
+                }
+              });
+              _saveCachedData();
+            },
+          );
+        }),
+      ],
+    );
+  }
+  
+  // 스텝 3: 희망하는 지원자의 장점
+  
+  // 다음 버튼 활성화 여부
+  bool get _isNextButtonEnabled {
+    switch (stepIndex) {
+      case 0:
+        return selectedSmoke.isNotEmpty;
+      case 1:
+        return selectedDrunk.isNotEmpty;
+      case 2:
+        return selectedReligion.isNotEmpty;
+      default:
+        return false;
+    }
+  }
+  
+  // 다음 스텝으로 이동
+  void _nextStep() {
+    if (!_isNextButtonEnabled) return;
+    
+    _saveCachedData();
+    
+    if (stepIndex < 2) {
+      setState(() {
+        stepIndex++;
+      });
+      
+      if (_verticalScrollController.hasClients) {
+        _verticalScrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    }
+  }
+  
+  // 이전 스텝으로 이동
+  void _previousStep() async {
+    if (stepIndex > 0) {
+                        setState(() {
+        stepIndex--;
+      });
+      
+      if (_verticalScrollController.hasClients) {
+        _verticalScrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+      _saveCachedData();
+    } else {
+      await _saveCachedData();
+      if (mounted) {
+        Navigator.pop(context); // 뒤로가기
+      }
+    }
+  }
+  
+  // 하단 버튼
   Widget _buildBottomButton() {
+    final isLastStep = stepIndex == 2;
+    
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
@@ -142,18 +458,14 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
       ),
       child: SafeArea(
         top: false,
-        child: Row(
-          children: [
-            Expanded(
+                      child: Row(
+                        children: [
+                          Expanded(
               child: SizedBox(
                 height: 52.h,
-                child: ElevatedButton(
-                  onPressed: _isSaving
-                      ? null
-                      : () {
-                          Navigator.pop(context); // 뒤로가기
-                        },
-                  style: ElevatedButton.styleFrom(
+                            child: ElevatedButton(
+                  onPressed: _isSaving ? null : _previousStep,
+                              style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.grey.shade100,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -161,7 +473,7 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
                     ),
                   ),
                   child: Text(
-                    "뒤로",
+                    stepIndex > 0 ? "이전" : "뒤로",
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
@@ -173,36 +485,41 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
               ),
             ),
             SizedBox(width: 12.w),
-            Expanded(
+                          Expanded(
               child: SizedBox(
                 height: 52.h,
-                child: ElevatedButton(
-                  onPressed: _isSaving
+                            child: ElevatedButton(
+                  onPressed: _isSaving || !_isNextButtonEnabled
                       ? null
-                      : () async {
-                          if (_isSaving) return; // 중복 클릭 방지
-                          setState(() => _isSaving = true);
+                      : (isLastStep
+                          ? () async {
+                              if (_isSaving) return;
+                              setState(() {
+                                _isSaving = true;
+                              });
 
-                          await _saveKeywordData(); // 1️⃣ 실제 서버 저장
+                              await _saveKeywordData();
 
-                          setState(() => _isSaving = false);
+                              setState(() {
+                                _isSaving = false;
+                              });
 
-                          if (mounted) {
-                            // ✅ 추가 정보 입력 완료 - 기업 데일리 페이지로 이동
-                            final prefs =
-                                await SharedPreferences.getInstance();
-                            final corpId = prefs.getString('corpId');
+                                if (mounted) {
+                                // 추가 정보 입력 완료 - 기업 데일리 페이지로 이동
+                                final prefs = await SharedPreferences.getInstance();
+                                  final corpId = prefs.getString('corpId');
 
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(
-                                builder: (_) => MatchCardAllListCorp(
-                                  title: "데일리",
-                                  corpId: corpId ?? '',
-                                ),
-                              ),
-                            );
-                          }
-                        },
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(
+                                      builder: (_) => MatchCardAllListCorp(
+                                        title: "데일리",
+                                        corpId: corpId ?? '',
+                                      ),
+                                    ),
+                                  );
+                                }
+                            }
+                          : _nextStep),
                   style: ButtonStyle(
                     elevation: MaterialStateProperty.all(0),
                     shape: MaterialStateProperty.all(
@@ -210,25 +527,24 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                     ),
-                    backgroundColor:
-                        MaterialStateProperty.resolveWith((states) {
+                    backgroundColor: MaterialStateProperty.resolveWith((states) {
                       if (states.contains(MaterialState.disabled)) {
                         return Colors.grey.shade700;
                       }
                       return const Color(0xFFEAB349);
                     }),
                   ),
-                  child: _isSaving
+                              child: _isSaving
                       ? SizedBox(
                           width: 24.w,
                           height: 24.h,
                           child: const CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
                       : Text(
-                          "저장",
+                          isLastStep ? "저장" : "다음",
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,
@@ -238,10 +554,10 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
                         ),
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
+                          ),
+                        ],
+                      ),
+                    ),
     );
   }
 
@@ -256,6 +572,7 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
           title: '기업 정보 등록',
           isScrolled: _isScrolled,
           bottomPadding: navBottomPadding,
+          onBack: null, // 헤더의 뒤로 버튼 제거
         ),
       ),
       body: Column(
@@ -281,36 +598,61 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> {
                       fontFamily: 'NotoSansKR',
                     ),
                   ),
-                  SizedBox(height: 24.h),
-
-                  // 본문
-                  WorkInputStateWrap2(
-                    onChanged: ({
-                      required List<String> smoke,
-                      required List<String> drunk,
-                      required List<String> religion,
-                      required List<String> specialty,
-                    }) {
-                      setState(() {
-                        selectedSmoke = smoke;
-                        selectedDrunk = drunk;
-                        selectedReligion = religion;
-                        selectedSpecialty = specialty;
-                      });
-
-                      debugPrint('선택한 흡연여부     : $smoke');
-                      debugPrint('선택한 음주여부    : $drunk');
-                      debugPrint('선택한 종교: $religion');
-                      debugPrint('선택한 특기: $specialty');
-                    },
-                  ),
-                ],
+                  SizedBox(height: 12.h),
+                  _buildStepContent(),
+                  ],
+                ),
               ),
-            ),
           ),
           _buildBottomButton(),
         ],
       ),
     );
+  }
+}
+
+// 체크마크 그리기 Painter
+class CheckmarkPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+
+  CheckmarkPainter({
+    required this.progress,
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0) return;
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final width = size.width;
+    final height = size.height;
+
+    final checkPath = Path();
+    checkPath.moveTo(width * 0.2, height * 0.5);
+    checkPath.lineTo(width * 0.45, height * 0.75);
+    checkPath.lineTo(width * 0.8, height * 0.25);
+
+    final metrics = checkPath.computeMetrics().first;
+    final totalLength = metrics.length;
+    final animatedLength = totalLength * progress;
+
+    final animatedPath = Path();
+    final extractPath = metrics.extractPath(0, animatedLength);
+    animatedPath.addPath(extractPath, Offset.zero);
+
+    canvas.drawPath(animatedPath, paint);
+  }
+
+  @override
+  bool shouldRepaint(CheckmarkPainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.color != color;
   }
 }

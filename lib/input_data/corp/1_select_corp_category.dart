@@ -20,11 +20,13 @@ class CorpCareerInput extends StatefulWidget {
 
 class CorpCareerInputState extends State<CorpCareerInput> with TickerProviderStateMixin {
   // 스텝 관리
-  int stepIndex = 0; // 0: 업종, 1: 직원수, 2: 매출
+  int stepIndex = 0; // 0: 업종, 1: 직원수, 2: 매출, 3: 사내복지, 4: 정기 휴무일
   
   List<String> selectedJobs = []; // 선택된 업직종 목록
   String selectedemployee = "";
   String selectedsales = "";
+  List<String> selectedWorkBenefits = []; // 사내복지 (모든 카테고리 통합)
+  List<String> selectedWorkHolidays = []; // 정기 휴무일
 
   bool _isSaving = false;
   final int groupLimit = 2;
@@ -62,6 +64,50 @@ class CorpCareerInputState extends State<CorpCareerInput> with TickerProviderSta
     '30억 이상',
     '50억 이상',
   ];
+  
+  // 휴무일 옵션 (6_select_target_type.dart에서 가져옴)
+  final List<String> _holidayOptions = [
+    "주5일 근무 (토·일 휴무)", "격주 토요일 근무", "월 2회 토요일 휴무",
+    "주6일 근무 (일요일 휴무)", "탄력근무/스케줄근무", "교대근무 (2교대/3교대)",
+    "시차출퇴근제", "기타 (회사내규에 따름)"
+  ];
+  
+  // 복지 카테고리별 옵션 (6_select_target_type.dart에서 가져옴, 모든 카테고리 통합)
+  final Map<String, List<String>> _benefitCategories = {
+    "급여, 성과": [
+      "인센티브제", "성과급", "연봉 인상제", "퇴직금", "명절 상여금",
+      "장기근속 포상", "연말 보너스", "우수사원 포상", "직무능력급", "스톡옵션"
+    ],
+    "근무 환경": [
+      "주5일 근무", "탄력근무제", "재택근무", "시차출퇴근제", "야근수당 지급",
+      "휴게공간/카페테리아", "자율복장", "사내식당/구내식당", "휴게실/수면실", "4대 보험"
+    ],
+    "휴가, 정기 휴일": [
+      "연차/월차", "반차 제도", "리프레시 휴가", "생일 휴가", "경조사 휴가",
+      "출산/육아 휴가", "가족돌봄 휴가", "공가 제도", "장기근속 휴가"
+    ],
+    "생활, 복지": [
+      "기숙사 제공", "사택 지원", "주거 보조금", "교통비 지원", "자녀 학자금 지원",
+      "통신비 지원", "식대·간식", "차량유지비 지원", "건강검진", "의료비 지원"
+    ],
+    "교육, 성장": [
+      "직무 교육비 지원", "도서비 지원", "자격증 취득 지원", "외국어 교육", "멘토링 제도",
+      "사내 세미나", "컨퍼런스 참가비 지원", "교육휴가", "리더십 교육", "교육·도서비"
+    ],
+    "문화, 행사": [
+      "워크샵/MT", "체육대회", "사내 동호회", "생일 파티", "명절 선물",
+      "가족 초청 행사", "사내 행사(송년회, 창립기념일 등)", "문화생활 지원", "영화 관람 지원"
+    ],
+    "복지 포인트": [
+      "복지 포인트", "자율 복지비", "사내몰 포인트", "선물카드 제공",
+      "복지포인트로 문화/여가 사용", "연 1회 포상 포인트 지급"
+    ]
+  };
+  
+  // 모든 복지 옵션을 하나의 리스트로 통합
+  List<String> get _allBenefitOptions {
+    return _benefitCategories.values.expand((list) => list).toList();
+  }
 
   void setData(Map<String, dynamic> jobPref) {
     setState(() {
@@ -70,6 +116,8 @@ class CorpCareerInputState extends State<CorpCareerInput> with TickerProviderSta
       selectedemployee =
           rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
       selectedsales = jobPref['sales']?.toString() ?? "";
+      selectedWorkBenefits = parseList(jobPref['work_benefits']);
+      selectedWorkHolidays = parseList(jobPref['work_holidays']);
     });
   }
 
@@ -134,30 +182,59 @@ class CorpCareerInputState extends State<CorpCareerInput> with TickerProviderSta
       'sales': selectedsales, // ex) "30억 이상"
     };
 
-    /* 근무 조건(기간·날짜·급여)도 값이 하나라도 있으면 포함 */
-    final wc = <String, dynamic>{};
-    if (selectedemployee.isNotEmpty) wc['employee'] = selectedemployee;
-    if (selectedsales.isNotEmpty) wc['sales'] = selectedsales;
-
-    debugPrint("📤 전송할 데이터: $jobData");
+    debugPrint("📤 전송할 데이터 (corp_information): $jobData");
 
     try {
-      final response = await http.post(
+      // 1. corp_information 저장
+      final response1 = await http.post(
         Uri.parse(
-            'https://api.itlab.io.kr/corp_career_input1/saveCorpInformation'), // 실제 서버 주소
+            'https://api.itlab.io.kr/corp_career_input1/saveCorpInformation'),
         headers: {
           'Content-Type': 'application/json',
         },
         body: jsonEncode(jobData),
       );
 
-      if (response.statusCode == 200) {
-        print("근무 정보 저장 성공!");
+      if (response1.statusCode == 200) {
+        print("기업 정보 저장 성공!");
+      } else {
+        print("기업 정보 저장 실패: ${response1.body}");
+      }
+      
+      // 2. work_benefits와 work_holidays를 corp_target에 저장
+      final Map<String, dynamic> workConditionsData = {
+        'corpId': corpId,
+      };
+      if (selectedWorkBenefits.isNotEmpty) {
+        workConditionsData['work_benefits'] = selectedWorkBenefits;
+      }
+      if (selectedWorkHolidays.isNotEmpty) {
+        workConditionsData['work_holidays'] = selectedWorkHolidays;
+      }
+      
+      if (selectedWorkBenefits.isNotEmpty || selectedWorkHolidays.isNotEmpty) {
+        debugPrint("📤 전송할 데이터 (corp_target): $workConditionsData");
+        
+        final response2 = await http.post(
+          Uri.parse('https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode(workConditionsData),
+        );
+
+        if (response2.statusCode == 200) {
+          print("근무 조건 저장 성공!");
+        } else {
+          print("근무 조건 저장 실패: ${response2.body}");
+        }
+      }
+
+      if (response1.statusCode == 200) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text("근무 정보가 저장되었습니다.")),
+          SnackBar(content: Text("기업 정보가 저장되었습니다.")),
         );
       } else {
-        print("저장 실패: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("저장에 실패했습니다.")),
         );
@@ -293,6 +370,8 @@ class CorpCareerInputState extends State<CorpCareerInput> with TickerProviderSta
           selectedJobs = List<String>.from(data['selectedJobs'] ?? []);
           selectedemployee = data['selectedemployee'] ?? "";
           selectedsales = data['selectedsales'] ?? "";
+          selectedWorkBenefits = List<String>.from(data['selectedWorkBenefits'] ?? []);
+          selectedWorkHolidays = List<String>.from(data['selectedWorkHolidays'] ?? []);
           stepIndex = data['stepIndex'] ?? 0;
           _selectedMainCategory = data['selectedMainCategory'];
           _selectedCategoryInitial = data['selectedCategoryInitial'];
@@ -315,6 +394,8 @@ class CorpCareerInputState extends State<CorpCareerInput> with TickerProviderSta
       'selectedJobs': selectedJobs,
       'selectedemployee': selectedemployee,
       'selectedsales': selectedsales,
+      'selectedWorkBenefits': selectedWorkBenefits,
+      'selectedWorkHolidays': selectedWorkHolidays,
       'stepIndex': stepIndex,
       'selectedMainCategory': _selectedMainCategory,
       'selectedCategoryInitial': _selectedCategoryInitial,
@@ -433,6 +514,10 @@ class CorpCareerInputState extends State<CorpCareerInput> with TickerProviderSta
         return _buildEmployeeStep();
       case 2:
         return _buildSalesStep();
+      case 3:
+        return _buildWorkBenefitsStep();
+      case 4:
+        return _buildWorkHolidaysStep();
       default:
         return const SizedBox.shrink();
     }
@@ -603,6 +688,76 @@ class CorpCareerInputState extends State<CorpCareerInput> with TickerProviderSta
     );
   }
   
+  // 스텝 3: 사내복지 선택
+  Widget _buildWorkBenefitsStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '사내복지를 선택해주세요!',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._allBenefitOptions.map((benefit) {
+          final isSelected = selectedWorkBenefits.contains(benefit);
+          return _buildCheckboxItem(
+            label: benefit,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  selectedWorkBenefits.remove(benefit);
+                } else {
+                  selectedWorkBenefits.add(benefit);
+                }
+              });
+              _saveCachedData();
+            },
+          );
+        }),
+      ],
+    );
+  }
+  
+  // 스텝 4: 정기 휴무일 선택
+  Widget _buildWorkHolidaysStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '정기 휴무일을 선택해주세요!',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._holidayOptions.map((holiday) {
+          final isSelected = selectedWorkHolidays.contains(holiday);
+          return _buildCheckboxItem(
+            label: holiday,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  selectedWorkHolidays.remove(holiday);
+                } else {
+                  selectedWorkHolidays.add(holiday);
+                }
+              });
+              _saveCachedData();
+            },
+          );
+        }),
+      ],
+    );
+  }
+  
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
@@ -613,6 +768,10 @@ class CorpCareerInputState extends State<CorpCareerInput> with TickerProviderSta
         return selectedemployee.isNotEmpty;
       case 2:
         return selectedsales.isNotEmpty;
+      case 3:
+        return true; // 사내복지는 선택사항
+      case 4:
+        return true; // 정기 휴무일은 선택사항
       default:
         return false;
     }
@@ -639,7 +798,7 @@ class CorpCareerInputState extends State<CorpCareerInput> with TickerProviderSta
       return;
     }
     
-    if (stepIndex < 2) {
+    if (stepIndex < 4) {
       setState(() {
         stepIndex++;
       });
@@ -814,7 +973,7 @@ class CorpCareerInputState extends State<CorpCareerInput> with TickerProviderSta
                     child: ElevatedButton(
                   onPressed: _isSaving || !_isNextButtonEnabled
                       ? null
-                      : (stepIndex == 2
+                      : (stepIndex == 4
                           ? () async {
                               if (_isSaving) return;
                               setState(() {
@@ -867,7 +1026,7 @@ class CorpCareerInputState extends State<CorpCareerInput> with TickerProviderSta
                           ),
                         )
                       : Text(
-                          stepIndex == 2 ? "저장" : "다음",
+                          stepIndex == 4 ? "저장" : "다음",
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,

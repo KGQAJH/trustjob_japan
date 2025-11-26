@@ -1,23 +1,26 @@
 import 'package:flutter/material.dart';
-import 'package:trustjob/services/auto_login_check_user.dart';
 import '../../components/top_navigation_bar_nomal_form_info.dart';
-import 'package:http/http.dart' as http;
 import 'dart:convert';
-import '../../components/watermarked_image.dart';
-import '../../99_none_used/hrm/hrm_page.dart';
+import 'package:http/http.dart' as http;
 import '../../components/bottom_nv.dart';
-import '../../99_none_used/input_corp_edit/corp_career_input_2_edit(사용안함).txt';
-import '../../99_none_used/input_corp_edit/corp_career_input_4_edit(사용안함).txt';
-import '../../99_none_used/input_corp_edit/corp_career_input_add_edit(사용안함).txt';
-import '../../99_none_used/input_corp_edit/corp_career_input_target_edit(미사용).txt';
-import '../../99_none_used/input_corp_edit/corp_career_input_3_edit(사용안함).txt';
-import '../../99_none_used/input_corp_edit/corp_career_input_job_exp_edit(사용안함).txt';
-import '../../99_none_used/input_corp_edit/corp_career_input_recruitment_details_edit(미사용).txt';
+import '../../components/watermarked_image.dart';
+import '../../input_data/corp/2_input_self_introduce.dart';
+import '../../input_data/corp/3_select_target_info.dart';
+import '../../input_data/corp/4_select_need_job_category.dart';
+import '../../input_data/corp/5_select_target_personality.dart';
+import '../../input_data/corp/6_select_target_type.dart';
+import '../../input_data/corp/7_input_corp_future.dart';
+import '../../input_data/corp/8_select_target_additional_data_etc.dart';
 
 class CorpProfile extends StatefulWidget {
-  final String corpId; // 전달받은 userId
+  final String corpId;
+  final String currentUserType; // ✅ 추가
 
-  const CorpProfile({Key? key, required this.corpId}) : super(key: key);
+  const CorpProfile({
+    Key? key,
+    required this.corpId,
+    this.currentUserType = 'corp', // ✅ 기본값 추가
+  }) : super(key: key);
 
   @override
   _CorpProfileState createState() => _CorpProfileState();
@@ -25,10 +28,12 @@ class CorpProfile extends StatefulWidget {
 
 class _CorpProfileState extends State<CorpProfile>
     with SingleTickerProviderStateMixin {
-  bool isLoading = false; // 데이터 로딩 없음
-  bool isPhotoUpdated = false;
-  bool isNavigatingToHrm = false;
-  bool alreadyPushed = false; // ✅ 추가: 최초 진입 시 중복 방지
+  bool isLoading = false;
+  late String currentUserType;
+  
+  // 스켈레톤 UI 애니메이션 컨트롤러
+  late AnimationController _shimmerController;
+  late Animation<double> _shimmerAnimation;
 
   Map<String, dynamic> basicInfo = {};
   Map<String, dynamic> companyInfo = {};
@@ -36,142 +41,160 @@ class _CorpProfileState extends State<CorpProfile>
   Map<String, dynamic> recruitmentInfo = {};
   Map<String, dynamic> keywordsInfo = {};
   Map<String, dynamic> corpTargetInfo = {};
-  // TabController 제거 - 탭 UI 없앰
+  Map<String, dynamic> corpInfo = {}; // 업종, 직원수, 매출 정보
+
+  @override
+  void initState() {
+    super.initState();
+    currentUserType = widget.currentUserType;
+    
+    // 스켈레톤 UI 애니메이션 컨트롤러 초기화
+    _shimmerController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat();
+    
+    _shimmerAnimation = Tween<double>(begin: -1.0, end: 2.0).animate(
+      CurvedAnimation(
+        parent: _shimmerController,
+        curve: Curves.easeInOut,
+      ),
+    );
+    
+    fetchCorpData(widget.corpId);
+  }
 
   @override
   void dispose() {
-    // TabController 제거로 dispose 불필요
+    _shimmerController.dispose();
     super.dispose();
   }
 
   Future<void> fetchCorpData(String corpId) async {
-    print("🚀 fetchCorpData 시작 - corpId: $corpId");
     setState(() {
       isLoading = true;
     });
+    
     final url = Uri.parse('https://api.itlab.io.kr/InquireCorp/$corpId');
 
     // corp_target 데이터를 별도로 가져오기
     Map<String, dynamic> corpTargetData = {};
     try {
-      final corpTargetUrl =
-          Uri.parse('https://api.itlab.io.kr/corp_target/$corpId');
+      final corpTargetUrl = Uri.parse('https://api.itlab.io.kr/corp_target/$corpId');
       final corpTargetResponse = await http.get(corpTargetUrl);
-      print("📡 corp_target API 응답 상태: ${corpTargetResponse.statusCode}");
-      print("📡 corp_target API 응답 내용: ${corpTargetResponse.body}");
 
       if (corpTargetResponse.statusCode == 200) {
         final corpTargetJson = jsonDecode(corpTargetResponse.body);
-        if (corpTargetJson['success'] == true &&
-            corpTargetJson['data'] != null) {
+        if (corpTargetJson['success'] == true && corpTargetJson['data'] != null) {
           corpTargetData = corpTargetJson['data'];
-          print("✅ corp_target 데이터 로드 성공: $corpTargetData");
         }
       }
     } catch (e) {
-      print("⚠️ corp_target 데이터 로드 실패: $e");
+      debugPrint("⚠️ corp_target 데이터 로드 실패: $e");
     }
+    
     try {
-      print("📡 API 호출: $url");
       final response = await http.get(url);
-      print("📡 응답 상태 코드: ${response.statusCode}");
-      debugPrint("🔥 Raw response.body = ${response.body}");
+      debugPrint('📥 기업 데이터 조회 응답: ${response.statusCode}');
 
       if (response.statusCode == 200) {
-        final jsonResult = jsonDecode(response.body);
-        print("✅ fetchCorpData 응답 전체: ${jsonEncode(jsonResult)}");
+        final responseBody = response.body;
+        if (responseBody.isEmpty) {
+          debugPrint('⚠️ API 응답이 비어있음 - 기존 상태 유지');
+          if (mounted) {
+            setState(() {
+              isLoading = false;
+            });
+          }
+          return;
+        }
+
+        final jsonResult = jsonDecode(responseBody);
 
         if (jsonResult['success'] == true && jsonResult['data'] != null) {
-          final Map<String, dynamic> corpData = jsonResult['data'];
-          print("📊 InquireCorp 응답 데이터: ${jsonEncode(corpData)}");
-
-          // 상세 데이터 구조 확인
-          print("🔍 [corp 데이터 구조]");
-          print("  - 모든 키들: ${corpData?.keys.toList()}");
-
-          // corp_target 키 존재 여부 확인
-          print("🔍 [corp_target 키 확인]");
-          print(
-              "  - 'corp_target' 키 존재: ${corpData?.containsKey('corp_target')}");
-          print(
-              "  - 'corp_targets' 키 존재: ${corpData?.containsKey('corp_targets')}");
-          print("  - 'target' 키 존재: ${corpData?.containsKey('target')}");
-          print(
-              "  - 'work_conditions' 키 존재: ${corpData?.containsKey('work_conditions')}");
+          final data = jsonResult['data'] as Map<String, dynamic>;
 
           // 중첩된 데이터 구조 파싱
-          final users = corpData['users'] ?? {};
-          final corpIntroData = corpData['corp_intro'] ?? {};
-          final jobPreferences = corpData['job_preferences'] ?? {};
-          final userKeywords = corpData['user_keywords'] ?? {};
-          final corpTarget = corpData['corp_target'] ?? {};
+          final users = data['users'] ?? {};
+          final corpIntroData = data['corp_intro'] ?? {};
+          final jobPreferences = data['job_preferences'] ?? {};
+          final userKeywords = data['user_keywords'] ?? {};
 
-          // 기업 기본 정보 필드 확인
-          print("🏢 [기업 기본 정보 - users]");
-          print("  - business_name: ${users['business_name']}");
-          print("  - representative_name: ${users['representative_name']}");
-          print("  - companyphonenumber: ${users['companyphonenumber']}");
-          print("  - address: ${users['address']}");
-          print("  - category: ${users['category']}");
+          // 기업 정보 (업종, 직원수, 매출) - corp_information 테이블에서 가져옴
+          final corpInfoData = {
+            'category': users['category'],
+            'employee': users['employee'],
+            'sales': users['sales'],
+          };
 
-          // 기업 소개 필드 확인
-          print("📝 [기업 소개 - corp_intro]");
-          print("  - corp_intro 전체: $corpIntroData");
-
-          // 채용 조건 필드 확인
-          print("💼 [채용 조건 - job_preferences]");
-          print("  - work_types: ${jobPreferences['work_types']}");
-          print("  - locations: ${jobPreferences['locations']}");
-          print("  - jobs: ${jobPreferences['jobs']}");
-          print("  - period: ${jobPreferences['period']}");
-          print("  - date: ${jobPreferences['date']}");
-          print("  - pay: ${jobPreferences['pay']}");
-          print("  - work_positions: ${jobPreferences['work_positions']}");
-          print("  - work_location: ${jobPreferences['work_location']}");
-          print("  - work_days: ${jobPreferences['work_days']}");
-          print("  - work_times: ${jobPreferences['work_times']}");
-          print("  - work_holidays: ${jobPreferences['work_holidays']}");
-          print("  - work_benefits: ${jobPreferences['work_benefits']}");
-
-          // 개인특성 필드 확인
-          print("👤 [개인특성 - user_keywords]");
-          print("  - user_keywords 전체: $userKeywords");
-          print(
-              "  - work_positions in user_keywords: ${userKeywords['work_positions']}");
-          print(
-              "  - work_location in user_keywords: ${userKeywords['work_location']}");
-          print("  - work_days in user_keywords: ${userKeywords['work_days']}");
-          print(
-              "  - work_times in user_keywords: ${userKeywords['work_times']}");
-          print(
-              "  - work_holidays in user_keywords: ${userKeywords['work_holidays']}");
-          print(
-              "  - work_benefits in user_keywords: ${userKeywords['work_benefits']}");
-
-          // corp_target 필드 확인
-          print("🎯 [근무 상세조건 - corp_target]");
-          print("  - corp_target 전체: $corpTarget");
-          print("  - work_positions: ${corpTarget['work_positions']}");
-          print("  - work_location: ${corpTarget['work_location']}");
-          print("  - work_days: ${corpTarget['work_days']}");
-          print("  - work_times: ${corpTarget['work_times']}");
-          print("  - work_holidays: ${corpTarget['work_holidays']}");
-          print("  - work_benefits: ${corpTarget['work_benefits']}");
-
-          // 올바른 데이터 매핑 - corp_intro와 user_keywords 테이블에서
+          // 기업 소개
           Map<String, dynamic> foundIntro = {
             'corp_introduce': corpIntroData['corp_introduce'],
             'corp_different': corpIntroData['corp_different'],
-            'self_intro3': userKeywords['self_intro3'],
           };
-          print("✅ 매핑된 intro 설정: $foundIntro");
 
-          setState(() {
-            basicInfo = users; // users 객체를 basicInfo로 사용
-            intro = foundIntro;
-            recruitmentInfo =
-                jobPreferences; // job_preferences를 recruitmentInfo로 사용
-            keywordsInfo = userKeywords; // user_keywords를 keywordsInfo로 사용
+          // 키워드 파싱 (self_intro, self_intro2, self_intro3)
+          Map<String, dynamic> parsedKeywordsInfo = Map<String, dynamic>.from(userKeywords);
+          
+          // mbti 파싱
+          if (parsedKeywordsInfo['mbti'] != null) {
+            if (parsedKeywordsInfo['mbti'] is String) {
+              try {
+                final decoded = jsonDecode(parsedKeywordsInfo['mbti'] as String);
+                parsedKeywordsInfo['mbti'] = decoded;
+              } catch (e) {
+                final strValue = parsedKeywordsInfo['mbti'].toString();
+                if (strValue.isNotEmpty) {
+                  parsedKeywordsInfo['mbti'] = strValue
+                      .split(',')
+                      .where((s) => s.trim().isNotEmpty)
+                      .toList();
+                } else {
+                  parsedKeywordsInfo['mbti'] = null;
+                }
+              }
+            }
+          }
+          
+          // appeal_status 파싱
+          if (parsedKeywordsInfo['appeal_status'] != null) {
+            if (parsedKeywordsInfo['appeal_status'] is String) {
+              try {
+                final decoded = jsonDecode(parsedKeywordsInfo['appeal_status'] as String);
+                parsedKeywordsInfo['appeal_status'] = decoded;
+              } catch (e) {
+                final strValue = parsedKeywordsInfo['appeal_status'].toString();
+                if (strValue.isNotEmpty) {
+                  parsedKeywordsInfo['appeal_status'] = strValue
+                      .split(',')
+                      .where((s) => s.trim().isNotEmpty)
+                      .toList();
+                } else {
+                  parsedKeywordsInfo['appeal_status'] = null;
+                }
+              }
+            }
+          }
+
+          // 개인특성 데이터도 파싱
+          ['smoke', 'drunk', 'religion', 'specialty'].forEach((field) {
+            if (parsedKeywordsInfo[field] != null && parsedKeywordsInfo[field] is String) {
+              final strValue = parsedKeywordsInfo[field].toString();
+              if (strValue.isNotEmpty) {
+                try {
+                  parsedKeywordsInfo[field] = jsonDecode(strValue);
+                } catch (e) {
+                  parsedKeywordsInfo[field] = strValue
+                      .split(',')
+                      .where((s) => s.trim().isNotEmpty)
+                      .toList();
+                }
+              } else {
+                parsedKeywordsInfo[field] = null;
+              }
+            }
+          });
+
             // job_preferences에서 corp_target 필드들 추출
             Map<String, dynamic> corpTargetFromJobPrefs = {
               'work_positions': jobPreferences['work_positions'],
@@ -180,94 +203,59 @@ class _CorpProfileState extends State<CorpProfile>
               'work_times': jobPreferences['work_times'],
               'work_holidays': jobPreferences['work_holidays'],
               'work_benefits': jobPreferences['work_benefits'],
-              'nationality': jobPreferences['nationality'], // nationality 추가
+            'nationality': jobPreferences['nationality'],
             };
 
             // 별도 API에서 가져온 데이터가 있으면 우선 사용, 없으면 job_preferences에서 사용
-            corpTargetInfo = corpTargetData.isNotEmpty
+          final finalCorpTargetInfo = corpTargetData.isNotEmpty
                 ? corpTargetData
                 : corpTargetFromJobPrefs;
 
-            // corpTargetInfo에 nationality가 있으면 recruitmentInfo에 추가
-            if (corpTargetInfo['nationality']?.toString().isNotEmpty == true) {
-              recruitmentInfo['nationality'] = corpTargetInfo['nationality'];
-            }
+          // nationality 처리
+          if (finalCorpTargetInfo['nationality']?.toString().isNotEmpty == true) {
+            jobPreferences['nationality'] = finalCorpTargetInfo['nationality'];
+          }
+
+          if (mounted) {
+            setState(() {
+              basicInfo = users;
+              companyInfo = users;
+              intro = foundIntro;
+              recruitmentInfo = jobPreferences;
+              keywordsInfo = parsedKeywordsInfo;
+              corpTargetInfo = finalCorpTargetInfo;
+              corpInfo = corpInfoData;
             isLoading = false;
           });
-
-          // 디버깅용 로그 추가
-          print("🔍 [fetchCorpData] intro 데이터: $intro");
-          print(
-              "🔍 [fetchCorpData] intro['self_intro']: ${intro['self_intro']}");
-          print(
-              "🔍 [fetchCorpData] intro['self_intro2']: ${intro['self_intro2']}");
-          print(
-              "🔍 [fetchCorpData] intro['self_intro3']: ${intro['self_intro3']}");
-          print("🔍 [fetchCorpData] corpTargetInfo 데이터: $corpTargetInfo");
-          print("🔍 [fetchCorpData] recruitmentInfo 전체 데이터: $recruitmentInfo");
-          print(
-              "🔍 [fetchCorpData] recruitmentInfo['nationality']: ${recruitmentInfo['nationality']}");
-          print(
-              "🔍 [fetchCorpData] jobPreferences['nationality']: ${jobPreferences['nationality']}");
-          print(
-              "🔍 [fetchCorpData] corpTargetInfo['work_positions']: ${corpTargetInfo['work_positions']}");
-          print(
-              "🔍 [fetchCorpData] corpTargetInfo['work_location']: ${corpTargetInfo['work_location']}");
-          print(
-              "🔍 [fetchCorpData] corpTargetInfo['work_days']: ${corpTargetInfo['work_days']}");
-          print(
-              "🔍 [fetchCorpData] corpTargetInfo['work_times']: ${corpTargetInfo['work_times']}");
-          print(
-              "🔍 [fetchCorpData] corpTargetInfo['work_holidays']: ${corpTargetInfo['work_holidays']}");
-          print(
-              "🔍 [fetchCorpData] corpTargetInfo['work_benefits']: ${corpTargetInfo['work_benefits']}");
+          }
         } else {
+          if (mounted) {
           setState(() {
             isLoading = false;
           });
+          }
         }
       } else {
+        debugPrint('❌ API 응답 실패: statusCode=${response.statusCode}, body=${response.body}');
+        if (mounted) {
         setState(() {
           isLoading = false;
         });
       }
-    } catch (e) {
+      }
+    } catch (e, stackTrace) {
+      debugPrint('❌ 기업 데이터 조회 오류: $e');
+      debugPrint('❌ 스택 트레이스: $stackTrace');
+      if (mounted) {
       setState(() {
         isLoading = false;
       });
+      }
     }
   }
 
   /// 1) 값이 리스트인지 문자열인지 구분해서 문자열로 변환
   /// 2) 문자열이 JSON 배열 형태라면 파싱 후 .join(", ")
-  /// 국적 코드를 한글로 변환
-  String _convertNationalityToKorean(String code) {
-    print("🔍 [_convertNationalityToKorean] 입력된 code: '$code'");
-    String result;
-    switch (code) {
-      case '0':
-        result = '한국인';
-        break;
-      case '1':
-        result = '중국인';
-        break;
-      case '2':
-        result = '일본인';
-        break;
-      case '3':
-        result = '미국인';
-        break;
-      case '4':
-        result = '이외 국가';
-        break;
-      default:
-        result = code; // 코드가 아니라면 그대로 반환
-        break;
-    }
-    print("🔍 [_convertNationalityToKorean] 변환 결과: '$result'");
-    return result;
-  }
-
   String _convertToDisplayString(dynamic value) {
     if (value == null) return '';
 
@@ -283,12 +271,16 @@ class _CorpProfileState extends State<CorpProfile>
         try {
           final parsed = jsonDecode(value);
           if (parsed is List) {
-            // 정상적으로 파싱되면 .join(", ")
             return parsed.join(", ");
           }
         } catch (e) {
           // 파싱 실패 → 그냥 원본 문자열 반환
         }
+      }
+      // 쉼표로 구분된 문자열인지 확인
+      else if (value.contains(',')) {
+        final items = value.split(',').where((s) => s.trim().isNotEmpty).toList();
+        return items.join(", ");
       }
       // 그냥 일반 문자열이면 그대로 반환
       return value;
@@ -298,6 +290,24 @@ class _CorpProfileState extends State<CorpProfile>
     return '';
   }
 
+  /// 국적 코드를 한글로 변환
+  String _convertNationalityToKorean(String code) {
+    switch (code) {
+      case '0':
+        return '한국인';
+      case '1':
+        return '중국인';
+      case '2':
+        return '일본인';
+      case '3':
+        return '미국인';
+      case '4':
+        return '이외 국가';
+      default:
+        return code;
+    }
+  }
+
   /// 전화번호 포맷팅: 010-####-####
   String _formatPhoneNumber(dynamic phoneValue) {
     if (phoneValue == null) return '';
@@ -305,39 +315,12 @@ class _CorpProfileState extends State<CorpProfile>
 
     // 숫자만 추출
     phone = phone.replaceAll(RegExp(r'\D'), '');
-    // 예) 01032128229 → 010-3212-8229
     if (phone.length == 11) {
       return '${phone.substring(0, 3)}-${phone.substring(3, 7)}-${phone.substring(7, 11)}';
     } else if (phone.length == 10) {
-      // 10자리 경우(예: 02x-xxx-xxxx)
       return '${phone.substring(0, 3)}-${phone.substring(3, 6)}-${phone.substring(6, 10)}';
     }
-    // 그 외 → 원본 반환
     return phoneValue.toString();
-  }
-
-  /// 생년월일 포멧팅
-  String _formatDateString(dynamic dateValue) {
-    if (dateValue == null) return '';
-    if (dateValue is! String) return dateValue.toString();
-
-    final raw = dateValue.trim();
-    // 파싱 시도
-    try {
-      final parsedDate = DateTime.parse(raw);
-      // 연-월-일만 추출
-      final year = parsedDate.year.toString().padLeft(4, '0');
-      final month = parsedDate.month.toString().padLeft(2, '0');
-      final day = parsedDate.day.toString().padLeft(2, '0');
-      return '$year-$month-$day';
-    } catch (e) {
-      // 파싱 실패 → 그냥 앞부분만 잘라내기
-      // 혹은 raw.split("T")[0] 같은 간단한 방법
-      if (raw.contains('T')) {
-        return raw.split('T')[0]; // "1989-08-20"
-      }
-      return raw; // 파싱 실패 시 원본
-    }
   }
 
   @override
@@ -348,80 +331,33 @@ class _CorpProfileState extends State<CorpProfile>
         currentUserType: 'corp',
       ),
       backgroundColor: Colors.white,
-      body: isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
+        body: Column(children: [
                 TopNavigationBarNomalFormInfo(
-                  title: "정보",
+            title: "내 정보",
                   currentUserType: 'corp',
                   onBack: () => Navigator.pop(context),
                 ),
-
-                // ✅ 탭 UI 제거 - 정보만 표시
                 Expanded(
-                  child: SingleChildScrollView(
+            child: isLoading
+                ? _buildSkeletonUI(context)
+                : SingleChildScrollView(
                     child: Column(
                       children: [
-                        _buildUserImage(context),
+                        _buildCorpImage(context),
                         const SizedBox(height: 20),
-                        _buildUserDetails(context),
-                        const SizedBox(height: 30),
+                        _buildCorpDetails(context),
                       ],
                     ),
                   ),
                 ),
-              ],
-            ),
-    );
+        ]));
   }
 
-  @override
-  void initState() {
-    super.initState();
-    fetchCorpData(widget.corpId);
-    debugPrint("✅ [CorpProfile] 전달받은 corpId: ${widget.corpId}");
-    // TabController 제거 - 탭 UI 없앰
-
-    // ========== 사용 안함: 기존 HRM 연동 로직 ==========
-    // _tabController.addListener(() {
-    //   if (_tabController.index == 1 &&
-    //       _tabController.indexIsChanging &&
-    //       ModalRoute.of(context)?.isCurrent == true &&
-    //       !isNavigatingToHrm) {
-    //     await Navigator.of(context).push(
-    //       PageRouteBuilder(
-    //         pageBuilder: (_, __, ___) => HrmPage(initialTabIndex: 1),
-    //         settings: RouteSettings(
-    //           name: '/admin_hrm',
-    //           arguments: {'corpId': widget.corpId},
-    //         ),
-    //         transitionsBuilder: (_, animation, __, child) {
-    //           return FadeTransition(
-    //             opacity: animation,
-    //             child: child,
-    //           );
-    //         },
-    //         transitionDuration: const Duration(milliseconds: 200),
-    //       ),
-    //     );
-    //
-    //     Future.delayed(const Duration(milliseconds: 300), () {
-    //       if (mounted) {}
-    //       isNavigatingToHrm = false;
-    //     });
-    //   }
-    // });
-    // ========== 사용 안함 끝 ==========
-  }
-
-  Widget _buildUserImage(BuildContext context) {
+  Widget _buildCorpImage(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
 
-    // **서버에서 받은 이미지 URL** (null or string)
-    final corpImageUrl =
-        basicInfo['corp_image'] ?? basicInfo['corp_logo'] ?? '';
+    final corpImageUrl = basicInfo['corp_image'] ?? basicInfo['corp_logo'] ?? '';
 
     return Stack(
       children: [
@@ -482,13 +418,13 @@ class _CorpProfileState extends State<CorpProfile>
     );
   }
 
-  Widget _buildUserDetails(BuildContext context) {
+  Widget _buildCorpDetails(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // [기본 정보]
+          // [기본 정보] - 수정 아이콘 없음
           _buildInfoSection(
             context,
             title: "기본 정보",
@@ -508,23 +444,23 @@ class _CorpProfileState extends State<CorpProfile>
                   _convertToDisplayString(basicInfo['address'])),
               _buildDivider(),
               _buildDetailRow(Icons.category, "업종",
-                  _convertToDisplayString(basicInfo['category'])),
+                  _convertToDisplayString(corpInfo['category'])),
             ],
           ),
           const SizedBox(height: 30),
 
-          // [업체 소개]
+          // [기업 소개]
           _buildInfoSection(
             context,
-            title: "업체 소개",
+            title: "기업 소개",
             editRoute: '',
             onEdit: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => CorpCareerInputDataEdit(
+                  builder: (context) => CorpCareerInputData(
                     corpId: widget.corpId,
-                    introData: intro,
+                    initialStep: 0,
                   ),
                 ),
               ).then((needRefresh) {
@@ -533,28 +469,42 @@ class _CorpProfileState extends State<CorpProfile>
                 }
               });
             },
-            children: [
-              _buildDetailRow(Icons.school, "업체 소개",
-                  _convertToDisplayString(intro['corp_introduce'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.event, "업체 차별점",
-                  _convertToDisplayString(intro['corp_different'])),
-            ],
+            children: _buildCorpIntroChildren(),
           ),
           const SizedBox(height: 30),
 
-          // [키워드 소개] - corp_keywords 테이블의 self_intro1~3
+          // [비전과 분위기]
           _buildInfoSection(
             context,
-            title: "키워드 소개",
+            title: "비전과 분위기",
             editRoute: '',
             onEdit: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => CorpCareerInputKeyWordEdit(
-                    corpId: widget.corpId,
-                    keywordsData: keywordsInfo,
+                  builder: (context) => const CorpCareerInputKeyWordIntro(),
+                ),
+              ).then((needRefresh) {
+                if (needRefresh == true) {
+                  fetchCorpData(widget.corpId);
+                }
+              });
+            },
+            children: _buildVisionAndAtmosphereChildren(),
+          ),
+          const SizedBox(height: 30),
+
+          // [지원자 기본 조건]
+          _buildInfoSection(
+            context,
+            title: "지원자 기본 조건",
+            editRoute: '',
+            onEdit: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CorpCareerInputTarget(
+                    initialStep: 0,
                   ),
                 ),
               ).then((needRefresh) {
@@ -563,32 +513,20 @@ class _CorpProfileState extends State<CorpProfile>
                 }
               });
             },
-            children: [
-              _buildDetailRow(Icons.description, "키워드 소개 1",
-                  _convertToDisplayString(keywordsInfo['self_intro'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.description, "키워드 소개 2",
-                  _convertToDisplayString(keywordsInfo['self_intro2'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.description, "키워드 소개 3",
-                  _convertToDisplayString(keywordsInfo['self_intro3'])),
-            ],
+            children: _buildBasicConditionsChildren(),
           ),
           const SizedBox(height: 30),
 
-          // [업직종 관련 경험 & MBTI & 성격]
+          // [구직 정보 및 조건]
           _buildInfoSection(
             context,
-            title: "업직종 경험 & MBTI & 성격",
+            title: "구직 정보 및 조건",
             editRoute: '',
             onEdit: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => CorpCareerInputJobExpEdit(
-                    corpId: widget.corpId,
-                    jobExpData: keywordsInfo,
-                  ),
+                  builder: (context) => const CorpCareerInputTarget2(),
                 ),
               ).then((needRefresh) {
                 if (needRefresh == true) {
@@ -596,32 +534,20 @@ class _CorpProfileState extends State<CorpProfile>
                 }
               });
             },
-            children: [
-              _buildDetailRow(Icons.work, "업직종 관련 경험",
-                  _convertToDisplayString(keywordsInfo['job_experience'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.psychology, "MBTI",
-                  _convertToDisplayString(keywordsInfo['mbti'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.star, "어필 키워드",
-                  _convertToDisplayString(keywordsInfo['appeal_status'])),
-            ],
+            children: _buildJobInfoChildren(),
           ),
           const SizedBox(height: 30),
 
-          // [채용 기본조건] - 지역, 성별, 경력, 국적, 나이
+          // [지원자 상세 근무 조건]
           _buildInfoSection(
             context,
-            title: "채용 기본조건",
+            title: "지원자 상세 근무 조건",
             editRoute: '',
             onEdit: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => CorpCareerInputTargetEdit(
-                    corpId: widget.corpId,
-                    recruitmentData: recruitmentInfo,
-                  ),
+                  builder: (context) => const CorpCareerInputKeyWord3(),
                 ),
               ).then((needRefresh) {
                 if (needRefresh == true) {
@@ -629,48 +555,20 @@ class _CorpProfileState extends State<CorpProfile>
                 }
               });
             },
-            children: [
-              _buildDetailRow(Icons.location_on, "근무지",
-                  _convertToDisplayString(recruitmentInfo['locations'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.person, "성별",
-                  _convertToDisplayString(recruitmentInfo['gender'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.work, "경력",
-                  _convertToDisplayString(recruitmentInfo['career'])),
-              _buildDivider(),
-              _buildDetailRow(
-                  Icons.public,
-                  "국적",
-                  (recruitmentInfo['nationality']?.toString().isNotEmpty ==
-                          true)
-                      ? _convertNationalityToKorean(
-                          recruitmentInfo['nationality'].toString())
-                      : (corpTargetInfo['nationality']?.toString().isNotEmpty ==
-                              true)
-                          ? _convertNationalityToKorean(
-                              corpTargetInfo['nationality'].toString())
-                          : '설정되지 않음'),
-              _buildDivider(),
-              _buildDetailRow(Icons.cake, "나이",
-                  _convertToDisplayString(recruitmentInfo['age'])),
-            ],
+            children: _buildDetailedWorkConditionsChildren(),
           ),
           const SizedBox(height: 30),
 
-          // [채용 상세조건] - 직종, 최소기간, 출근날짜, 희망연봉
+          // [우대 사항]
           _buildInfoSection(
             context,
-            title: "채용 상세조건",
+            title: "우대 사항",
             editRoute: '',
             onEdit: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => CorpCareerInputRecruitmentDetailsEdit(
-                    corpId: widget.corpId,
-                    recruitmentData: recruitmentInfo,
-                  ),
+                  builder: (context) => const CorpCareerInputKeyWord(),
                 ),
               ).then((needRefresh) {
                 if (needRefresh == true) {
@@ -678,41 +576,20 @@ class _CorpProfileState extends State<CorpProfile>
                 }
               });
             },
-            children: [
-              _buildDetailRow(Icons.assignment, "채용 형태",
-                  _convertToDisplayString(recruitmentInfo['work_types'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.work_outline, "직종",
-                  _convertToDisplayString(recruitmentInfo['jobs'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.timelapse, "최소 기간",
-                  _convertToDisplayString(recruitmentInfo['period'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.date_range, "출근 날짜",
-                  _convertToDisplayString(recruitmentInfo['date'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.monetization_on, "희망 연봉",
-                  _convertToDisplayString(recruitmentInfo['pay'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.work, "경력",
-                  _convertToDisplayString(recruitmentInfo['career'])),
-            ],
+            children: _buildPreferredConditionsChildren(),
           ),
           const SizedBox(height: 30),
 
-          // [개인특성]
+          // [선택적 우대사항]
           _buildInfoSection(
             context,
-            title: "개인특성",
+            title: "선택적 우대사항",
             editRoute: '',
             onEdit: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => CorpCareerBasicStateEdit(
-                    corpId: widget.corpId,
-                    personalData: keywordsInfo,
-                  ),
+                  builder: (context) => const corpCareerbasicState(),
                 ),
               ).then((needRefresh) {
                 if (needRefresh == true) {
@@ -720,62 +597,7 @@ class _CorpProfileState extends State<CorpProfile>
                 }
               });
             },
-            children: [
-              _buildDetailRow(Icons.smoking_rooms, "흡연",
-                  _convertToDisplayString(keywordsInfo['smoke'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.local_bar, "음주",
-                  _convertToDisplayString(keywordsInfo['drunk'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.church, "종교",
-                  _convertToDisplayString(keywordsInfo['religion'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.star, "특기",
-                  _convertToDisplayString(keywordsInfo['specialty'])),
-              _buildDivider(),
-            ],
-          ),
-          const SizedBox(height: 30),
-
-          // [근무 상세조건] - corp_target 테이블 필드들
-          _buildInfoSection(
-            context,
-            title: "근무 상세조건",
-            editRoute: '',
-            onEdit: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => CorpCareerInputCorpTargetEdit(
-                    corpId: widget.corpId,
-                    corpTargetData: corpTargetInfo, // corp_target 테이블 데이터 전달
-                  ),
-                ),
-              ).then((needRefresh) {
-                if (needRefresh == true) {
-                  fetchCorpData(widget.corpId);
-                }
-              });
-            },
-            children: [
-              _buildDetailRow(Icons.work_outline, "근무 포지션",
-                  _convertToDisplayString(corpTargetInfo['work_positions'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.location_on, "근무 위치",
-                  _convertToDisplayString(corpTargetInfo['work_location'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.date_range, "근무 요일",
-                  _convertToDisplayString(corpTargetInfo['work_days'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.access_time, "근무 시간",
-                  _convertToDisplayString(corpTargetInfo['work_times'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.beach_access, "휴무일",
-                  _convertToDisplayString(corpTargetInfo['work_holidays'])),
-              _buildDivider(),
-              _buildDetailRow(Icons.card_giftcard, "복리후생",
-                  _convertToDisplayString(corpTargetInfo['work_benefits'])),
-            ],
+            children: _buildOptionalPreferredConditionsChildren(),
           ),
           const SizedBox(height: 50),
         ],
@@ -783,18 +605,23 @@ class _CorpProfileState extends State<CorpProfile>
     );
   }
 
-  Widget _buildInfoSection(
-    BuildContext context, {
-    required String title,
+  Widget _buildInfoSection(BuildContext context,
+      {required String title,
     required String editRoute,
     required List<Widget> children,
     VoidCallback? onEdit,
-    bool showEditButton = true,
-  }) {
+      bool showEditButton = true}) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: const Color.fromARGB(255, 0, 0, 0), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: const Color.fromARGB(255, 0, 0, 0).withOpacity(0.1),
+            blurRadius: 10,
+            spreadRadius: 3,
+            offset: const Offset(0, 0),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -804,16 +631,16 @@ class _CorpProfileState extends State<CorpProfile>
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
             decoration: const BoxDecoration(
-              color: Color.fromARGB(255, 0, 0, 0),
+              color: Colors.white,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(title,
                     style: const TextStyle(
-                      fontSize: 18,
+                      fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: Color(0xFFEAB349),
                     )),
                 if (showEditButton)
                   GestureDetector(
@@ -822,21 +649,27 @@ class _CorpProfileState extends State<CorpProfile>
                     child: Container(
                       padding: const EdgeInsets.all(6),
                       decoration: const BoxDecoration(
-                        color: Colors.white,
+                        color: Color.fromARGB(255, 245, 245, 245),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(Icons.edit,
-                          color: Color.fromARGB(255, 0, 0, 0), size: 18),
+                          color: Color(0xFFEAB349), size: 18),
                     ),
                   ),
               ],
             ),
           ),
           const SizedBox(height: 10),
-          // 섹션 내용
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Column(children: children),
+            child: Column(
+              children: [
+                for (int i = 0; i < children.length; i++) ...[
+                  children[i],
+                  if (i < children.length - 1) const SizedBox(height: 12),
+                ],
+              ],
+            ),
           ),
         ],
       ),
@@ -844,10 +677,7 @@ class _CorpProfileState extends State<CorpProfile>
   }
 
   Widget _buildDivider() {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 4),
-      child: Divider(color: Color.fromARGB(255, 0, 0, 0), thickness: 0.5),
-    );
+    return const SizedBox.shrink(); // 밑줄 삭제
   }
 
   Widget _buildDetailRow(IconData icon, String label, String? value) {
@@ -857,11 +687,11 @@ class _CorpProfileState extends State<CorpProfile>
       children: [
         Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: Colors.grey[200],
+          decoration: const BoxDecoration(
+            color: Color(0xFFEAB349),
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: Color.fromARGB(255, 0, 0, 0), size: 22),
+          child: Icon(icon, color: Colors.white, size: 22),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -881,6 +711,845 @@ class _CorpProfileState extends State<CorpProfile>
           ),
         ),
       ],
+    );
+  }
+
+  /// 빈 값에 대한 플레이스홀더가 있는 상세 행
+  Widget _buildDetailRowWithFallback(
+      IconData icon, String label, String? value, String fallbackText) {
+    final displayValue =
+        (value == null || value.isEmpty) ? fallbackText : value;
+    final textColor =
+        (value == null || value.isEmpty) ? Colors.grey[400] : Colors.black54;
+
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: const BoxDecoration(
+            color: Color(0xFFEAB349),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: Colors.white, size: 22),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  )),
+              const SizedBox(height: 4),
+              Text(displayValue,
+                  style: TextStyle(fontSize: 16, color: textColor)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 정보 없음 플레이스홀더 행
+  Widget _buildPlaceholderRow(IconData icon, String title, String subtitle) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.grey[50],
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.grey[200]!),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: Colors.grey[400], size: 32),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey[600],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey[500],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+
+  /// 기업 소개 children 빌드
+  List<Widget> _buildCorpIntroChildren() {
+    final hasInfo = (intro['corp_introduce'] != null &&
+            intro['corp_introduce'].toString().isNotEmpty) ||
+        (intro['corp_different'] != null &&
+            intro['corp_different'].toString().isNotEmpty) ||
+        (corpInfo['employee'] != null &&
+            corpInfo['employee'].toString().isNotEmpty) ||
+        (corpInfo['sales'] != null &&
+            corpInfo['sales'].toString().isNotEmpty) ||
+        (corpTargetInfo['work_benefits'] != null &&
+            corpTargetInfo['work_benefits'].toString().isNotEmpty) ||
+        (corpTargetInfo['work_holidays'] != null &&
+            corpTargetInfo['work_holidays'].toString().isNotEmpty);
+
+    if (!hasInfo) {
+      return [
+        _buildPlaceholderRow(Icons.description, "기업 소개가 없습니다",
+            "수정하기를 눌러 소개를 추가해보세요"),
+      ];
+    }
+
+    List<Widget> children = [];
+    if (intro['corp_introduce'] != null &&
+        intro['corp_introduce'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.description,
+          "소개 한마디!",
+          _convertToDisplayString(intro['corp_introduce']),
+          "소개 한마디 미작성"));
+    }
+    if (intro['corp_introduce'] != null &&
+        intro['corp_introduce'].toString().isNotEmpty &&
+        intro['corp_different'] != null &&
+        intro['corp_different'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (intro['corp_different'] != null &&
+        intro['corp_different'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.star,
+          "타 회사와 다른점!",
+          _convertToDisplayString(intro['corp_different']),
+          "타 회사와 다른점 미작성"));
+    }
+    if ((intro['corp_introduce'] != null &&
+            intro['corp_introduce'].toString().isNotEmpty ||
+        intro['corp_different'] != null &&
+            intro['corp_different'].toString().isNotEmpty) &&
+        corpInfo['employee'] != null &&
+        corpInfo['employee'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (corpInfo['employee'] != null &&
+        corpInfo['employee'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.people,
+          "직원수",
+          _convertToDisplayString(corpInfo['employee']),
+          "직원수 미설정"));
+    }
+    if ((intro['corp_introduce'] != null &&
+            intro['corp_introduce'].toString().isNotEmpty ||
+        intro['corp_different'] != null &&
+            intro['corp_different'].toString().isNotEmpty ||
+        corpInfo['employee'] != null &&
+            corpInfo['employee'].toString().isNotEmpty) &&
+        corpInfo['sales'] != null &&
+        corpInfo['sales'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (corpInfo['sales'] != null &&
+        corpInfo['sales'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.attach_money,
+          "매출",
+          _convertToDisplayString(corpInfo['sales']),
+          "매출 미설정"));
+    }
+    if ((intro['corp_introduce'] != null &&
+            intro['corp_introduce'].toString().isNotEmpty ||
+        intro['corp_different'] != null &&
+            intro['corp_different'].toString().isNotEmpty ||
+        corpInfo['employee'] != null &&
+            corpInfo['employee'].toString().isNotEmpty ||
+        corpInfo['sales'] != null &&
+            corpInfo['sales'].toString().isNotEmpty) &&
+        corpTargetInfo['work_benefits'] != null &&
+        corpTargetInfo['work_benefits'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (corpTargetInfo['work_benefits'] != null &&
+        corpTargetInfo['work_benefits'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.card_giftcard,
+          "사내복지",
+          _convertToDisplayString(corpTargetInfo['work_benefits']),
+          "사내복지 미설정"));
+    }
+    if ((intro['corp_introduce'] != null &&
+            intro['corp_introduce'].toString().isNotEmpty ||
+        intro['corp_different'] != null &&
+            intro['corp_different'].toString().isNotEmpty ||
+        corpInfo['employee'] != null &&
+            corpInfo['employee'].toString().isNotEmpty ||
+        corpInfo['sales'] != null &&
+            corpInfo['sales'].toString().isNotEmpty ||
+        corpTargetInfo['work_benefits'] != null &&
+            corpTargetInfo['work_benefits'].toString().isNotEmpty) &&
+        corpTargetInfo['work_holidays'] != null &&
+        corpTargetInfo['work_holidays'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (corpTargetInfo['work_holidays'] != null &&
+        corpTargetInfo['work_holidays'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.beach_access,
+          "정기 휴무일",
+          _convertToDisplayString(corpTargetInfo['work_holidays']),
+          "정기 휴무일 미설정"));
+    }
+    return children;
+  }
+
+  /// 비전과 분위기 children 빌드
+  List<Widget> _buildVisionAndAtmosphereChildren() {
+    final hasInfo = (keywordsInfo['self_intro'] != null &&
+            keywordsInfo['self_intro'].toString().isNotEmpty) ||
+        (keywordsInfo['self_intro2'] != null &&
+            keywordsInfo['self_intro2'].toString().isNotEmpty);
+
+    if (!hasInfo) {
+      return [
+        _buildPlaceholderRow(Icons.trending_up, "비전과 분위기 정보가 없습니다",
+            "수정하기를 눌러 정보를 추가해보세요"),
+      ];
+    }
+
+    List<Widget> children = [];
+    if (keywordsInfo['self_intro'] != null &&
+        keywordsInfo['self_intro'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.trending_up,
+          "기업 방향",
+          _convertToDisplayString(keywordsInfo['self_intro']),
+          "기업 방향 미작성"));
+    }
+    if (keywordsInfo['self_intro'] != null &&
+        keywordsInfo['self_intro'].toString().isNotEmpty &&
+        keywordsInfo['self_intro2'] != null &&
+        keywordsInfo['self_intro2'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (keywordsInfo['self_intro2'] != null &&
+        keywordsInfo['self_intro2'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.people,
+          "근무 환경",
+          _convertToDisplayString(keywordsInfo['self_intro2']),
+          "근무 환경 미작성"));
+    }
+    return children;
+  }
+
+  /// 지원자 기본 조건 children 빌드
+  List<Widget> _buildBasicConditionsChildren() {
+    final hasInfo = (recruitmentInfo['locations'] != null &&
+            recruitmentInfo['locations'].toString().isNotEmpty) ||
+        (recruitmentInfo['gender'] != null &&
+            recruitmentInfo['gender'].toString().isNotEmpty) ||
+        (recruitmentInfo['nationality'] != null &&
+            recruitmentInfo['nationality'].toString().isNotEmpty) ||
+        (recruitmentInfo['age'] != null &&
+            recruitmentInfo['age'].toString().isNotEmpty);
+
+    if (!hasInfo) {
+      return [
+        _buildPlaceholderRow(Icons.person, "지원자 기본 조건이 없습니다",
+            "수정하기를 눌러 조건을 추가해보세요"),
+      ];
+    }
+
+    List<Widget> children = [];
+    if (recruitmentInfo['locations'] != null &&
+        recruitmentInfo['locations'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.location_on,
+          "주소",
+          _convertToDisplayString(recruitmentInfo['locations']),
+          "주소 미설정"));
+    }
+    if (recruitmentInfo['locations'] != null &&
+        recruitmentInfo['locations'].toString().isNotEmpty &&
+        recruitmentInfo['gender'] != null &&
+        recruitmentInfo['gender'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (recruitmentInfo['gender'] != null &&
+        recruitmentInfo['gender'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.person,
+          "성별",
+          _convertToDisplayString(recruitmentInfo['gender']),
+          "성별 미설정"));
+    }
+    if ((recruitmentInfo['locations'] != null &&
+            recruitmentInfo['locations'].toString().isNotEmpty ||
+        recruitmentInfo['gender'] != null &&
+            recruitmentInfo['gender'].toString().isNotEmpty) &&
+        recruitmentInfo['nationality'] != null &&
+        recruitmentInfo['nationality'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (recruitmentInfo['nationality'] != null &&
+        recruitmentInfo['nationality'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.public,
+          "국적",
+          _convertNationalityToKorean(
+              recruitmentInfo['nationality'].toString()),
+          "국적 미설정"));
+    }
+    if ((recruitmentInfo['locations'] != null &&
+            recruitmentInfo['locations'].toString().isNotEmpty ||
+        recruitmentInfo['gender'] != null &&
+            recruitmentInfo['gender'].toString().isNotEmpty ||
+        recruitmentInfo['nationality'] != null &&
+            recruitmentInfo['nationality'].toString().isNotEmpty) &&
+        recruitmentInfo['age'] != null &&
+        recruitmentInfo['age'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (recruitmentInfo['age'] != null &&
+        recruitmentInfo['age'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.cake,
+          "나이",
+          _convertToDisplayString(recruitmentInfo['age']),
+          "나이 미설정"));
+    }
+    return children;
+  }
+
+  /// 구직 정보 및 조건 children 빌드
+  List<Widget> _buildJobInfoChildren() {
+    final hasInfo = (recruitmentInfo['jobs'] != null &&
+            recruitmentInfo['jobs'].toString().isNotEmpty) ||
+        (corpTargetInfo['work_positions'] != null &&
+            corpTargetInfo['work_positions'].toString().isNotEmpty) ||
+        (recruitmentInfo['career'] != null &&
+            recruitmentInfo['career'].toString().isNotEmpty) ||
+        (recruitmentInfo['period'] != null &&
+            recruitmentInfo['period'].toString().isNotEmpty) ||
+        (recruitmentInfo['pay'] != null &&
+            recruitmentInfo['pay'].toString().isNotEmpty);
+
+    if (!hasInfo) {
+      return [
+        _buildPlaceholderRow(Icons.work, "구직 정보 및 조건이 없습니다",
+            "수정하기를 눌러 조건을 추가해보세요"),
+      ];
+    }
+
+    List<Widget> children = [];
+    if (recruitmentInfo['jobs'] != null &&
+        recruitmentInfo['jobs'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.work_outline,
+          "구인 직종",
+          _convertToDisplayString(recruitmentInfo['jobs']),
+          "구인 직종 미설정"));
+    }
+    if (recruitmentInfo['jobs'] != null &&
+        recruitmentInfo['jobs'].toString().isNotEmpty &&
+        corpTargetInfo['work_positions'] != null &&
+        corpTargetInfo['work_positions'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (corpTargetInfo['work_positions'] != null &&
+        corpTargetInfo['work_positions'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.work,
+          "직책",
+          _convertToDisplayString(corpTargetInfo['work_positions']),
+          "직책 미설정"));
+    }
+    if ((recruitmentInfo['jobs'] != null &&
+            recruitmentInfo['jobs'].toString().isNotEmpty ||
+        corpTargetInfo['work_positions'] != null &&
+            corpTargetInfo['work_positions'].toString().isNotEmpty) &&
+        recruitmentInfo['career'] != null &&
+        recruitmentInfo['career'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (recruitmentInfo['career'] != null &&
+        recruitmentInfo['career'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.badge,
+          "경력 유무",
+          _convertToDisplayString(recruitmentInfo['career']),
+          "경력 유무 미설정"));
+    }
+    if ((recruitmentInfo['jobs'] != null &&
+            recruitmentInfo['jobs'].toString().isNotEmpty ||
+        corpTargetInfo['work_positions'] != null &&
+            corpTargetInfo['work_positions'].toString().isNotEmpty ||
+        recruitmentInfo['career'] != null &&
+            recruitmentInfo['career'].toString().isNotEmpty) &&
+        recruitmentInfo['period'] != null &&
+        recruitmentInfo['period'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (recruitmentInfo['period'] != null &&
+        recruitmentInfo['period'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.timelapse,
+          "희망 재직 기간",
+          _convertToDisplayString(recruitmentInfo['period']),
+          "희망 재직 기간 미설정"));
+    }
+    if ((recruitmentInfo['jobs'] != null &&
+            recruitmentInfo['jobs'].toString().isNotEmpty ||
+        corpTargetInfo['work_positions'] != null &&
+            corpTargetInfo['work_positions'].toString().isNotEmpty ||
+        recruitmentInfo['career'] != null &&
+            recruitmentInfo['career'].toString().isNotEmpty ||
+        recruitmentInfo['period'] != null &&
+            recruitmentInfo['period'].toString().isNotEmpty) &&
+        recruitmentInfo['pay'] != null &&
+        recruitmentInfo['pay'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (recruitmentInfo['pay'] != null &&
+        recruitmentInfo['pay'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.monetization_on,
+          "희망 급여",
+          _convertToDisplayString(recruitmentInfo['pay']),
+          "희망 급여 미설정"));
+    }
+    return children;
+  }
+
+  /// 지원자 상세 근무 조건 children 빌드
+  List<Widget> _buildDetailedWorkConditionsChildren() {
+    final hasInfo = (corpTargetInfo['work_location'] != null &&
+            corpTargetInfo['work_location'].toString().isNotEmpty) ||
+        (corpTargetInfo['work_days'] != null &&
+            corpTargetInfo['work_days'].toString().isNotEmpty) ||
+        (recruitmentInfo['date'] != null &&
+            recruitmentInfo['date'].toString().isNotEmpty) ||
+        (corpTargetInfo['work_times'] != null &&
+            corpTargetInfo['work_times'].toString().isNotEmpty);
+
+    if (!hasInfo) {
+      return [
+        _buildPlaceholderRow(Icons.work, "지원자 상세 근무 조건이 없습니다",
+            "수정하기를 눌러 조건을 추가해보세요"),
+      ];
+    }
+
+    List<Widget> children = [];
+    if (corpTargetInfo['work_location'] != null &&
+        corpTargetInfo['work_location'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.location_on,
+          "근무 형태",
+          _convertToDisplayString(corpTargetInfo['work_location']),
+          "근무 형태 미설정"));
+    }
+    if (corpTargetInfo['work_location'] != null &&
+        corpTargetInfo['work_location'].toString().isNotEmpty &&
+        corpTargetInfo['work_days'] != null &&
+        corpTargetInfo['work_days'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (corpTargetInfo['work_days'] != null &&
+        corpTargetInfo['work_days'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.date_range,
+          "근무 일자",
+          _convertToDisplayString(corpTargetInfo['work_days']),
+          "근무 일자 미설정"));
+    }
+    if ((corpTargetInfo['work_location'] != null &&
+            corpTargetInfo['work_location'].toString().isNotEmpty ||
+        corpTargetInfo['work_days'] != null &&
+            corpTargetInfo['work_days'].toString().isNotEmpty) &&
+        recruitmentInfo['date'] != null &&
+        recruitmentInfo['date'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (recruitmentInfo['date'] != null &&
+        recruitmentInfo['date'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.calendar_today,
+          "출근 가능 날짜",
+          _convertToDisplayString(recruitmentInfo['date']),
+          "출근 가능 날짜 미설정"));
+    }
+    if ((corpTargetInfo['work_location'] != null &&
+            corpTargetInfo['work_location'].toString().isNotEmpty ||
+        corpTargetInfo['work_days'] != null &&
+            corpTargetInfo['work_days'].toString().isNotEmpty ||
+        recruitmentInfo['date'] != null &&
+            recruitmentInfo['date'].toString().isNotEmpty) &&
+        corpTargetInfo['work_times'] != null &&
+        corpTargetInfo['work_times'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (corpTargetInfo['work_times'] != null &&
+        corpTargetInfo['work_times'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.access_time,
+          "간주 근로 스케쥴",
+          _convertToDisplayString(corpTargetInfo['work_times']),
+          "간주 근로 스케쥴 미설정"));
+    }
+    return children;
+  }
+
+  /// 우대 사항 children 빌드
+  List<Widget> _buildPreferredConditionsChildren() {
+    final hasInfo = (keywordsInfo['mbti'] != null &&
+            (keywordsInfo['mbti'] is List
+                ? (keywordsInfo['mbti'] as List).isNotEmpty
+                : keywordsInfo['mbti'].toString().isNotEmpty)) ||
+        (keywordsInfo['appeal_status'] != null &&
+            (keywordsInfo['appeal_status'] is List
+                ? (keywordsInfo['appeal_status'] as List).isNotEmpty
+                : keywordsInfo['appeal_status'].toString().isNotEmpty)) ||
+        (keywordsInfo['self_intro3'] != null &&
+            keywordsInfo['self_intro3'].toString().isNotEmpty) ||
+        (keywordsInfo['specialty'] != null &&
+            (keywordsInfo['specialty'] is List
+                ? (keywordsInfo['specialty'] as List).isNotEmpty
+                : keywordsInfo['specialty'].toString().isNotEmpty));
+
+    if (!hasInfo) {
+      return [
+        _buildPlaceholderRow(Icons.star, "우대 사항이 없습니다",
+            "수정하기를 눌러 사항을 추가해보세요"),
+      ];
+    }
+
+    List<Widget> children = [];
+    if (keywordsInfo['mbti'] != null) {
+      final mbtiValue = keywordsInfo['mbti'];
+      final hasMbti = mbtiValue is List
+          ? mbtiValue.isNotEmpty
+          : mbtiValue.toString().isNotEmpty;
+      if (hasMbti) {
+        children.add(_buildDetailRowWithFallback(
+            Icons.psychology,
+            "MBTI",
+            _convertToDisplayString(keywordsInfo['mbti']),
+            "MBTI 미설정"));
+      }
+    }
+    if (keywordsInfo['mbti'] != null &&
+        (keywordsInfo['mbti'] is List
+            ? (keywordsInfo['mbti'] as List).isNotEmpty
+            : keywordsInfo['mbti'].toString().isNotEmpty) &&
+        keywordsInfo['appeal_status'] != null &&
+        (keywordsInfo['appeal_status'] is List
+            ? (keywordsInfo['appeal_status'] as List).isNotEmpty
+            : keywordsInfo['appeal_status'].toString().isNotEmpty)) {
+      children.add(_buildDivider());
+    }
+    if (keywordsInfo['appeal_status'] != null) {
+      final appealValue = keywordsInfo['appeal_status'];
+      final hasAppeal = appealValue is List
+          ? appealValue.isNotEmpty
+          : appealValue.toString().isNotEmpty;
+      if (hasAppeal) {
+        children.add(_buildDetailRowWithFallback(
+            Icons.star,
+            "성격",
+            _convertToDisplayString(keywordsInfo['appeal_status']),
+            "성격 미설정"));
+      }
+    }
+    if ((keywordsInfo['mbti'] != null &&
+            (keywordsInfo['mbti'] is List
+                ? (keywordsInfo['mbti'] as List).isNotEmpty
+                : keywordsInfo['mbti'].toString().isNotEmpty) ||
+        keywordsInfo['appeal_status'] != null &&
+            (keywordsInfo['appeal_status'] is List
+                ? (keywordsInfo['appeal_status'] as List).isNotEmpty
+                : keywordsInfo['appeal_status'].toString().isNotEmpty)) &&
+        keywordsInfo['self_intro3'] != null &&
+        keywordsInfo['self_intro3'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (keywordsInfo['self_intro3'] != null &&
+        keywordsInfo['self_intro3'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.person_search,
+          "어떤 인재를 채용하고 싶나요?",
+          _convertToDisplayString(keywordsInfo['self_intro3']),
+          "어떤 인재를 채용하고 싶나요? 미작성"));
+    }
+    if ((keywordsInfo['mbti'] != null &&
+            (keywordsInfo['mbti'] is List
+                ? (keywordsInfo['mbti'] as List).isNotEmpty
+                : keywordsInfo['mbti'].toString().isNotEmpty) ||
+        keywordsInfo['appeal_status'] != null &&
+            (keywordsInfo['appeal_status'] is List
+                ? (keywordsInfo['appeal_status'] as List).isNotEmpty
+                : keywordsInfo['appeal_status'].toString().isNotEmpty) ||
+        keywordsInfo['self_intro3'] != null &&
+            keywordsInfo['self_intro3'].toString().isNotEmpty) &&
+        keywordsInfo['specialty'] != null &&
+        (keywordsInfo['specialty'] is List
+            ? (keywordsInfo['specialty'] as List).isNotEmpty
+            : keywordsInfo['specialty'].toString().isNotEmpty)) {
+      children.add(_buildDivider());
+    }
+    if (keywordsInfo['specialty'] != null) {
+      final specialtyValue = keywordsInfo['specialty'];
+      final hasSpecialty = specialtyValue is List
+          ? specialtyValue.isNotEmpty
+          : specialtyValue.toString().isNotEmpty;
+      if (hasSpecialty) {
+        children.add(_buildDetailRowWithFallback(
+            Icons.star_border,
+            "지원자의 어떤 부분에 높은 점수를 주고 싶나요?",
+            _convertToDisplayString(keywordsInfo['specialty']),
+            "지원자의 어떤 부분에 높은 점수를 주고 싶나요? 미설정"));
+      }
+    }
+    return children;
+  }
+
+  /// 선택적 우대사항 children 빌드
+  List<Widget> _buildOptionalPreferredConditionsChildren() {
+    final hasInfo = (keywordsInfo['smoke'] != null &&
+            (keywordsInfo['smoke'] is List
+                ? (keywordsInfo['smoke'] as List).isNotEmpty
+                : keywordsInfo['smoke'].toString().isNotEmpty)) ||
+        (keywordsInfo['drunk'] != null &&
+            (keywordsInfo['drunk'] is List
+                ? (keywordsInfo['drunk'] as List).isNotEmpty
+                : keywordsInfo['drunk'].toString().isNotEmpty)) ||
+        (keywordsInfo['religion'] != null &&
+            (keywordsInfo['religion'] is List
+                ? (keywordsInfo['religion'] as List).isNotEmpty
+                : keywordsInfo['religion'].toString().isNotEmpty));
+
+    if (!hasInfo) {
+      return [
+        _buildPlaceholderRow(Icons.info, "선택적 우대사항이 없습니다",
+            "수정하기를 눌러 사항을 추가해보세요"),
+      ];
+    }
+
+    List<Widget> children = [];
+    if (keywordsInfo['smoke'] != null) {
+      final smokeValue = keywordsInfo['smoke'];
+      final hasSmoke = smokeValue is List
+          ? smokeValue.isNotEmpty
+          : smokeValue.toString().isNotEmpty;
+      if (hasSmoke) {
+        children.add(_buildDetailRowWithFallback(
+            Icons.smoking_rooms,
+            "흡연 여부",
+            _convertToDisplayString(keywordsInfo['smoke']),
+            "흡연 여부 미설정"));
+      }
+    }
+    if (keywordsInfo['smoke'] != null &&
+        (keywordsInfo['smoke'] is List
+            ? (keywordsInfo['smoke'] as List).isNotEmpty
+            : keywordsInfo['smoke'].toString().isNotEmpty) &&
+        keywordsInfo['drunk'] != null &&
+        (keywordsInfo['drunk'] is List
+            ? (keywordsInfo['drunk'] as List).isNotEmpty
+            : keywordsInfo['drunk'].toString().isNotEmpty)) {
+      children.add(_buildDivider());
+    }
+    if (keywordsInfo['drunk'] != null) {
+      final drunkValue = keywordsInfo['drunk'];
+      final hasDrunk = drunkValue is List
+          ? drunkValue.isNotEmpty
+          : drunkValue.toString().isNotEmpty;
+      if (hasDrunk) {
+        children.add(_buildDetailRowWithFallback(
+            Icons.local_bar,
+            "음주 여부",
+            _convertToDisplayString(keywordsInfo['drunk']),
+            "음주 여부 미설정"));
+      }
+    }
+    if ((keywordsInfo['smoke'] != null &&
+            (keywordsInfo['smoke'] is List
+                ? (keywordsInfo['smoke'] as List).isNotEmpty
+                : keywordsInfo['smoke'].toString().isNotEmpty) ||
+        keywordsInfo['drunk'] != null &&
+            (keywordsInfo['drunk'] is List
+                ? (keywordsInfo['drunk'] as List).isNotEmpty
+                : keywordsInfo['drunk'].toString().isNotEmpty)) &&
+        keywordsInfo['religion'] != null &&
+        (keywordsInfo['religion'] is List
+            ? (keywordsInfo['religion'] as List).isNotEmpty
+            : keywordsInfo['religion'].toString().isNotEmpty)) {
+      children.add(_buildDivider());
+    }
+    if (keywordsInfo['religion'] != null) {
+      final religionValue = keywordsInfo['religion'];
+      final hasReligion = religionValue is List
+          ? religionValue.isNotEmpty
+          : religionValue.toString().isNotEmpty;
+      if (hasReligion) {
+        children.add(_buildDetailRowWithFallback(
+            Icons.church,
+            "종교",
+            _convertToDisplayString(keywordsInfo['religion']),
+            "종교 미설정"));
+      }
+    }
+    return children;
+  }
+
+  /// 스켈레톤 UI 빌드
+  Widget _buildSkeletonUI(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final screenHeight = MediaQuery.of(context).size.height;
+
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          // 기업 이미지 스켈레톤
+          _buildShimmerBox(width: screenWidth, height: screenHeight * 0.4),
+          const SizedBox(height: 20),
+          
+          // 정보 섹션들 스켈레톤
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                _buildSkeletonInfoSection(),
+                const SizedBox(height: 30),
+                _buildSkeletonInfoSection(),
+                const SizedBox(height: 30),
+                _buildSkeletonInfoSection(),
+                const SizedBox(height: 30),
+                _buildSkeletonInfoSection(),
+                const SizedBox(height: 30),
+                _buildSkeletonInfoSection(),
+                const SizedBox(height: 50),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 스켈레톤 정보 섹션
+  Widget _buildSkeletonInfoSection() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: const Color.fromARGB(255, 0, 0, 0).withOpacity(0.1),
+            blurRadius: 10,
+            spreadRadius: 3,
+            offset: const Offset(0, 0),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 섹션 헤더
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _buildShimmerBox(width: 100, height: 20),
+                _buildShimmerBox(width: 30, height: 30),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Column(
+              children: [
+                for (int i = 0; i < 3; i++) ...[
+                  _buildSkeletonDetailRow(),
+                  if (i < 2) const SizedBox(height: 12),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 스켈레톤 상세 행
+  Widget _buildSkeletonDetailRow() {
+    return Row(
+      children: [
+        _buildShimmerBox(width: 44, height: 44),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildShimmerBox(width: 80, height: 18),
+              const SizedBox(height: 4),
+              _buildShimmerBox(width: 150, height: 16),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Shimmer 효과를 가진 스켈레톤 박스
+  Widget _buildShimmerBox({required double width, required double height}) {
+    return AnimatedBuilder(
+      animation: _shimmerAnimation,
+      builder: (context, child) {
+        final value = _shimmerAnimation.value;
+        return Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(4),
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              stops: [
+                value - 0.3,
+                value,
+                value + 0.3,
+              ].map((e) => e.clamp(0.0, 1.0)).toList(),
+              colors: [
+                Colors.grey[300]!,
+                Colors.grey[200]!,
+                Colors.grey[300]!,
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

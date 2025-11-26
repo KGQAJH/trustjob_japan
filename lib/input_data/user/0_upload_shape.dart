@@ -380,6 +380,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       request.fields['userId'] = userId;
       request.fields['fileType'] = fileType;
       request.fields['photoType'] = photoType; // ✅ photo_type 추가
+      request.fields['imageType'] = fileType == 'id' ? 'main' : 'sub'; // ✅ type: main 또는 sub
 
       final filename = imagePath.split('/').last;
       final ext = filename.toLowerCase();

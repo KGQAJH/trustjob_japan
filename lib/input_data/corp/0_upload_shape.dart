@@ -83,19 +83,19 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
     try {
       // ✅ 새로운 단일 경로 업로드
       if (logoPath != null && logoPath!.isNotEmpty) {
-        await _uploadImageWithType(logoPath!, corpId, 'overview');
+        await _uploadImageWithType(logoPath!, corpId, 'overview', isLogo: true); // 로고는 main
       }
       if (overview1Path != null && overview1Path!.isNotEmpty) {
-        await _uploadImageWithType(overview1Path!, corpId, 'overview');
+        await _uploadImageWithType(overview1Path!, corpId, 'overview', isLogo: false); // 나머지는 sub
       }
       if (overview2Path != null && overview2Path!.isNotEmpty) {
-        await _uploadImageWithType(overview2Path!, corpId, 'overview');
+        await _uploadImageWithType(overview2Path!, corpId, 'overview', isLogo: false); // 나머지는 sub
       }
       if (interior1Path != null && interior1Path!.isNotEmpty) {
-        await _uploadImageWithType(interior1Path!, corpId, 'inview');
+        await _uploadImageWithType(interior1Path!, corpId, 'inview', isLogo: false); // 나머지는 sub
       }
       if (interior2Path != null && interior2Path!.isNotEmpty) {
-        await _uploadImageWithType(interior2Path!, corpId, 'inview');
+        await _uploadImageWithType(interior2Path!, corpId, 'inview', isLogo: false); // 나머지는 sub
       }
       
       // ✅ 기존 리스트 업로드 (하위 호환성)
@@ -104,6 +104,12 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
       await _uploadImages(overViewPaths3, corpId, 'overview');
       await _uploadImages(inViewPaths, corpId, 'inview');
       await _uploadImages(inViewPaths2, corpId, 'inview');
+      
+      // ✅ 업로드 완료 후 DB 저장 시간 확보를 위한 지연 (로고가 첫 번째로 조회되도록)
+      // 로고를 먼저 업로드했으므로, DB에 저장되는 시간을 확보
+      await Future.delayed(const Duration(milliseconds: 1000));
+      
+      debugPrint('[INFO] 모든 이미지 업로드 완료');
     } catch (e) {
       debugPrint('저장 실패: $e');
       showDialog(
@@ -123,7 +129,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
 
   /// 단일 이미지 업로드
   Future<void> _uploadImageWithType(
-      String imagePath, String corpId, String fileType) async {
+      String imagePath, String corpId, String fileType, {bool isLogo = false}) async {
     try {
       debugPrint('[INFO] $fileType 이미지 업로드 시작: $imagePath');
 
@@ -140,6 +146,8 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
 
       request.fields['corpId'] = corpId;
       request.fields['fileType'] = fileType;
+      request.fields['isLogo'] = isLogo ? 'true' : 'false';
+      request.fields['imageType'] = isLogo ? 'main' : 'sub'; // ✅ type: main 또는 sub
 
       final filename = imagePath.split('/').last;
       final ext = filename.toLowerCase();
@@ -165,15 +173,33 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
       );
 
       final response = await request.send();
+      final responseBody = await response.stream.bytesToString();
       debugPrint('[INFO] 업로드 응답 코드: ${response.statusCode}');
+      debugPrint('[INFO] 업로드 응답 본문: $responseBody');
 
       if (response.statusCode != 200) {
-        final responseBody = await response.stream.bytesToString();
         debugPrint('[ERROR] 업로드 실패: ${response.statusCode} $responseBody');
-        throw Exception('$fileType 이미지 업로드 실패');
+        throw Exception('$fileType 이미지 업로드 실패: ${response.statusCode}');
+      }
+
+      // 응답 본문 확인
+      try {
+        final responseJson = jsonDecode(responseBody);
+        debugPrint('[INFO] 업로드 응답 JSON: $responseJson');
+        if (responseJson['message'] != null) {
+          debugPrint('[INFO] 업로드 메시지: ${responseJson['message']}');
+        }
+        if (responseJson['s3Url'] != null) {
+          debugPrint('[INFO] 업로드된 S3 URL: ${responseJson['s3Url']}');
+        }
+      } catch (e) {
+        debugPrint('[WARN] 응답 본문 파싱 실패: $e');
       }
 
       debugPrint('[INFO] $fileType 이미지 업로드 성공: $imagePath');
+      
+      // ✅ 각 이미지 업로드 후 짧은 지연 (DB 저장 시간 확보)
+      await Future.delayed(const Duration(milliseconds: 200));
     } catch (e) {
       debugPrint('[ERROR] $fileType 이미지 업로드 중 오류: $e');
       rethrow;
@@ -252,15 +278,33 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
           },
         );
 
+        final responseBody = await response.stream.bytesToString();
         debugPrint('[INFO] 업로드 응답 코드: ${response.statusCode}');
+        debugPrint('[INFO] 업로드 응답 본문: $responseBody');
 
         if (response.statusCode != 200) {
-          final responseBody = await response.stream.bytesToString();
           debugPrint('❌ [업로드 실패] $fileType: ${response.statusCode} - $responseBody');
           throw Exception('$fileType 이미지 업로드 실패: ${response.statusCode}');
         }
 
+        // 응답 본문 확인
+        try {
+          final responseJson = jsonDecode(responseBody);
+          debugPrint('[INFO] 업로드 응답 JSON: $responseJson');
+          if (responseJson['message'] != null) {
+            debugPrint('[INFO] 업로드 메시지: ${responseJson['message']}');
+          }
+          if (responseJson['s3Url'] != null) {
+            debugPrint('[INFO] 업로드된 S3 URL: ${responseJson['s3Url']}');
+          }
+        } catch (e) {
+          debugPrint('[WARN] 응답 본문 파싱 실패: $e');
+        }
+
         debugPrint('✅ [업로드 성공] $fileType: $path');
+        
+        // ✅ 각 이미지 업로드 후 짧은 지연 (DB 저장 시간 확보)
+        await Future.delayed(const Duration(milliseconds: 200));
       } catch (e) {
         debugPrint('🔴 [업로드 오류] $fileType: $e');
         rethrow;
@@ -434,8 +478,8 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                       fontWeight: FontWeight.w700,
                       fontFamily: 'NotoSansKR',
                   color: Colors.black,
-                    ),
-                  ),
+                ),
+              ),
                 ),
               ),
             ),
@@ -483,10 +527,10 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                           ),
                         ),
                 ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -700,10 +744,10 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                     fontFamily: 'NotoSansKR',
                   ),
                 ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -744,7 +788,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
         ],
       ),
       child: Stack(
-        children: [
+                children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(14.r),
             child: hasImage
@@ -962,7 +1006,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                       imagePath: overview2Path,
                       onTap: () => _pickImageForFrame(2),
                       onRemove: () => _removeImageForFrame(2),
-                    ),
+                  ),
                 ],
               ),
             ],

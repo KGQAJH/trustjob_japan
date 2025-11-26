@@ -104,41 +104,41 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
   /// 국적 문자열 리스트 → 코드 리스트 변환
   List<String> _mapNationalityListToCodeList(List<String> nationalities) {
     return nationalities.map((s) {
-      final clean = s.replaceAll('.', ''); // '중국인.' 오타 대비
-      switch (clean) {
-        case '한국인':
-          return '0';
-        case '중국인':
-          return '1';
-        case '일본인':
-          return '2';
-        case '미국인':
-          return '3';
-        case '이외 국가':
-          return '4';
-        default:
-          return '';
-      }
+    final clean = s.replaceAll('.', ''); // '중국인.' 오타 대비
+    switch (clean) {
+      case '한국인':
+        return '0';
+      case '중국인':
+        return '1';
+      case '일본인':
+        return '2';
+      case '미국인':
+        return '3';
+      case '이외 국가':
+        return '4';
+      default:
+        return '';
+    }
     }).where((code) => code.isNotEmpty).toList();
   }
 
   /// 코드 리스트 → 국적 문자열 리스트 변환
   List<String> _mapCodeListToNationalityList(List<String> codes) {
     return codes.map((code) {
-      switch (code) {
-        case '0':
-          return '한국인';
-        case '1':
-          return '중국인';
-        case '2':
-          return '일본인';
-        case '3':
-          return '미국인';
-        case '4':
-          return '이외 국가';
-        default:
-          return '';
-      }
+    switch (code) {
+      case '0':
+        return '한국인';
+      case '1':
+        return '중국인';
+      case '2':
+        return '일본인';
+      case '3':
+        return '미국인';
+      case '4':
+        return '이외 국가';
+      default:
+        return '';
+    }
     }).where((nationality) => nationality.isNotEmpty).toList();
   }
 
@@ -268,9 +268,9 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
             _selectedNationality = [];
           }
         }
-      } else {
+    } else {
         _selectedNationality = [];
-      }
+    }
     });
   }
 
@@ -415,18 +415,18 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
           borderRadius: BorderRadius.circular(0.r),
         ),
         child: Row(
-          children: [
+        children: [
             Expanded(
-              child: Text(
+            child: Text(
                 label,
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w500,
                   fontFamily: 'NotoSansKR',
-                  color: Colors.black,
-                ),
+                color: Colors.black,
               ),
             ),
+          ),
             SizedBox(width: 12.w),
             AnimatedBuilder(
               animation: controller,
@@ -534,7 +534,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
           final isSelected = selectedInitial == initial;
           return GestureDetector(
             onTap: () => onInitialSelected(isSelected ? null : initial),
-            child: Container(
+        child: Container(
               padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -571,8 +571,8 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
           }).toList();
     
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
         Text(
           '근무지 위치를 선택해주세요!',
           style: TextStyle(
@@ -603,7 +603,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
             items: sortedMainLocations,
             selectedInitial: selectedLocationInitial,
             onInitialSelected: (initial) {
-              setState(() {
+                  setState(() {
                 selectedLocationInitial = initial;
               });
             },
@@ -633,7 +633,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
             items: locationData[selectedMainLocation!] ?? [],
             selectedInitial: selectedSubLocationInitial,
             onInitialSelected: (initial) {
-              setState(() {
+                  setState(() {
                 selectedSubLocationInitial = initial;
               });
             },
@@ -753,7 +753,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
   Widget _buildAgeStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+                children: [
         Text(
           '희망 지원자 연령대를 선택해주세요!',
           style: TextStyle(
@@ -873,21 +873,21 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
     } else {
       // 첫 번째 스텝이면 이전 페이지로 이동
       await _saveCachedData();
-      final prefs = await SharedPreferences.getInstance();
-      final corpId = prefs.getString('corpId');
-      if (corpId != null && corpId.isNotEmpty) {
-        await prefs.setString(
-            'corp_career_input_progress_$corpId', 'corp_2');
-        debugPrint('📍 진행 상태 되돌림: corp_2');
-      }
+                        final prefs = await SharedPreferences.getInstance();
+                        final corpId = prefs.getString('corpId');
+                        if (corpId != null && corpId.isNotEmpty) {
+                          await prefs.setString(
+                              'corp_career_input_progress_$corpId', 'corp_2');
+                          debugPrint('📍 진행 상태 되돌림: corp_2');
+                        }
 
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => CorpCareerInputData(corpId: corpId ?? ''),
-          ),
-        );
-      }
+                        if (mounted) {
+                          Navigator.of(context).pushReplacement(
+                            MaterialPageRoute(
+                              builder: (_) => CorpCareerInputData(corpId: corpId ?? ''),
+                            ),
+                          );
+                        }
     }
   }
 
@@ -915,7 +915,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
                 height: 52.h,
                 child: ElevatedButton(
                   onPressed: _isSaving ? null : _previousStep,
-                  style: ElevatedButton.styleFrom(
+                      style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.grey.shade100,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -935,10 +935,10 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
               ),
             ),
             SizedBox(width: 12.w),
-            Expanded(
+                  Expanded(
               child: SizedBox(
                 height: 52.h,
-                child: ElevatedButton(
+                    child: ElevatedButton(
                   onPressed: _isSaving || !_isNextButtonEnabled
                       ? null
                       : (isLastStep
@@ -948,25 +948,25 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
                                 _isSaving = true;
                               });
                               
-                              await _saveJobData(); // 1️⃣ 실제 서버 저장
+                        await _saveJobData(); // 1️⃣ 실제 서버 저장
 
-                              // ✅ 경력 입력 진행 상태 저장
-                              final prefs = await SharedPreferences.getInstance();
-                              final corpId = prefs.getString('corpId');
-                              if (corpId != null && corpId.isNotEmpty) {
-                                await prefs.setString(
-                                    'corp_career_input_progress_$corpId', 'corp_3_2');
-                                debugPrint('📍 진행 상태 저장: corp_3_2');
-                              }
+                        // ✅ 경력 입력 진행 상태 저장
+                        final prefs = await SharedPreferences.getInstance();
+                        final corpId = prefs.getString('corpId');
+                        if (corpId != null && corpId.isNotEmpty) {
+                          await prefs.setString(
+                              'corp_career_input_progress_$corpId', 'corp_3_2');
+                          debugPrint('📍 진행 상태 저장: corp_3_2');
+                        }
 
                               setState(() {
                                 _isSaving = false;
                               });
 
-                              if (mounted) {
-                                Navigator.of(context)
-                                    .push(_createCardRoute()); // 2️⃣ 성공 시 이동
-                              }
+                        if (mounted) {
+                          Navigator.of(context)
+                              .push(_createCardRoute()); // 2️⃣ 성공 시 이동
+                        }
                             }
                           : _nextStep),
                   style: ButtonStyle(
@@ -983,7 +983,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
                       return const Color(0xFFEAB349);
                     }),
                   ),
-                  child: _isSaving
+                      child: _isSaving
                       ? SizedBox(
                           width: 24.w,
                           height: 24.h,
@@ -1002,10 +1002,10 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
                           ),
                         ),
                 ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -1048,9 +1048,9 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
                   ),
                   SizedBox(height: 12.h),
                   _buildStepContent(),
-                ],
-              ),
-              ),
+            ],
+          ),
+        ),
           ),
           _buildBottomButton(),
         ],
