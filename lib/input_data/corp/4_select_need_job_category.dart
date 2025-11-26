@@ -7,11 +7,16 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:table_calendar/table_calendar.dart';
-import '../user/99_check_point.dart'; // 체크포인트 팝업
 
 class CorpCareerInputTarget2 extends StatefulWidget {
-  const CorpCareerInputTarget2({Key? key}) : super(key: key);
+  final bool isEditMode; // 수정 모드 여부
+  final Map<String, dynamic>? existingData; // 기존 데이터
+
+  const CorpCareerInputTarget2({
+    Key? key,
+    this.isEditMode = false,
+    this.existingData,
+  }) : super(key: key);
 
   @override
   CorpCareerInputTarget2State createState() => CorpCareerInputTarget2State();
@@ -19,13 +24,12 @@ class CorpCareerInputTarget2 extends StatefulWidget {
 
 class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with TickerProviderStateMixin {
   // 스텝 관리
-  int stepIndex = 0; // 0: 구인 직종, 1: 직책, 2: 경력 유무, 3: 근무 형태, 4: 희망 재직 기간, 5: 출근 가능 날짜, 6: 급여
+  int stepIndex = 0; // 0: 구인 직종, 1: 직책, 2: 경력 유무, 3: 희망 재직 기간, 4: 급여
 
   /// 선택된 값들
   List<String> selectedJobs = []; // 선택된 업직종 목록 (최대 3개)
   List<String> selectedWorkPositions = []; // 선택된 직책 목록 (최대 3개)
   String _selectedCareer = ""; // 경력 유무
-  Set<String> selectedWorkTypes = {}; // 선택된 근무 형태 저장 (최대 4개)
   String _selectedWorkPeriod = ""; // 희망 재직 기간
   DateTime? _selectedWorkDate; // 출근 가능 날짜
   String _selectedWorkPay = ""; // 급여
@@ -211,24 +215,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
     '상관 없음',
   ];
   
-  // 근무 형태 옵션
-  final List<String> _workTypeOptions = [
-    '정규직',
-    '계약직',
-    '아르바이트',
-    '프리랜서',
-    '인턴',
-    '재택근무',
-    '교대근무',
-    '야간근무',
-    '탄력근무',
-    '외근',
-    '상주근무',
-    '단기근무',
-    '시간선택제',
-    '자율근무제',
-  ];
-
   // 희망 재직 기간 옵션
   final List<String> _workPeriodOptions = [
     '1개월',
@@ -261,7 +247,13 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
-    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+    
+    // 수정 모드면 기존 데이터 로드, 아니면 캐시에서 복원
+    if (widget.isEditMode && widget.existingData != null) {
+      setData(widget.existingData!);
+    } else {
+      _loadCachedData(); // ✅ 캐시에서 데이터 복원
+    }
   }
   
   @override
@@ -309,7 +301,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
           selectedJobs = List<String>.from(data['selectedJobs'] ?? []);
           selectedWorkPositions = List<String>.from(data['selectedWorkPositions'] ?? []);
           _selectedCareer = data['career'] ?? "";
-          selectedWorkTypes = Set<String>.from(data['selectedWorkTypes'] ?? []);
           _selectedWorkPeriod = data['workPeriod'] ?? "";
           if (data['workDate'] != null && data['workDate'].toString().isNotEmpty) {
             try {
@@ -340,7 +331,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
       'selectedJobs': selectedJobs,
       'selectedWorkPositions': selectedWorkPositions,
       'career': _selectedCareer,
-      'selectedWorkTypes': selectedWorkTypes.toList(),
       'workPeriod': _selectedWorkPeriod,
       'workDate': _selectedWorkDate?.toIso8601String() ?? "",
       'workPay': _selectedWorkPay,
@@ -357,7 +347,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
       selectedJobs = parseList(jobPref['jobs']);
       selectedWorkPositions = parseList(jobPref['work_positions']);
       _selectedCareer = jobPref['career']?.toString() ?? "";
-      selectedWorkTypes = Set<String>.from(parseList(jobPref['work_types']));
       _selectedWorkPeriod = jobPref['period'] ?? "";
       if (jobPref['date'] != null && jobPref['date'].toString().isNotEmpty) {
         try {
@@ -425,7 +414,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
       'jobs': selectedJobs,
       'work_positions': selectedWorkPositions,
       'career': _selectedCareer,
-      'work_types': selectedWorkTypes.toList(),
       'period': _selectedWorkPeriod,
       'date': _selectedWorkDate != null 
           ? "${_selectedWorkDate!.year}-${_selectedWorkDate!.month.toString().padLeft(2, '0')}-${_selectedWorkDate!.day.toString().padLeft(2, '0')}"
@@ -626,12 +614,8 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
       case 2:
         return _buildCareerStep();
       case 3:
-        return _buildWorkTypeStep();
-      case 4:
         return _buildWorkPeriodStep();
-      case 5:
-        return _buildWorkDateStep();
-      case 6:
+      case 4:
         return _buildPayStep();
       default:
         return const SizedBox.shrink();
@@ -816,48 +800,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
     );
   }
   
-  // 스텝 3: 근무 형태 선택
-  Widget _buildWorkTypeStep() {
-    return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-        Text(
-          '근무 형태를 선택해주세요!',
-          style: TextStyle(
-            fontSize: 16.sp,
-            color: Colors.grey,
-            fontFamily: 'NotoSansKR',
-          ),
-        ),
-        SizedBox(height: 20.h),
-        ..._workTypeOptions.map((workType) {
-          final isSelected = selectedWorkTypes.contains(workType);
-          return _buildCheckboxItem(
-            label: workType,
-            isSelected: isSelected,
-            onTap: () {
-                  setState(() {
-                if (isSelected) {
-                  selectedWorkTypes.remove(workType);
-                } else {
-                  if (selectedWorkTypes.length < 4) {
-                    selectedWorkTypes.add(workType);
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('최대 4개까지 선택 가능합니다.')),
-                    );
-                  }
-                }
-              });
-              _saveCachedData();
-            },
-          );
-        }),
-      ],
-    );
-  }
-
-  // 스텝 4: 희망 재직 기간 선택
+  // 스텝 3: 희망 재직 기간 선택
   Widget _buildWorkPeriodStep() {
     return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -892,161 +835,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
     );
   }
 
-  // 스텝 5: 출근 가능 날짜 선택 (캘린더)
-  Widget _buildWorkDateStep() {
-    final firstDay = DateTime.now(); // 오늘부터 시작 (과거 선택 불가)
-    final lastDay = DateTime.now().add(const Duration(days: 365));
-    final currentDate = _selectedWorkDate ?? DateTime.now();
-    
-    final safeFocusedDay = currentDate.isBefore(firstDay)
-        ? firstDay
-        : (currentDate.isAfter(lastDay) ? lastDay : currentDate);
-
-    return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-        Text(
-          '출근 가능 날짜를 선택해주세요!',
-          style: TextStyle(
-            fontSize: 16.sp,
-            color: Colors.grey,
-            fontFamily: 'NotoSansKR',
-          ),
-        ),
-        SizedBox(height: 20.h),
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                icon: Icon(Icons.chevron_left, color: Colors.black),
-                onPressed: () {
-                  final prevMonth = DateTime(currentDate.year, currentDate.month - 1);
-                  if (prevMonth.isAfter(firstDay) || isSameDay(prevMonth, firstDay)) {
-                  setState(() {
-                      _selectedWorkDate = prevMonth;
-                    });
-                  }
-                },
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                  GestureDetector(
-                    onTap: () => _showYearPicker(),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4.w),
-                      child: Text(
-                        '${currentDate.year}년',
-                        style: TextStyle(
-                          fontSize: 20.sp,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: 'NotoSansKR',
-                        ),
-                      ),
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () => _showMonthPicker(),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4.w),
-                      child: Text(
-                        '${currentDate.month}월',
-                        style: TextStyle(
-                          fontSize: 20.sp,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: 'NotoSansKR',
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              IconButton(
-                icon: Icon(Icons.chevron_right, color: Colors.black),
-                onPressed: () {
-                  final nextMonth = DateTime(currentDate.year, currentDate.month + 1);
-                  if (nextMonth.isBefore(lastDay) || isSameDay(nextMonth, lastDay)) {
-                    setState(() {
-                      _selectedWorkDate = nextMonth;
-                    });
-                  }
-                },
-              ),
-            ],
-          ),
-        ),
-        TableCalendar(
-          locale: 'ko_KR',
-          firstDay: firstDay,
-          lastDay: lastDay,
-          focusedDay: safeFocusedDay,
-          selectedDayPredicate: (day) =>
-              _selectedWorkDate != null && isSameDay(_selectedWorkDate!, day),
-          calendarFormat: CalendarFormat.month,
-          enabledDayPredicate: (day) {
-            // 과거 날짜는 선택 불가
-            return !day.isBefore(DateTime.now().subtract(const Duration(days: 1)));
-          },
-          onDaySelected: (selected, focused) {
-            // 과거 날짜는 선택 불가
-            if (selected.isBefore(DateTime.now().subtract(const Duration(days: 1)))) {
-              return;
-            }
-            setState(() {
-              _selectedWorkDate = selected;
-            });
-            _saveCachedData();
-          },
-          onPageChanged: (focused) {
-            setState(() {
-              _selectedWorkDate = focused;
-            });
-          },
-          headerStyle: HeaderStyle(
-            formatButtonVisible: false,
-            titleCentered: false,
-            leftChevronVisible: false,
-            rightChevronVisible: false,
-            titleTextStyle: TextStyle(
-              fontSize: 0.sp,
-              fontWeight: FontWeight.w600,
-              fontFamily: 'NotoSansKR',
-            ),
-          ),
-          daysOfWeekVisible: false,
-          calendarStyle: CalendarStyle(
-            outsideDaysVisible: false,
-            weekendTextStyle: TextStyle(
-              color: Colors.red[400],
-              fontSize: 16.sp,
-              fontFamily: 'NotoSansKR',
-            ),
-            defaultTextStyle: TextStyle(
-              fontSize: 16.sp,
-              fontFamily: 'NotoSansKR',
-            ),
-            selectedDecoration: BoxDecoration(
-              color: Colors.black,
-              shape: BoxShape.circle,
-            ),
-            todayDecoration: BoxDecoration(
-              color: Colors.grey.shade300,
-              shape: BoxShape.circle,
-            ),
-            disabledTextStyle: TextStyle(
-              color: Colors.grey.shade300,
-              fontSize: 16.sp,
-              fontFamily: 'NotoSansKR',
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // 스텝 6: 급여 선택
+  // 스텝 4: 급여 선택
   Widget _buildPayStep() {
     return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1081,137 +870,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
     );
   }
 
-  // 년도 선택 팝업
-  Future<void> _showYearPicker() async {
-    final currentYear = (_selectedWorkDate ?? DateTime.now()).year;
-    final firstDay = DateTime.now();
-    final lastDay = DateTime.now().add(const Duration(days: 365));
-    final years = List.generate(
-      lastDay.year - firstDay.year + 1,
-      (i) => lastDay.year - i,
-    );
-    
-    final selected = await showModalBottomSheet<int>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => _YearMonthPicker(
-        title: '년도 선택',
-        items: years.map((y) => '$y년').toList(),
-        selectedIndex: years.contains(currentYear) ? years.indexOf(currentYear) : 0,
-        values: years,
-        onSelected: (index) => years[index],
-      ),
-    );
-
-    if (selected != null && mounted) {
-      final currentDate = _selectedWorkDate ?? DateTime.now();
-      final newDate = DateTime(selected, currentDate.month, currentDate.day);
-      final safeDate = newDate.isBefore(firstDay)
-          ? DateTime(selected, 1, 1)
-          : (newDate.isAfter(lastDay) ? lastDay : newDate);
-      
-                        setState(() {
-        _selectedWorkDate = safeDate;
-      });
-      _saveCachedData();
-    }
-  }
-
-  // 월 선택 팝업
-  Future<void> _showMonthPicker() async {
-    final currentMonth = (_selectedWorkDate ?? DateTime.now()).month;
-    final months = List.generate(12, (i) => i + 1);
-    
-    final selected = await showModalBottomSheet<int>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => _YearMonthPicker(
-        title: '월 선택',
-        items: months.map((m) => '$m월').toList(),
-        selectedIndex: currentMonth - 1,
-        values: months,
-        onSelected: (index) => months[index],
-      ),
-    );
-
-    if (selected != null && mounted) {
-      final currentDate = _selectedWorkDate ?? DateTime.now();
-      setState(() {
-        _selectedWorkDate = DateTime(currentDate.year, selected, currentDate.day);
-      });
-      _saveCachedData();
-    }
-  }
-
-  // 업직종 관련 경험 팝업 표시
-  void _showJobExperiencePopup() async {
-    final prefs = await SharedPreferences.getInstance();
-    final corpId = prefs.getString('corpId') ?? '';
-    
-    showCheckPointPopupWithButtons(
-      context,
-      userId: corpId, // corpId를 userId 파라미터로 전달 (팝업에서 사용하지 않을 수도 있음)
-      onNoTap: () async {
-        // 아니오: jobExperience를 빈 배열로 저장하고 5_select_target_personality.dart로 이동
-        final prefs = await SharedPreferences.getInstance();
-        final corpId = prefs.getString('corpId');
-        if (corpId != null && corpId.isNotEmpty) {
-          final cacheKey = 'corp_career_input_cache_${corpId}_page4';
-          final data = {
-            'jobExperience': <String>[], // 빈 배열
-            'mbtiEnergy': 0,
-            'mbtiPerception': 0,
-            'mbtiJudgment': 0,
-            'mbtiPlanning': 0,
-            'appealList': <String>[],
-            'stepIndex': 0, // MBTI 스텝으로 시작
-          };
-          await prefs.setString(cacheKey, jsonEncode(data));
-          debugPrint('💾 업직종 관련 경험 팝업 - 아니오 선택, 캐시 저장 완료');
-        }
-        
-        if (mounted) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => const CorpCareerInputKeyWord(),
-            ),
-          );
-        }
-      },
-      onYesTap: () async {
-        // 예: jobExperience를 빈 배열로 저장하고 5_select_target_personality.dart로 이동
-        final prefs = await SharedPreferences.getInstance();
-        final corpId = prefs.getString('corpId');
-        if (corpId != null && corpId.isNotEmpty) {
-          final cacheKey = 'corp_career_input_cache_${corpId}_page4';
-          final data = {
-            'jobExperience': <String>[], // 빈 배열 (나중에 입력받을 수 있음)
-            'mbtiEnergy': 0,
-            'mbtiPerception': 0,
-            'mbtiJudgment': 0,
-            'mbtiPlanning': 0,
-            'appealList': <String>[],
-            'stepIndex': 0, // MBTI 스텝으로 시작
-          };
-          await prefs.setString(cacheKey, jsonEncode(data));
-          debugPrint('💾 업직종 관련 경험 팝업 - 예 선택, 캐시 저장 완료');
-        }
-        
-        if (mounted) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => const CorpCareerInputKeyWord(),
-            ),
-          );
-        }
-      },
-      yesButtonText: '네!',
-      title: '지원자가 선택한 직종에 대한 경험이 있는걸 선호하시나요?',
-    );
-  }
-
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
@@ -1222,12 +880,8 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
       case 2:
         return _selectedCareer.isNotEmpty;
       case 3:
-        return selectedWorkTypes.isNotEmpty;
-      case 4:
         return _selectedWorkPeriod.isNotEmpty;
-      case 5:
-        return _selectedWorkDate != null;
-      case 6:
+      case 4:
         return _selectedWorkPay.isNotEmpty;
       default:
         return false;
@@ -1256,7 +910,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
       return;
     }
     
-    if (stepIndex < 6) {
+    if (stepIndex < 4) {
       setState(() {
         stepIndex++;
       });
@@ -1297,27 +951,34 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
       }
       _saveCachedData();
     } else {
-      await _saveCachedData();
-      final prefs = await SharedPreferences.getInstance();
-                              final corpId = prefs.getString('corpId');
-                              if (corpId != null && corpId.isNotEmpty) {
-                                await prefs.setString(
-            'corp_career_input_progress_$corpId', 'corp_3');
-                                debugPrint('📍 진행 상태 되돌림: corp_3');
-                              }
+      if (widget.isEditMode) {
+        // 수정 모드면 프로필로 이동
+        if (mounted) {
+          Navigator.of(context).pop(true);
+        }
+      } else {
+        await _saveCachedData();
+        final prefs = await SharedPreferences.getInstance();
+        final corpId = prefs.getString('corpId');
+        if (corpId != null && corpId.isNotEmpty) {
+          await prefs.setString(
+              'corp_career_input_progress_$corpId', 'corp_3');
+          debugPrint('📍 진행 상태 되돌림: corp_3');
+        }
 
-                              if (mounted) {
-                                Navigator.of(context).pushReplacement(
-                                  MaterialPageRoute(
-                                    builder: (_) => CorpCareerInputTarget(),
-                                  ),
-                                );
-                              }
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => CorpCareerInputTarget(),
+            ),
+          );
+        }
+      }
     }
   }
 
   Widget _buildBottomButton() {
-    final isLastStep = stepIndex == 6;
+    final isLastStep = stepIndex == 4;
     
     return Container(
       padding: EdgeInsets.all(16.r),
@@ -1388,8 +1049,13 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
                               });
 
                               if (mounted) {
-                                // 체크포인트 팝업 표시
-                                _showJobExperiencePopup();
+                                if (widget.isEditMode) {
+                                  // 수정 모드면 프로필로 이동
+                                  Navigator.of(context).pop(true);
+                                } else {
+                                  // 다음 페이지로 이동
+                                  Navigator.of(context).push(_createCardRoute());
+                                }
                               }
                             }
                           : _nextStep),
@@ -1436,50 +1102,127 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
 
   @override
   Widget build(BuildContext context) {
-    final double navBottomPadding = 16.h;
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+    
+    // 하단 버튼 높이 계산 (SafeArea 포함)
+    final double bottomButtonHeight = 52.h + 32.r + media.viewPadding.bottom; // 버튼 높이 + padding + SafeArea
+
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0 + navBottomPadding),
-        child: TopNavigationBarNomalForm(
-          title: '기업 정보 등록',
-          isScrolled: _isScrolled,
-          bottomPadding: navBottomPadding,
-          onBack: null, // 헤더의 뒤로 버튼 제거
-        ),
-      ),
-      body: Column(
+      body: Stack(
         children: [
-          Expanded(
-            child: SingleChildScrollView(
-              controller: _verticalScrollController,
-              padding: EdgeInsets.only(
-                left: 16.w,
-                right: 16.w,
-                top: 16.h,
-                bottom: 20.h,
-              ),
+          // 상단 콘텐츠 영역 (하단 버튼 높이만큼 bottom padding 추가)
+          Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: bottomButtonHeight),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    "구인 조건을 입력해주세요!",
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                      fontFamily: 'NotoSansKR',
+                  SizedBox(height: navHeight),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _verticalScrollController,
+                      padding: EdgeInsets.only(
+                        left: 16.w,
+                        right: 16.w,
+                        top: 16.h,
+                        bottom: 20.h,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "구인 조건을 입력해주세요!",
+                            style: TextStyle(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black,
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                          SizedBox(height: 12.h),
+                          _buildStepContent(),
+                        ],
+                      ),
                     ),
                   ),
-                  SizedBox(height: 12.h),
-                  _buildStepContent(),
-            ],
+                ],
+              ),
+            ),
           ),
-        ),
+
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFFEAB349).withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalForm(
+              title: '기업 정보 등록',
+              isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
+              onBack: null, // 헤더의 뒤로 버튼 제거
+            ),
           ),
-          _buildBottomButton(),
+
+          // 하단 버튼 (고정)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _buildBottomButton(),
+          ),
         ],
       ),
+    );
+  }
+
+  /// 좌우 슬라이드 애니메이션이 포함된 라우트
+  Route _createCardRoute() {
+    return PageRouteBuilder(
+      transitionDuration: const Duration(milliseconds: 300),
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          const CorpCareerInputKeyWord(), // 이동할 다음 페이지
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        // 왼쪽에서 오른쪽으로 슬라이드
+        final offsetAnimation = Tween<Offset>(
+          begin: const Offset(1.0, 0.0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeInOut,
+        ));
+
+        return SlideTransition(
+          position: offsetAnimation,
+          child: child,
+        );
+      },
     );
   }
 }

@@ -802,27 +802,25 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
     );
   }
 
-  /// 카드 회전 애니메이션이 포함된 라우트
+  /// 좌우 슬라이드 애니메이션이 포함된 라우트
   Route _createCardRoute() {
     return PageRouteBuilder(
-      transitionDuration: const Duration(milliseconds: 700),
+      transitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (context, animation, secondaryAnimation) =>
           const UserCareerInputKeyWord(),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final rotate = Tween(begin: -1.0, end: 0.0).animate(
-          CurvedAnimation(parent: animation, curve: Curves.easeInOut),
-        );
-        return AnimatedBuilder(
-          animation: rotate,
+        // 왼쪽에서 오른쪽으로 슬라이드
+        final offsetAnimation = Tween<Offset>(
+          begin: const Offset(1.0, 0.0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeInOut,
+        ));
+
+        return SlideTransition(
+          position: offsetAnimation,
           child: child,
-          builder: (context, child) {
-            final angle = rotate.value * 3.1416 / 2;
-            return Transform(
-              transform: Matrix4.rotationY(angle),
-              alignment: Alignment.center,
-              child: child,
-            );
-          },
         );
       },
     );

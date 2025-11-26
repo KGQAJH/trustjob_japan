@@ -21,14 +21,14 @@ import 'input_data/user/4_select_work_type.dart';
 import 'input_data/user/5_select_personality.dart';
 import 'input_data/user/6_input_self_introduce.dart';
 import 'input_data/corp/0_upload_shape.dart';
-import 'input_data/corp/1_select_corp_category.dart';
-import 'input_data/corp/2_input_self_introduce.dart';
+import 'input_data/corp/1_select_info.dart';
+import 'input_data/corp/7_input_self_comment.dart';
 import 'input_data/corp/3_select_target_info.dart';
 import 'input_data/corp/4_select_need_job_category.dart';
 import 'input_data/corp/5_select_target_personality.dart';
 import 'input_data/corp/corp_career_input_4_2.dart';
 import 'input_data/corp/6_select_target_type.dart';
-import 'input_data/corp/7_input_corp_future.dart';
+import 'input_data/corp/2_input_future_and_mood.dart';
 import 'server_monitor.dart';
 // import 'components/popup/popup_login.dart'; // 사용 안 함
 import 'ads/ads_repository.dart';

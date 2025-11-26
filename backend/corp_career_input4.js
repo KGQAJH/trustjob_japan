@@ -48,6 +48,7 @@ router.post("/saveCorpKeywordData", async (req, res) => {
     const jobExpStr  = csvOrNull(job_experience);
     const mbtiStr    = csvOrNull(mbti);
     const appealStr  = csvOrNull(appeal_status);
+    const selfIntro3Str = csvOrNull(self_intro3);  // self_intro3도 csvOrNull 처리
     const smokeStr      = csvOrNull(smoke);
     const drunkStr      = csvOrNull(drunk);
     const religionStr   = csvOrNull(religion);
@@ -86,7 +87,7 @@ router.post("/saveCorpKeywordData", async (req, res) => {
           appealStr,
           self_intro,
           self_intro2,
-          self_intro3,
+          selfIntro3Str,  // csvOrNull 처리된 값 사용
           heightStr,
           bodyStr,
           faceStr,
@@ -111,7 +112,7 @@ router.post("/saveCorpKeywordData", async (req, res) => {
           appealStr,
           self_intro,
           self_intro2,
-          self_intro3,
+          selfIntro3Str,  // csvOrNull 처리된 값 사용
           heightStr,
           bodyStr,
           faceStr,

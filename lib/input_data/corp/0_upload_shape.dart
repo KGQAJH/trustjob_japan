@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import '1_select_corp_category.dart';
+import '1_select_info.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart' as http_parser;
 import 'dart:convert';
@@ -1038,64 +1038,115 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
 
   @override
   Widget build(BuildContext context) {
-    final double navBottomPadding = 16.h;
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+    
+    // 하단 버튼 높이 계산 (SafeArea 포함)
+    final double bottomButtonHeight = 52.h + 32.r + media.viewPadding.bottom; // 버튼 높이 + padding + SafeArea
+
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0 + navBottomPadding),
-        child: TopNavigationBarNomalForm(
-          title: '기업 정보 등록',
-          isScrolled: _isScrolled,
-          bottomPadding: navBottomPadding,
-        ),
-      ),
-      body: Column(
+      body: Stack(
         children: [
-          Expanded(
-            child: SingleChildScrollView(
-              controller: _verticalScrollController,
-              padding: EdgeInsets.only(
-                left: 16.w,
-                right: 16.w,
-                top: 16.h,
-                bottom: 20.h,
-              ),
+          // 상단 콘텐츠 영역 (하단 버튼 높이만큼 bottom padding 추가)
+          Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: bottomButtonHeight),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ..._buildImageStepWidgets(),
+                  SizedBox(height: navHeight),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _verticalScrollController,
+                      padding: EdgeInsets.only(
+                        left: 16.w,
+                        right: 16.w,
+                        top: 16.h,
+                        bottom: 20.h,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ..._buildImageStepWidgets(),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
-          _buildBottomButton(),
+
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFFEAB349).withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalForm(
+              title: '기업 정보 등록',
+              isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
+            ),
+          ),
+
+          // 하단 버튼 (고정)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _buildBottomButton(),
+          ),
         ],
       ),
     );
   }
 
-  /// 카드 회전 애니메이션이 포함된 라우트
+  /// 좌우 슬라이드 애니메이션이 포함된 라우트
   Route _createCardRoute() {
     return PageRouteBuilder(
-      transitionDuration: const Duration(milliseconds: 700),
+      transitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (context, animation, secondaryAnimation) => CorpCareerInput(
         corpId: widget.corpId,
       ), // 이동할 다음 페이지
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final rotate = Tween(begin: -1.0, end: 0.0).animate(
-          CurvedAnimation(parent: animation, curve: Curves.easeInOut),
-        );
-        return AnimatedBuilder(
-          animation: rotate,
+        // 왼쪽에서 오른쪽으로 슬라이드
+        final offsetAnimation = Tween<Offset>(
+          begin: const Offset(1.0, 0.0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeInOut,
+        ));
+
+        return SlideTransition(
+          position: offsetAnimation,
           child: child,
-          builder: (context, child) {
-            final angle = rotate.value * 3.1416 / 2;
-            return Transform(
-              transform: Matrix4.rotationY(angle),
-              alignment: Alignment.center,
-              child: child,
-            );
-          },
         );
       },
     );

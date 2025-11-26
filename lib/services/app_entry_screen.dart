@@ -17,14 +17,14 @@ import '../input_data/user/4_select_work_type.dart'; // ✅ 추가: 근무형태
 import '../input_data/user/5_select_personality.dart'; // ✅ 추가: 키워드 입력 페이지
 import '../input_data/user/6_input_self_introduce.dart'; // ✅ 추가: 자기소개 입력 페이지
 import '../input_data/corp/0_upload_shape.dart'; // ✅ 추가: 기업 이미지 등록 페이지
-import '../input_data/corp/1_select_corp_category.dart'; // ✅ 추가: 기업 정보 입력 페이지
-import '../input_data/corp/2_input_self_introduce.dart'; // ✅ 추가: 기업 소개 입력 페이지
+import '../input_data/corp/1_select_info.dart'; // ✅ 추가: 기업 정보 입력 페이지
+import '../input_data/corp/7_input_self_comment.dart'; // ✅ 추가: 기업 소개 입력 페이지
 import '../input_data/corp/3_select_target_info.dart'; // ✅ 추가: 기업 타겟 설정 페이지
 import '../input_data/corp/4_select_need_job_category.dart'; // ✅ 추가: 기업 타겟 설정 2 페이지
 import '../input_data/corp/5_select_target_personality.dart'; // ✅ 추가: 기업 키워드 입력 페이지
 import '../input_data/corp/corp_career_input_4_2.dart'; // ✅ 추가: 기업 키워드 2 페이지
 import '../input_data/corp/6_select_target_type.dart'; // ✅ 추가: 기업 키워드 3 페이지
-import '../input_data/corp/7_input_corp_future.dart'; // ✅ 추가: 기업 자기소개 입력 페이지
+import '../input_data/corp/2_input_future_and_mood.dart'; // ✅ 추가: 기업 자기소개 입력 페이지
 
 // ✅ 추가: 서버 모니터, 권한/로그인 팝업들
 import '../server_monitor.dart';

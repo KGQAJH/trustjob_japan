@@ -1,0 +1,928 @@
+// corp_career_input1.dart
+import 'dart:async';
+import 'package:flutter/material.dart';
+import '../../components/top_navigation_bar_nomal_form.dart';
+import '0_upload_shape.dart'; // 이전 페이지
+import '7_input_self_comment.dart'; // 다음 페이지
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+class CorpCareerInput extends StatefulWidget {
+  final String corpId; // ✅ corpId 필드 추가
+  final bool isEditMode; // 수정 모드 여부
+  final Map<String, dynamic>? existingData; // 기존 데이터
+
+  const CorpCareerInput({
+    Key? key,
+    required this.corpId,
+    this.isEditMode = false,
+    this.existingData,
+  }) : super(key: key);
+
+  @override
+  // State 클래스 이름을 public으로 변경
+  CorpCareerInputState createState() => CorpCareerInputState();
+}
+
+class CorpCareerInputState extends State<CorpCareerInput> with TickerProviderStateMixin {
+  // 스텝 관리
+  int stepIndex = 0; // 0: 직원수, 1: 매출, 2: 사내복지, 3: 정기 휴무일
+  
+  String selectedemployee = "";
+  String selectedsales = "";
+  List<String> selectedWorkBenefits = []; // 사내복지 (모든 카테고리 통합)
+  List<String> selectedWorkHolidays = []; // 정기 휴무일
+
+  bool _isSaving = false;
+  final int groupLimit = 2;
+
+  List<Map<String, String?>> CorpData = [];
+  
+  final ScrollController _verticalScrollController = ScrollController();
+  bool _isScrolled = false;
+  
+  // 체크박스 애니메이션 컨트롤러
+  final Map<String, AnimationController> _checkAnimationControllers = {};
+  
+  // 직원 수 옵션
+  final List<String> _employeeOptions = [
+    '10명 미만',
+    '10명 이상',
+    '30명 이상',
+    '50명 이상',
+    '100명 이상',
+    '300명 이상',
+    '500명 이상',
+  ];
+  
+  // 매출액 옵션
+  final List<String> _salesOptions = [
+    '10억 미만',
+    '10억 이상',
+    '30억 이상',
+    '50억 이상',
+  ];
+  
+  // 휴무일 옵션 (6_select_target_type.dart에서 가져옴)
+  final List<String> _holidayOptions = [
+    "주5일 근무 (토·일 휴무)", "격주 토요일 근무", "월 2회 토요일 휴무",
+    "주6일 근무 (일요일 휴무)", "탄력근무/스케줄근무", "교대근무 (2교대/3교대)",
+    "시차출퇴근제", "기타 (회사내규에 따름)"
+  ];
+  
+  // 복지 카테고리별 옵션 (6_select_target_type.dart에서 가져옴, 모든 카테고리 통합)
+  final Map<String, List<String>> _benefitCategories = {
+    "급여, 성과": [
+      "인센티브제", "성과급", "연봉 인상제", "퇴직금", "명절 상여금",
+      "장기근속 포상", "연말 보너스", "우수사원 포상", "직무능력급", "스톡옵션"
+    ],
+    "근무 환경": [
+      "주5일 근무", "탄력근무제", "재택근무", "시차출퇴근제", "야근수당 지급",
+      "휴게공간/카페테리아", "자율복장", "사내식당/구내식당", "휴게실/수면실", "4대 보험"
+    ],
+    "휴가, 정기 휴일": [
+      "연차/월차", "반차 제도", "리프레시 휴가", "생일 휴가", "경조사 휴가",
+      "출산/육아 휴가", "가족돌봄 휴가", "공가 제도", "장기근속 휴가"
+    ],
+    "생활, 복지": [
+      "기숙사 제공", "사택 지원", "주거 보조금", "교통비 지원", "자녀 학자금 지원",
+      "통신비 지원", "식대·간식", "차량유지비 지원", "건강검진", "의료비 지원"
+    ],
+    "교육, 성장": [
+      "직무 교육비 지원", "도서비 지원", "자격증 취득 지원", "외국어 교육", "멘토링 제도",
+      "사내 세미나", "컨퍼런스 참가비 지원", "교육휴가", "리더십 교육", "교육·도서비"
+    ],
+    "문화, 행사": [
+      "워크샵/MT", "체육대회", "사내 동호회", "생일 파티", "명절 선물",
+      "가족 초청 행사", "사내 행사(송년회, 창립기념일 등)", "문화생활 지원", "영화 관람 지원"
+    ],
+    "복지 포인트": [
+      "복지 포인트", "자율 복지비", "사내몰 포인트", "선물카드 제공",
+      "복지포인트로 문화/여가 사용", "연 1회 포상 포인트 지급"
+    ]
+  };
+  
+  // 모든 복지 옵션을 하나의 리스트로 통합
+  List<String> get _allBenefitOptions {
+    return _benefitCategories.values.expand((list) => list).toList();
+  }
+
+  void setData(Map<String, dynamic> jobPref) {
+    setState(() {
+      String rawDate = jobPref['employee']?.toString() ?? "";
+      selectedemployee =
+          rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
+      selectedsales = jobPref['sales']?.toString() ?? "";
+      selectedWorkBenefits = parseList(jobPref['work_benefits']);
+      selectedWorkHolidays = parseList(jobPref['work_holidays']);
+    });
+  }
+
+  List<String> parseList(dynamic raw) {
+    try {
+      // JSON 문자열이면 디코드
+      if (raw is String) {
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is List) {
+            return decoded.map((e) => e.toString().trim()).toList();
+          }
+        } catch (_) {
+          // 쉼표로만 나눈 일반 문자열로 처리
+          return raw.split(',').map((e) => e.trim()).toList();
+        }
+      }
+
+      // 이미 List<String>이거나 List<dynamic>이 들어온 경우
+      if (raw is List) {
+        return raw
+            .expand((item) {
+              try {
+                // 이중 인코딩된 항목 처리: '["정규직"]' 같은 것
+                final decoded = jsonDecode(item);
+                if (decoded is List) {
+                  return decoded;
+                } else {
+                  return [decoded.toString()];
+                }
+              } catch (_) {
+                return [item.toString()];
+              }
+            })
+            .map((e) => e.toString().trim())
+            .toList();
+      }
+    } catch (e) {
+      print("parseList 오류: $e");
+    }
+
+    return [];
+  }
+
+  Future<void> _saveJobData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+
+    if (corpId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("로그인이 필요합니다.")),
+      );
+      print("유저 ID 없음 - 데이터 저장 중단");
+      return;
+    }
+
+    /* 🎯 값이 있는 항목만 Map에 담기 */
+    final jobData = {
+      'corpId': corpId,
+      'employee': selectedemployee, // ex) "10명 이상"
+      'sales': selectedsales, // ex) "30억 이상"
+    };
+
+    debugPrint("📤 전송할 데이터 (corp_information): $jobData");
+
+    try {
+      // 1. corp_information 저장
+      final response1 = await http.post(
+        Uri.parse(
+            'https://api.itlab.io.kr/corp_career_input1/saveCorpInformation'),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode(jobData),
+      );
+
+      if (response1.statusCode == 200) {
+        print("기업 정보 저장 성공!");
+      } else {
+        print("기업 정보 저장 실패: ${response1.body}");
+      }
+      
+      // 2. work_benefits와 work_holidays를 corp_target에 저장
+      final Map<String, dynamic> workConditionsData = {
+        'corpId': corpId,
+      };
+      if (selectedWorkBenefits.isNotEmpty) {
+        workConditionsData['work_benefits'] = selectedWorkBenefits;
+      }
+      if (selectedWorkHolidays.isNotEmpty) {
+        workConditionsData['work_holidays'] = selectedWorkHolidays;
+      }
+      
+      if (selectedWorkBenefits.isNotEmpty || selectedWorkHolidays.isNotEmpty) {
+        debugPrint("📤 전송할 데이터 (corp_target): $workConditionsData");
+        
+        final response2 = await http.post(
+          Uri.parse('https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode(workConditionsData),
+        );
+
+        if (response2.statusCode == 200) {
+          print("근무 조건 저장 성공!");
+        } else {
+          print("근무 조건 저장 실패: ${response2.body}");
+        }
+      }
+
+      if (response1.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("기업 정보가 저장되었습니다.")),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("저장에 실패했습니다.")),
+        );
+      }
+    } catch (e) {
+      print("서버 오류 발생: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("서버와의 연결에 실패했습니다.")),
+      );
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _verticalScrollController.addListener(_handleScrollChange);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
+    
+    // 수정 모드면 기존 데이터 로드, 아니면 캐시에서 복원
+    if (widget.isEditMode && widget.existingData != null) {
+      setData(widget.existingData!);
+    } else {
+      _loadCachedData(); // ✅ 캐시에서 데이터 복원
+    }
+  }
+  
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
+  }
+  
+  @override
+  void dispose() {
+    _verticalScrollController.removeListener(_handleScrollChange);
+    _verticalScrollController.dispose();
+    for (var controller in _checkAnimationControllers.values) {
+      controller.dispose();
+    }
+    _checkAnimationControllers.clear();
+    super.dispose();
+  }
+  
+  void _handleScrollChange() {
+    final bool scrolled =
+        _verticalScrollController.hasClients &&
+            _verticalScrollController.offset > 10;
+    if (scrolled != _isScrolled) {
+      if (!mounted) return;
+      setState(() {
+        _isScrolled = scrolled;
+      });
+    }
+  }
+
+  /// 캐시에서 데이터 복원
+  Future<void> _loadCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null || corpId.isEmpty) return;
+
+    final cacheKey = 'corp_career_input_cache_${corpId}_page1';
+    final cachedJson = prefs.getString(cacheKey);
+
+    if (cachedJson != null) {
+      try {
+        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
+        setState(() {
+          selectedemployee = data['selectedemployee'] ?? "";
+          selectedsales = data['selectedsales'] ?? "";
+          selectedWorkBenefits = List<String>.from(data['selectedWorkBenefits'] ?? []);
+          selectedWorkHolidays = List<String>.from(data['selectedWorkHolidays'] ?? []);
+          stepIndex = data['stepIndex'] ?? 0;
+        });
+        debugPrint('📥 캐시 복원 완료 (corp_page1): $cacheKey');
+      } catch (e) {
+        debugPrint('⚠️ 캐시 복원 실패: $e');
+      }
+    }
+  }
+
+  /// 캐시에 데이터 저장
+  Future<void> _saveCachedData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+    if (corpId == null || corpId.isEmpty) return;
+
+    final cacheKey = 'corp_career_input_cache_${corpId}_page1';
+    final data = {
+      'selectedemployee': selectedemployee,
+      'selectedsales': selectedsales,
+      'selectedWorkBenefits': selectedWorkBenefits,
+      'selectedWorkHolidays': selectedWorkHolidays,
+      'stepIndex': stepIndex,
+    };
+
+    await prefs.setString(cacheKey, jsonEncode(data));
+    debugPrint('💾 캐시 저장 완료 (corp_page1): $cacheKey');
+  }
+
+  Future<void> saveJobData() async {
+    await _saveJobData();
+  }
+
+  // 스텝별 컨텐츠 빌드
+  Widget _buildStepContent() {
+    switch (stepIndex) {
+      case 0:
+        return _buildEmployeeStep();
+      case 1:
+        return _buildSalesStep();
+      case 2:
+        return _buildWorkBenefitsStep();
+      case 3:
+        return _buildWorkHolidaysStep();
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+  
+  // 스텝 0: 직원 수 선택
+  Widget _buildEmployeeStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '회사 직원 수를 선택해주세요!',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._employeeOptions.map((employee) {
+          final isSelected = selectedemployee == employee;
+          return _buildCheckboxItem(
+            label: employee,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                selectedemployee = isSelected ? "" : employee;
+              });
+              _saveCachedData();
+            },
+          );
+        }),
+      ],
+    );
+  }
+  
+  // 스텝 1: 매출액 선택
+  Widget _buildSalesStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+        Text(
+          '회사 매출액을 선택해주세요!',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._salesOptions.map((sales) {
+          final isSelected = selectedsales == sales;
+          return _buildCheckboxItem(
+            label: sales,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                selectedsales = isSelected ? "" : sales;
+              });
+              _saveCachedData();
+            },
+          );
+        }),
+      ],
+    );
+  }
+  
+  // 스텝 2: 사내복지 선택
+  Widget _buildWorkBenefitsStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '사내복지를 선택해주세요!',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._allBenefitOptions.map((benefit) {
+          final isSelected = selectedWorkBenefits.contains(benefit);
+          return _buildCheckboxItem(
+            label: benefit,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  selectedWorkBenefits.remove(benefit);
+                } else {
+                  selectedWorkBenefits.add(benefit);
+                }
+              });
+              _saveCachedData();
+            },
+          );
+        }),
+      ],
+    );
+  }
+  
+  // 스텝 3: 정기 휴무일 선택
+  Widget _buildWorkHolidaysStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '정기 휴무일을 선택해주세요!',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._holidayOptions.map((holiday) {
+          final isSelected = selectedWorkHolidays.contains(holiday);
+          return _buildCheckboxItem(
+            label: holiday,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  selectedWorkHolidays.remove(holiday);
+                } else {
+                  selectedWorkHolidays.add(holiday);
+                }
+              });
+              _saveCachedData();
+            },
+          );
+        }),
+      ],
+    );
+  }
+  
+  // 다음 버튼 활성화 여부
+  bool get _isNextButtonEnabled {
+    switch (stepIndex) {
+      case 0:
+        return selectedemployee.isNotEmpty;
+      case 1:
+        return selectedsales.isNotEmpty;
+      case 2:
+        return true; // 사내복지는 선택사항
+      case 3:
+        return true; // 정기 휴무일은 선택사항
+      default:
+        return false;
+    }
+  }
+  
+  // 다음 스텝으로 이동
+  void _nextStep() {
+    if (stepIndex < 3) {
+      setState(() {
+        stepIndex++;
+      });
+      
+      if (_verticalScrollController.hasClients) {
+        _verticalScrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+      _saveCachedData();
+    }
+  }
+  
+  // 이전 스텝으로 이동
+  void _previousStep() async {
+    if (stepIndex > 0) {
+      setState(() {
+        stepIndex--;
+      });
+      
+      if (_verticalScrollController.hasClients) {
+        _verticalScrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+      _saveCachedData();
+    } else {
+      // 첫 번째 스텝에서 뒤로 버튼을 누르면
+      if (widget.isEditMode) {
+        // 수정 모드면 프로필로 이동
+        if (mounted) {
+          Navigator.of(context).pop(true);
+        }
+      } else {
+        // 일반 모드면 이전 페이지로 이동
+        await _saveCachedData();
+        final prefs = await SharedPreferences.getInstance();
+        final corpId = prefs.getString('corpId');
+        if (corpId != null && corpId.isNotEmpty) {
+          await prefs.setString(
+              'corp_career_input_progress_$corpId', 'corp_0');
+          debugPrint('📍 진행 상태 되돌림: corp_0');
+        }
+
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => CorpCareerImage(corpId: corpId ?? ''),
+            ),
+          );
+        }
+      }
+    }
+  }
+  
+  // 체크박스 위젯 (애니메이션 포함)
+  Widget _buildCheckboxItem({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    // 애니메이션 컨트롤러 가져오기 또는 생성
+    if (!_checkAnimationControllers.containsKey(label)) {
+      _checkAnimationControllers[label] = AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 400),
+      );
+    }
+    final controller = _checkAnimationControllers[label]!;
+
+    if (isSelected && controller.status != AnimationStatus.completed) {
+      controller.forward();
+    } else if (!isSelected && controller.status != AnimationStatus.dismissed) {
+      controller.reverse();
+    }
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.all(16.r),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.grey.shade200 : Colors.white,
+          border: isSelected ? Border.all(
+            color: Colors.grey.shade300,
+            width: 1,
+          ) : null,
+          borderRadius: BorderRadius.circular(0.r),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.black,
+                ),
+              ),
+            ),
+            SizedBox(width: 12.w),
+            AnimatedBuilder(
+              animation: controller,
+              builder: (context, child) {
+                return CustomPaint(
+                  size: Size(24.w, 24.w),
+                  painter: CheckmarkPainter(
+                    progress: controller.value,
+                    color: const Color(0xFFEAB349),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomButton() {
+    return Container(
+      padding: EdgeInsets.all(16.r),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+                children: [
+                  Expanded(
+              child: SizedBox(
+                height: 52.h,
+                    child: ElevatedButton(
+                  onPressed: _isSaving ? null : _previousStep,
+                      style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.grey.shade100,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  child: Text(
+                    "뒤로",
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(width: 12.w),
+                  Expanded(
+              child: SizedBox(
+                height: 52.h,
+                    child: ElevatedButton(
+                  onPressed: _isSaving || !_isNextButtonEnabled
+                      ? null
+                      : (stepIndex == 3
+                          ? () async {
+                              if (_isSaving) return;
+                              setState(() {
+                                _isSaving = true;
+                              });
+                              
+                              await _saveJobData();
+                              
+                              setState(() {
+                                _isSaving = false;
+                              });
+
+                              if (mounted) {
+                                if (widget.isEditMode) {
+                                  // 수정 모드면 프로필로 이동
+                                  Navigator.of(context).pop(true);
+                                } else {
+                                  // 일반 모드면 다음 페이지로 이동
+                                  // ✅ 경력 입력 진행 상태 저장
+                                  final prefs = await SharedPreferences.getInstance();
+                                  final corpId = prefs.getString('corpId');
+                                  if (corpId != null && corpId.isNotEmpty) {
+                                    await prefs.setString(
+                                        'corp_career_input_progress_$corpId', 'corp_2');
+                                    debugPrint('📍 진행 상태 저장: corp_2');
+                                  }
+
+                                  Navigator.of(context)
+                                      .push(_createCardRoute());
+                                }
+                              }
+                            }
+                          : _nextStep),
+                  style: ButtonStyle(
+                    elevation: MaterialStateProperty.all(0),
+                    shape: MaterialStateProperty.all(
+                      RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    backgroundColor:
+                        MaterialStateProperty.resolveWith((states) {
+                      if (states.contains(MaterialState.disabled)) {
+                        return Colors.grey.shade700;
+                      }
+                      return const Color(0xFFEAB349);
+                    }),
+                  ),
+                      child: _isSaving
+                      ? SizedBox(
+                          width: 24.w,
+                          height: 24.h,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          stepIndex == 3 ? "저장" : "다음",
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'NotoSansKR',
+                            color: Colors.white,
+                          ),
+                        ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+    
+    // 하단 버튼 높이 계산 (SafeArea 포함)
+    final double bottomButtonHeight = 52.h + 32.r + media.viewPadding.bottom; // 버튼 높이 + padding + SafeArea
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          // 상단 콘텐츠 영역 (하단 버튼 높이만큼 bottom padding 추가)
+          Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: bottomButtonHeight),
+              child: Column(
+                children: [
+                  SizedBox(height: navHeight),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _verticalScrollController,
+                      padding: EdgeInsets.only(
+                        left: 16.w,
+                        right: 16.w,
+                        top: 16.h,
+                        bottom: 20.h,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "기업 정보를 입력해주세요!",
+                            style: TextStyle(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black,
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                          SizedBox(height: 12.h),
+                          _buildStepContent(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFFEAB349).withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalForm(
+              title: '기업 정보 등록',
+              isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
+              onBack: null, // 헤더의 뒤로 버튼 제거
+            ),
+          ),
+
+          // 하단 버튼 (고정)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _buildBottomButton(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 좌우 슬라이드 애니메이션이 포함된 라우트
+  Route _createCardRoute() {
+    return PageRouteBuilder(
+      transitionDuration: const Duration(milliseconds: 300),
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          CorpCareerInputData(corpId: widget.corpId), // 이동할 다음 페이지 (corp_2)
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        // 왼쪽에서 오른쪽으로 슬라이드
+        final offsetAnimation = Tween<Offset>(
+          begin: const Offset(1.0, 0.0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeInOut,
+        ));
+
+        return SlideTransition(
+          position: offsetAnimation,
+          child: child,
+        );
+      },
+    );
+  }
+}
+
+// 체크마크 그리기 Painter (볼펜으로 그리는 듯한 애니메이션)
+class CheckmarkPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+
+  CheckmarkPainter({
+    required this.progress,
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0) return;
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final width = size.width;
+    final height = size.height;
+
+    // 체크마크 경로
+    final checkPath = Path();
+    checkPath.moveTo(width * 0.2, height * 0.5);
+    checkPath.lineTo(width * 0.45, height * 0.75);
+    checkPath.lineTo(width * 0.8, height * 0.25);
+
+    // 경로를 따라 애니메이션
+    final metrics = checkPath.computeMetrics().first;
+    final totalLength = metrics.length;
+    final animatedLength = totalLength * progress;
+
+    final animatedPath = Path();
+    final extractPath = metrics.extractPath(0, animatedLength);
+    animatedPath.addPath(extractPath, Offset.zero);
+
+    canvas.drawPath(animatedPath, paint);
+  }
+
+  @override
+  bool shouldRepaint(CheckmarkPainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.color != color;
+  }
+}

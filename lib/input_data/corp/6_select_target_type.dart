@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import '5_select_target_personality.dart'; // 이전 페이지
-import '7_input_corp_future.dart'; // 다음 페이지
+import '2_input_future_and_mood.dart'; // 다음 페이지
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,7 +9,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 class CorpCareerInputKeyWord3 extends StatefulWidget {
-  const CorpCareerInputKeyWord3({Key? key}) : super(key: key);
+  final bool isEditMode; // 수정 모드 여부
+  final Map<String, dynamic>? existingData; // 기존 데이터
+
+  const CorpCareerInputKeyWord3({
+    Key? key,
+    this.isEditMode = false,
+    this.existingData,
+  }) : super(key: key);
 
   @override
   CorpCareerInputKeyWord3State createState() => CorpCareerInputKeyWord3State();
@@ -175,7 +182,14 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
   void initState() {
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
-    _loadCachedData();
+    
+    // 수정 모드면 기존 데이터 로드, 아니면 캐시에서 복원
+    if (widget.isEditMode && widget.existingData != null) {
+      setData(widget.existingData!);
+    } else {
+      _loadCachedData();
+    }
+    
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
   
@@ -731,22 +745,29 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
       }
       _saveCachedData();
     } else {
-      await _saveCachedData();
-      final prefs = await SharedPreferences.getInstance();
-                                final corpId = prefs.getString('corpId');
-                                if (corpId != null && corpId.isNotEmpty) {
-                                  await prefs.setString(
-          'corp_career_input_progress_$corpId', 'corp_4_2');
-                                  debugPrint('📍 진행 상태 되돌림: corp_4_2');
-                                }
+      if (widget.isEditMode) {
+        // 수정 모드면 프로필로 이동
+        if (mounted) {
+          Navigator.of(context).pop(true);
+        }
+      } else {
+        await _saveCachedData();
+        final prefs = await SharedPreferences.getInstance();
+        final corpId = prefs.getString('corpId');
+        if (corpId != null && corpId.isNotEmpty) {
+          await prefs.setString(
+              'corp_career_input_progress_$corpId', 'corp_4_2');
+          debugPrint('📍 진행 상태 되돌림: corp_4_2');
+        }
 
-                                if (mounted) {
-                                  Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute(
-                                      builder: (_) => CorpCareerInputKeyWord(),
-                                    ),
-                                  );
-                                }
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => CorpCareerInputKeyWord(),
+            ),
+          );
+        }
+      }
     }
   }
   
@@ -822,8 +843,13 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                                 _isSaving = false;
                               });
 
-                                if (mounted) {
-                                Navigator.of(context).push(_createCardRoute());
+                              if (mounted) {
+                                if (widget.isEditMode) {
+                                  // 수정 모드면 프로필로 이동
+                                  Navigator.of(context).pop(true);
+                                } else {
+                                  Navigator.of(context).push(_createCardRoute());
+                                }
                               }
                             }
                           : _nextStep),
@@ -870,48 +896,101 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
 
   @override
   Widget build(BuildContext context) {
-    final double navBottomPadding = 16.h;
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+    
+    // 하단 버튼 높이 계산 (SafeArea 포함)
+    final double bottomButtonHeight = 52.h + 32.r + media.viewPadding.bottom; // 버튼 높이 + padding + SafeArea
+
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0 + navBottomPadding),
-        child: TopNavigationBarNomalForm(
-          title: '기업 정보 등록',
-          isScrolled: _isScrolled,
-          bottomPadding: navBottomPadding,
-          onBack: null, // 헤더의 뒤로 버튼 제거
-        ),
-      ),
-      body: Column(
+      body: Stack(
         children: [
-          Expanded(
-            child: SingleChildScrollView(
-              controller: _verticalScrollController,
-              padding: EdgeInsets.only(
-                left: 16.w,
-                right: 16.w,
-                top: 16.h,
-                bottom: 20.h,
-              ),
+          // 상단 콘텐츠 영역 (하단 버튼 높이만큼 bottom padding 추가)
+          Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: bottomButtonHeight),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    "지원자 직책·근무지·근무일자·시간·복지 정보",
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                      fontFamily: 'NotoSansKR',
+                  SizedBox(height: navHeight),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _verticalScrollController,
+                      padding: EdgeInsets.only(
+                        left: 16.w,
+                        right: 16.w,
+                        top: 16.h,
+                        bottom: 20.h,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "지원자 직책·근무지·근무일자·시간·복지 정보",
+                            style: TextStyle(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black,
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                          SizedBox(height: 12.h),
+                          _buildStepContent(),
+                        ],
+                      ),
                     ),
                   ),
-                  SizedBox(height: 12.h),
-                  _buildStepContent(),
-            ],
+                ],
+              ),
+            ),
           ),
-        ),
+
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFFEAB349).withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalForm(
+              title: '기업 정보 등록',
+              isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
+              onBack: null, // 헤더의 뒤로 버튼 제거
+            ),
           ),
-          _buildBottomButton(),
+
+          // 하단 버튼 (고정)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _buildBottomButton(),
+          ),
         ],
       ),
     );
@@ -919,24 +998,22 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
 
   Route _createCardRoute() {
     return PageRouteBuilder(
-      transitionDuration: const Duration(milliseconds: 700),
+      transitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (context, animation, secondaryAnimation) =>
           const CorpCareerInputKeyWordIntro(),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final rotate = Tween(begin: -1.0, end: 0.0).animate(
-          CurvedAnimation(parent: animation, curve: Curves.easeInOut),
-        );
-        return AnimatedBuilder(
-          animation: rotate,
+        // 왼쪽에서 오른쪽으로 슬라이드
+        final offsetAnimation = Tween<Offset>(
+          begin: const Offset(1.0, 0.0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeInOut,
+        ));
+
+        return SlideTransition(
+          position: offsetAnimation,
           child: child,
-          builder: (context, child) {
-            final angle = rotate.value * 3.1416 / 2;
-            return Transform(
-              transform: Matrix4.rotationY(angle),
-              alignment: Alignment.center,
-              child: child,
-            );
-          },
         );
       },
     );

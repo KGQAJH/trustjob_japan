@@ -11,7 +11,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/services.dart';
 
 class CorpCareerInputKeyWordIntro extends StatefulWidget {
-  const CorpCareerInputKeyWordIntro({Key? key}) : super(key: key);
+  final bool isEditMode; // 수정 모드 여부
+  final Map<String, dynamic>? existingData; // 기존 데이터
+
+  const CorpCareerInputKeyWordIntro({
+    Key? key,
+    this.isEditMode = false,
+    this.existingData,
+  }) : super(key: key);
 
   @override
   CorpCareerInputKeyWordIntroState createState() =>
@@ -20,28 +27,24 @@ class CorpCareerInputKeyWordIntro extends StatefulWidget {
 
 class CorpCareerInputKeyWordIntroState
     extends State<CorpCareerInputKeyWordIntro> with TickerProviderStateMixin {
-  // 스텝 관리 (0-2, 총 3개 스텝)
+  // 스텝 관리 (0-1, 총 2개 스텝)
   int stepIndex = 0;
   
   // 각 스텝별 선택 상태
   List<String> _selectedGrowth = []; // 우리 회사의 성장 방향 (최대 3개)
   List<String> _selectedAtmosphere = []; // 근무하는 분위기 (최대 3개)
-  List<String> _selectedPerson = []; // 어떤 사람을 구직하고 싶은가 (최대 3개)
   
   // 직접 입력 상태
   bool _showCustomInput0 = false; // 스텝 0 직접 입력 표시 여부
   bool _showCustomInput1 = false; // 스텝 1 직접 입력 표시 여부
-  bool _showCustomInput2 = false; // 스텝 2 직접 입력 표시 여부
   
   // 직접 입력 컨트롤러
   final TextEditingController _customInputController0 = TextEditingController();
   final TextEditingController _customInputController1 = TextEditingController();
-  final TextEditingController _customInputController2 = TextEditingController();
   
   // 직접 입력 포커스 노드
   final FocusNode _customInputFocusNode0 = FocusNode();
   final FocusNode _customInputFocusNode1 = FocusNode();
-  final FocusNode _customInputFocusNode2 = FocusNode();
 
   bool _isSaving = false;
 
@@ -79,27 +82,10 @@ class CorpCareerInputKeyWordIntroState
     '회의보다 실제 일 중심의 실용 문화',
   ];
   
-  // 스텝 2: 어떤 사람을 구직하고 싶은가 옵션
-  final List<String> _personOptions = [
-    '성실하고 책임감 있는 사람',
-    '스스로 업무를 찾아서 하는 적극적인 사람',
-    '변화에 빠르게 적응하는 유연한 사람',
-    '소통이 원활하고 협업을 좋아하는 사람',
-    '꼼꼼하고 디테일에 강한 사람',
-    '고객 중심 사고를 가진 사람',
-    '긍정적이고 문제 해결을 즐기는 사람',
-    '목표를 향해 집요하게 추진하는 사람',
-    '규칙과 프로세스를 잘 지키는 사람',
-    '창의적인 아이디어를 제안하는 사람',
-    '성장 의지가 강한 사람',
-    '팀의 분위기를 좋게 만드는 사람',
-  ];
-  
   // 스텝별 제목
   final List<String> _stepTitles = [
     '우리 회사의 성장 방향은? (최대 3개)',
     '근무하는 분위기는 어떤 편인가요? (최대 3개)',
-    '어떤 사람을 구직하고 싶으신가요? (최대 3개)',
   ];
 
   void setData(Map<String, dynamic> keywordData) {
@@ -111,8 +97,18 @@ class CorpCareerInputKeyWordIntroState
       if (keywordData['self_intro2'] != null && keywordData['self_intro2'].toString().isNotEmpty) {
         _selectedAtmosphere = parseList(keywordData['self_intro2']);
       }
-      if (keywordData['self_intro3'] != null && keywordData['self_intro3'].toString().isNotEmpty) {
-        _selectedPerson = parseList(keywordData['self_intro3']);
+      // 수정 모드에서 직접 입력 값도 복원
+      if (keywordData['customInput0'] != null) {
+        _customInputController0.text = keywordData['customInput0'].toString();
+        if (_customInputController0.text.trim().isNotEmpty) {
+          _showCustomInput0 = true;
+        }
+      }
+      if (keywordData['customInput1'] != null) {
+        _customInputController1.text = keywordData['customInput1'].toString();
+        if (_customInputController1.text.trim().isNotEmpty) {
+          _showCustomInput1 = true;
+        }
       }
     });
   }
@@ -158,7 +154,14 @@ class CorpCareerInputKeyWordIntroState
   void initState() {
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
-    _loadCachedData();
+    
+    // 수정 모드면 기존 데이터 로드, 아니면 캐시에서 복원
+    if (widget.isEditMode && widget.existingData != null) {
+      setData(widget.existingData!);
+    } else {
+      _loadCachedData();
+    }
+    
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
     
     // 직접 입력 컨트롤러 리스너
@@ -166,9 +169,6 @@ class CorpCareerInputKeyWordIntroState
       _saveCachedData();
     });
     _customInputController1.addListener(() {
-      _saveCachedData();
-    });
-    _customInputController2.addListener(() {
       _saveCachedData();
     });
   }
@@ -183,10 +183,8 @@ class CorpCareerInputKeyWordIntroState
   void dispose() {
     _customInputController0.dispose();
     _customInputController1.dispose();
-    _customInputController2.dispose();
     _customInputFocusNode0.dispose();
     _customInputFocusNode1.dispose();
-    _customInputFocusNode2.dispose();
     _verticalScrollController.removeListener(_handleScrollChange);
     _verticalScrollController.dispose();
     for (var controller in _checkAnimationControllers.values) {
@@ -223,13 +221,10 @@ class CorpCareerInputKeyWordIntroState
         setState(() {
           _selectedGrowth = List<String>.from(data['selectedGrowth'] ?? []);
           _selectedAtmosphere = List<String>.from(data['selectedAtmosphere'] ?? []);
-          _selectedPerson = List<String>.from(data['selectedPerson'] ?? []);
           _customInputController0.text = data['customInput0'] ?? '';
           _customInputController1.text = data['customInput1'] ?? '';
-          _customInputController2.text = data['customInput2'] ?? '';
           _showCustomInput0 = data['showCustomInput0'] ?? false;
           _showCustomInput1 = data['showCustomInput1'] ?? false;
-          _showCustomInput2 = data['showCustomInput2'] ?? false;
           stepIndex = data['stepIndex'] ?? 0;
         });
         debugPrint('📥 캐시 복원 완료 (corp_page5): $cacheKey');
@@ -249,13 +244,10 @@ class CorpCareerInputKeyWordIntroState
     final data = {
       'selectedGrowth': _selectedGrowth,
       'selectedAtmosphere': _selectedAtmosphere,
-      'selectedPerson': _selectedPerson,
       'customInput0': _customInputController0.text,
       'customInput1': _customInputController1.text,
-      'customInput2': _customInputController2.text,
       'showCustomInput0': _showCustomInput0,
       'showCustomInput1': _showCustomInput1,
-      'showCustomInput2': _showCustomInput2,
       'stepIndex': stepIndex,
     };
 
@@ -280,7 +272,6 @@ class CorpCareerInputKeyWordIntroState
       'corpId': corpId,
       'self_intro': _selectedGrowth.join(','),
       'self_intro2': _selectedAtmosphere.join(','),
-      'self_intro3': _selectedPerson.join(','),
     };
 
     print("전송할 데이터: $keywordData");
@@ -317,7 +308,6 @@ class CorpCareerInputKeyWordIntroState
     return {
       'self_intro': _selectedGrowth.join(','),
       'self_intro2': _selectedAtmosphere.join(','),
-      'self_intro3': _selectedPerson.join(','),
     };
   }
 
@@ -332,8 +322,6 @@ class CorpCareerInputKeyWordIntroState
         return _buildGrowthStep();
       case 1:
         return _buildAtmosphereStep();
-      case 2:
-        return _buildPersonStep();
       default:
         return const SizedBox.shrink();
     }
@@ -623,92 +611,6 @@ class CorpCareerInputKeyWordIntroState
     );
   }
   
-  // 스텝 2: 어떤 사람을 구직하고 싶은가
-  Widget _buildPersonStep() {
-    final customInputValue = _customInputController2.text.trim();
-    final hasCustomInput = customInputValue.isNotEmpty;
-    final totalSelected = _selectedPerson.length + (hasCustomInput ? 1 : 0);
-    
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-        Text(
-          _stepTitles[2],
-          style: TextStyle(
-            fontSize: 16.sp,
-            color: Colors.grey,
-            fontFamily: 'NotoSansKR',
-          ),
-        ),
-        SizedBox(height: 20.h),
-        ..._personOptions.map((option) {
-          final isSelected = _selectedPerson.contains(option);
-          return _buildCheckboxItem(
-            label: option,
-            isSelected: isSelected,
-            onTap: () {
-              setState(() {
-                if (isSelected) {
-                  _selectedPerson.remove(option);
-                } else {
-                  if (totalSelected < 3) {
-                    _selectedPerson.add(option);
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('최대 3개까지 선택 가능합니다.')),
-                    );
-                  }
-                }
-              });
-              _saveCachedData();
-            },
-          );
-        }),
-        // 직접 입력 옵션
-        _buildCheckboxItem(
-          label: '직접 입력',
-          isSelected: hasCustomInput,
-          onTap: () {
-            setState(() {
-              if (hasCustomInput) {
-                _customInputController2.clear();
-                _showCustomInput2 = false;
-              } else {
-                if (totalSelected < 3) {
-                  _showCustomInput2 = true;
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    _customInputFocusNode2.requestFocus();
-                    SystemChannels.textInput.invokeMethod('TextInput.show');
-                  });
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('최대 3개까지 선택 가능합니다.')),
-                  );
-                }
-              }
-            });
-            _saveCachedData();
-          },
-        ),
-        // 직접 입력 필드
-        _buildCustomInputField(
-          stepIndex: 2,
-          controller: _customInputController2,
-          focusNode: _customInputFocusNode2,
-          isVisible: _showCustomInput2,
-          onChanged: (value) {
-            setState(() {
-              if (value.trim().isEmpty) {
-                _showCustomInput2 = false;
-              }
-            });
-            _saveCachedData();
-          },
-        ),
-      ],
-    );
-  }
-  
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
@@ -716,8 +618,6 @@ class CorpCareerInputKeyWordIntroState
         return _selectedGrowth.isNotEmpty || _customInputController0.text.trim().isNotEmpty;
       case 1:
         return _selectedAtmosphere.isNotEmpty || _customInputController1.text.trim().isNotEmpty;
-      case 2:
-        return _selectedPerson.isNotEmpty || _customInputController2.text.trim().isNotEmpty;
       default:
         return false;
     }
@@ -729,7 +629,7 @@ class CorpCareerInputKeyWordIntroState
     
     _saveCachedData();
     
-    if (stepIndex < 2) {
+    if (stepIndex < 1) {
       setState(() {
         stepIndex++;
       });
@@ -760,22 +660,29 @@ class CorpCareerInputKeyWordIntroState
       }
       _saveCachedData();
     } else {
-      await _saveCachedData();
-                          final prefs = await SharedPreferences.getInstance();
-                          final corpId = prefs.getString('corpId');
-                          if (corpId != null && corpId.isNotEmpty) {
-                            await prefs.setString(
-          'corp_career_input_progress_$corpId', 'corp_4_3');
-                            debugPrint('📍 진행 상태 되돌림: corp_4_3');
-                          }
+      if (widget.isEditMode) {
+        // 수정 모드면 프로필로 이동
+        if (mounted) {
+          Navigator.of(context).pop(true);
+        }
+      } else {
+        await _saveCachedData();
+        final prefs = await SharedPreferences.getInstance();
+        final corpId = prefs.getString('corpId');
+        if (corpId != null && corpId.isNotEmpty) {
+          await prefs.setString(
+              'corp_career_input_progress_$corpId', 'corp_4_3');
+          debugPrint('📍 진행 상태 되돌림: corp_4_3');
+        }
 
-                          if (mounted) {
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(
-                                builder: (_) => CorpCareerInputKeyWord3(),
-                              ),
-                            );
-                          }
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => CorpCareerInputKeyWord3(),
+            ),
+          );
+        }
+      }
     }
   }
   
@@ -792,16 +699,11 @@ class CorpCareerInputKeyWordIntroState
         _selectedAtmosphere.add(_customInputController1.text.trim());
       }
     }
-    if (_customInputController2.text.trim().isNotEmpty) {
-      if (!_selectedPerson.contains(_customInputController2.text.trim())) {
-        _selectedPerson.add(_customInputController2.text.trim());
-      }
-    }
   }
   
   // 하단 버튼
   Widget _buildBottomButton() {
-    final isLastStep = stepIndex == 2;
+    final isLastStep = stepIndex == 1;
     
     return Container(
       padding: EdgeInsets.all(16.r),
@@ -877,36 +779,41 @@ class CorpCareerInputKeyWordIntroState
                               });
 
                           if (mounted) {
-                                // 체크포인트 팝업 표시
-                                final prefs = await SharedPreferences.getInstance();
-                                final corpId = prefs.getString('corpId') ?? '';
-                                
-                                showCheckPointPopupWithButtons(
-                                  context,
-                                  userId: corpId, // corpId를 userId 파라미터로 전달
-                                  title: '매칭에 큰! 도움이 되는 추가 정보를 입력하시겠어요?',
-                                  yesButtonText: '네!',
-                                  onNoTap: () {
-                                    // 아니요 버튼: 기존 홈으로 이동
-                                    Navigator.of(context).pushReplacement(
-                                      MaterialPageRoute(
-                                        builder: (_) => MatchCardAllListCorp(
-                                          title: "데일리",
-                                          corpId: corpId,
-                                        ),
+                            if (widget.isEditMode) {
+                              // 수정 모드면 프로필로 이동
+                              Navigator.of(context).pop(true);
+                            } else {
+                              // 체크포인트 팝업 표시
+                              final prefs = await SharedPreferences.getInstance();
+                              final corpId = prefs.getString('corpId') ?? '';
+                              
+                              showCheckPointPopupWithButtons(
+                                context,
+                                userId: corpId, // corpId를 userId 파라미터로 전달
+                                title: '매칭에 큰! 도움이 되는 추가 정보를 입력하시겠어요?',
+                                yesButtonText: '네!',
+                                onNoTap: () {
+                                  // 아니요 버튼: 기존 홈으로 이동
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(
+                                      builder: (_) => MatchCardAllListCorp(
+                                        title: "데일리",
+                                        corpId: corpId,
                                       ),
-                                    );
-                                  },
-                                  onYesTap: () {
-                                    // 네! 버튼: 추가 정보 입력 페이지로 이동
-                                    Navigator.of(context).pushReplacement(
-                                      MaterialPageRoute(
-                                        builder: (_) => const corpCareerbasicState(),
-                                      ),
-                                    );
-                                  },
-                                );
-                              }
+                                    ),
+                                  );
+                                },
+                                onYesTap: () {
+                                  // 네! 버튼: 추가 정보 입력 페이지로 이동
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(
+                                      builder: (_) => const corpCareerbasicState(),
+                                    ),
+                                  );
+                                },
+                              );
+                            }
+                          }
                             }
                           : _nextStep),
                   style: ButtonStyle(
@@ -952,52 +859,105 @@ class CorpCareerInputKeyWordIntroState
 
   @override
   Widget build(BuildContext context) {
-    final double navBottomPadding = 16.h;
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+    
+    // 하단 버튼 높이 계산 (SafeArea 포함)
+    final double bottomButtonHeight = 52.h + 32.r + media.viewPadding.bottom; // 버튼 높이 + padding + SafeArea
+
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0 + navBottomPadding),
-        child: TopNavigationBarNomalForm(
-          title: '기업 정보 등록',
-          isScrolled: _isScrolled,
-          bottomPadding: navBottomPadding,
-          onBack: null, // 헤더의 뒤로 버튼 제거
-        ),
-      ),
-      body: Column(
+      body: Stack(
         children: [
-          Expanded(
-            child: SingleChildScrollView(
-              controller: _verticalScrollController,
-              padding: EdgeInsets.only(
-                left: 16.w,
-                right: 16.w,
-                top: 16.h,
-                bottom: 20.h,
-              ),
+          // 상단 콘텐츠 영역 (하단 버튼 높이만큼 bottom padding 추가)
+          Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: bottomButtonHeight),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    "기업 소개·비전 정보",
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                      fontFamily: 'NotoSansKR',
+                  SizedBox(height: navHeight),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _verticalScrollController,
+                      padding: EdgeInsets.only(
+                        left: 16.w,
+                        right: 16.w,
+                        top: 16.h,
+                        bottom: 20.h,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "기업 소개·비전 정보",
+                            style: TextStyle(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black,
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                          SizedBox(height: 12.h),
+                          _buildStepContent(),
+                        ],
+                      ),
                     ),
                   ),
-                  SizedBox(height: 12.h),
-                  _buildStepContent(),
                 ],
               ),
             ),
           ),
-          _buildBottomButton(),
+
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFFEAB349).withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalForm(
+              title: '기업 정보 등록',
+              isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
+              onBack: null, // 헤더의 뒤로 버튼 제거
+            ),
+          ),
+
+          // 하단 버튼 (고정)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _buildBottomButton(),
+          ),
         ],
       ),
     );
-}
+  }
 
 }
 

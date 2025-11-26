@@ -8,7 +8,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class CorpCareerInputKeyWord extends StatefulWidget {
-  const CorpCareerInputKeyWord({Key? key}) : super(key: key);
+  final bool isEditMode; // 수정 모드 여부
+  final Map<String, dynamic>? existingData; // 기존 데이터
+
+  const CorpCareerInputKeyWord({
+    Key? key,
+    this.isEditMode = false,
+    this.existingData,
+  }) : super(key: key);
 
   @override
   CorpCareerInputKeyWordState createState() => CorpCareerInputKeyWordState();
@@ -16,7 +23,13 @@ class CorpCareerInputKeyWord extends StatefulWidget {
 
 class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with TickerProviderStateMixin {
   // 스텝 관리
-  int stepIndex = 0; // 0: MBTI, 1: 성격, 2: 어떤 인재를 채용하고 싶나요?, 3: 지원자의 어떤 부분에 높은 점수를 주고 싶나요?
+  int stepIndex = 0; // 0: 근무지 위치, 1: MBTI, 2: 성격, 3: 어떤 인재를 채용하고 싶나요?, 4: 지원자의 어떤 부분에 높은 점수를 주고 싶나요?
+
+  // 근무지 위치 관련
+  List<String> selectedLocations = []; // 선택된 근무지 위치 목록
+  String? selectedMainLocation; // 선택된 대분류
+  String? selectedLocationInitial; // 선택된 초성 필터 (근무지 위치 대분류)
+  String? selectedSubLocationInitial; // 선택된 초성 필터 (근무지 위치 소분류)
 
   List<String> jobExperience = []; // 업직종 관련 경험 (팝업에서 설정)
   List<String> appealList = []; // 어필 키워드
@@ -36,6 +49,27 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
   
   // 체크박스 애니메이션 컨트롤러
   final Map<String, AnimationController> _checkAnimationControllers = {};
+
+  // 근무지 위치 데이터 (3_select_target_info.dart에서 가져옴)
+  final Map<String, List<String>> locationData = {
+    '강원도': ['강릉시', '춘천시', '철원군', '홍천군', '횡성군', '평창군', '원주시', '화천군', '양구군', '속초시', '인제군', '양양군', '동해시', '영월군', '태백시', '삼척시', '정선군'],
+    '경기도': ['고양시', '남양주시', '부천시', '성남시 (분당/판교)', '수원시', '시흥시', '안산시', '안양시', '용인시', '의정부시', '평택시', '하남시', '화성시', '구리시', '광명시', '군포시', '김포시', '과천시', '안성시', '양주시', '의왕시', '여주시', '오산시', '이천시', '파주시', '포천시', '광주시(경기)', '양평군', '가평군', '동두천시', '연천군'],
+    '경상남도': ['김해시', '진주시', '창원시', '통영시', '사천시', '거제시', '밀양시', '양산시', '의령군', '합천군', '함안군', '창녕군', '고성군', '남해군', '하동군', '산청군', '함양군', '거창군'],
+    '경상북도': ['경산시', '구미시', '포항시', '경주시', '김천시', '안동시', '영주시', '영천시', '상주시', '문경시', '의성군', '청송군', '영양군', '영덕군', '청도군', '고령군', '성주군', '칠곡군', '예천군', '봉화군', '울진군', '울릉군'],
+    '광주광역시': ['동구', '북구', '서구', '광산구', '남구'],
+    '대구광역시': ['남구', '달서구', '수성구', '중구', '달성군', '북구', '동구', '서구'],
+    '대전광역시': ['서구', '유성구', '중구', '동구', '대덕구'],
+    '부산광역시': ['남구', '북구', '금정구', '해운대구','동구','동래구','부산진구','서구','영도구','연제구', '사상구','사하구','중구','기장군'],
+    '서울특별시': ['강남구', '강동구', '강북구', '강서구', '관악구', '광진구', '구로구', '금천구', '노원구', '도봉구', '동대문구', '동작구', '마포구', '서대문구', '서초구', '성동구', '성북구', '송파구', '양천구', '영등포구', '용산구', '은평구', '종로구', '중구', '중랑구'],
+    '세종특별자치시': ['전체'],
+    '울산광역시': ['남구', '중구', '동구', '북구', '울주군'],
+    '인천광역시': ['남동구', '부평구', '계양구','미추홀구', '동구', '서구', '강화군', '옹진군', '연수구'],
+    '전라남도': ['목포시', '순천시', '여수시', '나주시', '광양시', '담양군', '곡성군', '구례군', '고흥군', '보성군', '화순군', '장흥군', '강진군', '해남군', '영암군', '무안군', '함평군', '영광군', '장성군', '완도군', '진도군', '신안군'],
+    '전라북도': ['전주시', '군산시', '익산시', '정읍시', '남원시', '김제시', '완주군', '진안군', '무주군', '장수군', '임실군', '순창군', '고창군', '부안군'],
+    '제주특별자치도': ['서귀포시', '제주시'],
+    '충청남도': ['공주시', '보령시', '아산시', '서산시', '논산시', '계룡시', '당진시', '금산군', '부여군', '서천군', '청양군', '홍성군', '예산군', '태안군'],
+    '충청북도': ['청주시', '충주시', '제천시', '보은군', '옥천군', '영동군', '증평군', '진천군', '괴산군', '음성군', '단양군'],
+  };
 
   // 성격 키워드 옵션
   final List<String> _appealOptions = [
@@ -140,7 +174,20 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
 
   void setData(Map<String, dynamic> keywordData) {
     setState(() {
-      jobExperience = List<String>.from(keywordData['job_experience'] ?? []);
+      selectedLocations = parseList(keywordData['locations'] ?? []);
+      
+      // job_experience 처리: String 또는 List 모두 처리
+      final jobExp = keywordData['job_experience'];
+      if (jobExp == null) {
+        jobExperience = [];
+      } else if (jobExp is List) {
+        jobExperience = List<String>.from(jobExp);
+      } else if (jobExp is String) {
+        jobExperience = parseList(jobExp);
+      } else {
+        jobExperience = [];
+      }
+      
       final savedMbti = keywordData['mbti'];
       if (savedMbti != null) {
         if (savedMbti is List) {
@@ -160,7 +207,19 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
           }
         }
       }
-      appealList = List<String>.from(keywordData['appeal_status'] ?? []);
+      
+      // appeal_status 처리: String 또는 List 모두 처리
+      final appealStatus = keywordData['appeal_status'];
+      if (appealStatus == null) {
+        appealList = [];
+      } else if (appealStatus is List) {
+        appealList = List<String>.from(appealStatus);
+      } else if (appealStatus is String) {
+        appealList = parseList(appealStatus);
+      } else {
+        appealList = [];
+      }
+      
       _selectedPerson = parseList(keywordData['self_intro3'] ?? []);
       _selectedSpecialty = parseList(keywordData['specialty'] ?? []);
     });
@@ -206,7 +265,14 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
   void initState() {
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
-    _loadCachedData();
+    
+    // 수정 모드면 기존 데이터 로드, 아니면 캐시에서 복원
+    if (widget.isEditMode && widget.existingData != null) {
+      setData(widget.existingData!);
+    } else {
+      _loadCachedData();
+    }
+    
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
   
@@ -252,6 +318,9 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
       try {
         final data = jsonDecode(cachedJson) as Map<String, dynamic>;
         setState(() {
+          selectedLocations = List<String>.from(data['selectedLocations'] ?? []);
+          selectedLocationInitial = data['selectedLocationInitial'];
+          selectedSubLocationInitial = data['selectedSubLocationInitial'];
           jobExperience = List<String>.from(data['jobExperience'] ?? []);
           selectedMbtiList = List<String>.from(data['selectedMbtiList'] ?? []);
           _mbtiEnergy = data['mbtiEnergy'] ?? 0;
@@ -278,6 +347,9 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
 
     final cacheKey = 'corp_career_input_cache_${corpId}_page4';
     final data = {
+      'selectedLocations': selectedLocations,
+      'selectedLocationInitial': selectedLocationInitial,
+      'selectedSubLocationInitial': selectedSubLocationInitial,
       'jobExperience': jobExperience,
       'selectedMbtiList': selectedMbtiList,
       'mbtiEnergy': _mbtiEnergy,
@@ -308,15 +380,31 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
 
     final Map<String, dynamic> payload = {'corpId': corpId};
 
+    if (selectedLocations.isNotEmpty) payload['locations'] = selectedLocations.join(',');
     if (jobExperience.isNotEmpty) payload['job_experience'] = jobExperience;
     if (mbtiList.isNotEmpty) payload['mbti'] = mbtiList;
     if (appealList.isNotEmpty) payload['appeal_status'] = appealList;
-    if (_selectedPerson.isNotEmpty) payload['self_intro3'] = _selectedPerson;
+    // self_intro3는 백엔드에서 csvOrNull을 거치지 않으므로 JSON 배열 문자열로 저장됨
+    // 하지만 다른 필드들과 일관성을 위해 쉼표로 구분된 문자열로 전송
+    if (_selectedPerson.isNotEmpty) payload['self_intro3'] = _selectedPerson.join(',');
     if (_selectedSpecialty.isNotEmpty) payload['specialty'] = _selectedSpecialty;
 
     debugPrint('📤 전송할 데이터: $payload');
 
     try {
+      // 근무지 위치는 별도 API로 저장
+      if (selectedLocations.isNotEmpty) {
+        final locationPayload = {
+          'corpId': corpId,
+          'locations': selectedLocations.join(','),
+        };
+        await http.post(
+          Uri.parse('https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(locationPayload),
+        );
+      }
+
       final response = await http.post(
         Uri.parse('https://api.itlab.io.kr/corp_career_input4/saveCorpKeywordData'),
         headers: {
@@ -346,6 +434,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
 
   Map<String, dynamic> getKeywordData() {
     return {
+      "locations": selectedLocations,
       "job_experience": jobExperience,
       "mbti": mbtiList,
       "appeal_status": appealList,
@@ -426,16 +515,230 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
   Widget _buildStepContent() {
     switch (stepIndex) {
       case 0:
-        return _buildMbtiStep();
+        return _buildLocationStep();
       case 1:
-        return _buildAppealStep();
+        return _buildMbtiStep();
       case 2:
-        return _buildPersonStep();
+        return _buildAppealStep();
       case 3:
+        return _buildPersonStep();
+      case 4:
         return _buildSpecialtyStep();
       default:
         return const SizedBox.shrink();
     }
+  }
+
+  // 한글 초성 추출 함수
+  String getInitialConsonant(String text) {
+    if (text.isEmpty) return '';
+    final firstChar = text[0];
+    final code = firstChar.codeUnitAt(0);
+    
+    // 한글 유니코드 범위: AC00(가) ~ D7A3(힣)
+    if (code >= 0xAC00 && code <= 0xD7A3) {
+      final initialIndex = (code - 0xAC00) ~/ (21 * 28);
+      const initials = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+      return initials[initialIndex];
+    }
+    return '';
+  }
+  
+  // 초성 필터 버튼 위젯
+  Widget _buildInitialFilter({
+    required List<String> items,
+    required String? selectedInitial,
+    required Function(String?) onInitialSelected,
+  }) {
+    // 실제로 존재하는 초성만 추출
+    final Set<String> availableInitials = {};
+    for (final item in items) {
+      final initial = getInitialConsonant(item);
+      if (initial.isNotEmpty) {
+        availableInitials.add(initial);
+      }
+    }
+    
+    // 초성을 정렬 (ㄱ, ㄴ, ㄷ, ㄹ, ㅁ, ㅂ, ㅅ, ㅇ, ㅈ, ㅊ, ㅋ, ㅌ, ㅍ, ㅎ 순서)
+    const initialOrder = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+    final sortedInitials = availableInitials.toList()..sort((a, b) {
+      final indexA = initialOrder.indexOf(a);
+      final indexB = initialOrder.indexOf(b);
+      if (indexA == -1 && indexB == -1) return a.compareTo(b);
+      if (indexA == -1) return 1;
+      if (indexB == -1) return -1;
+      return indexA.compareTo(indexB);
+    });
+    
+    return Wrap(
+      spacing: 8.w,
+      runSpacing: 8.h,
+      children: [
+        // 전체 버튼
+        GestureDetector(
+          onTap: () => onInitialSelected(null),
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20.r),
+            ),
+            child: Text(
+              '전체',
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'NotoSansKR',
+                color: selectedInitial == null 
+                    ? const Color(0xFFEAB349) 
+                    : Colors.grey,
+              ),
+            ),
+          ),
+        ),
+        // 초성 버튼들 (실제로 존재하는 초성만 표시)
+        ...sortedInitials.map((initial) {
+          final isSelected = selectedInitial == initial;
+          return GestureDetector(
+            onTap: () => onInitialSelected(isSelected ? null : initial),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20.r),
+              ),
+              child: Text(
+                initial,
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'NotoSansKR',
+                  color: isSelected 
+                      ? const Color(0xFFEAB349) 
+                      : Colors.grey,
+                ),
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  // 스텝 0: 근무지 위치 선택
+  Widget _buildLocationStep() {
+    // 대분류 목록 (ㄱ, ㄴ, ㄷ 순서)
+    final sortedMainLocations = locationData.keys.toList()..sort();
+    
+    // 초성 필터 적용
+    final filteredMainLocations = selectedLocationInitial == null
+        ? sortedMainLocations
+        : sortedMainLocations.where((location) {
+            return getInitialConsonant(location) == selectedLocationInitial;
+          }).toList();
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '근무지 위치를 선택해주세요!',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        
+        // 대분류 선택
+        Text(
+          selectedMainLocation != null
+              ? '$selectedMainLocation > 소분류 선택'
+              : '대분류',
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'NotoSansKR',
+            color: Colors.black87,
+          ),
+        ),
+        SizedBox(height: 8.h),
+        
+        // 초성 필터 (대분류 선택 중이 아닐 때만 표시)
+        if (selectedMainLocation == null) ...[
+          _buildInitialFilter(
+            items: sortedMainLocations,
+            selectedInitial: selectedLocationInitial,
+            onInitialSelected: (initial) {
+              setState(() {
+                selectedLocationInitial = initial;
+              });
+              _saveCachedData();
+            },
+          ),
+          SizedBox(height: 16.h),
+        ],
+        
+        if (selectedMainLocation == null) ...[
+          ...filteredMainLocations.map((mainLocation) {
+            return _buildCheckboxItem(
+              label: mainLocation,
+              isSelected: false,
+              onTap: () {
+                setState(() {
+                  selectedMainLocation = mainLocation;
+                });
+                _saveCachedData();
+              },
+            );
+          }),
+        ],
+        
+        // 소분류 선택
+        if (selectedMainLocation != null) ...[
+          SizedBox(height: 8.h),
+          // 소분류 초성 필터
+          _buildInitialFilter(
+            items: locationData[selectedMainLocation!] ?? [],
+            selectedInitial: selectedSubLocationInitial,
+            onInitialSelected: (initial) {
+              setState(() {
+                selectedSubLocationInitial = initial;
+              });
+              _saveCachedData();
+            },
+          ),
+          SizedBox(height: 16.h),
+          // 초성 필터 적용된 소분류 목록
+          ...(locationData[selectedMainLocation!] ?? [])
+              .where((subLocation) {
+                if (selectedSubLocationInitial == null) return true;
+                return getInitialConsonant(subLocation) == selectedSubLocationInitial;
+              })
+              .map((subLocation) {
+                final locationStr = '$selectedMainLocation > $subLocation';
+                final isSelected = selectedLocations.isNotEmpty && selectedLocations.first == locationStr;
+                return _buildCheckboxItem(
+                  label: subLocation,
+                  isSelected: isSelected,
+                  onTap: () {
+                    setState(() {
+                      if (isSelected) {
+                        // 선택 해제
+                        selectedLocations.clear();
+                      } else {
+                        // 기존 선택 제거 후 새로 선택 (단일 선택)
+                        selectedLocations.clear();
+                        selectedLocations.add(locationStr);
+                      }
+                    });
+                    _saveCachedData();
+                  },
+                );
+              }),
+        ],
+      ],
+    );
   }
   
   // MBTI 컬럼 위젯 빌드
@@ -584,7 +887,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
     );
   }
 
-  // 스텝 0: MBTI 선택
+  // 스텝 1: MBTI 선택
   Widget _buildMbtiStep() {
     final currentMbti = currentMbtiString;
     final canAdd = selectedMbtiList.length < 3 && !selectedMbtiList.contains(currentMbti);
@@ -713,7 +1016,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
     );
   }
   
-  // 스텝 1: 성격 선택
+  // 스텝 2: 성격 선택
   Widget _buildAppealStep() {
     return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -754,7 +1057,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
     );
   }
   
-  // 스텝 2: 어떤 인재를 채용하고 싶나요?
+  // 스텝 3: 어떤 인재를 채용하고 싶나요?
   Widget _buildPersonStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -795,7 +1098,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
     );
   }
   
-  // 스텝 3: 지원자의 어떤 부분에 높은 점수를 주고 싶나요?
+  // 스텝 4: 지원자의 어떤 부분에 높은 점수를 주고 싶나요?
   Widget _buildSpecialtyStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -840,12 +1143,15 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
       case 0:
-        return selectedMbtiList.isNotEmpty; // 최소 1개 이상 선택되어야 함
+        // 근무지 위치: 1개만 선택되어 있으면 활성화
+        return selectedLocations.length == 1;
       case 1:
-        return appealList.isNotEmpty;
+        return selectedMbtiList.isNotEmpty; // 최소 1개 이상 선택되어야 함
       case 2:
-        return _selectedPerson.isNotEmpty;
+        return appealList.isNotEmpty;
       case 3:
+        return _selectedPerson.isNotEmpty;
+      case 4:
         return _selectedSpecialty.isNotEmpty;
       default:
         return false;
@@ -856,10 +1162,18 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
   void _nextStep() {
     if (!_isNextButtonEnabled) return;
     
+    // 소분류 선택 중이면 대분류 초기화하고 다음 스텝으로
+    if (stepIndex == 0 && selectedMainLocation != null) {
+      setState(() {
+        selectedMainLocation = null;
+        selectedSubLocationInitial = null; // 소분류 초성 필터 초기화
+      });
+    }
+    
     _saveCachedData();
     
-    if (stepIndex < 3) {
-                        setState(() {
+    if (stepIndex < 4) {
+      setState(() {
         stepIndex++;
       });
       
@@ -875,6 +1189,16 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
   
   // 이전 스텝으로 이동
   void _previousStep() async {
+    // 소분류 선택 중이면 대분류로 이동 (체크 해제)
+    if (stepIndex == 0 && selectedMainLocation != null) {
+      setState(() {
+        selectedMainLocation = null;
+        selectedSubLocationInitial = null; // 소분류 초성 필터 초기화
+      });
+      _saveCachedData();
+      return;
+    }
+    
     if (stepIndex > 0) {
       setState(() {
         stepIndex--;
@@ -889,28 +1213,35 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
       }
       _saveCachedData();
     } else {
-      await _saveCachedData();
-      final prefs = await SharedPreferences.getInstance();
-                                final corpId = prefs.getString('corpId');
-                                if (corpId != null && corpId.isNotEmpty) {
-                                  await prefs.setString(
-            'corp_career_input_progress_$corpId', 'corp_3_2');
-                                  debugPrint('📍 진행 상태 되돌림: corp_3_2');
-                                }
+      if (widget.isEditMode) {
+        // 수정 모드면 프로필로 이동
+        if (mounted) {
+          Navigator.of(context).pop(true);
+        }
+      } else {
+        await _saveCachedData();
+        final prefs = await SharedPreferences.getInstance();
+        final corpId = prefs.getString('corpId');
+        if (corpId != null && corpId.isNotEmpty) {
+          await prefs.setString(
+              'corp_career_input_progress_$corpId', 'corp_3_2');
+          debugPrint('📍 진행 상태 되돌림: corp_3_2');
+        }
 
-                                if (mounted) {
-                                  Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute(
-                                      builder: (_) => CorpCareerInputTarget2(),
-                                    ),
-                                  );
-                                }
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => CorpCareerInputTarget2(),
+            ),
+          );
+        }
+      }
     }
   }
   
   // 하단 버튼
   Widget _buildBottomButton() {
-    final isLastStep = stepIndex == 3;
+    final isLastStep = stepIndex == 4;
     
     return Container(
       padding: EdgeInsets.all(16.r),
@@ -940,8 +1271,8 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
                       borderRadius: BorderRadius.circular(12.r),
                     ),
                   ),
-                  child: Text(
-                    stepIndex > 0 ? "이전" : "뒤로",
+                  child:                   Text(
+                    (stepIndex > 0 || (stepIndex == 0 && selectedMainLocation != null)) ? "이전" : "뒤로",
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
@@ -980,8 +1311,13 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
                                 _isSaving = false;
                               });
 
-                                if (mounted) {
-                                Navigator.of(context).push(_createCardRoute());
+                              if (mounted) {
+                                if (widget.isEditMode) {
+                                  // 수정 모드면 프로필로 이동
+                                  Navigator.of(context).pop(true);
+                                } else {
+                                  Navigator.of(context).push(_createCardRoute());
+                                }
                               }
                             }
                           : _nextStep),
@@ -1028,48 +1364,101 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
 
   @override
   Widget build(BuildContext context) {
-    final double navBottomPadding = 16.h;
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+    
+    // 하단 버튼 높이 계산 (SafeArea 포함)
+    final double bottomButtonHeight = 52.h + 32.r + media.viewPadding.bottom; // 버튼 높이 + padding + SafeArea
+
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.0 + navBottomPadding),
-        child: TopNavigationBarNomalForm(
-          title: '기업 정보 등록',
-          isScrolled: _isScrolled,
-          bottomPadding: navBottomPadding,
-          onBack: null, // 헤더의 뒤로 버튼 제거
-        ),
-      ),
-      body: Column(
+      body: Stack(
         children: [
-          Expanded(
-            child: SingleChildScrollView(
-              controller: _verticalScrollController,
-              padding: EdgeInsets.only(
-                left: 16.w,
-                right: 16.w,
-                top: 16.h,
-                bottom: 20.h,
-              ),
+          // 상단 콘텐츠 영역 (하단 버튼 높이만큼 bottom padding 추가)
+          Positioned.fill(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: bottomButtonHeight),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    "지원자 경험·MBTI·성격 정보",
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                      fontFamily: 'NotoSansKR',
+                  SizedBox(height: navHeight),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: _verticalScrollController,
+                      padding: EdgeInsets.only(
+                        left: 16.w,
+                        right: 16.w,
+                        top: 16.h,
+                        bottom: 20.h,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "지원자 경험·MBTI·성격 정보",
+                            style: TextStyle(
+                              fontSize: 20.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black,
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                          SizedBox(height: 12.h),
+                          _buildStepContent(),
+                        ],
+                      ),
                     ),
                   ),
-                  SizedBox(height: 12.h),
-                  _buildStepContent(),
-            ],
+                ],
+              ),
+            ),
           ),
-        ),
+
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFFEAB349).withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalForm(
+              title: '기업 정보 등록',
+              isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
+              onBack: null, // 헤더의 뒤로 버튼 제거
+            ),
           ),
-          _buildBottomButton(),
+
+          // 하단 버튼 (고정)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _buildBottomButton(),
+          ),
         ],
       ),
     );
@@ -1077,24 +1466,22 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
 
   Route _createCardRoute() {
     return PageRouteBuilder(
-      transitionDuration: const Duration(milliseconds: 700),
+      transitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (context, animation, secondaryAnimation) =>
           const CorpCareerInputKeyWord3(),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final rotate = Tween(begin: -1.0, end: 0.0).animate(
-          CurvedAnimation(parent: animation, curve: Curves.easeInOut),
-        );
-        return AnimatedBuilder(
-          animation: rotate,
+        // 왼쪽에서 오른쪽으로 슬라이드
+        final offsetAnimation = Tween<Offset>(
+          begin: const Offset(1.0, 0.0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeInOut,
+        ));
+
+        return SlideTransition(
+          position: offsetAnimation,
           child: child,
-          builder: (context, child) {
-            final angle = rotate.value * 3.1416 / 2;
-            return Transform(
-              transform: Matrix4.rotationY(angle),
-              alignment: Alignment.center,
-              child: child,
-            );
-          },
         );
       },
     );

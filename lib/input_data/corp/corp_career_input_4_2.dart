@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:trustjob/input_data/corp/5_select_target_personality.dart';
 import 'package:trustjob/input_data/corp/6_select_target_type.dart';
-import 'package:trustjob/input_data/corp/7_input_corp_future.dart';
+import 'package:trustjob/input_data/corp/2_input_future_and_mood.dart';
 import 'package:trustjob/components/popup/popup_work_type_1.dart';
 import '../../components/progress.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';

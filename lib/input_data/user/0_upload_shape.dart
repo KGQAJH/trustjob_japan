@@ -1387,8 +1387,25 @@ class UserCareerInputImageState extends State<UserCareerImage> {
 
   /// 다음 페이지로 이동하는 라우트
   Route _createCardRoute() {
-    return MaterialPageRoute(
-      builder: (context) => UserEducationInput(userId: widget.userId),
+    return PageRouteBuilder(
+      transitionDuration: const Duration(milliseconds: 300),
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          UserEducationInput(userId: widget.userId),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        // 왼쪽에서 오른쪽으로 슬라이드
+        final offsetAnimation = Tween<Offset>(
+          begin: const Offset(1.0, 0.0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeInOut,
+        ));
+
+        return SlideTransition(
+          position: offsetAnimation,
+          child: child,
+        );
+      },
     );
   }
 }
