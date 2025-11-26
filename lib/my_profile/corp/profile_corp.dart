@@ -331,7 +331,10 @@ class _CorpProfileState extends State<CorpProfile>
         currentUserType: 'corp',
       ),
       backgroundColor: Colors.white,
-        body: Column(children: [
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
                 TopNavigationBarNomalFormInfo(
             title: "내 정보",
                   currentUserType: 'corp',

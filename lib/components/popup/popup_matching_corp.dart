@@ -60,7 +60,11 @@ class _MatchingCorpResultPopupState extends State<MatchingResultPopup_corp> {
         width: 300,
         height: 400,
         child: isLoading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+                ),
+              )
             : matchingResults.isEmpty
                 ? const Center(child: Text('매칭 결과가 없습니다.'))
                 : ListView.builder(

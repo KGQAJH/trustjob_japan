@@ -114,7 +114,11 @@ Future<void> showOcrJudgeDialogProgressAware(
                         ],
                       ),
                       SizedBox(height: 16.h),
-                      const Center(child: CircularProgressIndicator()),
+                      const Center(
+                        child: CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+                        ),
+                      ),
                     ] else ...[
                       Padding(
                         padding: EdgeInsets.only(top: 6.h, bottom: 12.h),

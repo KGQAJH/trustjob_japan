@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 
 
 /// 광고 데이터 (UI 그대로 사용)
@@ -261,23 +262,36 @@ class _AdCard extends StatelessWidget {
   }
 
   /// SVG (.svg) ↔ 비트맵 자동 처리 + 에러 플레이스홀더
-  Widget _buildImage(String url) {
-  final fixed = url; // ← 원본 유지 (http 그대로)
-  final isSvg = fixed.toLowerCase().endsWith('.svg');
+  Widget _buildImage(String url, BuildContext context) {
+    final fixed = url; // ← 원본 유지 (http 그대로)
+    final isSvg = fixed.toLowerCase().endsWith('.svg');
 
-  if (isSvg) {
+    if (isSvg) {
+      return fixed.startsWith('http')
+          ? SvgPicture.network(fixed, fit: BoxFit.cover,
+              placeholderBuilder: (_) => Container(color: Colors.grey.shade300))
+          : SvgPicture.asset(fixed, fit: BoxFit.cover,
+              placeholderBuilder: (_) => Container(color: Colors.grey.shade300));
+    }
+
+    // 레티나 디스플레이 최적화: 실제 카드 크기 계산
+    // 각 카드 크기: 165 × 330px (childAspectRatio: 0.50 기준)
+    final dpr = MediaQuery.of(context).devicePixelRatio;
+    final memWidth = (165 * dpr).round();
+    final memHeight = (330 * dpr).round();
+
     return fixed.startsWith('http')
-        ? SvgPicture.network(fixed, fit: BoxFit.cover,
-            placeholderBuilder: (_) => Container(color: Colors.grey.shade300))
-        : SvgPicture.asset(fixed, fit: BoxFit.cover,
-            placeholderBuilder: (_) => Container(color: Colors.grey.shade300));
-  }
-
-  return fixed.startsWith('http')
-      ? Image.network(fixed, fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _error())
-      : Image.asset(fixed, fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _error());
+        ? CachedNetworkImage(
+            imageUrl: fixed,
+            fit: BoxFit.cover,
+            memCacheWidth: memWidth,
+            memCacheHeight: memHeight,
+            filterQuality: FilterQuality.medium,
+            placeholder: (_, __) => Container(color: Colors.grey.shade300),
+            errorWidget: (_, __, ___) => _error(),
+          )
+        : Image.asset(fixed, fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => _error());
   }
 
 
@@ -297,8 +311,7 @@ class _AdCard extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            _buildImage(ad.imageUrl),
-            Container(color: Colors.black38),
+            _buildImage(ad.imageUrl, context),
             Align(
               alignment: Alignment.bottomCenter,
               child: Container(
@@ -306,7 +319,7 @@ class _AdCard extends StatelessWidget {
                 margin: const EdgeInsets.all(8),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: ad.fontBgColor.withOpacity(ad.fontBgOpacity),
+                  color: ad.fontBgColor.withValues(alpha: ad.fontBgOpacity),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Column(

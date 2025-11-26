@@ -1031,7 +1031,11 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       future: _initializeVideo,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator()); // 로딩 표시
+          return const Center(
+            child: CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+            ),
+          ); // 로딩 표시
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1334,7 +1338,11 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                       ),
                     )
                   else if (widget.corpShortformUrl?.isNotEmpty ?? false)
-                    const Center(child: CircularProgressIndicator()),
+                    const Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+                      ),
+                    ),
                   const SizedBox(height: 15),
                   Center(
                     child: SizedBox(

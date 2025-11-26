@@ -122,7 +122,11 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent> {
   Widget build(BuildContext context) {
     if (isLoading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(
+          child: CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+          ),
+        ),
       );
     }
     return Scaffold(

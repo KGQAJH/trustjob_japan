@@ -436,7 +436,11 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
           ),
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+                    ),
+                  )
                 : SingleChildScrollView(
                     child: Center(
                       child: ConstrainedBox(

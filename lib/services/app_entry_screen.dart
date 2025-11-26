@@ -28,7 +28,7 @@ import '../input_data/corp/7_input_corp_future.dart'; // ✅ 추가: 기업 자�
 
 // ✅ 추가: 서버 모니터, 권한/로그인 팝업들
 import '../server_monitor.dart';
-import '../components/popup/popup_login.dart';
+// import '../components/popup/popup_login.dart'; // 사용 안 함
 import '../ads/ads_repository.dart';
 import 'proposal_notification_service.dart';
 import 'socket_service.dart'; // ✅ 글로벌 Socket.io 서비스
@@ -45,6 +45,7 @@ class AppEntryScreen extends StatefulWidget {
 
 class _AppEntryScreenState extends State<AppEntryScreen> {
   bool? isLoggedIn;
+  Widget? _targetScreen; // 미리 준비된 화면
 
   @override
   void initState() {
@@ -61,13 +62,20 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       await prefs.setBool('event_popup_active', false);
 
       // ① 패널 광고 이미지 프리패치 (SVG/PNG 모두)
-      //    화면 전환/레이아웃 준비와 병렬로 미리 다운로드 → 그리드 렌더링 속도 ↑
       await AdsRepository.I.prefetchOnAppStart(context);
 
       // ✅ 최초 실행 시 권한/로그인 안내 팝업
       await _checkFirstRunAndShowPermissionPopups();
 
-      // ✅ 진입 시 광고
+      // ✅ 서버 모니터링 시작 (전역 네비게이터 기반)
+      ServerMonitor().startMonitoring();
+
+      // ✅ 스플래시 단계에서 모든 데이터 로딩 완료 (화면은 미리 준비만)
+      await _prepareTargetScreen();
+
+      if (!mounted) return;
+
+      // ✅ 로딩 완료 후 광고 표시
       if (widget.showAdOnEnter && await OverlayFullAdsHelper.shouldShow()) {
         if (!mounted) return;
         await showGeneralDialog(
@@ -86,12 +94,52 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
         );
       }
 
-      // ✅ 서버 모니터링 시작 (전역 네비게이터 기반)
-      ServerMonitor().startMonitoring();
-
-      // ✅ 로그인 상태에 따라 라우팅
-      await _checkLoginStatus();
+      // ✅ 광고 닫힌 후 미리 준비된 화면으로 즉시 전환
+      if (!mounted || _targetScreen == null) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => _targetScreen!),
+      );
     });
+  }
+
+  /// 스플래시 단계에서 데이터 로딩하고 타겟 화면 준비
+  Future<void> _prepareTargetScreen() async {
+    final prefs = await SharedPreferences.getInstance();
+    final loggedIn = prefs.getBool('isLoggedIn') ?? false;
+
+    setState(() {
+      isLoggedIn = loggedIn;
+    });
+
+    if (!loggedIn) {
+      _targetScreen = const LoginScreen();
+      return;
+    }
+
+    // 로그인된 경우 사용자 데이터 로딩
+    final userId = prefs.getString('userId');
+    final corpId = prefs.getString('corpId');
+
+    if (userId != null && userId != "-1") {
+      // 제안 알림 서비스 시작
+      ProposalNotificationService.startListening(context);
+
+      _targetScreen = MatchCardAllList(
+        title: "데일리",
+        userId: userId,
+        currentUserType: 'user',
+      );
+    } else if (corpId != null && corpId != "-1") {
+      // 제안 알림 서비스 시작
+      ProposalNotificationService.startListening(context);
+
+      _targetScreen = MatchCardAllListCorp(
+        title: "데일리",
+        corpId: corpId,
+      );
+    } else {
+      _targetScreen = const LoginScreen();
+    }
   }
 
   Future<void> _checkLoginStatus() async {

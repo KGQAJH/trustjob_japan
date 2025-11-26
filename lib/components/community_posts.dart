@@ -82,7 +82,11 @@ class _CommunityPostsState extends State<CommunityPosts> {
         if (_isLoading)
           const Padding(
             padding: EdgeInsets.all(20),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+              ),
+            ),
           ),
 
         /* 에러 발생 */
@@ -109,80 +113,63 @@ class _CommunityPostsState extends State<CommunityPosts> {
 
   /* ---------------- 카드 ---------------- */
   Widget _buildCard(Map<String, dynamic> post) {
+    // 타이틀 스타일
+    const titleStyle = TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+      color: Colors.black,
+    );
+
+    // 설명 스타일
+    const snippetStyle = TextStyle(
+      fontSize: 13,
+      color: Colors.black87,
+    );
+
+    // 타이틀 텍스트
+    final titleText = post['title'] ?? '';
+    // 설명 텍스트
+    final snippetText = post['snippet'] ?? '';
+
     return Container(
       width: double.infinity,
-      child: Stack(
-        alignment: Alignment.topLeft,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(
+          color: Color(0xFFEAB349),
+          width: 2,
+        ),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Render PNG background across full width
-          Image.asset(
-            'assets/daily/note_type.png',
-            width: double.infinity,
-            fit: BoxFit.fitWidth,
-          ),
-          // Overlay fetched text on top of the PNG
-          LayoutBuilder(
-            builder: (context, constraints) {
-              // 사용 가능한 너비 계산 (좌우 패딩 제외)
-              final availableWidth =
-                  constraints.maxWidth - 70 - 40; // left: 70, right: 40
-
-              // 타이틀 스타일
-              const titleStyle = TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: Colors.black,
-              );
-
-              // 설명 스타일
-              const snippetStyle = TextStyle(
-                fontSize: 13,
-                color: Colors.black87,
-              );
-
-              // 타이틀 텍스트
-              final titleText = post['title'] ?? '';
-              // 설명 텍스트
-              final snippetText = post['snippet'] ?? '';
-
-              return Padding(
-                padding: const EdgeInsets.only(top: 100, left: 70, right: 40),
-                child: SizedBox(
-                  width: availableWidth,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // 타이틀 텍스트
-                      if (titleText.isNotEmpty)
-                        Text(
-                          titleText,
-                          style: titleStyle,
-                          textAlign: TextAlign.left,
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 2,
-                          softWrap: true,
-                        ),
-                      // 타이틀과 설명 사이 간격
-                      if (titleText.isNotEmpty && snippetText.isNotEmpty)
-                        const SizedBox(height: 4),
-                      // 설명 텍스트
-                      if (snippetText.isNotEmpty)
-                        Text(
-                          snippetText,
-                          style: snippetStyle,
-                          textAlign: TextAlign.left,
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 20,
-                          softWrap: true,
-                        ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
+          // 타이틀 텍스트
+          if (titleText.isNotEmpty)
+            Text(
+              titleText,
+              style: titleStyle,
+              textAlign: TextAlign.left,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
+              softWrap: true,
+            ),
+          // 타이틀과 설명 사이 간격
+          if (titleText.isNotEmpty && snippetText.isNotEmpty)
+            const SizedBox(height: 8),
+          // 설명 텍스트
+          if (snippetText.isNotEmpty)
+            Text(
+              snippetText,
+              style: snippetStyle,
+              textAlign: TextAlign.left,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 20,
+              softWrap: true,
+            ),
         ],
       ),
     );

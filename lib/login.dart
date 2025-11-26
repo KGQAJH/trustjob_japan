@@ -109,7 +109,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(
                           children: [
                             SizedBox(height: 25.h),
-                            AdSlider3(),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
+                              child: AdSlider3(horizontalPadding: 10),
+                            ),
                             SizedBox(height: 5.h),
                             MemberTypeSelector(
                               personalText: '개인회원',

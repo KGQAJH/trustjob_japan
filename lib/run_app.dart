@@ -30,7 +30,7 @@ import 'input_data/corp/corp_career_input_4_2.dart';
 import 'input_data/corp/6_select_target_type.dart';
 import 'input_data/corp/7_input_corp_future.dart';
 import 'server_monitor.dart';
-import 'components/popup/popup_login.dart';
+// import 'components/popup/popup_login.dart'; // 사용 안 함
 import 'ads/ads_repository.dart';
 import 'services/proposal_notification_service.dart';
 import 'services/socket_service.dart';
@@ -424,13 +424,13 @@ class _SplashStoryPageState extends State<SplashStoryPage>
 
     try {
       if (!loggedIn) {
-        // 비로그인 상태: 로그인 팝업 표시
-        debugPrint('[POPUP] 로그인 안내 팝업 표시 (광고 위)');
-        await _showConstrainedDialog(
-          context: context,
-          child: LoginPopup(onConfirm: () => Navigator.of(context).pop()),
-          useRootNavigator: true, // 광고 위에 표시
-        );
+        // 비로그인 상태: 로그인 팝업 제거됨 (LoginPopup 사용 안 함)
+        debugPrint('[POPUP] 비로그인 상태 - 팝업 표시 안 함');
+        // await _showConstrainedDialog(
+        //   context: context,
+        //   child: LoginPopup(onConfirm: () => Navigator.of(context).pop()),
+        //   useRootNavigator: true,
+        // );
       } else if (_needsInfoPopup && mounted) {
         // 로그인 상태 + 추가 정보 필요: 추가 정보 입력 팝업 표시
         debugPrint('[POPUP] 추가 정보 입력 필요 팝업 표시 (광고 위)');
