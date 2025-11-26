@@ -10,14 +10,39 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class CorpCareerInputData extends StatefulWidget {
-  const CorpCareerInputData({Key? key, required String corpId})
-      : super(key: key);
+  final String corpId;
+  final int? initialStep; // 초기 스텝 설정
+
+  const CorpCareerInputData({
+    Key? key,
+    required this.corpId,
+    this.initialStep,
+  }) : super(key: key);
 
   @override
   CorpCareerInputDataState createState() => CorpCareerInputDataState();
 }
 
 class CorpCareerInputDataState extends State<CorpCareerInputData> {
+  // 스텝 관리
+  int stepIndex = 0; // 0: 기업 소개, 1: 회사 업무
+
+  // 외부에서 스텝 인덱스 설정 가능하도록
+  void setStepIndex(int index) {
+    if (mounted) {
+      setState(() {
+        stepIndex = index;
+      });
+      if (_verticalScrollController.hasClients) {
+        _verticalScrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    }
+  }
+
   // 첫 번째 텍스트필드 용
   final TextEditingController _firstTextController = TextEditingController();
   final FocusNode _firstFocusNode = FocusNode();
@@ -47,6 +72,11 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
   @override
   void initState() {
     super.initState();
+    // 초기 스텝 설정
+    if (widget.initialStep != null) {
+      stepIndex = widget.initialStep!;
+    }
+    
     _verticalScrollController.addListener(_handleScrollChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
     _loadCachedData(); // ✅ 캐시에서 데이터 복원
@@ -249,23 +279,38 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                       : () async {
                           await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
 
-                          // ✅ 진행 상태를 이전 페이지로 되돌리기
-                          final prefs = await SharedPreferences.getInstance();
-                          final corpId = prefs.getString('corpId');
-                          if (corpId != null && corpId.isNotEmpty) {
-                            await prefs.setString(
-                                'corp_career_input_progress_$corpId', 'corp_1');
-                            debugPrint('📍 진행 상태 되돌림: corp_1');
-                          }
+                          if (stepIndex > 0) {
+                            // 이전 스텝으로 이동
+                            setState(() {
+                              stepIndex--;
+                            });
+                            if (_verticalScrollController.hasClients) {
+                              _verticalScrollController.animateTo(
+                                0,
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeOut,
+                              );
+                            }
+                          } else {
+                            // 첫 번째 스텝이면 이전 페이지로 이동
+                            // ✅ 진행 상태를 이전 페이지로 되돌리기
+                            final prefs = await SharedPreferences.getInstance();
+                            final corpId = prefs.getString('corpId');
+                            if (corpId != null && corpId.isNotEmpty) {
+                              await prefs.setString(
+                                  'corp_career_input_progress_$corpId', 'corp_1');
+                              debugPrint('📍 진행 상태 되돌림: corp_1');
+                            }
 
-                          if (mounted) {
-                            // ✅ 이전 페이지로 이동
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    CorpCareerInput(corpId: corpId ?? ''),
-                              ),
-                            );
+                            if (mounted) {
+                              // ✅ 이전 페이지로 이동
+                              Navigator.of(context).pushReplacement(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      CorpCareerInput(corpId: corpId ?? ''),
+                                ),
+                              );
+                            }
                           }
                         },
                   style: ElevatedButton.styleFrom(
@@ -276,7 +321,7 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                     ),
                   ),
                   child: Text(
-                    "뒤로",
+                    stepIndex > 0 ? "이전" : "뒤로",
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
@@ -297,72 +342,95 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                       : () async {
                           if (_isSaving) return; // 중복 클릭 방지
 
-                          setState(() {
-                            _isSaving = true; // 저장 시작
-                          });
-
-                          try {
-                            // 입력된 데이터 가져오기
-                            String corpIntroduce =
-                                _firstTextController.text.trim();
-                            String corpDifferent =
-                                _secondTextController.text.trim();
-
-                            // 필수 입력 확인
-                            if (corpIntroduce.isEmpty ||
-                                corpDifferent.isEmpty) {
+                          // 현재 스텝의 입력값 검증
+                          if (stepIndex == 0) {
+                            // 첫 번째 스텝: 기업 소개
+                            if (_firstTextController.text.trim().isEmpty) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text("모든 필드를 입력해주세요.")),
+                                const SnackBar(content: Text("기업 소개를 입력해주세요.")),
                               );
+                              return;
+                            }
+                            // 다음 스텝으로 이동
+                            setState(() {
+                              stepIndex++;
+                            });
+                            if (_verticalScrollController.hasClients) {
+                              _verticalScrollController.animateTo(
+                                0,
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeOut,
+                              );
+                            }
+                          } else if (stepIndex == 1) {
+                            // 두 번째 스텝: 회사 업무 - 저장 및 다음 페이지로 이동
+                            setState(() {
+                              _isSaving = true; // 저장 시작
+                            });
+
+                            try {
+                              // 입력된 데이터 가져오기
+                              String corpIntroduce =
+                                  _firstTextController.text.trim();
+                              String corpDifferent =
+                                  _secondTextController.text.trim();
+
+                              // 필수 입력 확인
+                              if (corpIntroduce.isEmpty ||
+                                  corpDifferent.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text("모든 필드를 입력해주세요.")),
+                                );
+                                setState(() {
+                                  _isSaving = false;
+                                });
+                                return;
+                              }
+
+                              // 회사 소개 데이터 저장 시도
+                              print("회사 소개 데이터 저장 시작");
+                              try {
+                                await _saveCorpIntroToDatabase(
+                                    corpIntroduce, corpDifferent);
+                                print("✅ 회사 소개 데이터 저장 완료");
+                              } catch (saveError) {
+                                // ⚠️ 서버 저장 실패해도 캐시는 저장되어 있으므로 계속 진행
+                                print("⚠️ 서버 저장 실패 (캐시에는 저장됨): $saveError");
+                              }
+
+                              print("📍 다음 단계 진행: 진행 상태 저장 및 페이지 이동");
+
+                              // ✅ 경력 입력 진행 상태 저장
+                              final prefs = await SharedPreferences.getInstance();
+                              final corpId = prefs.getString('corpId');
+                              if (corpId != null && corpId.isNotEmpty) {
+                                await prefs.setString(
+                                    'corp_career_input_progress_$corpId',
+                                    'corp_3');
+                                debugPrint('📍 진행 상태 저장: corp_3');
+                              }
+
+                              // 저장이 다 끝났으니 _isSaving = false
                               setState(() {
                                 _isSaving = false;
                               });
-                              return;
+
+                              print("🚀 다음 페이지로 이동 시도 (mounted: $mounted)");
+                              if (mounted) {
+                                Navigator.of(context).push(_createCardRoute());
+                                print("✅ Navigator.push 호출 완료");
+                              }
+                            } catch (e) {
+                              print("데이터 저장 중 오류 발생: $e");
+                              setState(() {
+                                _isSaving = false;
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content:
+                                        Text("데이터 저장 중 오류가 발생했습니다. 다시 시도해주세요.")),
+                              );
                             }
-
-                            // 회사 소개 데이터 저장 시도
-                            print("회사 소개 데이터 저장 시작");
-                            try {
-                              await _saveCorpIntroToDatabase(
-                                  corpIntroduce, corpDifferent);
-                              print("✅ 회사 소개 데이터 저장 완료");
-                            } catch (saveError) {
-                              // ⚠️ 서버 저장 실패해도 캐시는 저장되어 있으므로 계속 진행
-                              print("⚠️ 서버 저장 실패 (캐시에는 저장됨): $saveError");
-                            }
-
-                            print("📍 다음 단계 진행: 진행 상태 저장 및 페이지 이동");
-
-                            // ✅ 경력 입력 진행 상태 저장
-                            final prefs = await SharedPreferences.getInstance();
-                            final corpId = prefs.getString('corpId');
-                            if (corpId != null && corpId.isNotEmpty) {
-                              await prefs.setString(
-                                  'corp_career_input_progress_$corpId',
-                                  'corp_3');
-                              debugPrint('📍 진행 상태 저장: corp_3');
-                            }
-
-                            // 저장이 다 끝났으니 _isSaving = false
-                            setState(() {
-                              _isSaving = false;
-                            });
-
-                            print("🚀 다음 페이지로 이동 시도 (mounted: $mounted)");
-                            if (mounted) {
-                              Navigator.of(context).push(_createCardRoute());
-                              print("✅ Navigator.push 호출 완료");
-                            }
-                          } catch (e) {
-                            print("데이터 저장 중 오류 발생: $e");
-                            setState(() {
-                              _isSaving = false;
-                            });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                  content:
-                                      Text("데이터 저장 중 오류가 발생했습니다. 다시 시도해주세요.")),
-                            );
                           }
                         },
                   style: ButtonStyle(
@@ -390,7 +458,7 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                           ),
                         )
                       : Text(
-                          "저장",
+                          stepIndex == 1 ? "저장" : "다음",
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,
@@ -431,73 +499,151 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                 top: 16.h,
                 bottom: 20.h,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    "기업 소개",
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                      fontFamily: 'NotoSansKR',
-                    ),
-                  ),
-                  SizedBox(height: 24.h),
-
-                  // ── 자기소개 TextField 1 ──
-                  TextField(
-                    controller: _firstTextController,
-                    focusNode: _firstFocusNode,
-                    maxLines: 5,
-                    maxLength: 100,
-                    style: TextStyle(
-                        fontSize: 15.sp,
-                        color: Colors.black,
-                        fontFamily: 'NotoSansKR'),
-                    decoration: InputDecoration(
-                      labelText: '우리 회사는 어떤 회사인가요?',
-                      labelStyle: TextStyle(
-                          fontSize: 15.sp,
-                          color: Colors.grey,
-                          fontFamily: 'NotoSansKR'),
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(5.r)),
-                      filled: true,
-                      fillColor: Colors.white,
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-
-                  // ── 자기소개 TextField 2 ──
-                  TextField(
-                    controller: _secondTextController,
-                    focusNode: _secondFocusNode,
-                    maxLines: 5,
-                    maxLength: 100,
-                    style: TextStyle(
-                        fontSize: 15.sp,
-                        color: Colors.black,
-                        fontFamily: 'NotoSansKR'),
-                    decoration: InputDecoration(
-                      labelText: '우리 회사는 무슨 일을 하는 회사인가요?',
-                      labelStyle: TextStyle(
-                          fontSize: 15.sp,
-                          color: Colors.grey,
-                          fontFamily: 'NotoSansKR'),
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(5.r)),
-                      filled: true,
-                      fillColor: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
+              child: _buildStepContent(),
             ),
           ),
           _buildBottomButton(),
         ],
       ),
+    );
+  }
+
+  // 스텝별 컨텐츠 빌드
+  Widget _buildStepContent() {
+    switch (stepIndex) {
+      case 0:
+        return _buildFirstStep();
+      case 1:
+        return _buildSecondStep();
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+
+  // 스텝 0: 기업 소개 입력
+  Widget _buildFirstStep() {
+    // 스텝이 변경될 때 포커스 설정
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (stepIndex == 0 && mounted) {
+        _firstFocusNode.requestFocus();
+      }
+    });
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '우리 회사는 어떤 회사인가요?',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 100.h),
+        TextField(
+          controller: _firstTextController,
+          focusNode: _firstFocusNode,
+          autofocus: true,
+          maxLines: 5,
+          maxLength: 100,
+          style: TextStyle(
+            fontSize: 20.sp,
+            color: Colors.black,
+            fontFamily: 'NotoSansKR',
+          ),
+          decoration: InputDecoration(
+            labelText: '기업 소개',
+            hintText: '회사에 대해 설명해주세요',
+            labelStyle: TextStyle(
+              fontSize: 15.sp,
+              color: Colors.grey,
+              fontFamily: 'NotoSansKR',
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(5.r),
+            ),
+            filled: true,
+            fillColor: Colors.white,
+          ),
+          textInputAction: TextInputAction.done,
+          onChanged: (_) {
+            setState(() {});
+            _saveCachedData();
+          },
+          onSubmitted: (_) {
+            if (_firstTextController.text.trim().isNotEmpty) {
+              setState(() {
+                stepIndex++;
+              });
+              _firstFocusNode.unfocus();
+              if (_verticalScrollController.hasClients) {
+                _verticalScrollController.animateTo(
+                  0,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOut,
+                );
+              }
+            }
+          },
+        ),
+      ],
+    );
+  }
+
+  // 스텝 1: 회사 업무 입력
+  Widget _buildSecondStep() {
+    // 스텝이 변경될 때 포커스 설정
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (stepIndex == 1 && mounted) {
+        _secondFocusNode.requestFocus();
+      }
+    });
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '우리 회사는 무슨 일을 하는 회사인가요?',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 100.h),
+        TextField(
+          controller: _secondTextController,
+          focusNode: _secondFocusNode,
+          autofocus: true,
+          maxLines: 5,
+          maxLength: 100,
+          style: TextStyle(
+            fontSize: 20.sp,
+            color: Colors.black,
+            fontFamily: 'NotoSansKR',
+          ),
+          decoration: InputDecoration(
+            labelText: '회사 업무',
+            hintText: '회사가 하는 일을 설명해주세요',
+            labelStyle: TextStyle(
+              fontSize: 15.sp,
+              color: Colors.grey,
+              fontFamily: 'NotoSansKR',
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(5.r),
+            ),
+            filled: true,
+            fillColor: Colors.white,
+          ),
+          textInputAction: TextInputAction.done,
+          onChanged: (_) {
+            setState(() {});
+            _saveCachedData();
+          },
+        ),
+      ],
     );
   }
 
