@@ -525,7 +525,14 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
   }
 
   Widget _buildTextPanel() {
+    final hasTitle = widget.title.trim().isNotEmpty;
     final hasSummary = (widget.summary != null && widget.summary!.trim().isNotEmpty);
+
+    // 제목도 요약도 없으면 텍스트 패널 전체를 숨김
+    if (!hasTitle && !hasSummary) {
+      return const SizedBox.shrink();
+    }
+
     // 안드로이드 네비게이션 바 높이를 고려한 bottom padding
     final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
     return Align(
@@ -547,19 +554,20 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              widget.title,
-              style: TextStyle(
-                color: widget.titleColor,
-                fontSize: widget.titleFontSize.sp,
-                fontWeight: FontWeight.w800,
-                height: 1.2,
-                shadows: widget.textShadow ? OverlayFullAdsHelper.kTextShadows(Colors.black) : null,
+            if (hasTitle)
+              Text(
+                widget.title,
+                style: TextStyle(
+                  color: widget.titleColor,
+                  fontSize: widget.titleFontSize.sp,
+                  fontWeight: FontWeight.w800,
+                  height: 1.2,
+                  shadows: widget.textShadow ? OverlayFullAdsHelper.kTextShadows(Colors.black) : null,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            if (hasSummary) SizedBox(height: 6.h),
+            if (hasTitle && hasSummary) SizedBox(height: 6.h),
             if (hasSummary)
               Text(
                 widget.summary!,

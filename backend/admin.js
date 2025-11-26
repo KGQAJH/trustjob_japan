@@ -1331,9 +1331,7 @@ router.post('/big-ads/create', (req, res, next) => {
     if (!target_component || !['big_ads', 'big_ads2', 'big_ads3', 'all'].includes(target_component)) {
       return res.status(400).json({ error: 'target_component가 필요합니다 (big_ads, big_ads2, big_ads3, all)' });
     }
-    if (!title) {
-      return res.status(400).json({ error: 'title이 필요합니다' });
-    }
+    // title은 선택사항 (빈 문자열 허용)
     if (!start_at || !end_at) {
       return res.status(400).json({ error: 'start_at, end_at이 필요합니다' });
     }
@@ -1356,10 +1354,11 @@ router.post('/big-ads/create', (req, res, next) => {
     console.log('[ADMIN] start_at (입력):', start_at, '-> (UTC):', start_at_utc);
     console.log('[ADMIN] end_at (입력):', end_at, '-> (UTC):', end_at_utc);
 
-    // 이미지를 390x230으로 리사이징
-    console.log('[ADMIN] 이미지 리사이징 시작 (390x230)');
+    // 이미지를 740x340으로 리사이징 (2x retina for 370x170 display)
+    // 종횡비 2.176:1 - Flutter 표시 크기와 정확히 일치
+    console.log('[ADMIN] 이미지 리사이징 시작 (740x340, 2x retina)');
     const resizedBuffer = await sharp(req.file.buffer)
-      .resize(390, 230, {
+      .resize(740, 340, {
         fit: 'cover',
         position: 'center'
       })
@@ -1395,7 +1394,7 @@ router.post('/big-ads/create', (req, res, next) => {
         start_at, end_at, act_type, action
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        'big', target_component, imageUrl, title, summary || null,
+        'big', target_component, imageUrl, title || '', summary || null,
         title_color, title_font_size, summary_color, summary_font_size,
         font_bg_color, font_bg_opacity, shadow,
         start_at_utc, end_at_utc, act_type || null, action || null

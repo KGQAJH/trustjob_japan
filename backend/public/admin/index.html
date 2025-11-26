@@ -737,8 +737,8 @@
                   </div>
 
                   <div class="form-group">
-                    <label>제목 *</label>
-                    <input type="text" id="title_big_ads" placeholder="광고 제목" required>
+                    <label>제목 (선택)</label>
+                    <input type="text" id="title_big_ads" placeholder="광고 제목 (비워두면 텍스트바 숨김)">
                   </div>
 
                   <div class="form-group">
@@ -812,8 +812,8 @@
                   </div>
 
                   <div class="form-group">
-                    <label>제목 *</label>
-                    <input type="text" id="title_big_ads2" placeholder="광고 제목" required>
+                    <label>제목 (선택)</label>
+                    <input type="text" id="title_big_ads2" placeholder="광고 제목 (비워두면 텍스트바 숨김)">
                   </div>
 
                   <div class="form-group">
@@ -886,8 +886,8 @@
                   </div>
 
                   <div class="form-group">
-                    <label>제목 *</label>
-                    <input type="text" id="title_big_ads3" placeholder="광고 제목" required>
+                    <label>제목 (선택)</label>
+                    <input type="text" id="title_big_ads3" placeholder="광고 제목 (비워두면 텍스트바 숨김)">
                   </div>
 
                   <div class="form-group">
@@ -974,8 +974,8 @@
                 </div>
 
                 <div class="form-group">
-                  <label>제목 *</label>
-                  <input type="text" id="title_panel" placeholder="광고 제목" required>
+                  <label>제목 (선택)</label>
+                  <input type="text" id="title_panel" placeholder="광고 제목 (비워두면 텍스트바 숨김)">
                 </div>
 
                 <div class="form-group">
@@ -1094,8 +1094,8 @@
                 </div>
 
                 <div class="form-group">
-                  <label>제목 *</label>
-                  <input type="text" id="title_overlay" placeholder="광고 제목" required>
+                  <label>제목 (선택)</label>
+                  <input type="text" id="title_overlay" placeholder="광고 제목 (비워두면 텍스트바 숨김)">
                 </div>
 
                 <div class="form-group">
@@ -1559,8 +1559,8 @@
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
-          // 캔버스에 390 × 170 크기로 리사이징
-          const targetWidth = 390;
+          // 캔버스에 370 × 170 크기로 미리보기 (실제 앱 표시 크기와 동일)
+          const targetWidth = 370;
           const targetHeight = 170;
 
           canvas.width = targetWidth;

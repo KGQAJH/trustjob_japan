@@ -303,7 +303,9 @@ class _AdCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasSummary = ad.summary != null && ad.summary!.trim().isNotEmpty; // ← 추가
+    final hasTitle = ad.title.trim().isNotEmpty;
+    final hasSummary = ad.summary != null && ad.summary!.trim().isNotEmpty;
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
@@ -312,50 +314,53 @@ class _AdCard extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             _buildImage(ad.imageUrl, context),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Container(
-                width: double.infinity,
-                margin: const EdgeInsets.all(8),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: ad.fontBgColor.withValues(alpha: ad.fontBgOpacity),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      ad.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: ad.titleColor,
-                        fontSize: ad.titleFontSize,     // DB 폰트 사이즈
-                        fontWeight: FontWeight.w800,
-                        height: 1.2,
-                        shadows: ad.shadow ? _kTextShadows(Colors.black) : null,
-                      ),
-                    ),
-                    if (hasSummary) const SizedBox(height: 4),
-                    if (hasSummary)
-                      Text(
-                        ad.summary!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: ad.summaryColor,
-                          fontSize: ad.summaryFontSize, // DB 폰트 사이즈
-                          fontWeight: FontWeight.w500,
-                          height: 1.35,
-                          shadows: ad.shadow ? _kTextShadows(Colors.black) : null,
+            // 하단 텍스트 패널 - 제목이나 요약이 있을 때만 표시
+            if (hasTitle || hasSummary)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: ad.fontBgColor.withValues(alpha: ad.fontBgOpacity),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (hasTitle)
+                        Text(
+                          ad.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: ad.titleColor,
+                            fontSize: ad.titleFontSize,     // DB 폰트 사이즈
+                            fontWeight: FontWeight.w800,
+                            height: 1.2,
+                            shadows: ad.shadow ? _kTextShadows(Colors.black) : null,
+                          ),
                         ),
-                      ),
-                  ],
+                      if (hasTitle && hasSummary) const SizedBox(height: 4),
+                      if (hasSummary)
+                        Text(
+                          ad.summary!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: ad.summaryColor,
+                            fontSize: ad.summaryFontSize, // DB 폰트 사이즈
+                            fontWeight: FontWeight.w500,
+                            height: 1.35,
+                            shadows: ad.shadow ? _kTextShadows(Colors.black) : null,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

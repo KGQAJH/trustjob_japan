@@ -348,9 +348,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       }
 
       // 1) 이미지 다운로드 -> 임시 파일로 저장
+      // Pre-signed URL은 헤더 없이 요청해야 서명 검증 통과
       final response = await http.get(Uri.parse(imageUrl));
       if (response.statusCode != 200) {
         print("[ERROR] 이미지 다운로드 실패: ${response.statusCode}");
+        print("[ERROR] URL: $imageUrl");
+        print("[ERROR] 관상 분석을 건너뜁니다.");
         return;
       }
       final bytes = response.bodyBytes;
@@ -845,7 +848,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 이미지 영역 스켈레톤
-              _buildShimmerBox(width: double.infinity, height: 300),
+              _buildShimmerBox(width: double.infinity, height: 550),
               const SizedBox(height: 16),
 
               // 탭 네비게이션 스켈레톤
@@ -1332,9 +1335,20 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                   if (_isVideoReady && _controller.value.isInitialized)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      child: AspectRatio(
-                        aspectRatio: _controller.value.aspectRatio,
-                        child: VideoPlayer(_controller),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 550,
+                          child: FittedBox(
+                            fit: BoxFit.cover,
+                            child: SizedBox(
+                              width: _controller.value.size.width,
+                              height: _controller.value.size.height,
+                              child: VideoPlayer(_controller),
+                            ),
+                          ),
+                        ),
                       ),
                     )
                   else if (widget.corpShortformUrl?.isNotEmpty ?? false)
@@ -1615,30 +1629,6 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
               ),
             ),
 
-            // ✅ 플로팅 메뉴 버튼 (우측 상단)
-            Positioned(
-              top: 40,
-              right: 16,
-              child: GestureDetector(
-                onTap: () {
-                  // 메뉴 기능 추가 가능
-                },
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.3),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.more_vert,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-              ),
-            ),
-
             // ✅ 하단 고정 버튼
             Positioned(
               left: 0,
@@ -1820,12 +1810,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
 
 Widget _buildImage(String? imageUrl) => SizedBox(
       width: double.infinity, // 가로 꽉 채우기
-      height: 400,
+      height: 550,
       child: imageUrl != null && imageUrl.isNotEmpty
           ? WatermarkedNetworkImage(
               imageUrl: imageUrl,
               width: double.infinity,
-              height: 400,
+              height: 550,
               fit: BoxFit.cover,
               errorWidget: Container(
                 color: Colors.grey[300],

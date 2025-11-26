@@ -497,7 +497,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> with Single
 
   Widget _buildImageSection(String? imageUrl) => SizedBox(
         width: double.infinity, // 가로 꽉 채우기
-        height: 400,
+        height: 550,
         child: imageUrl != null && imageUrl.isNotEmpty
             ? WatermarkedNetworkImage(
                 imageUrl: imageUrl,
@@ -917,7 +917,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> with Single
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 이미지 영역 스켈레톤
-              _buildShimmerBox(width: double.infinity, height: 300),
+              _buildShimmerBox(width: double.infinity, height: 550),
               const SizedBox(height: 16),
 
               // 탭 네비게이션 스켈레톤
@@ -1419,30 +1419,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified> with Single
                   ),
                   child: const Icon(
                     Icons.arrow_back_ios_new,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-              ),
-            ),
-
-            // ✅ 플로팅 메뉴 버튼 (우측 상단)
-            Positioned(
-              top: 40,
-              right: 16,
-              child: GestureDetector(
-                onTap: () {
-                  // 메뉴 기능 추가 가능
-                },
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.3),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.more_vert,
                     color: Colors.white,
                     size: 20,
                   ),

@@ -30,6 +30,13 @@ class _InquiryPageState extends State<QuestionsPage> {
   String _inquiryType = '일반문의'; // 기본값
   final List<String> _inquiryTypes = ['일반문의', '신고', '버그', '광고문의'];
 
+  // ✅ 폼 유효성 검사 - 이메일과 문의내용이 모두 입력되어야 활성화
+  bool get _canSubmit {
+    final email = _emailController.text.trim();
+    final message = _controller.text.trim();
+    return email.isNotEmpty && message.isNotEmpty && !_isSending;
+  }
+
   static const int _maxLen = 200;
   static const String _endpoint = String.fromEnvironment('API_BASE_URL',
       defaultValue: 'https://api.itlab.io.kr'
@@ -139,6 +146,7 @@ class _InquiryPageState extends State<QuestionsPage> {
                             TextField(
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
+                              onChanged: (_) => setState(() {}), // 입력 상태 변경 시 UI 업데이트
                               decoration: const InputDecoration(
                                 border: OutlineInputBorder(),
                                 labelText: '이메일 주소',
@@ -238,6 +246,7 @@ class _InquiryPageState extends State<QuestionsPage> {
                               controller: _controller,
                               maxLines: null,
                               maxLength: _maxLen,
+                              onChanged: (_) => setState(() {}), // 입력 상태 변경 시 UI 업데이트
                               decoration: const InputDecoration(
                                 border: OutlineInputBorder(),
                                 labelText: '의견을 남겨주세요',
@@ -281,9 +290,9 @@ class _InquiryPageState extends State<QuestionsPage> {
                             SizedBox(
                               height: 50,
                               child: ElevatedButton(
-                                onPressed: _isSending ? null : _submit,
+                                onPressed: _canSubmit ? _submit : null, // ✅ 이메일과 문의내용이 모두 입력되어야 활성화
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Color(0xFFEAB349),
+                                  backgroundColor: _canSubmit ? Color(0xFFEAB349) : Colors.grey[400], // ✅ 비활성화 시 회색
                                   foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(8),

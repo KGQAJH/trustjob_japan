@@ -37,7 +37,7 @@ function getPresignedUrl(s3Key) {
     const params = {
         Bucket: S3_BUCKET_NAME,
         Key: s3Key,
-        Expires: 3600, // 1시간 동안 유효
+        Expires: 86400, // 24시간 동안 유효 (캐시 고려)
     };
 
     try {
