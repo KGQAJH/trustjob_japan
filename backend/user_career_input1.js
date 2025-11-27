@@ -97,6 +97,32 @@ router.post("/saveEducation", async (req, res) => {
   });
 
 /*───────────────────────────────────────────────────────────────────┐
+│ 3.5. 경력 데이터 확인 (/check_career/:userId)                     │
+└───────────────────────────────────────────────────────────────────*/
+router.get("/check_career/:userId", async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    if (!userId) {
+      return res.status(400).json({ error: "userId 누락" });
+    }
+
+    const [rows] = await db.query(
+      "SELECT COUNT(*) as count FROM user_career WHERE user_id = ?",
+      [userId]
+    );
+
+    const hasCareer = rows[0].count > 0;
+    console.log(`✅ [check_career] userId: ${userId}, hasCareer: ${hasCareer}, count: ${rows[0].count}`);
+
+    res.json({ hasCareer });
+  } catch (e) {
+    console.error("[check_career] ❌ 오류:", e.message);
+    res.status(500).json({ error: e.message });
+  }
+});
+
+/*───────────────────────────────────────────────────────────────────┐
 │ 4. 경력 저장 (/career)                                            │
 └───────────────────────────────────────────────────────────────────*/
 router.post("/career", async (req, res) => {
@@ -147,7 +173,112 @@ router.post("/career", async (req, res) => {
 });
 
 /*───────────────────────────────────────────────────────────────────┐
-│ 6. Multer 전역 에러 핸들러                                        │
+│ 6. 파일 삭제 API (/deleteFile/:userId/:fileType)                │
+└───────────────────────────────────────────────────────────────────*/
+router.delete("/deleteFile/:userId/:fileType", async (req, res) => {
+  const { userId, fileType } = req.params; // fileType: 'certificate', 'portfolio', 'education'
+  console.log(`🗑️ [deleteFile] 요청 - userId: ${userId}, fileType: ${fileType}`);
+
+  try {
+    // DB에서 파일 정보 조회
+    const [rows] = await db.query(
+      "SELECT original_s3_url, compressed_s3_url FROM user_files WHERE user_id = ? AND file_type = ?",
+      [userId, fileType]
+    );
+
+    if (rows.length === 0) {
+      return res.json({ message: "삭제할 파일이 없습니다." });
+    }
+
+    // S3에서 파일 삭제 (원본 + 압축본)
+    for (const row of rows) {
+      if (row.original_s3_url) {
+        const s3Key = row.original_s3_url.replace(`https://${S3_BUCKET_NAME}.s3.${AWS_REGION}.amazonaws.com/`, '');
+        console.log(`🗑️ S3 원본 삭제: ${s3Key}`);
+
+        await s3.deleteObject({
+          Bucket: S3_BUCKET_NAME,
+          Key: s3Key,
+        }).promise();
+      }
+      if (row.compressed_s3_url) {
+        const s3Key = row.compressed_s3_url.replace(`https://${S3_BUCKET_NAME}.s3.${AWS_REGION}.amazonaws.com/`, '');
+        console.log(`🗑️ S3 압축본 삭제: ${s3Key}`);
+
+        await s3.deleteObject({
+          Bucket: S3_BUCKET_NAME,
+          Key: s3Key,
+        }).promise();
+      }
+    }
+
+    // DB에서 파일 삭제
+    await db.query(
+      "DELETE FROM user_files WHERE user_id = ? AND file_type = ?",
+      [userId, fileType]
+    );
+
+    console.log(`✅ [deleteFile] 삭제 완료 - userId: ${userId}, fileType: ${fileType}`);
+    res.json({ message: "파일이 삭제되었습니다." });
+  } catch (error) {
+    console.error(`❌ [deleteFile] 오류:`, error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/*───────────────────────────────────────────────────────────────────┐
+│ 7. 파일 존재 확인 API (/checkFile/:userId/:fileType)            │
+└───────────────────────────────────────────────────────────────────*/
+router.get("/checkFile/:userId/:fileType", async (req, res) => {
+  const { userId, fileType } = req.params;
+
+  try {
+    const [rows] = await db.query(
+      "SELECT COUNT(*) as count FROM user_files WHERE user_id = ? AND file_type = ?",
+      [userId, fileType]
+    );
+
+    const exists = rows[0].count > 0;
+    console.log(`🔍 [checkFile] userId: ${userId}, fileType: ${fileType}, exists: ${exists}`);
+
+    res.json({ exists });
+  } catch (error) {
+    console.error(`❌ [checkFile] 오류:`, error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/*───────────────────────────────────────────────────────────────────┐
+│ 8. 파일 목록 조회 API (/getFiles/:userId/:fileType)             │
+└───────────────────────────────────────────────────────────────────*/
+router.get("/getFiles/:userId/:fileType", async (req, res) => {
+  const { userId, fileType } = req.params;
+
+  try {
+    const [rows] = await db.query(
+      "SELECT id, original_name, original_s3_url, compressed_s3_url, upload_date FROM user_files WHERE user_id = ? AND file_type = ? ORDER BY upload_date DESC",
+      [userId, fileType]
+    );
+
+    console.log(`📋 [getFiles] userId: ${userId}, fileType: ${fileType}, count: ${rows.length}`);
+
+    // Flutter에서 사용할 수 있도록 file_url 필드 추가 (compressed 우선, 없으면 original)
+    const files = rows.map(row => ({
+      id: row.id,
+      file_url: row.compressed_s3_url || row.original_s3_url,
+      original_name: row.original_name,
+      upload_date: row.upload_date
+    }));
+
+    res.json({ files });
+  } catch (error) {
+    console.error(`❌ [getFiles] 오류:`, error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/*───────────────────────────────────────────────────────────────────┐
+│ 8. Multer 전역 에러 핸들러                                        │
 └───────────────────────────────────────────────────────────────────*/
 router.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {

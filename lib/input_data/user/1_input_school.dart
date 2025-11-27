@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '0_upload_shape.dart'; // UserCareerImage
-import '99_ocr_image.dart'; // UserCareerUploadFile
 import '2_input_career.dart'; // UserCareerInput
 import '3_select_job_category.dart'; // UserCareerInputJob
 import '99_check_point.dart'; // showCheckPointPopupWithButtons
@@ -23,6 +22,7 @@ class UserEducationInput extends StatefulWidget {
   final Map<String, dynamic>? existingData;
   final bool fileUploadOnly; // 파일 업로드 전용 모드
   final int? fileUploadStep; // 파일 업로드 스텝 (4: 졸업 증명서)
+  final int? initialStep; // 초기 스텝 설정
 
   const UserEducationInput({
     Key? key,
@@ -31,6 +31,7 @@ class UserEducationInput extends StatefulWidget {
     this.existingData,
     this.fileUploadOnly = false,
     this.fileUploadStep,
+    this.initialStep,
   }) : super(key: key);
 
   @override
@@ -38,8 +39,6 @@ class UserEducationInput extends StatefulWidget {
 }
 
 class UserEducationInputState extends State<UserEducationInput> with TickerProviderStateMixin {
-  final _fileKey = GlobalKey<UserCareerUploadFileState>();
-
   // 스텝 관리
   int stepIndex = 0; // 0: 최종학력, 1: 상태, 2: 학교명, 3: 기간, 4: 졸업증명서
   int currentEducationIndex = 0; // 현재 입력 중인 학력 항목 인덱스
@@ -75,7 +74,9 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
   final String serverUrl = "https://api.itlab.io.kr/user_career_input1";
 
   bool _isSaving = false;
-  
+  bool _isEducationFileSavedToDB = false; // 졸업증명서 DB 저장 여부 플래그
+  bool _isOcrProcessing = false; // OCR 검증 진행 중 여부
+
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
   
@@ -94,12 +95,16 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
   @override
   void initState() {
     super.initState();
-    
+
     // fileUploadOnly 모드일 때 지정된 스텝으로 이동
     if (widget.fileUploadOnly && widget.fileUploadStep != null) {
       stepIndex = widget.fileUploadStep!;
     }
-    
+    // initialStep이 지정되어 있으면 해당 스텝으로 이동
+    else if (widget.initialStep != null) {
+      stepIndex = widget.initialStep!;
+    }
+
     _verticalScrollController.addListener(_handleScrollChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
     
@@ -152,6 +157,9 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
       }
       _loadCachedData();
     }
+
+    // DB에서 졸업증명서 불러오기
+    _loadEducationFileFromDB();
   }
 
   @override
@@ -316,6 +324,20 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
         debugPrint('📥 캐시 복원 완료 (page1): $cacheKey');
       } catch (e) {
         debugPrint('⚠️ 캐시 복원 실패: $e');
+      }
+    }
+
+    // 진행 상태 복원 (졸업증명서 업로드 페이지)
+    if (widget.initialStep == null && !widget.isEditMode && !widget.fileUploadOnly) {
+      final progressState = prefs.getString('school_input_progress_$userId');
+      debugPrint('📍 저장된 진행 상태: $progressState');
+
+      if (progressState == 'school_4') {
+        // 졸업증명서 업로드 페이지로 복원
+        setState(() {
+          stepIndex = 4;
+        });
+        debugPrint('📍 진행 상태 복원: school_4 (졸업증명서 업로드 페이지)');
       }
     }
   }
@@ -927,6 +949,8 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
   // 졸업 증명서 파일
   File? _certificateFile;
   String? _certificateFileName;
+  String? _certificateFileUrl; // DB에서 불러온 파일 URL
+  int? _certificateFileId; // DB 파일 ID
 
   // 졸업 증명서 업로드 프레임 (UploadShortForm과 동일한 디자인)
   Widget _buildCertificateUploadFrame() {
@@ -950,7 +974,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                   ),
                 ],
               ),
-              child: _certificateFile != null
+              child: (_certificateFile != null || _certificateFileName != null)
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(24.r),
                       child: Center(
@@ -958,9 +982,9 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(
-                              Icons.description,
+                              Icons.check_circle,
                               size: 80.sp,
-                              color: Colors.grey[400],
+                              color: const Color(0xFFEAB349),
                             ),
                             SizedBox(height: 8.h),
                             Padding(
@@ -970,7 +994,8 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   fontFamily: 'NotoSansKR',
-                                  color: Colors.grey[600],
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFFEAB349),
                                 ),
                                 textAlign: TextAlign.center,
                                 maxLines: 2,
@@ -1031,15 +1056,38 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                     ),
             ),
           ),
-          if (_certificateFile != null)
+          if (_certificateFile != null || _certificateFileName != null)
             Positioned(
               top: 12.h,
               right: 12.w,
               child: GestureDetector(
-                onTap: () {
-    setState(() {
+                onTap: () async {
+                  // DB에 저장된 파일이면 서버에서 삭제
+                  if (_certificateFileId != null) {
+                    try {
+                      final prefs = await SharedPreferences.getInstance();
+                      final userId = prefs.getString('userId') ?? widget.userId;
+
+                      final response = await http.delete(
+                        Uri.parse('https://api.itlab.io.kr/user_career_input1/deleteFile/$userId/education'),
+                      );
+
+                      if (response.statusCode == 200) {
+                        debugPrint('✅ 졸업증명서 삭제 성공');
+                      } else {
+                        debugPrint('⚠️ 졸업증명서 삭제 실패: ${response.statusCode}');
+                      }
+                    } catch (e) {
+                      debugPrint('❌ 졸업증명서 삭제 오류: $e');
+                    }
+                  }
+
+                  setState(() {
                     _certificateFile = null;
                     _certificateFileName = null;
+                    _certificateFileUrl = null;
+                    _certificateFileId = null;
+                    _isEducationFileSavedToDB = false;
                     uploadedFiles.removeWhere((f) => f['fileType'] == 'education');
                   });
                   _saveCachedData();
@@ -1062,6 +1110,92 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
         ],
       ),
     );
+  }
+
+  // DB에서 졸업증명서 불러오기
+  Future<void> _loadEducationFileFromDB() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId') ?? widget.userId;
+
+      debugPrint('📥 DB에서 졸업증명서 조회 시작 - userId: $userId');
+
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/user_career_input1/getFiles/$userId/education'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final files = data['files'] as List<dynamic>;
+
+        debugPrint('✅ 졸업증명서 조회 성공: ${files.length}개');
+
+        if (files.isNotEmpty) {
+          final file = files[0]; // 졸업증명서는 1개만
+          setState(() {
+            _certificateFileName = file['original_name'];
+            _certificateFileUrl = file['file_url']; // compressed 또는 original URL
+            _certificateFileId = file['id'];
+            _isEducationFileSavedToDB = true; // 이미 DB에 저장됨
+          });
+          debugPrint('📄 졸업증명서 로드: $_certificateFileName (ID: $_certificateFileId)');
+        } else {
+          debugPrint('ℹ️ DB에 저장된 졸업증명서가 없습니다.');
+        }
+      } else {
+        debugPrint('⚠️ 졸업증명서 조회 실패: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('❌ 졸업증명서 조회 오류: $e');
+    }
+  }
+
+  // 졸업 증명서를 서버에 업로드
+  Future<void> _uploadCertificateToServer() async {
+    if (_certificateFile == null) {
+      debugPrint('⚠️ 업로드할 파일이 없습니다.');
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+
+    if (userId == null) {
+      throw Exception('로그인이 필요합니다.');
+    }
+
+    debugPrint('[INFO] 업로드 시작: ${_certificateFile!.path}');
+
+    var request = http.MultipartRequest(
+      'POST',
+      Uri.parse('https://api.itlab.io.kr/user_career_input4/uploadFiles'),
+    );
+
+    request.fields['userId'] = userId;
+    request.fields['fileType'] = 'education';
+    request.files.add(await http.MultipartFile.fromPath(
+      'file',
+      _certificateFile!.path,
+    ));
+
+    // 타임아웃 설정 (30초)
+    var response = await request.send().timeout(
+      const Duration(seconds: 30),
+      onTimeout: () {
+        throw TimeoutException('업로드 타임아웃');
+      },
+    );
+
+    final responseBody = await response.stream.bytesToString();
+
+    if (response.statusCode == 200) {
+      final result = jsonDecode(responseBody);
+      debugPrint('[SUCCESS] 파일 업로드 성공: ${result['s3Url'] ?? 'URL 없음'}');
+      debugPrint('[SUCCESS] 파일 ID: ${result['fileId'] ?? 'ID 없음'}, 파일 타입: education');
+    } else {
+      debugPrint('[ERROR] 파일 업로드 실패 (${response.statusCode}): $responseBody');
+      throw Exception('파일 업로드 실패: $responseBody');
+    }
   }
 
   // 졸업 증명서 파일 선택 (OCR 검증 포함)
@@ -1087,18 +1221,31 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
           return;
         }
 
-        // OCR 검증
+        // OCR 검증 시작
+        setState(() {
+          _isOcrProcessing = true;
+        });
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("문서 검증 중입니다...")),
+          );
+        }
+
         final isValid = await _analyzeDocumentType(pickedImage.path, "졸업증명서");
-        
+
+        setState(() {
+          _isOcrProcessing = false;
+        });
+
         if (isValid) {
           setState(() {
             _certificateFile = file;
             _certificateFileName = pickedImage.path.split('/').last;
           });
-          
-          // UserCareerUploadFile에 파일 추가
-          _fileKey.currentState?.addLocalFile(pickedImage.path, _certificateFileName ?? pickedImage.path.split('/').last);
-          
+
+          debugPrint('✅ 졸업증명서 파일 선택 완료: ${pickedImage.path}');
+
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text("[졸업증명서] 문서가 확인되었습니다.")),
@@ -1115,6 +1262,9 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
       }
     } catch (e) {
       debugPrint('파일 선택 오류: $e');
+      setState(() {
+        _isOcrProcessing = false;
+      });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('파일 선택 중 오류가 발생했습니다.')),
@@ -1205,14 +1355,14 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
       case 3:
         return selectedStartDate != null;
       case 4:
-        return true; // 졸업 증명서는 선택사항
+        return !_isOcrProcessing; // OCR 검증 중에는 버튼 비활성화
       default:
         return false;
     }
   }
 
   // 다음 스텝으로 이동
-  void _nextStep() {
+  void _nextStep() async {
     if (!_isNextButtonEnabled) return;
 
     // 현재 스텝의 데이터 저장
@@ -1223,11 +1373,21 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
       if (stepIndex == 2) {
         schoolNameFocusNode.unfocus();
       }
-      
+
       setState(() {
         stepIndex++;
       });
-      
+
+      // 진행 상태 저장 (졸업증명서 업로드 페이지)
+      if (stepIndex == 4) {
+        final prefs = await SharedPreferences.getInstance();
+        final userId = prefs.getString('userId') ?? widget.userId;
+        if (userId.isNotEmpty) {
+          await prefs.setString('school_input_progress_$userId', 'school_4');
+          debugPrint('📍 진행 상태 저장: school_4 (졸업증명서 업로드)');
+        }
+      }
+
       // 스크롤 초기화
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
@@ -1236,7 +1396,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
           curve: Curves.easeOut,
         );
       }
-      
+
       // 학교명 입력 스텝으로 이동 시 포커스 설정
       if (stepIndex == 2) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1350,26 +1510,48 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
               child: SizedBox(
                 height: 52.h,
                 child: ElevatedButton(
-                  onPressed: _isSaving || !_isNextButtonEnabled
+                  onPressed: _isSaving || !_isNextButtonEnabled || _isOcrProcessing
                       ? null
                       : (isLastStep
                           ? () async {
-                          // 파일 업로드 먼저 수행 (졸업 증명서 등)
-                          try {
-                            debugPrint('📤 파일 업로드 시작...');
-                            await _fileKey.currentState?.uploadFilesToServer();
-                            debugPrint('✅ 파일 업로드 완료');
-                            // 업로드 완료 후 잠시 대기 (서버 처리 시간 확보)
-                            await Future.delayed(const Duration(milliseconds: 500));
-                          } catch (e) {
-                            debugPrint('❌ 파일 업로드 오류: $e');
-                            if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('파일 업로드 중 오류가 발생했습니다: $e')),
-                              );
+                          // 졸업증명서 DB 저장 (중복 방지)
+                          if (!_isEducationFileSavedToDB && _certificateFile != null) {
+                            setState(() {
+                              _isSaving = true;
+                            });
+
+                            try {
+                              debugPrint('📤 파일 업로드 시작...');
+                              debugPrint('📋 파일 경로: ${_certificateFile!.path}');
+
+                              await _uploadCertificateToServer();
+                              debugPrint('✅ 파일 업로드 완료');
+
+                              setState(() {
+                                _isEducationFileSavedToDB = true;
+                                _isSaving = false;
+                              });
+
+                              // 업로드 완료 후 잠시 대기 (서버 처리 시간 확보)
+                              await Future.delayed(const Duration(milliseconds: 500));
+                            } catch (e) {
+                              debugPrint('❌ 파일 업로드 오류: $e');
+                              setState(() {
+                                _isSaving = false;
+                              });
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('파일 업로드 중 오류가 발생했습니다: $e')),
+                                );
+                              }
+                              return; // 업로드 실패 시 진행 안 함
                             }
+                          } else if (_certificateFile == null) {
+                            debugPrint('ℹ️ 업로드할 파일이 없습니다. 건너뜁니다.');
+                          } else {
+                            debugPrint('ℹ️ 이미 파일이 DB에 저장되었습니다. 업로드를 건너뜁니다.');
                           }
-                          
+
                           await saveDataToServer();
 
                           // fileUploadOnly 모드이면 profile_user.dart로 이동
@@ -1389,7 +1571,52 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                           }
 
                           final prefs = await SharedPreferences.getInstance();
-                              final userId = prefs.getString('userId') ?? widget.userId;
+                          final userId = prefs.getString('userId') ?? widget.userId;
+
+                          // 경력 캐시가 있는지 확인 (올바른 캐시 키 사용)
+                          final careerCacheKey = 'career_input_cache_${userId}_page1_2';
+                          final careerCacheJson = prefs.getString(careerCacheKey);
+
+                          bool hasCareerData = false;
+                          if (careerCacheJson != null && careerCacheJson.isNotEmpty) {
+                            try {
+                              final careerData = jsonDecode(careerCacheJson) as Map<String, dynamic>;
+                              final careers = careerData['careers'] as List?;
+                              hasCareerData = careers != null && careers.isNotEmpty;
+                              debugPrint('📍 경력 캐시 확인: hasCareerData=$hasCareerData, careers count=${careers?.length}');
+                            } catch (e) {
+                              debugPrint('⚠️ 경력 캐시 파싱 실패: $e');
+                            }
+                          }
+
+                          // 캐시에 없으면 DB에서 경력 데이터 확인
+                          if (!hasCareerData && userId.isNotEmpty) {
+                            try {
+                              debugPrint('📍 캐시에 경력 없음 - DB 확인 시작');
+                              debugPrint('📍 요청 URL: $serverUrl/check_career/$userId');
+
+                              final response = await http.get(
+                                Uri.parse('$serverUrl/check_career/$userId'),
+                              );
+
+                              debugPrint('📍 DB 응답 상태: ${response.statusCode}');
+                              debugPrint('📍 DB 응답 본문: ${response.body}');
+
+                              if (response.statusCode == 200) {
+                                final data = jsonDecode(response.body);
+                                hasCareerData = data['hasCareer'] == true;
+                                debugPrint('📍 DB 경력 확인: hasCareerData=$hasCareerData');
+                              } else {
+                                debugPrint('⚠️ DB 경력 확인 실패: statusCode=${response.statusCode}');
+                              }
+                            } catch (e) {
+                              debugPrint('⚠️ DB 경력 확인 예외 발생: $e');
+                              debugPrint('⚠️ 스택 트레이스: ${StackTrace.current}');
+                            }
+                          } else {
+                            debugPrint('📍 DB 확인 건너뜀 - hasCareerData=$hasCareerData, userId.isNotEmpty=${userId.isNotEmpty}');
+                          }
+
                           if (userId.isNotEmpty) {
                             await prefs.setString(
                                 'career_input_progress_$userId', 'career_2');
@@ -1397,10 +1624,25 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                           }
 
                           if (mounted) {
-                                setState(() {
-                                  _checkPointStep = 0;
-                                });
-                                _showCheckPointPopupWithButtons();
+                            // 경력 데이터가 있으면 경력 확인 페이지(stepIndex=3)로 이동
+                            if (hasCareerData) {
+                              debugPrint('📍 경력 데이터가 있어 경력 확인 페이지로 이동');
+                              Navigator.of(context).pushReplacement(
+                                MaterialPageRoute(
+                                  builder: (_) => UserCareerInput(
+                                    userId: userId,
+                                    initialStep: 3, // 경력 확인 페이지로 이동
+                                  ),
+                                ),
+                              );
+                            } else {
+                              // 경력 데이터가 없으면 체크포인트 팝업 표시
+                              debugPrint('📍 경력 데이터가 없어 체크포인트 팝업 표시');
+                              setState(() {
+                                _checkPointStep = 0;
+                              });
+                              _showCheckPointPopupWithButtons();
+                            }
                           }
                             }
                           : _nextStep),
@@ -1427,15 +1669,39 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                             color: Colors.white,
                           ),
                         )
-                      : Text(
-                          isLastStep ? "저장" : "다음",
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'NotoSansKR',
-                            color: Colors.white,
-                          ),
-                        ),
+                      : _isOcrProcessing
+                          ? Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 16.w,
+                                  height: 16.h,
+                                  child: const CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                SizedBox(width: 8.w),
+                                Text(
+                                  "문서 검증 중...",
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    fontWeight: FontWeight.w700,
+                                    fontFamily: 'NotoSansKR',
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Text(
+                              isLastStep ? "저장" : "다음",
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'NotoSansKR',
+                                color: Colors.white,
+                              ),
+                            ),
                 ),
               ),
             ),

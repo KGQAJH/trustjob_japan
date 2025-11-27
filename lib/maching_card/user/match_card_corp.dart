@@ -93,7 +93,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
   final GlobalKey _jobPreferenceKey = GlobalKey();
   final GlobalKey _introKey = GlobalKey();
   final GlobalKey _educationKey = GlobalKey();
-  final GlobalKey _careerKey = GlobalKey();  // ✅ 경력 키 추가
+  final GlobalKey _careerKey = GlobalKey(); // ✅ 경력 키 추가
   final GlobalKey _aiAnalysisKey = GlobalKey();
 
   // ✅ NEW 배지 애니메이션용
@@ -1296,7 +1296,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                   // ✅ 내 경력 섹션
                   _buildFramedSection(
                     title: "내 경력",
-                    sectionKey: _careerKey,  // ✅ 경력 키 추가
+                    sectionKey: _careerKey, // ✅ 경력 키 추가
                     content: _buildCareerSection(),
                   ),
 
@@ -1326,7 +1326,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                     child: const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        "AI 요약",
+                        "AI 분석",
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
@@ -1364,7 +1364,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                   else if (widget.corpShortformUrl?.isNotEmpty ?? false)
                     const Center(
                       child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
                       ),
                     ),
                   const SizedBox(height: 15),
@@ -1661,7 +1662,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                   child: ElevatedButton(
                     onPressed: _toggleLike,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isLiked ? Colors.red : Colors.black,
+                      backgroundColor: isLiked ? Colors.red : Color(0xFFEAB349),
                       minimumSize:
                           const Size(double.infinity, _bottomButtonHeight),
                       shape: RoundedRectangleBorder(
@@ -1724,7 +1725,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
             ),
             _buildDivider(),
             Expanded(
-              child: _buildTabItem("경력", _careerKey),  // ✅ 경력 탭 추가
+              child: _buildTabItem("경력", _careerKey), // ✅ 경력 탭 추가
             ),
             _buildDivider(),
             Expanded(
@@ -1809,16 +1810,27 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     );
   }
 
-  // ✅ 섹션으로 스크롤
+  // ✅ 섹션으로 스크롤 (화면 중앙에 위치)
   void _scrollToSection(GlobalKey key) {
     final context = key.currentContext;
-    if (context != null) {
-      Scrollable.ensureVisible(
-        context,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
-      );
-    }
+    if (context == null) return;
+
+    final RenderBox renderBox = context.findRenderObject() as RenderBox;
+    final position = renderBox.localToGlobal(Offset.zero);
+    final sectionTop = position.dy;
+
+    // 화면 높이의 절반을 구해서 섹션이 중앙에 오도록 스크롤
+    final screenHeight = MediaQuery.of(this.context).size.height;
+    final targetScroll = _scrollController.offset +
+        sectionTop -
+        (screenHeight / 2) +
+        (renderBox.size.height / 2);
+
+    _scrollController.animateTo(
+      targetScroll,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeInOut,
+    );
   }
 
   /// ✅ 경력 섹션 빌더 - 경력 있으면 표시, 없으면 '신입입니다'
@@ -1856,7 +1868,9 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
 
     if (rawCareer != null && rawCareer is List) {
       careerList = rawCareer
-          .map((item) => item is Map ? Map<String, dynamic>.from(item) : <String, dynamic>{})
+          .map((item) => item is Map
+              ? Map<String, dynamic>.from(item)
+              : <String, dynamic>{})
           .where((item) =>
               item['company']?.toString().trim().isNotEmpty == true ||
               item['task']?.toString().trim().isNotEmpty == true ||
@@ -1932,7 +1946,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
           final end = parts[1].trim();
 
           // "2000. 01. 24" 형식을 "2000-01-24"로 변환
-          final startFormatted = start.replaceAll('. ', '-').replaceAll('.', '');
+          final startFormatted =
+              start.replaceAll('. ', '-').replaceAll('.', '');
           final endFormatted = end.replaceAll('. ', '-').replaceAll('.', '');
 
           final startDate = DateTime.parse(startFormatted);
@@ -1940,7 +1955,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
 
           // 개월 수 계산
           int months = (endDate.year - startDate.year) * 12 +
-                      (endDate.month - startDate.month);
+              (endDate.month - startDate.month);
 
           // 일자 차이가 있으면 1개월 추가 (시작일 포함)
           if (endDate.day >= startDate.day) {
@@ -1969,7 +1984,6 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       ],
     );
   }
-
 }
 
 Widget _buildImage(String? imageUrl) => SizedBox(

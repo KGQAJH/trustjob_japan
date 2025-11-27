@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:io'; // Add this at the top of your file
 import 'package:flutter/material.dart';
 import '1_input_school.dart'; // 유저 2페이지
+import '2_input_career.dart'; // 유저 경력 페이지
+import '6_input_self_introduce.dart'; // 자기소개 페이지
+import '7_select_additional_data_etc.dart'; // 추가정보 페이지
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart' as http_parser;
 import 'dart:convert';
@@ -59,7 +62,8 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   String? optionalPhoto1Type; // 'full' or 'side'
   String? optionalPhoto2Type; // 'full' or 'side'
   bool _isShortformPendingUpload = false;
-  
+  bool _isShortformCompressing = false; // 숏폼 압축 중 플래그
+
   // 기존 변수들 (하위 호환성을 위해 유지)
   List<String> idPhotoPaths = [];
   List<String> fullPhotoPaths = [];
@@ -177,6 +181,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
 
   bool get _isPrimaryButtonEnabled {
     if (_isSaving) return false;
+    if (_isShortformCompressing) return false; // 숏폼 압축 중에는 버튼 비활성화
     if (_currentStep == CareerInputStep.images) {
       return idPhotoPath?.isNotEmpty ?? false;
     }
@@ -184,39 +189,51 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   }
 
   Future<bool> checkIfIDPhoto(Uint8List imageBytes) async {
-    final base64Image = base64Encode(imageBytes);
+    try {
+      debugPrint('[INFO] 백엔드 얼굴 검증 API 호출 시작');
 
-    final response = await http.post(
-      Uri.parse(
-          'https://vision.googleapis.com/v1/images:annotate?key=267667576161-gugcudet50nuff4d1g3vi934nte15kgj.apps.googleusercontent.com'),
-      headers: {"Content-Type": "application/json"},
-      body: jsonEncode({
-        "requests": [
-          {
-            "image": {"content": base64Image},
-            "features": [
-              {"type": "FACE_DETECTION", "maxResults": 1},
-              {"type": "LABEL_DETECTION", "maxResults": 5}
-            ]
-          }
-        ]
-      }),
-    );
+      // 백엔드로 이미지 전송하여 검증
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse('$serverUrl/checkFacePhoto'),
+      );
 
-    final data = jsonDecode(response.body);
-    final labels = data['responses'][0]['labelAnnotations'];
-    final faces = data['responses'][0]['faceAnnotations'];
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          imageBytes,
+          filename: 'face_check.jpg',
+          contentType: http_parser.MediaType('image', 'jpeg'),
+        ),
+      );
 
-    if (faces == null || faces.isEmpty) return false;
+      debugPrint('[INFO] 백엔드로 이미지 전송 중...');
+      final response = await request.send().timeout(const Duration(seconds: 15));
+      final responseBody = await response.stream.bytesToString();
 
-    final labelDesc =
-        labels.map((l) => l['description'].toString().toLowerCase()).toList();
-    if (labelDesc.contains('passport photo') ||
-        labelDesc.contains('portrait')) {
-      return true;
+      debugPrint('[INFO] 백엔드 응답 코드: ${response.statusCode}');
+      debugPrint('[INFO] 백엔드 응답: $responseBody');
+
+      if (response.statusCode != 200) {
+        debugPrint('[ERROR] 백엔드 오류: $responseBody');
+        throw Exception('얼굴 검증 API 호출 실패: ${response.statusCode}');
+      }
+
+      final data = jsonDecode(responseBody);
+      final isValid = data['isValid'] == true;
+      final reason = data['reason'];
+
+      if (!isValid) {
+        debugPrint('[WARN] 얼굴 검증 실패: $reason');
+      } else {
+        debugPrint('[INFO] 얼굴 검증 통과');
+      }
+
+      return isValid;
+    } catch (e) {
+      debugPrint('[ERROR] checkIfIDPhoto 오류: $e');
+      rethrow;
     }
-
-    return false;
   }
 
   void _handleScrollChange() {
@@ -282,21 +299,78 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   }
 
   Future<void> _uploadImageData() async {
-    final String userId = widget.userId;
+    // ✅ userId 유효성 검사 및 SharedPreferences에서 가져오기
+    String userId = widget.userId;
+
+    if (userId.isEmpty) {
+      debugPrint('[WARN] widget.userId가 비어있음, SharedPreferences에서 가져오기 시도');
+      final prefs = await SharedPreferences.getInstance();
+      userId = prefs.getString('userId') ?? '';
+
+      if (userId.isEmpty) {
+        debugPrint('[ERROR] userId를 찾을 수 없음');
+        throw Exception('사용자 ID를 찾을 수 없습니다. 다시 로그인해주세요.');
+      }
+
+      debugPrint('[INFO] SharedPreferences에서 userId 가져옴: $userId');
+    }
 
     try {
-      if (idPhotoPath != null && idPhotoPath!.isNotEmpty) {
+      // ✅ DB에 이미지가 이미 있는지 확인
+      bool mainImageExists = false;
+      bool subImageExists = false;
+
+      try {
+        // main 이미지 확인
+        final mainCheckResponse = await http.get(
+          Uri.parse('$serverUrl/checkImage/$userId/main'),
+        ).timeout(const Duration(seconds: 10));
+
+        if (mainCheckResponse.statusCode == 200) {
+          final mainData = jsonDecode(mainCheckResponse.body);
+          mainImageExists = mainData['exists'] == true;
+          debugPrint('[INFO] DB main 이미지 존재 여부: $mainImageExists');
+        }
+
+        // sub 이미지 확인
+        final subCheckResponse = await http.get(
+          Uri.parse('$serverUrl/checkImage/$userId/sub'),
+        ).timeout(const Duration(seconds: 10));
+
+        if (subCheckResponse.statusCode == 200) {
+          final subData = jsonDecode(subCheckResponse.body);
+          subImageExists = subData['exists'] == true;
+          debugPrint('[INFO] DB sub 이미지 존재 여부: $subImageExists');
+        }
+      } catch (checkError) {
+        debugPrint('[WARN] 이미지 존재 확인 중 오류 (계속 진행): $checkError');
+      }
+
+      // 필수 이미지: DB에 없고 로컬에 있으면 업로드
+      if (!mainImageExists && idPhotoPath != null && idPhotoPath!.isNotEmpty) {
+        debugPrint('[INFO] 필수 이미지 업로드 시작');
         await _uploadImageWithType(idPhotoPath!, userId, 'id', 'id');
+      } else if (mainImageExists) {
+        debugPrint('[INFO] 필수 이미지 이미 DB에 존재 - 업로드 건너뜀');
       }
-      if (optionalPhoto1Path != null && optionalPhoto1Path!.isNotEmpty) {
-        await _uploadImageWithType(
-            optionalPhoto1Path!, userId, optionalPhoto1Type ?? 'side', optionalPhoto1Type ?? 'side');
+
+      // 선택 이미지: DB에 없고 로컬에 있으면 업로드
+      if (!subImageExists) {
+        if (optionalPhoto1Path != null && optionalPhoto1Path!.isNotEmpty) {
+          debugPrint('[INFO] 선택 이미지1 업로드 시작');
+          await _uploadImageWithType(
+              optionalPhoto1Path!, userId, optionalPhoto1Type ?? 'side', optionalPhoto1Type ?? 'side');
+        }
+        if (optionalPhoto2Path != null && optionalPhoto2Path!.isNotEmpty) {
+          debugPrint('[INFO] 선택 이미지2 업로드 시작');
+          await _uploadImageWithType(
+              optionalPhoto2Path!, userId, optionalPhoto2Type ?? 'side', optionalPhoto2Type ?? 'side');
+        }
+      } else {
+        debugPrint('[INFO] 선택 이미지 이미 DB에 존재 - 업로드 건너뜀');
       }
-      if (optionalPhoto2Path != null && optionalPhoto2Path!.isNotEmpty) {
-        await _uploadImageWithType(
-            optionalPhoto2Path!, userId, optionalPhoto2Type ?? 'side', optionalPhoto2Type ?? 'side');
-      }
-      
+
+      // 기존 변수들 (하위 호환성)
       await _uploadImages(idPhotoPaths, userId, 'id');
       await _uploadImages(fullPhotoPaths, userId, 'full');
       await _uploadImages(facePhotoPaths, userId, 'face');
@@ -514,6 +588,13 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         setState(() {
           _currentStep = CareerInputStep.shortform;
         });
+        // 진행 상태 저장
+        final prefs = await SharedPreferences.getInstance();
+        final userId = prefs.getString('userId') ?? widget.userId;
+        if (userId.isNotEmpty) {
+          await prefs.setString('shape_input_progress_$userId', 'shortform');
+          debugPrint('📍 진행 상태 저장: shortform (숏폼 업로드)');
+        }
         if (_verticalScrollController.hasClients) {
           await _verticalScrollController.animateTo(
             0,
@@ -540,11 +621,12 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     super.initState();
     // 초기 스텝 설정 (위젯에서 전달받거나 기본값 사용)
     _currentStep = widget.initialStep ?? CareerInputStep.images;
-    
+
     _verticalScrollController.addListener(_handleScrollChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
     _loadCachedData(); // ✅ 캐시에서 데이터 복원
     _checkExistingShortform(); // ✅ 서버에서 기존 숏폼 체크
+    _checkAndNavigateToSavedProgress(); // ✅ 저장된 진행 상태 확인 및 이동
   }
 
   @override
@@ -792,6 +874,65 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     );
 
     if (pickedFile != null) {
+      // 필수 사진(frameIndex == 0)일 때는 정면 얼굴 검증
+      if (frameIndex == 0) {
+        try {
+          debugPrint('[INFO] 필수 사진 검증 시작');
+          final bytes = await pickedFile.readAsBytes();
+          final isValidIDPhoto = await checkIfIDPhoto(bytes);
+
+          if (!isValidIDPhoto) {
+            if (mounted) {
+              showDialog(
+                context: context,
+                builder: (_) => AlertDialog(
+                  title: const Text("정면 사진이 아닙니다"),
+                  content: const Text("필수 사진은 얼굴이 정면을 향하고 있는 증명사진 형태의 사진이어야 합니다. 다시 선택해주세요."),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text("확인"),
+                    ),
+                  ],
+                ),
+              );
+            }
+            debugPrint('[WARN] 정면 사진 검증 실패');
+            return; // 등록 거부
+          }
+          debugPrint('[INFO] 정면 사진 검증 통과');
+        } catch (e) {
+          debugPrint('[ERROR] 얼굴 검증 중 오류: $e');
+          // 검증 실패 시에도 일단 등록은 허용 (API 오류 등의 경우)
+          if (mounted) {
+            showDialog(
+              context: context,
+              builder: (_) => AlertDialog(
+                title: const Text("검증 오류"),
+                content: Text("얼굴 검증 중 오류가 발생했습니다.\n계속 진행하시겠습니까?\n\n오류: ${e.toString()}"),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text("취소"),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      setState(() {
+                        idPhotoPath = pickedFile.path;
+                      });
+                      _saveCachedData();
+                    },
+                    child: const Text("계속"),
+                  ),
+                ],
+              ),
+            );
+            return;
+          }
+        }
+      }
+
       setState(() {
         if (frameIndex == 0) {
           idPhotoPath = pickedFile.path;
@@ -806,7 +947,38 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   }
 
   // 이미지 제거 (프레임 인덱스별)
-  void _removeImageForFrame(int frameIndex) {
+  void _removeImageForFrame(int frameIndex) async {
+    // DB에서 이미지 삭제
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId') ?? widget.userId;
+
+      if (userId.isNotEmpty) {
+        // imageType 결정: frameIndex 0은 'main', 나머지는 'sub'
+        final imageType = frameIndex == 0 ? 'main' : 'sub';
+
+        debugPrint('[INFO] DB 이미지 삭제 시작 - type: $imageType');
+
+        try {
+          final deleteResponse = await http.delete(
+            Uri.parse('$serverUrl/deleteImage/$userId/$imageType'),
+          ).timeout(const Duration(seconds: 10));
+
+          debugPrint('[INFO] DB 이미지 삭제 응답: ${deleteResponse.statusCode}');
+
+          if (deleteResponse.statusCode == 200) {
+            final deleteData = jsonDecode(deleteResponse.body);
+            debugPrint('[INFO] DB 이미지 삭제 완료: ${deleteData['deleted']}개');
+          }
+        } catch (deleteError) {
+          debugPrint('[WARN] DB 이미지 삭제 중 오류: $deleteError');
+        }
+      }
+    } catch (e) {
+      debugPrint('[ERROR] 이미지 삭제 처리 중 오류: $e');
+    }
+
+    // 로컬 상태 업데이트
     setState(() {
       if (frameIndex == 0) {
         idPhotoPath = null;
@@ -968,6 +1140,99 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     } else {
       debugPrint('📭 캐시 없음: $cacheKey');
     }
+
+    // 진행 상태 복원 (숏폼 업로드 페이지)
+    if (widget.initialStep == null && !widget.fileUploadOnly) {
+      final progressState = prefs.getString('shape_input_progress_$userId');
+      debugPrint('📍 저장된 진행 상태: $progressState');
+
+      if (progressState == 'shortform') {
+        // 숏폼 업로드 페이지로 복원
+        setState(() {
+          _currentStep = CareerInputStep.shortform;
+        });
+        debugPrint('📍 진행 상태 복원: shortform (숏폼 업로드 페이지)');
+      }
+    }
+  }
+
+  /// 저장된 진행 상태 확인 및 해당 페이지로 이동
+  Future<void> _checkAndNavigateToSavedProgress() async {
+    // fileUploadOnly 모드거나 initialStep이 지정된 경우 체크하지 않음
+    if (widget.fileUploadOnly || widget.initialStep != null) {
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId') ?? widget.userId;
+    if (userId.isEmpty) return;
+
+    // 경력 입력 진행 상태 확인
+    final careerProgress = prefs.getString('career_input_progress_$userId');
+    // 학력 입력 진행 상태 확인
+    final schoolProgress = prefs.getString('school_input_progress_$userId');
+    // 자기소개 입력 진행 상태 확인
+    final selfintroProgress = prefs.getString('selfintro_input_progress_$userId');
+    // 추가정보 입력 진행 상태 확인
+    final additionalProgress = prefs.getString('additional_input_progress_$userId');
+
+    debugPrint('📍 [0_upload_shape] 저장된 진행 상태 확인:');
+    debugPrint('   - careerProgress: $careerProgress');
+    debugPrint('   - schoolProgress: $schoolProgress');
+    debugPrint('   - selfintroProgress: $selfintroProgress');
+    debugPrint('   - additionalProgress: $additionalProgress');
+
+    // 우선순위: additional > selfintro > career_4/5 > school_4 > 기타
+    if (additionalProgress == 'additional') {
+      // 추가정보 입력 페이지로 이동
+      debugPrint('📍 [0_upload_shape] 추가정보 입력 페이지로 이동');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => const UserCareerbasicState(),
+            ),
+          );
+        }
+      });
+    } else if (selfintroProgress == 'selfintro') {
+      // 자기소개 입력 페이지로 이동
+      debugPrint('📍 [0_upload_shape] 자기소개 입력 페이지로 이동');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => const UserCareerInputSelfIntro(),
+            ),
+          );
+        }
+      });
+    } else if (careerProgress == 'career_4' || careerProgress == 'career_5') {
+      // 경력 입력 페이지의 자격증/포트폴리오 페이지로 이동
+      debugPrint('📍 [0_upload_shape] 경력 입력 페이지로 이동: $careerProgress');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => UserCareerInput(userId: userId),
+            ),
+          );
+        }
+      });
+    } else if (schoolProgress == 'school_4') {
+      // 학력 입력 페이지의 졸업증명서 페이지로 이동
+      debugPrint('📍 [0_upload_shape] 학력 입력 페이지로 이동: $schoolProgress');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => UserEducationInput(userId: userId),
+            ),
+          );
+        }
+      });
+    }
+    // 그 외의 경우 현재 페이지(0_upload_shape) 유지
   }
 
   /// 캐시에 데이터 저장
@@ -1241,6 +1506,12 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         },
         onShortformDeleted: () async {
           await _deleteShortform();
+        },
+        onCompressionStateChanged: (isCompressing) {
+          setState(() {
+            _isShortformCompressing = isCompressing;
+          });
+          debugPrint('🎬 숏폼 압축 상태 변경: $isCompressing');
         },
       ),
       SizedBox(height: 24.h),

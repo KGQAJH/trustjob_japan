@@ -10,12 +10,14 @@ import 'dart:io';
 class UploadShortForm extends StatefulWidget {
   final void Function(File) onShortformUploaded;
   final void Function()? onShortformDeleted; // ✅ 삭제 콜백 추가
+  final void Function(bool)? onCompressionStateChanged; // ✅ 압축 상태 변경 콜백
   final String? initialVideoPath; // ✅ 초기 비디오 경로
 
   const UploadShortForm({
     Key? key,
     required this.onShortformUploaded,
     this.onShortformDeleted,
+    this.onCompressionStateChanged,
     this.initialVideoPath,
   }) : super(key: key);
 
@@ -162,6 +164,7 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
           _isCompressing = true;
           _compressionProgress = 0.0;
         });
+        widget.onCompressionStateChanged?.call(true); // 압축 시작 알림
 
         print('[INFO] 비디오 압축 시작...');
 
@@ -207,6 +210,7 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
                 _videoFile = permanentFile;
                 _isCompressing = false;
               });
+              widget.onCompressionStateChanged?.call(false); // 압축 완료 알림
 
               _controller?.dispose(); // 기존 컨트롤러 제거
               _controller = VideoPlayerController.file(_videoFile!)
@@ -227,6 +231,7 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
                 _videoFile = tempCompressedFile;
                 _isCompressing = false;
               });
+              widget.onCompressionStateChanged?.call(false); // 압축 완료 알림
 
               _controller?.dispose();
               _controller = VideoPlayerController.file(_videoFile!)
@@ -257,6 +262,7 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
                 _videoFile = permanentFile;
                 _isCompressing = false;
               });
+              widget.onCompressionStateChanged?.call(false); // 압축 완료 알림
 
               _controller?.dispose();
               _controller = VideoPlayerController.file(_videoFile!)
@@ -276,6 +282,7 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
                 _videoFile = originalFile;
                 _isCompressing = false;
               });
+              widget.onCompressionStateChanged?.call(false); // 압축 완료 알림
 
               _controller?.dispose();
               _controller = VideoPlayerController.file(_videoFile!)
@@ -307,6 +314,7 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
               _videoFile = permanentFile;
               _isCompressing = false;
             });
+            widget.onCompressionStateChanged?.call(false); // 압축 완료 알림
 
             _controller?.dispose();
             _controller = VideoPlayerController.file(_videoFile!)
@@ -326,6 +334,7 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
               _videoFile = originalFile;
               _isCompressing = false;
             });
+            widget.onCompressionStateChanged?.call(false); // 압축 완료 알림
 
             _controller?.dispose();
             _controller = VideoPlayerController.file(_videoFile!)

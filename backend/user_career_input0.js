@@ -48,7 +48,7 @@ const s3 = new AWS.S3();
 │ 2. 공통 상수 & Multer 설정                                       │
 └───────────────────────────────────────────────────────────────────*/
 const allowedExtensions = [".jpg", ".jpeg", ".png", ".gif", ".mp4", ".mov", ".m4v", ".avi"];
-const allowedTypes      = new Set(["id", "full", "face", "shortform"]);          // ← 필요 타입만 남김
+const allowedTypes      = new Set(["id", "full", "face", "side", "shortform"]);          // ← side 타입 추가
 const TABLE_NAME        = "uploaded_images";                     // ★ 변경
 
 // 메모리 버퍼 방식
@@ -63,6 +63,164 @@ const upload = multer({
   storage,
   fileFilter,
   limits: { fileSize: 200 * 1024 * 1024 }, // 10 MB
+});
+
+/*───────────────────────────────────────────────────────────────────┐
+│ 4. 개별 이미지 삭제 (/deleteImage/:userId/:imageType)             │
+└───────────────────────────────────────────────────────────────────*/
+router.delete("/deleteImage/:userId/:imageType", async (req, res) => {
+  const { userId, imageType } = req.params; // imageType: 'main' 또는 'sub'
+  console.log(`🗑️ [deleteImage] 요청 - userId: ${userId}, imageType: ${imageType}`);
+
+  try {
+    // DB에서 해당 타입의 이미지 조회
+    const [existingImages] = await db.query(
+      `SELECT id, s3_key, compressed_s3_key FROM uploaded_images
+       WHERE user_id = ? AND type = ?`,
+      [userId, imageType]
+    );
+
+    if (existingImages.length === 0) {
+      console.log("ℹ️ 삭제할 이미지 없음");
+      return res.json({ message: "삭제할 이미지가 없습니다.", deleted: 0 });
+    }
+
+    console.log(`⚠️ ${existingImages.length}개 이미지 삭제 시작 (type: ${imageType})`);
+
+    // S3에서 이미지 삭제
+    for (const img of existingImages) {
+      const deletePromises = [];
+
+      if (img.s3_key) {
+        deletePromises.push(
+          s3.deleteObject({ Bucket: S3_BUCKET_NAME, Key: img.s3_key }).promise()
+            .then(() => console.log("✅ S3 원본 삭제:", img.s3_key))
+            .catch(err => console.error("⚠️ S3 원본 삭제 실패:", err))
+        );
+      }
+
+      if (img.compressed_s3_key) {
+        deletePromises.push(
+          s3.deleteObject({ Bucket: S3_BUCKET_NAME, Key: img.compressed_s3_key }).promise()
+            .then(() => console.log("✅ S3 압축본 삭제:", img.compressed_s3_key))
+            .catch(err => console.error("⚠️ S3 압축본 삭제 실패:", err))
+        );
+      }
+
+      await Promise.all(deletePromises);
+
+      // DB에서 개별 이미지 삭제
+      await db.execute(`DELETE FROM uploaded_images WHERE id = ?`, [img.id]);
+    }
+
+    console.log(`🛢️ DB 이미지 ${existingImages.length}개 삭제 완료 (type: ${imageType})`);
+    res.json({ message: "이미지가 삭제되었습니다.", deleted: existingImages.length });
+
+  } catch (err) {
+    console.error("❌ [deleteImage] 오류:", err.message);
+    res.status(500).json({ message: "이미지 삭제 중 오류가 발생했습니다.", error: err.message });
+  }
+});
+
+/*───────────────────────────────────────────────────────────────────┐
+│ 4-2. 이미지 존재 확인 (/checkImage/:userId/:imageType)            │
+└───────────────────────────────────────────────────────────────────*/
+router.get("/checkImage/:userId/:imageType", async (req, res) => {
+  const { userId, imageType } = req.params;
+
+  try {
+    const [existingImages] = await db.query(
+      `SELECT COUNT(*) as count FROM uploaded_images WHERE user_id = ? AND type = ?`,
+      [userId, imageType]
+    );
+
+    const exists = existingImages[0].count > 0;
+    console.log(`🔍 [checkImage] userId: ${userId}, type: ${imageType}, exists: ${exists}`);
+
+    res.json({ exists });
+  } catch (err) {
+    console.error("❌ [checkImage] 오류:", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/*───────────────────────────────────────────────────────────────────┐
+│ 5. 얼굴 정면 검증 (/checkFacePhoto)                               │
+└───────────────────────────────────────────────────────────────────*/
+router.post("/checkFacePhoto", upload.single("file"), async (req, res) => {
+  console.log("📥 [checkFacePhoto] 얼굴 검증 요청 도착");
+
+  const file = req.file;
+  if (!file) {
+    console.warn("⚠️ 파일 누락");
+    return res.status(400).json({ message: "파일이 필요합니다." });
+  }
+
+  try {
+    const axios = require('axios');
+    const base64Image = file.buffer.toString('base64');
+    const visionApiKey = process.env.GOOGLE_VISION_API_KEY;
+
+    if (!visionApiKey) {
+      console.error("❌ Vision API 키 없음");
+      return res.status(500).json({ message: "Vision API 키가 설정되지 않았습니다." });
+    }
+
+    console.log("🔍 Vision API 호출 중...");
+    const response = await axios.post(
+      `https://vision.googleapis.com/v1/images:annotate?key=${visionApiKey}`,
+      {
+        requests: [{
+          image: { content: base64Image },
+          features: [
+            { type: "FACE_DETECTION", maxResults: 1 },
+            { type: "LABEL_DETECTION", maxResults: 10 }
+          ]
+        }]
+      }
+    );
+
+    const result = response.data.responses[0];
+    const faceAnnotations = result.faceAnnotations;
+    const labelAnnotations = result.labelAnnotations;
+
+    console.log("📊 감지된 얼굴 수:", faceAnnotations?.length || 0);
+    console.log("🏷️ 라벨:", labelAnnotations?.map(l => l.description).join(', '));
+
+    // 얼굴이 감지되지 않으면 거부
+    if (!faceAnnotations || faceAnnotations.length === 0) {
+      console.log("❌ 얼굴 감지 실패");
+      return res.json({ isValid: false, reason: "얼굴이 감지되지 않았습니다." });
+    }
+
+    // 정면 얼굴 확인
+    const face = faceAnnotations[0];
+    const rollAngle = Math.abs(face.rollAngle || 0);
+    const panAngle = Math.abs(face.panAngle || 0);
+    const tiltAngle = Math.abs(face.tiltAngle || 0);
+
+    console.log(`📐 얼굴 각도 - roll: ${rollAngle}, pan: ${panAngle}, tilt: ${tiltAngle}`);
+
+    // 각도 기준: 모두 15도 이내여야 정면으로 간주
+    if (rollAngle > 15 || panAngle > 15 || tiltAngle > 15) {
+      console.log("❌ 정면이 아닌 각도 감지");
+      return res.json({
+        isValid: false,
+        reason: "정면 사진이 아닙니다.",
+        angles: { rollAngle, panAngle, tiltAngle }
+      });
+    }
+
+    console.log("✅ 정면 얼굴 검증 통과");
+    res.json({ isValid: true });
+
+  } catch (err) {
+    console.error("❌ [checkFacePhoto] 오류:", err.message);
+    res.status(500).json({
+      message: "얼굴 검증 중 오류가 발생했습니다.",
+      error: err.message
+    });
+  }
 });
 
 /*───────────────────────────────────────────────────────────────────┐
@@ -131,14 +289,14 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
     }).promise();
     console.log("📉 S3 압축본 업로드 완료:", compressedS3.Location);
 
-    // DB 저장 (photo_type, type 포함)
+    // DB 저장 (type 컬럼 포함)
     const result = await conn.execute(
       `INSERT INTO uploaded_images
          (user_id, original_name,
           s3_key,            s3_url,
           compressed_s3_key, compressed_s3_url,
-          saved_name,        compressed_path, photo_type, type)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          saved_name,        compressed_path, type)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         userId,
         file.originalname,
@@ -148,8 +306,7 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
         compressedS3.Location,
         baseName,
         compressedKey,
-        photoType || fileType, // photo_type이 없으면 fileType 사용
-        imageType, // type: main 또는 sub
+        imageType,
       ],
     );
     console.log("🛢️ DB 저장 완료:", result[0]);

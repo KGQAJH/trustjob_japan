@@ -14,7 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/server_monitor.dart';
 import 'package:trustjob/input_data/user/7_select_additional_data_etc.dart';
-import 'input_data/corp/corp_career_input_4_2(미사용).txt';
+// import 'input_data/corp/corp_career_input_4_2(미사용).txt'; // 미사용 파일 제거
 import 'input_data/corp/6_select_target_type.dart';
 import 'account/sns/signup.dart'; // SignUpScreen
 import 'package:firebase_core/firebase_core.dart';
@@ -591,7 +591,7 @@ class FigmaToCodeApp extends StatelessWidget {
         '/career_corp_input_3': (context) => const CorpCareerInputTarget(),
         '/career_corp_input_3_2': (context) => const CorpCareerInputTarget2(),
         '/career_corp_input_4': (context) => const CorpCareerInputKeyWord(),
-        '/career_corp_input_4_2': (context) => const CorpCareerInputKeyWord2(),
+        // '/career_corp_input_4_2': (context) => const CorpCareerInputKeyWord2(), // 미사용 라우트 제거
         '/career_corp_input_4_3': (context) =>
             const CorpCareerInputKeyWord3(), // ⚠️ 키 중복 방지
         '/career_corp_input_5': (context) =>
