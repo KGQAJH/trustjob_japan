@@ -763,7 +763,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                                 if (mounted) {
                                   Navigator.of(context).pushReplacement(
                                     MaterialPageRoute(
-                                      builder: (_) => CorpCareerInputKeyWord(),
+                                      builder: (_) => CorpCareerInputTarget2(),
                                     ),
                                   );
                                 }
@@ -1000,7 +1000,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
     return PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (context, animation, secondaryAnimation) =>
-          const CorpCareerInputTarget2(),
+          const CorpCareerInputKeyWord(),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         // 왼쪽에서 오른쪽으로 슬라이드
         final offsetAnimation = Tween<Offset>(

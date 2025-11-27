@@ -30,7 +30,7 @@ class SubscriptionPage extends StatefulWidget {
   State<SubscriptionPage> createState() => _SubscriptionPageState();
 }
 
-class _SubscriptionPageState extends State<SubscriptionPage> {
+class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerProviderStateMixin {
   final _iap = InAppPurchase.instance;
   late StreamSubscription<List<PurchaseDetails>> _sub;
 
@@ -77,6 +77,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   DateTime? _mainAdExpiresAt;    // 메인 광고 만료 시간
   DateTime? _searchAdExpiresAt;  // 검색 광고 만료 시간
   Timer? _countdownTimer;        // 카운트다운 타이머
+
+  // 탭 컨트롤러
+  late TabController _tabController;
+  
+  // 광고 섹션 확장 상태
+  bool _isDailyAdExpanded = false;
+  bool _isSearchAdExpanded = false;
 
   void _handleScroll() {
     if (_scrollController.hasClients) {
@@ -178,6 +185,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: 2, vsync: this);
     _scrollController.addListener(_handleScroll);
     debugPrint('[00] initState 호출');
     userCoin = widget.initialCoin ?? 0;
@@ -665,6 +673,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   void dispose() {
     debugPrint('[99] dispose – purchaseStream 구독 해제');
     _countdownTimer?.cancel();  // ⏱️ 카운트다운 타이머 해제
+    _tabController.dispose();
     _scrollController.dispose();
     _sub.cancel();
     super.dispose();
@@ -1017,7 +1026,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
               left: 0,
               right: 0,
               child: TopNavigationBarNomalForm(
-                title: "씨앗 결제",
+                title: "Cash-Shop",
                 onBack: () => Navigator.pop(context),
               ),
             ),
@@ -1039,42 +1048,68 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
             child: Column(
               children: [
                 SizedBox(height: navHeight),
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 16),
-                        _buildCoinStatus(),
-                        const Divider(height: 40, thickness: 2),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
-                            '씨앗 상품',
-                            style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        _buildGridCoinButtons(coinProducts),
-                        const Divider(height: 40, thickness: 2),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
-                            '씨앗으로 구매 가능한 상품',
-                            style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black),
-                          ),
-                        ),
-                        _buildItemGridButtons(purchasableItems, _buyItem),
-                        const SizedBox(height: 30),
-                      ],
+                // 탭 메뉴
+                Container(
+                  color: Colors.white,
+                  child: TabBar(
+                    controller: _tabController,
+                    labelColor: const Color(0xFFEAB349),
+                    unselectedLabelColor: Colors.grey,
+                    indicatorColor: const Color(0xFFEAB349),
+                    labelStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
                     ),
+                    unselectedLabelStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.normal,
+                    ),
+                    tabs: const [
+                      Tab(text: '상품'),
+                      Tab(text: '씨앗'),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      // 상품 탭
+                      SingleChildScrollView(
+                        controller: _scrollController,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 16),
+                            _buildCoinStatus(),
+                            const SizedBox(height: 24),
+                            // 검색 기능 해제
+                            _buildSearchUnlockSection(),
+                            const SizedBox(height: 16),
+                            // 데일리 탭 광고
+                            _buildDailyAdSection(),
+                            const SizedBox(height: 16),
+                            // 서치 탭 광고
+                            _buildSearchAdSection(),
+                            const SizedBox(height: 30),
+                          ],
+                        ),
+                      ),
+                      // 씨앗 탭
+                      SingleChildScrollView(
+                        controller: _scrollController,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 16),
+                            _buildCoinStatus(),
+                            const SizedBox(height: 24),
+                            _buildListCoinButtons(coinProducts),
+                            const SizedBox(height: 30),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -1084,7 +1119,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
           // 그라데이션 오버레이 (스크롤 시에만 표시)
           if (_isScrolled)
             Positioned(
-              top: navHeight,
+              top: navHeight + 48, // 탭 높이 추가
               left: 0,
               right: 0,
               child: IgnorePointer(
@@ -1115,6 +1150,247 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  // 검색 기능 해제 섹션
+  Widget _buildSearchUnlockSection() {
+    final searchUnlockItem = purchasableItems.firstWhere(
+      (item) => item['product_id'] == 'search_unlock',
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: _buildSingleItemCard(searchUnlockItem, _buyItem),
+    );
+  }
+
+  // 데일리 탭 광고 섹션
+  Widget _buildDailyAdSection() {
+    final dailyAds = purchasableItems.where((item) {
+      final productId = item['product_id'] as String;
+      return ['corp_ad_A', 'corp_ad_B', 'corp_ad_C'].contains(productId);
+    }).toList();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _isDailyAdExpanded = !_isDailyAdExpanded;
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Row(
+                children: [
+                  const Text(
+                    '데일리 탭 광고',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const Spacer(),
+                  Icon(
+                    _isDailyAdExpanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    color: Colors.grey,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_isDailyAdExpanded) ...[
+            const SizedBox(height: 12),
+            ...dailyAds.map((item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _buildSingleItemCard(item, _buyItem),
+                )),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // 서치 탭 광고 섹션
+  Widget _buildSearchAdSection() {
+    final searchAds = purchasableItems.where((item) {
+      final productId = item['product_id'] as String;
+      return ['corp_ad_search_a', 'corp_ad_search_b', 'corp_ad_search_c']
+          .contains(productId);
+    }).toList();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _isSearchAdExpanded = !_isSearchAdExpanded;
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Row(
+                children: [
+                  const Text(
+                    '서치 탭 광고',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const Spacer(),
+                  Icon(
+                    _isSearchAdExpanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    color: Colors.grey,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_isSearchAdExpanded) ...[
+            const SizedBox(height: 12),
+            ...searchAds.map((item) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _buildSingleItemCard(item, _buyItem),
+                )),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // 씨앗 상품을 1개씩 세로로 배치
+  Widget _buildListCoinButtons(List<Map<String, String>> items) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: items.map((item) {
+          final matched = _products.where((p) => p.id == item['productId']);
+          final pd = matched.isNotEmpty ? matched.first : null;
+          final name = item['name'] ?? '';
+          final productId = item['productId'] ?? '';
+
+          // productId → 파일명 매핑
+          final pngMap = {
+            'seed_1200': 'assets/icon_img/level1.png',
+            'seed_2200': 'assets/icon_img/level2.png',
+            'seed_4900': 'assets/icon_img/level3.png',
+            'seed_9900': 'assets/icon_img/level4.png',
+            'seed_19900': 'assets/icon_img/level5.png',
+            'seed_49000': 'assets/icon_img/level6.png',
+          };
+
+          // productId → 가격 매핑
+          final priceMap = {
+            'seed_1200': '₩1,200',
+            'seed_2200': '₩2,200',
+            'seed_4900': '₩4,900',
+            'seed_9900': '₩9,900',
+            'seed_19900': '₩19,900',
+            'seed_49000': '₩49,000',
+          };
+
+          final imagePath = pngMap[productId] ?? 'assets/images/default.png';
+          final price = priceMap[productId] ?? '₩0';
+
+          return GestureDetector(
+            onTap: pd != null
+                ? () {
+                    debugPrint('🔵 [CLICK] 씨앗 버튼 클릭: $name ($productId)');
+                    _buy(pd);
+                  }
+                : () {
+                    debugPrint(
+                        '🔴 [CLICK] 씨앗 버튼 클릭 실패: 상품 정보 없음 ($productId)');
+                  },
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: pd != null ? Colors.orange[50] : Colors.grey[300],
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.orange.shade100),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withValues(alpha: 0.1),
+                    spreadRadius: 1,
+                    blurRadius: 3,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  // 이미지
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      color: Colors.white,
+                    ),
+                    child: Image.asset(
+                      imagePath,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  // 이름과 가격
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: pd != null ? Colors.black87 : Colors.black,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          price,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: pd != null
+                                ? Colors.orange[800]
+                                : Colors.black54,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }).toList(),
       ),
     );
   }
@@ -1234,6 +1510,336 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                 fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue),
           ),
         ],
+      ),
+    );
+  }
+
+  // 단일 상품 카드 빌드
+  Widget _buildSingleItemCard(
+      Map<String, dynamic> item, Function(Map<String, dynamic>) onTap) {
+    final String productId = item['product_id'];
+
+    // 현재 활성화된 광고가 있는지 확인
+    final hasActiveMainAd = isAPurchased || isBPurchased || isCPurchased;
+    final hasActiveSearchAd =
+        isSearchAPurchased || isSearchBPurchased || isSearchCPurchased;
+
+    // 광고 타입 구분
+    final isMainAd =
+        ['corp_ad_A', 'corp_ad_B', 'corp_ad_C'].contains(productId);
+    final isSearchAd = [
+      'corp_ad_search_a',
+      'corp_ad_search_b',
+      'corp_ad_search_c'
+    ].contains(productId);
+
+    // 현재 아이템의 구매/잠김 상태
+    bool isThisPurchased = false;
+    bool isThisLocked = false;
+
+    if (productId == 'corp_ad_A') {
+      isThisPurchased = isAPurchased;
+      isThisLocked = isALocked;
+    } else if (productId == 'corp_ad_B') {
+      isThisPurchased = isBPurchased;
+      isThisLocked = isBLocked;
+    } else if (productId == 'corp_ad_C') {
+      isThisPurchased = isCPurchased;
+      isThisLocked = isCLocked;
+    } else if (productId == 'corp_ad_search_a') {
+      isThisPurchased = isSearchAPurchased;
+      isThisLocked = isSearchALocked;
+    } else if (productId == 'corp_ad_search_b') {
+      isThisPurchased = isSearchBPurchased;
+      isThisLocked = isSearchBLocked;
+    } else if (productId == 'corp_ad_search_c') {
+      isThisPurchased = isSearchCPurchased;
+      isThisLocked = isSearchCLocked;
+    }
+
+    // 비활성화 조건
+    final bool isDisabled = (productId == 'search_unlock' &&
+            isSearchPurchased) ||
+        // 일반 광고: 다른 일반 광고가 활성화되어 있으면 비활성화
+        (isMainAd &&
+            (isThisLocked || (hasActiveMainAd && !isThisPurchased))) ||
+        // 검색 광고: 다른 검색 광고가 활성화되어 있으면 비활성화
+        (isSearchAd &&
+            (isThisLocked || (hasActiveSearchAd && !isThisPurchased)));
+
+    // 광고 등급별 색상 설정
+    Color bgColor = Colors.white;
+    Color accentColor = Colors.grey;
+    LinearGradient? gradient;
+
+    if (isDisabled) {
+      bgColor = Colors.grey.shade200;
+      accentColor = Colors.grey.shade400;
+    } else if (productId == 'search_unlock') {
+      bgColor = Colors.purple.shade50;
+      accentColor = Colors.purple.shade600;
+    } else if (productId == 'corp_ad_A') {
+      // 프론티어 - 골드 그라데이션
+      gradient = LinearGradient(
+        colors: [Colors.amber.shade100, Colors.orange.shade50],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      );
+      accentColor = Colors.orange.shade700;
+    } else if (productId == 'corp_ad_B') {
+      // 프라임 - 실버 그라데이션
+      gradient = LinearGradient(
+        colors: [Colors.blue.shade50, Colors.indigo.shade50],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      );
+      accentColor = Colors.indigo.shade600;
+    } else if (productId == 'corp_ad_C') {
+      // 베이직 - 그린 그라데이션
+      gradient = LinearGradient(
+        colors: [Colors.green.shade50, Colors.teal.shade50],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      );
+      accentColor = Colors.teal.shade600;
+    } else {
+      // 검색 광고 - 블루 계열
+      bgColor = Colors.lightBlue.shade50;
+      accentColor = Colors.lightBlue.shade700;
+    }
+
+    return GestureDetector(
+      onTap: isDisabled ? null : () => onTap(item),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(
+          gradient: gradient,
+          color: gradient == null ? bgColor : null,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: isDisabled
+              ? []
+              : [
+                  BoxShadow(
+                    color: accentColor.withValues(alpha: 0.15),
+                    spreadRadius: 1,
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+          border: Border.all(
+            color: isDisabled
+                ? Colors.grey.shade300
+                : accentColor.withValues(alpha: 0.3),
+            width: 1.5,
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 상단: 아이콘 + 이름 + 가격
+              Row(
+                children: [
+                  // 아이콘 (원형 배경)
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: isDisabled
+                          ? Colors.grey.shade300
+                          : accentColor.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      item['icon'],
+                      size: 28,
+                      color:
+                          isDisabled ? Colors.grey.shade500 : accentColor,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  // 상품명
+                  Expanded(
+                    child: Text(
+                      item['name'],
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: isDisabled
+                            ? Colors.grey.shade600
+                            : Colors.black87,
+                      ),
+                    ),
+                  ),
+                  // 가격 (강조)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isDisabled
+                          ? Colors.grey.shade300
+                          : accentColor.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      "${item['cost']} 씨앗",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: isDisabled
+                            ? Colors.grey.shade600
+                            : accentColor,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              // 설명 (여러 줄 지원)
+              Text(
+                item['desc'],
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color:
+                      isDisabled ? Colors.grey.shade600 : Colors.black87,
+                ),
+              ),
+              // 구매 불가 메시지 또는 카운트다운
+              if (isDisabled) ...[
+                const SizedBox(height: 8),
+                // ⏱️ 구매 완료된 아이템: 카운트다운 표시
+                if (isThisPurchased) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade400,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Text(
+                      '✓ 구매 완료 - 활성화 중',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  // ⏱️ 카운트다운 표시
+                  if ((isMainAd && _mainAdExpiresAt != null) ||
+                      (isSearchAd && _searchAdExpiresAt != null)) ...[
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEAB349),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.timer, size: 12, color: Colors.white),
+                          const SizedBox(width: 4),
+                          Text(
+                            '남은 시간: ${_formatRemainingTime(isMainAd ? _mainAdExpiresAt! : _searchAdExpiresAt!)}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ] else ...[
+                  // 구매 불가 메시지
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade400,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      isThisLocked
+                          ? '다른 기업이 점유 중'
+                          : isMainAd && hasActiveMainAd
+                              ? '다른 광고 사용 중 (1개만 가능)'
+                              : isSearchAd && hasActiveSearchAd
+                                  ? '다른 검색 광고 사용 중 (1개만 가능)'
+                                  : productId == 'search_unlock'
+                                      ? '이미 구매함'
+                                      : '구매 불가',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  // ⏱️ 잠금된 광고의 카운트다운 표시
+                  if (isThisLocked) ...[
+                    Builder(builder: (context) {
+                      // 해당 광고의 잠금 만료 시간 가져오기
+                      DateTime? lockedExpiresAt;
+                      if (productId == 'corp_ad_A') lockedExpiresAt = _lockedAExpiresAt;
+                      else if (productId == 'corp_ad_B') lockedExpiresAt = _lockedBExpiresAt;
+                      else if (productId == 'corp_ad_C') lockedExpiresAt = _lockedCExpiresAt;
+                      else if (productId == 'corp_ad_search_a') lockedExpiresAt = _lockedSearchAExpiresAt;
+                      else if (productId == 'corp_ad_search_b') lockedExpiresAt = _lockedSearchBExpiresAt;
+                      else if (productId == 'corp_ad_search_c') lockedExpiresAt = _lockedSearchCExpiresAt;
+
+                      if (lockedExpiresAt == null) return const SizedBox.shrink();
+
+                      return Column(
+                        children: [
+                          const SizedBox(height: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.orange.shade400,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.timer, size: 12, color: Colors.white),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '해제까지: ${_formatRemainingTime(lockedExpiresAt)}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      );
+                    }),
+                  ],
+                ],
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
