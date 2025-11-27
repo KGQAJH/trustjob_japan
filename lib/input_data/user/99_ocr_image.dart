@@ -315,22 +315,34 @@ class UserCareerUploadFileState extends State<UserCareerUploadFile> {
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId');
 
+    print("[DEBUG] 📤 uploadFilesToServer 호출됨 - userId: $userId");
+
     if (userId == null) {
+      print("[ERROR] ❌ userId가 null입니다.");
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("로그인이 필요합니다.")),
       );
       return;
     }
 
+    print("[DEBUG] 📋 educationFiles 개수: ${educationFiles.length}");
+    for (var i = 0; i < educationFiles.length; i++) {
+      print("[DEBUG]   - 파일 $i: ${educationFiles[i]}");
+    }
+
     List<Map<String, dynamic>> allFiles = [
       ...educationFiles.map((file) => {'type': 'education', ...file}),
     ];
 
+    print("[DEBUG] 📦 전체 파일 개수 (type 추가 후): ${allFiles.length}");
+
     // ✅ 이미 서버에 업로드된 파일(id가 있는 파일)은 제외하고 새 파일만 업로드
     allFiles = allFiles.where((file) => file['id'] == null).toList();
 
+    print("[DEBUG] 🆕 새로운 파일 개수 (id가 null인 파일만): ${allFiles.length}");
+
     if (allFiles.isEmpty) {
-      print("[INFO] 업로드할 새 파일이 없습니다. (이미 업로드된 파일만 있음)");
+      print("[INFO] ⚠️ 업로드할 새 파일이 없습니다. (이미 업로드된 파일만 있음)");
       return;
     }
 

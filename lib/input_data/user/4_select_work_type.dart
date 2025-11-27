@@ -21,22 +21,23 @@ class UserCareerInputJobType extends StatefulWidget {
   UserCareerInputJobTypeState createState() => UserCareerInputJobTypeState();
 }
 
-class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with TickerProviderStateMixin {
+class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
+    with TickerProviderStateMixin {
   // 스텝 관리
   int stepIndex = 0; // 0: 근무 형태, 1: 재직기간, 2: 출근 가능 날짜, 3: 급여
-  
+
   List<String> _selectedWorkTypes = []; // 선택된 근무 형태 목록
   String _selectedWorkPeriod = "";
   String _selectedWorkDate = "";
   String _selectedWorkPay = "";
   bool _isSaving = false;
-  
+
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
-  
+
   // 체크박스 애니메이션 컨트롤러
   final Map<String, AnimationController> _checkAnimationControllers = {};
-  
+
   // 근무 형태 옵션
   final List<String> _workTypeOptions = [
     '정규직',
@@ -54,17 +55,16 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
     '시간선택제',
     '자율근무제',
   ];
-  
+
   // 재직기간 옵션
   final List<String> _workPeriodOptions = [
     '3개월 미만',
-    '3개월 이상',
     '6개월 미만',
-    '6개월 이상',
-    '1년',
+    '1년 미만',
+    '1년 이상',
     '상관없음',
   ];
-  
+
   // 출근 가능 날짜 옵션
   final List<String> _workDateOptions = [
     '즉시 가능',
@@ -72,7 +72,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
     '한달 내 가능',
     '상관없음',
   ];
-  
+
   // 급여 옵션
   final List<String> _workPayOptions = [
     '협의',
@@ -165,7 +165,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
       );
 
       debugPrint('📥 근무 정보 저장 응답: ${response.statusCode} - ${response.body}');
-      
+
       if (response.statusCode == 200) {
         debugPrint("✅ 근무 정보 저장 성공");
         if (!mounted) return;
@@ -205,13 +205,13 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
     _loadCachedData();
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
-  
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
-  
+
   @override
   void dispose() {
     _verticalScrollController.removeListener(_handleScrollChange);
@@ -222,11 +222,10 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
     _checkAnimationControllers.clear();
     super.dispose();
   }
-  
+
   void _handleScrollChange() {
-    final bool scrolled =
-        _verticalScrollController.hasClients &&
-            _verticalScrollController.offset > 10;
+    final bool scrolled = _verticalScrollController.hasClients &&
+        _verticalScrollController.offset > 10;
     if (scrolled != _isScrolled) {
       if (!mounted) return;
       setState(() {
@@ -246,11 +245,13 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
           _selectedWorkTypes = parseList(data['work_types'] ?? []);
           _selectedWorkPeriod = workingConditions['period']?.toString() ?? "";
           final rawDate = workingConditions['date']?.toString() ?? "";
-          _selectedWorkDate = rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
+          _selectedWorkDate =
+              rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
           _selectedWorkPay = workingConditions['pay']?.toString() ?? "";
           stepIndex = 0; // 첫 번째 스텝으로
         });
-        debugPrint('📥 수정 모드 데이터 로드 완료: $_selectedWorkTypes, $_selectedWorkPeriod, $_selectedWorkDate, $_selectedWorkPay');
+        debugPrint(
+            '📥 수정 모드 데이터 로드 완료: $_selectedWorkTypes, $_selectedWorkPeriod, $_selectedWorkDate, $_selectedWorkPay');
         return;
       } catch (e) {
         debugPrint('⚠️ 수정 모드 데이터 로드 실패: $e');
@@ -269,7 +270,8 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
       try {
         final data = jsonDecode(cachedJson) as Map<String, dynamic>;
         setState(() {
-          _selectedWorkTypes = List<String>.from(data['selectedWorkTypes'] ?? []);
+          _selectedWorkTypes =
+              List<String>.from(data['selectedWorkTypes'] ?? []);
           _selectedWorkPeriod = data['selectedWorkPeriod'] ?? "";
           _selectedWorkDate = data['selectedWorkDate'] ?? "";
           _selectedWorkPay = data['selectedWorkPay'] ?? "";
@@ -320,7 +322,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
         return const SizedBox.shrink();
     }
   }
-  
+
   // 체크박스 위젯 (애니메이션 포함)
   Widget _buildCheckboxItem({
     required String label,
@@ -348,10 +350,12 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
         padding: EdgeInsets.all(16.r),
         decoration: BoxDecoration(
           color: isSelected ? Colors.grey.shade200 : Colors.white,
-          border: isSelected ? Border.all(
-            color: Colors.grey.shade300,
-            width: 1,
-          ) : null,
+          border: isSelected
+              ? Border.all(
+                  color: Colors.grey.shade300,
+                  width: 1,
+                )
+              : null,
           borderRadius: BorderRadius.circular(0.r),
         ),
         child: Row(
@@ -385,14 +389,14 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
       ),
     );
   }
-  
+
   // 스텝 0: 근무 형태 선택
   Widget _buildWorkTypeStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '근무 형태를 선택해주세요!',
+          '근무 형태를 선택해주세요!(최대 3개)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -410,7 +414,18 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
                 if (isSelected) {
                   _selectedWorkTypes.remove(workType);
                 } else {
-                  _selectedWorkTypes.add(workType);
+                  // 최대 3개까지 선택 가능
+                  if (_selectedWorkTypes.length < 3) {
+                    _selectedWorkTypes.add(workType);
+                  } else {
+                    // 최대 개수 초과 시 알림
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('근무형태는 최대 3개까지 선택 가능합니다.'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  }
                 }
               });
               _saveCachedData();
@@ -420,12 +435,12 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
       ],
     );
   }
-  
+
   // 스텝 1: 재직기간 선택
   Widget _buildWorkPeriodStep() {
     return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
           '재직기간을 선택해주세요!',
           style: TextStyle(
@@ -451,12 +466,12 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
       ],
     );
   }
-  
+
   // 스텝 2: 출근 가능 날짜 선택
   Widget _buildWorkDateStep() {
     return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
           '출근 가능 날짜를 선택해주세요!',
           style: TextStyle(
@@ -472,7 +487,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
             label: date,
             isSelected: isSelected,
             onTap: () {
-                        setState(() {
+              setState(() {
                 _selectedWorkDate = isSelected ? "" : date;
               });
               _saveCachedData();
@@ -482,7 +497,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
       ],
     );
   }
-  
+
   // 스텝 3: 급여 선택
   Widget _buildWorkPayStep() {
     return Column(
@@ -503,7 +518,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
             label: pay,
             isSelected: isSelected,
             onTap: () {
-                        setState(() {
+              setState(() {
                 _selectedWorkPay = isSelected ? "" : pay;
               });
               _saveCachedData();
@@ -513,7 +528,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
       ],
     );
   }
-  
+
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
@@ -529,18 +544,18 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
         return false;
     }
   }
-  
+
   // 다음 스텝으로 이동
   void _nextStep() {
     if (!_isNextButtonEnabled) return;
-    
+
     _saveCachedData();
-    
+
     if (stepIndex < 3) {
       setState(() {
         stepIndex++;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -550,14 +565,14 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
       }
     }
   }
-  
+
   // 이전 스텝으로 이동
   void _previousStep() async {
     if (stepIndex > 0) {
       setState(() {
         stepIndex--;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -574,29 +589,29 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
         }
         return;
       }
-      
+
       await _saveCachedData();
       final prefs = await SharedPreferences.getInstance();
-                                final userId = prefs.getString('userId');
-                                if (userId != null && userId.isNotEmpty) {
+      final userId = prefs.getString('userId');
+      if (userId != null && userId.isNotEmpty) {
         await prefs.setString('career_input_progress_$userId', 'career_2_2');
-                                  debugPrint('📍 진행 상태 되돌림: career_2_2');
-                                }
+        debugPrint('📍 진행 상태 되돌림: career_2_2');
+      }
 
-                                if (mounted) {
-                                  Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute(
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
             builder: (_) => const UserCareerInputJob(),
-                                    ),
-                                  );
-                                }
+          ),
+        );
+      }
     }
   }
-  
+
   // 하단 버튼
   Widget _buildBottomButton() {
     final isLastStep = stepIndex == 3;
-    
+
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
@@ -618,7 +633,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
                 height: 52.h,
                 child: ElevatedButton(
                   onPressed: _isSaving ? null : _previousStep,
-                              style: ElevatedButton.styleFrom(
+                  style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.grey.shade100,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -638,10 +653,10 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
               ),
             ),
             SizedBox(width: 12.w),
-                          Expanded(
+            Expanded(
               child: SizedBox(
                 height: 52.h,
-                            child: ElevatedButton(
+                child: ElevatedButton(
                   onPressed: _isSaving || !_isNextButtonEnabled
                       ? null
                       : (isLastStep
@@ -650,9 +665,9 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
                               setState(() {
                                 _isSaving = true;
                               });
-                              
+
                               await _saveJobData();
-                              
+
                               // 수정 모드이면 profile_user.dart로 이동
                               if (widget.isEditMode) {
                                 setState(() {
@@ -663,12 +678,12 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
                                 }
                                 return;
                               }
-                              
+
                               setState(() {
                                 _isSaving = false;
                               });
-                              
-                                if (mounted) {
+
+                              if (mounted) {
                                 Navigator.of(context).push(_createCardRoute());
                               }
                             }
@@ -680,14 +695,15 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                     ),
-                    backgroundColor: MaterialStateProperty.resolveWith((states) {
+                    backgroundColor:
+                        MaterialStateProperty.resolveWith((states) {
                       if (states.contains(MaterialState.disabled)) {
                         return Colors.grey.shade700;
                       }
                       return const Color(0xFFEAB349);
                     }),
                   ),
-                              child: _isSaving
+                  child: _isSaving
                       ? SizedBox(
                           width: 24.w,
                           height: 24.h,
@@ -706,11 +722,11 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType> with Tic
                           ),
                         ),
                 ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

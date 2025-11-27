@@ -73,7 +73,26 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
     _loadCachedData();
+    _saveProgressState(); // 진행 상태 저장
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
+  }
+
+  /// 진행 상태 저장 (리로드 시 복원을 위해)
+  Future<void> _saveProgressState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (userId == null || userId.isEmpty) return;
+
+    if (widget.isEditMode) {
+      // 수정 모드에서는 진행 상태를 삭제 (이미 저장된 상태가 있을 수 있음)
+      await prefs.remove('selfintro_input_progress_$userId');
+      await prefs.remove('additional_input_progress_$userId');
+      debugPrint('🗑️ [수정 모드 진입] 자기소개/추가정보 진행 상태 삭제');
+      return;
+    }
+
+    await prefs.setString('additional_input_progress_$userId', 'additional');
+    debugPrint('📍 추가정보 페이지 진행 상태 저장: additional');
   }
   
   @override
@@ -607,9 +626,16 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
                               });
                               
                               await _saveKeywordData();
-                              
+
                               // 수정 모드이면 profile_user.dart로 이동
                               if (widget.isEditMode) {
+                                // 수정 모드에서도 진행 상태 삭제
+                                final prefs = await SharedPreferences.getInstance();
+                                final userId = prefs.getString('userId') ?? '';
+                                await prefs.remove('selfintro_input_progress_$userId');
+                                await prefs.remove('additional_input_progress_$userId');
+                                debugPrint('🗑️ [수정 모드] 자기소개/추가정보 진행 상태 삭제');
+
                                 setState(() {
                                   _isSaving = false;
                                 });
@@ -618,7 +644,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
                                 }
                                 return;
                               }
-                              
+
                               setState(() {
                                 _isSaving = false;
                               });
@@ -626,6 +652,11 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
                                 if (mounted) {
                                 final prefs = await SharedPreferences.getInstance();
                                   final userId = prefs.getString('userId');
+
+                                  // 진행 상태 삭제 (모든 입력 완료)
+                                  await prefs.remove('selfintro_input_progress_$userId');
+                                  await prefs.remove('additional_input_progress_$userId');
+                                  debugPrint('🗑️ 자기소개/추가정보 진행 상태 삭제 (완료)');
 
                                   Navigator.of(context).pushReplacement(
                                     MaterialPageRoute(

@@ -1080,12 +1080,12 @@ class _JobPostListPageState extends State<JobPostListPage>
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFF6DD075) : Colors.white,
+                  color: isSelected ? const Color(0xFF6B4423) : const Color(0xFFE5E5E5),
                   borderRadius: BorderRadius.circular(20.r),
                   border: Border.all(
                     color: isSelected
-                        ? const Color(0xFF6DD075)
-                        : Colors.grey.shade300,
+                        ? const Color(0xFF6B4423)
+                        : const Color(0xFFE5E5E5),
                     width: 1,
                   ),
                 ),
@@ -1095,7 +1095,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                     fontSize: 13.sp,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                     fontFamily: 'NotoSansKR',
-                    color: isSelected ? Colors.white : Colors.grey.shade700,
+                    color: isSelected ? Colors.white : const Color(0xFF666666),
                   ),
                 ),
               ),
@@ -1696,10 +1696,10 @@ class _JobPostListPageState extends State<JobPostListPage>
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                 decoration: BoxDecoration(
-                  color: isSelected ? Colors.black : Colors.white,
+                  color: isSelected ? const Color(0xFF6B4423) : const Color(0xFFE5E5E5),
                   borderRadius: BorderRadius.circular(20.r),
                   border: Border.all(
-                    color: isSelected ? Colors.black : Colors.grey.shade300,
+                    color: isSelected ? const Color(0xFF6B4423) : const Color(0xFFE5E5E5),
                     width: 1,
                   ),
                 ),
@@ -1709,7 +1709,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                     fontSize: 13.sp,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                     fontFamily: 'NotoSansKR',
-                    color: isSelected ? Colors.white : Colors.grey.shade700,
+                    color: isSelected ? Colors.white : const Color(0xFF666666),
                   ),
                 ),
               ),

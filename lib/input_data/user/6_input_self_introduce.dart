@@ -27,7 +27,7 @@ class UserCareerInputSelfIntro extends StatefulWidget {
 class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
   // 스텝 관리
   int stepIndex = 0; // 0: 자기소개1, 1: 자기소개2, 2: 자기소개3
-  
+
   bool _isSaving = false;
 
   late FocusNode _focusNode1;
@@ -37,7 +37,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
   final TextEditingController _introController1 = TextEditingController();
   final TextEditingController _introController2 = TextEditingController();
   final TextEditingController _introController3 = TextEditingController();
-  
+
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
 
@@ -57,6 +57,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
     _loadCachedData();
+    _saveProgressState(); // 진행 상태 저장
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _handleScrollChange();
       // 첫 스텝 진입 시 자동 포커스
@@ -65,13 +66,31 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
       }
     });
   }
-  
+
+  /// 진행 상태 저장 (리로드 시 복원을 위해)
+  Future<void> _saveProgressState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (userId == null || userId.isEmpty) return;
+
+    if (widget.isEditMode) {
+      // 수정 모드에서는 진행 상태를 삭제 (이미 저장된 상태가 있을 수 있음)
+      await prefs.remove('selfintro_input_progress_$userId');
+      await prefs.remove('additional_input_progress_$userId');
+      debugPrint('🗑️ [수정 모드 진입] 자기소개/추가정보 진행 상태 삭제');
+      return;
+    }
+
+    await prefs.setString('selfintro_input_progress_$userId', 'selfintro');
+    debugPrint('📍 자기소개 페이지 진행 상태 저장: selfintro');
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
-  
+
   @override
   void dispose() {
     _focusNode1.dispose();
@@ -84,11 +103,10 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
     _verticalScrollController.dispose();
     super.dispose();
   }
-  
+
   void _handleScrollChange() {
-    final bool scrolled =
-        _verticalScrollController.hasClients &&
-            _verticalScrollController.offset > 10;
+    final bool scrolled = _verticalScrollController.hasClients &&
+        _verticalScrollController.offset > 10;
     if (scrolled != _isScrolled) {
       if (!mounted) return;
       setState(() {
@@ -110,7 +128,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
           stepIndex = 0; // 첫 번째 스텝으로
         });
         debugPrint('📥 수정 모드 데이터 로드 완료');
-        
+
         // 첫 번째 스텝의 포커스 설정
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _focusNode1.requestFocus();
@@ -139,7 +157,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
           stepIndex = data['stepIndex'] ?? 0;
         });
         debugPrint('📥 캐시 복원 완료 (page3_2): $cacheKey');
-        
+
         // 캐시 복원 후 해당 스텝의 포커스 설정
         WidgetsBinding.instance.addPostFrameCallback((_) {
           switch (stepIndex) {
@@ -209,7 +227,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
       );
 
       debugPrint('📥 자기소개 저장 응답: ${response.statusCode} - ${response.body}');
-      
+
       if (response.statusCode == 200) {
         debugPrint("✅ 자기소개 정보 저장 성공");
         if (!mounted) return;
@@ -256,15 +274,15 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
         return const SizedBox.shrink();
     }
   }
-  
+
   // 스텝 0: 자기소개 1
   Widget _buildIntroStep1() {
     return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
           '나를 한줄로 표현해 주세요!',
-                  style: TextStyle(
+          style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
             fontFamily: 'NotoSansKR',
@@ -272,28 +290,36 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
         ),
         SizedBox(height: 20.h),
         TextField(
-                  controller: _introController1,
-                  focusNode: _focusNode1,
-                  maxLines: 5,
-                  maxLength: 100,
+          controller: _introController1,
+          focusNode: _focusNode1,
+          minLines: 1,
+          maxLines: 5,
+          maxLength: 100,
           style: TextStyle(
             fontSize: 15.sp,
-                      color: Colors.black,
+            color: Colors.black,
             fontFamily: 'NotoSansKR',
           ),
-                  decoration: InputDecoration(
-                    labelText: '나를 한줄로 표현해 주세요!',
+          decoration: InputDecoration(
+            labelText: '나를 표현해 주세요.',
+            floatingLabelBehavior: FloatingLabelBehavior.always,
             labelStyle: TextStyle(
-              fontSize: 15.sp,
-                        color: Colors.grey,
+              fontSize: 16.sp,
+              color: Colors.black,
               fontFamily: 'NotoSansKR',
             ),
-                    border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(5.r),
+            enabledBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: Colors.black, width: 1.0),
             ),
-                    filled: true,
-                    fillColor: Colors.white,
-                  ),
+            focusedBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: Colors.black, width: 1.0),
+            ),
+            counterStyle: TextStyle(
+              fontSize: 12.sp,
+              color: Colors.grey,
+              fontFamily: 'NotoSansKR',
+            ),
+          ),
           onChanged: (value) {
             setState(() {}); // 버튼 상태 업데이트를 위해 setState 호출
             _saveCachedData();
@@ -302,7 +328,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
       ],
     );
   }
-  
+
   // 스텝 1: 자기소개 2
   Widget _buildIntroStep2() {
     return Column(
@@ -318,28 +344,36 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
         ),
         SizedBox(height: 20.h),
         TextField(
-                  controller: _introController2,
-                  focusNode: _focusNode2,
-                  maxLines: 5,
-                  maxLength: 100,
+          controller: _introController2,
+          focusNode: _focusNode2,
+          minLines: 1,
+          maxLines: 5,
+          maxLength: 100,
           style: TextStyle(
             fontSize: 15.sp,
-                      color: Colors.black,
+            color: Colors.black,
             fontFamily: 'NotoSansKR',
           ),
-                  decoration: InputDecoration(
-                    labelText: '나의 경험·경력을 이야기해 주세요!',
+          decoration: InputDecoration(
+            labelText: '경험과 경력을 알려주세요.',
+            floatingLabelBehavior: FloatingLabelBehavior.always,
             labelStyle: TextStyle(
-              fontSize: 15.sp,
-                        color: Colors.grey,
+              fontSize: 16.sp,
+              color: Colors.black,
               fontFamily: 'NotoSansKR',
             ),
-                    border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(5.r),
+            enabledBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: Colors.black, width: 1.0),
             ),
-                    filled: true,
-                    fillColor: Colors.white,
-                  ),
+            focusedBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: Colors.black, width: 1.0),
+            ),
+            counterStyle: TextStyle(
+              fontSize: 12.sp,
+              color: Colors.grey,
+              fontFamily: 'NotoSansKR',
+            ),
+          ),
           onChanged: (value) {
             setState(() {}); // 버튼 상태 업데이트를 위해 setState 호출
             _saveCachedData();
@@ -348,7 +382,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
       ],
     );
   }
-  
+
   // 스텝 2: 자기소개 3
   Widget _buildIntroStep3() {
     return Column(
@@ -364,28 +398,36 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
         ),
         SizedBox(height: 20.h),
         TextField(
-                  controller: _introController3,
-                  focusNode: _focusNode3,
-                  maxLines: 5,
-                  maxLength: 100,
+          controller: _introController3,
+          focusNode: _focusNode3,
+          minLines: 1,
+          maxLines: 5,
+          maxLength: 100,
           style: TextStyle(
             fontSize: 15.sp,
-                      color: Colors.black,
+            color: Colors.black,
             fontFamily: 'NotoSansKR',
           ),
-                  decoration: InputDecoration(
-                    labelText: '가치관·성격·일하는 방식을 이야기해 주세요!',
+          decoration: InputDecoration(
+            labelText: '가치관이나 성격, 일하는 방식을 알려주세요.',
+            floatingLabelBehavior: FloatingLabelBehavior.always,
             labelStyle: TextStyle(
-              fontSize: 15.sp,
-                        color: Colors.grey,
+              fontSize: 16.sp,
+              color: Colors.black,
               fontFamily: 'NotoSansKR',
             ),
-                    border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(5.r),
+            enabledBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: Colors.black, width: 1.0),
             ),
-                    filled: true,
-                    fillColor: Colors.white,
-                  ),
+            focusedBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: Colors.black, width: 1.0),
+            ),
+            counterStyle: TextStyle(
+              fontSize: 12.sp,
+              color: Colors.grey,
+              fontFamily: 'NotoSansKR',
+            ),
+          ),
           onChanged: (value) {
             setState(() {}); // 버튼 상태 업데이트를 위해 setState 호출
             _saveCachedData();
@@ -394,16 +436,16 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
       ],
     );
   }
-  
+
   // 다음 스텝으로 이동
   void _nextStep() {
     _saveCachedData();
-    
+
     if (stepIndex < 2) {
       setState(() {
         stepIndex++;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -411,7 +453,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
           curve: Curves.easeOut,
         );
       }
-      
+
       // 스텝 변경 후 포커스 설정
       WidgetsBinding.instance.addPostFrameCallback((_) {
         switch (stepIndex) {
@@ -425,16 +467,16 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
       });
     }
   }
-  
+
   // 생략하기 (빈 값으로 다음 스텝으로 이동 또는 저장)
   Future<void> _skipStep() async {
     _saveCachedData();
-    
+
     if (stepIndex < 2) {
       setState(() {
         stepIndex++;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -442,7 +484,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
           curve: Curves.easeOut,
         );
       }
-      
+
       // 스텝 변경 후 포커스 설정
       WidgetsBinding.instance.addPostFrameCallback((_) {
         switch (stepIndex) {
@@ -460,11 +502,17 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
       setState(() {
         _isSaving = true;
       });
-      
+
       await _saveKeywordData();
-      
+
       // 수정 모드이면 profile_user.dart로 이동
       if (widget.isEditMode) {
+        // 수정 모드에서도 진행 상태 삭제
+        final prefs = await SharedPreferences.getInstance();
+        final userId = prefs.getString('userId') ?? '';
+        await prefs.remove('selfintro_input_progress_$userId');
+        debugPrint('🗑️ [수정 모드] 자기소개 진행 상태 삭제');
+
         setState(() {
           _isSaving = false;
         });
@@ -473,21 +521,25 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
         }
         return;
       }
-      
+
       setState(() {
         _isSaving = false;
       });
-      
+
       // 체크포인트 팝업 표시
       if (mounted) {
         final prefs = await SharedPreferences.getInstance();
         final userId = prefs.getString('userId') ?? '';
-        
+
         showCheckPointPopupWithButtons(
           context,
           userId: userId,
-          onNoTap: () {
-            // "아니오" 클릭 시 홈으로 이동
+          onNoTap: () async {
+            // "아니오" 클릭 시 진행 상태 삭제 후 홈으로 이동
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.remove('selfintro_input_progress_$userId');
+            debugPrint('🗑️ 자기소개 진행 상태 삭제');
+
             if (mounted) {
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(
@@ -517,14 +569,14 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
       }
     }
   }
-  
+
   // 이전 스텝으로 이동
   void _previousStep() async {
     if (stepIndex > 0) {
       setState(() {
         stepIndex--;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -532,7 +584,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
           curve: Curves.easeOut,
         );
       }
-      
+
       // 이전 스텝으로 이동 후 포커스 설정
       WidgetsBinding.instance.addPostFrameCallback((_) {
         switch (stepIndex) {
@@ -544,7 +596,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
             break;
         }
       });
-      
+
       _saveCachedData();
     } else {
       // 수정 모드이고 첫 번째 스텝이면 profile_user.dart로 이동
@@ -554,25 +606,25 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
         }
         return;
       }
-      
-      await _saveCachedData();
-                          final prefs = await SharedPreferences.getInstance();
-                          final userId = prefs.getString('userId');
-                          if (userId != null && userId.isNotEmpty) {
-        await prefs.setString('career_input_progress_$userId', 'career_3');
-                            debugPrint('📍 진행 상태 되돌림: career_3');
-                          }
 
-                          if (mounted) {
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(
-                                builder: (_) => const UserCareerInputKeyWord(),
-                              ),
-                            );
-                          }
+      await _saveCachedData();
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId');
+      if (userId != null && userId.isNotEmpty) {
+        await prefs.setString('career_input_progress_$userId', 'career_3');
+        debugPrint('📍 진행 상태 되돌림: career_3');
+      }
+
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => const UserCareerInputKeyWord(),
+          ),
+        );
+      }
     }
   }
-  
+
   // 하단 버튼
   Widget _buildBottomButton() {
     final isLastStep = stepIndex == 2;
@@ -590,7 +642,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
       default:
         hasInput = false;
     }
-    
+
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
@@ -612,7 +664,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                 height: 52.h,
                 child: ElevatedButton(
                   onPressed: _isSaving ? null : _previousStep,
-                        style: ElevatedButton.styleFrom(
+                  style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.grey.shade100,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -632,10 +684,10 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
               ),
             ),
             SizedBox(width: 12.w),
-                    Expanded(
+            Expanded(
               child: SizedBox(
                 height: 52.h,
-                      child: ElevatedButton(
+                child: ElevatedButton(
                   onPressed: _isSaving
                       ? null
                       : (isLastStep
@@ -645,11 +697,17 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                                   setState(() {
                                     _isSaving = true;
                                   });
-                                  
+
                                   await _saveKeywordData();
-                                  
+
                                   // 수정 모드이면 profile_user.dart로 이동
                                   if (widget.isEditMode) {
+                                    // 수정 모드에서도 진행 상태 삭제
+                                    final prefs = await SharedPreferences.getInstance();
+                                    final userId = prefs.getString('userId') ?? '';
+                                    await prefs.remove('selfintro_input_progress_$userId');
+                                    debugPrint('🗑️ [수정 모드] 자기소개 진행 상태 삭제');
+
                                     setState(() {
                                       _isSaving = false;
                                     });
@@ -658,23 +716,30 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                                     }
                                     return;
                                   }
-                                  
+
                                   setState(() {
                                     _isSaving = false;
                                   });
 
                                   // 체크포인트 팝업 표시
                                   if (mounted) {
-                                    final prefs = await SharedPreferences.getInstance();
-                                    final userId = prefs.getString('userId') ?? '';
-                                    
+                                    final prefs =
+                                        await SharedPreferences.getInstance();
+                                    final userId =
+                                        prefs.getString('userId') ?? '';
+
                                     showCheckPointPopupWithButtons(
                                       context,
                                       userId: userId,
-                                      onNoTap: () {
-                                        // "아니오" 클릭 시 홈으로 이동
+                                      onNoTap: () async {
+                                        // "아니오" 클릭 시 진행 상태 삭제 후 홈으로 이동
+                                        final prefs = await SharedPreferences.getInstance();
+                                        await prefs.remove('selfintro_input_progress_$userId');
+                                        debugPrint('🗑️ 자기소개 진행 상태 삭제');
+
                                         if (mounted) {
-                                          Navigator.of(context).pushAndRemoveUntil(
+                                          Navigator.of(context)
+                                              .pushAndRemoveUntil(
                                             MaterialPageRoute(
                                               builder: (_) => MatchCardAllList(
                                                 title: "데일리",
@@ -691,7 +756,8 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                                         if (mounted) {
                                           Navigator.of(context).pushReplacement(
                                             MaterialPageRoute(
-                                              builder: (_) => const UserCareerbasicState(),
+                                              builder: (_) =>
+                                                  const UserCareerbasicState(),
                                             ),
                                           );
                                         }
@@ -710,7 +776,8 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                     ),
-                    backgroundColor: MaterialStateProperty.resolveWith((states) {
+                    backgroundColor:
+                        MaterialStateProperty.resolveWith((states) {
                       if (states.contains(MaterialState.disabled)) {
                         return Colors.grey.shade700;
                       }
@@ -739,10 +806,10 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                         ),
                 ),
               ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
+      ),
     );
   }
 
@@ -834,4 +901,3 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
     );
   }
 }
-
