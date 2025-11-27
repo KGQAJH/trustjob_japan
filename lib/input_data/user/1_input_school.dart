@@ -394,7 +394,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
         final url = widget.isEditMode
             ? Uri.parse('https://api.itlab.io.kr/update_user/$userId')
             : Uri.parse('$serverUrl/saveEducation');
-        
+
         final body = widget.isEditMode
             ? jsonEncode({
                 'educationList': validEduList,
@@ -403,7 +403,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                 'userId': userId,
                 'educationList': validEduList,
               });
-        
+
         final eduResponse = await http.post(
           url,
           headers: const {'Content-Type': 'application/json'},
@@ -419,21 +419,8 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
           debugPrint('❌ 학력 저장 실패: $errorBody');
           throw Exception('학력 저장 실패: ${eduResponse.statusCode} - $errorBody');
         }
-        
+
         debugPrint('✅ 학력 저장 성공');
-        
-        // 수정 모드일 때는 성공 메시지 표시 후 이전 페이지로 돌아감
-        if (widget.isEditMode) {
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('학력 정보가 성공적으로 수정되었습니다.'),
-              backgroundColor: Colors.green,
-            ),
-          );
-          Navigator.pop(context, true);
-          return;
-        }
       }
     } catch (e) {
       debugPrint('저장 실패: $e');
@@ -1565,6 +1552,12 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                           // 수정 모드이면 profile_user.dart로 이동
                           if (widget.isEditMode) {
                             if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('학력 정보가 성공적으로 수정되었습니다.'),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
                               Navigator.pop(context, true);
                             }
                             return;

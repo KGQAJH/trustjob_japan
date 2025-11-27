@@ -873,7 +873,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                         '검색 버튼을 클릭하여 주변 인재를 찾아보세요!',
                         style: TextStyle(
                           fontSize: 16,
-                          color: Colors.black,
+                          color: Colors.black54,
                           fontWeight: FontWeight.w600,
                         ),
                         textAlign: TextAlign.center,

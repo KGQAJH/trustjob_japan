@@ -137,7 +137,25 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
     _loadCachedData();
+    _saveProgressState(); // 진행 상태 저장
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
+  }
+
+  /// 진행 상태 저장 (리로드 시 복원을 위해)
+  Future<void> _saveProgressState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (userId == null || userId.isEmpty) return;
+
+    if (widget.isEditMode) {
+      // 수정 모드에서는 진행 상태를 삭제 (이미 저장된 상태가 있을 수 있음)
+      await prefs.remove('career_input_progress_$userId');
+      debugPrint('🗑️ [수정 모드 진입] 경험·성격 진행 상태 삭제');
+      return;
+    }
+
+    await prefs.setString('career_input_progress_$userId', 'career_3');
+    debugPrint('📍 경험·성격 페이지 진행 상태 저장: career_3');
   }
   
   @override

@@ -786,7 +786,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                         '검색 버튼을 클릭하여 주변 기업을 찾아보세요!',
                         style: TextStyle(
                           fontSize: 16,
-                          color: Colors.black,
+                          color: Colors.black54,
                           fontWeight: FontWeight.w600,
                         ),
                         textAlign: TextAlign.center,
