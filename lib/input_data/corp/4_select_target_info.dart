@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
-import '7_input_self_comment.dart'; // 이전 페이지
-import '4_select_need_job_category.dart'; // 다음 페이지
+import '3_input_self_comment.dart'; // 이전 페이지
+import '5_select_job_opening_info.dart'; // 다음 페이지
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -646,8 +646,8 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
 
         if (mounted) {
           Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => CorpCareerInputData(corpId: corpId ?? ''),
+            _createCardRoute(
+              CorpCareerInputData(corpId: corpId ?? '', initialStep: 1),
             ),
           );
         }
@@ -882,24 +882,37 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
 }
 
 /// 좌우 슬라이드 애니메이션이 포함된 라우트
-Route _createCardRoute() {
+Route _createCardRoute([Widget? page]) {
   return PageRouteBuilder(
     transitionDuration: const Duration(milliseconds: 300),
     pageBuilder: (context, animation, secondaryAnimation) =>
-        const CorpCareerInputTarget2(), // 이동할 다음 페이지 (3_2)
+        page ?? const CorpCareerInputTarget2(), // 이동할 다음 페이지 (3_2)
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      // 왼쪽에서 오른쪽으로 슬라이드
-      final offsetAnimation = Tween<Offset>(
-        begin: const Offset(1.0, 0.0),
-        end: Offset.zero,
-      ).animate(CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeInOut,
-      ));
-
-      return SlideTransition(
-        position: offsetAnimation,
-        child: child,
+      // 하단 버튼은 고정, 상위 부분만 슬라이드
+      return Stack(
+        children: [
+          // 하단 버튼 영역 (고정)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              height: 100.h,
+              color: Colors.white,
+            ),
+          ),
+          // 상위 콘텐츠 영역 (슬라이드)
+          SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(1.0, 0.0),
+              end: Offset.zero,
+            ).animate(CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeInOut,
+            )),
+            child: child,
+          ),
+        ],
       );
     },
   );
@@ -952,3 +965,4 @@ class CheckmarkPainter extends CustomPainter {
     return oldDelegate.progress != progress || oldDelegate.color != color;
   }
 }
+

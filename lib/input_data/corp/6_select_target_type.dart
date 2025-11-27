@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
-import '5_select_target_personality.dart'; // 이전 페이지
-import '2_input_future_and_mood.dart'; // 다음 페이지
+import '5_select_job_opening_info.dart'; // 이전 페이지
+import '7_select_target_personality.dart'; // 다음 페이지
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -753,20 +753,20 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
       } else {
         await _saveCachedData();
         final prefs = await SharedPreferences.getInstance();
-        final corpId = prefs.getString('corpId');
-        if (corpId != null && corpId.isNotEmpty) {
-          await prefs.setString(
+                                final corpId = prefs.getString('corpId');
+                                if (corpId != null && corpId.isNotEmpty) {
+                                  await prefs.setString(
               'corp_career_input_progress_$corpId', 'corp_4_2');
-          debugPrint('📍 진행 상태 되돌림: corp_4_2');
-        }
+                                  debugPrint('📍 진행 상태 되돌림: corp_4_2');
+                                }
 
-        if (mounted) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => CorpCareerInputKeyWord(),
-            ),
-          );
-        }
+                                if (mounted) {
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute(
+                                      builder: (_) => CorpCareerInputKeyWord(),
+                                    ),
+                                  );
+                                }
       }
     }
   }
@@ -843,7 +843,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                                 _isSaving = false;
                               });
 
-                              if (mounted) {
+                                if (mounted) {
                                 if (widget.isEditMode) {
                                   // 수정 모드면 프로필로 이동
                                   Navigator.of(context).pop(true);
@@ -943,10 +943,10 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                         ],
                       ),
                     ),
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
           ),
 
           // 그라데이션 오버레이 (스크롤 시에만 표시)
@@ -965,9 +965,9 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                       colors: [
                         Color(0xFFEAB349).withOpacity(0.15),
                         Colors.white.withOpacity(0.0),
-                      ],
-                    ),
-                  ),
+            ],
+          ),
+        ),
                 ),
               ),
             ),
@@ -1000,7 +1000,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
     return PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (context, animation, secondaryAnimation) =>
-          const CorpCareerInputKeyWordIntro(),
+          const CorpCareerInputTarget2(),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         // 왼쪽에서 오른쪽으로 슬라이드
         final offsetAnimation = Tween<Offset>(
@@ -1013,10 +1013,10 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
 
         return SlideTransition(
           position: offsetAnimation,
-          child: child,
+              child: child,
+            );
+          },
         );
-      },
-    );
   }
 }
 

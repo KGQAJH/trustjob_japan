@@ -14,9 +14,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/server_monitor.dart';
 import 'package:trustjob/input_data/user/7_select_additional_data_etc.dart';
-import 'input_data/corp/corp_career_input_4_2.dart';
+import 'input_data/corp/corp_career_input_4_2(미사용).txt';
 import 'input_data/corp/6_select_target_type.dart';
-// import 'components/popup/popup_login.dart'; // 사용 안 함
 import 'account/sns/signup.dart'; // SignUpScreen
 import 'package:firebase_core/firebase_core.dart';
 import 'services/firebase_options.dart';
@@ -32,10 +31,15 @@ import 'input_data/user/6_input_self_introduce.dart';
 import 'input_data/user/7_select_additional_data_etc.dart';
 import 'input_data/user/99_ocr_image.dart';
 import 'input_data/user/99_upload_file_server.dart';
+import 'input_data/corp/0_upload_shape.dart';
 import 'input_data/corp/1_select_info.dart';
-import 'input_data/corp/7_input_self_comment.dart';
-import 'input_data/corp/3_select_target_info.dart';
-import 'input_data/corp/5_select_target_personality.dart';
+import 'input_data/corp/2_select_future_and_mood.dart';
+import 'input_data/corp/3_input_self_comment.dart';
+import 'input_data/corp/4_select_target_info.dart';
+import 'input_data/corp/5_select_job_opening_info.dart';
+import 'input_data/corp/6_select_target_type.dart';
+import 'input_data/corp/7_select_target_personality.dart';
+import 'input_data/corp/8_select_target_additional_data_etc.dart';
 import 'login.dart';
 import 'components/popup/popup_complete.dart';
 import 'maching_card/user/match_card_corp.dart';
@@ -62,13 +66,6 @@ import 'comunity/chat_detail_page.dart';
 import 'comunity/chat_main_page.dart';
 import 'comunity/noti_page.dart';
 import 'comunity/communication_tab_page.dart';
-import 'input_data/user/2_input_career.dart';
-import 'input_data/user/4_select_work_type.dart';
-import 'input_data/user/6_input_self_introduce.dart';
-import 'input_data/user/99_upload_file_server.dart';
-import 'input_data/corp/0_upload_shape.dart';
-import 'input_data/corp/4_select_need_job_category.dart';
-import 'input_data/corp/2_input_future_and_mood.dart';
 import 'components/popup/popup_sort.dart';
 import 'option/my_info_page.dart';
 import '99_none_used/hrm/hrm_page.dart';
@@ -103,8 +100,6 @@ import 'account/account_country.dart';
 import 'jicjob/job_post_list.dart';
 import 'jicjob/job_post_detail.dart';
 import 'jicjob/job_post_create.dart';
-// import 'job_apply_form.dart'; // 사용하지 않는 페이지
-// import 'job_match_detail.dart'; // 사용하지 않는 페이지
 import 'jicjob/job_review_form.dart';
 import 'proposal_history_page.dart';
 import 'main_container.dart'; // ✅ 바텀바 고정 컨테이너

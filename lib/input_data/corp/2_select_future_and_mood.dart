@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
-import '6_select_target_type.dart'; // 이전 페이지
-import '8_select_target_additional_data_etc.dart'; // 추가 정보 입력 페이지
-import '../../input_data/user/99_check_point.dart'; // 체크포인트 팝업
-import '../../maching_card/corp/match_card_all_list_corp.dart'; // 홈 화면
+import '1_select_info.dart'; // 이전 페이지
+import '3_input_self_comment.dart'; // 추가 정보 입력 페이지
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,11 +9,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/services.dart';
 
 class CorpCareerInputKeyWordIntro extends StatefulWidget {
+  final int? initialStep; // 초기 스텝 설정
   final bool isEditMode; // 수정 모드 여부
   final Map<String, dynamic>? existingData; // 기존 데이터
 
   const CorpCareerInputKeyWordIntro({
     Key? key,
+    this.initialStep,
     this.isEditMode = false,
     this.existingData,
   }) : super(key: key);
@@ -154,6 +154,11 @@ class CorpCareerInputKeyWordIntroState
   void initState() {
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
+    
+    // initialStep이 있으면 해당 스텝으로 설정
+    if (widget.initialStep != null) {
+      stepIndex = widget.initialStep!;
+    }
     
     // 수정 모드면 기존 데이터 로드, 아니면 캐시에서 복원
     if (widget.isEditMode && widget.existingData != null) {
@@ -671,14 +676,14 @@ class CorpCareerInputKeyWordIntroState
         final corpId = prefs.getString('corpId');
         if (corpId != null && corpId.isNotEmpty) {
           await prefs.setString(
-              'corp_career_input_progress_$corpId', 'corp_4_3');
-          debugPrint('📍 진행 상태 되돌림: corp_4_3');
+              'corp_career_input_progress_$corpId', 'corp_1');
+          debugPrint('📍 진행 상태 되돌림: corp_1');
         }
 
         if (mounted) {
           Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => CorpCareerInputKeyWord3(),
+            _createCardRoute(
+              CorpCareerInput(corpId: corpId ?? ''),
             ),
           );
         }
@@ -783,34 +788,19 @@ class CorpCareerInputKeyWordIntroState
                               // 수정 모드면 프로필로 이동
                               Navigator.of(context).pop(true);
                             } else {
-                              // 체크포인트 팝업 표시
+                              // ✅ 다음 페이지로 이동
                               final prefs = await SharedPreferences.getInstance();
-                              final corpId = prefs.getString('corpId') ?? '';
-                              
-                              showCheckPointPopupWithButtons(
-                                context,
-                                userId: corpId, // corpId를 userId 파라미터로 전달
-                                title: '매칭에 큰! 도움이 되는 추가 정보를 입력하시겠어요?',
-                                yesButtonText: '네!',
-                                onNoTap: () {
-                                  // 아니요 버튼: 기존 홈으로 이동
-                                  Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute(
-                                      builder: (_) => MatchCardAllListCorp(
-                                        title: "데일리",
-                                        corpId: corpId,
-                                      ),
-                                    ),
-                                  );
-                                },
-                                onYesTap: () {
-                                  // 네! 버튼: 추가 정보 입력 페이지로 이동
-                                  Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute(
-                                      builder: (_) => const corpCareerbasicState(),
-                                    ),
-                                  );
-                                },
+                              final corpId = prefs.getString('corpId');
+                              if (corpId != null && corpId.isNotEmpty) {
+                                await prefs.setString(
+                                    'corp_career_input_progress_$corpId', 'corp_3');
+                                debugPrint('📍 진행 상태 저장: corp_3');
+                              }
+
+                              Navigator.of(context).push(
+                                _createCardRoute(
+                                  CorpCareerInputData(corpId: corpId ?? ''),
+                                ),
                               );
                             }
                           }
@@ -956,6 +946,29 @@ class CorpCareerInputKeyWordIntroState
           ),
         ],
       ),
+    );
+  }
+
+  /// 좌우 슬라이드 애니메이션이 포함된 라우트
+  Route _createCardRoute(Widget page) {
+    return PageRouteBuilder(
+      transitionDuration: const Duration(milliseconds: 300),
+      pageBuilder: (context, animation, secondaryAnimation) => page,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        // 왼쪽에서 오른쪽으로 슬라이드
+        final offsetAnimation = Tween<Offset>(
+          begin: const Offset(1.0, 0.0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeInOut,
+        ));
+
+        return SlideTransition(
+          position: offsetAnimation,
+          child: child,
+        );
+      },
     );
   }
 

@@ -2,11 +2,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
-import '1_select_info.dart'; // 회사 1페이지 (업체 정보)
-import '3_select_target_info.dart'; // 회사 3페이지 (지원자 타겟)
-import '../../input_data/user/99_check_point.dart'; // 체크포인트 팝업
-import '../../maching_card/corp/match_card_all_list_corp.dart'; // 홈 화면
- // 프로필 페이지
+import '2_select_future_and_mood.dart'; // 이전 페이지
+import '4_select_target_info.dart'; // 다음 페이지
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,7 +29,7 @@ class CorpCareerInputData extends StatefulWidget {
 
 class CorpCareerInputDataState extends State<CorpCareerInputData> {
   // 스텝 관리
-  int stepIndex = 0; // 0: 기업 소개, 1: 회사 업무
+  int stepIndex = 0; // 0: 회사에 대해 한마디!, 1: 우리 회사만의 장점!
 
   // 외부에서 스텝 인덱스 설정 가능하도록
   void setStepIndex(int index) {
@@ -158,6 +155,7 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
         setState(() {
           _firstTextController.text = data['corpIntroduce'] ?? "";
           _secondTextController.text = data['corpDifferent'] ?? "";
+          stepIndex = data['stepIndex'] ?? 0;
         });
         debugPrint('📥 캐시 복원 완료 (corp_page2): $cacheKey');
       } catch (e) {
@@ -176,6 +174,7 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
     final data = {
       'corpIntroduce': _firstTextController.text,
       'corpDifferent': _secondTextController.text,
+      'stepIndex': stepIndex,
     };
 
     await prefs.setString(cacheKey, jsonEncode(data));
@@ -327,16 +326,15 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                               final corpId = prefs.getString('corpId');
                               if (corpId != null && corpId.isNotEmpty) {
                                 await prefs.setString(
-                                    'corp_career_input_progress_$corpId', 'corp_1');
-                                debugPrint('📍 진행 상태 되돌림: corp_1');
+                                    'corp_career_input_progress_$corpId', 'corp_2');
+                                debugPrint('📍 진행 상태 되돌림: corp_2');
                               }
 
                               if (mounted) {
-                                // ✅ 이전 페이지로 이동
+                                // ✅ 이전 페이지로 이동 (최종 스텝으로)
                                 Navigator.of(context).pushReplacement(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        CorpCareerInput(corpId: corpId ?? ''),
+                                  _createCardRoute(
+                                    CorpCareerInputKeyWordIntro(initialStep: 1),
                                   ),
                                 );
                               }
@@ -374,10 +372,10 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
 
                           // 현재 스텝의 입력값 검증
                           if (stepIndex == 0) {
-                            // 첫 번째 스텝: 기업 소개
+                            // 첫 번째 스텝: 회사에 대해 한마디!
                             if (_firstTextController.text.trim().isEmpty) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text("기업 소개를 입력해주세요.")),
+                                const SnackBar(content: Text("회사에 대해 한마디를 입력해주세요.")),
                               );
                               return;
                             }
@@ -393,7 +391,7 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                               );
                             }
                           } else if (stepIndex == 1) {
-                            // 두 번째 스텝: 우리 회사만의 장점 - 저장 및 체크포인트 팝업 표시
+                            // 두 번째 스텝: 우리 회사만의 장점! - 저장 및 다음 페이지로 이동
                             setState(() {
                               _isSaving = true; // 저장 시작
                             });
@@ -449,31 +447,13 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                                   debugPrint('📍 진행 상태 저장: corp_3');
                                 }
 
-                                print("🚀 체크포인트 팝업 표시 시도 (mounted: $mounted)");
                                 if (mounted) {
-                                  // 체크포인트 팝업 표시
-                                  showCheckPointPopupWithButtons(
-                                    context,
-                                    userId: corpId ?? '',
-                                    title: '매칭에 큰! 도움이 되는 추가 정보를 입력하시겠어요?',
-                                    yesButtonText: '네!',
-                                    onNoTap: () {
-                                      // 아니요 버튼: 기존 홈으로 이동
-                                      Navigator.of(context).pushReplacement(
-                                        MaterialPageRoute(
-                                          builder: (_) => MatchCardAllListCorp(
-                                            title: "데일리",
-                                            corpId: corpId ?? '',
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    onYesTap: () {
-                                      // 네! 버튼: 다음 페이지로 이동
-                                      Navigator.of(context).push(_createCardRoute());
-                                    },
+                                  // ✅ 다음 페이지로 이동
+                                  Navigator.of(context).push(
+                                    _createCardRoute(
+                                      const CorpCareerInputTarget(),
+                                    ),
                                   );
-                                  print("✅ 체크포인트 팝업 표시 완료");
                                 }
                               }
                             } catch (e) {
@@ -563,7 +543,15 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                         top: 16.h,
                         bottom: 20.h,
                       ),
-                      child: _buildStepContent(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // 스텝 인디케이터
+                          _buildStepIndicator(),
+                          SizedBox(height: 20.h),
+                          _buildStepContent(),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -617,6 +605,100 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
     );
   }
 
+  // 스텝 인디케이터
+  Widget _buildStepIndicator() {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 20.h),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // 스텝 1
+          Expanded(
+            child: Row(
+              children: [
+                Container(
+                  width: 24.w,
+                  height: 24.w,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: stepIndex >= 0 ? const Color(0xFFEAB349) : Colors.grey.shade300,
+                  ),
+                  child: Center(
+                    child: Text(
+                      '1',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.bold,
+                        color: stepIndex >= 0 ? Colors.white : Colors.grey.shade600,
+                        fontFamily: 'NotoSansKR',
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: Text(
+                    '회사에 대해 한마디!',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: stepIndex == 0 ? FontWeight.bold : FontWeight.normal,
+                      color: stepIndex == 0 ? const Color(0xFFEAB349) : Colors.grey.shade600,
+                      fontFamily: 'NotoSansKR',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // 연결선
+          Container(
+            width: 20.w,
+            height: 2.h,
+            color: stepIndex >= 1 ? const Color(0xFFEAB349) : Colors.grey.shade300,
+          ),
+          // 스텝 2
+          Expanded(
+            child: Row(
+              children: [
+                Container(
+                  width: 24.w,
+                  height: 24.w,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: stepIndex >= 1 ? const Color(0xFFEAB349) : Colors.grey.shade300,
+                  ),
+                  child: Center(
+                    child: Text(
+                      '2',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.bold,
+                        color: stepIndex >= 1 ? Colors.white : Colors.grey.shade600,
+                        fontFamily: 'NotoSansKR',
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: Text(
+                    '우리 회사만의 장점',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: stepIndex == 1 ? FontWeight.bold : FontWeight.normal,
+                      color: stepIndex == 1 ? const Color(0xFFEAB349) : Colors.grey.shade600,
+                      fontFamily: 'NotoSansKR',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // 스텝별 컨텐츠 빌드
   Widget _buildStepContent() {
     switch (stepIndex) {
@@ -629,7 +711,7 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
     }
   }
 
-  // 스텝 0: 우리 회사에 대해 한마디!
+  // 스텝 0: 회사에 대해 한마디!
   Widget _buildFirstStep() {
     // 스텝이 변경될 때 포커스 설정
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -642,7 +724,7 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '우리 회사에 대해 한마디!',
+          '회사에 대해 한마디!',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -662,7 +744,7 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
             fontFamily: 'NotoSansKR',
           ),
           decoration: InputDecoration(
-            labelText: '우리 회사에 대해 한마디!',
+            labelText: '회사에 대해 한마디!',
             hintText: '회사에 대해 한마디로 설명해주세요',
             labelStyle: TextStyle(
               fontSize: 15.sp,
@@ -700,7 +782,7 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
     );
   }
 
-  // 스텝 1: 우리 회사만의 장점
+  // 스텝 1: 우리 회사만의 장점!
   Widget _buildSecondStep() {
     // 스텝이 변경될 때 포커스 설정
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -713,7 +795,7 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '우리 회사만의 장점',
+          '우리 회사만의 장점!',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -733,7 +815,7 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
             fontFamily: 'NotoSansKR',
           ),
           decoration: InputDecoration(
-            labelText: '우리 회사만의 장점',
+            labelText: '우리 회사만의 장점!',
             hintText: '회사만의 장점을 설명해주세요',
             labelStyle: TextStyle(
               fontSize: 15.sp,
@@ -756,29 +838,40 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
     );
   }
 
-  /// 카드 회전 애니메이션이 포함된 라우트
-  Route _createCardRoute() {
+  /// 좌우 슬라이드 애니메이션이 포함된 라우트
+  Route _createCardRoute(Widget page) {
     return PageRouteBuilder(
-      transitionDuration: const Duration(milliseconds: 700),
-      pageBuilder: (context, animation, secondaryAnimation) =>
-          const CorpCareerInputTarget(), // 이동할 다음 페이지 (corp_3)
+      transitionDuration: const Duration(milliseconds: 300),
+      pageBuilder: (context, animation, secondaryAnimation) => page,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        final rotate = Tween(begin: -1.0, end: 0.0).animate(
-          CurvedAnimation(parent: animation, curve: Curves.easeInOut),
-        );
-        return AnimatedBuilder(
-          animation: rotate,
-          child: child,
-          builder: (context, child) {
-            final angle = rotate.value * 3.1416 / 2;
-            return Transform(
-              transform: Matrix4.rotationY(angle),
-              alignment: Alignment.center,
+        // 하단 버튼은 고정, 상위 부분만 슬라이드
+        return Stack(
+          children: [
+            // 하단 버튼 영역 (고정)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                height: 100.h,
+                color: Colors.white,
+              ),
+            ),
+            // 상위 콘텐츠 영역 (슬라이드)
+            SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(1.0, 0.0),
+                end: Offset.zero,
+              ).animate(CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeInOut,
+              )),
               child: child,
-            );
-          },
+            ),
+          ],
         );
       },
     );
   }
 }
+

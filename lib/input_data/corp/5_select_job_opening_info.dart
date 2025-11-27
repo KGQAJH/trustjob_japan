@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
-import '3_select_target_info.dart'; // 이전 페이지
-import '5_select_target_personality.dart'; // 다음 페이지
+import '4_select_target_info.dart'; // 이전 페이지
+import '6_select_target_type.dart'; // 다음 페이지
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -968,7 +968,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
 
         if (mounted) {
           Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
+            _createCardRoute(
               builder: (_) => CorpCareerInputTarget(),
             ),
           );
@@ -1203,11 +1203,11 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
   }
 
   /// 좌우 슬라이드 애니메이션이 포함된 라우트
-  Route _createCardRoute() {
+  Route _createCardRoute({Widget Function(BuildContext)? builder}) {
     return PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (context, animation, secondaryAnimation) =>
-          const CorpCareerInputKeyWord(), // 이동할 다음 페이지
+          builder != null ? builder(context) : const CorpCareerInputKeyWord3(), // 이동할 다음 페이지
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         // 왼쪽에서 오른쪽으로 슬라이드
         final offsetAnimation = Tween<Offset>(
@@ -1463,3 +1463,4 @@ class _YearMonthPickerState extends State<_YearMonthPicker> with TickerProviderS
     );
   }
 }
+

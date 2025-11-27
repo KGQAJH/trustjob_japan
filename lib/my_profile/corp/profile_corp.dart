@@ -4,12 +4,12 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../components/bottom_nv.dart';
 import '../../components/watermarked_image.dart';
-import '../../input_data/corp/7_input_self_comment.dart';
-import '../../input_data/corp/3_select_target_info.dart';
-import '../../input_data/corp/4_select_need_job_category.dart';
-import '../../input_data/corp/5_select_target_personality.dart';
+import '../../input_data/corp/3_input_self_comment.dart';
+import '../../input_data/corp/4_select_target_info.dart';
+import '../../input_data/corp/5_select_job_opening_info.dart';
 import '../../input_data/corp/6_select_target_type.dart';
-import '../../input_data/corp/2_input_future_and_mood.dart';
+import '../../input_data/corp/2_select_future_and_mood.dart';
+import '../../input_data/corp/7_select_target_personality.dart';
 import '../../input_data/corp/8_select_target_additional_data_etc.dart';
 import '../../input_data/corp/1_select_info.dart';
 

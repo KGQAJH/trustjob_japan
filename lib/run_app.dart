@@ -22,13 +22,13 @@ import 'input_data/user/5_select_personality.dart';
 import 'input_data/user/6_input_self_introduce.dart';
 import 'input_data/corp/0_upload_shape.dart';
 import 'input_data/corp/1_select_info.dart';
-import 'input_data/corp/7_input_self_comment.dart';
-import 'input_data/corp/3_select_target_info.dart';
-import 'input_data/corp/4_select_need_job_category.dart';
-import 'input_data/corp/5_select_target_personality.dart';
-import 'input_data/corp/corp_career_input_4_2.dart';
+import 'input_data/corp/2_select_future_and_mood.dart';
+import 'input_data/corp/3_input_self_comment.dart';
+import 'input_data/corp/4_select_target_info.dart';
+import 'input_data/corp/5_select_job_opening_info.dart';
 import 'input_data/corp/6_select_target_type.dart';
-import 'input_data/corp/2_input_future_and_mood.dart';
+import 'input_data/corp/7_select_target_personality.dart';
+import 'input_data/corp/8_select_target_additional_data_etc.dart';
 import 'server_monitor.dart';
 // import 'components/popup/popup_login.dart'; // 사용 안 함
 import 'ads/ads_repository.dart';
@@ -403,8 +403,6 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         return const CorpCareerInputTarget2();
       case 'corp_4':
         return const CorpCareerInputKeyWord();
-      case 'corp_4_2':
-        return const CorpCareerInputKeyWord2();
       case 'corp_4_3':
         return const CorpCareerInputKeyWord3();
       case 'corp_5':

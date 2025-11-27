@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
-import '4_select_need_job_category.dart'; // 이전 페이지
+import '5_select_job_opening_info.dart'; // 이전 페이지
 import '6_select_target_type.dart';
+import '8_select_target_additional_data_etc.dart'; // 다음 페이지
+import '../../input_data/user/99_check_point.dart'; // 체크포인트 팝업
+import '../../maching_card/corp/match_card_all_list_corp.dart'; // 홈 화면
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1316,7 +1319,31 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
                                   // 수정 모드면 프로필로 이동
                                   Navigator.of(context).pop(true);
                                 } else {
-                                  Navigator.of(context).push(_createCardRoute());
+                                  // 체크포인트 팝업 표시
+                                  final prefs = await SharedPreferences.getInstance();
+                                  final corpId = prefs.getString('corpId');
+                                  
+                                  showCheckPointPopupWithButtons(
+                                    context,
+                                    userId: corpId ?? '',
+                                    title: '매칭에 큰! 도움이 되는 추가 정보를 입력하시겠어요?',
+                                    yesButtonText: '네!',
+                                    onNoTap: () {
+                                      // 아니요 버튼: 기존 홈으로 이동
+                                      Navigator.of(context).pushReplacement(
+                                        MaterialPageRoute(
+                                          builder: (_) => MatchCardAllListCorp(
+                                            title: "데일리",
+                                            corpId: corpId ?? '',
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    onYesTap: () {
+                                      // 네! 버튼: 다음 페이지로 이동
+                                      Navigator.of(context).push(_createCardRoute());
+                                    },
+                                  );
                                 }
                               }
                             }
@@ -1468,7 +1495,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
     return PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (context, animation, secondaryAnimation) =>
-          const CorpCareerInputKeyWord3(),
+          const corpCareerbasicState(),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         // 왼쪽에서 오른쪽으로 슬라이드
         final offsetAnimation = Tween<Offset>(

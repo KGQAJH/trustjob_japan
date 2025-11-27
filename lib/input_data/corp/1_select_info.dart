@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import '0_upload_shape.dart'; // 이전 페이지
-import '7_input_self_comment.dart'; // 다음 페이지
+import '2_select_future_and_mood.dart'; // 다음 페이지
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -859,7 +859,7 @@ class CorpCareerInputState extends State<CorpCareerInput> with TickerProviderSta
     return PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (context, animation, secondaryAnimation) =>
-          CorpCareerInputData(corpId: widget.corpId), // 이동할 다음 페이지 (corp_2)
+          const CorpCareerInputKeyWordIntro(), // 이동할 다음 페이지 (corp_2)
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         // 왼쪽에서 오른쪽으로 슬라이드
         final offsetAnimation = Tween<Offset>(
