@@ -57,7 +57,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
     _focusNode3 = FocusNode();
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
-    _loadCachedData();
+    _loadDataFromDB();
     _saveProgressState(); // 진행 상태 저장
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _handleScrollChange();
@@ -116,8 +116,8 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
     }
   }
 
-  /// 캐시에서 데이터 복원
-  Future<void> _loadCachedData() async {
+  /// DB에서 데이터 로드
+  Future<void> _loadDataFromDB() async {
     // 수정 모드이고 existingData가 있으면 우선 사용
     if (widget.isEditMode && widget.existingData != null) {
       try {
@@ -140,62 +140,41 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
       }
     }
 
-    // 캐시에서 데이터 복원
+    // DB에서 데이터 로드
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId');
     if (userId == null || userId.isEmpty) return;
 
-    final cacheKey = 'career_input_cache_${userId}_page3_2';
-    final cachedJson = prefs.getString(cacheKey);
+    try {
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/user_career_input3/getKeywordData/$userId'),
+      );
 
-    if (cachedJson != null) {
-      try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
-        setState(() {
-          _introController1.text = data['selfIntroduction1'] ?? "";
-          _introController2.text = data['selfIntroduction2'] ?? "";
-          _introController3.text = data['selfIntroduction3'] ?? "";
-          stepIndex = data['stepIndex'] ?? 0;
-        });
-        debugPrint('📥 캐시 복원 완료 (page3_2): $cacheKey');
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json['ok'] == true && json['data'] != null) {
+          final data = json['data'];
+          if (mounted) {
+            setState(() {
+              _introController1.text = data['self_intro']?.toString() ?? "";
+              _introController2.text = data['self_intro2']?.toString() ?? "";
+              _introController3.text = data['self_intro3']?.toString() ?? "";
+              stepIndex = 0;
+            });
+            debugPrint('📥 DB에서 자기소개 데이터 로드 완료');
 
-        // 캐시 복원 후 해당 스텝의 포커스 설정
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          switch (stepIndex) {
-            case 0:
+            // 첫 번째 스텝의 포커스 설정
+            WidgetsBinding.instance.addPostFrameCallback((_) {
               _focusNode1.requestFocus();
-              break;
-            case 1:
-              _focusNode2.requestFocus();
-              break;
-            case 2:
-              _focusNode3.requestFocus();
-              break;
+            });
           }
-        });
-      } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+        }
       }
+    } catch (e) {
+      debugPrint('⚠️ DB 데이터 로드 실패: $e');
     }
   }
 
-  /// 캐시에 데이터 저장
-  Future<void> _saveCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId');
-    if (userId == null || userId.isEmpty) return;
-
-    final cacheKey = 'career_input_cache_${userId}_page3_2';
-    final data = {
-      'selfIntroduction1': _introController1.text,
-      'selfIntroduction2': _introController2.text,
-      'selfIntroduction3': _introController3.text,
-      'stepIndex': stepIndex,
-    };
-
-    await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (page3_2): $cacheKey');
-  }
 
   /// 서버로 데이터 전송
   Future<void> _saveKeywordData() async {
@@ -323,7 +302,6 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
           ),
           onChanged: (value) {
             setState(() {}); // 버튼 상태 업데이트를 위해 setState 호출
-            _saveCachedData();
           },
         ),
       ],
@@ -377,7 +355,6 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
           ),
           onChanged: (value) {
             setState(() {}); // 버튼 상태 업데이트를 위해 setState 호출
-            _saveCachedData();
           },
         ),
       ],
@@ -431,7 +408,6 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
           ),
           onChanged: (value) {
             setState(() {}); // 버튼 상태 업데이트를 위해 setState 호출
-            _saveCachedData();
           },
         ),
       ],
@@ -440,7 +416,6 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
 
   // 다음 스텝으로 이동
   void _nextStep() {
-    _saveCachedData();
 
     if (stepIndex < 2) {
       setState(() {
@@ -471,7 +446,6 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
 
   // 생략하기 (빈 값으로 다음 스텝으로 이동 또는 저장)
   Future<void> _skipStep() async {
-    _saveCachedData();
 
     if (stepIndex < 2) {
       setState(() {
@@ -598,7 +572,6 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
         }
       });
 
-      _saveCachedData();
     } else {
       // 수정 모드이고 첫 번째 스텝이면 profile_user.dart로 이동
       if (widget.isEditMode) {
@@ -608,7 +581,6 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
         return;
       }
 
-      await _saveCachedData();
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId');
       if (userId != null && userId.isNotEmpty) {

@@ -71,4 +71,54 @@ router.post("/saveJobData", async (req, res) => {
   }
 });
 
+/*───────────────────────────────────────────────────────────────────┐
+│ GET /getJobData/:userId - 직종/위치 데이터 조회                   │
+└───────────────────────────────────────────────────────────────────*/
+router.get("/getJobData/:userId", async (req, res) => {
+  const { userId } = req.params;
+
+  if (!userId) {
+    return res.status(400).json({ message: "userId 누락" });
+  }
+
+  try {
+    const [rows] = await db.query(
+      `SELECT work_types, locations, jobs, period, date, pay
+       FROM job_preferences
+       WHERE user_id = ?
+       LIMIT 1`,
+      [userId]
+    );
+
+    if (rows.length === 0) {
+      return res.json({
+        ok: true,
+        data: null,
+        message: "저장된 데이터가 없습니다"
+      });
+    }
+
+    const row = rows[0];
+
+    // 쉼표로 구분된 문자열을 배열로 변환
+    const data = {
+      workTypes: row.work_types ? row.work_types.split(',').map(v => v.trim()) : [],
+      locations: row.locations ? row.locations.split(',').map(v => v.trim()) : [],
+      jobs: row.jobs ? row.jobs.split(',').map(v => v.trim()) : [],
+      workingConditions: {
+        period: row.period || null,
+        date: row.date || null,
+        pay: row.pay || null
+      }
+    };
+
+    console.log(`✅ [getJobData] userId: ${userId}, data:`, data);
+    return res.json({ ok: true, data });
+
+  } catch (err) {
+    console.error("데이터 조회 오류:", err.sqlMessage || err.message || err);
+    return res.status(500).json({ message: "서버 오류 발생", error: err });
+  }
+});
+
 module.exports = router;

@@ -73,7 +73,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
   void initState() {
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
-    _loadCachedData();
+    _loadDataFromDB();
     _saveProgressState(); // 진행 상태 저장
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
@@ -125,8 +125,8 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
     }
   }
 
-  /// 캐시에서 데이터 복원
-  Future<void> _loadCachedData() async {
+  /// DB에서 데이터 로드
+  Future<void> _loadDataFromDB() async {
     // 수정 모드이고 existingData가 있으면 우선 사용
     if (widget.isEditMode && widget.existingData != null) {
       try {
@@ -170,49 +170,62 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
       }
     }
 
-    // 캐시에서 데이터 복원
+    // DB에서 데이터 로드
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId');
     if (userId == null || userId.isEmpty) return;
 
-    final cacheKey = 'career_input_cache_${userId}_page4';
-    final cachedJson = prefs.getString(cacheKey);
+    try {
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/user_career_input3/getKeywordData/$userId'),
+      );
 
-    if (cachedJson != null) {
-      try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
-        setState(() {
-          selectedSmoke = List<String>.from(data['selectedSmoke'] ?? []);
-          selectedDrunk = List<String>.from(data['selectedDrunk'] ?? []);
-          selectedReligion = List<String>.from(data['selectedReligion'] ?? []);
-          selectedSpecialty = List<String>.from(data['selectedSpecialty'] ?? []);
-          stepIndex = data['stepIndex'] ?? 0;
-        });
-        debugPrint('📥 캐시 복원 완료 (page4): $cacheKey');
-      } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json['ok'] == true && json['data'] != null) {
+          final data = json['data'];
+          if (mounted) {
+            setState(() {
+              // Parse arrays from API
+              if (data['smoke'] != null) {
+                if (data['smoke'] is List) {
+                  selectedSmoke = List<String>.from(data['smoke']);
+                } else if (data['smoke'] is String) {
+                  selectedSmoke = data['smoke'].split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+                }
+              }
+              if (data['drunk'] != null) {
+                if (data['drunk'] is List) {
+                  selectedDrunk = List<String>.from(data['drunk']);
+                } else if (data['drunk'] is String) {
+                  selectedDrunk = data['drunk'].split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+                }
+              }
+              if (data['religion'] != null) {
+                if (data['religion'] is List) {
+                  selectedReligion = List<String>.from(data['religion']);
+                } else if (data['religion'] is String) {
+                  selectedReligion = data['religion'].split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+                }
+              }
+              if (data['specialty'] != null) {
+                if (data['specialty'] is List) {
+                  selectedSpecialty = List<String>.from(data['specialty']);
+                } else if (data['specialty'] is String) {
+                  selectedSpecialty = data['specialty'].split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+                }
+              }
+              stepIndex = 0;
+            });
+            debugPrint('📥 DB에서 추가정보 데이터 로드 완료');
+          }
+        }
       }
+    } catch (e) {
+      debugPrint('⚠️ DB 데이터 로드 실패: $e');
     }
   }
 
-  /// 캐시에 데이터 저장
-  Future<void> _saveCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId');
-    if (userId == null || userId.isEmpty) return;
-
-    final cacheKey = 'career_input_cache_${userId}_page4';
-    final data = {
-      'selectedSmoke': selectedSmoke,
-      'selectedDrunk': selectedDrunk,
-      'selectedReligion': selectedReligion,
-      'selectedSpecialty': selectedSpecialty,
-      'stepIndex': stepIndex,
-    };
-
-    await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (page4): $cacheKey');
-  }
 
   /// 서버로 데이터 전송
   Future<void> _saveKeywordData() async {
@@ -385,7 +398,6 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
                   selectedSmoke = [smoke]; // 단일 선택
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -420,7 +432,6 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
                   selectedDrunk = [drunk]; // 단일 선택
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -455,7 +466,6 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
                   selectedReligion = [religion]; // 단일 선택
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -492,7 +502,6 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
                   }
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -520,7 +529,6 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
   void _nextStep() {
     if (!_isNextButtonEnabled) return;
     
-    _saveCachedData();
     
     if (stepIndex < 3) {
       setState(() {
@@ -551,7 +559,6 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
           curve: Curves.easeOut,
         );
       }
-      _saveCachedData();
     } else {
       // 수정 모드이고 첫 번째 스텝이면 profile_user.dart로 이동
       if (widget.isEditMode) {
@@ -560,8 +567,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
         }
         return;
       }
-      
-      await _saveCachedData();
+
       if (mounted) {
         Navigator.pop(context);
       }
@@ -655,9 +661,12 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
                                   final userId = prefs.getString('userId');
 
                                   // 진행 상태 삭제 (모든 입력 완료)
+                                  await prefs.remove('career_input_progress_$userId');
+                                  await prefs.remove('school_input_progress_$userId');
                                   await prefs.remove('selfintro_input_progress_$userId');
                                   await prefs.remove('additional_input_progress_$userId');
-                                  debugPrint('🗑️ 자기소개/추가정보 진행 상태 삭제 (완료)');
+                                  await prefs.remove('shape_input_progress_$userId');
+                                  debugPrint('🗑️ 모든 프로필 입력 진행 상태 삭제 (완료)');
 
                                   Navigator.of(context).pushReplacement(
                                     MaterialPageRoute(

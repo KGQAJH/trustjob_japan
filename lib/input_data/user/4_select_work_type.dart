@@ -203,7 +203,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
   void initState() {
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
-    _loadCachedData();
+    _loadDataFromDB(); // ✅ DB에서 데이터 복원
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
 
@@ -235,8 +235,8 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
     }
   }
 
-  /// 캐시에서 데이터 복원
-  Future<void> _loadCachedData() async {
+  /// DB에서 데이터 복원
+  Future<void> _loadDataFromDB() async {
     // 수정 모드이고 existingData가 있으면 우선 사용
     if (widget.isEditMode && widget.existingData != null) {
       try {
@@ -259,49 +259,59 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
       }
     }
 
-    // 캐시에서 데이터 복원
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId');
     if (userId == null || userId.isEmpty) return;
 
-    final cacheKey = 'career_input_cache_${userId}_page2_3';
-    final cachedJson = prefs.getString(cacheKey);
+    // DB에서 근무 조건 데이터 조회
+    try {
+      debugPrint('🔍 [4_select_work_type] DB에서 데이터 조회 시작: $userId');
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/user_career_input2/getJobData/$userId'),
+      );
 
-    if (cachedJson != null) {
-      try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
-        setState(() {
-          _selectedWorkTypes =
-              List<String>.from(data['selectedWorkTypes'] ?? []);
-          _selectedWorkPeriod = data['selectedWorkPeriod'] ?? "";
-          _selectedWorkDate = data['selectedWorkDate'] ?? "";
-          _selectedWorkPay = data['selectedWorkPay'] ?? "";
-          stepIndex = data['stepIndex'] ?? 0;
-        });
-        debugPrint('📥 캐시 복원 완료 (page2_3): $cacheKey');
-      } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json['ok'] == true && json['data'] != null) {
+          final data = json['data'];
+          final workingConditions = data['workingConditions'] ?? {};
+          if (mounted) {
+            setState(() {
+              _selectedWorkTypes = List<String>.from(data['workTypes'] ?? []);
+              _selectedWorkPeriod = workingConditions['period']?.toString() ?? "";
+              final rawDate = workingConditions['date']?.toString() ?? "";
+              _selectedWorkDate = rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
+              _selectedWorkPay = workingConditions['pay']?.toString() ?? "";
+              stepIndex = 0;
+            });
+            debugPrint('✅ [4_select_work_type] DB 조회 완료: workTypes=$_selectedWorkTypes, period=$_selectedWorkPeriod, date=$_selectedWorkDate, pay=$_selectedWorkPay');
+          }
+        } else {
+          debugPrint('📭 [4_select_work_type] DB에 저장된 데이터 없음');
+        }
       }
+    } catch (e) {
+      debugPrint('❌ [4_select_work_type] DB 조회 오류: $e');
     }
-  }
 
-  /// 캐시에 데이터 저장
-  Future<void> _saveCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId');
-    if (userId == null || userId.isEmpty) return;
-
-    final cacheKey = 'career_input_cache_${userId}_page2_3';
-    final data = {
-      'selectedWorkTypes': _selectedWorkTypes,
-      'selectedWorkPeriod': _selectedWorkPeriod,
-      'selectedWorkDate': _selectedWorkDate,
-      'selectedWorkPay': _selectedWorkPay,
-      'stepIndex': stepIndex,
-    };
-
-    await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (page2_3): $cacheKey');
+    // 진행 상태 복원 (페이지 이동용)
+    final progressState = prefs.getString('work_type_progress_$userId');
+    if (progressState != null) {
+      if (progressState == 'work_1') {
+        setState(() {
+          stepIndex = 1; // 근무 기간 페이지
+        });
+      } else if (progressState == 'work_2') {
+        setState(() {
+          stepIndex = 2; // 근무 요일 페이지
+        });
+      } else if (progressState == 'work_3') {
+        setState(() {
+          stepIndex = 3; // 급여 페이지
+        });
+      }
+      debugPrint('📍 진행 상태 복원: $progressState');
+    }
   }
 
   Future<void> saveJobData() async {
@@ -429,7 +439,6 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
                   }
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -460,7 +469,6 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
               setState(() {
                 _selectedWorkPeriod = isSelected ? "" : period;
               });
-              _saveCachedData();
             },
           );
         }),
@@ -491,7 +499,6 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
               setState(() {
                 _selectedWorkDate = isSelected ? "" : date;
               });
-              _saveCachedData();
             },
           );
         }),
@@ -522,7 +529,6 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
               setState(() {
                 _selectedWorkPay = isSelected ? "" : pay;
               });
-              _saveCachedData();
             },
           );
         }),
@@ -550,7 +556,6 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
   void _nextStep() {
     if (!_isNextButtonEnabled) return;
 
-    _saveCachedData();
 
     if (stepIndex < 3) {
       setState(() {
@@ -581,7 +586,6 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
           curve: Curves.easeOut,
         );
       }
-      _saveCachedData();
     } else {
       // 수정 모드이고 첫 번째 스텝이면 profile_user.dart로 이동
       if (widget.isEditMode) {
@@ -591,7 +595,6 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
         return;
       }
 
-      await _saveCachedData();
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId');
       if (userId != null && userId.isNotEmpty) {

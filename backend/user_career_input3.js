@@ -127,4 +127,58 @@ router.post("/saveKeywordData", async (req, res) => {
   }
 });
 
+/*───────────────────────────────────────────────────────────────────┐
+│ GET /getKeywordData/:userId - 키워드·자기소개 데이터 조회         │
+└───────────────────────────────────────────────────────────────────*/
+router.get("/getKeywordData/:userId", async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    if (!userId) {
+      return res.status(400).json({ message: "userId 필요" });
+    }
+
+    const [[row]] = await db.query(
+      `SELECT job_experience, mbti, appeal_status, self_intro, self_intro2, self_intro3,
+              height, body, face, smoke, drunk, religion, specialty
+       FROM user_keywords
+       WHERE user_id = ?
+       LIMIT 1`,
+      [userId]
+    );
+
+    if (!row) {
+      return res.json({
+        ok: true,
+        data: null,
+        message: "저장된 데이터가 없습니다"
+      });
+    }
+
+    // 쉼표로 구분된 문자열을 배열로 변환
+    const data = {
+      job_experience: row.job_experience ? row.job_experience.split(',').map(v => v.trim()) : [],
+      mbti: row.mbti ? row.mbti.split(',').map(v => v.trim()) : [],
+      appeal_status: row.appeal_status ? row.appeal_status.split(',').map(v => v.trim()) : [],
+      self_intro: row.self_intro || null,
+      self_intro2: row.self_intro2 || null,
+      self_intro3: row.self_intro3 || null,
+      height: row.height ? row.height.split(',').map(v => v.trim()) : [],
+      body: row.body ? row.body.split(',').map(v => v.trim()) : [],
+      face: row.face ? row.face.split(',').map(v => v.trim()) : [],
+      smoke: row.smoke ? row.smoke.split(',').map(v => v.trim()) : [],
+      drunk: row.drunk ? row.drunk.split(',').map(v => v.trim()) : [],
+      religion: row.religion ? row.religion.split(',').map(v => v.trim()) : [],
+      specialty: row.specialty ? row.specialty.split(',').map(v => v.trim()) : []
+    };
+
+    console.log(`✅ [getKeywordData] userId: ${userId}`);
+    return res.json({ ok: true, data });
+
+  } catch (err) {
+    console.error("키워드 조회 오류:", err);
+    return res.status(500).json({ message: "DB 오류", error: err });
+  }
+});
+
 module.exports = router;

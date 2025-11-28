@@ -60,6 +60,27 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
 
   bool _isSaving = false;
 
+  // 중복 업로드 방지를 위한 원본 경로 저장 (DB 로드 시점의 경로)
+  String? _originalLogoPath;
+  String? _originalOverview1Path;
+  String? _originalOverview2Path;
+  String? _originalInterior1Path;
+  String? _originalInterior2Path;
+
+  // 이미지가 S3 URL인지 확인 (이미 업로드된 이미지)
+  bool _isS3Url(String? path) {
+    if (path == null || path.isEmpty) return false;
+    return path.startsWith('http://') || path.startsWith('https://');
+  }
+
+  // 이미지가 새로 추가되었는지 확인 (로컬 파일이고 원본과 다름)
+  bool _isNewLocalImage(String? currentPath, String? originalPath) {
+    if (currentPath == null || currentPath.isEmpty) return false;
+    if (_isS3Url(currentPath)) return false; // S3 URL은 이미 업로드됨
+    if (currentPath == originalPath) return false; // 원본과 동일하면 업로드 불필요
+    return true; // 새로 추가된 로컬 이미지
+  }
+
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
   int _previewIndex = 0;
@@ -81,35 +102,53 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
   Future<void> _saveData() async {
     final String corpId = widget.corpId;
 
+    // 새로 추가된 이미지가 있는지 확인
+    final bool hasNewImages =
+        _isNewLocalImage(logoPath, _originalLogoPath) ||
+        _isNewLocalImage(overview1Path, _originalOverview1Path) ||
+        _isNewLocalImage(overview2Path, _originalOverview2Path) ||
+        _isNewLocalImage(interior1Path, _originalInterior1Path) ||
+        _isNewLocalImage(interior2Path, _originalInterior2Path);
+
+    if (!hasNewImages) {
+      debugPrint('⏭️ 새로 추가된 이미지 없음 - 업로드 스킵');
+      return;
+    }
+
     try {
-      // ✅ 새로운 단일 경로 업로드
-      if (logoPath != null && logoPath!.isNotEmpty) {
+      // ✅ 새로운 단일 경로 업로드 (새로 추가된 이미지만)
+      if (_isNewLocalImage(logoPath, _originalLogoPath)) {
         await _uploadImageWithType(logoPath!, corpId, 'overview', isLogo: true); // 로고는 main
+        _originalLogoPath = logoPath; // 업로드 후 원본 업데이트
       }
-      if (overview1Path != null && overview1Path!.isNotEmpty) {
+      if (_isNewLocalImage(overview1Path, _originalOverview1Path)) {
         await _uploadImageWithType(overview1Path!, corpId, 'overview', isLogo: false); // 나머지는 sub
+        _originalOverview1Path = overview1Path;
       }
-      if (overview2Path != null && overview2Path!.isNotEmpty) {
+      if (_isNewLocalImage(overview2Path, _originalOverview2Path)) {
         await _uploadImageWithType(overview2Path!, corpId, 'overview', isLogo: false); // 나머지는 sub
+        _originalOverview2Path = overview2Path;
       }
-      if (interior1Path != null && interior1Path!.isNotEmpty) {
+      if (_isNewLocalImage(interior1Path, _originalInterior1Path)) {
         await _uploadImageWithType(interior1Path!, corpId, 'inview', isLogo: false); // 나머지는 sub
+        _originalInterior1Path = interior1Path;
       }
-      if (interior2Path != null && interior2Path!.isNotEmpty) {
+      if (_isNewLocalImage(interior2Path, _originalInterior2Path)) {
         await _uploadImageWithType(interior2Path!, corpId, 'inview', isLogo: false); // 나머지는 sub
+        _originalInterior2Path = interior2Path;
       }
-      
-      // ✅ 기존 리스트 업로드 (하위 호환성)
-      await _uploadImages(overViewPaths, corpId, 'overview');
-      await _uploadImages(overViewPaths2, corpId, 'overview');
-      await _uploadImages(overViewPaths3, corpId, 'overview');
-      await _uploadImages(inViewPaths, corpId, 'inview');
-      await _uploadImages(inViewPaths2, corpId, 'inview');
-      
+
+      // ✅ 기존 리스트 업로드 (하위 호환성) - 로컬 파일만 업로드
+      await _uploadImages(overViewPaths.where((p) => !_isS3Url(p)).toList(), corpId, 'overview');
+      await _uploadImages(overViewPaths2.where((p) => !_isS3Url(p)).toList(), corpId, 'overview');
+      await _uploadImages(overViewPaths3.where((p) => !_isS3Url(p)).toList(), corpId, 'overview');
+      await _uploadImages(inViewPaths.where((p) => !_isS3Url(p)).toList(), corpId, 'inview');
+      await _uploadImages(inViewPaths2.where((p) => !_isS3Url(p)).toList(), corpId, 'inview');
+
       // ✅ 업로드 완료 후 DB 저장 시간 확보를 위한 지연 (로고가 첫 번째로 조회되도록)
       // 로고를 먼저 업로드했으므로, DB에 저장되는 시간을 확보
       await Future.delayed(const Duration(milliseconds: 1000));
-      
+
       debugPrint('[INFO] 모든 이미지 업로드 완료');
     } catch (e) {
       debugPrint('저장 실패: $e');
@@ -321,8 +360,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
     });
     try {
       await _saveData();
-      await _saveCachedData();
-      
+
       // ✅ 경력 입력 진행 상태 저장
       final prefs = await SharedPreferences.getInstance();
       final corpId = prefs.getString('corpId') ?? widget.corpId;
@@ -356,7 +394,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
-    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+    _loadDataFromDB(); // ✅ DB에서 데이터 복원
   }
   
   @override
@@ -384,63 +422,54 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
     }
   }
 
-  /// 캐시에서 데이터 복원
-  Future<void> _loadCachedData() async {
+  /// DB에서 데이터 복원
+  Future<void> _loadDataFromDB() async {
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId') ?? widget.corpId;
     if (corpId.isEmpty) return;
 
-    final cacheKey = 'corp_career_input_cache_${corpId}_page0';
-    final cachedJson = prefs.getString(cacheKey);
+    try {
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/corp_career_input0/getImages?corpId=$corpId'),
+      );
 
-    if (cachedJson != null) {
-      try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
-        setState(() {
-          // 새로운 변수들 복원
-          logoPath = data['logoPath'];
-          overview1Path = data['overview1Path'];
-          overview2Path = data['overview2Path'];
-          interior1Path = data['interior1Path'];
-          interior2Path = data['interior2Path'];
-          // 기존 변수들 복원 (하위 호환성)
-          overViewPaths = List<String>.from(data['overViewPaths'] ?? []);
-          overViewPaths2 = List<String>.from(data['overViewPaths2'] ?? []);
-          overViewPaths3 = List<String>.from(data['overViewPaths3'] ?? []);
-          inViewPaths = List<String>.from(data['inViewPaths'] ?? []);
-          inViewPaths2 = List<String>.from(data['inViewPaths2'] ?? []);
-        });
-        debugPrint('📥 캐시 복원 완료 (corp_page0): $cacheKey');
-      } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json['ok'] == true && json['images'] != null) {
+          final List<dynamic> images = json['images'];
+
+          if (mounted) {
+            setState(() {
+              // type='main'인 첫 번째 이미지를 로고로 설정
+              final mainImages = images.where((img) => img['type'] == 'main').toList();
+              final subImages = images.where((img) => img['type'] == 'sub').toList();
+
+              if (mainImages.isNotEmpty) {
+                logoPath = mainImages[0]['url'];
+              }
+
+              // sub 이미지들을 overview1, overview2에 할당
+              if (subImages.isNotEmpty) {
+                overview1Path = subImages[0]['url'];
+              }
+              if (subImages.length > 1) {
+                overview2Path = subImages[1]['url'];
+              }
+
+              // 원본 경로 저장 (중복 업로드 방지용)
+              _originalLogoPath = logoPath;
+              _originalOverview1Path = overview1Path;
+              _originalOverview2Path = overview2Path;
+              _originalInterior1Path = interior1Path;
+              _originalInterior2Path = interior2Path;
+            });
+            debugPrint('📥 DB에서 데이터 복원 완료 (corp_page0)');
+          }
+        }
       }
+    } catch (e) {
+      debugPrint('⚠️ DB 데이터 로드 실패: $e');
     }
-  }
-
-  /// 캐시에 데이터 저장
-  Future<void> _saveCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final corpId = prefs.getString('corpId') ?? widget.corpId;
-    if (corpId.isEmpty) return;
-
-    final cacheKey = 'corp_career_input_cache_${corpId}_page0';
-    final data = {
-      // 새로운 변수들
-      'logoPath': logoPath,
-      'overview1Path': overview1Path,
-      'overview2Path': overview2Path,
-      'interior1Path': interior1Path,
-      'interior2Path': interior2Path,
-      // 기존 변수들 (하위 호환성)
-      'overViewPaths': overViewPaths,
-      'overViewPaths2': overViewPaths2,
-      'overViewPaths3': overViewPaths3,
-      'inViewPaths': inViewPaths,
-      'inViewPaths2': inViewPaths2,
-    };
-
-    await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (corp_page0): $cacheKey');
   }
 
   Widget _buildBottomButton() {
@@ -609,29 +638,73 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
           interior2Path = pickedFile.path;
         }
       });
-      _saveCachedData();
     }
   }
 
-  // 이미지 제거 (프레임 인덱스별)
-  void _removeImageForFrame(int frameIndex) {
-                        setState(() {
+  // 이미지 제거 (프레임 인덱스별) - DB에서도 즉시 삭제
+  Future<void> _removeImageForFrame(int frameIndex) async {
+    String? imageToDelete;
+
+    // 삭제할 이미지 경로 확인
+    if (frameIndex == 0) {
+      imageToDelete = logoPath;
+    } else if (frameIndex == 1) {
+      imageToDelete = overview1Path;
+    } else if (frameIndex == 2) {
+      imageToDelete = overview2Path;
+    } else if (frameIndex == 3) {
+      imageToDelete = interior1Path;
+    } else if (frameIndex == 4) {
+      imageToDelete = interior2Path;
+    }
+
+    // S3 URL인 경우 서버에서 삭제
+    if (imageToDelete != null && _isS3Url(imageToDelete)) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final corpId = prefs.getString('corpId') ?? widget.corpId;
+
+        final response = await http.delete(
+          Uri.parse('$serverUrl/deleteImage'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'corpId': corpId,
+            'imageUrl': imageToDelete,
+          }),
+        );
+
+        if (response.statusCode == 200) {
+          debugPrint('🗑️ DB에서 이미지 삭제 완료: $imageToDelete');
+        } else {
+          debugPrint('❌ 이미지 삭제 실패: ${response.body}');
+        }
+      } catch (e) {
+        debugPrint('❌ 이미지 삭제 중 오류: $e');
+      }
+    }
+
+    // UI 상태 업데이트
+    setState(() {
       if (frameIndex == 0) {
         logoPath = null;
+        _originalLogoPath = null;
       } else if (frameIndex == 1) {
         overview1Path = null;
+        _originalOverview1Path = null;
       } else if (frameIndex == 2) {
         overview2Path = null;
+        _originalOverview2Path = null;
       } else if (frameIndex == 3) {
         interior1Path = null;
+        _originalInterior1Path = null;
       } else if (frameIndex == 4) {
         interior2Path = null;
+        _originalInterior2Path = null;
       }
       if (!_hasAnyPreviewImage) {
         _previewIndex = 0;
       }
     });
-    _saveCachedData();
   }
 
   // 업로드 프레임 빌드 (90x90 정사각형)
@@ -642,6 +715,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
     required VoidCallback onRemove,
   }) {
     final bool hasImage = imagePath?.isNotEmpty ?? false;
+    final bool isUrl = _isS3Url(imagePath);
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -660,12 +734,27 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
             if (hasImage)
               ClipRRect(
                 borderRadius: BorderRadius.circular(8.r),
-                child: Image.file(
-                  File(imagePath!),
-                  width: 95.w,
-                  height: 90.w,
-                  fit: BoxFit.cover,
-                ),
+                child: isUrl
+                    ? Image.network(
+                        imagePath!,
+                        width: 95.w,
+                        height: 90.w,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            width: 95.w,
+                            height: 90.w,
+                            color: Colors.grey[200],
+                            child: Icon(Icons.error, color: Colors.grey),
+                          );
+                        },
+                      )
+                    : Image.file(
+                        File(imagePath!),
+                        width: 95.w,
+                        height: 90.w,
+                        fit: BoxFit.cover,
+                      ),
               )
             else
               Center(
@@ -764,6 +853,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
     String? customLabelText, // 예시 이미지용 커스텀 라벨 텍스트
   }) {
     final bool hasImage = imagePath?.isNotEmpty ?? false;
+    final bool isUrl = _isS3Url(imagePath);
     final double targetWidth =
         customWidth ?? (hasImage ? 210.w : 180.w);
     final double targetHeight =
@@ -793,12 +883,27 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
           ClipRRect(
             borderRadius: BorderRadius.circular(14.r),
             child: hasImage
-                ? Image.file(
-                    File(imagePath!),
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    height: double.infinity,
-                  )
+                ? (isUrl
+                    ? Image.network(
+                        imagePath!,
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        height: double.infinity,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Image.asset(
+                            defaultAsset,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            height: double.infinity,
+                          );
+                        },
+                      )
+                    : Image.file(
+                        File(imagePath!),
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        height: double.infinity,
+                      ))
                 : Image.asset(
                     defaultAsset,
                     fit: BoxFit.cover,

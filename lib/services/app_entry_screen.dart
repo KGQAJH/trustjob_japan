@@ -119,6 +119,43 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
     final corpId = prefs.getString('corpId');
 
     if (userId != null && userId != "-1") {
+      // ✅ 개인 사용자: 진행 상태 체크
+      final careerProgress = prefs.getString('career_input_progress_$userId');
+
+      // career_3_2 이후는 완료 상태로 간주 (홈 화면으로 이동)
+      if (careerProgress != null && careerProgress != 'career_complete') {
+        // career_3_2는 마지막 단계이므로 완료 상태로 간주
+        if (careerProgress == 'career_3_2') {
+          print("📍 [prepareTargetScreen] 경력 입력 완료 상태 - 홈 화면으로 이동");
+          // 진행 상태 삭제하지 않고 홈으로 이동
+        } else {
+          print("📍 [prepareTargetScreen] 경력 입력 진행 중 ($careerProgress) - 이어서 작성");
+          _targetScreen = _getCareerPageWidget(userId, careerProgress);
+          return;
+        }
+      }
+
+      // 경력/학력 정보 체크
+      try {
+        final response = await http
+            .get(Uri.parse('https://api.itlab.io.kr/user-data?userId=$userId'))
+            .timeout(const Duration(seconds: 10));
+
+        if (response.statusCode == 200) {
+          final responseData = jsonDecode(response.body);
+          final hasCareer = responseData['hasCareer'] == true;
+          final hasEducation = responseData['hasEducation'] == true;
+
+          if (!hasCareer && !hasEducation) {
+            print("📍 [prepareTargetScreen] 경력/학력 없음 - 입력 페이지로 이동");
+            _targetScreen = UserCareerImage(userId: userId);
+            return;
+          }
+        }
+      } catch (e) {
+        print('❌ [prepareTargetScreen] 개인 사용자 데이터 조회 오류: $e');
+      }
+
       // 제안 알림 서비스 시작
       ProposalNotificationService.startListening(context);
 
@@ -128,6 +165,62 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
         currentUserType: 'user',
       );
     } else if (corpId != null && corpId != "-1") {
+      // ✅ 기업 사용자: 진행 상태 체크
+      final corpCareerProgress = prefs.getString('corp_career_input_progress_$corpId');
+
+      // corp_4_2 이후는 완료 상태로 간주 (홈 화면으로 이동)
+      if (corpCareerProgress != null && corpCareerProgress != 'corp_complete') {
+        // corp_4_2, corp_4_3은 마지막 단계이므로 완료 상태로 간주
+        if (corpCareerProgress == 'corp_4_2' || corpCareerProgress == 'corp_4_3') {
+          print("📍 [prepareTargetScreen] 기업 정보 입력 완료 상태 - 홈 화면으로 이동");
+          // 진행 상태 삭제하지 않고 홈으로 이동
+        } else {
+          print("📍 [prepareTargetScreen] 기업 경력 입력 진행 중 ($corpCareerProgress) - 이어서 작성");
+          _targetScreen = _getCorpCareerPageWidget(corpId, corpCareerProgress);
+          return;
+        }
+      }
+
+      // 기업 정보 체크
+      try {
+        final response = await http
+            .get(Uri.parse('https://api.itlab.io.kr/corp-data?corpId=$corpId'))
+            .timeout(const Duration(seconds: 10));
+
+        if (response.statusCode == 200) {
+          final responseData = jsonDecode(response.body);
+          final hasCorpInfo = responseData['hasCorpinformation'] == true;
+
+          if (!hasCorpInfo) {
+            print("📍 [prepareTargetScreen] 기업 정보 없음 - 입력 페이지로 이동");
+            _targetScreen = CorpCareerImage(corpId: corpId);
+            return;
+          }
+
+          // ✅ DB에서 실제 데이터 확인 (필수 필드 체크)
+          final corpAllDataResponse = await http
+              .get(Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'))
+              .timeout(const Duration(seconds: 10));
+
+          if (corpAllDataResponse.statusCode == 200) {
+            final corpAllData = jsonDecode(corpAllDataResponse.body);
+            if (corpAllData['ok'] == true && corpAllData['data'] != null) {
+              final data = corpAllData['data'];
+              final corpIntroduce = data['corp_introduce']?.toString().trim() ?? '';
+              final corpDifferent = data['corp_different']?.toString().trim() ?? '';
+
+              if (corpIntroduce.isEmpty || corpDifferent.isEmpty) {
+                print("📍 [prepareTargetScreen] 회사 소개 미입력 - 입력 페이지로 이동");
+                _targetScreen = CorpCareerInputData(corpId: corpId);
+                return;
+              }
+            }
+          }
+        }
+      } catch (e) {
+        print('❌ [prepareTargetScreen] 기업 사용자 데이터 조회 오류: $e');
+      }
+
       // 제안 알림 서비스 시작
       ProposalNotificationService.startListening(context);
 
@@ -137,6 +230,52 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       );
     } else {
       _targetScreen = const LoginScreen();
+    }
+  }
+
+  /// 개인 사용자 경력 입력 페이지 위젯 반환
+  Widget _getCareerPageWidget(String userId, String progress) {
+    switch (progress) {
+      case 'career_0':
+        return UserCareerImage(userId: userId);
+      case 'career_1':
+        return UserEducationInput(userId: userId);
+      case 'career_2':
+        return const UserCareerInput(userId: '');
+      case 'career_2_2':
+        return const UserCareerInputJob();
+      case 'career_2_3':
+        return const UserCareerInputJobType();
+      case 'career_3':
+        return const UserCareerInputKeyWord();
+      case 'career_3_2':
+        return const UserCareerInputSelfIntro();
+      default:
+        return UserCareerImage(userId: userId);
+    }
+  }
+
+  /// 기업 경력 입력 페이지 위젯 반환
+  Widget _getCorpCareerPageWidget(String corpId, String progress) {
+    switch (progress) {
+      case 'corp_0':
+        return CorpCareerImage(corpId: corpId);
+      case 'corp_1':
+        return CorpCareerInput(corpId: corpId);
+      case 'corp_2':
+        return CorpCareerInputData(corpId: corpId);
+      case 'corp_3':
+        return const CorpCareerInputTarget();
+      case 'corp_3_2':
+        return const CorpCareerInputTarget2();
+      case 'corp_4':
+        return const CorpCareerInputKeyWord();
+      case 'corp_4_2':
+        return const CorpCareerInputKeyWord3();
+      case 'corp_4_3':
+        return const CorpCareerInputKeyWord3();
+      default:
+        return CorpCareerImage(corpId: corpId);
     }
   }
 
@@ -261,7 +400,35 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           // 기업 정보
           final hasCorpInfo = responseData['hasCorpinformation'] == true;
 
-          // ✅ 먼저 진행 상태 체크 (일부 정보만 입력했거나 입력 중인 경우 대응)
+          // ✅ DB에서 실제 데이터 확인하여 적절한 페이지로 이동
+          final corpAllDataResponse = await http
+              .get(Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'))
+              .timeout(const Duration(seconds: 10));
+
+          if (corpAllDataResponse.statusCode == 200) {
+            final corpAllData = jsonDecode(corpAllDataResponse.body);
+            if (corpAllData['ok'] == true && corpAllData['data'] != null) {
+              final data = corpAllData['data'];
+
+              // 필수 필드 체크하여 적절한 페이지로 이동
+              final corpIntroduce = data['corp_introduce']?.toString().trim() ?? '';
+              final corpDifferent = data['corp_different']?.toString().trim() ?? '';
+
+              // 회사 소개가 비어있으면 해당 페이지로 이동
+              if (corpIntroduce.isEmpty || corpDifferent.isEmpty) {
+                if (!mounted) return;
+                print("📍 회사 소개 미입력 - 3_input_self_comment 페이지로 이동");
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(
+                    builder: (_) => CorpCareerInputData(corpId: corpId),
+                  ),
+                );
+                return;
+              }
+            }
+          }
+
+          // ✅ DB 체크 후 진행 상태 체크 (일부 정보만 입력했거나 입력 중인 경우 대응)
           final corpCareerProgress = prefs.getString('corp_career_input_progress_$corpId');
 
           if (corpCareerProgress != null) {

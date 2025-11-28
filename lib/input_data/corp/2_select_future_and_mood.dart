@@ -49,6 +49,27 @@ class CorpCareerInputKeyWordIntroState
 
   bool _isSaving = false;
 
+  // 중복 저장 방지를 위한 원본 데이터 저장
+  List<String> _originalGrowth = [];
+  List<String> _originalAtmosphere = [];
+
+  // 데이터 변경 여부 확인
+  bool get _hasDataChanged {
+    if (!_listEquals(_selectedGrowth, _originalGrowth)) return true;
+    if (!_listEquals(_selectedAtmosphere, _originalAtmosphere)) return true;
+    return false;
+  }
+
+  bool _listEquals(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    final sortedA = List<String>.from(a)..sort();
+    final sortedB = List<String>.from(b)..sort();
+    for (int i = 0; i < sortedA.length; i++) {
+      if (sortedA[i] != sortedB[i]) return false;
+    }
+    return true;
+  }
+
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
   
@@ -161,21 +182,21 @@ class CorpCareerInputKeyWordIntroState
       stepIndex = widget.initialStep!;
     }
     
-    // 수정 모드면 기존 데이터 로드, 아니면 캐시에서 복원
+    // 수정 모드면 기존 데이터 로드, 아니면 DB에서 복원
     if (widget.isEditMode && widget.existingData != null) {
       setData(widget.existingData!);
     } else {
-      _loadCachedData();
+      _loadDataFromDB();
     }
     
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
     
-    // 직접 입력 컨트롤러 리스너
+    // 직접 입력 컨트롤러 리스너 - 상태만 업데이트
     _customInputController0.addListener(() {
-      _saveCachedData();
+      setState(() {});
     });
     _customInputController1.addListener(() {
-      _saveCachedData();
+      setState(() {});
     });
   }
   
@@ -212,57 +233,51 @@ class CorpCareerInputKeyWordIntroState
     }
   }
 
-  /// 캐시에서 데이터 복원
-  Future<void> _loadCachedData() async {
+  /// DB에서 데이터 복원
+  Future<void> _loadDataFromDB() async {
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
     if (corpId == null || corpId.isEmpty) return;
 
-    final cacheKey = 'corp_career_input_cache_${corpId}_page5';
-    final cachedJson = prefs.getString(cacheKey);
+    try {
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'),
+      );
 
-    if (cachedJson != null) {
-      try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
-        setState(() {
-          _selectedGrowth = List<String>.from(data['selectedGrowth'] ?? []);
-          _selectedAtmosphere = List<String>.from(data['selectedAtmosphere'] ?? []);
-          _customInputController0.text = data['customInput0'] ?? '';
-          _customInputController1.text = data['customInput1'] ?? '';
-          _showCustomInput0 = data['showCustomInput0'] ?? false;
-          _showCustomInput1 = data['showCustomInput1'] ?? false;
-          stepIndex = data['stepIndex'] ?? 0;
-        });
-        debugPrint('📥 캐시 복원 완료 (corp_page5): $cacheKey');
-      } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json['ok'] == true && json['data'] != null) {
+          final data = json['data'];
+          if (mounted) {
+            setState(() {
+              // self_intro -> 성장 방향
+              if (data['self_intro'] != null && data['self_intro'].toString().isNotEmpty) {
+                _selectedGrowth = parseList(data['self_intro']);
+              }
+              // self_intro2 -> 근무 분위기
+              _selectedAtmosphere = List<String>.from(data['self_intro2'] ?? []);
+
+              // 원본 데이터 저장 (중복 저장 방지용)
+              _originalGrowth = List<String>.from(_selectedGrowth);
+              _originalAtmosphere = List<String>.from(_selectedAtmosphere);
+            });
+            debugPrint('📥 DB에서 데이터 복원 완료 (corp_page2)');
+          }
+        }
       }
+    } catch (e) {
+      debugPrint('⚠️ DB 데이터 로드 실패: $e');
     }
-  }
-
-  /// 캐시에 데이터 저장
-  Future<void> _saveCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final corpId = prefs.getString('corpId');
-    if (corpId == null || corpId.isEmpty) return;
-
-    final cacheKey = 'corp_career_input_cache_${corpId}_page5';
-    final data = {
-      'selectedGrowth': _selectedGrowth,
-      'selectedAtmosphere': _selectedAtmosphere,
-      'customInput0': _customInputController0.text,
-      'customInput1': _customInputController1.text,
-      'showCustomInput0': _showCustomInput0,
-      'showCustomInput1': _showCustomInput1,
-      'stepIndex': stepIndex,
-    };
-
-    await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (corp_page5): $cacheKey');
   }
 
   /// 서버로 데이터 전송
   Future<void> saveCorpKeywordData() async {
+    // 데이터가 변경되지 않았으면 저장 스킵
+    if (!_hasDataChanged) {
+      debugPrint('⏭️ 데이터 변경 없음 - 최종 저장 스킵');
+      return;
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
 
@@ -293,6 +308,11 @@ class CorpCareerInputKeyWordIntroState
 
       if (response.statusCode == 200) {
         print("키워드 정보 저장 성공!");
+
+        // 저장 성공 후 원본 데이터 업데이트
+        _originalGrowth = List<String>.from(_selectedGrowth);
+        _originalAtmosphere = List<String>.from(_selectedAtmosphere);
+
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("키워드 정보가 저장되었습니다.")),
         );
@@ -481,7 +501,6 @@ class CorpCareerInputKeyWordIntroState
                   }
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -509,7 +528,6 @@ class CorpCareerInputKeyWordIntroState
                 }
               }
             });
-            _saveCachedData();
           },
         ),
         // 직접 입력 필드
@@ -524,7 +542,6 @@ class CorpCareerInputKeyWordIntroState
                 _showCustomInput0 = false;
               }
             });
-            _saveCachedData();
           },
         ),
       ],
@@ -568,7 +585,6 @@ class CorpCareerInputKeyWordIntroState
                   }
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -595,7 +611,6 @@ class CorpCareerInputKeyWordIntroState
                 }
               }
             });
-            _saveCachedData();
           },
         ),
         // 직접 입력 필드
@@ -610,7 +625,6 @@ class CorpCareerInputKeyWordIntroState
                 _showCustomInput1 = false;
               }
             });
-            _saveCachedData();
           },
         ),
       ],
@@ -630,16 +644,17 @@ class CorpCareerInputKeyWordIntroState
   }
   
   // 다음 스텝으로 이동
-  void _nextStep() {
+  void _nextStep() async {
     if (!_isNextButtonEnabled) return;
-    
-    _saveCachedData();
-    
+
+    // ✅ 각 단계에서 DB에 저장
+    await _saveCurrentStepData();
+
     if (stepIndex < 1) {
       setState(() {
         stepIndex++;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -647,6 +662,57 @@ class CorpCareerInputKeyWordIntroState
           curve: Curves.easeOut,
         );
       }
+    }
+  }
+
+  /// 각 단계에서 현재 데이터를 DB에 부분 저장
+  Future<void> _saveCurrentStepData() async {
+    // 데이터가 변경되지 않았으면 저장 스킵
+    if (!_hasDataChanged) {
+      debugPrint('⏭️ 데이터 변경 없음 - 저장 스킵');
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+
+    if (corpId == null || corpId.isEmpty) {
+      debugPrint('⚠️ corpId가 없어서 저장 스킵');
+      return;
+    }
+
+    try {
+      final Map<String, dynamic> payload = {'corpId': corpId};
+
+      // corp_introduce (회사 소개)
+      final corpIntroduce = _customInputController0.text.trim();
+      if (corpIntroduce.isNotEmpty) {
+        payload['corp_introduce'] = corpIntroduce;
+      }
+
+      // corp_different (회사 장점/차별점)
+      final corpDifferent = _customInputController1.text.trim();
+      if (corpDifferent.isNotEmpty) {
+        payload['corp_different'] = corpDifferent;
+      }
+
+      if (payload.length > 1) {
+        final res = await http.post(
+          Uri.parse('https://api.itlab.io.kr/corp_career_input2/saveCorpIntro'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(payload),
+        );
+        debugPrint('📤 회사소개 단계별 저장: $payload');
+        debugPrint('📥 응답: ${res.statusCode}');
+      }
+
+      // 저장 성공 후 원본 데이터 업데이트
+      _originalGrowth = List<String>.from(_selectedGrowth);
+      _originalAtmosphere = List<String>.from(_selectedAtmosphere);
+
+      debugPrint('✅ 단계별 저장 완료');
+    } catch (e) {
+      debugPrint('❌ 단계별 저장 오류: $e');
     }
   }
   
@@ -664,7 +730,6 @@ class CorpCareerInputKeyWordIntroState
           curve: Curves.easeOut,
         );
       }
-      _saveCachedData();
     } else {
       if (widget.isEditMode) {
         // 수정 모드면 프로필로 이동
@@ -672,7 +737,6 @@ class CorpCareerInputKeyWordIntroState
           Navigator.of(context).pop(true);
         }
       } else {
-        await _saveCachedData();
         final prefs = await SharedPreferences.getInstance();
         final corpId = prefs.getString('corpId');
         if (corpId != null && corpId.isNotEmpty) {

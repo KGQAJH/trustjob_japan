@@ -25,9 +25,10 @@ class CorpCareerInputTarget extends StatefulWidget {
   CorpCareerInputTargetState createState() => CorpCareerInputTargetState();
 }
 
-class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with TickerProviderStateMixin {
+class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
+    with TickerProviderStateMixin {
   // 스텝 관리
-  int stepIndex = 0; // 0: 희망 지원자 성별, 1: 희망 지원자 국적, 2: 희망 지원자 연령대
+  int stepIndex = 0; // 0: 희망 지원자 성별, 1: 희망 지원자 국적, 2: 고용형태, 3: 희망 지원자 연령대
 
   // 외부에서 스텝 인덱스 설정 가능하도록
   void setStepIndex(int index) {
@@ -49,28 +50,215 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
   List<String> _selectedAge = []; // 선택된 연령대 목록
   List<String> _selectedGender = []; // 선택된 성별 목록 (리스트로 변경)
   List<String> _selectedNationality = []; // 선택된 국적 목록 (리스트로 변경)
+  List<String> _selectedWorkTypes = []; // 선택된 고용형태 목록
 
   // 체크박스 애니메이션 컨트롤러
   final Map<String, AnimationController> _checkAnimationControllers = {};
 
   // 지역 데이터
   final Map<String, List<String>> _locationData = {
-    '강원도': ['강릉시', '춘천시', '철원군', '홍천군', '횡성군', '평창군', '원주시', '화천군', '양구군', '속초시', '인제군', '양양군', '동해시', '영월군', '태백시', '삼척시', '정선군'],
-    '경기도': ['고양시', '남양주시', '부천시', '성남시 (분당/판교)', '수원시', '시흥시', '안산시', '안양시', '용인시', '의정부시', '평택시', '하남시', '화성시', '구리시', '광명시', '군포시', '김포시', '과천시', '안성시', '양주시', '의왕시', '여주시', '오산시', '이천시', '파주시', '포천시', '광주시(경기)', '양평군', '가평군', '동두천시', '연천군'],
-    '경상남도': ['김해시', '진주시', '창원시', '통영시', '사천시', '거제시', '밀양시', '양산시', '의령군', '합천군', '함안군', '창녕군', '고성군', '남해군', '하동군', '산청군', '함양군', '거창군'],
-    '경상북도': ['경산시', '구미시', '포항시', '경주시', '김천시', '안동시', '영주시', '영천시', '상주시', '문경시', '의성군', '청송군', '영양군', '영덕군', '청도군', '고령군', '성주군', '칠곡군', '예천군', '봉화군', '울진군', '울릉군'],
+    '강원도': [
+      '강릉시',
+      '춘천시',
+      '철원군',
+      '홍천군',
+      '횡성군',
+      '평창군',
+      '원주시',
+      '화천군',
+      '양구군',
+      '속초시',
+      '인제군',
+      '양양군',
+      '동해시',
+      '영월군',
+      '태백시',
+      '삼척시',
+      '정선군'
+    ],
+    '경기도': [
+      '고양시',
+      '남양주시',
+      '부천시',
+      '성남시 (분당/판교)',
+      '수원시',
+      '시흥시',
+      '안산시',
+      '안양시',
+      '용인시',
+      '의정부시',
+      '평택시',
+      '하남시',
+      '화성시',
+      '구리시',
+      '광명시',
+      '군포시',
+      '김포시',
+      '과천시',
+      '안성시',
+      '양주시',
+      '의왕시',
+      '여주시',
+      '오산시',
+      '이천시',
+      '파주시',
+      '포천시',
+      '광주시(경기)',
+      '양평군',
+      '가평군',
+      '동두천시',
+      '연천군'
+    ],
+    '경상남도': [
+      '김해시',
+      '진주시',
+      '창원시',
+      '통영시',
+      '사천시',
+      '거제시',
+      '밀양시',
+      '양산시',
+      '의령군',
+      '합천군',
+      '함안군',
+      '창녕군',
+      '고성군',
+      '남해군',
+      '하동군',
+      '산청군',
+      '함양군',
+      '거창군'
+    ],
+    '경상북도': [
+      '경산시',
+      '구미시',
+      '포항시',
+      '경주시',
+      '김천시',
+      '안동시',
+      '영주시',
+      '영천시',
+      '상주시',
+      '문경시',
+      '의성군',
+      '청송군',
+      '영양군',
+      '영덕군',
+      '청도군',
+      '고령군',
+      '성주군',
+      '칠곡군',
+      '예천군',
+      '봉화군',
+      '울진군',
+      '울릉군'
+    ],
     '광주광역시': ['동구', '북구', '서구', '광산구', '남구'],
     '대구광역시': ['남구', '달서구', '수성구', '중구', '달성군', '북구', '동구', '서구'],
     '대전광역시': ['서구', '유성구', '중구', '동구', '대덕구'],
-    '부산광역시': ['남구', '북구', '금정구', '해운대구','동구','동래구','부산진구','서구','영도구','연제구', '사상구','사하구','중구','기장군'],
-    '서울특별시': ['강남구', '강동구', '강북구', '강서구', '관악구', '광진구', '구로구', '금천구', '노원구', '도봉구', '동대문구', '동작구', '마포구', '서대문구', '서초구', '성동구', '성북구', '송파구', '양천구', '영등포구', '용산구', '은평구', '종로구', '중구', '중랑구'],
+    '부산광역시': [
+      '남구',
+      '북구',
+      '금정구',
+      '해운대구',
+      '동구',
+      '동래구',
+      '부산진구',
+      '서구',
+      '영도구',
+      '연제구',
+      '사상구',
+      '사하구',
+      '중구',
+      '기장군'
+    ],
+    '서울특별시': [
+      '강남구',
+      '강동구',
+      '강북구',
+      '강서구',
+      '관악구',
+      '광진구',
+      '구로구',
+      '금천구',
+      '노원구',
+      '도봉구',
+      '동대문구',
+      '동작구',
+      '마포구',
+      '서대문구',
+      '서초구',
+      '성동구',
+      '성북구',
+      '송파구',
+      '양천구',
+      '영등포구',
+      '용산구',
+      '은평구',
+      '종로구',
+      '중구',
+      '중랑구'
+    ],
     '세종특별자치시': ['전체'],
     '울산광역시': ['남구', '중구', '동구', '북구', '울주군'],
-    '인천광역시': ['남동구', '부평구', '계양구','미추홀구', '동구', '서구', '강화군', '옹진군', '연수구'],
-    '전라남도': ['목포시', '순천시', '여수시', '나주시', '광양시', '담양군', '곡성군', '구례군', '고흥군', '보성군', '화순군', '장흥군', '강진군', '해남군', '영암군', '무안군', '함평군', '영광군', '장성군', '완도군', '진도군', '신안군'],
-    '전라북도': ['전주시', '군산시', '익산시', '정읍시', '남원시', '김제시', '완주군', '진안군', '무주군', '장수군', '임실군', '순창군', '고창군', '부안군'],
+    '인천광역시': ['남동구', '부평구', '계양구', '미추홀구', '동구', '서구', '강화군', '옹진군', '연수구'],
+    '전라남도': [
+      '목포시',
+      '순천시',
+      '여수시',
+      '나주시',
+      '광양시',
+      '담양군',
+      '곡성군',
+      '구례군',
+      '고흥군',
+      '보성군',
+      '화순군',
+      '장흥군',
+      '강진군',
+      '해남군',
+      '영암군',
+      '무안군',
+      '함평군',
+      '영광군',
+      '장성군',
+      '완도군',
+      '진도군',
+      '신안군'
+    ],
+    '전라북도': [
+      '전주시',
+      '군산시',
+      '익산시',
+      '정읍시',
+      '남원시',
+      '김제시',
+      '완주군',
+      '진안군',
+      '무주군',
+      '장수군',
+      '임실군',
+      '순창군',
+      '고창군',
+      '부안군'
+    ],
     '제주특별자치도': ['서귀포시', '제주시'],
-    '충청남도': ['공주시', '보령시', '아산시', '서산시', '논산시', '계룡시', '당진시', '금산군', '부여군', '서천군', '청양군', '홍성군', '예산군', '태안군'],
+    '충청남도': [
+      '공주시',
+      '보령시',
+      '아산시',
+      '서산시',
+      '논산시',
+      '계룡시',
+      '당진시',
+      '금산군',
+      '부여군',
+      '서천군',
+      '청양군',
+      '홍성군',
+      '예산군',
+      '태안군'
+    ],
   };
 
   // 성별 옵션
@@ -99,50 +287,43 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
     '60대',
     '상관없음',
   ];
-  /// 국적 문자열 리스트 → 코드 리스트 변환
-  List<String> _mapNationalityListToCodeList(List<String> nationalities) {
-    return nationalities.map((s) {
-    final clean = s.replaceAll('.', ''); // '중국인.' 오타 대비
-    switch (clean) {
-      case '한국인':
-        return '0';
-      case '중국인':
-        return '1';
-      case '일본인':
-        return '2';
-      case '미국인':
-        return '3';
-      case '이외 국가':
-        return '4';
-      default:
-        return '';
-    }
-    }).where((code) => code.isNotEmpty).toList();
-  }
 
-  /// 코드 리스트 → 국적 문자열 리스트 변환
-  List<String> _mapCodeListToNationalityList(List<String> codes) {
-    return codes.map((code) {
-    switch (code) {
-      case '0':
-        return '한국인';
-      case '1':
-        return '중국인';
-      case '2':
-        return '일본인';
-      case '3':
-        return '미국인';
-      case '4':
-        return '이외 국가';
-      default:
-        return '';
-    }
-    }).where((nationality) => nationality.isNotEmpty).toList();
-  }
+  // 고용형태 옵션
+  final List<String> _workTypeOptions = [
+    '알바',
+    '정규직',
+    '계약직',
+    '인턴',
+  ];
 
   /// 데이터 저장 중인지 여부
   bool _isSaving = false;
-  
+
+  // 중복 저장 방지를 위한 원본 데이터 저장
+  List<String> _originalAge = [];
+  List<String> _originalGender = [];
+  List<String> _originalNationality = [];
+  List<String> _originalWorkTypes = [];
+
+  // 데이터 변경 여부 확인
+  bool get _hasDataChanged {
+    if (!_listEquals(_selectedAge, _originalAge)) return true;
+    if (!_listEquals(_selectedGender, _originalGender)) return true;
+    if (!_listEquals(_selectedNationality, _originalNationality)) return true;
+    if (!_listEquals(_selectedWorkTypes, _originalWorkTypes)) return true;
+    return false;
+  }
+
+  bool _listEquals(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    final sortedA = List<String>.from(a)..sort();
+    final sortedB = List<String>.from(b)..sort();
+    for (int i = 0; i < sortedA.length; i++) {
+      if (sortedA[i] != sortedB[i]) return false;
+    }
+    return true;
+  }
+
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
 
@@ -153,24 +334,24 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
     if (widget.initialStep != null) {
       stepIndex = widget.initialStep!;
     }
-    
+
     _verticalScrollController.addListener(_handleScrollChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
-    
-    // 수정 모드면 기존 데이터 로드, 아니면 캐시에서 복원
+
+    // 수정 모드면 기존 데이터 로드, 아니면 DB에서 복원
     if (widget.isEditMode && widget.existingData != null) {
       setData(widget.existingData!);
     } else {
-      _loadCachedData(); // ✅ 캐시에서 데이터 복원
+      _loadDataFromDB(); // ✅ DB에서 데이터 복원
     }
   }
-  
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
-  
+
   @override
   void dispose() {
     _verticalScrollController.removeListener(_handleScrollChange);
@@ -181,11 +362,10 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
     _checkAnimationControllers.clear();
     super.dispose();
   }
-  
+
   void _handleScrollChange() {
-    final bool scrolled =
-        _verticalScrollController.hasClients &&
-            _verticalScrollController.offset > 10;
+    final bool scrolled = _verticalScrollController.hasClients &&
+        _verticalScrollController.offset > 10;
     if (scrolled != _isScrolled) {
       if (!mounted) return;
       setState(() {
@@ -194,47 +374,43 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
     }
   }
 
-  /// 캐시에서 데이터 복원
-  Future<void> _loadCachedData() async {
+  /// DB에서 데이터 복원
+  Future<void> _loadDataFromDB() async {
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
     if (corpId == null || corpId.isEmpty) return;
 
-    final cacheKey = 'corp_career_input_cache_${corpId}_page3';
-    final cachedJson = prefs.getString(cacheKey);
+    try {
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'),
+      );
 
-    if (cachedJson != null) {
-      try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
-        setState(() {
-          _selectedAge = List<String>.from(data['selectedAge'] ?? []);
-          _selectedGender = List<String>.from(data['selectedGender'] ?? []);
-          _selectedNationality = List<String>.from(data['selectedNationality'] ?? []);
-          stepIndex = data['stepIndex'] ?? 0;
-        });
-        debugPrint('📥 캐시 복원 완료 (corp_page3): $cacheKey');
-      } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json['ok'] == true && json['data'] != null) {
+          final data = json['data'];
+          if (mounted) {
+            setState(() {
+              _selectedGender = List<String>.from(data['gender'] ?? []);
+              // nationality는 문자열 그대로 저장되어 있음
+              _selectedNationality =
+                  List<String>.from(data['nationality'] ?? []);
+              _selectedAge = List<String>.from(data['age'] ?? []);
+              _selectedWorkTypes = List<String>.from(data['work_types'] ?? []);
+
+              // 원본 데이터 저장 (중복 저장 방지용)
+              _originalGender = List<String>.from(_selectedGender);
+              _originalNationality = List<String>.from(_selectedNationality);
+              _originalAge = List<String>.from(_selectedAge);
+              _originalWorkTypes = List<String>.from(_selectedWorkTypes);
+            });
+            debugPrint('📥 DB에서 데이터 복원 완료 (corp_page4)');
+          }
+        }
       }
+    } catch (e) {
+      debugPrint('⚠️ DB 데이터 로드 실패: $e');
     }
-  }
-
-  /// 캐시에 데이터 저장
-  Future<void> _saveCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final corpId = prefs.getString('corpId');
-    if (corpId == null || corpId.isEmpty) return;
-
-    final cacheKey = 'corp_career_input_cache_${corpId}_page3';
-    final data = {
-      'selectedAge': _selectedAge,
-      'selectedGender': _selectedGender,
-      'selectedNationality': _selectedNationality,
-      'stepIndex': stepIndex,
-    };
-
-    await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (corp_page3): $cacheKey');
   }
 
   void setData(Map<String, dynamic> jobPref) {
@@ -251,25 +427,14 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
       } else {
         _selectedGender = [];
       }
-      
-      if (jobPref['nationality'] != null) {
-        if (jobPref['nationality'] is List) {
-          _selectedNationality = _mapCodeListToNationalityList(
-            List<String>.from(jobPref['nationality']));
-        } else {
-          final nationalityCode = jobPref['nationality'].toString();
-          if (nationalityCode.isNotEmpty) {
-            _selectedNationality = _mapCodeListToNationalityList([nationalityCode]);
-          } else {
-            _selectedNationality = [];
-          }
-        }
-    } else {
-        _selectedNationality = [];
-    }
+
+      // nationality는 문자열 그대로 저장
+      _selectedNationality = parseList(jobPref['nationality']);
+
+      // 고용형태
+      _selectedWorkTypes = parseList(jobPref['work_types']);
     });
   }
-
 
   List<String> parseList(dynamic raw) {
     try {
@@ -313,6 +478,12 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
   }
 
   Future<void> _saveJobData() async {
+    // 데이터가 변경되지 않았으면 저장 스킵
+    if (!_hasDataChanged) {
+      debugPrint('⏭️ 데이터 변경 없음 - 최종 저장 스킵');
+      return;
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
 
@@ -327,19 +498,16 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
     /* 🎯 값이 있는 항목만 Map에 담기 */
     // 성별: 첫 번째 선택값만 전송 (기존 호환성 유지)
     final genderValue = _selectedGender.isNotEmpty ? _selectedGender.first : "";
-    
-    // 국적: 코드 리스트로 변환
-    final nationalityCodes = _mapNationalityListToCodeList(_selectedNationality);
-    
+
     final jobData = {
       'corpId': corpId,
-      'gender': genderValue.isEmpty ? null : genderValue, // 0·1·2 (단일 값 유지)
-      'nationality': nationalityCodes.isEmpty
-          ? null // 값이 없으면 null
-          : nationalityCodes.join(','), // ["0","1"] → "0,1"
-      'age': _selectedAge.isEmpty
-          ? null // 아무것도 안 골랐으면 null
-          : _selectedAge.join(','),
+      'gender': genderValue.isEmpty ? null : genderValue,
+      'nationality': _selectedNationality.isEmpty
+          ? null
+          : _selectedNationality.join(','), // 문자열 그대로 저장: "한국인,중국인"
+      'age': _selectedAge.isEmpty ? null : _selectedAge.join(','),
+      'work_types':
+          _selectedWorkTypes.isEmpty ? null : _selectedWorkTypes.join(','),
     };
 
     debugPrint("📤 전송할 데이터: $jobData");
@@ -356,6 +524,13 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
 
       if (response.statusCode == 200) {
         print("근무 정보 저장 성공!");
+
+        // 저장 성공 후 원본 데이터 업데이트
+        _originalGender = List<String>.from(_selectedGender);
+        _originalNationality = List<String>.from(_selectedNationality);
+        _originalAge = List<String>.from(_selectedAge);
+        _originalWorkTypes = List<String>.from(_selectedWorkTypes);
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("근무 정보가 저장되었습니다.")),
         );
@@ -372,7 +547,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
       );
     }
   }
-
 
   // 체크박스 위젯 (애니메이션 포함) - 4_select_work_type.dart와 동일한 구조
   Widget _buildCheckboxItem({
@@ -401,25 +575,27 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
         padding: EdgeInsets.all(16.r),
         decoration: BoxDecoration(
           color: isSelected ? Colors.grey.shade200 : Colors.white,
-          border: isSelected ? Border.all(
-            color: Colors.grey.shade300,
-            width: 1,
-          ) : null,
+          border: isSelected
+              ? Border.all(
+                  color: Colors.grey.shade300,
+                  width: 1,
+                )
+              : null,
           borderRadius: BorderRadius.circular(0.r),
         ),
         child: Row(
-        children: [
+          children: [
             Expanded(
-            child: Text(
+              child: Text(
                 label,
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w500,
                   fontFamily: 'NotoSansKR',
-                color: Colors.black,
+                  color: Colors.black,
+                ),
               ),
             ),
-          ),
             SizedBox(width: 12.w),
             AnimatedBuilder(
               animation: controller,
@@ -447,6 +623,8 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
       case 1:
         return _buildNationalityStep();
       case 2:
+        return _buildWorkTypeStep();
+      case 3:
         return _buildAgeStep();
       default:
         return const SizedBox.shrink();
@@ -481,7 +659,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
                   _selectedGender = [gender];
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -495,7 +672,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '희망 지원자 국적을 선택해주세요!',
+          '희망 지원자 국적을 선택해주세요! (최대 3개)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -523,7 +700,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
                   }
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -531,11 +707,52 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
     );
   }
 
-  // 스텝 2: 희망 지원자 연령대 선택
+  // 스텝 2: 고용형태 선택
+  Widget _buildWorkTypeStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '고용형태를 선택해주세요! (최대 3개)',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._workTypeOptions.map((workType) {
+          final isSelected = _selectedWorkTypes.contains(workType);
+          return _buildCheckboxItem(
+            label: workType,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  _selectedWorkTypes.remove(workType);
+                } else {
+                  // 최대 3개까지 선택 가능
+                  if (_selectedWorkTypes.length < 3) {
+                    _selectedWorkTypes.add(workType);
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('최대 3개까지 선택 가능합니다.')),
+                    );
+                  }
+                }
+              });
+            },
+          );
+        }),
+      ],
+    );
+  }
+
+  // 스텝 3: 희망 지원자 연령대 선택
   Widget _buildAgeStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+      children: [
         Text(
           '희망 지원자 연령대를 선택해주세요!',
           style: TextStyle(
@@ -565,7 +782,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
                   }
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -586,6 +802,8 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
       case 1:
         return _selectedNationality.isNotEmpty;
       case 2:
+        return _selectedWorkTypes.isNotEmpty;
+      case 3:
         return _selectedAge.isNotEmpty;
       default:
         return false;
@@ -593,16 +811,17 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
   }
 
   // 다음 스텝으로 이동
-  void _nextStep() {
+  void _nextStep() async {
     if (!_isNextButtonEnabled) return;
-    
-    _saveCachedData();
-    
-    if (stepIndex < 2) {
+
+    // ✅ 각 단계에서 DB에 저장
+    await _saveCurrentStepData();
+
+    if (stepIndex < 3) {
       setState(() {
         stepIndex++;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -610,6 +829,65 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
           curve: Curves.easeOut,
         );
       }
+    }
+  }
+
+  /// 각 단계에서 현재 데이터를 DB에 부분 저장
+  Future<void> _saveCurrentStepData() async {
+    // 데이터가 변경되지 않았으면 저장 스킵
+    if (!_hasDataChanged) {
+      debugPrint('⏭️ 데이터 변경 없음 - 저장 스킵');
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+
+    if (corpId == null || corpId.isEmpty) {
+      debugPrint('⚠️ corpId가 없어서 저장 스킵');
+      return;
+    }
+
+    try {
+      final Map<String, dynamic> payload = {'corpId': corpId};
+
+      // gender
+      if (_selectedGender.isNotEmpty) {
+        payload['gender'] = _selectedGender.first;
+      }
+      // nationality (문자열 그대로 저장)
+      if (_selectedNationality.isNotEmpty) {
+        payload['nationality'] = _selectedNationality;
+      }
+      // work_types (고용형태)
+      if (_selectedWorkTypes.isNotEmpty) {
+        payload['work_types'] = _selectedWorkTypes;
+      }
+      // age
+      if (_selectedAge.isNotEmpty) {
+        payload['age'] = _selectedAge;
+      }
+
+      if (payload.length > 1) {
+        final res = await http.post(
+          Uri.parse(
+              'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(payload),
+        );
+        debugPrint('📤 채용조건 단계별 저장: $payload');
+        debugPrint('📥 응답: ${res.statusCode}');
+      }
+
+      // 저장 성공 후 원본 데이터 업데이트
+      _originalGender = List<String>.from(_selectedGender);
+      _originalNationality = List<String>.from(_selectedNationality);
+      _originalWorkTypes = List<String>.from(_selectedWorkTypes);
+      _originalAge = List<String>.from(_selectedAge);
+
+      debugPrint('✅ 단계별 저장 완료');
+    } catch (e) {
+      debugPrint('❌ 단계별 저장 오류: $e');
     }
   }
 
@@ -619,7 +897,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
       setState(() {
         stepIndex--;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -627,7 +905,6 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
           curve: Curves.easeOut,
         );
       }
-      _saveCachedData();
     } else {
       // 첫 번째 스텝이면 이전 페이지로 이동
       if (widget.isEditMode) {
@@ -636,12 +913,10 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
           Navigator.of(context).pop(true);
         }
       } else {
-        await _saveCachedData();
         final prefs = await SharedPreferences.getInstance();
         final corpId = prefs.getString('corpId');
         if (corpId != null && corpId.isNotEmpty) {
-          await prefs.setString(
-              'corp_career_input_progress_$corpId', 'corp_2');
+          await prefs.setString('corp_career_input_progress_$corpId', 'corp_2');
           debugPrint('📍 진행 상태 되돌림: corp_2');
         }
 
@@ -657,8 +932,8 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
   }
 
   Widget _buildBottomButton() {
-    final isLastStep = stepIndex == 2;
-    
+    final isLastStep = stepIndex == 3;
+
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
@@ -680,7 +955,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
                 height: 52.h,
                 child: ElevatedButton(
                   onPressed: _isSaving ? null : _previousStep,
-                      style: ElevatedButton.styleFrom(
+                  style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.grey.shade100,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -700,10 +975,10 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
               ),
             ),
             SizedBox(width: 12.w),
-                  Expanded(
+            Expanded(
               child: SizedBox(
                 height: 52.h,
-                    child: ElevatedButton(
+                child: ElevatedButton(
                   onPressed: _isSaving || !_isNextButtonEnabled
                       ? null
                       : (isLastStep
@@ -712,31 +987,33 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
                               setState(() {
                                 _isSaving = true;
                               });
-                              
-                        await _saveJobData(); // 1️⃣ 실제 서버 저장
 
-                        // ✅ 경력 입력 진행 상태 저장
-                        final prefs = await SharedPreferences.getInstance();
-                        final corpId = prefs.getString('corpId');
-                        if (corpId != null && corpId.isNotEmpty) {
-                          await prefs.setString(
-                              'corp_career_input_progress_$corpId', 'corp_3_2');
-                          debugPrint('📍 진행 상태 저장: corp_3_2');
-                        }
+                              await _saveJobData(); // 1️⃣ 실제 서버 저장
+
+                              // ✅ 경력 입력 진행 상태 저장
+                              final prefs =
+                                  await SharedPreferences.getInstance();
+                              final corpId = prefs.getString('corpId');
+                              if (corpId != null && corpId.isNotEmpty) {
+                                await prefs.setString(
+                                    'corp_career_input_progress_$corpId',
+                                    'corp_3_2');
+                                debugPrint('📍 진행 상태 저장: corp_3_2');
+                              }
 
                               setState(() {
                                 _isSaving = false;
                               });
 
-                        if (mounted) {
-                          if (widget.isEditMode) {
-                            // 수정 모드면 프로필로 이동
-                            Navigator.of(context).pop(true);
-                          } else {
-                            Navigator.of(context)
-                                .push(_createCardRoute()); // 2️⃣ 성공 시 이동
-                          }
-                        }
+                              if (mounted) {
+                                if (widget.isEditMode) {
+                                  // 수정 모드면 프로필로 이동
+                                  Navigator.of(context).pop(true);
+                                } else {
+                                  Navigator.of(context)
+                                      .push(_createCardRoute()); // 2️⃣ 성공 시 이동
+                                }
+                              }
                             }
                           : _nextStep),
                   style: ButtonStyle(
@@ -746,14 +1023,15 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                     ),
-                    backgroundColor: MaterialStateProperty.resolveWith((states) {
+                    backgroundColor:
+                        MaterialStateProperty.resolveWith((states) {
                       if (states.contains(MaterialState.disabled)) {
                         return Colors.grey.shade700;
                       }
                       return const Color(0xFFEAB349);
                     }),
                   ),
-                      child: _isSaving
+                  child: _isSaving
                       ? SizedBox(
                           width: 24.w,
                           height: 24.h,
@@ -772,10 +1050,10 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
                           ),
                         ),
                 ),
-                    ),
-                  ),
-                ],
               ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -787,10 +1065,12 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget> with Ticke
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
         ? media.viewPadding.top
         : baseTopPadding;
-    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
-    
+    final double navHeight =
+        dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+
     // 하단 버튼 높이 계산 (SafeArea 포함)
-    final double bottomButtonHeight = 52.h + 32.r + media.viewPadding.bottom; // 버튼 높이 + padding + SafeArea
+    final double bottomButtonHeight =
+        52.h + 32.r + media.viewPadding.bottom; // 버튼 높이 + padding + SafeArea
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -966,4 +1246,3 @@ class CheckmarkPainter extends CustomPainter {
     return oldDelegate.progress != progress || oldDelegate.color != color;
   }
 }
-

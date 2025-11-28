@@ -162,7 +162,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
             _isShortformPendingUpload = false;
           });
         }
-        await _saveCachedData();
         debugPrint('[INFO] 숏폼 업로드 성공: ${json['url']}');
       } else {
         final responseBody = await response.stream.bytesToString();
@@ -392,7 +391,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         debugPrint('[INFO] 선택된 숏폼 없음 - 업로드 건너뜀');
       }
 
-      await _saveCachedData();
 
       // fileUploadOnly 모드일 때는 profile_user.dart로 이동
       if (widget.fileUploadOnly) {
@@ -584,7 +582,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     try {
       if (_currentStep == CareerInputStep.images) {
         await _uploadImageData();
-        await _saveCachedData();
         if (!mounted) return;
         setState(() {
           _currentStep = CareerInputStep.shortform;
@@ -625,7 +622,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
 
     _verticalScrollController.addListener(_handleScrollChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
-    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+    _loadDataFromDB(); // ✅ DB에서 데이터 조회
     _checkExistingShortform(); // ✅ 서버에서 기존 숏폼 체크
     _checkAndNavigateToSavedProgress(); // ✅ 저장된 진행 상태 확인 및 이동
   }
@@ -669,12 +666,23 @@ class UserCareerInputImageState extends State<UserCareerImage> {
             if (hasImage)
               ClipRRect(
                 borderRadius: BorderRadius.circular(8.r),
-                child: Image.file(
-                  File(imagePath!),
-                  width: 95.w,
-                  height: 90.w,
-                  fit: BoxFit.cover,
-                ),
+                child: imagePath!.startsWith('http')
+                    ? Image.network(
+                        imagePath,
+                        width: 95.w,
+                        height: 90.w,
+                        fit: BoxFit.cover,
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return const Center(child: CircularProgressIndicator());
+                        },
+                      )
+                    : Image.file(
+                        File(imagePath),
+                        width: 95.w,
+                        height: 90.w,
+                        fit: BoxFit.cover,
+                      ),
               )
             else
               Center(
@@ -801,12 +809,39 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           ClipRRect(
             borderRadius: BorderRadius.circular(14.r),
             child: hasImage
-                ? Image.file(
-                    File(imagePath!),
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    height: double.infinity,
-                  )
+                ? (imagePath!.startsWith('http')
+                    ? Image.network(
+                        imagePath,
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        height: double.infinity,
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return Center(
+                            child: CircularProgressIndicator(
+                              value: loadingProgress.expectedTotalBytes != null
+                                  ? loadingProgress.cumulativeBytesLoaded /
+                                      loadingProgress.expectedTotalBytes!
+                                  : null,
+                            ),
+                          );
+                        },
+                        errorBuilder: (context, error, stackTrace) {
+                          debugPrint('⚠️ 이미지 로드 실패: $error');
+                          return Image.asset(
+                            defaultAsset,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            height: double.infinity,
+                          );
+                        },
+                      )
+                    : Image.file(
+                        File(imagePath),
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        height: double.infinity,
+                      ))
                 : Image.asset(
                     defaultAsset,
                     fit: BoxFit.cover,
@@ -922,7 +957,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                       setState(() {
                         idPhotoPath = pickedFile.path;
                       });
-                      _saveCachedData();
                     },
                     child: const Text("계속"),
                   ),
@@ -943,7 +977,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           optionalPhoto2Path = pickedFile.path;
         }
       });
-      _saveCachedData();
     }
   }
 
@@ -994,7 +1027,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
         _previewIndex = 0;
       }
     });
-    _saveCachedData();
   }
 
   /// 서버에서 기존 숏폼 체크
@@ -1019,7 +1051,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           setState(() {
             shortformVideoUrl = data['videoUrl'];
           });
-          await _saveCachedData();
           debugPrint('[INFO] 서버에 이미 숏폼이 등록되어 있음: ${data['videoUrl']}');
         } else {
           debugPrint('[INFO] 서버에 등록된 숏폼 없음');
@@ -1086,7 +1117,6 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       shortformVideoUrl = null;
       _isShortformPendingUpload = false;
     });
-    await _saveCachedData();
 
     if (showMessage && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1096,59 +1126,64 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   }
 
   /// 캐시에서 데이터 복원
-  Future<void> _loadCachedData() async {
+  /// DB에서 이미지 데이터 조회
+  Future<void> _loadDataFromDB() async {
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId') ?? widget.userId;
     if (userId.isEmpty) return;
 
-    final cacheKey = 'career_input_cache_${userId}_page0';
-    final cachedJson = prefs.getString(cacheKey);
+    try {
+      debugPrint('🔍 [0_upload_shape] DB에서 이미지 데이터 조회 시작');
+      debugPrint('   - userId: $userId');
+      debugPrint('   - URL: $serverUrl/getImages/$userId');
 
-    if (cachedJson != null) {
-      try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
-        setState(() {
-          // 새로운 변수들 복원
-          idPhotoPath = data['idPhotoPath'];
-          optionalPhoto1Path = data['optionalPhoto1Path'];
-          optionalPhoto2Path = data['optionalPhoto2Path'];
-          optionalPhoto1Type = data['optionalPhoto1Type'];
-          optionalPhoto2Type = data['optionalPhoto2Type'];
-          // 기존 변수들 복원 (하위 호환성)
-          idPhotoPaths = List<String>.from(data['idPhotoPaths'] ?? []);
-          fullPhotoPaths = List<String>.from(data['fullPhotoPaths'] ?? []);
-          facePhotoPaths = List<String>.from(data['facePhotoPaths'] ?? []);
-          facePhotoPaths2 = List<String>.from(data['facePhotoPaths2'] ?? []);
-          facePhotoPaths3 = List<String>.from(data['facePhotoPaths3'] ?? []);
-          shortformVideoPath = data['shortformVideoPath'];
-      shortformVideoUrl = data['shortformVideoUrl'];
-      _isShortformPendingUpload =
-          data['shortformPendingUpload'] == true;
-        });
-        debugPrint('📥 캐시 복원 완료 (page0): $cacheKey');
-        debugPrint('📹 복원된 숏폼 경로: $shortformVideoPath');
-        debugPrint('🔗 복원된 숏폼 URL: $shortformVideoUrl');
+      final response = await http.get(
+        Uri.parse('$serverUrl/getImages/$userId'),
+      );
 
-        // ✅ 파일 존재 여부 확인
-        if (shortformVideoPath != null && shortformVideoPath!.isNotEmpty) {
-          final file = File(shortformVideoPath!);
-          final exists = await file.exists();
-          debugPrint('📁 숏폼 파일 존재 여부: $exists (경로: $shortformVideoPath)');
+      debugPrint('📡 [0_upload_shape] 응답 코드: ${response.statusCode}');
+      debugPrint('📡 [0_upload_shape] 응답 본문: ${response.body}');
+
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json['ok'] == true && json['data'] != null) {
+          final data = json['data'];
+
+          if (mounted) {
+            setState(() {
+              // DB에서 조회한 URL을 로컬 경로처럼 사용
+              // (실제로는 S3 URL이지만, 앱에서는 표시용으로 사용)
+              idPhotoPath = data['id'];
+              optionalPhoto1Path = data['full'] ?? data['face'];
+              optionalPhoto2Path = data['side'];
+              optionalPhoto1Type = data['full'] != null ? 'full' : 'face';
+              optionalPhoto2Type = 'side';
+              shortformVideoUrl = data['shortform'];
+
+              debugPrint('✅ [0_upload_shape] DB 데이터 로드 완료');
+              debugPrint('   - ID Photo: $idPhotoPath');
+              debugPrint('   - Optional 1: $optionalPhoto1Path');
+              debugPrint('   - Optional 2: $optionalPhoto2Path');
+              debugPrint('   - Shortform: $shortformVideoUrl');
+            });
+          }
+        } else {
+          debugPrint('📭 [0_upload_shape] 저장된 이미지 데이터 없음: ${json.toString()}');
         }
-      } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+      } else {
+        debugPrint('⚠️ [0_upload_shape] 이미지 조회 실패: ${response.statusCode}');
+        debugPrint('   - 응답 본문: ${response.body}');
       }
-    } else {
-      debugPrint('📭 캐시 없음: $cacheKey');
+    } catch (e) {
+      debugPrint('❌ [0_upload_shape] DB 조회 오류: $e');
     }
 
-    // 진행 상태 복원 (숏폼 업로드 페이지)
+    // 진행 상태는 유지 (리로드 시 마지막 페이지로 이동)
     if (widget.initialStep == null && !widget.fileUploadOnly) {
       final progressState = prefs.getString('shape_input_progress_$userId');
       debugPrint('📍 저장된 진행 상태: $progressState');
 
       if (progressState == 'shortform') {
-        // 숏폼 업로드 페이지로 복원
         setState(() {
           _currentStep = CareerInputStep.shortform;
         });
@@ -1236,34 +1271,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
     // 그 외의 경우 현재 페이지(0_upload_shape) 유지
   }
 
-  /// 캐시에 데이터 저장
-  Future<void> _saveCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId') ?? widget.userId;
-    if (userId.isEmpty) return;
-
-    final cacheKey = 'career_input_cache_${userId}_page0';
-    final data = {
-      // 새로운 변수들
-      'idPhotoPath': idPhotoPath,
-      'optionalPhoto1Path': optionalPhoto1Path,
-      'optionalPhoto2Path': optionalPhoto2Path,
-      'optionalPhoto1Type': optionalPhoto1Type,
-      'optionalPhoto2Type': optionalPhoto2Type,
-      // 기존 변수들 (하위 호환성)
-      'idPhotoPaths': idPhotoPaths,
-      'fullPhotoPaths': fullPhotoPaths,
-      'facePhotoPaths': facePhotoPaths,
-      'facePhotoPaths2': facePhotoPaths2,
-      'facePhotoPaths3': facePhotoPaths3,
-      'shortformVideoPath': shortformVideoPath,
-      'shortformVideoUrl': shortformVideoUrl,
-      'shortformPendingUpload': _isShortformPendingUpload,
-    };
-
-    await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (page0): $cacheKey');
-  }
+  /// 캐시 저장 함수 제거됨 - DB에 즉시 저장하는 방식으로 변경
 
   void _handleBackAction() {
     // fileUploadOnly 모드일 때는 profile_user.dart로 이동
@@ -1498,12 +1506,12 @@ class UserCareerInputImageState extends State<UserCareerImage> {
       SizedBox(height: 100.h),
       UploadShortForm(
         initialVideoPath: shortformVideoPath,
+        initialVideoUrl: shortformVideoUrl, // ✅ DB에서 로드한 S3 URL 전달
         onShortformUploaded: (file) async {
           debugPrint('[INFO] 숏폼 선택됨: ${file.path}');
           shortformVideoPath = file.path;
           shortformVideoUrl = null;
           _isShortformPendingUpload = true;
-          _saveCachedData();
         },
         onShortformDeleted: () async {
           await _deleteShortform();

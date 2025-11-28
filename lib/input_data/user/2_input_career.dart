@@ -75,10 +75,13 @@ class UserCareerInputState extends State<UserCareerInput>
   List<Map<String, String>> careers = [];
   List<Map<String, dynamic>> uploadedFiles = [];
 
-  // 자격증 파일
+  // 자격증 파일 (다수 등록 지원)
   List<File> _certificateFiles = [];
   List<String> _certificateFileNames = [];
   List<String> _certificateFilePaths = []; // 파일 경로 저장용
+  int _currentCertificateIndex = 0; // 현재 보고 있는 자격증 인덱스 (mutable)
+  final PageController _certificatePageController = PageController();
+  final int certificateLimit = 3; // 자격증 최대 등록 개수
 
   // 포트폴리오 파일
   List<File> _portfolioFiles = [];
@@ -86,7 +89,7 @@ class UserCareerInputState extends State<UserCareerInput>
   List<String> _portfolioFilePaths = []; // 파일 경로 저장용
 
   // 서버 URL
-  final String serverUrl = "https://api.itlab.io.kr/user_career_input1";
+  final String serverUrl = "https://api.itlab.io.kr/user_career_input1"; // TODO: 프로덕션 배포 시 변경 필요
 
   bool _isSaving = false;
   bool _isOcrProcessing = false; // OCR 검증 진행 중 여부
@@ -230,6 +233,7 @@ class UserCareerInputState extends State<UserCareerInput>
     taskFocusNode.dispose();
     _certificateImageAnimationController?.dispose();
     _portfolioImageAnimationController?.dispose();
+    _certificatePageController.dispose();
     super.dispose();
   }
 
@@ -274,7 +278,6 @@ class UserCareerInputState extends State<UserCareerInput>
         setState(() {
           _isCareerSavedToDB = true;
         });
-        await _saveCachedData();
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -481,164 +484,45 @@ class UserCareerInputState extends State<UserCareerInput>
     final userId = prefs.getString('userId') ?? widget.userId;
     if (userId.isEmpty) return;
 
-    final cacheKey = 'career_input_cache_${userId}_page1_2';
-    final cachedJson = prefs.getString(cacheKey);
+    // DB에서 경력 데이터 조회
+    try {
+      debugPrint('🔍 [2_input_career] DB에서 경력 데이터 조회 시작: $userId');
 
-    if (cachedJson != null) {
-      try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
-        setState(() {
-          careers.clear();
-          List<dynamic> careerList = data['careers'] ?? [];
-          for (var career in careerList) {
-            careers.add({
-              'company': career['company'] ?? "",
-              'task': career['task'] ?? "",
-              'duration': career['duration'] ?? "",
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/user_career_input1/getCareer/$userId'),
+      );
+
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json['ok'] == true && json['data'] != null) {
+          final List<dynamic> dataList = json['data'];
+
+          if (mounted && dataList.isNotEmpty) {
+            setState(() {
+              careers.clear();
+              for (var item in dataList) {
+                careers.add({
+                  'company': item['company'] as String? ?? "",
+                  'task': item['task'] as String? ?? "",
+                  'duration': item['duration'] as String? ?? "",
+                });
+              }
+              careerCount = careers.length;
+
+              debugPrint('✅ [2_input_career] DB 데이터 로드 완료 (${careers.length}개)');
             });
           }
-          careerCount = careers.length;
-          uploadedFiles =
-              List<Map<String, dynamic>>.from(data['uploadedFiles'] ?? []);
-
-          // 현재 입력 중인 데이터 복원
-          if (data['currentCompany'] != null) {
-            companyNameController.text = data['currentCompany'] ?? '';
-          }
-          if (data['currentTask'] != null) {
-            taskController.text = data['currentTask'] ?? '';
-          }
-          if (data['currentDuration'] != null &&
-              data['currentDuration'].toString().isNotEmpty) {
-            final durationStr = data['currentDuration'].toString();
-            if (durationStr.contains('재직 중')) {
-              isCurrentlyWorking = true;
-              final parts = durationStr.split(' ~ ');
-              if (parts.isNotEmpty) {
-                try {
-                  final start = DateTime.parse(parts[0]);
-                  selectedStartDate = start;
-                  selectedEndDate = null;
-                  selectedDateRange =
-                      DateTimeRange(start: start, end: DateTime.now());
-                  dateSelectionMode = 'start';
-                } catch (e) {
-                  debugPrint('날짜 파싱 오류: $e');
-                }
-              }
-            } else {
-              final parts = durationStr.split(' ~ ');
-              if (parts.length == 2) {
-                try {
-                  final start = DateTime.parse(parts[0]);
-                  final end = DateTime.parse(parts[1]);
-                  selectedStartDate = start;
-                  selectedEndDate = end;
-                  selectedDateRange = DateTimeRange(start: start, end: end);
-                  dateSelectionMode = 'start';
-                } catch (e) {
-                  debugPrint('날짜 파싱 오류: $e');
-                }
-              }
-            }
-          }
-
-          // 자격증, 포트폴리오 파일명 및 경로 복원 (중복 방지를 위해 Set 사용)
-          if (data['certificateFileNames'] != null) {
-            final uniqueNames = List<String>.from(data['certificateFileNames'] ?? []).toSet().toList();
-            _certificateFileNames = uniqueNames;
-          } else {
-            _certificateFileNames = [];
-          }
-
-          if (data['certificateFilePaths'] != null) {
-            final uniquePaths = List<String>.from(data['certificateFilePaths'] ?? []).toSet().toList();
-            _certificateFilePaths = uniquePaths;
-            // 파일 경로로부터 File 객체 재생성
-            _certificateFiles =
-                _certificateFilePaths.map((path) => File(path)).toList();
-          } else {
-            _certificateFilePaths = [];
-            _certificateFiles = [];
-          }
-
-          if (data['portfolioFileNames'] != null) {
-            final uniqueNames = List<String>.from(data['portfolioFileNames'] ?? []).toSet().toList();
-            _portfolioFileNames = uniqueNames;
-          } else {
-            _portfolioFileNames = [];
-          }
-
-          if (data['portfolioFilePaths'] != null) {
-            final uniquePaths = List<String>.from(data['portfolioFilePaths'] ?? []).toSet().toList();
-            _portfolioFilePaths = uniquePaths;
-            // 파일 경로로부터 File 객체 재생성
-            _portfolioFiles =
-                _portfolioFilePaths.map((path) => File(path)).toList();
-          } else {
-            _portfolioFilePaths = [];
-            _portfolioFiles = [];
-          }
-
-          // DB 저장 여부 플래그 복원
-          if (data['isCareerSavedToDB'] != null) {
-            _isCareerSavedToDB = data['isCareerSavedToDB'] == true;
-          }
-
-          // initialStep이 설정되지 않았을 때, 캐시에서 경력 데이터 확인
-          if (widget.initialStep == null) {
-            // 현재 입력 중인 경력이 있으면 careers 리스트에 추가
-            final company = companyNameController.text.trim();
-            final task = taskController.text.trim();
-            if (company.isNotEmpty &&
-                task.isNotEmpty &&
-                selectedDateRange != null) {
-              String duration;
-              if (isCurrentlyWorking) {
-                duration =
-                    "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ 재직 중";
-              } else {
-                duration =
-                    "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ ${DateFormat('yyyy-MM-dd').format(selectedDateRange!.end)}";
-              }
-              // 중복 체크: 동일한 경력이 이미 careers에 있는지 확인
-              bool isDuplicate = careers.any((c) =>
-                  c['company'] == company &&
-                  c['task'] == task &&
-                  c['duration'] == duration);
-              if (!isDuplicate && careers.length < careerLimit) {
-                careers.add({
-                  'company': company,
-                  'task': task,
-                  'duration': duration,
-                });
-                careerCount++;
-                // 입력 필드 초기화
-                companyNameController.clear();
-                taskController.clear();
-                selectedDateRange = null;
-                selectedStartDate = null;
-                selectedEndDate = null;
-                dateSelectionMode = 'start';
-                isCurrentlyWorking = false;
-                debugPrint('✅ 캐시에서 현재 입력 중인 경력을 careers 리스트에 추가: $company');
-              }
-            }
-
-            // careers 리스트에 경력이 있으면 경력 확인 페이지로 이동
-            if (careers.isNotEmpty) {
-              stepIndex = 3; // 경력 확인 페이지
-              debugPrint('📍 캐시에 경력 사항이 있어 경력 확인 페이지(stepIndex=3)로 이동, careers.length=${careers.length}');
-            }
-          }
-        });
-
-        debugPrint(
-            '📥 캐시 복원 완료 (page1_2): $cacheKey, careers.length=${careers.length}, isCareerSavedToDB=$_isCareerSavedToDB');
-      } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+        } else {
+          debugPrint('📭 [2_input_career] 저장된 경력 데이터 없음');
+        }
+      } else {
+        debugPrint('⚠️ [2_input_career] 경력 조회 실패: ${response.statusCode}');
       }
+    } catch (e) {
+      debugPrint('❌ [2_input_career] DB 조회 오류: $e');
     }
+
+    // 기존 캐시 복원 로직 제거 - 아래는 유지 (파일 존재 여부만 확인)
 
     // DB에서 실제 파일 존재 여부 확인 (certificate, portfolio, education)
     try {
@@ -665,7 +549,6 @@ class UserCareerInputState extends State<UserCareerInput>
                     .where((s) => s.isNotEmpty));
               });
               debugPrint('📥 DB에서 자격증 파일명 복원: $_certificateFileNames');
-              _saveCachedData(); // 캐시에 저장
             }
           }
         } else if (certData['exists'] == false) {
@@ -677,7 +560,6 @@ class UserCareerInputState extends State<UserCareerInput>
             _certificateFiles.clear();
           });
           debugPrint('🗑️ DB에 자격증 파일 없음 - 캐시 삭제 후: FileNames=${_certificateFileNames.length}, FilePaths=${_certificateFilePaths.length}, Files=${_certificateFiles.length}');
-          _saveCachedData();
         }
       }
 
@@ -701,7 +583,6 @@ class UserCareerInputState extends State<UserCareerInput>
                     .where((s) => s.isNotEmpty));
               });
               debugPrint('📥 DB에서 포트폴리오 파일명 복원: $_portfolioFileNames');
-              _saveCachedData(); // 캐시에 저장
             }
           }
         } else if (portData['exists'] == false && _portfolioFileNames.isNotEmpty) {
@@ -712,7 +593,6 @@ class UserCareerInputState extends State<UserCareerInput>
             _portfolioFiles.clear();
           });
           debugPrint('🗑️ DB에 포트폴리오 파일 없음 - 캐시 삭제');
-          _saveCachedData();
         }
       }
 
@@ -753,39 +633,6 @@ class UserCareerInputState extends State<UserCareerInput>
   }
 
   /// 캐시에 데이터 저장
-  Future<void> _saveCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId') ?? widget.userId;
-    if (userId.isEmpty) return;
-
-    final cacheKey = 'career_input_cache_${userId}_page1_2';
-    String? durationStr;
-    if (selectedDateRange != null) {
-      if (isCurrentlyWorking) {
-        durationStr =
-            "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ 재직 중";
-      } else {
-        durationStr =
-            "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ ${DateFormat('yyyy-MM-dd').format(selectedDateRange!.end)}";
-      }
-    }
-
-    final data = {
-      'careers': careers,
-      'uploadedFiles': uploadedFiles,
-      'currentCompany': companyNameController.text.trim(),
-      'currentTask': taskController.text.trim(),
-      'currentDuration': durationStr,
-      'certificateFileNames': _certificateFileNames,
-      'certificateFilePaths': _certificateFilePaths,
-      'portfolioFileNames': _portfolioFileNames,
-      'portfolioFilePaths': _portfolioFilePaths,
-      'isCareerSavedToDB': _isCareerSavedToDB,
-    };
-
-    await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (page1_2): $cacheKey');
-  }
 
   /// careers 리스트만 DB에 저장 (경력 확인 페이지에서 사용)
   Future<void> _saveCareersToDB() async {
@@ -1106,7 +953,6 @@ class UserCareerInputState extends State<UserCareerInput>
         });
 
         print('✅ [_saveCurrentCareer] setState 완료 - careers.length: ${careers.length}');
-        _saveCachedData();
         debugPrint('✅ 경력 추가: $company, 현재 경력 수: ${careers.length}');
       } else if (isDuplicate) {
         debugPrint('⚠️ 중복된 경력은 추가하지 않습니다: $company');
@@ -1180,7 +1026,6 @@ class UserCareerInputState extends State<UserCareerInput>
           textInputAction: TextInputAction.done,
           onChanged: (_) {
             setState(() {});
-            _saveCachedData();
           },
           onSubmitted: (_) {
             if (companyNameController.text.trim().isNotEmpty) {
@@ -1405,7 +1250,6 @@ class UserCareerInputState extends State<UserCareerInput>
                         start: selectedStartDate!, end: selectedStartDate!);
                     selectedEndDate = selectedStartDate;
                   });
-                  _saveCachedData();
                 },
                 onYesTap: () {
                   // "네! 재직중입니다."를 누르면 재직 중으로 설정
@@ -1417,7 +1261,6 @@ class UserCareerInputState extends State<UserCareerInput>
                       selectedEndDate = null;
                     }
                   });
-                  _saveCachedData();
                 },
                 yesButtonText: "네! 재직중입니다.",
                 title: '현재 재직중이신가요?',
@@ -1439,7 +1282,6 @@ class UserCareerInputState extends State<UserCareerInput>
                       DateTimeRange(start: selected, end: selectedEndDate!);
                 }
               });
-              _saveCachedData();
             }
           },
           onPageChanged: (focused) {
@@ -1858,7 +1700,6 @@ class UserCareerInputState extends State<UserCareerInput>
                   isCurrentlyWorking = false;
                   // 경력 확인 페이지에 그대로 유지 (stepIndex 변경하지 않음)
                 });
-                _saveCachedData();
               },
               child: Container(
                 width: 36.w,
@@ -1985,7 +1826,6 @@ class UserCareerInputState extends State<UserCareerInput>
           textInputAction: TextInputAction.done,
           onChanged: (_) {
             setState(() {});
-            _saveCachedData();
           },
           onSubmitted: (_) {
             if (taskController.text.trim().isNotEmpty) {
@@ -2105,7 +1945,6 @@ class UserCareerInputState extends State<UserCareerInput>
         selectedDateRange =
             DateTimeRange(start: selectedStartDate!, end: selected);
       });
-      _saveCachedData();
     }
   }
 
@@ -2135,7 +1974,7 @@ class UserCareerInputState extends State<UserCareerInput>
             fontFamily: 'NotoSansKR',
           ),
         ),
-        SizedBox(height: 100.h),
+        SizedBox(height: 50.h),
         _buildCertificateUploadFrame(),
         SizedBox(height: 24.h),
       ],
@@ -2168,191 +2007,202 @@ class UserCareerInputState extends State<UserCareerInput>
             fontFamily: 'NotoSansKR',
           ),
         ),
-        SizedBox(height: 100.h),
+        SizedBox(height: 50.h),
         _buildPortfolioUploadFrame(),
         SizedBox(height: 24.h),
       ],
     );
   }
 
-  // 자격증 업로드 프레임
+  // 자격증 업로드 프레임 (다수 등록 지원 + 슬라이드)
   Widget _buildCertificateUploadFrame() {
-    return Center(
-      child: Stack(
-        children: [
-          GestureDetector(
-            onTap: _pickCertificateFile,
-            child: Container(
-              width: (MediaQuery.of(context).size.width * 0.85)
-                  .clamp(300.0, 480.0),
-              height: (MediaQuery.of(context).size.width * 0.85)
-                  .clamp(300.0, 480.0),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24.r),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFEAB349).withOpacity(0.35),
-                    blurRadius: 32,
-                    spreadRadius: 0,
-                    offset: Offset.zero,
-                  ),
-                ],
-              ),
-              child: _certificateFileNames.isNotEmpty
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(24.r),
-                      child: Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.description,
-                              size: 80.sp,
-                              color: Colors.grey[400],
-                            ),
-                            SizedBox(height: 8.h),
-                            Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 16.w),
-                              child: Text(
-                                _certificateFileNames.isNotEmpty
-                                    ? _certificateFileNames.first
-                                    : '파일',
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  fontFamily: 'NotoSansKR',
-                                  color: Colors.grey[600],
-                                ),
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+    // 최대 개수에 도달하면 추가 버튼 숨김
+    final canAddMore = _certificateFileNames.length < certificateLimit;
+    final totalPages = _certificateFileNames.isEmpty ? 1 : (_certificateFileNames.length + (canAddMore ? 1 : 0));
+
+    return Column(
+      children: [
+        // 슬라이드 가능한 컨테이너
+        SizedBox(
+          width: (MediaQuery.of(context).size.width * 0.85).clamp(300.0, 480.0),
+          height: (MediaQuery.of(context).size.width * 0.85).clamp(300.0, 480.0),
+          child: PageView.builder(
+            controller: _certificatePageController,
+            clipBehavior: Clip.none,
+            onPageChanged: (index) {
+              setState(() {
+                _currentCertificateIndex = index;
+              });
+            },
+            itemCount: totalPages,
+            itemBuilder: (context, index) {
+              // 마지막 페이지는 추가 버튼
+              final isAddButton = index == _certificateFileNames.length;
+
+              final containerSize = (MediaQuery.of(context).size.width * 0.85).clamp(300.0, 480.0);
+
+              return Center(
+                child: Stack(
+                  children: [
+                    GestureDetector(
+                      onTap: _pickCertificateFile,
+                      child: Container(
+                        width: containerSize,
+                        height: containerSize,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(24.r),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFEAB349).withOpacity(0.35),
+                              blurRadius: 32,
+                              spreadRadius: 0,
+                              offset: Offset.zero,
                             ),
                           ],
                         ),
-                      ),
-                    )
-                  : Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _certificateImageAnimationController != null &&
-                                _certificateScaleAnimation != null &&
-                                _certificateRotationAnimation != null
-                            ? AnimatedBuilder(
-                                animation:
-                                    _certificateImageAnimationController!,
-                                builder: (context, child) {
-                                  return Transform.scale(
-                                    scale: _certificateScaleAnimation!.value,
-                                    child: Transform.rotate(
-                                      angle:
-                                          _certificateRotationAnimation!.value,
-                                      child: Image.asset(
-                                        'assets/icon_img/input/license.png',
-                                        width:
-                                            (MediaQuery.of(context).size.width *
-                                                    0.85 *
-                                                    0.4)
-                                                .clamp(120.0, 192.0),
-                                        height:
-                                            (MediaQuery.of(context).size.width *
-                                                    0.85 *
-                                                    0.4)
-                                                .clamp(120.0, 192.0),
-                                        fit: BoxFit.contain,
-                                      ),
+                        child: isAddButton
+                            ? Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  _certificateImageAnimationController != null &&
+                                          _certificateScaleAnimation != null &&
+                                          _certificateRotationAnimation != null
+                                      ? AnimatedBuilder(
+                                          animation: _certificateImageAnimationController!,
+                                          builder: (context, child) {
+                                            return Transform.scale(
+                                              scale: _certificateScaleAnimation!.value,
+                                              child: Transform.rotate(
+                                                angle: _certificateRotationAnimation!.value,
+                                                child: Image.asset(
+                                                  'assets/icon_img/input/license.png',
+                                                  width: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
+                                                  height: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
+                                                  fit: BoxFit.contain,
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        )
+                                      : Image.asset(
+                                          'assets/icon_img/input/license.png',
+                                          width: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
+                                          height: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
+                                          fit: BoxFit.contain,
+                                        ),
+                                  SizedBox(height: 16.h),
+                                  Text(
+                                    _certificateFileNames.isEmpty ? "자격증 업로드하기" : "자격증 추가하기",
+                                    style: TextStyle(
+                                      fontSize: 16.sp,
+                                      fontWeight: FontWeight.w600,
+                                      fontFamily: 'NotoSansKR',
+                                      color: Colors.black87,
                                     ),
-                                  );
-                                },
+                                  ),
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    "pdf, jpg, jpeg, png 파일만 업로드 가능",
+                                    style: TextStyle(
+                                      fontSize: 13.sp,
+                                      fontFamily: 'NotoSansKR',
+                                      color: Colors.black54,
+                                    ),
+                                  ),
+                                ],
                               )
-                            : Image.asset(
-                                'assets/icon_img/input/license.png',
-                                width: (MediaQuery.of(context).size.width *
-                                        0.85 *
-                                        0.4)
-                                    .clamp(120.0, 192.0),
-                                height: (MediaQuery.of(context).size.width *
-                                        0.85 *
-                                        0.4)
-                                    .clamp(120.0, 192.0),
-                                fit: BoxFit.contain,
+                            : ClipRRect(
+                                borderRadius: BorderRadius.circular(24.r),
+                                child: Center(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.description,
+                                        size: 80.sp,
+                                        color: Colors.grey[400],
+                                      ),
+                                      SizedBox(height: 8.h),
+                                      Padding(
+                                        padding: EdgeInsets.symmetric(horizontal: 16.w),
+                                        child: Text(
+                                          _certificateFileNames[index],
+                                          style: TextStyle(
+                                            fontSize: 14.sp,
+                                            fontFamily: 'NotoSansKR',
+                                            color: Colors.grey[600],
+                                          ),
+                                          textAlign: TextAlign.center,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
-                        SizedBox(height: 16.h),
-                        Text(
-                          "자격증 업로드하기",
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'NotoSansKR',
-                            color: Colors.black87,
-                          ),
-                        ),
-                        SizedBox(height: 4.h),
-                        Text(
-                          "pdf, jpg, jpeg, png 파일만 업로드 가능",
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            fontFamily: 'NotoSansKR',
-                            color: Colors.black54,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-            ),
+                    if (!isAddButton)
+                      Positioned(
+                        top: 12.h,
+                        right: 12.w,
+                        child: GestureDetector(
+                          onTap: () async {
+                            await _removeCertificateFileAtIndex(index);
+                          },
+                          child: Container(
+                            width: 36.w,
+                            height: 36.w,
+                            decoration: BoxDecoration(
+                              color: Colors.black54,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.close,
+                              color: Colors.white,
+                              size: 20.sp,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
           ),
-          if (_certificateFileNames.isNotEmpty)
-            Positioned(
-              top: 12.h,
-              right: 12.w,
-              child: GestureDetector(
-                onTap: () async {
-                  // DB에서 삭제
-                  final prefs = await SharedPreferences.getInstance();
-                  final userId = prefs.getString('userId') ?? widget.userId;
-
-                  try {
-                    final deleteResponse = await http.delete(
-                      Uri.parse('$serverUrl/deleteFile/$userId/certificate'),
-                    );
-
-                    if (deleteResponse.statusCode == 200) {
-                      setState(() {
-                        _certificateFiles.clear();
-                        _certificateFileNames.clear();
-                        _certificateFilePaths.clear();
-                      });
-                      _saveCachedData();
-                      debugPrint('✅ 자격증 파일 DB에서 삭제 완료');
-
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('자격증이 삭제되었습니다.')),
-                        );
-                      }
-                    } else {
-                      debugPrint('⚠️ 자격증 삭제 실패: ${deleteResponse.statusCode}');
-                    }
-                  } catch (e) {
-                    debugPrint('❌ 자격증 삭제 오류: $e');
-                  }
-                },
-                child: Container(
-                  width: 36.w,
-                  height: 36.w,
-                  decoration: BoxDecoration(
-                    color: Colors.black54,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.close,
-                    color: Colors.white,
-                    size: 20.sp,
+        ),
+        // 페이지 인디케이터 (하단)
+        if (_certificateFileNames.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.only(top: 16.h),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  '${_currentCertificateIndex + 1} / $totalPages',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontFamily: 'NotoSansKR',
+                    color: Colors.grey[600],
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
-              ),
+                SizedBox(width: 8.w),
+                Text(
+                  '(등록 ${_certificateFileNames.length}/$certificateLimit개)',
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontFamily: 'NotoSansKR',
+                    color: Colors.grey[500],
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 
@@ -2500,7 +2350,6 @@ class UserCareerInputState extends State<UserCareerInput>
                         _portfolioFileNames.clear();
                         _portfolioFilePaths.clear();
                       });
-                      _saveCachedData();
                       debugPrint('✅ 포트폴리오 파일 DB에서 삭제 완료');
 
                       if (mounted) {
@@ -2537,6 +2386,16 @@ class UserCareerInputState extends State<UserCareerInput>
 
   // 자격증 파일 선택 (OCR 검증 포함)
   Future<void> _pickCertificateFile() async {
+    // 최대 개수 체크
+    if (_certificateFileNames.length >= certificateLimit) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('자격증은 최대 $certificateLimit개까지 등록할 수 있습니다.')),
+        );
+      }
+      return;
+    }
+
     try {
       // 이미지 선택
       final ImagePicker picker = ImagePicker();
@@ -2577,16 +2436,24 @@ class UserCareerInputState extends State<UserCareerInput>
 
         if (isValid) {
           setState(() {
-            _certificateFiles.clear();
-            _certificateFileNames.clear();
-            _certificateFilePaths.clear();
+            // 기존 파일 유지하면서 추가 (다수 등록)
             _certificateFiles.add(file);
             _certificateFileNames.add(pickedImage.path.split('/').last);
             _certificateFilePaths.add(pickedImage.path);
+            // 새로 추가된 파일의 인덱스로 이동 (마지막 파일 인덱스)
+            _currentCertificateIndex = _certificateFileNames.length - 1;
           });
 
+          // PageController로 새로 추가된 파일 페이지로 이동
+          if (_certificatePageController.hasClients) {
+            _certificatePageController.animateToPage(
+              _certificateFileNames.length - 1,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOut,
+            );
+          }
+
           // 캐시 저장
-          _saveCachedData();
 
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -2715,7 +2582,6 @@ class UserCareerInputState extends State<UserCareerInput>
         });
 
         // 캐시 저장
-        _saveCachedData();
 
         // 포트폴리오는 OCR 검증 없이 바로 추가 (저장 시 업로드)
       }
@@ -2730,29 +2596,48 @@ class UserCareerInputState extends State<UserCareerInput>
   }
 
   // 자격증 파일 삭제
-  Future<void> _removeCertificateFile(int index) async {
+  // 특정 인덱스의 자격증 파일 삭제
+  Future<void> _removeCertificateFileAtIndex(int index) async {
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId') ?? widget.userId;
 
-    // DB에서 삭제
-    final deleteResponse = await http.delete(
-      Uri.parse('$serverUrl/deleteFile/$userId/certificate'),
-    );
+    try {
+      // 삭제할 파일명 가져오기
+      final fileName = _certificateFileNames[index];
 
-    if (deleteResponse.statusCode == 200) {
-      setState(() {
-        if (index < _certificateFiles.length) {
-          _certificateFiles.removeAt(index);
+      // DB에서 개별 파일 삭제 요청
+      final deleteResponse = await http.delete(
+        Uri.parse('$serverUrl/deleteFile/$userId/certificate/$fileName'),
+      );
+
+      if (deleteResponse.statusCode == 200) {
+        setState(() {
+          if (index < _certificateFiles.length) {
+            _certificateFiles.removeAt(index);
+          }
+          if (index < _certificateFileNames.length) {
+            _certificateFileNames.removeAt(index);
+          }
+          if (index < _certificateFilePaths.length) {
+            _certificateFilePaths.removeAt(index);
+          }
+          // 인덱스 조정
+          if (_currentCertificateIndex >= _certificateFileNames.length && _currentCertificateIndex > 0) {
+            _currentCertificateIndex--;
+          }
+        });
+        debugPrint('✅ 자격증 파일 삭제 완료: $fileName');
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('자격증이 삭제되었습니다.')),
+          );
         }
-        if (index < _certificateFileNames.length) {
-          _certificateFileNames.removeAt(index);
-        }
-        if (index < _certificateFilePaths.length) {
-          _certificateFilePaths.removeAt(index);
-        }
-      });
-      _saveCachedData();
-      debugPrint('✅ 자격증 파일 삭제 완료');
+      } else {
+        debugPrint('⚠️ 자격증 삭제 실패: ${deleteResponse.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('❌ 자격증 삭제 오류: $e');
     }
   }
 
@@ -2778,7 +2663,6 @@ class UserCareerInputState extends State<UserCareerInput>
           _portfolioFilePaths.removeAt(index);
         }
       });
-      _saveCachedData();
       debugPrint('✅ 포트폴리오 파일 삭제 완료');
     }
   }
@@ -2970,7 +2854,6 @@ class UserCareerInputState extends State<UserCareerInput>
     }
 
     // 현재 스텝의 데이터 저장
-    _saveCachedData();
     print('💾 [_nextStep] 캐시 저장 완료');
 
     if (stepIndex < 5) {
@@ -3033,7 +2916,6 @@ class UserCareerInputState extends State<UserCareerInput>
 
     // stepIndex가 3(경력 확인 페이지)이면 학력 입력 페이지로 이동
     if (stepIndex == 3) {
-      await _saveCachedData();
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? widget.userId;
       if (userId.isNotEmpty) {
@@ -3098,7 +2980,6 @@ class UserCareerInputState extends State<UserCareerInput>
         return;
       }
 
-      await _saveCachedData();
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? widget.userId;
       if (userId.isNotEmpty) {
