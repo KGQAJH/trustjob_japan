@@ -176,7 +176,43 @@ router.post("/uploadFiles", upload.single("file"), async (req, res) => {
 });
 
 /*───────────────────────────────────────────────────────────────────┐
-│ 6. Multer 전역 에러 핸들러                                        │
+│ 6. 기업 이미지 조회 (/getImages)                                   │
+└───────────────────────────────────────────────────────────────────*/
+router.get("/getImages", async (req, res) => {
+  const { corpId } = req.query;
+
+  if (!corpId) {
+    return res.status(400).json({ ok: false, message: "corpId가 필요합니다." });
+  }
+
+  const conn = await db.getConnection();
+  try {
+    const [rows] = await conn.execute(
+      `SELECT id, compressed_s3_url, type
+       FROM uploaded_images_corp
+       WHERE corp_id = ?
+       ORDER BY type DESC, id ASC`,
+      [corpId]
+    );
+
+    // type='main'이 먼저 오도록 정렬됨
+    const images = rows.map(row => ({
+      id: row.id,
+      url: row.compressed_s3_url,
+      type: row.type, // 'main' 또는 'sub'
+    }));
+
+    res.json({ ok: true, images });
+  } catch (err) {
+    console.error("❌ [getImages] 오류:", err.message);
+    res.status(500).json({ ok: false, message: "이미지 조회 중 오류 발생" });
+  } finally {
+    conn.release();
+  }
+});
+
+/*───────────────────────────────────────────────────────────────────┐
+│ 7. Multer 전역 에러 핸들러                                        │
 └───────────────────────────────────────────────────────────────────*/
 router.use((err, req, res, next) => {
   console.error("🔴 [corp_career_input0] 에러 발생:", err.message);

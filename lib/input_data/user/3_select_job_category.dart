@@ -484,10 +484,14 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
       return;
     }
 
+    // '>' 표기를 공백으로 변경
+    final formattedLocations = selectedLocations.map((loc) => loc.replaceAll(' > ', ' ')).toList();
+    final formattedJobs = selectedJobs.map((job) => job.replaceAll(' > ', ' ')).toList();
+
     final jobData = {
       'userId': userId,
-      'locations': selectedLocations,
-      'jobs': selectedJobs,
+      'locations': formattedLocations,
+      'jobs': formattedJobs,
     };
 
     print("전송할 데이터: $jobData");
@@ -495,7 +499,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
     try {
       final response = await http.post(
         Uri.parse(
-            'https://api.itlab.io.kr/user_career_input2/saveJobData'), // 실제 서버 주소
+            'https://api.itlab.io.kr/user_career_input2/saveJobData'), // TODO: 프로덕션 배포 시 변경
         headers: {
           'Content-Type': 'application/json',
         },
@@ -536,7 +540,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
   void initState() {
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
-    _loadCachedData(); // ✅ 캐시에서 데이터 복원
+    _loadDataFromDB(); // ✅ DB에서 데이터 복원
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
 
@@ -568,8 +572,8 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
     }
   }
 
-  /// 캐시에서 데이터 복원
-  Future<void> _loadCachedData() async {
+  /// DB에서 데이터 복원
+  Future<void> _loadDataFromDB() async {
     // 수정 모드이고 existingData가 있으면 우선 사용
     if (widget.isEditMode && widget.existingData != null) {
       try {
@@ -591,49 +595,45 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
     final userId = prefs.getString('userId');
     if (userId == null || userId.isEmpty) return;
 
-    final cacheKey = 'career_input_cache_${userId}_page2_2';
-    final cachedJson = prefs.getString(cacheKey);
+    // DB에서 직종/위치 데이터 조회
+    try {
+      debugPrint('🔍 [3_select_job_category] DB에서 데이터 조회 시작: $userId');
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/user_career_input2/getJobData/$userId'),
+      );
 
-    if (cachedJson != null) {
-      try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
-        setState(() {
-          selectedJobs = List<String>.from(data['selectedJobs'] ?? []);
-          selectedLocations =
-              List<String>.from(data['selectedLocations'] ?? []);
-          stepIndex = data['stepIndex'] ?? 0;
-          selectedLocationInitial = data['selectedLocationInitial'];
-          selectedJobInitial = data['selectedJobInitial'];
-          selectedSubLocationInitial = data['selectedSubLocationInitial'];
-          selectedSubJobInitial = data['selectedSubJobInitial'];
-        });
-        debugPrint('📥 캐시 복원 완료 (page2_2): $cacheKey');
-      } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json['ok'] == true && json['data'] != null) {
+          final data = json['data'];
+          if (mounted) {
+            setState(() {
+              selectedLocations = List<String>.from(data['locations'] ?? []);
+              selectedJobs = List<String>.from(data['jobs'] ?? []);
+              // stepIndex는 0으로 초기화 (첫 번째 스텝부터 시작)
+              stepIndex = 0;
+            });
+            debugPrint('✅ [3_select_job_category] DB 조회 완료: locations=$selectedLocations, jobs=$selectedJobs');
+          }
+        } else {
+          debugPrint('📭 [3_select_job_category] DB에 저장된 데이터 없음');
+        }
       }
+    } catch (e) {
+      debugPrint('❌ [3_select_job_category] DB 조회 오류: $e');
+    }
+
+    // 진행 상태 복원 (페이지 이동용)
+    final progressState = prefs.getString('job_category_progress_$userId');
+    if (progressState == 'job_1') {
+      setState(() {
+        stepIndex = 1; // 구직직종 페이지
+      });
+      debugPrint('📍 진행 상태 복원: job_1 (구직직종 페이지)');
     }
   }
 
   /// 캐시에 데이터 저장
-  Future<void> _saveCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId');
-    if (userId == null || userId.isEmpty) return;
-
-    final cacheKey = 'career_input_cache_${userId}_page2_2';
-    final data = {
-      'selectedJobs': selectedJobs,
-      'selectedLocations': selectedLocations,
-      'stepIndex': stepIndex,
-      'selectedLocationInitial': selectedLocationInitial,
-      'selectedJobInitial': selectedJobInitial,
-      'selectedSubLocationInitial': selectedSubLocationInitial,
-      'selectedSubJobInitial': selectedSubJobInitial,
-    };
-
-    await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (page2_2): $cacheKey');
-  }
 
   Future<void> saveJobData() async {
     await _saveJobData();
@@ -904,7 +904,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
                   setState(() {
                     selectedLocations.remove(location);
                   });
-                  _saveCachedData();
                 },
               );
             }).toList(),
@@ -998,7 +997,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
                     }
                   }
                 });
-                _saveCachedData();
               },
             );
           }),
@@ -1058,7 +1056,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
                   setState(() {
                     selectedJobs.remove(job);
                   });
-                  _saveCachedData();
                 },
               );
             }).toList(),
@@ -1149,7 +1146,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
                     }
                   }
                 });
-                _saveCachedData();
               },
             );
           }),
@@ -1201,7 +1197,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
       });
     }
 
-    _saveCachedData();
 
     if (stepIndex < 1) {
       setState(() {
@@ -1226,7 +1221,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
         selectedMainLocation = null;
         selectedSubLocationInitial = null; // 소분류 초성 필터 초기화
       });
-      _saveCachedData();
       return;
     }
 
@@ -1236,7 +1230,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
         selectedMainJob = null;
         selectedSubJobInitial = null; // 소분류 초성 필터 초기화
       });
-      _saveCachedData();
       return;
     }
 
@@ -1261,7 +1254,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
         return;
       }
 
-      await _saveCachedData();
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId');
       if (userId != null && userId.isNotEmpty) {

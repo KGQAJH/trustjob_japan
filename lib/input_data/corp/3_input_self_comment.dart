@@ -62,7 +62,18 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
   final String serverUrl = "https://api.itlab.io.kr/corp_career_input2";
 
   bool _isSaving = false; // 현재 저장 중인지 여부
-  
+
+  // 중복 저장 방지를 위한 원본 데이터 저장
+  String _originalCorpIntroduce = "";
+  String _originalCorpDifferent = "";
+
+  // 데이터 변경 여부 확인
+  bool get _hasDataChanged {
+    if (_firstTextController.text.trim() != _originalCorpIntroduce) return true;
+    if (_secondTextController.text.trim() != _originalCorpDifferent) return true;
+    return false;
+  }
+
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
 
@@ -94,16 +105,16 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
     _verticalScrollController.addListener(_handleScrollChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
     
-    // 수정 모드면 기존 데이터 로드, 아니면 캐시에서 복원
+    // 수정 모드면 기존 데이터 로드, 아니면 DB에서 복원
     if (widget.isEditMode) {
       _loadExistingData();
     } else {
-      _loadCachedData(); // ✅ 캐시에서 데이터 복원
+      _loadDataFromDB(); // ✅ DB에서 데이터 복원
     }
 
-    // ✅ 텍스트 변경 시 자동 저장
-    _firstTextController.addListener(_saveCachedData);
-    _secondTextController.addListener(_saveCachedData);
+    // ✅ 텍스트 변경 시 상태 업데이트
+    _firstTextController.addListener(() => setState(() {}));
+    _secondTextController.addListener(() => setState(() {}));
   }
   
   @override
@@ -114,10 +125,6 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
   
   @override
   void dispose() {
-    // ✅ 리스너 제거
-    _firstTextController.removeListener(_saveCachedData);
-    _secondTextController.removeListener(_saveCachedData);
-
     _firstTextController.dispose();
     _secondTextController.dispose();
     _firstFocusNode.dispose();
@@ -140,45 +147,88 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
   }
 
 
-  /// 캐시에서 데이터 복원
-  Future<void> _loadCachedData() async {
+  /// DB에서 데이터 복원
+  Future<void> _loadDataFromDB() async {
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
     if (corpId == null || corpId.isEmpty) return;
 
-    final cacheKey = 'corp_career_input_cache_${corpId}_page2';
-    final cachedJson = prefs.getString(cacheKey);
+    try {
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'),
+      );
 
-    if (cachedJson != null) {
-      try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
-        setState(() {
-          _firstTextController.text = data['corpIntroduce'] ?? "";
-          _secondTextController.text = data['corpDifferent'] ?? "";
-          stepIndex = data['stepIndex'] ?? 0;
-        });
-        debugPrint('📥 캐시 복원 완료 (corp_page2): $cacheKey');
-      } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json['ok'] == true && json['data'] != null) {
+          final data = json['data'];
+          if (mounted) {
+            setState(() {
+              _firstTextController.text = data['corp_introduce'] ?? "";
+              _secondTextController.text = data['corp_different'] ?? "";
+
+              // 원본 데이터 저장 (중복 저장 방지용)
+              _originalCorpIntroduce = _firstTextController.text.trim();
+              _originalCorpDifferent = _secondTextController.text.trim();
+            });
+            debugPrint('📥 DB에서 데이터 복원 완료 (corp_page3)');
+          }
+        }
       }
+    } catch (e) {
+      debugPrint('⚠️ DB 데이터 로드 실패: $e');
     }
   }
 
-  /// 캐시에 데이터 저장
-  Future<void> _saveCachedData() async {
+  /// 각 단계에서 현재 데이터를 DB에 부분 저장
+  Future<void> _saveCurrentStepData() async {
+    // 데이터가 변경되지 않았으면 저장 스킵
+    if (!_hasDataChanged) {
+      debugPrint('⏭️ 데이터 변경 없음 - 저장 스킵');
+      return;
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
-    if (corpId == null || corpId.isEmpty) return;
 
-    final cacheKey = 'corp_career_input_cache_${corpId}_page2';
-    final data = {
-      'corpIntroduce': _firstTextController.text,
-      'corpDifferent': _secondTextController.text,
-      'stepIndex': stepIndex,
-    };
+    if (corpId == null || corpId.isEmpty) {
+      debugPrint('⚠️ corpId가 없어서 저장 스킵');
+      return;
+    }
 
-    await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (corp_page2): $cacheKey');
+    try {
+      final Map<String, dynamic> payload = {'corpId': corpId};
+
+      // corp_introduce (회사에 대해 한마디)
+      final corpIntroduce = _firstTextController.text.trim();
+      if (corpIntroduce.isNotEmpty) {
+        payload['corp_introduce'] = corpIntroduce;
+      }
+
+      // corp_different (우리 회사만의 장점)
+      final corpDifferent = _secondTextController.text.trim();
+      if (corpDifferent.isNotEmpty) {
+        payload['corp_different'] = corpDifferent;
+      }
+
+      if (payload.length > 1) {
+        final res = await http.post(
+          Uri.parse('https://api.itlab.io.kr/corp_career_input2/saveCorpIntro'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(payload),
+        );
+        debugPrint('📤 회사소개 단계별 저장: $payload');
+        debugPrint('📥 응답: ${res.statusCode}');
+      }
+
+      // 저장 성공 후 원본 데이터 업데이트
+      _originalCorpIntroduce = _firstTextController.text.trim();
+      _originalCorpDifferent = _secondTextController.text.trim();
+
+      debugPrint('✅ 단계별 저장 완료');
+    } catch (e) {
+      debugPrint('❌ 단계별 저장 오류: $e');
+    }
   }
 
   // 사용자 ID 가져오기
@@ -199,6 +249,12 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
   // 회사 소개 데이터를 저장하는 메서드
   Future<void> _saveCorpIntroToDatabase(
       String corpIntroduce, String corpDifferent) async {
+    // 데이터가 변경되지 않았으면 저장 스킵
+    if (!_hasDataChanged) {
+      debugPrint('⏭️ 데이터 변경 없음 - 최종 저장 스킵');
+      return;
+    }
+
     try {
       final corpId = await _getcorpId();
       if (corpId == null) {
@@ -233,6 +289,10 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
 
       if (response.statusCode == 200) {
         print("[_saveCorpIntroToDatabase] 회사 소개 데이터 저장 성공");
+
+        // 저장 성공 후 원본 데이터 업데이트
+        _originalCorpIntroduce = corpIntroduce;
+        _originalCorpDifferent = corpDifferent;
       } else {
         print("[_saveCorpIntroToDatabase] 회사 소개 데이터 저장 실패: ${response.body}");
         throw Exception("회사 소개 데이터 저장 실패");
@@ -299,8 +359,6 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                   onPressed: _isSaving
                       ? null
                       : () async {
-                          await _saveCachedData(); // ✅ 뒤로가기 전 캐시 저장
-
                           if (stepIndex > 0) {
                             // 이전 스텝으로 이동
                             setState(() {
@@ -379,6 +437,10 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                               );
                               return;
                             }
+
+                            // ✅ 단계별 저장
+                            await _saveCurrentStepData();
+
                             // 다음 스텝으로 이동
                             setState(() {
                               stepIndex++;
@@ -403,11 +465,31 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
                               String corpDifferent =
                                   _secondTextController.text.trim();
 
+                              debugPrint('📝 corpIntroduce: "$corpIntroduce"');
+                              debugPrint('📝 corpDifferent: "$corpDifferent"');
+
                               // 필수 입력 확인
-                              if (corpIntroduce.isEmpty ||
-                                  corpDifferent.isEmpty) {
+                              if (corpIntroduce.isEmpty && corpDifferent.isEmpty) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(content: Text("모든 필드를 입력해주세요.")),
+                                );
+                                setState(() {
+                                  _isSaving = false;
+                                });
+                                return;
+                              } else if (corpIntroduce.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text("회사에 대해 한마디를 입력해주세요.")),
+                                );
+                                // 첫 번째 스텝으로 이동
+                                setState(() {
+                                  stepIndex = 0;
+                                  _isSaving = false;
+                                });
+                                return;
+                              } else if (corpDifferent.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text("우리 회사만의 장점을 입력해주세요.")),
                                 );
                                 setState(() {
                                   _isSaving = false;
@@ -736,31 +818,37 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
           controller: _firstTextController,
           focusNode: _firstFocusNode,
           autofocus: true,
+          minLines: 1,
           maxLines: 5,
           maxLength: 100,
           style: TextStyle(
-            fontSize: 20.sp,
+            fontSize: 15.sp,
             color: Colors.black,
             fontFamily: 'NotoSansKR',
           ),
           decoration: InputDecoration(
             labelText: '회사에 대해 한마디!',
-            hintText: '회사에 대해 한마디로 설명해주세요',
+            floatingLabelBehavior: FloatingLabelBehavior.always,
             labelStyle: TextStyle(
-              fontSize: 15.sp,
+              fontSize: 16.sp,
+              color: Colors.black,
+              fontFamily: 'NotoSansKR',
+            ),
+            enabledBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: Colors.black, width: 1.0),
+            ),
+            focusedBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: Colors.black, width: 1.0),
+            ),
+            counterStyle: TextStyle(
+              fontSize: 12.sp,
               color: Colors.grey,
               fontFamily: 'NotoSansKR',
             ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(5.r),
-            ),
-            filled: true,
-            fillColor: Colors.white,
           ),
           textInputAction: TextInputAction.done,
           onChanged: (_) {
             setState(() {});
-            _saveCachedData();
           },
           onSubmitted: (_) {
             if (_firstTextController.text.trim().isNotEmpty) {
@@ -807,31 +895,37 @@ class CorpCareerInputDataState extends State<CorpCareerInputData> {
           controller: _secondTextController,
           focusNode: _secondFocusNode,
           autofocus: true,
+          minLines: 1,
           maxLines: 5,
           maxLength: 100,
           style: TextStyle(
-            fontSize: 20.sp,
+            fontSize: 15.sp,
             color: Colors.black,
             fontFamily: 'NotoSansKR',
           ),
           decoration: InputDecoration(
             labelText: '우리 회사만의 장점!',
-            hintText: '회사만의 장점을 설명해주세요',
+            floatingLabelBehavior: FloatingLabelBehavior.always,
             labelStyle: TextStyle(
-              fontSize: 15.sp,
+              fontSize: 16.sp,
+              color: Colors.black,
+              fontFamily: 'NotoSansKR',
+            ),
+            enabledBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: Colors.black, width: 1.0),
+            ),
+            focusedBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: Colors.black, width: 1.0),
+            ),
+            counterStyle: TextStyle(
+              fontSize: 12.sp,
               color: Colors.grey,
               fontFamily: 'NotoSansKR',
             ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(5.r),
-            ),
-            filled: true,
-            fillColor: Colors.white,
           ),
           textInputAction: TextInputAction.done,
           onChanged: (_) {
             setState(() {});
-            _saveCachedData();
           },
         ),
       ],

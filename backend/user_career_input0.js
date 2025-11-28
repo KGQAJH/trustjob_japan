@@ -644,6 +644,83 @@ router.post("/uploadShortform", upload.single("file"), async (req, res) => {
   });
 
 /*───────────────────────────────────────────────────────────────────┐
+│ GET /getImages/:userId - 이미지 데이터 조회                        │
+└───────────────────────────────────────────────────────────────────*/
+router.get("/getImages/:userId", async (req, res) => {
+  try {
+    const { userId } = req.params;
+    console.log(`🔍 [getImages] START - userId: ${userId}`);
+
+    if (!userId) {
+      return res.status(400).json({ error: "userId 누락" });
+    }
+
+    // uploaded_images 테이블에서 조회
+    const [images] = await db.query(
+      `SELECT type, compressed_s3_url, s3_url, original_name
+       FROM uploaded_images
+       WHERE user_id = ?
+       ORDER BY id`,
+      [userId]
+    );
+    console.log(`🔍 [getImages] DB QUERY RESULT - images count: ${images.length}`, images);
+
+    // uploaded_shortforms 테이블에서 숏폼 조회
+    const [shortforms] = await db.query(
+      `SELECT compressed_s3_url, s3_url, original_name
+       FROM uploaded_shortforms
+       WHERE user_id = ?
+       ORDER BY id DESC
+       LIMIT 1`,
+      [userId]
+    );
+
+    const data = {
+      id: null,
+      full: null,
+      face: null,
+      side: null,
+      shortform: null
+    };
+
+    // 이미지 타입별로 분류
+    images.forEach(img => {
+      const url = img.compressed_s3_url || img.s3_url;
+      if (img.type === 'id' || img.type === 'main') {
+        data.id = url; // 필수 이미지: id 또는 main
+      } else if (img.type === 'full') {
+        data.full = url;
+      } else if (img.type === 'face') {
+        data.face = url;
+      } else if (img.type === 'side') {
+        data.side = url;
+      } else if (img.type === 'sub') {
+        // sub 타입은 선택 이미지로 처리
+        if (!data.full) {
+          data.full = url;
+        } else if (!data.side) {
+          data.side = url;
+        }
+      }
+    });
+
+    // 숏폼
+    if (shortforms.length > 0) {
+      data.shortform = shortforms[0].compressed_s3_url || shortforms[0].s3_url;
+    }
+
+    console.log(`✅ [getImages] userId: ${userId}, images: ${images.length}, shortform: ${shortforms.length > 0}`);
+    console.log(`📸 [getImages] images:`, JSON.stringify(images));
+    console.log(`📸 [getImages] data:`, JSON.stringify(data));
+    res.json({ ok: true, data });
+
+  } catch (err) {
+    console.error("❌ [getImages] 오류:", err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/*───────────────────────────────────────────────────────────────────┐
 │ 6. Multer 전역 에러 핸들러                                        │
 └───────────────────────────────────────────────────────────────────*/
 router.use((err, req, res, next) => {

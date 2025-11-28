@@ -60,7 +60,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
       uploadedFiles.removeWhere((f) => f['fileType'] == info['fileType']);
       uploadedFiles.add(info);
     });
-    _saveCachedData();
   }
 
   int currentKey = 0;
@@ -71,7 +70,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
   List<Map<String, String?>> educationData = [];
 
   // 서버 URL
-  final String serverUrl = "https://api.itlab.io.kr/user_career_input1";
+  final String serverUrl = "https://api.itlab.io.kr/user_career_input1"; // TODO: 프로덕션 배포 시 변경 필요
 
   bool _isSaving = false;
   bool _isEducationFileSavedToDB = false; // 졸업증명서 DB 저장 여부 플래그
@@ -139,11 +138,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
         CurveTween(curve: Curves.easeInOut),
       ), weight: 0.3), // 0도로 복귀
     ]).animate(certificateController);
-    
-    // 수정 모드일 때 기존 데이터 로드
-    if (widget.isEditMode && widget.existingData != null) {
-      _loadExistingData();
-    } else {
+
     // 학력 입력란이 하나도 없으면 기본 그룹 1개 자동 추가
     if (widgetGroupKeys.isEmpty) {
       widgetGroupKeys.add(currentKey++);
@@ -153,10 +148,16 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
         'schoolName': null,
         'duration': null,
       });
-        groupCount++;
-      }
-      _loadCachedData();
+      groupCount++;
     }
+
+    // 수정 모드일 때 기존 데이터 로드
+    if (widget.isEditMode && widget.existingData != null) {
+      _loadExistingData();
+    }
+
+    // ✅ 항상 DB에서 데이터 조회 (수정 모드/일반 모드 상관없이)
+    _loadDataFromDB();
 
     // DB에서 졸업증명서 불러오기
     _loadEducationFileFromDB();
@@ -271,17 +272,16 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
   }
 
   /// 캐시에서 데이터 복원
-  Future<void> _loadCachedData() async {
+  /// DB에서 학력 데이터 조회
+  Future<void> _loadDataFromDB() async {
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getString('userId') ?? widget.userId;
     if (userId.isEmpty) return;
 
-    final cacheKey = 'career_input_cache_${userId}_page1';
-    final cachedJson = prefs.getString(cacheKey);
-
-    if (cachedJson != null) {
+    // 수정 모드이고 existingData가 있으면 우선 사용
+    if (widget.isEditMode && widget.existingData != null) {
       try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
+        final data = widget.existingData!;
         setState(() {
           if (data['educationData'] != null) {
             educationData = List<Map<String, String?>>.from(
@@ -292,15 +292,13 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
               widgetGroupKeys.add(currentKey++);
             }
             groupCount = educationData.length;
-            
-            // 현재 입력 중인 항목의 데이터 복원
+
             if (educationData.isNotEmpty && currentEducationIndex < educationData.length) {
               final currentData = educationData[currentEducationIndex];
               selectedLevel = currentData['level'];
               selectedState = currentData['state'];
               schoolNameController.text = currentData['schoolName'] ?? '';
-              
-              // duration 파싱
+
               if (currentData['duration'] != null && currentData['duration']!.isNotEmpty) {
                 final parts = currentData['duration']!.split(' ~ ');
                 if (parts.length == 2) {
@@ -316,24 +314,104 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
               }
             }
           }
-
-          if (data['uploadedFiles'] != null) {
-            uploadedFiles = List<Map<String, dynamic>>.from(data['uploadedFiles']);
-          }
         });
-        debugPrint('📥 캐시 복원 완료 (page1): $cacheKey');
+        debugPrint('📥 [1_input_school] 수정 모드 데이터 로드 완료');
+        return;
       } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+        debugPrint('⚠️ [1_input_school] 수정 모드 데이터 로드 실패: $e');
       }
     }
 
-    // 진행 상태 복원 (졸업증명서 업로드 페이지)
+    // DB에서 학력 데이터 조회
+    try {
+      debugPrint('🔍 [1_input_school] DB에서 학력 데이터 조회 시작: $userId');
+
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/user_career_input1/getEducation/$userId'),
+      );
+
+      debugPrint('📥 [1_input_school] 학력 조회 응답: ${response.statusCode} - ${response.body}');
+
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json['ok'] == true && json['data'] != null) {
+          final List<dynamic> dataList = json['data'];
+
+          if (mounted && dataList.isNotEmpty) {
+            setState(() {
+              educationData = dataList.map((item) {
+                return {
+                  'level': item['level'] as String?,
+                  'state': item['state'] as String?,
+                  'schoolName': item['schoolName'] as String?,
+                  'duration': item['duration'] as String?,
+                };
+              }).toList();
+
+              widgetGroupKeys.clear();
+              for (int i = 0; i < educationData.length; i++) {
+                widgetGroupKeys.add(currentKey++);
+              }
+              groupCount = educationData.length;
+
+              if (educationData.isNotEmpty && currentEducationIndex < educationData.length) {
+                final currentData = educationData[currentEducationIndex];
+                selectedLevel = currentData['level'];
+                selectedState = currentData['state'];
+                schoolNameController.text = currentData['schoolName'] ?? '';
+
+                if (currentData['duration'] != null && currentData['duration']!.isNotEmpty) {
+                  final parts = currentData['duration']!.split(' ~ ');
+                  if (parts.length == 2) {
+                    try {
+                      final start = DateTime.parse(parts[0]);
+                      final end = DateTime.parse(parts[1]);
+                      selectedDateRange = DateTimeRange(start: start, end: end);
+                      selectedStartDate = start;
+                    } catch (e) {
+                      debugPrint('날짜 파싱 오류: $e');
+                    }
+                  }
+                }
+
+                // ✅ 필수 필드 중 하나라도 비어있으면 stepIndex를 0으로 설정
+                final hasLevel = currentData['level']?.isNotEmpty == true;
+                final hasState = currentData['state']?.isNotEmpty == true;
+                final hasSchoolName = currentData['schoolName']?.isNotEmpty == true;
+                final hasDuration = currentData['duration']?.isNotEmpty == true;
+
+                if (!hasLevel || !hasState || !hasSchoolName || !hasDuration) {
+                  stepIndex = 0;
+                  debugPrint('⚠️ [1_input_school] 필수 필드 누락 - 학력 입력 1페이지로 이동');
+                  debugPrint('   - level: $hasLevel, state: $hasState, schoolName: $hasSchoolName, duration: $hasDuration');
+                }
+              }
+
+              debugPrint('✅ [1_input_school] DB 데이터 로드 완료 (${educationData.length}개)');
+            });
+          } else if (mounted && dataList.isEmpty) {
+            // ✅ DB에 데이터가 없으면 stepIndex를 0으로 설정
+            setState(() {
+              stepIndex = 0;
+            });
+            debugPrint('⚠️ [1_input_school] DB에 학력 데이터 없음 - 학력 입력 1페이지로 이동');
+          }
+        } else {
+          debugPrint('📭 [1_input_school] 저장된 학력 데이터 없음');
+        }
+      } else {
+        debugPrint('⚠️ [1_input_school] 학력 조회 실패: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('❌ [1_input_school] DB 조회 오류: $e');
+    }
+
+    // 진행 상태는 유지 (리로드 시 마지막 페이지로 이동)
     if (widget.initialStep == null && !widget.isEditMode && !widget.fileUploadOnly) {
       final progressState = prefs.getString('school_input_progress_$userId');
       debugPrint('📍 저장된 진행 상태: $progressState');
 
       if (progressState == 'school_4') {
-        // 졸업증명서 업로드 페이지로 복원
         setState(() {
           stepIndex = 4;
         });
@@ -342,32 +420,51 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
     }
   }
 
-  /// 캐시에 데이터 저장
-  Future<void> _saveCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId') ?? widget.userId;
-    if (userId.isEmpty) return;
+  /// 캐시 저장 함수 제거됨 - DB에 즉시 저장하는 방식으로 변경
 
-    // 현재 입력 중인 데이터를 educationData에 저장
-    if (currentEducationIndex < educationData.length) {
-      educationData[currentEducationIndex] = {
-        'level': selectedLevel,
-        'state': selectedState,
-        'schoolName': schoolNameController.text.trim(),
-        'duration': selectedDateRange != null
-            ? "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ ${DateFormat('yyyy-MM-dd').format(selectedDateRange!.end)}"
-            : null,
-      };
+  /// 각 단계에서 현재 데이터를 DB에 부분 저장 (UPSERT 방식)
+  Future<void> _saveCurrentStepData() async {
+    String userId = widget.userId.trim();
+
+    if (userId.isEmpty) {
+      final prefs = await SharedPreferences.getInstance();
+      userId = prefs.getString('userId') ?? '';
     }
 
-    final cacheKey = 'career_input_cache_${userId}_page1';
-    final data = {
-      'educationData': educationData,
-      'uploadedFiles': uploadedFiles,
+    if (userId.isEmpty) {
+      debugPrint('⚠️ userId가 없어서 저장 스킵');
+      return;
+    }
+
+    // 현재 educationData에서 저장할 데이터 추출
+    final currentData = educationData.isNotEmpty ? educationData[currentEducationIndex] : <String, String?>{};
+
+    final payload = {
+      'userId': userId,
+      'level': currentData['level'],
+      'state': currentData['state'],
+      'schoolName': currentData['schoolName'],
+      'duration': currentData['duration'],
     };
 
-    await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (page1): $cacheKey');
+    try {
+      final response = await http.post(
+        Uri.parse('$serverUrl/saveEducationStep'),
+        headers: const {'Content-Type': 'application/json'},
+        body: jsonEncode(payload),
+      );
+
+      debugPrint('📤 학력 단계별 저장 요청: $payload');
+      debugPrint('📥 학력 단계별 저장 응답: ${response.statusCode} - ${response.body}');
+
+      if (response.statusCode != 200) {
+        debugPrint('⚠️ 학력 단계별 저장 실패: ${response.body}');
+      } else {
+        debugPrint('✅ 학력 단계별 저장 성공');
+      }
+    } catch (e) {
+      debugPrint('❌ 학력 단계별 저장 오류: $e');
+    }
   }
 
   // _saveData() 함수: 학력, 경력, 이미지 데이터를 순차적으로 저장한 후 다음 페이지로 이동
@@ -384,7 +481,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
     }
 
     // 현재 입력 중인 데이터를 educationData에 저장
-    await _saveCachedData();
 
     final validEduList = getEducationList();
 
@@ -585,8 +681,13 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
               onTap: () {
       setState(() {
                   selectedLevel = level;
+                  // educationData에 즉시 저장
+                  if (educationData.isEmpty) {
+                    educationData.add({});
+                  }
+                  educationData[currentEducationIndex]['level'] = level;
+                  debugPrint('💾 최종학력 선택: $level');
                 });
-                _saveCachedData();
               },
             )),
       ],
@@ -615,8 +716,13 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
               onTap: () {
             setState(() {
                   selectedState = state;
+                  // educationData에 즉시 저장
+                  if (educationData.isEmpty) {
+                    educationData.add({});
+                  }
+                  educationData[currentEducationIndex]['state'] = state;
+                  debugPrint('💾 상태 선택: $state');
                 });
-                _saveCachedData();
               },
             )),
       ],
@@ -654,9 +760,15 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
             hintText: '학교명을 입력해주세요',
           ),
           textInputAction: TextInputAction.done,
-          onChanged: (_) {
-            setState(() {});
-            _saveCachedData();
+          onChanged: (value) {
+            setState(() {
+              // educationData에 즉시 저장
+              if (educationData.isEmpty) {
+                educationData.add({});
+              }
+              educationData[currentEducationIndex]['schoolName'] = value.trim();
+              debugPrint('💾 학교명 입력: ${value.trim()}');
+            });
           },
           onSubmitted: (_) {
             if (schoolNameController.text.trim().isNotEmpty) {
@@ -775,8 +887,14 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
               setState(() {
               selectedStartDate = selected;
               selectedDateRange = DateTimeRange(start: selected, end: selected);
+              // educationData에 즉시 저장
+              if (educationData.isEmpty) {
+                educationData.add({});
+              }
+              final date = DateFormat('yyyy-MM-dd').format(selected);
+              educationData[currentEducationIndex]['duration'] = '$date ~ $date';
+              debugPrint('💾 기간 선택: $date ~ $date');
             });
-            _saveCachedData();
           },
           onPageChanged: (focused) {
             setState(() {
@@ -865,7 +983,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
           end: selectedStartDate!,
         );
       });
-      _saveCachedData();
     }
   }
 
@@ -899,7 +1016,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
           end: selectedStartDate!,
         );
       });
-      _saveCachedData();
     }
   }
 
@@ -1077,7 +1193,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                     _isEducationFileSavedToDB = false;
                     uploadedFiles.removeWhere((f) => f['fileType'] == 'education');
                   });
-                  _saveCachedData();
                 },
                 child: Container(
                   width: 36.w,
@@ -1352,8 +1467,10 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
   void _nextStep() async {
     if (!_isNextButtonEnabled) return;
 
-    // 현재 스텝의 데이터 저장
-    _saveCachedData();
+    // 데이터는 이미 각 입력 시 educationData에 저장되어 있음
+
+    // ✅ 각 단계에서 DB에 저장
+    await _saveCurrentStepData();
 
     if (stepIndex < 4) {
       // 현재 스텝에서 포커스 해제
@@ -1428,7 +1545,6 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
       }
       
       // 첫 번째 스텝에서 뒤로 버튼을 누르면 이전 페이지로 이동
-      await _saveCachedData();
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? widget.userId;
       if (userId.isNotEmpty) {
@@ -1538,6 +1654,10 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                           } else {
                             debugPrint('ℹ️ 이미 파일이 DB에 저장되었습니다. 업로드를 건너뜁니다.');
                           }
+
+                          // 학력 데이터 저장 전 확인 로그
+                          debugPrint('💾 [저장 버튼 클릭] educationData: $educationData');
+                          debugPrint('💾 [저장 버튼 클릭] educationData.length: ${educationData.length}');
 
                           await saveDataToServer();
 

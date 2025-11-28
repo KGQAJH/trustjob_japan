@@ -11,7 +11,8 @@ class UploadShortForm extends StatefulWidget {
   final void Function(File) onShortformUploaded;
   final void Function()? onShortformDeleted; // ✅ 삭제 콜백 추가
   final void Function(bool)? onCompressionStateChanged; // ✅ 압축 상태 변경 콜백
-  final String? initialVideoPath; // ✅ 초기 비디오 경로
+  final String? initialVideoPath; // ✅ 초기 비디오 경로 (로컬 파일)
+  final String? initialVideoUrl; // ✅ 초기 비디오 URL (S3 등)
 
   const UploadShortForm({
     Key? key,
@@ -19,6 +20,7 @@ class UploadShortForm extends StatefulWidget {
     this.onShortformDeleted,
     this.onCompressionStateChanged,
     this.initialVideoPath,
+    this.initialVideoUrl,
   }) : super(key: key);
 
   @override
@@ -74,9 +76,11 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
       ), weight: 0.3), // 0도로 복귀
     ]).animate(controller);
     
-    // ✅ 캐시된 비디오 경로가 있으면 복원
+    // ✅ 캐시된 비디오 경로 또는 URL이 있으면 복원
     if (widget.initialVideoPath != null && widget.initialVideoPath!.isNotEmpty) {
       _loadInitialVideo(widget.initialVideoPath!);
+    } else if (widget.initialVideoUrl != null && widget.initialVideoUrl!.isNotEmpty) {
+      _loadInitialVideoFromUrl(widget.initialVideoUrl!);
     } else {
       // 비디오가 없을 때만 애니메이션 실행
       _startImageAnimation();
@@ -93,11 +97,16 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
   @override
   void didUpdateWidget(UploadShortForm oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // ✅ initialVideoPath가 변경되었을 때 비디오 다시 로드
+    // ✅ initialVideoPath 또는 initialVideoUrl이 변경되었을 때 비디오 다시 로드
     if (widget.initialVideoPath != oldWidget.initialVideoPath) {
       if (widget.initialVideoPath != null && widget.initialVideoPath!.isNotEmpty) {
         print('[INFO] initialVideoPath 변경 감지: ${widget.initialVideoPath}');
         _loadInitialVideo(widget.initialVideoPath!);
+      }
+    } else if (widget.initialVideoUrl != oldWidget.initialVideoUrl) {
+      if (widget.initialVideoUrl != null && widget.initialVideoUrl!.isNotEmpty) {
+        print('[INFO] initialVideoUrl 변경 감지: ${widget.initialVideoUrl}');
+        _loadInitialVideoFromUrl(widget.initialVideoUrl!);
       } else if (widget.initialVideoPath == null || widget.initialVideoPath!.isEmpty) {
         // 비디오가 제거되었을 때 애니메이션 실행 (1회만)
         if (!_hasAnimated && _videoFile == null) {
@@ -130,6 +139,22 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
         }
       }).catchError((error) {
         print('[ERROR] 비디오 초기화 실패: $error');
+      });
+  }
+
+  Future<void> _loadInitialVideoFromUrl(String url) async {
+    print('[INFO] DB에서 숏폼 URL 복원: $url');
+
+    _controller?.dispose();
+    _controller = VideoPlayerController.networkUrl(Uri.parse(url))
+      ..initialize().then((_) {
+        if (mounted) {
+          setState(() {});
+          _controller!.setLooping(true);
+          _controller!.play();
+        }
+      }).catchError((error) {
+        print('[ERROR] 비디오 URL 초기화 실패: $error');
       });
   }
 
@@ -446,8 +471,7 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
                         ],
                       ),
                     )
-                  : _videoFile != null &&
-                          _controller != null &&
+                  : _controller != null &&
                           _controller!.value.isInitialized
                       ? ClipRRect(
                           borderRadius: BorderRadius.circular(24),
@@ -504,7 +528,7 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
                         ),
             ),
           ),
-          if (_videoFile != null && !_isCompressing && widget.onShortformDeleted != null)
+          if (_controller != null && _controller!.value.isInitialized && !_isCompressing && widget.onShortformDeleted != null)
             Positioned(
               top: 12,
               right: 12,

@@ -40,6 +40,35 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
   List<String> _selectedPerson = []; // 어떤 인재를 채용하고 싶나요? (최대 3개)
   List<String> _selectedSpecialty = []; // 지원자의 어떤 부분에 높은 점수를 주고 싶나요? (최대 3개)
   bool _isSaving = false;
+
+  // 중복 저장 방지를 위한 원본 데이터 저장
+  List<String> _originalLocations = [];
+  List<String> _originalJobExperience = [];
+  List<String> _originalMbtiList = [];
+  List<String> _originalAppealList = [];
+  List<String> _originalPerson = [];
+  List<String> _originalSpecialty = [];
+
+  // 데이터 변경 여부 확인
+  bool get _hasDataChanged {
+    if (!_listEquals(selectedLocations, _originalLocations)) return true;
+    if (!_listEquals(jobExperience, _originalJobExperience)) return true;
+    if (!_listEquals(selectedMbtiList, _originalMbtiList)) return true;
+    if (!_listEquals(appealList, _originalAppealList)) return true;
+    if (!_listEquals(_selectedPerson, _originalPerson)) return true;
+    if (!_listEquals(_selectedSpecialty, _originalSpecialty)) return true;
+    return false;
+  }
+
+  bool _listEquals(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    final sortedA = List<String>.from(a)..sort();
+    final sortedB = List<String>.from(b)..sort();
+    for (int i = 0; i < sortedA.length; i++) {
+      if (sortedA[i] != sortedB[i]) return false;
+    }
+    return true;
+  }
   
   // MBTI 선택 상태 (각 컬럼별로 0 또는 1) - 현재 선택 중인 MBTI
   int _mbtiEnergy = 0; // 0: E, 1: I
@@ -269,11 +298,11 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
     
-    // 수정 모드면 기존 데이터 로드, 아니면 캐시에서 복원
+    // 수정 모드면 기존 데이터 로드, 아니면 DB에서 복원
     if (widget.isEditMode && widget.existingData != null) {
       setData(widget.existingData!);
     } else {
-      _loadCachedData();
+      _loadDataFromDB();
     }
     
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
@@ -308,69 +337,76 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
     }
   }
 
-  /// 캐시에서 데이터 복원
-  Future<void> _loadCachedData() async {
+  /// DB에서 데이터 복원
+  Future<void> _loadDataFromDB() async {
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
     if (corpId == null || corpId.isEmpty) return;
 
-    final cacheKey = 'corp_career_input_cache_${corpId}_page4';
-    final cachedJson = prefs.getString(cacheKey);
+    try {
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'),
+      );
 
-    if (cachedJson != null) {
-      try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
-        setState(() {
-          selectedLocations = List<String>.from(data['selectedLocations'] ?? []);
-          selectedLocationInitial = data['selectedLocationInitial'];
-          selectedSubLocationInitial = data['selectedSubLocationInitial'];
-          jobExperience = List<String>.from(data['jobExperience'] ?? []);
-          selectedMbtiList = List<String>.from(data['selectedMbtiList'] ?? []);
-          _mbtiEnergy = data['mbtiEnergy'] ?? 0;
-          _mbtiPerception = data['mbtiPerception'] ?? 0;
-          _mbtiJudgment = data['mbtiJudgment'] ?? 0;
-          _mbtiPlanning = data['mbtiPlanning'] ?? 0;
-          appealList = List<String>.from(data['appealList'] ?? []);
-          _selectedPerson = List<String>.from(data['selectedPerson'] ?? []);
-          _selectedSpecialty = List<String>.from(data['selectedSpecialty'] ?? []);
-          stepIndex = data['stepIndex'] ?? 0;
-        });
-        debugPrint('📥 캐시 복원 완료 (corp_page4): $cacheKey');
-      } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json['ok'] == true && json['data'] != null) {
+          final data = json['data'];
+          if (mounted) {
+            setState(() {
+              selectedLocations = parseList(data['locations']);
+              jobExperience = parseList(data['job_experience']);
+
+              // mbti 처리
+              final savedMbti = data['mbti'];
+              if (savedMbti != null) {
+                if (savedMbti is List) {
+                  selectedMbtiList = savedMbti.map((mbti) {
+                    if (mbti is List && mbti.length >= 4) {
+                      return mbti.join('');
+                    } else if (mbti is String && mbti.length == 4) {
+                      return mbti;
+                    }
+                    return '';
+                  }).where((mbti) => mbti.isNotEmpty).toList().cast<String>();
+                } else if (savedMbti is String) {
+                  if (savedMbti.length == 4) {
+                    selectedMbtiList = [savedMbti];
+                  } else if (savedMbti.contains(',')) {
+                    selectedMbtiList = savedMbti.split(',').where((s) => s.length == 4).toList();
+                  }
+                }
+              }
+
+              appealList = parseList(data['appeal_status']);
+              _selectedPerson = parseList(data['self_intro3']);
+              _selectedSpecialty = parseList(data['specialty']);
+
+              // 원본 데이터 저장 (중복 저장 방지용)
+              _originalLocations = List<String>.from(selectedLocations);
+              _originalJobExperience = List<String>.from(jobExperience);
+              _originalMbtiList = List<String>.from(selectedMbtiList);
+              _originalAppealList = List<String>.from(appealList);
+              _originalPerson = List<String>.from(_selectedPerson);
+              _originalSpecialty = List<String>.from(_selectedSpecialty);
+            });
+            debugPrint('📥 DB에서 데이터 복원 완료 (corp_page4)');
+          }
+        }
       }
+    } catch (e) {
+      debugPrint('⚠️ DB 데이터 로드 실패: $e');
     }
-  }
-
-  /// 캐시에 데이터 저장
-  Future<void> _saveCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final corpId = prefs.getString('corpId');
-    if (corpId == null || corpId.isEmpty) return;
-
-    final cacheKey = 'corp_career_input_cache_${corpId}_page4';
-    final data = {
-      'selectedLocations': selectedLocations,
-      'selectedLocationInitial': selectedLocationInitial,
-      'selectedSubLocationInitial': selectedSubLocationInitial,
-      'jobExperience': jobExperience,
-      'selectedMbtiList': selectedMbtiList,
-      'mbtiEnergy': _mbtiEnergy,
-      'mbtiPerception': _mbtiPerception,
-      'mbtiJudgment': _mbtiJudgment,
-      'mbtiPlanning': _mbtiPlanning,
-      'appealList': appealList,
-      'selectedPerson': _selectedPerson,
-      'selectedSpecialty': _selectedSpecialty,
-      'stepIndex': stepIndex,
-    };
-
-    await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (corp_page4): $cacheKey');
   }
 
   /// 서버로 데이터 전송
   Future<void> saveCorpKeywordData() async {
+    // 데이터가 변경되지 않았으면 저장 스킵
+    if (!_hasDataChanged) {
+      debugPrint('⏭️ 최종 저장 - 데이터 변경 없음 스킵 (corp_page4)');
+      return;
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
 
@@ -421,6 +457,14 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("키워드 정보가 저장되었습니다.")),
         );
+
+        // 저장 성공 후 원본 데이터 업데이트
+        _originalLocations = List<String>.from(selectedLocations);
+        _originalJobExperience = List<String>.from(jobExperience);
+        _originalMbtiList = List<String>.from(selectedMbtiList);
+        _originalAppealList = List<String>.from(appealList);
+        _originalPerson = List<String>.from(_selectedPerson);
+        _originalSpecialty = List<String>.from(_selectedSpecialty);
       } else {
         print("저장 실패: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
@@ -676,7 +720,6 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
               setState(() {
                 selectedLocationInitial = initial;
               });
-              _saveCachedData();
             },
           ),
           SizedBox(height: 16.h),
@@ -691,7 +734,6 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
                 setState(() {
                   selectedMainLocation = mainLocation;
                 });
-                _saveCachedData();
               },
             );
           }),
@@ -708,7 +750,6 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
               setState(() {
                 selectedSubLocationInitial = initial;
               });
-              _saveCachedData();
             },
           ),
           SizedBox(height: 16.h),
@@ -735,7 +776,6 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
                         selectedLocations.add(locationStr);
                       }
                     });
-                    _saveCachedData();
                   },
                 );
               }),
@@ -877,7 +917,6 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
               setState(() {
                 selectedMbtiList.remove(mbti);
               });
-              _saveCachedData();
             },
             child: Icon(
               Icons.close,
@@ -931,7 +970,6 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
                 setState(() {
                   _mbtiEnergy = index;
                 });
-                _saveCachedData();
               },
             ),
             SizedBox(width: 8.w),
@@ -943,7 +981,6 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
                 setState(() {
                   _mbtiPerception = index;
                 });
-                _saveCachedData();
               },
             ),
             SizedBox(width: 8.w),
@@ -955,7 +992,6 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
                 setState(() {
                   _mbtiJudgment = index;
                 });
-                _saveCachedData();
               },
             ),
             SizedBox(width: 8.w),
@@ -964,10 +1000,9 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
               options: ['J', 'P'],
               selectedIndex: _mbtiPlanning,
               onChanged: (index) {
-                        setState(() {
+                setState(() {
                   _mbtiPlanning = index;
                 });
-                _saveCachedData();
               },
             ),
           ],
@@ -994,7 +1029,6 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
                         );
                       }
                     });
-                    _saveCachedData();
                   }
                 : null,
             style: ElevatedButton.styleFrom(
@@ -1052,14 +1086,13 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
                   }
                 }
               });
-              _saveCachedData();
             },
           );
         }),
       ],
     );
   }
-  
+
   // 스텝 3: 어떤 인재를 채용하고 싶나요?
   Widget _buildPersonStep() {
     return Column(
@@ -1093,14 +1126,13 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
                   }
                 }
               });
-              _saveCachedData();
             },
           );
         }),
       ],
     );
   }
-  
+
   // 스텝 4: 지원자의 어떤 부분에 높은 점수를 주고 싶나요?
   Widget _buildSpecialtyStep() {
     return Column(
@@ -1134,14 +1166,13 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
                   }
                 }
               });
-              _saveCachedData();
             },
           );
         }),
       ],
     );
   }
-  
+
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
@@ -1162,9 +1193,12 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
   }
   
   // 다음 스텝으로 이동
-  void _nextStep() {
+  void _nextStep() async {
     if (!_isNextButtonEnabled) return;
-    
+
+    // ✅ 각 단계에서 DB에 저장
+    await _saveCurrentStepData();
+
     // 소분류 선택 중이면 대분류 초기화하고 다음 스텝으로
     if (stepIndex == 0 && selectedMainLocation != null) {
       setState(() {
@@ -1172,14 +1206,12 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
         selectedSubLocationInitial = null; // 소분류 초성 필터 초기화
       });
     }
-    
-    _saveCachedData();
-    
+
     if (stepIndex < 4) {
       setState(() {
         stepIndex++;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -1187,6 +1219,72 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
           curve: Curves.easeOut,
         );
       }
+    }
+  }
+
+  /// 각 단계에서 현재 데이터를 DB에 부분 저장
+  Future<void> _saveCurrentStepData() async {
+    // 데이터가 변경되지 않았으면 저장 스킵
+    if (!_hasDataChanged) {
+      debugPrint('⏭️ 데이터 변경 없음 - 저장 스킵 (corp_page4)');
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+
+    if (corpId == null || corpId.isEmpty) {
+      debugPrint('⚠️ corpId가 없어서 저장 스킵');
+      return;
+    }
+
+    try {
+      final Map<String, dynamic> payload = {'corpId': corpId};
+
+      // locations (근무지 위치)
+      if (selectedLocations.isNotEmpty) {
+        payload['job_experience'] = selectedLocations; // corp_keywords의 job_experience
+      }
+      // mbti
+      if (selectedMbtiList.isNotEmpty) {
+        payload['mbti'] = selectedMbtiList;
+      }
+      // appeal_status (성격 키워드)
+      if (appealList.isNotEmpty) {
+        payload['appeal_status'] = appealList;
+      }
+      // self_intro2 (인재상)
+      if (_selectedPerson.isNotEmpty) {
+        payload['self_intro2'] = _selectedPerson;
+      }
+      // self_intro3 (평가 가치)
+      if (_selectedSpecialty.isNotEmpty) {
+        payload['self_intro3'] = _selectedSpecialty;
+      }
+
+      if (payload.length > 1) {
+        final res = await http.post(
+          Uri.parse('https://api.itlab.io.kr/corp_career_input4/saveCorpKeywordData'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(payload),
+        );
+        debugPrint('📤 키워드 단계별 저장: $payload');
+        debugPrint('📥 응답: ${res.statusCode}');
+
+        // 저장 성공 후 원본 데이터 업데이트
+        if (res.statusCode == 200) {
+          _originalLocations = List<String>.from(selectedLocations);
+          _originalJobExperience = List<String>.from(jobExperience);
+          _originalMbtiList = List<String>.from(selectedMbtiList);
+          _originalAppealList = List<String>.from(appealList);
+          _originalPerson = List<String>.from(_selectedPerson);
+          _originalSpecialty = List<String>.from(_selectedSpecialty);
+        }
+      }
+
+      debugPrint('✅ 단계별 저장 완료');
+    } catch (e) {
+      debugPrint('❌ 단계별 저장 오류: $e');
     }
   }
   
@@ -1198,15 +1296,14 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
         selectedMainLocation = null;
         selectedSubLocationInitial = null; // 소분류 초성 필터 초기화
       });
-      _saveCachedData();
       return;
     }
-    
+
     if (stepIndex > 0) {
       setState(() {
         stepIndex--;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -1214,7 +1311,6 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
           curve: Curves.easeOut,
         );
       }
-      _saveCachedData();
     } else {
       if (widget.isEditMode) {
         // 수정 모드면 프로필로 이동
@@ -1222,7 +1318,6 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
           Navigator.of(context).pop(true);
         }
       } else {
-        await _saveCachedData();
         final prefs = await SharedPreferences.getInstance();
         final corpId = prefs.getString('corpId');
         if (corpId != null && corpId.isNotEmpty) {

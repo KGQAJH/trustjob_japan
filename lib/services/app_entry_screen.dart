@@ -261,7 +261,35 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           // 기업 정보
           final hasCorpInfo = responseData['hasCorpinformation'] == true;
 
-          // ✅ 먼저 진행 상태 체크 (일부 정보만 입력했거나 입력 중인 경우 대응)
+          // ✅ DB에서 실제 데이터 확인하여 적절한 페이지로 이동
+          final corpAllDataResponse = await http
+              .get(Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'))
+              .timeout(const Duration(seconds: 10));
+
+          if (corpAllDataResponse.statusCode == 200) {
+            final corpAllData = jsonDecode(corpAllDataResponse.body);
+            if (corpAllData['ok'] == true && corpAllData['data'] != null) {
+              final data = corpAllData['data'];
+
+              // 필수 필드 체크하여 적절한 페이지로 이동
+              final corpIntroduce = data['corp_introduce']?.toString().trim() ?? '';
+              final corpDifferent = data['corp_different']?.toString().trim() ?? '';
+
+              // 회사 소개가 비어있으면 해당 페이지로 이동
+              if (corpIntroduce.isEmpty || corpDifferent.isEmpty) {
+                if (!mounted) return;
+                print("📍 회사 소개 미입력 - 3_input_self_comment 페이지로 이동");
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(
+                    builder: (_) => CorpCareerInputData(corpId: corpId),
+                  ),
+                );
+                return;
+              }
+            }
+          }
+
+          // ✅ DB 체크 후 진행 상태 체크 (일부 정보만 입력했거나 입력 중인 경우 대응)
           final corpCareerProgress = prefs.getString('corp_career_input_progress_$corpId');
 
           if (corpCareerProgress != null) {

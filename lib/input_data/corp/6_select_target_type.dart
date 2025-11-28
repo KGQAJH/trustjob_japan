@@ -33,7 +33,32 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
   List<String> work_times = []; // 간주 근로 스케쥴 (단일 선택)
 
   bool _isSaving = false;
-  
+
+  // 중복 저장 방지를 위한 원본 데이터 저장
+  List<String> _originalWorklocations = [];
+  List<String> _originalWorkDays = [];
+  DateTime? _originalWorkDate;
+  List<String> _originalWorkTimes = [];
+
+  // 데이터 변경 여부 확인
+  bool get _hasDataChanged {
+    if (!_listEquals(worklocations, _originalWorklocations)) return true;
+    if (!_listEquals(work_days, _originalWorkDays)) return true;
+    if (_selectedWorkDate != _originalWorkDate) return true;
+    if (!_listEquals(work_times, _originalWorkTimes)) return true;
+    return false;
+  }
+
+  bool _listEquals(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    final sortedA = List<String>.from(a)..sort();
+    final sortedB = List<String>.from(b)..sort();
+    for (int i = 0; i < sortedA.length; i++) {
+      if (sortedA[i] != sortedB[i]) return false;
+    }
+    return true;
+  }
+
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
   
@@ -124,6 +149,12 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
 
   /// 서버로 데이터 전송
   Future<void> _saveJobData() async {
+    // 데이터가 변경되지 않았으면 저장 스킵
+    if (!_hasDataChanged) {
+      debugPrint('⏭️ 최종 저장 - 데이터 변경 없음 스킵 (corp_page4_3)');
+      return;
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
 
@@ -164,6 +195,12 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("키워드 정보가 저장되었습니다.")),
         );
+
+        // 저장 성공 후 원본 데이터 업데이트
+        _originalWorklocations = List<String>.from(worklocations);
+        _originalWorkDays = List<String>.from(work_days);
+        _originalWorkDate = _selectedWorkDate;
+        _originalWorkTimes = List<String>.from(work_times);
       } else {
         print("저장 실패: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
@@ -183,11 +220,11 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
     
-    // 수정 모드면 기존 데이터 로드, 아니면 캐시에서 복원
+    // 수정 모드면 기존 데이터 로드, 아니면 DB에서 복원
     if (widget.isEditMode && widget.existingData != null) {
       setData(widget.existingData!);
     } else {
-      _loadCachedData();
+      _loadDataFromDB();
     }
     
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
@@ -222,55 +259,50 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
     }
   }
 
-  /// 캐시에서 데이터 복원
-  Future<void> _loadCachedData() async {
+  /// DB에서 데이터 복원
+  Future<void> _loadDataFromDB() async {
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
     if (corpId == null || corpId.isEmpty) return;
 
-    final cacheKey = 'corp_career_input_cache_${corpId}_page4_3';
-    final cachedJson = prefs.getString(cacheKey);
+    try {
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'),
+      );
 
-    if (cachedJson != null) {
-      try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
-        setState(() {
-          worklocations = List<String>.from(data['worklocations'] ?? []);
-          work_days = List<String>.from(data['work_days'] ?? []);
-          if (data['workDate'] != null && data['workDate'].toString().isNotEmpty) {
-            try {
-              _selectedWorkDate = DateTime.parse(data['workDate'].toString());
-            } catch (e) {
-              _selectedWorkDate = null;
-            }
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json['ok'] == true && json['data'] != null) {
+          final data = json['data'];
+          if (mounted) {
+            setState(() {
+              worklocations = parseList(data['work_location']);
+              work_days = parseList(data['work_days']);
+              if (data['date'] != null && data['date'].toString().isNotEmpty) {
+                try {
+                  final dateStr = data['date'].toString();
+                  _selectedWorkDate = dateStr.length >= 10
+                      ? DateTime.parse(dateStr.substring(0, 10))
+                      : DateTime.parse(dateStr);
+                } catch (e) {
+                  _selectedWorkDate = null;
+                }
+              }
+              work_times = parseList(data['work_times']);
+
+              // 원본 데이터 저장 (중복 저장 방지용)
+              _originalWorklocations = List<String>.from(worklocations);
+              _originalWorkDays = List<String>.from(work_days);
+              _originalWorkDate = _selectedWorkDate;
+              _originalWorkTimes = List<String>.from(work_times);
+            });
+            debugPrint('📥 DB에서 데이터 복원 완료 (corp_page4_3)');
           }
-          work_times = List<String>.from(data['work_times'] ?? []);
-          stepIndex = data['stepIndex'] ?? 0;
-        });
-        debugPrint('📥 캐시 복원 완료 (corp_page4_3): $cacheKey');
-      } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+        }
       }
+    } catch (e) {
+      debugPrint('⚠️ DB 데이터 로드 실패: $e');
     }
-  }
-
-  /// 캐시에 데이터 저장
-  Future<void> _saveCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final corpId = prefs.getString('corpId');
-    if (corpId == null || corpId.isEmpty) return;
-
-    final cacheKey = 'corp_career_input_cache_${corpId}_page4_3';
-    final data = {
-      'worklocations': worklocations,
-      'work_days': work_days,
-      'workDate': _selectedWorkDate?.toIso8601String() ?? "",
-      'work_times': work_times,
-      'stepIndex': stepIndex,
-    };
-
-    await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (corp_page4_3): $cacheKey');
   }
 
   Future<void> saveJobData() async {
@@ -398,7 +430,6 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
             setState(() {
               _selectedWorkDate = selected;
             });
-            _saveCachedData();
           },
           onPageChanged: (focused) {
             setState(() {
@@ -480,7 +511,6 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                         setState(() {
         _selectedWorkDate = DateTime(selectedYear, _selectedWorkDate!.month, _selectedWorkDate!.day);
       });
-      _saveCachedData();
     }
   }
   
@@ -512,7 +542,6 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
       setState(() {
         _selectedWorkDate = DateTime(_selectedWorkDate!.year, selectedMonth, _selectedWorkDate!.day);
       });
-      _saveCachedData();
     }
   }
   
@@ -607,7 +636,6 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                   worklocations = [location]; // 단일 선택
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -648,14 +676,13 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                   }
                 }
               });
-              _saveCachedData();
             },
           );
         }),
       ],
     );
   }
-  
+
   // 스텝 3: 간주 근로 스케쥴
   Widget _buildWorkTimeStep() {
     return Column(
@@ -683,7 +710,6 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                   work_times = [workTime]; // 단일 선택
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -709,16 +735,17 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
   }
   
   // 다음 스텝으로 이동
-  void _nextStep() {
+  void _nextStep() async {
     if (!_isNextButtonEnabled) return;
-    
-    _saveCachedData();
-    
+
+    // ✅ 각 단계에서 DB에 저장
+    await _saveCurrentStepData();
+
     if (stepIndex < 3) {
       setState(() {
         stepIndex++;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -726,6 +753,66 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
           curve: Curves.easeOut,
         );
       }
+    }
+  }
+
+  /// 각 단계에서 현재 데이터를 DB에 부분 저장
+  Future<void> _saveCurrentStepData() async {
+    // 데이터가 변경되지 않았으면 저장 스킵
+    if (!_hasDataChanged) {
+      debugPrint('⏭️ 데이터 변경 없음 - 저장 스킵 (corp_page4_3)');
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+
+    if (corpId == null || corpId.isEmpty) {
+      debugPrint('⚠️ corpId가 없어서 저장 스킵');
+      return;
+    }
+
+    try {
+      final Map<String, dynamic> payload = {'corpId': corpId};
+
+      // work_location (근무지)
+      if (worklocations.isNotEmpty) {
+        payload['work_location'] = worklocations;
+      }
+      // work_days (근무일)
+      if (work_days.isNotEmpty) {
+        payload['work_days'] = work_days;
+      }
+      // date (출근 가능 날짜)
+      if (_selectedWorkDate != null) {
+        payload['date'] = _selectedWorkDate;
+      }
+      // work_times (근무 시간)
+      if (work_times.isNotEmpty) {
+        payload['work_times'] = work_times;
+      }
+
+      if (payload.length > 1) {
+        final res = await http.post(
+          Uri.parse('https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(payload),
+        );
+        debugPrint('📤 근무조건 단계별 저장: $payload');
+        debugPrint('📥 응답: ${res.statusCode}');
+
+        // 저장 성공 후 원본 데이터 업데이트
+        if (res.statusCode == 200) {
+          _originalWorklocations = List<String>.from(worklocations);
+          _originalWorkDays = List<String>.from(work_days);
+          _originalWorkDate = _selectedWorkDate;
+          _originalWorkTimes = List<String>.from(work_times);
+        }
+      }
+
+      debugPrint('✅ 단계별 저장 완료');
+    } catch (e) {
+      debugPrint('❌ 단계별 저장 오류: $e');
     }
   }
   
@@ -743,7 +830,6 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
           curve: Curves.easeOut,
         );
       }
-      _saveCachedData();
     } else {
       if (widget.isEditMode) {
         // 수정 모드면 프로필로 이동
@@ -751,7 +837,6 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
           Navigator.of(context).pop(true);
         }
       } else {
-        await _saveCachedData();
         final prefs = await SharedPreferences.getInstance();
                                 final corpId = prefs.getString('corpId');
                                 if (corpId != null && corpId.isNotEmpty) {

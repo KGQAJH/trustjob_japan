@@ -238,6 +238,35 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
 
   /// 데이터 저장 중인지 여부
   bool _isSaving = false;
+
+  // 중복 저장 방지를 위한 원본 데이터 저장
+  List<String> _originalJobs = [];
+  List<String> _originalWorkPositions = [];
+  String _originalCareer = "";
+  String _originalWorkPeriod = "";
+  DateTime? _originalWorkDate;
+  String _originalWorkPay = "";
+
+  // 데이터 변경 여부 확인
+  bool get _hasDataChanged {
+    if (!_listEquals(selectedJobs, _originalJobs)) return true;
+    if (!_listEquals(selectedWorkPositions, _originalWorkPositions)) return true;
+    if (_selectedCareer != _originalCareer) return true;
+    if (_selectedWorkPeriod != _originalWorkPeriod) return true;
+    if (_selectedWorkDate != _originalWorkDate) return true;
+    if (_selectedWorkPay != _originalWorkPay) return true;
+    return false;
+  }
+
+  bool _listEquals(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    final sortedA = List<String>.from(a)..sort();
+    final sortedB = List<String>.from(b)..sort();
+    for (int i = 0; i < sortedA.length; i++) {
+      if (sortedA[i] != sortedB[i]) return false;
+    }
+    return true;
+  }
   
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
@@ -248,11 +277,11 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
     _verticalScrollController.addListener(_handleScrollChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
     
-    // 수정 모드면 기존 데이터 로드, 아니면 캐시에서 복원
+    // 수정 모드면 기존 데이터 로드, 아니면 DB에서 복원
     if (widget.isEditMode && widget.existingData != null) {
       setData(widget.existingData!);
     } else {
-      _loadCachedData(); // ✅ 캐시에서 데이터 복원
+      _loadDataFromDB(); // ✅ DB에서 데이터 복원
     }
   }
   
@@ -285,61 +314,56 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
     }
   }
 
-  /// 캐시에서 데이터 복원
-  Future<void> _loadCachedData() async {
+  /// DB에서 데이터 복원
+  Future<void> _loadDataFromDB() async {
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
     if (corpId == null || corpId.isEmpty) return;
 
-    final cacheKey = 'corp_career_input_cache_${corpId}_page3_2';
-    final cachedJson = prefs.getString(cacheKey);
+    try {
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'),
+      );
 
-    if (cachedJson != null) {
-      try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
-        setState(() {
-          selectedJobs = List<String>.from(data['selectedJobs'] ?? []);
-          selectedWorkPositions = List<String>.from(data['selectedWorkPositions'] ?? []);
-          _selectedCareer = data['career'] ?? "";
-          _selectedWorkPeriod = data['workPeriod'] ?? "";
-          if (data['workDate'] != null && data['workDate'].toString().isNotEmpty) {
-            try {
-              _selectedWorkDate = DateTime.parse(data['workDate'].toString());
-            } catch (e) {
-              _selectedWorkDate = null;
-            }
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json['ok'] == true && json['data'] != null) {
+          final data = json['data'];
+          if (mounted) {
+            setState(() {
+              selectedJobs = List<String>.from(data['jobs'] ?? []);
+              selectedWorkPositions = List<String>.from(data['work_positions'] ?? []);
+              _selectedCareer = (data['career'] is List && (data['career'] as List).isNotEmpty)
+                  ? (data['career'] as List).first.toString()
+                  : (data['career']?.toString() ?? "");
+              _selectedWorkPeriod = data['period']?.toString() ?? "";
+              if (data['date'] != null && data['date'].toString().isNotEmpty) {
+                try {
+                  final dateStr = data['date'].toString();
+                  _selectedWorkDate = dateStr.length >= 10
+                      ? DateTime.parse(dateStr.substring(0, 10))
+                      : DateTime.parse(dateStr);
+                } catch (e) {
+                  _selectedWorkDate = null;
+                }
+              }
+              _selectedWorkPay = data['pay']?.toString() ?? "";
+
+              // 원본 데이터 저장 (중복 저장 방지용)
+              _originalJobs = List<String>.from(selectedJobs);
+              _originalWorkPositions = List<String>.from(selectedWorkPositions);
+              _originalCareer = _selectedCareer;
+              _originalWorkPeriod = _selectedWorkPeriod;
+              _originalWorkDate = _selectedWorkDate;
+              _originalWorkPay = _selectedWorkPay;
+            });
+            debugPrint('📥 DB에서 데이터 복원 완료 (corp_page5)');
           }
-          _selectedWorkPay = data['workPay'] ?? "";
-          stepIndex = data['stepIndex'] ?? 0;
-          selectedCategoryInitial = data['selectedCategoryInitial'];
-        });
-        debugPrint('📥 캐시 복원 완료 (corp_page3_2): $cacheKey');
-      } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+        }
       }
+    } catch (e) {
+      debugPrint('⚠️ DB 데이터 로드 실패: $e');
     }
-  }
-
-  /// 캐시에 데이터 저장
-  Future<void> _saveCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final corpId = prefs.getString('corpId');
-    if (corpId == null || corpId.isEmpty) return;
-
-    final cacheKey = 'corp_career_input_cache_${corpId}_page3_2';
-    final data = {
-      'selectedJobs': selectedJobs,
-      'selectedWorkPositions': selectedWorkPositions,
-      'career': _selectedCareer,
-      'workPeriod': _selectedWorkPeriod,
-      'workDate': _selectedWorkDate?.toIso8601String() ?? "",
-      'workPay': _selectedWorkPay,
-      'stepIndex': stepIndex,
-      'selectedCategoryInitial': selectedCategoryInitial,
-    };
-
-    await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (corp_page3_2): $cacheKey');
   }
 
   void setData(Map<String, dynamic> jobPref) {
@@ -398,6 +422,12 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
   }
 
   Future<void> _saveJobData() async {
+    // 데이터가 변경되지 않았으면 저장 스킵
+    if (!_hasDataChanged) {
+      debugPrint('⏭️ 최종 저장 - 데이터 변경 없음 스킵 (corp_page5)');
+      return;
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
 
@@ -415,7 +445,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
       'work_positions': selectedWorkPositions,
       'career': _selectedCareer,
       'period': _selectedWorkPeriod,
-      'date': _selectedWorkDate != null 
+      'date': _selectedWorkDate != null
           ? "${_selectedWorkDate!.year}-${_selectedWorkDate!.month.toString().padLeft(2, '0')}-${_selectedWorkDate!.day.toString().padLeft(2, '0')}"
           : "",
       'pay': _selectedWorkPay,
@@ -435,6 +465,14 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("근무 정보가 저장되었습니다.")),
         );
+
+        // 저장 성공 후 원본 데이터 업데이트
+        _originalJobs = List<String>.from(selectedJobs);
+        _originalWorkPositions = List<String>.from(selectedWorkPositions);
+        _originalCareer = _selectedCareer;
+        _originalWorkPeriod = _selectedWorkPeriod;
+        _originalWorkDate = _selectedWorkDate;
+        _originalWorkPay = _selectedWorkPay;
       } else {
         print("저장 실패: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
@@ -645,7 +683,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
               setState(() {
                 selectedCategoryInitial = initial;
               });
-              _saveCachedData();
             },
           ),
           SizedBox(height: 16.h),
@@ -663,7 +700,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
                       selectedMainCategory = category;
                       selectedCategoryInitial = null;
                     });
-                    _saveCachedData();
                   },
                 );
               }),
@@ -685,7 +721,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
               setState(() {
                 selectedCategoryInitial = initial;
               });
-              _saveCachedData();
             },
           ),
           SizedBox(height: 16.h),
@@ -715,7 +750,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
                         }
                       }
                     });
-                    _saveCachedData();
                   },
                 );
               }),
@@ -757,7 +791,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
                   }
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -792,7 +825,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
                   _selectedCareer = career;
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -827,7 +859,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
                   _selectedWorkPeriod = period;
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -862,7 +893,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
                   _selectedWorkPay = pay;
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -889,16 +919,19 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
   }
 
   // 다음 스텝으로 이동
-  void _nextStep() {
+  void _nextStep() async {
     if (!_isNextButtonEnabled) return;
-    
+
+    // ✅ 각 단계에서 DB에 저장
+    await _saveCurrentStepData();
+
     if (stepIndex == 0 && selectedMainCategory != null) {
       setState(() {
         selectedMainCategory = null;
         selectedCategoryInitial = null;
         stepIndex++;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -906,15 +939,14 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
           curve: Curves.easeOut,
         );
       }
-      _saveCachedData();
       return;
     }
-    
+
     if (stepIndex < 4) {
       setState(() {
         stepIndex++;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -922,7 +954,72 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
           curve: Curves.easeOut,
         );
       }
-      _saveCachedData();
+    }
+  }
+
+  /// 각 단계에서 현재 데이터를 DB에 부분 저장
+  Future<void> _saveCurrentStepData() async {
+    // 데이터가 변경되지 않았으면 저장 스킵
+    if (!_hasDataChanged) {
+      debugPrint('⏭️ 데이터 변경 없음 - 저장 스킵 (corp_page5)');
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final corpId = prefs.getString('corpId');
+
+    if (corpId == null || corpId.isEmpty) {
+      debugPrint('⚠️ corpId가 없어서 저장 스킵');
+      return;
+    }
+
+    try {
+      final Map<String, dynamic> payload = {'corpId': corpId};
+
+      // jobs (직종)
+      if (selectedJobs.isNotEmpty) {
+        payload['jobs'] = selectedJobs;
+      }
+      // work_positions (직책)
+      if (selectedWorkPositions.isNotEmpty) {
+        payload['work_positions'] = selectedWorkPositions;
+      }
+      // career (경력)
+      if (_selectedCareer.isNotEmpty) {
+        payload['career'] = _selectedCareer;
+      }
+      // period (재직기간)
+      if (_selectedWorkPeriod.isNotEmpty) {
+        payload['period'] = _selectedWorkPeriod;
+      }
+      // pay (급여)
+      if (_selectedWorkPay.isNotEmpty) {
+        payload['pay'] = _selectedWorkPay;
+      }
+
+      if (payload.length > 1) {
+        final res = await http.post(
+          Uri.parse('https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode(payload),
+        );
+        debugPrint('📤 구인정보 단계별 저장: $payload');
+        debugPrint('📥 응답: ${res.statusCode}');
+
+        // 저장 성공 후 원본 데이터 업데이트
+        if (res.statusCode == 200) {
+          _originalJobs = List<String>.from(selectedJobs);
+          _originalWorkPositions = List<String>.from(selectedWorkPositions);
+          _originalCareer = _selectedCareer;
+          _originalWorkPeriod = _selectedWorkPeriod;
+          _originalWorkDate = _selectedWorkDate;
+          _originalWorkPay = _selectedWorkPay;
+        }
+      }
+
+      debugPrint('✅ 단계별 저장 완료');
+    } catch (e) {
+      debugPrint('❌ 단계별 저장 오류: $e');
     }
   }
 
@@ -933,15 +1030,14 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
         selectedMainCategory = null;
         selectedCategoryInitial = null;
       });
-      _saveCachedData();
       return;
     }
-    
+
     if (stepIndex > 0) {
       setState(() {
         stepIndex--;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -949,7 +1045,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
           curve: Curves.easeOut,
         );
       }
-      _saveCachedData();
     } else {
       if (widget.isEditMode) {
         // 수정 모드면 프로필로 이동
@@ -957,7 +1052,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
           Navigator.of(context).pop(true);
         }
       } else {
-        await _saveCachedData();
         final prefs = await SharedPreferences.getInstance();
         final corpId = prefs.getString('corpId');
         if (corpId != null && corpId.isNotEmpty) {

@@ -136,7 +136,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
   void initState() {
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
-    _loadCachedData();
+    _loadDataFromDB(); // ✅ DB에서 데이터 복원
     _saveProgressState(); // 진행 상태 저장
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
@@ -187,8 +187,8 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     }
   }
 
-  /// 캐시에서 데이터 복원
-  Future<void> _loadCachedData() async {
+  /// DB에서 데이터 복원
+  Future<void> _loadDataFromDB() async {
     // 수정 모드이고 existingData가 있으면 우선 사용
     if (widget.isEditMode && widget.existingData != null) {
       try {
@@ -217,25 +217,57 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     final userId = prefs.getString('userId');
     if (userId == null || userId.isEmpty) return;
 
-    final cacheKey = 'career_input_cache_${userId}_page3';
-    final cachedJson = prefs.getString(cacheKey);
+    // DB에서 키워드 데이터 조회
+    try {
+      debugPrint('🔍 [5_select_personality] DB에서 데이터 조회 시작: $userId');
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/user_career_input3/getKeywordData/$userId'),
+      );
 
-    if (cachedJson != null) {
-      try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
-        setState(() {
-          jobExperience = List<String>.from(data['jobExperience'] ?? []);
-          _mbtiEnergy = data['mbtiEnergy'] ?? 0;
-          _mbtiPerception = data['mbtiPerception'] ?? 0;
-          _mbtiJudgment = data['mbtiJudgment'] ?? 0;
-          _mbtiPlanning = data['mbtiPlanning'] ?? 0;
-          appealList = List<String>.from(data['appealList'] ?? []);
-          stepIndex = data['stepIndex'] ?? 0;
-        });
-        debugPrint('📥 캐시 복원 완료 (page3): $cacheKey');
-      } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+      if (response.statusCode == 200) {
+        final json = jsonDecode(response.body);
+        if (json['ok'] == true && json['data'] != null) {
+          final data = json['data'];
+          final savedMbti = List<String>.from(data['mbti'] ?? []);
+
+          if (mounted) {
+            setState(() {
+              jobExperience = List<String>.from(data['job_experience'] ?? []);
+              appealList = List<String>.from(data['appeal_status'] ?? []);
+
+              // MBTI 배열을 각 컬럼으로 변환
+              if (savedMbti.length >= 4) {
+                _mbtiEnergy = savedMbti[0] == 'I' ? 1 : 0;
+                _mbtiPerception = savedMbti[1] == 'N' ? 1 : 0;
+                _mbtiJudgment = savedMbti[2] == 'F' ? 1 : 0;
+                _mbtiPlanning = savedMbti[3] == 'P' ? 1 : 0;
+              }
+
+              stepIndex = 0;
+            });
+            debugPrint('✅ [5_select_personality] DB 조회 완료: jobExperience=$jobExperience, mbti=$savedMbti, appealList=$appealList');
+          }
+        } else {
+          debugPrint('📭 [5_select_personality] DB에 저장된 데이터 없음');
+        }
       }
+    } catch (e) {
+      debugPrint('❌ [5_select_personality] DB 조회 오류: $e');
+    }
+
+    // 진행 상태 복원 (페이지 이동용)
+    final progressState = prefs.getString('personality_progress_$userId');
+    if (progressState != null) {
+      if (progressState == 'personality_1') {
+        setState(() {
+          stepIndex = 1; // MBTI 페이지
+        });
+      } else if (progressState == 'personality_2') {
+        setState(() {
+          stepIndex = 2; // 어필 포인트 페이지
+        });
+      }
+      debugPrint('📍 진행 상태 복원: $progressState');
     }
   }
 
@@ -273,27 +305,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
       print("parseList 오류: $e");
     }
     return [];
-  }
-
-  /// 캐시에 데이터 저장
-  Future<void> _saveCachedData() async {
-    final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getString('userId');
-    if (userId == null || userId.isEmpty) return;
-
-    final cacheKey = 'career_input_cache_${userId}_page3';
-    final data = {
-      'jobExperience': jobExperience,
-      'mbtiEnergy': _mbtiEnergy,
-      'mbtiPerception': _mbtiPerception,
-      'mbtiJudgment': _mbtiJudgment,
-      'mbtiPlanning': _mbtiPlanning,
-      'appealList': appealList,
-      'stepIndex': stepIndex,
-    };
-
-    await prefs.setString(cacheKey, jsonEncode(data));
-    debugPrint('💾 캐시 저장 완료 (page3): $cacheKey');
   }
 
   /// 서버로 데이터 전송
@@ -467,7 +478,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
                   }
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -645,7 +655,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
                 setState(() {
                   _mbtiEnergy = index;
                 });
-                _saveCachedData();
               },
             ),
             SizedBox(width: 8.w),
@@ -657,7 +666,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
                 setState(() {
                   _mbtiPerception = index;
                 });
-                _saveCachedData();
               },
             ),
             SizedBox(width: 8.w),
@@ -669,7 +677,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
                 setState(() {
                   _mbtiJudgment = index;
                 });
-                _saveCachedData();
               },
             ),
             SizedBox(width: 8.w),
@@ -681,7 +688,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
                 setState(() {
                   _mbtiPlanning = index;
                 });
-                _saveCachedData();
               },
             ),
           ],
@@ -719,7 +725,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
                   }
                 }
               });
-              _saveCachedData();
             },
           );
         }),
@@ -742,16 +747,17 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
   }
   
   // 다음 스텝으로 이동
-  void _nextStep() {
+  void _nextStep() async {
     if (!_isNextButtonEnabled) return;
-    
-    _saveCachedData();
-    
+
+    // ✅ 각 단계에서 DB에 저장
+    await _saveCurrentStepData();
+
     if (stepIndex < 2) {
-                        setState(() {
+      setState(() {
         stepIndex++;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -759,6 +765,43 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
           curve: Curves.easeOut,
         );
       }
+    }
+  }
+
+  /// 각 단계에서 현재 데이터를 DB에 부분 저장
+  Future<void> _saveCurrentStepData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+
+    if (userId == null || userId.isEmpty) {
+      debugPrint('⚠️ userId가 없어서 저장 스킵');
+      return;
+    }
+
+    final Map<String, dynamic> payload = {'userId': userId};
+
+    // 현재 단계의 데이터만 추가
+    if (jobExperience.isNotEmpty) payload['job_experience'] = jobExperience;
+    if (mbtiList.isNotEmpty) payload['mbti'] = mbtiList;
+    if (appealList.isNotEmpty) payload['appeal_status'] = appealList;
+
+    try {
+      final res = await http.post(
+        Uri.parse('https://api.itlab.io.kr/user_career_input3/saveKeywordData'),
+        headers: const {'Content-Type': 'application/json'},
+        body: jsonEncode(payload),
+      );
+
+      debugPrint('📤 키워드 단계별 저장 요청: $payload');
+      debugPrint('📥 키워드 단계별 저장 응답: ${res.statusCode} - ${res.body}');
+
+      if (res.statusCode == 200) {
+        debugPrint('✅ 키워드 단계별 저장 성공');
+      } else {
+        debugPrint('⚠️ 키워드 단계별 저장 실패: ${res.body}');
+      }
+    } catch (e) {
+      debugPrint('❌ 키워드 단계별 저장 오류: $e');
     }
   }
   
@@ -776,7 +819,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
           curve: Curves.easeOut,
         );
       }
-      _saveCachedData();
     } else {
       // 수정 모드이고 첫 번째 스텝이면 profile_user.dart로 이동
       if (widget.isEditMode) {
@@ -786,7 +828,6 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
         return;
       }
       
-      await _saveCachedData();
       final prefs = await SharedPreferences.getInstance();
                                 final userId = prefs.getString('userId');
                                 if (userId != null && userId.isNotEmpty) {
