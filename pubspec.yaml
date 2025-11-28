@@ -56,6 +56,7 @@ dependencies:
   shimmer: ^3.0.0
   kakao_flutter_sdk: ^1.9.7+3
   video_compress: ^3.1.4
+  lottie: ^3.1.2
 
 
 
@@ -164,6 +165,7 @@ flutter:
     - assets/icon_img/input/portfolio.png
     - assets/icon_img/input/id_pic_corp_1.png
     - assets/icon_img/input/id_pic_corp_2.png
+    - assets/lottie/loading_ui.json
 
     #- assets/location.png
 

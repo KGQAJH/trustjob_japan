@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import '../components/top_navigation_bar_nomal_form.dart';
 import '../components/popup/msgbox.dart';
 
@@ -192,9 +193,9 @@ class _FindAccountPageState extends State<FindAccountPage>
             ? SizedBox(
                 height: 20.h,
                 width: 20.w,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2,
+                child: Lottie.asset(
+                  'assets/lottie/loading_ui.json',
+                  fit: BoxFit.contain,
                 ),
               )
             : Text(

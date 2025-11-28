@@ -5,6 +5,7 @@ import 'package:video_player/video_player.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:video_compress/video_compress.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import 'dart:io';
 
 class UploadShortForm extends StatefulWidget {
@@ -434,8 +435,13 @@ class _UploadShortFormState extends State<UploadShortForm> with TickerProviderSt
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const CircularProgressIndicator(
-                            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+                          SizedBox(
+                            width: 80,
+                            height: 80,
+                            child: Lottie.asset(
+                              'assets/lottie/loading_ui.json',
+                              fit: BoxFit.contain,
+                            ),
                           ),
                           const SizedBox(height: 10),
                           Text(

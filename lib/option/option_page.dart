@@ -13,6 +13,7 @@ import '../components/popup/msgbox_delete.dart';
 import '../components/popup/msgbox_cardhide.dart';
 import '../questions_page.dart';
 import '../services/alarm_onoff.dart';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 
 class OptionPage extends StatefulWidget {
   final String userId;
@@ -130,10 +131,15 @@ class _OptionPageState extends State<OptionPage> {
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(
-          child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+          child: SizedBox(
+            width: 100,
+            height: 100,
+            child: Lottie.asset(
+              'assets/lottie/loading_ui.json',
+              fit: BoxFit.contain,
+            ),
           ),
         ),
       );

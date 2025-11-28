@@ -8,6 +8,7 @@ import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // flutter_svg 패키지 import
 import 'package:trustjob/components/bottom_nv.dart';
@@ -1245,14 +1246,19 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> {
         body: Stack(
           children: [
             // 로딩 인디케이터
-            const Center(
+            Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  CircularProgressIndicator(
-                    color: Color(0xFFEAB349),
+                  SizedBox(
+                    width: 100,
+                    height: 100,
+                    child: Lottie.asset(
+                      'assets/lottie/loading_ui.json',
+                      fit: BoxFit.contain,
+                    ),
                   ),
-                  SizedBox(height: 16),
+                  const SizedBox(height: 16),
                   Text(
                     '씨앗과 상품을 준비중...',
                     style: TextStyle(

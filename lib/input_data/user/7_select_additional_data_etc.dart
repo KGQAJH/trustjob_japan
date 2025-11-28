@@ -5,6 +5,7 @@ import 'dart:convert';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import '../../maching_card/user/match_card_all_list.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 
 class UserCareerbasicState extends StatefulWidget {
   final bool isEditMode;
@@ -688,10 +689,10 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
                       ? SizedBox(
                           width: 24.w,
                           height: 24.h,
-                          child: const CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
+                          child: Lottie.asset(
+                            'assets/lottie/loading_ui.json',
+                            fit: BoxFit.contain,
+                          ),
                                     )
                       : Text(
                           isLastStep ? "저장" : "다음",

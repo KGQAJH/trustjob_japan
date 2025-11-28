@@ -5,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import '../comunity/notice_detail_page.dart';
 
 const baseUrl = String.fromEnvironment('API_BASE_URL',
@@ -121,10 +122,15 @@ class _InAppNoticAndEvent extends State<InAppNoticAndEvent> {
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(
-          child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+          child: SizedBox(
+            width: 100,
+            height: 100,
+            child: Lottie.asset(
+              'assets/lottie/loading_ui.json',
+              fit: BoxFit.contain,
+            ),
           ),
         ),
       );

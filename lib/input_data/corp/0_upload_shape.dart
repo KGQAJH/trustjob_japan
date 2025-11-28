@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -512,9 +513,9 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                       ? SizedBox(
                           width: 24.w,
                           height: 24.h,
-                          child: const CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
+                          child: Lottie.asset(
+                            'assets/lottie/loading_ui.json',
+                            fit: BoxFit.contain,
                           ),
                         )
                       : Text(

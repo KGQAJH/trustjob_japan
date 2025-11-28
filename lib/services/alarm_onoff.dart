@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import '../components/top_navigation_bar_nomal_form.dart';
 import '../components/popup/option_marketing_terms.dart';
 
@@ -436,9 +437,14 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
           ),
           Expanded(
             child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+                ? Center(
+                    child: SizedBox(
+                      width: 50,
+                      height: 50,
+                      child: Lottie.asset(
+                        'assets/lottie/loading_ui.json',
+                        fit: BoxFit.contain,
+                      ),
                     ),
                   )
                 : SingleChildScrollView(

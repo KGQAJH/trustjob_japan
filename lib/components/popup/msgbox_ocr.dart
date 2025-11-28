@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 
 class OcrJudgeState {
   final bool loading;
@@ -114,9 +115,14 @@ Future<void> showOcrJudgeDialogProgressAware(
                         ],
                       ),
                       SizedBox(height: 16.h),
-                      const Center(
-                        child: CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+                      Center(
+                        child: SizedBox(
+                          width: 80,
+                          height: 80,
+                          child: Lottie.asset(
+                            'assets/lottie/loading_ui.json',
+                            fit: BoxFit.contain,
+                          ),
                         ),
                       ),
                     ] else ...[

@@ -10,6 +10,7 @@ import '../components/popup/popup_info_mini_user.dart';
 import '../widgets/safe_network_image.dart';
 import 'dart:async';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import '../utils/location_permission_disclosure.dart'; // ✅ Google Play 정책 준수용 명시적 고지
 
 const String kApiBase = 'https://api.itlab.io.kr'; // ← 서버 주소
@@ -930,19 +931,18 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                                   ),
                                 ],
                               ),
-                              child: const Column(
+                              child: Column(
                                 children: [
                                   SizedBox(
-                                    width: 50,
-                                    height: 50,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 4,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                          Color.fromARGB(255, 234, 179, 73)),
+                                    width: 100,
+                                    height: 100,
+                                    child: Lottie.asset(
+                                      'assets/lottie/loading_ui.json',
+                                      fit: BoxFit.contain,
                                     ),
                                   ),
-                                  SizedBox(height: 20),
-                                  Text(
+                                  const SizedBox(height: 20),
+                                  const Text(
                                     '주변 인재를 검색하고 있습니다',
                                     style: TextStyle(
                                       fontSize: 16,
@@ -950,8 +950,8 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                                       color: Colors.black87,
                                     ),
                                   ),
-                                  SizedBox(height: 8),
-                                  Text(
+                                  const SizedBox(height: 8),
+                                  const Text(
                                     '잠시만 기다려주세요...',
                                     style: TextStyle(
                                       fontSize: 14,

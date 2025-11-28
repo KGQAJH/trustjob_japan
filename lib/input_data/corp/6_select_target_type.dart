@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import 'package:table_calendar/table_calendar.dart';
 
 class CorpCareerInputKeyWord3 extends StatefulWidget {
@@ -871,9 +872,9 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                       ? SizedBox(
                           width: 24.w,
                           height: 24.h,
-                          child: const CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
+                          child: Lottie.asset(
+                            'assets/lottie/loading_ui.json',
+                            fit: BoxFit.contain,
                           ),
                         )
                       : Text(

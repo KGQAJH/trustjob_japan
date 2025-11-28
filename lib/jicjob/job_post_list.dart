@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'my_job_posts_page.dart';
 import 'package:cached_network_image/cached_network_image.dart'; // ✅ 이미지 캐싱
 import 'package:socket_io_client/socket_io_client.dart' as IO; // ✅ WebSocket
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 
 class JobPostListPage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
@@ -1313,10 +1314,12 @@ class _JobPostListPageState extends State<JobPostListPage>
                                       'Mozilla/5.0 (compatible; Flutter)',
                                 },
                                 placeholder: (context, url) => Center(
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Color(0xFF4A90E2),
+                                  child: SizedBox(
+                                    width: 50,
+                                    height: 50,
+                                    child: Lottie.asset(
+                                      'assets/lottie/loading_ui.json',
+                                      fit: BoxFit.contain,
                                     ),
                                   ),
                                 ),

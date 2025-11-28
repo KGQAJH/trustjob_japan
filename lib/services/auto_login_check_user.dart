@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 
 /// MaterialApp의 home 위젯을 AutoLoginScreen으로 지정하여
 /// 앱 실행 시 자동 로그인 여부와 사용자/기업 정보를 체크합니다.
@@ -137,11 +138,16 @@ class _AutoLoginScreenState extends State<AutoLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // 로딩 중에는 CircularProgressIndicator를 표시합니다.
-    return const Scaffold(
+    // 로딩 중에는 Lottie 애니메이션을 표시합니다.
+    return Scaffold(
       body: Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+        child: SizedBox(
+          width: 100,
+          height: 100,
+          child: Lottie.asset(
+            'assets/lottie/loading_ui.json',
+            fit: BoxFit.contain,
+          ),
         ),
       ),
     );

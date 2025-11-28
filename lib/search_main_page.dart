@@ -10,6 +10,7 @@ import 'search/nearmap_corp.dart';
 import 'search/category_user_page.dart';
 import 'search/category_corp_page.dart';
 import 'cash/SubscriptionPage.dart';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 
 /// 통합 검색 페이지 (니어 + 검색)
 /// 상단에 탭이 있고, 하단에는 바텀 네비게이션이 있음
@@ -212,9 +213,14 @@ class _SearchMainPageState extends State<SearchMainPage>
     if (widget.currentUserType == 'corp') {
       // 기업은 유저 검색 - 검색 열기 구매 확인
       if (_isCheckingAccess) {
-        return const Center(
-          child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+        return Center(
+          child: SizedBox(
+            width: 100,
+            height: 100,
+            child: Lottie.asset(
+              'assets/lottie/loading_ui.json',
+              fit: BoxFit.contain,
+            ),
           ),
         );
       }

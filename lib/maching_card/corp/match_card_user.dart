@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import '../../components/watermarked_image.dart';
 import '../../comunity/chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
 import 'package:trustjob/utils/summary_cache.dart'; // ⬅️ 추가
@@ -932,6 +933,15 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
   Widget _buildSkeletonUI() {
     return Stack(
       children: [
+        // ✅ Lottie 로딩 애니메이션 (중앙 오버레이)
+        Center(
+          child: Lottie.asset(
+            'assets/lottie/loading_ui.json',
+            width: 200,
+            height: 200,
+            fit: BoxFit.contain,
+          ),
+        ),
         SingleChildScrollView(
           physics: const NeverScrollableScrollPhysics(),
           child: Column(

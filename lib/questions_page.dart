@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import 'components/top_navigation_bar_nomal_form.dart'; // ✅ 추가
 
 class QuestionsPage extends StatefulWidget {
@@ -299,14 +300,12 @@ class _InquiryPageState extends State<QuestionsPage> {
                                   ),
                                 ),
                                 child: _isSending
-                                    ? const SizedBox(
+                                    ? SizedBox(
                                         width: 20,
                                         height: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                                  Colors.white),
+                                        child: Lottie.asset(
+                                          'assets/lottie/loading_ui.json',
+                                          fit: BoxFit.contain,
                                         ),
                                       )
                                     : const Text(

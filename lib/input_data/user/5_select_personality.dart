@@ -6,6 +6,7 @@ import 'dart:convert';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import '6_input_self_introduce.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 
 class UserCareerInputKeyWord extends StatefulWidget {
   final bool isEditMode;
@@ -906,13 +907,13 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
                       return const Color(0xFFEAB349);
                     }),
                   ),
-                              child: _isSaving
+                  child: _isSaving
                       ? SizedBox(
                           width: 24.w,
                           height: 24.h,
-                          child: const CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
+                          child: Lottie.asset(
+                            'assets/lottie/loading_ui.json',
+                            fit: BoxFit.contain,
                           ),
                         )
                       : Text(

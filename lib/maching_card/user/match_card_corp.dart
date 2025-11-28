@@ -10,6 +10,7 @@ import '../../function/face.dart'; // face.dart 파일 (관상 로직) import
 import 'package:path_provider/path_provider.dart'; // 임시 디렉토리
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 배지 SVG 렌더링용
 import 'package:video_player/video_player.dart';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import '../../components/watermarked_image.dart';
 import '../../comunity/chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
 import 'package:trustjob/utils/summary_cache.dart'; // ⬅️ 추가
@@ -843,6 +844,15 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
   Widget _buildSkeletonUI() {
     return Stack(
       children: [
+        // ✅ Lottie 로딩 애니메이션 (중앙 오버레이)
+        Center(
+          child: Lottie.asset(
+            'assets/lottie/loading_ui.json',
+            width: 200,
+            height: 200,
+            fit: BoxFit.contain,
+          ),
+        ),
         SingleChildScrollView(
           physics: const NeverScrollableScrollPhysics(),
           child: Column(
@@ -1035,9 +1045,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       future: _initializeVideo,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(
-            child: CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+          return Center(
+            child: Lottie.asset(
+              'assets/lottie/loading_ui.json',
+              width: 100,
+              height: 100,
+              fit: BoxFit.contain,
             ),
           ); // 로딩 표시
         }
@@ -1362,10 +1375,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                       ),
                     )
                   else if (widget.corpShortformUrl?.isNotEmpty ?? false)
-                    const Center(
-                      child: CircularProgressIndicator(
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+                    Center(
+                      child: Lottie.asset(
+                        'assets/lottie/loading_ui.json',
+                        width: 100,
+                        height: 100,
+                        fit: BoxFit.contain,
                       ),
                     ),
                   const SizedBox(height: 15),

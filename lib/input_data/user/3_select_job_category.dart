@@ -6,6 +6,7 @@ import 'dart:convert';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import '4_select_work_type.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 
 class UserCareerInputJob extends StatefulWidget {
   final bool isEditMode;
@@ -1391,9 +1392,9 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
                       ? SizedBox(
                           width: 24.w,
                           height: 24.h,
-                          child: const CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
+                          child: Lottie.asset(
+                            'assets/lottie/loading_ui.json',
+                            fit: BoxFit.contain,
                           ),
                         )
                       : Text(

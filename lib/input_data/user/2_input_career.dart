@@ -14,6 +14,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 
 class UserCareerInput extends StatefulWidget {
   final String userId;
@@ -3362,9 +3363,9 @@ class UserCareerInputState extends State<UserCareerInput>
                       ? SizedBox(
                           width: 24.w,
                           height: 24.h,
-                          child: const CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
+                          child: Lottie.asset(
+                            'assets/lottie/loading_ui.json',
+                            fit: BoxFit.contain,
                           ),
                         )
                       : _isOcrProcessing
@@ -3374,9 +3375,9 @@ class UserCareerInputState extends State<UserCareerInput>
                                 SizedBox(
                                   width: 16.w,
                                   height: 16.h,
-                                  child: const CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
+                                  child: Lottie.asset(
+                                    'assets/lottie/loading_ui.json',
+                                    fit: BoxFit.contain,
                                   ),
                                 ),
                                 SizedBox(width: 8.w),
