@@ -11,6 +11,7 @@ import 'ads/full_overlay_ads.dart';
 import 'login.dart';
 import 'main.dart' as main_file;
 import 'utils/http_client.dart';
+import 'package:http/http.dart' as http;
 import 'maching_card/user/match_card_all_list.dart';
 import 'maching_card/corp/match_card_all_list_corp.dart';
 import 'input_data/user/0_upload_shape.dart';
@@ -86,9 +87,23 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     try {
       setState(() => _loadingPercent = 10.0); // 프리패치 시작
 
-      final res = await AppHttpClient
-          .get(Uri.parse('https://api.itlab.io.kr/post-ads/overlay'))
+      // ⚠️ 스플래시 화면에서는 AppHttpClient 대신 일반 http 사용
+      // (Navigator가 준비되지 않았을 때 426 응답 처리 문제 방지)
+      final res = await http
+          .get(
+            Uri.parse('https://api.itlab.io.kr/post-ads/overlay'),
+            headers: AppHttpClient.defaultHeaders,
+          )
           .timeout(const Duration(seconds: 5));
+
+      // 426 응답 (업데이트 필요) 체크
+      if (res.statusCode == 426) {
+        debugPrint('[Splash Prefetch] 426 Update Required - 플래그 설정');
+        main_file.updateRequired = true;
+        setState(() => _loadingPercent = 30.0);
+        return;
+      }
+
       if (res.statusCode != 200) {
         debugPrint('[Splash Prefetch] HTTP ${res.statusCode}');
         setState(() => _loadingPercent = 30.0);
