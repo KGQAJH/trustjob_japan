@@ -22,7 +22,8 @@ class CorpCareerInputTarget2 extends StatefulWidget {
   CorpCareerInputTarget2State createState() => CorpCareerInputTarget2State();
 }
 
-class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with TickerProviderStateMixin {
+class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
+    with TickerProviderStateMixin {
   // 스텝 관리
   int stepIndex = 0; // 0: 구인 직종, 1: 직책, 2: 경력 유무, 3: 희망 재직 기간, 4: 급여
 
@@ -143,7 +144,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
       '약사',
       '간호/간호조무사',
       '물리치료/작업치료',
-      '放射선사/임상병리',
+      '방사선사/임상병리',
       '치과위생/치기공',
       '보건/위생/검사',
       '의료기기/제약',
@@ -199,12 +200,36 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
 
   // 직책 옵션 (6_select_target_type.dart에서 가져옴)
   final List<String> _positionOptions = [
-    "대표이사", "임원", "이사", "부장", "차장", "과장", "팀장", "파트장",
-    "매니저", "리더", "대리", "주임", "사원", "신입", "인턴", "계약직",
-    "프리랜서", "PM", "PL", "PO", "연구원", "개발자", "디자이너", "기획자",
-    "현장소장", "관리자", "교육담당", "영업담당"
+    "대표이사",
+    "임원",
+    "이사",
+    "부장",
+    "차장",
+    "과장",
+    "팀장",
+    "파트장",
+    "매니저",
+    "리더",
+    "대리",
+    "주임",
+    "사원",
+    "신입",
+    "인턴",
+    "계약직",
+    "프리랜서",
+    "PM",
+    "PL",
+    "PO",
+    "연구원",
+    "개발자",
+    "디자이너",
+    "기획자",
+    "현장소장",
+    "관리자",
+    "교육담당",
+    "영업담당"
   ];
-  
+
   // 경력 유무 옵션
   final List<String> _careerOptions = [
     '1년차',
@@ -214,7 +239,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
     '10년차 이상',
     '상관 없음',
   ];
-  
+
   // 희망 재직 기간 옵션
   final List<String> _workPeriodOptions = [
     '1개월',
@@ -250,7 +275,8 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
   // 데이터 변경 여부 확인
   bool get _hasDataChanged {
     if (!_listEquals(selectedJobs, _originalJobs)) return true;
-    if (!_listEquals(selectedWorkPositions, _originalWorkPositions)) return true;
+    if (!_listEquals(selectedWorkPositions, _originalWorkPositions))
+      return true;
     if (_selectedCareer != _originalCareer) return true;
     if (_selectedWorkPeriod != _originalWorkPeriod) return true;
     if (_selectedWorkDate != _originalWorkDate) return true;
@@ -267,7 +293,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
     }
     return true;
   }
-  
+
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
 
@@ -276,7 +302,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
-    
+
     // 수정 모드면 기존 데이터 로드, 아니면 DB에서 복원
     if (widget.isEditMode && widget.existingData != null) {
       setData(widget.existingData!);
@@ -284,13 +310,13 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
       _loadDataFromDB(); // ✅ DB에서 데이터 복원
     }
   }
-  
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
-  
+
   @override
   void dispose() {
     _verticalScrollController.removeListener(_handleScrollChange);
@@ -301,11 +327,10 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
     _checkAnimationControllers.clear();
     super.dispose();
   }
-  
+
   void _handleScrollChange() {
-    final bool scrolled =
-        _verticalScrollController.hasClients &&
-            _verticalScrollController.offset > 10;
+    final bool scrolled = _verticalScrollController.hasClients &&
+        _verticalScrollController.offset > 10;
     if (scrolled != _isScrolled) {
       if (!mounted) return;
       setState(() {
@@ -332,8 +357,10 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
           if (mounted) {
             setState(() {
               selectedJobs = List<String>.from(data['jobs'] ?? []);
-              selectedWorkPositions = List<String>.from(data['work_positions'] ?? []);
-              _selectedCareer = (data['career'] is List && (data['career'] as List).isNotEmpty)
+              selectedWorkPositions =
+                  List<String>.from(data['work_positions'] ?? []);
+              _selectedCareer = (data['career'] is List &&
+                      (data['career'] as List).isNotEmpty)
                   ? (data['career'] as List).first.toString()
                   : (data['career']?.toString() ?? "");
               _selectedWorkPeriod = data['period']?.toString() ?? "";
@@ -375,7 +402,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
       if (jobPref['date'] != null && jobPref['date'].toString().isNotEmpty) {
         try {
           final dateStr = jobPref['date'].toString();
-          _selectedWorkDate = dateStr.length >= 10 
+          _selectedWorkDate = dateStr.length >= 10
               ? DateTime.parse(dateStr.substring(0, 10))
               : DateTime.parse(dateStr);
         } catch (e) {
@@ -453,7 +480,8 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
 
     try {
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+        Uri.parse(
+            'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -492,15 +520,35 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
     if (text.isEmpty) return '';
     final firstChar = text[0];
     final code = firstChar.codeUnitAt(0);
-    
+
     if (code >= 0xAC00 && code <= 0xD7A3) {
       final initialIndex = (code - 0xAC00) ~/ (21 * 28);
-      const initials = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+      const initials = [
+        'ㄱ',
+        'ㄲ',
+        'ㄴ',
+        'ㄷ',
+        'ㄸ',
+        'ㄹ',
+        'ㅁ',
+        'ㅂ',
+        'ㅃ',
+        'ㅅ',
+        'ㅆ',
+        'ㅇ',
+        'ㅈ',
+        'ㅉ',
+        'ㅊ',
+        'ㅋ',
+        'ㅌ',
+        'ㅍ',
+        'ㅎ'
+      ];
       return initials[initialIndex];
     }
     return '';
   }
-  
+
   // 초성 필터 버튼 위젯
   Widget _buildInitialFilter({
     required List<String> items,
@@ -514,21 +562,42 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
         availableInitials.add(initial);
       }
     }
-    
-    const initialOrder = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
-    final sortedInitials = availableInitials.toList()..sort((a, b) {
-      final indexA = initialOrder.indexOf(a);
-      final indexB = initialOrder.indexOf(b);
-      if (indexA == -1 && indexB == -1) return a.compareTo(b);
-      if (indexA == -1) return 1;
-      if (indexB == -1) return -1;
-      return indexA.compareTo(indexB);
-    });
-    
+
+    const initialOrder = [
+      'ㄱ',
+      'ㄲ',
+      'ㄴ',
+      'ㄷ',
+      'ㄸ',
+      'ㄹ',
+      'ㅁ',
+      'ㅂ',
+      'ㅃ',
+      'ㅅ',
+      'ㅆ',
+      'ㅇ',
+      'ㅈ',
+      'ㅉ',
+      'ㅊ',
+      'ㅋ',
+      'ㅌ',
+      'ㅍ',
+      'ㅎ'
+    ];
+    final sortedInitials = availableInitials.toList()
+      ..sort((a, b) {
+        final indexA = initialOrder.indexOf(a);
+        final indexB = initialOrder.indexOf(b);
+        if (indexA == -1 && indexB == -1) return a.compareTo(b);
+        if (indexA == -1) return 1;
+        if (indexB == -1) return -1;
+        return indexA.compareTo(indexB);
+      });
+
     return Wrap(
       spacing: 8.w,
       runSpacing: 8.h,
-        children: [
+      children: [
         GestureDetector(
           onTap: () => onInitialSelected(null),
           child: Container(
@@ -543,8 +612,8 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w600,
                 fontFamily: 'NotoSansKR',
-                color: selectedInitial == null 
-                    ? const Color(0xFFEAB349) 
+                color: selectedInitial == null
+                    ? const Color(0xFFEAB349)
                     : Colors.grey,
               ),
             ),
@@ -566,9 +635,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w600,
                   fontFamily: 'NotoSansKR',
-                  color: isSelected 
-                      ? const Color(0xFFEAB349) 
-                      : Colors.grey,
+                  color: isSelected ? const Color(0xFFEAB349) : Colors.grey,
                 ),
               ),
             ),
@@ -604,10 +671,12 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
         padding: EdgeInsets.all(16.r),
         decoration: BoxDecoration(
           color: isSelected ? Colors.grey.shade200 : Colors.white,
-          border: isSelected ? Border.all(
-            color: Colors.grey.shade300,
-            width: 1,
-          ) : null,
+          border: isSelected
+              ? Border.all(
+                  color: Colors.grey.shade300,
+                  width: 1,
+                )
+              : null,
           borderRadius: BorderRadius.circular(0.r),
         ),
         child: Row(
@@ -619,10 +688,10 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w500,
                   fontFamily: 'NotoSansKR',
-                color: Colors.black,
+                  color: Colors.black,
+                ),
               ),
             ),
-          ),
             SizedBox(width: 12.w),
             AnimatedBuilder(
               animation: controller,
@@ -663,10 +732,10 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
   // 스텝 0: 구인 직종 선택 (메인/서브)
   Widget _buildJobCategoryStep() {
     return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
-          '구인 직종을 선택해주세요!',
+          '구인 직종을 선택해주세요! (최대 3개)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -674,7 +743,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
           ),
         ),
         SizedBox(height: 20.h),
-        
         if (selectedMainCategory == null) ...[
           _buildInitialFilter(
             items: jobData.keys.toList(),
@@ -686,23 +754,21 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
             },
           ),
           SizedBox(height: 16.h),
-          ...jobData.keys
-              .where((category) {
-                if (selectedCategoryInitial == null) return true;
-                return getInitialConsonant(category) == selectedCategoryInitial;
-              })
-              .map((category) {
-                return _buildCheckboxItem(
-                  label: category,
-                  isSelected: false,
-                  onTap: () {
-                    setState(() {
-                      selectedMainCategory = category;
-                      selectedCategoryInitial = null;
-                    });
-                  },
-                );
-              }),
+          ...jobData.keys.where((category) {
+            if (selectedCategoryInitial == null) return true;
+            return getInitialConsonant(category) == selectedCategoryInitial;
+          }).map((category) {
+            return _buildCheckboxItem(
+              label: category,
+              isSelected: false,
+              onTap: () {
+                setState(() {
+                  selectedMainCategory = category;
+                  selectedCategoryInitial = null;
+                });
+              },
+            );
+          }),
         ] else ...[
           Text(
             selectedMainCategory!,
@@ -724,35 +790,33 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
             },
           ),
           SizedBox(height: 16.h),
-          ...(jobData[selectedMainCategory!] ?? [])
-              .where((job) {
-                if (selectedCategoryInitial == null) return true;
-                return getInitialConsonant(job) == selectedCategoryInitial;
-              })
-              .map((job) {
-                final isSelected = selectedJobs.contains(job);
-                return _buildCheckboxItem(
-                  label: job,
-                  isSelected: isSelected,
-                  onTap: () {
-                    setState(() {
-                      if (isSelected) {
-                        selectedJobs.remove(job);
-                      } else {
-                        // 최대 3개까지 선택 가능
-                        // 최대 3개까지 선택 가능
-                        if (selectedJobs.length < 3) {
-                          selectedJobs.add(job);
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('최대 3개까지 선택 가능합니다.')),
-                          );
-                        }
-                      }
-                    });
-                  },
-                );
-              }),
+          ...(jobData[selectedMainCategory!] ?? []).where((job) {
+            if (selectedCategoryInitial == null) return true;
+            return getInitialConsonant(job) == selectedCategoryInitial;
+          }).map((job) {
+            final isSelected = selectedJobs.contains(job);
+            return _buildCheckboxItem(
+              label: job,
+              isSelected: isSelected,
+              onTap: () {
+                setState(() {
+                  if (isSelected) {
+                    selectedJobs.remove(job);
+                  } else {
+                    // 최대 3개까지 선택 가능
+                    // 최대 3개까지 선택 가능
+                    if (selectedJobs.length < 3) {
+                      selectedJobs.add(job);
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('최대 3개까지 선택 가능합니다.')),
+                      );
+                    }
+                  }
+                });
+              },
+            );
+          }),
         ],
       ],
     );
@@ -761,8 +825,8 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
   // 스텝 1: 직책 선택
   Widget _buildWorkPositionStep() {
     return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
           '직책을 선택해주세요! (최대 3개)',
           style: TextStyle(
@@ -778,7 +842,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
             label: position,
             isSelected: isSelected,
             onTap: () {
-                  setState(() {
+              setState(() {
                 if (isSelected) {
                   selectedWorkPositions.remove(position);
                 } else {
@@ -797,12 +861,12 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
       ],
     );
   }
-  
+
   // 스텝 2: 경력 유무 선택
   Widget _buildCareerStep() {
     return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
           '경력 유무를 선택해주세요!',
           style: TextStyle(
@@ -818,7 +882,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
             label: career,
             isSelected: isSelected,
             onTap: () {
-                        setState(() {
+              setState(() {
                 if (isSelected) {
                   _selectedCareer = "";
                 } else {
@@ -831,12 +895,12 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
       ],
     );
   }
-  
+
   // 스텝 3: 희망 재직 기간 선택
   Widget _buildWorkPeriodStep() {
     return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
           '희망 재직 기간을 선택해주세요!',
           style: TextStyle(
@@ -852,7 +916,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
             label: period,
             isSelected: isSelected,
             onTap: () {
-                        setState(() {
+              setState(() {
                 if (isSelected) {
                   _selectedWorkPeriod = "";
                 } else {
@@ -869,8 +933,8 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
   // 스텝 4: 급여 선택
   Widget _buildPayStep() {
     return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
           '급여를 선택해주세요!',
           style: TextStyle(
@@ -886,7 +950,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
             label: pay,
             isSelected: isSelected,
             onTap: () {
-                        setState(() {
+              setState(() {
                 if (isSelected) {
                   _selectedWorkPay = "";
                 } else {
@@ -999,7 +1063,8 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
 
       if (payload.length > 1) {
         final res = await http.post(
-          Uri.parse('https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+          Uri.parse(
+              'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(payload),
         );
@@ -1055,8 +1120,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
         final prefs = await SharedPreferences.getInstance();
         final corpId = prefs.getString('corpId');
         if (corpId != null && corpId.isNotEmpty) {
-          await prefs.setString(
-              'corp_career_input_progress_$corpId', 'corp_3');
+          await prefs.setString('corp_career_input_progress_$corpId', 'corp_3');
           debugPrint('📍 진행 상태 되돌림: corp_3');
         }
 
@@ -1073,7 +1137,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
 
   Widget _buildBottomButton() {
     final isLastStep = stepIndex == 4;
-    
+
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
@@ -1095,7 +1159,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
                 height: 52.h,
                 child: ElevatedButton(
                   onPressed: _isSaving ? null : _previousStep,
-                            style: ElevatedButton.styleFrom(
+                  style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.grey.shade100,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -1115,10 +1179,10 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
               ),
             ),
             SizedBox(width: 12.w),
-                        Expanded(
+            Expanded(
               child: SizedBox(
                 height: 52.h,
-                          child: ElevatedButton(
+                child: ElevatedButton(
                   onPressed: _isSaving || !_isNextButtonEnabled
                       ? null
                       : (isLastStep
@@ -1127,14 +1191,16 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
                               setState(() {
                                 _isSaving = true;
                               });
-                              
+
                               await _saveJobData();
 
-                              final prefs = await SharedPreferences.getInstance();
+                              final prefs =
+                                  await SharedPreferences.getInstance();
                               final corpId = prefs.getString('corpId');
                               if (corpId != null && corpId.isNotEmpty) {
                                 await prefs.setString(
-                                    'corp_career_input_progress_$corpId', 'corp_4');
+                                    'corp_career_input_progress_$corpId',
+                                    'corp_4');
                                 debugPrint('📍 진행 상태 저장: corp_4');
                               }
 
@@ -1148,7 +1214,8 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
                                   Navigator.of(context).pop(true);
                                 } else {
                                   // 다음 페이지로 이동
-                                  Navigator.of(context).push(_createCardRoute());
+                                  Navigator.of(context)
+                                      .push(_createCardRoute());
                                 }
                               }
                             }
@@ -1160,14 +1227,15 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                     ),
-                    backgroundColor: MaterialStateProperty.resolveWith((states) {
+                    backgroundColor:
+                        MaterialStateProperty.resolveWith((states) {
                       if (states.contains(MaterialState.disabled)) {
                         return Colors.grey.shade700;
                       }
                       return const Color(0xFFEAB349);
                     }),
                   ),
-                            child: _isSaving
+                  child: _isSaving
                       ? SizedBox(
                           width: 24.w,
                           height: 24.h,
@@ -1187,10 +1255,10 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
                         ),
                 ),
               ),
-                    ),
-                  ],
-                ),
-              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1201,10 +1269,12 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
         ? media.viewPadding.top
         : baseTopPadding;
-    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
-    
+    final double navHeight =
+        dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+
     // 하단 버튼 높이 계산 (SafeArea 포함)
-    final double bottomButtonHeight = 52.h + 32.r + media.viewPadding.bottom; // 버튼 높이 + padding + SafeArea
+    final double bottomButtonHeight =
+        52.h + 32.r + media.viewPadding.bottom; // 버튼 높이 + padding + SafeArea
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -1300,8 +1370,9 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2> with Tic
   Route _createCardRoute({Widget Function(BuildContext)? builder}) {
     return PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 300),
-      pageBuilder: (context, animation, secondaryAnimation) =>
-          builder != null ? builder(context) : const CorpCareerInputKeyWord3(), // 이동할 다음 페이지
+      pageBuilder: (context, animation, secondaryAnimation) => builder != null
+          ? builder(context)
+          : const CorpCareerInputKeyWord3(), // 이동할 다음 페이지
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         // 왼쪽에서 오른쪽으로 슬라이드
         final offsetAnimation = Tween<Offset>(
@@ -1387,7 +1458,8 @@ class _YearMonthPicker extends StatefulWidget {
   State<_YearMonthPicker> createState() => _YearMonthPickerState();
 }
 
-class _YearMonthPickerState extends State<_YearMonthPicker> with TickerProviderStateMixin {
+class _YearMonthPickerState extends State<_YearMonthPicker>
+    with TickerProviderStateMixin {
   int _selectedIndex = 0;
   final Map<String, AnimationController> _checkAnimationControllers = {};
 
@@ -1431,10 +1503,12 @@ class _YearMonthPickerState extends State<_YearMonthPicker> with TickerProviderS
         padding: EdgeInsets.all(16.r),
         decoration: BoxDecoration(
           color: isSelected ? Colors.grey.shade200 : Colors.white,
-          border: isSelected ? Border.all(
-            color: Colors.grey.shade300,
-            width: 1,
-          ) : null,
+          border: isSelected
+              ? Border.all(
+                  color: Colors.grey.shade300,
+                  width: 1,
+                )
+              : null,
           borderRadius: BorderRadius.circular(12.r),
         ),
         child: Row(
@@ -1453,7 +1527,7 @@ class _YearMonthPickerState extends State<_YearMonthPicker> with TickerProviderS
             SizedBox(width: 12.w),
             AnimatedBuilder(
               animation: controller,
-        builder: (context, child) {
+              builder: (context, child) {
                 return CustomPaint(
                   size: Size(24.w, 24.w),
                   painter: CheckmarkPainter(
@@ -1557,4 +1631,3 @@ class _YearMonthPickerState extends State<_YearMonthPicker> with TickerProviderS
     );
   }
 }
-

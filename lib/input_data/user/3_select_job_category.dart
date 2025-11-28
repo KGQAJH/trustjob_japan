@@ -370,7 +370,7 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
       '약사',
       '간호/간호조무사',
       '물리치료/작업치료',
-      '放射선사/임상병리',
+      '방사선사/임상병리',
       '치과위생/치기공',
       '보건/위생/검사',
       '의료기기/제약',
@@ -485,8 +485,10 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
     }
 
     // '>' 표기를 공백으로 변경
-    final formattedLocations = selectedLocations.map((loc) => loc.replaceAll(' > ', ' ')).toList();
-    final formattedJobs = selectedJobs.map((job) => job.replaceAll(' > ', ' ')).toList();
+    final formattedLocations =
+        selectedLocations.map((loc) => loc.replaceAll(' > ', ' ')).toList();
+    final formattedJobs =
+        selectedJobs.map((job) => job.replaceAll(' > ', ' ')).toList();
 
     final jobData = {
       'userId': userId,
@@ -599,7 +601,8 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
     try {
       debugPrint('🔍 [3_select_job_category] DB에서 데이터 조회 시작: $userId');
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/user_career_input2/getJobData/$userId'),
+        Uri.parse(
+            'https://api.itlab.io.kr/user_career_input2/getJobData/$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -613,7 +616,8 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
               // stepIndex는 0으로 초기화 (첫 번째 스텝부터 시작)
               stepIndex = 0;
             });
-            debugPrint('✅ [3_select_job_category] DB 조회 완료: locations=$selectedLocations, jobs=$selectedJobs');
+            debugPrint(
+                '✅ [3_select_job_category] DB 조회 완료: locations=$selectedLocations, jobs=$selectedJobs');
           }
         } else {
           debugPrint('📭 [3_select_job_category] DB에 저장된 데이터 없음');
@@ -1196,7 +1200,6 @@ class UserCareerInputJobState extends State<UserCareerInputJob>
         selectedSubJobInitial = null; // 소분류 초성 필터 초기화
       });
     }
-
 
     if (stepIndex < 1) {
       setState(() {

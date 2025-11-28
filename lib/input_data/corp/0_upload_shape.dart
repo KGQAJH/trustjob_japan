@@ -640,19 +640,65 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
     }
   }
 
-  // 이미지 제거 (프레임 인덱스별)
-  void _removeImageForFrame(int frameIndex) {
+  // 이미지 제거 (프레임 인덱스별) - DB에서도 즉시 삭제
+  Future<void> _removeImageForFrame(int frameIndex) async {
+    String? imageToDelete;
+
+    // 삭제할 이미지 경로 확인
+    if (frameIndex == 0) {
+      imageToDelete = logoPath;
+    } else if (frameIndex == 1) {
+      imageToDelete = overview1Path;
+    } else if (frameIndex == 2) {
+      imageToDelete = overview2Path;
+    } else if (frameIndex == 3) {
+      imageToDelete = interior1Path;
+    } else if (frameIndex == 4) {
+      imageToDelete = interior2Path;
+    }
+
+    // S3 URL인 경우 서버에서 삭제
+    if (imageToDelete != null && _isS3Url(imageToDelete)) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final corpId = prefs.getString('corpId') ?? widget.corpId;
+
+        final response = await http.delete(
+          Uri.parse('$serverUrl/deleteImage'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'corpId': corpId,
+            'imageUrl': imageToDelete,
+          }),
+        );
+
+        if (response.statusCode == 200) {
+          debugPrint('🗑️ DB에서 이미지 삭제 완료: $imageToDelete');
+        } else {
+          debugPrint('❌ 이미지 삭제 실패: ${response.body}');
+        }
+      } catch (e) {
+        debugPrint('❌ 이미지 삭제 중 오류: $e');
+      }
+    }
+
+    // UI 상태 업데이트
     setState(() {
       if (frameIndex == 0) {
         logoPath = null;
+        _originalLogoPath = null;
       } else if (frameIndex == 1) {
         overview1Path = null;
+        _originalOverview1Path = null;
       } else if (frameIndex == 2) {
         overview2Path = null;
+        _originalOverview2Path = null;
       } else if (frameIndex == 3) {
         interior1Path = null;
+        _originalInterior1Path = null;
       } else if (frameIndex == 4) {
         interior2Path = null;
+        _originalInterior2Path = null;
       }
       if (!_hasAnyPreviewImage) {
         _previewIndex = 0;

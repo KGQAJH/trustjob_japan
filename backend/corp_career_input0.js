@@ -212,7 +212,71 @@ router.get("/getImages", async (req, res) => {
 });
 
 /*───────────────────────────────────────────────────────────────────┐
-│ 7. Multer 전역 에러 핸들러                                        │
+│ 7. 기업 이미지 삭제 (/deleteImage)                                  │
+└───────────────────────────────────────────────────────────────────*/
+router.delete("/deleteImage", async (req, res) => {
+  const { corpId, imageUrl } = req.body;
+
+  if (!corpId || !imageUrl) {
+    return res.status(400).json({ ok: false, message: "corpId와 imageUrl이 필요합니다." });
+  }
+
+  const conn = await db.getConnection();
+  try {
+    // DB에서 이미지 정보 조회
+    const [rows] = await conn.execute(
+      `SELECT id, s3_key, compressed_s3_key
+       FROM uploaded_images_corp
+       WHERE corp_id = ? AND (compressed_s3_url = ? OR s3_url = ?)`,
+      [corpId, imageUrl, imageUrl]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ ok: false, message: "이미지를 찾을 수 없습니다." });
+    }
+
+    const image = rows[0];
+
+    // S3에서 원본 및 압축본 삭제
+    const deletePromises = [];
+    if (image.s3_key) {
+      deletePromises.push(
+        s3.deleteObject({
+          Bucket: S3_BUCKET_NAME,
+          Key: image.s3_key,
+        }).promise()
+      );
+    }
+    if (image.compressed_s3_key) {
+      deletePromises.push(
+        s3.deleteObject({
+          Bucket: S3_BUCKET_NAME,
+          Key: image.compressed_s3_key,
+        }).promise()
+      );
+    }
+
+    await Promise.all(deletePromises);
+    console.log("🗑️ S3 이미지 삭제 완료:", image.s3_key, image.compressed_s3_key);
+
+    // DB에서 레코드 삭제
+    await conn.execute(
+      `DELETE FROM uploaded_images_corp WHERE id = ?`,
+      [image.id]
+    );
+    console.log("🛢️ DB 레코드 삭제 완료:", image.id);
+
+    res.json({ ok: true, message: "이미지 삭제 완료" });
+  } catch (err) {
+    console.error("❌ [deleteImage] 오류:", err.message);
+    res.status(500).json({ ok: false, message: "이미지 삭제 중 오류 발생", error: err.message });
+  } finally {
+    conn.release();
+  }
+});
+
+/*───────────────────────────────────────────────────────────────────┐
+│ 8. Multer 전역 에러 핸들러                                        │
 └───────────────────────────────────────────────────────────────────*/
 router.use((err, req, res, next) => {
   console.error("🔴 [corp_career_input0] 에러 발생:", err.message);
