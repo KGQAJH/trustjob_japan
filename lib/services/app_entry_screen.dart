@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:async';
+import 'dart:io';
 import '../login.dart';
 import '../maching_card/user/match_card_all_list.dart';
 import '../maching_card/corp/match_card_all_list_corp.dart';
@@ -44,18 +45,26 @@ class AppEntryScreen extends StatefulWidget {
 class _AppEntryScreenState extends State<AppEntryScreen> {
   bool? isLoggedIn;
   Widget? _targetScreen; // 미리 준비된 화면
+  bool _updateRequired = false; // 업데이트 필요 여부
 
   @override
   void initState() {
     super.initState();
 
-    // ✅ 앱 실행 시 버전 체크
-    _checkVersion();
-
     // ✅ 앱 실행 시 글로벌 Socket.io 연결 (동시접속자 추적용)
     SocketService().initialize();
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // ✅ 서버 버전 체크 (먼저 실행 - 426 에러 시 업데이트 화면 표시)
+      final versionOk = await _checkServerVersion();
+      if (!versionOk) {
+        // 업데이트 필요 - 더 이상 진행하지 않음
+        return;
+      }
+
+      // ✅ 기존 버전 체크 (CloudFront JSON)
+      await _checkVersion();
+
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('event_popup_active', false);
 
@@ -98,6 +107,84 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
         MaterialPageRoute(builder: (_) => _targetScreen!),
       );
     });
+  }
+
+  /// 서버 API를 통한 버전 체크 (426 에러 감지)
+  Future<bool> _checkServerVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final appVersion = '${info.version}+${info.buildNumber}';
+      debugPrint('📦 앱 버전: $appVersion');
+
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/ping'),
+        headers: {'app-version': appVersion},
+      ).timeout(const Duration(seconds: 10));
+
+      debugPrint('📡 서버 응답: ${response.statusCode}');
+
+      if (response.statusCode == 426) {
+        // 업데이트 필요
+        if (!mounted) return false;
+
+        setState(() {
+          _updateRequired = true;
+        });
+
+        final body = jsonDecode(response.body);
+        final minimumVersion = body['minimum_version'] ?? '최신 버전';
+
+        await showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => PopScope(
+            canPop: false,
+            child: AlertDialog(
+              title: const Text(
+                '업데이트 필요',
+                style: TextStyle(
+                  fontFamily: 'NotoSansKR',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              content: Text(
+                '새 버전이 출시되었습니다.\n앱을 업데이트해 주세요.\n\n현재 버전: $appVersion\n최소 버전: $minimumVersion',
+                style: const TextStyle(fontFamily: 'NotoSansKR'),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () async {
+                    // 스토어로 이동
+                    final storeUrl = Platform.isIOS
+                        ? 'https://apps.apple.com/app/id6751824018'
+                        : 'https://play.google.com/store/apps/details?id=kr.io.itlab.trustjob';
+                    final uri = Uri.parse(storeUrl);
+                    if (await canLaunchUrl(uri)) {
+                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    }
+                  },
+                  child: const Text(
+                    '업데이트',
+                    style: TextStyle(
+                      fontFamily: 'NotoSansKR',
+                      color: Color(0xFFEAB349),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        return false;
+      }
+
+      return true;
+    } catch (e) {
+      debugPrint('❌ 서버 버전 체크 오류: $e');
+      // 네트워크 오류 시 일단 통과 (오프라인 상태 등)
+      return true;
+    }
   }
 
   /// 스플래시 단계에서 데이터 로딩하고 타겟 화면 준비
