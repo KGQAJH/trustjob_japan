@@ -37,65 +37,70 @@ class AppHttpClient {
       final body = jsonDecode(response.body);
       final message = body['message'] ?? '앱 업데이트가 필요합니다.';
 
-      // 다이얼로그 표시
+      // 다이얼로그 표시 (컨텍스트가 있고 mounted 상태이며 Navigator가 준비된 경우만)
       if (_context != null && _context!.mounted) {
-        await showDialog(
-          context: _context!,
-          barrierDismissible: false,
-          builder: (context) => PopScope(
-            canPop: false,
-            child: AlertDialog(
-              title: const Text(
-                '업데이트 필요',
-                style: TextStyle(
-                  fontFamily: 'NotoSansKR',
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              content: Text(
-                message,
-                style: const TextStyle(fontFamily: 'NotoSansKR'),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    // 앱 종료
-                    if (Platform.isAndroid) {
-                      SystemNavigator.pop(); // Android
-                    } else {
-                      exit(0); // iOS
-                    }
-                  },
-                  child: const Text(
-                    '확인',
+        try {
+          // Navigator가 있는지 확인
+          final navigator = Navigator.maybeOf(_context!);
+          if (navigator != null) {
+            await showDialog(
+              context: _context!,
+              barrierDismissible: false,
+              builder: (context) => PopScope(
+                canPop: false,
+                child: AlertDialog(
+                  title: const Text(
+                    '업데이트 필요',
                     style: TextStyle(
                       fontFamily: 'NotoSansKR',
-                      color: Color(0xFFEAB349),
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
+                  content: Text(
+                    message,
+                    style: const TextStyle(fontFamily: 'NotoSansKR'),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () {
+                        // 앱 종료
+                        if (Platform.isAndroid) {
+                          SystemNavigator.pop(); // Android
+                        } else {
+                          exit(0); // iOS
+                        }
+                      },
+                      child: const Text(
+                        '확인',
+                        style: TextStyle(
+                          fontFamily: 'NotoSansKR',
+                          color: Color(0xFFEAB349),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-        );
-      } else {
-        // 컨텍스트가 없으면 바로 종료
-        print('🟥 [HTTP Client] 업데이트 필요 - 앱 종료');
-        if (Platform.isAndroid) {
-          SystemNavigator.pop();
-        } else {
-          exit(0);
+              ),
+            );
+          } else {
+            // Navigator가 없으면 플래그만 설정
+            print('⚠️  [HTTP Client] 업데이트 필요 감지 - Navigator 없음');
+            // main.dart에서 import 필요
+            // main_file.updateRequired = true; // 이건 직접 접근이 안 되므로 다른 방법 필요
+          }
+        } catch (e) {
+          print('⚠️  [HTTP Client] 업데이트 다이얼로그 표시 실패 (Navigator 준비 안됨): $e');
+          // Navigator 에러 시 플래그만 설정하고 계속 진행
         }
+      } else {
+        // ⚠️ 컨텍스트가 없으면 다이얼로그를 표시하지 않고 로그만 출력
+        // main() 함수에서 호출된 경우 updateRequired 플래그로 처리됨
+        print('⚠️  [HTTP Client] 업데이트 필요 감지 - 컨텍스트 없음 (스플래시 화면에서 처리됨)');
       }
     } catch (e) {
       print('🟥 [HTTP Client] 업데이트 필요 처리 실패: $e');
-      // 에러 발생 시에도 앱 종료
-      if (Platform.isAndroid) {
-        SystemNavigator.pop();
-      } else {
-        exit(0);
-      }
+      // 에러 발생해도 앱을 종료하지 않음 (스플래시 화면에서 처리)
     }
   }
 

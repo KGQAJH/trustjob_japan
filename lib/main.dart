@@ -137,26 +137,36 @@ void main() async {
       await AppHttpClient.initialize();
       print("✅ HTTP Client 초기화 완료");
 
-      // ✅ 앱 시작 시 버전 체크
+      // ✅ 앱 시작 시 버전 체크 (타임아웃 추가) - 426 응답 시 플래그만 설정
       try {
         final response = await http.get(
           Uri.parse('https://api.itlab.io.kr/ping'),
           headers: {
             'app-version': AppHttpClient.defaultHeaders['app-version'] ?? '1.5.2+8',
           },
+        ).timeout(
+          const Duration(seconds: 5),
+          onTimeout: () {
+            print('⚠️  [Version Check] 버전 체크 타임아웃 - 앱 실행 계속');
+            return http.Response('timeout', 408);
+          },
         );
 
         if (response.statusCode == 426) {
-          print('🚫 [Version Check] 앱 업데이트 필요 - 앱 종료 예정');
+          print('🚫 [Version Check] 앱 업데이트 필요 - updateRequired 플래그 설정');
           updateRequired = true;
+          // ⚠️ 여기서는 다이얼로그를 표시하지 않음 (Navigator 컨텍스트가 없음)
+          // run_app.dart의 SplashStoryPage에서 처리
+        } else if (response.statusCode == 408) {
+          print('⚠️  [Version Check] 버전 체크 타임아웃 - 앱 실행 계속');
         } else {
           print('✅ [Version Check] 버전 체크 통과');
         }
       } catch (e) {
-        print('⚠️  [Version Check] 버전 체크 실패 (서버 연결 불가): $e');
+        print('⚠️  [Version Check] 버전 체크 실패 (서버 연결 불가): $e - 앱 실행 계속');
       }
     } catch (e) {
-      print("❌ HTTP Client 초기화 실패: $e");
+      print("❌ HTTP Client 초기화 실패: $e - 앱 실행 계속");
     }
 
     // 날짜 초기화
@@ -270,6 +280,22 @@ Future<void> _initializeFCM() async {
 
     if (settings.authorizationStatus == AuthorizationStatus.authorized) {
       print('✅ FCM 알림 권한 승인됨');
+
+      // iOS에서 APNS 토큰 먼저 요청 (필수)
+      if (Platform.isIOS) {
+        try {
+          final apnsToken = await FirebaseMessaging.instance.getAPNSToken();
+          if (apnsToken != null) {
+            print('✅ APNS Token 획득: ${apnsToken.substring(0, 10)}...');
+          } else {
+            print('⚠️  APNS Token이 없습니다. FCM 토큰 획득을 건너뜁니다.');
+            return; // APNS 토큰이 없으면 FCM 토큰 획득 불가
+          }
+        } catch (e) {
+          print('⚠️  APNS Token 획득 실패: $e');
+          return;
+        }
+      }
 
       // FCM 토큰 가져오기
       String? token = await FirebaseMessaging.instance.getToken();
