@@ -1168,7 +1168,37 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: _buildSingleItemCard(searchUnlockItem, _buyItem),
+      child: Stack(
+        children: [
+          // 기존 검색 프레임 카드
+          _buildSingleItemCard(searchUnlockItem, _buyItem),
+          // Lottie 애니메이션 오버레이
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFEAB349).withValues(alpha: 0.4),
+                      spreadRadius: 8,
+                      blurRadius: 20,
+                      offset: const Offset(0, 0),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Lottie.asset(
+                    'assets/lottie/search_item.json',
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

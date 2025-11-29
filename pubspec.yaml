@@ -166,6 +166,7 @@ flutter:
     - assets/icon_img/input/id_pic_corp_1.png
     - assets/icon_img/input/id_pic_corp_2.png
     - assets/lottie/loading_ui.json
+    - assets/lottie/search_item.json
 
     #- assets/location.png
 
