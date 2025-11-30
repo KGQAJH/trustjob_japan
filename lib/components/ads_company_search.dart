@@ -422,7 +422,17 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
                                             () => _currentPage[id] = p),
                                         itemBuilder: (_, i) => Image.network(
                                             urls[i],
-                                            fit: BoxFit.cover),
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (context, error, stackTrace) {
+                                              return Container(
+                                                color: Colors.grey.shade300,
+                                                child: Icon(
+                                                  Icons.image_not_supported,
+                                                  color: Colors.grey.shade500,
+                                                ),
+                                              );
+                                            },
+                                          ),
                                       ),
                                     ),
                                     const SizedBox(height: 6),

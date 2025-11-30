@@ -187,7 +187,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     SvgPicture.asset(
-                      'assets/icon_img/navigation/nv_search.svg',
+                      'assets/icon_img/navigation/nv_gicjob.svg',
                       width: iconSize,
                       height: iconSize,
                       colorFilter: ColorFilter.mode(

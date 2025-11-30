@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
@@ -9,8 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
-import 'package:trustjob/components/top_navigation_bar_nomal_form.dart';
-import 'package:trustjob/components/bottom_nv.dart';
+import 'package:trustjob/components/top_navigation_bar_nomal_form_main.dart';
 
 // ───────────────────────────────────────────────────────────────────────────────
 class SubscriptionPage extends StatefulWidget {
@@ -31,7 +31,7 @@ class SubscriptionPage extends StatefulWidget {
   State<SubscriptionPage> createState() => _SubscriptionPageState();
 }
 
-class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerProviderStateMixin {
+class _SubscriptionPageState extends State<SubscriptionPage> with TickerProviderStateMixin {
   final _iap = InAppPurchase.instance;
   late StreamSubscription<List<PurchaseDetails>> _sub;
 
@@ -82,9 +82,22 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
   // 탭 컨트롤러
   late TabController _tabController;
   
-  // 광고 섹션 확장 상태
-  bool _isDailyAdExpanded = false;
-  bool _isSearchAdExpanded = false;
+  // 광고 섹션 확장 상태 (사용 안 함 - 광고 등록 섹션으로 통합됨)
+  // bool _isDailyAdExpanded = false;
+  // bool _isSearchAdExpanded = false;
+
+  // 검색 섹션 그라데이션 애니메이션
+  AnimationController? _searchGradientController;
+  Animation<double>? _searchGradientAnimation;
+  bool _isSearchSelected = false;
+
+  // 광고 등록 섹션 상태
+  String? _selectedTabType; // 'daily' or 'search'
+  String? _selectedAdGrade; // 'frontier', 'prime', 'basic'
+  AnimationController? _adLottieController;
+
+  // 장바구니 상태
+  List<Map<String, dynamic>> _cartItems = []; // 장바구니 아이템 리스트
 
   void _handleScroll() {
     if (_scrollController.hasClients) {
@@ -188,6 +201,25 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _scrollController.addListener(_handleScroll);
+    
+    // 검색 섹션 그라데이션 애니메이션 초기화
+    _searchGradientController = AnimationController(
+      duration: const Duration(milliseconds: 500),
+      vsync: this,
+    );
+    _searchGradientAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _searchGradientController!,
+        curve: Curves.easeInOut,
+      ),
+    );
+    
+    // 광고 등록 Lottie 애니메이션 컨트롤러 초기화 (0.5배 속도)
+    _adLottieController = AnimationController(
+      duration: const Duration(seconds: 4), // 2초 * 2 = 0.5배 속도
+      vsync: this,
+    );
+    
     debugPrint('[00] initState 호출');
     userCoin = widget.initialCoin ?? 0;
     _initializeAll(); // ✅ 모든 초기화를 순차적으로 실행
@@ -221,7 +253,41 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
         setState(() {
           _isDataLoaded = true;
         });
+        // 초기 선택: 데일리 탭 + 잔여 수량이 있는 가격이 높은 상품
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _setInitialSelection();
+          }
+        });
       }
+    }
+  }
+
+  /// 초기 선택 설정: 데일리 탭 + 잔여 수량이 있는 가격이 높은 상품
+  void _setInitialSelection() {
+    if (!mounted) return;
+    
+    setState(() {
+      // 데일리 탭 기본 선택
+      _selectedTabType = 'daily';
+      
+      // 잔여 수량이 있는 상품 중 가격이 높은 순서로 선택
+      // 프론티어 (7000) > 프라임 (4000) > 베이직 (2000)
+      if (!isALocked && !isAPurchased) {
+        _selectedAdGrade = 'frontier';
+      } else if (!isBLocked && !isBPurchased) {
+        _selectedAdGrade = 'prime';
+      } else if (!isCLocked && !isCPurchased) {
+        _selectedAdGrade = 'basic';
+      } else {
+        _selectedAdGrade = null;
+      }
+    });
+    
+    // Lottie 애니메이션 재생
+    if (_selectedAdGrade != null && _adLottieController != null) {
+      _adLottieController!.reset();
+      _adLottieController!.repeat();
     }
   }
 
@@ -674,6 +740,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
   void dispose() {
     debugPrint('[99] dispose – purchaseStream 구독 해제');
     _countdownTimer?.cancel();  // ⏱️ 카운트다운 타이머 해제
+    _searchGradientController?.dispose();  // 검색 섹션 그라데이션 애니메이션 해제
+    _adLottieController?.dispose();  // 광고 등록 Lottie 애니메이션 해제
     _tabController.dispose();
     _scrollController.dispose();
     _sub.cancel();
@@ -993,8 +1061,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
         ? media.viewPadding.top
         : baseTopPadding;
-    final double navHeight =
-        dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+    final double navHeight = dynamicTopPadding +
+        40.h +
+        30.h; // dynamicTopPadding + title area + tab area
 
     // ✅ 데이터 로딩 중이면 로딩 화면 표시
     if (!_isDataLoaded) {
@@ -1031,8 +1100,10 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
               top: 0,
               left: 0,
               right: 0,
-              child: TopNavigationBarNomalForm(
+              child: TopNavigationBarNomalFormMain(
                 title: "Cash-Shop",
+                currentUserType: widget.currentUserType,
+                isScrolled: false,
                 onBack: () => Navigator.pop(context),
               ),
             ),
@@ -1043,10 +1114,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
 
     return Scaffold(
       backgroundColor: Colors.white,
-      bottomNavigationBar: BottomNavigationBarWidget(
-        selectedMenu: 'MY',
-        currentUserType: widget.currentUserType,
-      ),
       body: Stack(
         children: [
           // 스크롤 컨텐츠
@@ -1054,28 +1121,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
             child: Column(
               children: [
                 SizedBox(height: navHeight),
-                // 탭 메뉴
-                Container(
-                  color: Colors.white,
-                  child: TabBar(
-                    controller: _tabController,
-                    labelColor: const Color(0xFFEAB349),
-                    unselectedLabelColor: Colors.grey,
-                    indicatorColor: const Color(0xFFEAB349),
-                    labelStyle: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    unselectedLabelStyle: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.normal,
-                    ),
-                    tabs: const [
-                      Tab(text: '상품'),
-                      Tab(text: '씨앗'),
-                    ],
-                  ),
-                ),
                 Expanded(
                   child: TabBarView(
                     controller: _tabController,
@@ -1087,16 +1132,24 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const SizedBox(height: 16),
-                            _buildCoinStatus(),
-                            const SizedBox(height: 24),
+                            // 콘텐츠 기능 구매 헤더
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Text(
+                                '콘텐츠 열기',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
                             // 검색 기능 해제
                             _buildSearchUnlockSection(),
                             const SizedBox(height: 16),
-                            // 데일리 탭 광고
-                            _buildDailyAdSection(),
-                            const SizedBox(height: 16),
-                            // 서치 탭 광고
-                            _buildSearchAdSection(),
+                            // 광고 등록 섹션 (데일리 + 서치 통합)
+                            _buildAdRegistrationSection(),
                             const SizedBox(height: 30),
                           ],
                         ),
@@ -1108,8 +1161,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const SizedBox(height: 16),
-                            _buildCoinStatus(),
-                            const SizedBox(height: 24),
                             _buildListCoinButtons(coinProducts),
                             const SizedBox(height: 30),
                           ],
@@ -1118,6 +1169,8 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
                     ],
                   ),
                 ),
+                // 하단 장바구니 영역
+                _buildCartSection(),
               ],
             ),
           ),
@@ -1125,7 +1178,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
           // 그라데이션 오버레이 (스크롤 시에만 표시)
           if (_isScrolled)
             Positioned(
-              top: navHeight + 48, // 탭 높이 추가
+              top: navHeight,
               left: 0,
               right: 0,
               child: IgnorePointer(
@@ -1150,8 +1203,15 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
             top: 0,
             left: 0,
             right: 0,
-            child: TopNavigationBarNomalForm(
+            child: TopNavigationBarNomalFormMain(
               title: "씨앗 결제",
+              currentUserType: widget.currentUserType,
+              isScrolled: _isScrolled,
+              tabs: const [
+                Tab(text: '상품'),
+                Tab(text: '씨앗'),
+              ],
+              tabController: _tabController,
               onBack: () => Navigator.pop(context),
             ),
           ),
@@ -1166,155 +1226,583 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
       (item) => item['product_id'] == 'search_unlock',
     );
 
+    final bool isDisabled = isSearchPurchased;
+
+    // 구매 완료 상태면 그라데이션 효과 제거
+    if (isDisabled && _isSearchSelected && _searchGradientController != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _searchGradientController != null) {
+          setState(() {
+            _isSearchSelected = false; // 그라데이션 효과 제거
+          });
+          _searchGradientController!.reset();
+        }
+      });
+    } else if (!isDisabled && _isSearchSelected && _searchGradientController != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _searchGradientController != null) {
+          setState(() {
+            _isSearchSelected = false;
+          });
+          _searchGradientController!.reset();
+        }
+      });
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Stack(
+        child: GestureDetector(
+          onTap: isDisabled || _searchGradientController == null
+              ? null
+              : () {
+                  // 클릭 시 장바구니에 추가
+                  _addToCart(searchUnlockItem, category: '콘텐츠 열기');
+                  // 클릭 시 애니메이션 시작
+                  _searchGradientController!.forward().then((_) {
+                    if (mounted && _isSearchSelected && _searchGradientController != null) {
+                      // 선택된 상태: 무한 재생
+                      _searchGradientController!.repeat();
+                    }
+                  });
+                  setState(() {
+                    _isSearchSelected = true;
+                  });
+                },
+        child: Opacity(
+          opacity: isDisabled ? 0.6 : 1.0,
+          child: Container(
+            height: 300, // 전체 높이 설정
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: ClipRRect(
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(0),
+                topRight: Radius.circular(0),
+                bottomLeft: Radius.circular(16),
+                bottomRight: Radius.circular(16),
+              ),
+              child: Stack(
+                children: [
+                  // 상단 절반: Lottie 애니메이션 (그라데이션 효과 없음)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 150, // 높이의 절반
+                    child: IgnorePointer(
+                      child: Lottie.asset(
+                        'assets/lottie/search_item.json',
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                  // 클릭 시 그라데이션 애니메이션 효과 (구매 완료 시 제거)
+                  if (_searchGradientAnimation != null && !isDisabled && _isSearchSelected)
+                    AnimatedBuilder(
+                      animation: _searchGradientAnimation!,
+                      builder: (context, child) {
+                        return Positioned.fill(
+                          child: IgnorePointer(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(16),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    const Color(0xFFEAB349)
+                                        .withValues(alpha: 0.0 + (_searchGradientAnimation!.value * 0.3)),
+                                    const Color(0xFFEAB349)
+                                        .withValues(alpha: 0.0 + (_searchGradientAnimation!.value * 0.2)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  // 하단 절반: 설명 프레임 (흰색 반투명 + 블러)
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: 150, // 높이의 절반
+                    child: ClipRRect(
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.5),
+                            borderRadius: const BorderRadius.only(
+                              bottomLeft: Radius.circular(16),
+                              bottomRight: Radius.circular(16),
+                            ),
+                          ),
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              // Title과 Price (같은 행)
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    '일잘러 직접 찾기!',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                  // 구매 완료 시 유효기간 표시, 미구매 시 가격 표시
+                                  isDisabled && _searchAdExpiresAt != null
+                                      ? Text(
+                                          '구매 완료 (${_formatRemainingTime(_searchAdExpiresAt!)})',
+                                          style: const TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.green,
+                                          ),
+                                        )
+                                      : Text(
+                                          '3,500 씨앗',
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.bold,
+                                            color: const Color.fromARGB(255, 255, 179, 37),
+                                            shadows: [
+                                              Shadow(
+                                                color: const Color(0xFFEAB349),
+                                                offset: const Offset(0, 0),
+                                                blurRadius: 20,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                ],
+                              ),
+                              // Sub 설명
+                              const Text(
+                                '서치 탭의 검색 기능을 통해 우리 회사에 꼭 필요한 인재에게 직접 제의해보세요!',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  height: 1.4,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              // Summary
+                              Text(
+                                '*해당 상품은 구매 시점부터 7일간 사용 가능합니다.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade700,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // 광고 등록 섹션 (데일리 + 서치 통합)
+  Widget _buildAdRegistrationSection() {
+    // 선택된 상품 정보 가져오기
+    Map<String, dynamic>? selectedItem;
+    if (_selectedTabType != null && _selectedAdGrade != null) {
+      String productId = '';
+      if (_selectedTabType == 'daily') {
+        if (_selectedAdGrade == 'frontier') productId = 'corp_ad_A';
+        else if (_selectedAdGrade == 'prime') productId = 'corp_ad_B';
+        else if (_selectedAdGrade == 'basic') productId = 'corp_ad_C';
+      } else if (_selectedTabType == 'search') {
+        if (_selectedAdGrade == 'frontier') productId = 'corp_ad_search_a';
+        else if (_selectedAdGrade == 'prime') productId = 'corp_ad_search_b';
+        else if (_selectedAdGrade == 'basic') productId = 'corp_ad_search_c';
+      }
+      
+      if (productId.isNotEmpty) {
+        try {
+          selectedItem = purchasableItems.firstWhere(
+            (item) => item['product_id'] == productId,
+          );
+        } catch (e) {
+          selectedItem = null;
+        }
+      }
+    }
+
+    // Lottie 애니메이션 파일 경로 결정
+    String? lottiePath;
+    if (_selectedTabType == 'daily') {
+      lottiePath = 'assets/lottie/daily_ads.json';
+    } else if (_selectedTabType == 'search') {
+      lottiePath = 'assets/lottie/search_ads.json';
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 기존 검색 프레임 카드
-          _buildSingleItemCard(searchUnlockItem, _buyItem),
-          // Lottie 애니메이션 오버레이
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Container(
+          // 광고 등록 헤더
+          const Text(
+            '광고 등록',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 3),
+          // 광고 위치 탭메뉴 (데일리, 서치)
+          Row(
+            children: [
+              _buildTextTabButton(
+                '데일리',
+                _selectedTabType == 'daily',
+                onTap: () {
+                  setState(() {
+                    if (_selectedTabType == 'daily') {
+                      _selectedTabType = null;
+                      _selectedAdGrade = null;
+                      _adLottieController?.stop();
+                    } else {
+                      _selectedTabType = 'daily';
+                      // 첫 번째 상품(프론티어) 자동 선택 - 잔여수량 확인
+                      if (!isALocked && !isAPurchased) {
+                        _selectedAdGrade = 'frontier';
+                        _adLottieController?.reset();
+                        _adLottieController?.repeat();
+                      } else if (!isBLocked && !isBPurchased) {
+                        _selectedAdGrade = 'prime';
+                        _adLottieController?.reset();
+                        _adLottieController?.repeat();
+                      } else if (!isCLocked && !isCPurchased) {
+                        _selectedAdGrade = 'basic';
+                        _adLottieController?.reset();
+                        _adLottieController?.repeat();
+                      } else {
+                        _selectedAdGrade = null;
+                        _adLottieController?.reset();
+                        _adLottieController?.repeat(); // 광고 위치 클릭 시 재생
+                      }
+                    }
+                  });
+                },
+              ),
+              const SizedBox(width: 16),
+              _buildTextTabButton(
+                '서치',
+                _selectedTabType == 'search',
+                onTap: () {
+                  setState(() {
+                    if (_selectedTabType == 'search') {
+                      _selectedTabType = null;
+                      _selectedAdGrade = null;
+                      _adLottieController?.stop();
+                    } else {
+                      _selectedTabType = 'search';
+                      // 첫 번째 상품(프론티어) 자동 선택 - 잔여수량 확인
+                      if (!isSearchALocked && !isSearchAPurchased) {
+                        _selectedAdGrade = 'frontier';
+                        _adLottieController?.reset();
+                        _adLottieController?.repeat();
+                      } else if (!isSearchBLocked && !isSearchBPurchased) {
+                        _selectedAdGrade = 'prime';
+                        _adLottieController?.reset();
+                        _adLottieController?.repeat();
+                      } else if (!isSearchCLocked && !isSearchCPurchased) {
+                        _selectedAdGrade = 'basic';
+                        _adLottieController?.reset();
+                        _adLottieController?.repeat();
+                      } else {
+                        _selectedAdGrade = null;
+                        _adLottieController?.reset();
+                        _adLottieController?.repeat(); // 광고 위치 클릭 시 재생
+                      }
+                    }
+                  });
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          // Lottie 애니메이션과 설명 프레임 (일잘러 직접 찾기와 동일한 구조)
+          // 동적 높이 계산
+          Builder(
+            builder: (context) {
+              // 하단 설명 프레임의 높이를 계산
+              double bottomHeight = 150; // 기본 높이
+              if (selectedItem != null) {
+                // 상품 선택 시: 탭 메뉴 + 상품명 + 설명 + Summary
+                bottomHeight = 250; // 더 많은 공간 필요 (28px 오버플로우 해결)
+              } else if (_selectedTabType != null) {
+                // 탭만 선택 시: 탭 메뉴만
+                bottomHeight = 150;
+              }
+              
+              return Container(
+                height: 150 + bottomHeight, // Lottie 높이 + 하단 프레임 높이
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFEAB349).withValues(alpha: 0.4),
-                      spreadRadius: 8,
-                      blurRadius: 20,
-                      offset: const Offset(0, 0),
-                    ),
-                  ],
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Lottie.asset(
-                    'assets/lottie/search_item.json',
-                    fit: BoxFit.cover,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(0),
+                    topRight: Radius.circular(0),
+                    bottomLeft: Radius.circular(16),
+                    bottomRight: Radius.circular(16),
+                  ),
+                  child: Stack(
+                    children: [
+                      // 상단: Lottie 애니메이션
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: 150, // Lottie 높이 고정
+                        child: IgnorePointer(
+                          child: lottiePath != null && _adLottieController != null
+                              ? Lottie.asset(
+                                  lottiePath,
+                                  controller: _adLottieController,
+                                  fit: BoxFit.cover,
+                                  repeat: true,
+                                )
+                              : Container(
+                                  color: Colors.grey.shade100,
+                                ),
+                        ),
+                      ),
+                      // 하단: 설명 프레임 (흰색 반투명 + 블러) - 동적 높이
+                      Positioned(
+                        top: 150, // Lottie 높이 아래부터 시작
+                        left: 0,
+                        right: 0,
+                        bottom: 0, // 하단까지 확장
+                        child: ClipRRect(
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.5),
+                                borderRadius: const BorderRadius.only(
+                                  bottomLeft: Radius.circular(16),
+                                  bottomRight: Radius.circular(16),
+                                ),
+                              ),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  // 광고 아이템 탭메뉴 (탭 타입이 선택되었을 때 항상 표시)
+                                  if (_selectedTabType != null)
+                                    Row(
+                                      children: [
+                                        _buildTextTabButton(
+                                          '프론티어',
+                                          _selectedAdGrade == 'frontier',
+                                          onTap: () {
+                                            setState(() {
+                                              if (_selectedAdGrade == 'frontier') {
+                                                _selectedAdGrade = null;
+                                                _adLottieController?.stop();
+                                              } else {
+                                                _selectedAdGrade = 'frontier';
+                                                _adLottieController?.reset();
+                                                _adLottieController?.repeat();
+                                                
+                                                // 장바구니에 추가
+                                                String productId = '';
+                                                if (_selectedTabType == 'daily') {
+                                                  productId = 'corp_ad_A';
+                                                } else if (_selectedTabType == 'search') {
+                                                  productId = 'corp_ad_search_a';
+                                                }
+                                                if (productId.isNotEmpty) {
+                                                  try {
+                                                    final item = purchasableItems.firstWhere(
+                                                      (p) => p['product_id'] == productId,
+                                                    );
+                                                    _addToCart(item, category: '광고 등록');
+                                                  } catch (e) {
+                                                    // 상품을 찾을 수 없음
+                                                  }
+                                                }
+                                              }
+                                            });
+                                          },
+                                        ),
+                                        const SizedBox(width: 16),
+                                        _buildTextTabButton(
+                                          '프라임',
+                                          _selectedAdGrade == 'prime',
+                                          onTap: () {
+                                            setState(() {
+                                              if (_selectedAdGrade == 'prime') {
+                                                _selectedAdGrade = null;
+                                                _adLottieController?.stop();
+                                              } else {
+                                                _selectedAdGrade = 'prime';
+                                                _adLottieController?.reset();
+                                                _adLottieController?.repeat();
+                                                
+                                                // 장바구니에 추가
+                                                String productId = '';
+                                                if (_selectedTabType == 'daily') {
+                                                  productId = 'corp_ad_B';
+                                                } else if (_selectedTabType == 'search') {
+                                                  productId = 'corp_ad_search_b';
+                                                }
+                                                if (productId.isNotEmpty) {
+                                                  try {
+                                                    final item = purchasableItems.firstWhere(
+                                                      (p) => p['product_id'] == productId,
+                                                    );
+                                                    _addToCart(item, category: '광고 등록');
+                                                  } catch (e) {
+                                                    // 상품을 찾을 수 없음
+                                                  }
+                                                }
+                                              }
+                                            });
+                                          },
+                                        ),
+                                        const SizedBox(width: 16),
+                                        _buildTextTabButton(
+                                          '베이직',
+                                          _selectedAdGrade == 'basic',
+                                          onTap: () {
+                                            setState(() {
+                                              if (_selectedAdGrade == 'basic') {
+                                                _selectedAdGrade = null;
+                                                _adLottieController?.stop();
+                                              } else {
+                                                _selectedAdGrade = 'basic';
+                                                _adLottieController?.reset();
+                                                _adLottieController?.repeat();
+                                                
+                                                // 장바구니에 추가
+                                                String productId = '';
+                                                if (_selectedTabType == 'daily') {
+                                                  productId = 'corp_ad_C';
+                                                } else if (_selectedTabType == 'search') {
+                                                  productId = 'corp_ad_search_c';
+                                                }
+                                                if (productId.isNotEmpty) {
+                                                  try {
+                                                    final item = purchasableItems.firstWhere(
+                                                      (p) => p['product_id'] == productId,
+                                                    );
+                                                    _addToCart(item, category: '광고 등록');
+                                                  } catch (e) {
+                                                    // 상품을 찾을 수 없음
+                                                  }
+                                                }
+                                              }
+                                            });
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  // Title과 Price (같은 행) - 상품 선택 시 표시
+                                  if (selectedItem != null) ...[
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            selectedItem['name'] as String,
+                                            style: const TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.black87,
+                                            ),
+                                          ),
+                                        ),
+                                        Text(
+                                          "${selectedItem['cost']} 씨앗",
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.bold,
+                                            color: const Color.fromARGB(255, 255, 179, 37),
+                                            shadows: [
+                                              Shadow(
+                                                color: const Color(0xFFEAB349),
+                                                offset: const Offset(0, 0),
+                                                blurRadius: 20,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                  // Sub 설명 (선택된 상품이 있을 때만) - 일잘러 직접 찾기와 동일한 스타일
+                                  if (selectedItem != null)
+                                    Text(
+                                      selectedItem['desc'] as String,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        height: 1.4,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
+                                  // Summary (선택된 상품이 있을 때만) - 일잘러 직접 찾기와 동일한 스타일
+                                  if (selectedItem != null)
+                                    Text(
+                                      '*해당 상품은 구매 시점부터 7일간 사용 가능합니다.',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade700,
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ],
       ),
     );
   }
 
-  // 데일리 탭 광고 섹션
-  Widget _buildDailyAdSection() {
-    final dailyAds = purchasableItems.where((item) {
-      final productId = item['product_id'] as String;
-      return ['corp_ad_A', 'corp_ad_B', 'corp_ad_C'].contains(productId);
-    }).toList();
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                _isDailyAdExpanded = !_isDailyAdExpanded;
-              });
-            },
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300),
-              ),
-              child: Row(
-                children: [
-                  const Text(
-                    '데일리 탭 광고',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
-                  ),
-                  const Spacer(),
-                  Icon(
-                    _isDailyAdExpanded
-                        ? Icons.keyboard_arrow_up
-                        : Icons.keyboard_arrow_down,
-                    color: Colors.grey,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (_isDailyAdExpanded) ...[
-            const SizedBox(height: 12),
-            ...dailyAds.map((item) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _buildSingleItemCard(item, _buyItem),
-                )),
-          ],
-        ],
-      ),
-    );
-  }
-
-  // 서치 탭 광고 섹션
-  Widget _buildSearchAdSection() {
-    final searchAds = purchasableItems.where((item) {
-      final productId = item['product_id'] as String;
-      return ['corp_ad_search_a', 'corp_ad_search_b', 'corp_ad_search_c']
-          .contains(productId);
-    }).toList();
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          GestureDetector(
-            onTap: () {
-              setState(() {
-                _isSearchAdExpanded = !_isSearchAdExpanded;
-              });
-            },
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300),
-              ),
-              child: Row(
-                children: [
-                  const Text(
-                    '서치 탭 광고',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black,
-                    ),
-                  ),
-                  const Spacer(),
-                  Icon(
-                    _isSearchAdExpanded
-                        ? Icons.keyboard_arrow_up
-                        : Icons.keyboard_arrow_down,
-                    color: Colors.grey,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (_isSearchAdExpanded) ...[
-            const SizedBox(height: 12),
-            ...searchAds.map((item) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _buildSingleItemCard(item, _buyItem),
-                )),
-          ],
-        ],
+  // 탭 버튼 빌더 (프레임 없이 텍스트만)
+  Widget _buildTextTabButton(String label, bool isSelected, {required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: isSelected
+              ? const Color(0xFFEAB349)  // 노란색 폰트
+              : Colors.black87,
+        ),
       ),
     );
   }
@@ -1550,9 +2038,305 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
     );
   }
 
+  /// 광고 상품의 등급 추출 (프론티어, 프라임, 베이직)
+  String? _getAdGrade(String productId) {
+    if (productId == 'corp_ad_A' || productId == 'corp_ad_search_a') {
+      return 'frontier';
+    } else if (productId == 'corp_ad_B' || productId == 'corp_ad_search_b') {
+      return 'prime';
+    } else if (productId == 'corp_ad_C' || productId == 'corp_ad_search_c') {
+      return 'basic';
+    }
+    return null;
+  }
+
+  /// 광고 상품의 타입 추출 (daily, search)
+  String? _getAdType(String productId) {
+    if (productId.startsWith('corp_ad_search_')) {
+      return 'search';
+    } else if (productId == 'corp_ad_A' || productId == 'corp_ad_B' || productId == 'corp_ad_C') {
+      return 'daily';
+    }
+    return null;
+  }
+
+  /// 장바구니에 상품 추가
+  void _addToCart(Map<String, dynamic> item, {String? category}) {
+    final productId = item['product_id'] as String;
+    
+    // 이미 장바구니에 있는지 확인
+    final existingIndex = _cartItems.indexWhere(
+      (cartItem) => cartItem['product_id'] == productId,
+    );
+
+    if (existingIndex != -1) {
+      // 이미 장바구니에 있으면 추가하지 않음
+      return;
+    }
+
+    // 광고 상품인 경우 중복 체크
+    final adType = _getAdType(productId);
+    
+    if (adType != null) {
+      // 같은 타입(데일리/서치)의 광고가 이미 장바구니에 있는지 확인
+      final hasSameType = _cartItems.any((cartItem) {
+        final cartProductId = cartItem['product_id'] as String;
+        final cartAdType = _getAdType(cartProductId);
+        return cartAdType == adType;
+      });
+
+      if (hasSameType) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${adType == 'daily' ? '데일리' : '서치'} 위치에는 이미 상품이 장바구니에 있습니다.'),
+          ),
+        );
+        return;
+      }
+    }
+
+    // 장바구니에 추가
+    setState(() {
+      _cartItems.add({
+        'product_id': productId,
+        'name': item['name'],
+        'cost': item['cost'],
+        'category': category ?? '상품',
+      });
+    });
+  }
+
+  /// 장바구니에서 상품 제거
+  void _removeFromCart(String productId) {
+    setState(() {
+      _cartItems.removeWhere((item) => item['product_id'] == productId);
+    });
+  }
+
+  /// 장바구니 총 가격 계산
+  int _getCartTotalPrice() {
+    return _cartItems.fold(0, (sum, item) => sum + (item['cost'] as int));
+  }
+
+  /// 장바구니 구매하기
+  Future<void> _purchaseCartItems() async {
+    if (_cartItems.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('장바구니가 비어있습니다.')),
+      );
+      return;
+    }
+
+    final totalPrice = _getCartTotalPrice();
+    if (userCoin < totalPrice) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('씨앗이 부족합니다.')),
+      );
+      return;
+    }
+
+    // 장바구니의 모든 상품 구매
+    for (var item in List.from(_cartItems)) {
+      final productItem = purchasableItems.firstWhere(
+        (p) => p['product_id'] == item['product_id'],
+        orElse: () => item,
+      );
+      await _buyItem(productItem);
+    }
+
+    // 장바구니 비우기
+    setState(() {
+      _cartItems.clear();
+    });
+  }
+
+  /// 장바구니 섹션 빌드
+  Widget _buildCartSection() {
+    final totalPrice = _getCartTotalPrice();
+    final remainingCoin = userCoin - totalPrice;
+    final isCartEmpty = _cartItems.isEmpty;
+    final canPurchase = !isCartEmpty && remainingCoin >= 0;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          top: BorderSide(color: Colors.grey.shade300, width: 1),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 장바구니 아이템 리스트 (비어있을 때는 표시하지 않음)
+            if (!isCartEmpty) ...[
+              ..._cartItems.map((item) {
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      // 카테고리
+                      Text(
+                        item['category'] ?? '상품',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // 상품명
+                      Expanded(
+                        child: Text(
+                          item['name'] ?? '',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.black87,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      // 가격
+                      Text(
+                        "${item['cost']} 씨앗",
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFFEAB349),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // 삭제 버튼
+                      GestureDetector(
+                        onTap: () => _removeFromCart(item['product_id']),
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          child: Icon(
+                            Icons.delete_outline,
+                            size: 20,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+              const Divider(height: 24),
+              // 총 상품 금액
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    '총 상품 금액',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  Text(
+                    "$totalPrice 씨앗",
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFEAB349),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
+            // 보유 씨앗
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  '보유 씨앗',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87,
+                  ),
+                ),
+                Row(
+                  children: [
+                    Text(
+                      "$userCoin 씨앗",
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: isCartEmpty || remainingCoin >= 0 ? Colors.blue : Colors.red,
+                      ),
+                    ),
+                    if (!isCartEmpty && remainingCoin >= 0) ...[
+                      const Text(
+                        ' (구매 후 잔여 씨앗: ',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey,
+                        ),
+                      ),
+                      Text(
+                        "$remainingCoin 씨앗)",
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            // 구매하기 버튼
+            ElevatedButton(
+              onPressed: canPurchase ? _purchaseCartItems : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: canPurchase ? const Color(0xFFEAB349) : Colors.grey.shade300,
+                foregroundColor: canPurchase ? Colors.white : Colors.grey.shade600,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                disabledBackgroundColor: Colors.grey.shade300,
+                disabledForegroundColor: Colors.grey.shade600,
+              ),
+              child: const Text(
+                '구매하기',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // 단일 상품 카드 빌드
   Widget _buildSingleItemCard(
-      Map<String, dynamic> item, Function(Map<String, dynamic>) onTap) {
+      Map<String, dynamic> item, Function(Map<String, dynamic>) onTap, {double? backgroundOpacity}) {
     final String productId = item['product_id'];
 
     // 현재 활성화된 광고가 있는지 확인
@@ -1644,13 +2428,28 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
       accentColor = Colors.lightBlue.shade700;
     }
 
+    // 배경 투명도 적용
+    final opacity = backgroundOpacity ?? 1.0;
+    LinearGradient? finalGradient;
+    Color? finalBgColor;
+    
+    if (gradient != null) {
+      finalGradient = LinearGradient(
+        colors: gradient.colors.map((c) => c.withValues(alpha: opacity)).toList(),
+        begin: gradient.begin,
+        end: gradient.end,
+      );
+    } else {
+      finalBgColor = bgColor.withValues(alpha: opacity);
+    }
+
     return GestureDetector(
       onTap: isDisabled ? null : () => onTap(item),
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
-          gradient: gradient,
-          color: gradient == null ? bgColor : null,
+          gradient: finalGradient,
+          color: finalBgColor,
           borderRadius: BorderRadius.circular(16),
           boxShadow: isDisabled
               ? []
@@ -2219,3 +3018,4 @@ class _SubscriptionPageState extends State<SubscriptionPage> with SingleTickerPr
 }
 
 /// 상단 고정 바 위젯 정의
+

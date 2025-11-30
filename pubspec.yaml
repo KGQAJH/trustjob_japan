@@ -73,10 +73,7 @@ flutter:
     - assets/icon_img/btn_menu.svg
     - assets/icon_img/btn_search.svg
     - assets/icon_img/logo.svg
-    - assets/icon_img/btn_drop_menu.svg
     - assets/icon_img/back_btn.svg
-    - assets/icon_img/btn_chat.svg
-    - assets/icon_img/btn_chat_nomal.svg
     - assets/icon_img/btn_info_nomal.svg
     - assets/icon_img/btn_match_nomal.svg
     - assets/icon_img/btn_home_cheked.svg
@@ -97,12 +94,11 @@ flutter:
     - assets/icon_img/info/info_market.svg
     - assets/icon_img/info/info_view.svg
     - assets/icon_img/info/info_option.svg
-    - assets/icon_img/navigation/nv_search.svg
     - assets/icon_img/navigation/nv_map.svg
     - assets/icon_img/navigation/nv_noti_and_chat.svg
     - assets/icon_img/navigation/nv_card.svg
     - assets/icon_img/navigation/nv_my.svg
-    - assets/icon_img/navigation/gicjob.png
+    - assets/icon_img/navigation/nv_gicjob.svg
     - assets/icon_img/account/user_type.svg
     - assets/icon_img/account/corp_type.svg
     - assets/icon_img/account/tcu.svg
@@ -167,6 +163,9 @@ flutter:
     - assets/icon_img/input/id_pic_corp_2.png
     - assets/lottie/loading_ui.json
     - assets/lottie/search_item.json
+    - assets/lottie/search_ads.json
+    - assets/lottie/daily_ads.json
+    - assets/lottie/nv_card.json
 
     #- assets/location.png
 

@@ -676,6 +676,18 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                           if (loadingProgress == null) return child;
                           return const Center(child: CircularProgressIndicator());
                         },
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            width: 95.w,
+                            height: 90.w,
+                            color: Colors.grey.shade300,
+                            child: Icon(
+                              Icons.image_not_supported,
+                              size: 30,
+                              color: Colors.grey.shade500,
+                            ),
+                          );
+                        },
                       )
                     : Image.file(
                         File(imagePath),

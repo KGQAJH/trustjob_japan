@@ -7,6 +7,7 @@ import 'package:trustjob/jicjob/job_post_list.dart';
 import 'package:trustjob/comunity/communication_tab_page.dart';
 import 'package:trustjob/option/my_info_page.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:lottie/lottie.dart';
 
 /// 바텀 네비게이션바를 고정하고 콘텐츠만 슬라이드 애니메이션으로 전환하는 메인 컨테이너
 class MainContainer extends StatefulWidget {
@@ -23,16 +24,50 @@ class MainContainer extends StatefulWidget {
   _MainContainerState createState() => _MainContainerState();
 }
 
-class _MainContainerState extends State<MainContainer> {
+class _MainContainerState extends State<MainContainer>
+    with TickerProviderStateMixin {
   late int _currentIndex;
   String? _userId;
   String? _corpId;
   bool _isLoading = true;
+  
+  // Lottie 애니메이션 컨트롤러
+  late AnimationController _lottieController;
+  bool _isLottieAnimating = false;
+  
+  // 네비게이션 아이콘 크기 애니메이션 컨트롤러들
+  late List<AnimationController> _iconScaleControllers;
+  late List<Animation<double>> _iconScaleAnimations;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    
+    // Lottie 애니메이션 컨트롤러 초기화
+    _lottieController = AnimationController(
+      vsync: this,
+      duration: Duration(seconds: 2), // 애니메이션 길이에 맞게 조정
+    );
+    
+    // 네비게이션 아이콘 크기 애니메이션 컨트롤러들 초기화
+    _iconScaleControllers = List.generate(
+      5,
+      (index) => AnimationController(
+        vsync: this,
+        duration: Duration(milliseconds: 200),
+      ),
+    );
+    
+    _iconScaleAnimations = _iconScaleControllers
+        .map((controller) => Tween<double>(begin: 1.0, end: 1.5)
+            .animate(CurvedAnimation(
+              parent: controller,
+              curve: Curves.easeOut,
+              reverseCurve: Curves.easeIn,
+            )))
+        .toList();
+    
     _loadUserData();
   }
 
@@ -47,9 +82,41 @@ class _MainContainerState extends State<MainContainer> {
 
   void _onNavItemTapped(int index) {
     if (_currentIndex == index) return; // 같은 메뉴 클릭 시 무시
+    if (_isLottieAnimating && index == 0) return; // 애니메이션 실행 중 데일리 탭 클릭 무시
+
+    // 네비게이션 아이콘 크기 애니메이션 (서치, 직잡, 잇톡, MY만)
+    if (index >= 1 && index <= 4) {
+      _iconScaleControllers[index].forward().then((_) {
+        _iconScaleControllers[index].reverse();
+      });
+    }
 
     setState(() {
       _currentIndex = index;
+    });
+    
+    // 데일리 탭 클릭 시마다 Lottie 애니메이션 1회 실행
+    if (index == 0) {
+      _playLottieAnimation();
+    }
+  }
+  
+  void _playLottieAnimation() {
+    // 애니메이션 실행 중이면 무시
+    if (_isLottieAnimating) return;
+    
+    setState(() {
+      _isLottieAnimating = true;
+    });
+    
+    // 애니메이션을 처음부터 다시 시작
+    _lottieController.reset();
+    _lottieController.forward().then((_) {
+      // 마지막 프레임에 멈추기 (value를 1.0으로 고정)
+      _lottieController.value = 1.0;
+      setState(() {
+        _isLottieAnimating = false;
+      });
     });
   }
 
@@ -139,6 +206,15 @@ class _MainContainerState extends State<MainContainer> {
   }
 
   @override
+  void dispose() {
+    _lottieController.dispose();
+    for (var controller in _iconScaleControllers) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     // 바텀 네비게이션바 높이 계산 (SafeArea 패딩 포함)
     final bottomPadding = MediaQuery.of(context).padding.bottom;
@@ -195,7 +271,7 @@ class _MainContainerState extends State<MainContainer> {
     const List<String> iconPaths = [
       'assets/icon_img/navigation/nv_card.svg',
       'assets/icon_img/navigation/nv_map.svg',
-      'assets/icon_img/navigation/nv_search.svg',
+      'assets/icon_img/navigation/nv_gicjob.svg',
       'assets/icon_img/navigation/nv_noti_and_chat.svg',
       'assets/icon_img/navigation/nv_my.svg',
     ];
@@ -226,23 +302,61 @@ class _MainContainerState extends State<MainContainer> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: List.generate(5, (index) {
               final isSelected = _currentIndex == index;
+              final isDailyTab = index == 0;
+              
               return GestureDetector(
                 onTap: () => _onNavItemTapped(index),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    SvgPicture.asset(
-                      iconPaths[index],
-                      width: 25,
-                      height: 25,
-                      colorFilter: ColorFilter.mode(
-                        isSelected
-                            ? Color.fromARGB(255, 234, 179, 73)
-                            : Colors.grey,
-                        BlendMode.srcIn,
+                    // 데일리 탭인 경우 Lottie 애니메이션 표시
+                    if (isDailyTab)
+                      SizedBox(
+                        width: 25,
+                        height: 25,
+                        child: isSelected && _isLottieAnimating
+                            ? Lottie.asset(
+                                'assets/lottie/nv_card.json',
+                                controller: _lottieController,
+                                width: 25,
+                                height: 25,
+                                fit: BoxFit.contain,
+                                repeat: false,
+                              )
+                            : SvgPicture.asset(
+                                iconPaths[index],
+                                width: 25,
+                                height: 25,
+                                colorFilter: ColorFilter.mode(
+                                  isSelected
+                                      ? Color.fromARGB(255, 234, 179, 73)
+                                      : Colors.grey,
+                                  BlendMode.srcIn,
+                                ),
+                              ),
+                      )
+                    else
+                      // 다른 탭들은 크기 애니메이션 적용
+                      AnimatedBuilder(
+                        animation: _iconScaleAnimations[index],
+                        builder: (context, child) {
+                          return Transform.scale(
+                            scale: _iconScaleAnimations[index].value,
+                            child: SvgPicture.asset(
+                              iconPaths[index],
+                              width: 25,
+                              height: 25,
+                              colorFilter: ColorFilter.mode(
+                                isSelected
+                                    ? Color.fromARGB(255, 234, 179, 73)
+                                    : Colors.grey,
+                                BlendMode.srcIn,
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                    ),
                     const SizedBox(height: 4),
                     Text(
                       labels[index],
