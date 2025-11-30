@@ -11,13 +11,13 @@ const csvOrNull = (v) => {
     if (Array.isArray(v)) {
       return v.length
         ? v
-            .map((x) => String(x).trim())
+            .map((x) => String(x).trim().replace(/>/g, ' '))  // '>' → 공백으로 치환
             .filter((x) => x !== "")
             .join(",")
         : null;                 // [] → null
     }
     if (v === undefined || v === null) return null;
-    const t = String(v).trim();
+    const t = String(v).trim().replace(/>/g, ' ');  // '>' → 공백으로 치환
     return t ? t : null;        // 공백 문자열 → null
   };
 
@@ -25,7 +25,6 @@ router.post("/saveCorpKeywordData", async (req, res) => {
   try {
     const {
       corpId,
-      job_experience,
       mbti,
       appeal_status,
       self_intro,
@@ -38,6 +37,7 @@ router.post("/saveCorpKeywordData", async (req, res) => {
       drunk,
       religion,
       specialty,
+      job_experience, // 지원자 경험 (새로 추가)
     } = req.body;
 
     if (!corpId) {
@@ -45,7 +45,7 @@ router.post("/saveCorpKeywordData", async (req, res) => {
     }
 
     /* 변환 -----------------------------------------------------------*/
-    const jobExpStr  = csvOrNull(job_experience);
+    const jobExpStr  = csvOrNull(job_experience); // 지원자 경험
     const mbtiStr    = csvOrNull(mbti);
     const appealStr  = csvOrNull(appeal_status);
     const selfIntro3Str = csvOrNull(self_intro3);  // self_intro3도 csvOrNull 처리

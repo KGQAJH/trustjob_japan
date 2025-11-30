@@ -30,10 +30,11 @@ class CorpCareerInput extends StatefulWidget {
 class CorpCareerInputState extends State<CorpCareerInput>
     with TickerProviderStateMixin {
   // 스텝 관리
-  int stepIndex = 0; // 0: 직원수, 1: 매출, 2: 사내복지, 3: 정기 휴무일
+  int stepIndex = 0; // 0: 직원수, 1: 매출, 2: 업종, 3: 사내복지, 4: 정기 휴무일
 
   String selectedemployee = "";
   String selectedsales = "";
+  List<String> selectedCategories = []; // 업종 (최대 3개)
   List<String> selectedWorkBenefits = []; // 사내복지 (모든 카테고리 통합)
   List<String> selectedWorkHolidays = []; // 정기 휴무일
 
@@ -45,6 +46,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
   // 중복 저장 방지를 위한 원본 데이터 저장
   String _originalEmployee = "";
   String _originalSales = "";
+  List<String> _originalCategories = [];
   List<String> _originalWorkBenefits = [];
   List<String> _originalWorkHolidays = [];
 
@@ -52,6 +54,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
   bool get _hasDataChanged {
     if (selectedemployee != _originalEmployee) return true;
     if (selectedsales != _originalSales) return true;
+    if (!_listEquals(selectedCategories, _originalCategories)) return true;
     if (!_listEquals(selectedWorkBenefits, _originalWorkBenefits)) return true;
     if (!_listEquals(selectedWorkHolidays, _originalWorkHolidays)) return true;
     return false;
@@ -90,6 +93,31 @@ class CorpCareerInputState extends State<CorpCareerInput>
     '10억 이상',
     '30억 이상',
     '50억 이상',
+  ];
+
+  // 업종 옵션 (최대 3개 선택)
+  final List<String> _categoryOptions = [
+    "A. 농업·임업 및 어업",
+    "B. 광업",
+    "C. 제조업",
+    "D. 전기·가스·증기 및 공기조절 공급업",
+    "E. 수도·하수·폐기물 처리·원료 재생업",
+    "F. 건설업",
+    "G. 도매 및 소매업",
+    "H. 운수 및 창고업",
+    "I. 숙박 및 음식점업",
+    "J. 정보통신업",
+    "K. 금융 및 보험업",
+    "L. 부동산업",
+    "M. 전문·과학 및 기술 서비스업",
+    "N. 사업시설관리·사업지원 및 임대 서비스업",
+    "O. 공공행정·국방 및 사회보장 행정",
+    "P. 교육 서비스업",
+    "Q. 보건업 및 사회복지 서비스업",
+    "R. 예술·스포츠 및 여가관련 서비스업",
+    "S. 협회 및 단체, 수리 및 기타 개인 서비스업",
+    "T. 가구 내 고용활동 및 달리 분류되지 않은 자가소비 생산활동",
+    "U. 국제 및 외국기관"
   ];
 
   // 휴무일 옵션 (6_select_target_type.dart에서 가져옴)
@@ -197,6 +225,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
       selectedemployee =
           rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
       selectedsales = jobPref['sales']?.toString() ?? "";
+      selectedCategories = parseList(jobPref['category']);
       selectedWorkBenefits = parseList(jobPref['work_benefits']);
       selectedWorkHolidays = parseList(jobPref['work_holidays']);
     });
@@ -268,6 +297,11 @@ class CorpCareerInputState extends State<CorpCareerInput>
       'sales': selectedsales, // ex) "30억 이상"
     };
 
+    // 업종은 쉼표로 구분된 문자열로 저장
+    if (selectedCategories.isNotEmpty) {
+      jobData['category'] = selectedCategories.join(',');
+    }
+
     debugPrint("📤 전송할 데이터 (corp_information): $jobData");
 
     try {
@@ -320,6 +354,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
       // 저장 성공 후 원본 데이터 업데이트
       _originalEmployee = selectedemployee;
       _originalSales = selectedsales;
+      _originalCategories = List<String>.from(selectedCategories);
       _originalWorkBenefits = List<String>.from(selectedWorkBenefits);
       _originalWorkHolidays = List<String>.from(selectedWorkHolidays);
 
@@ -401,6 +436,11 @@ class CorpCareerInputState extends State<CorpCareerInput>
             setState(() {
               selectedemployee = data['employee'] ?? "";
               selectedsales = data['sales'] ?? "";
+              // category는 쉼표로 구분된 문자열로 저장되어 있음
+              String categoryStr = data['category'] ?? "";
+              selectedCategories = categoryStr.isNotEmpty
+                  ? categoryStr.split(',').map((e) => e.trim()).toList()
+                  : [];
               selectedWorkBenefits =
                   List<String>.from(data['work_benefits'] ?? []);
               selectedWorkHolidays =
@@ -409,6 +449,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
               // 원본 데이터 저장 (중복 저장 방지용)
               _originalEmployee = selectedemployee;
               _originalSales = selectedsales;
+              _originalCategories = List<String>.from(selectedCategories);
               _originalWorkBenefits = List<String>.from(selectedWorkBenefits);
               _originalWorkHolidays = List<String>.from(selectedWorkHolidays);
             });
@@ -433,8 +474,10 @@ class CorpCareerInputState extends State<CorpCareerInput>
       case 1:
         return _buildSalesStep();
       case 2:
-        return _buildWorkBenefitsStep();
+        return _buildCategoryStep();
       case 3:
+        return _buildWorkBenefitsStep();
+      case 4:
         return _buildWorkHolidaysStep();
       default:
         return const SizedBox.shrink();
@@ -501,7 +544,48 @@ class CorpCareerInputState extends State<CorpCareerInput>
     );
   }
 
-  // 스텝 2: 사내복지 선택
+  // 스텝 2: 업종 선택
+  Widget _buildCategoryStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '기업의 업종을 선택해주세요! (최대 3개)',
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._categoryOptions.map((category) {
+          final isSelected = selectedCategories.contains(category);
+          return _buildCheckboxItem(
+            label: category,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  selectedCategories.remove(category);
+                } else {
+                  // 최대 3개까지만 선택 가능
+                  if (selectedCategories.length < 3) {
+                    selectedCategories.add(category);
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text("최대 3개까지 선택 가능합니다.")),
+                    );
+                  }
+                }
+              });
+            },
+          );
+        }),
+      ],
+    );
+  }
+
+  // 스텝 3: 사내복지 선택
   Widget _buildWorkBenefitsStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,7 +619,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
     );
   }
 
-  // 스텝 3: 정기 휴무일 선택
+  // 스텝 4: 정기 휴무일 선택
   Widget _buildWorkHolidaysStep() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -577,8 +661,10 @@ class CorpCareerInputState extends State<CorpCareerInput>
       case 1:
         return selectedsales.isNotEmpty;
       case 2:
-        return true; // 사내복지는 선택사항
+        return true; // 업종은 선택사항
       case 3:
+        return true; // 사내복지는 선택사항
+      case 4:
         return true; // 정기 휴무일은 선택사항
       default:
         return false;
@@ -590,7 +676,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
     // ✅ 각 단계에서 DB에 저장
     await _saveCurrentStepData();
 
-    if (stepIndex < 3) {
+    if (stepIndex < 4) {
       setState(() {
         stepIndex++;
       });
@@ -622,10 +708,12 @@ class CorpCareerInputState extends State<CorpCareerInput>
     }
 
     try {
-      // corp_information 저장 (employee, sales)
+      // corp_information 저장 (employee, sales, category)
       final Map<String, dynamic> infoData = {'corpId': corpId};
       if (selectedemployee.isNotEmpty) infoData['employee'] = selectedemployee;
       if (selectedsales.isNotEmpty) infoData['sales'] = selectedsales;
+      if (selectedCategories.isNotEmpty)
+        infoData['category'] = selectedCategories.join(',');
 
       if (infoData.length > 1) {
         final res1 = await http.post(
@@ -659,6 +747,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
       // 저장 성공 후 원본 데이터 업데이트
       _originalEmployee = selectedemployee;
       _originalSales = selectedsales;
+      _originalCategories = List<String>.from(selectedCategories);
       _originalWorkBenefits = List<String>.from(selectedWorkBenefits);
       _originalWorkHolidays = List<String>.from(selectedWorkHolidays);
 
@@ -824,7 +913,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
                 child: ElevatedButton(
                   onPressed: _isSaving || !_isNextButtonEnabled
                       ? null
-                      : (stepIndex == 3
+                      : (stepIndex == 4
                           ? () async {
                               if (_isSaving) return;
                               setState(() {
@@ -885,7 +974,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
                           ),
                         )
                       : Text(
-                          stepIndex == 3 ? "저장" : "다음",
+                          stepIndex == 4 ? "저장" : "다음",
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,

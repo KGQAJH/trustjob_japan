@@ -57,11 +57,11 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
     '자율근무제',
   ];
 
-  // 재직기간 옵션
+  // 재직기간 옵션 (Corp와 통일)
   final List<String> _workPeriodOptions = [
-    '3개월 미만',
-    '6개월 미만',
-    '1년 미만',
+    '1개월',
+    '3개월',
+    '6개월',
     '1년 이상',
     '상관없음',
   ];

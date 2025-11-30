@@ -229,23 +229,19 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     return age;
   }
 
-  /// ✅ 모든 필수 데이터를 병렬로 로드
+  /// ✅ 모든 필수 데이터를 로드
   Future<void> _loadAllData() async {
     try {
-      final List<Future> tasks = [];
-
-      // 데이터가 없으면 서버에서 가져오기
+      // ✅ 1단계: 서버에서 유저 데이터 먼저 가져오기 (필수)
       if (_user.isEmpty || _score.isEmpty) {
-        tasks.add(_fetchDetailFromServer());
+        await _fetchDetailFromServer();
       }
 
-      // 병렬로 모든 데이터 로드
-      tasks.addAll([
-        _analyzeFace(),
-        _checkUserApplied(),
+      // ✅ 2단계: 데이터 로드 완료 후 병렬 작업 실행
+      await Future.wait([
+        _analyzeFace(),      // 관상 분석 (이미지 URL 필요)
+        _checkUserApplied(), // 지원 여부 확인
       ]);
-
-      await Future.wait(tasks);
 
       // AI 요약 로드 (캐시 MISS인 경우만)
       final cached = SummaryCache().fetch(_cacheKey);
@@ -343,9 +339,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
   /// (B) 첫 번째 이미지(userImage1)를 다운로드하여 얼굴 분석 + 관상 점수 계산
   Future<void> _analyzeFace() async {
     try {
-      final imageUrl = widget.userData['userImage1'];
-      if (imageUrl == null || imageUrl.isEmpty) {
+      // ✅ _user에서 이미지 URL 가져오기 (서버에서 로드된 데이터 우선)
+      final imageUrl = _user['userImage1'] ?? widget.userData['userImage1'];
+      debugPrint("[FACE] imageUrl: $imageUrl");
+      if (imageUrl == null || imageUrl.toString().isEmpty) {
         // 이미지가 없으면 분석 중단
+        debugPrint("[FACE] 이미지가 없어서 관상 분석을 건너뜁니다.");
         return;
       }
 
@@ -1087,6 +1086,15 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       return '선택 안함'; // 또는 '-'
     }
 
+    String nationalityToString(dynamic value) {
+      if (value == null) return '-';
+      final val = value.toString();
+      if (val == '1' || val == '내국인') return '내국인';
+      if (val == '2' || val == '외국인') return '외국인';
+      if (val.isEmpty) return '-';
+      return val; // 이미 문자열인 경우 그대로 반환
+    }
+
     String formatAddressToDistrict(String? address) {
       if (address == null || address.isEmpty) return '-';
 
@@ -1134,6 +1142,15 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     final _safeUser = _user ?? {};
     final detailScores = _score['detail'] ?? {};
     final totalScore = widget.matchScore['total'] ?? 0;
+
+    // ✅ 디버그: _user 전체 데이터 출력
+    debugPrint("[DEBUG] _user keys: ${_user.keys.toList()}");
+    debugPrint("[DEBUG] userJobs: ${_user['userJobs']}");
+    debugPrint("[DEBUG] userWorkTypes: ${_user['userWorkTypes']}");
+    debugPrint("[DEBUG] userMbti: ${_user['userMbti']}");
+    debugPrint("[DEBUG] userSchool: ${_user['userSchool']}");
+    debugPrint("[DEBUG] userIntro: ${_user['userIntro']}");
+
 // 예시 - 직무경험
     final expList = _toStringList(_user['userExp']);
     final expStr = expList.isNotEmpty ? expList.join(', ') : "-";
@@ -1228,6 +1245,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                             _user['age'] != null ? '${_user['age']}세' : null),
                         _buildTextItem(
                             "거주지", formatAddressToDistrict(_user['address'])),
+                        _buildTextItem("국적", nationalityToString(_user['nationality'])),
                       ],
                     ),
                   ),
@@ -1306,12 +1324,14 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                     const SizedBox(height: 10),
                   ],
 
-                  // ✅ 내 경력 섹션
-                  _buildFramedSection(
-                    title: "내 경력",
-                    sectionKey: _careerKey, // ✅ 경력 키 추가
-                    content: _buildCareerSection(),
-                  ),
+                  // ✅ 내 경력 섹션 (경력이 있을 때만 노출)
+                  if ((_user['careerCount'] ?? 0) > 0 ||
+                      (_user['user_career'] is List && (_user['user_career'] as List).isNotEmpty))
+                    _buildFramedSection(
+                      title: "내 경력",
+                      sectionKey: _careerKey, // ✅ 경력 키 추가
+                      content: _buildCareerSection(),
+                    ),
 
                   const SizedBox(height: 10),
 
@@ -1552,24 +1572,6 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                       ),
                     );
                   }),
-                  const SizedBox(height: 20),
-
-                  // ▶ AI 요약 (제목 + 카드)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(
-                      "AI 요약",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
-                      ),
-                    ),
-                  ),
-                  SectionCard(
-                    child: _buildAISummary(summaryText),
-                  ),
-                  // (E) 관상 점수/코멘트 추가
                   const SizedBox(height: 20),
 
                   // (E) 관상 점수/코멘트 추가

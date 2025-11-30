@@ -1211,6 +1211,8 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                       children: [
                         _buildTextItem("모집 직종",
                             formatDynamicList(companyData?['corpJobs'])),
+                        _buildTextItem("모집 직책",
+                            formatDynamicList(companyData?['workposition'])),
                         _buildTextItem("근무 형태",
                             formatDynamicList(companyData?['corpWorkTypes'])),
                         _buildTextItem("근무 위치",
@@ -1290,6 +1292,22 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                     _buildImageSection(corpImage5),
                     const SizedBox(height: 10),
                   ],
+
+                  // ✅ 지원자 선호 조건 섹션
+                  _buildFramedSection(
+                    title: "지원자 선호 조건",
+                    content: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildTextItem("선호 키", companyData?['corpHeight']),
+                        _buildTextItem("선호 외모", companyData?['corpFace']),
+                        _buildTextItem("흡연 조건", companyData?['corpSmoke']),
+                        _buildTextItem("음주 조건", companyData?['corpDrunk']),
+                        _buildTextItem("종교 조건", companyData?['corpReligion']),
+                        _buildTextItem("선호 특기", companyData?['corpSepcialty']),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 15),
                   // ✅ UI만 숨김 (로직은 유지)
                   if (false) // UI 비활성화

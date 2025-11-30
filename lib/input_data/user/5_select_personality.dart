@@ -42,12 +42,9 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
   // 체크박스 애니메이션 컨트롤러
   final Map<String, AnimationController> _checkAnimationControllers = {};
 
-  // 옵션 리스트
+  // 옵션 리스트 (Corp와 동일하게 통일)
   final List<String> _experienceOptions = [
-    "개발", "데이터 분석", "디자인", "기획/PM", "마케팅/광고",
-    "영업/CS", "금융/회계", "법률/정책", "의료/보건", "교육/강사",
-    "제조/엔지니어", "건축/설계", "부동산", "물류/운송", "예술/미디어",
-    "스포츠/트레이너", "요식업/푸드", "패션/뷰티", "서비스업", "관광/항공"
+    '인턴 경험', '프로젝트 경험', '아르바이트 경험', '정규직·계약직 경험', '대외활동', '교육·자격증'
   ];
   
   final List<String> _appealOptions = [
@@ -109,25 +106,28 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     'ESFP': '엣프피',
   };
   
-  // 현재 선택된 MBTI 리스트 생성
+  // 현재 선택된 MBTI 리스트 생성 (완성된 문자열 형식)
   List<String> get mbtiList {
     final energy = _mbtiEnergy == 0 ? 'E' : 'I';
     final perception = _mbtiPerception == 0 ? 'S' : 'N';
     final judgment = _mbtiJudgment == 0 ? 'T' : 'F';
     final planning = _mbtiPlanning == 0 ? 'J' : 'P';
-    return [energy, perception, judgment, planning];
+    return [energy + perception + judgment + planning]; // "ENTJ" 형식으로 반환
   }
 
   void setData(Map<String, dynamic> keywordData) {
     setState(() {
       jobExperience = List<String>.from(keywordData['job_experience'] ?? []);
       final savedMbti = List<String>.from(keywordData['mbti'] ?? []);
-      if (savedMbti.length >= 4) {
-        // MBTI를 각 컬럼으로 변환
-        _mbtiEnergy = savedMbti[0] == 'I' ? 1 : 0;
-        _mbtiPerception = savedMbti[1] == 'N' ? 1 : 0;
-        _mbtiJudgment = savedMbti[2] == 'F' ? 1 : 0;
-        _mbtiPlanning = savedMbti[3] == 'P' ? 1 : 0;
+      if (savedMbti.isNotEmpty) {
+        // MBTI 문자열을 각 컬럼으로 변환 (예: ["ENTJ"] → E, N, T, J)
+        final mbtiStr = savedMbti[0];
+        if (mbtiStr.length == 4) {
+          _mbtiEnergy = mbtiStr[0] == 'I' ? 1 : 0;
+          _mbtiPerception = mbtiStr[1] == 'N' ? 1 : 0;
+          _mbtiJudgment = mbtiStr[2] == 'F' ? 1 : 0;
+          _mbtiPlanning = mbtiStr[3] == 'P' ? 1 : 0;
+        }
       }
       appealList = List<String>.from(keywordData['appeal_status'] ?? []);
     });
@@ -197,12 +197,15 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
         final savedMbti = parseList(data['mbti'] ?? []);
         setState(() {
           jobExperience = parseList(data['job_experience'] ?? []);
-          if (savedMbti.length >= 4) {
-            // MBTI를 각 컬럼으로 변환
-            _mbtiEnergy = savedMbti[0] == 'I' ? 1 : 0;
-            _mbtiPerception = savedMbti[1] == 'N' ? 1 : 0;
-            _mbtiJudgment = savedMbti[2] == 'F' ? 1 : 0;
-            _mbtiPlanning = savedMbti[3] == 'P' ? 1 : 0;
+          if (savedMbti.isNotEmpty) {
+            // MBTI 문자열을 각 컬럼으로 변환 (예: ["ENTJ"] → E, N, T, J)
+            final mbtiStr = savedMbti[0];
+            if (mbtiStr.length == 4) {
+              _mbtiEnergy = mbtiStr[0] == 'I' ? 1 : 0;
+              _mbtiPerception = mbtiStr[1] == 'N' ? 1 : 0;
+              _mbtiJudgment = mbtiStr[2] == 'F' ? 1 : 0;
+              _mbtiPlanning = mbtiStr[3] == 'P' ? 1 : 0;
+            }
           }
           appealList = parseList(data['appeal_status'] ?? []);
           stepIndex = 0; // 첫 번째 스텝으로
@@ -236,12 +239,15 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
               jobExperience = List<String>.from(data['job_experience'] ?? []);
               appealList = List<String>.from(data['appeal_status'] ?? []);
 
-              // MBTI 배열을 각 컬럼으로 변환
-              if (savedMbti.length >= 4) {
-                _mbtiEnergy = savedMbti[0] == 'I' ? 1 : 0;
-                _mbtiPerception = savedMbti[1] == 'N' ? 1 : 0;
-                _mbtiJudgment = savedMbti[2] == 'F' ? 1 : 0;
-                _mbtiPlanning = savedMbti[3] == 'P' ? 1 : 0;
+              // MBTI 문자열을 각 컬럼으로 변환 (예: ["ENTJ"] → E, N, T, J)
+              if (savedMbti.isNotEmpty) {
+                final mbtiStr = savedMbti[0];
+                if (mbtiStr.length == 4) {
+                  _mbtiEnergy = mbtiStr[0] == 'I' ? 1 : 0;
+                  _mbtiPerception = mbtiStr[1] == 'N' ? 1 : 0;
+                  _mbtiJudgment = mbtiStr[2] == 'F' ? 1 : 0;
+                  _mbtiPlanning = mbtiStr[3] == 'P' ? 1 : 0;
+                }
               }
 
               stepIndex = 0;

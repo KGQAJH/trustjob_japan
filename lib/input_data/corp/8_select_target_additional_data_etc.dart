@@ -531,9 +531,14 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerP
                                   // 수정 모드면 프로필로 이동
                                   Navigator.of(context).pop(true);
                                 } else {
-                                  // 추가 정보 입력 완료 - 기업 데일리 페이지로 이동
+                                  // 추가 정보 입력 완료 - 진행 상태 삭제 후 기업 데일리 페이지로 이동
                                   final prefs = await SharedPreferences.getInstance();
                                   final corpId = prefs.getString('corpId');
+
+                                  if (corpId != null && corpId.isNotEmpty) {
+                                    await prefs.remove('corp_career_input_progress_$corpId');
+                                    debugPrint('🗑️ [완료] 기업 경력 입력 진행 상태 삭제');
+                                  }
 
                                   Navigator.of(context).pushReplacement(
                                     MaterialPageRoute(

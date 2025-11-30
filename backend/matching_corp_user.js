@@ -3,7 +3,7 @@ const express = require("express");
 const router = express.Router();
 const db = require("./db");
 const AWS = require("aws-sdk");
-const matchingV2 = require("./matching_utils_v2"); // ✅ 개선된 매칭 알고리즘 v2.0
+const matchingV3 = require("./matching_utils_v3"); // ✅ 개선된 매칭 알고리즘 v3.0 (교집합 기반)
 
 // 환경 변수 검증
 const {
@@ -169,15 +169,15 @@ function computeMatchScore(user, corp, userCareerCount, badgePoints = 0) {
     face: corp.corpFace,
   };
 
-  // 새 알고리즘으로 점수 계산
-  const matchResult = matchingV2.computeWeightedMatchScore(
+  // ✅ v3.0 알고리즘으로 점수 계산 (교집합 기반)
+  const matchResult = matchingV3.computeWeightedMatchScore(
     userDataForV2,
     corpDataForV2,
     badgePoints
   );
 
   console.log(
-    `[MATCH V2] corpId ${corp.corp_id} | userId ${user.id} | total ${matchResult.total}`,
+    `[MATCH V3] corpId ${corp.corp_id} | userId ${user.id} | total ${matchResult.total}`,
     matchResult.detail
   );
 
