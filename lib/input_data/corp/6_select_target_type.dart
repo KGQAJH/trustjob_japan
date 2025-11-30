@@ -24,7 +24,7 @@ class CorpCareerInputKeyWord3 extends StatefulWidget {
 }
 
 class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with TickerProviderStateMixin {
-  // 스텝 관리 (0-3, 총 4개 스텝)
+  // 스텝 관리 (0-4, 총 5개 스텝)
   int stepIndex = 0;
 
   // 각 섹션별 선택 상태
@@ -32,6 +32,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
   List<String> work_days = []; // 근무 일자 (최대 5개)
   DateTime? _selectedWorkDate; // 출근 가능 날짜
   List<String> work_times = []; // 간주 근로 스케쥴 (단일 선택)
+  List<String> jobExperiences = []; // 지원자 경험 (다중 선택)
 
   bool _isSaving = false;
 
@@ -40,6 +41,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
   List<String> _originalWorkDays = [];
   DateTime? _originalWorkDate;
   List<String> _originalWorkTimes = [];
+  List<String> _originalJobExperiences = [];
 
   // 데이터 변경 여부 확인
   bool get _hasDataChanged {
@@ -47,6 +49,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
     if (!_listEquals(work_days, _originalWorkDays)) return true;
     if (_selectedWorkDate != _originalWorkDate) return true;
     if (!_listEquals(work_times, _originalWorkTimes)) return true;
+    if (!_listEquals(jobExperiences, _originalJobExperiences)) return true;
     return false;
   }
 
@@ -84,6 +87,11 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
   final List<String> _workTimeOptions = [
     '08:00~17:00', '09:00~18:00', '10:00~19:00', '시차 출퇴근', '2교대', '3교대'
   ];
+
+  // 지원자 경험 옵션
+  final List<String> _jobExperienceOptions = [
+    '인턴 경험', '프로젝트 경험', '아르바이트 경험', '정규직·계약직 경험', '대외활동', '교육·자격증'
+  ];
   
   // 스텝별 제목
   final List<String> _stepTitles = [
@@ -91,6 +99,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
     '근무 일자를 선택해주세요! (최대 5개)',
     '출근 가능 날짜를 선택해주세요!',
     '간주 근로 스케쥴을 선택해주세요!',
+    '지원자의 경험을 선택해주세요!',
   ];
 
   void setData(Map<String, dynamic> keywordData) {
@@ -100,7 +109,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
       if (keywordData['date'] != null && keywordData['date'].toString().isNotEmpty) {
         try {
           final dateStr = keywordData['date'].toString();
-          _selectedWorkDate = dateStr.length >= 10 
+          _selectedWorkDate = dateStr.length >= 10
               ? DateTime.parse(dateStr.substring(0, 10))
               : DateTime.parse(dateStr);
         } catch (e) {
@@ -108,6 +117,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
         }
       }
       work_times = parseList(keywordData['work_times']);
+      jobExperiences = parseList(keywordData['job_experience']);
     });
   }
 
@@ -181,6 +191,9 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
     if (work_times.isNotEmpty) {
       jobData['work_times'] = work_times.toList();
     }
+    if (jobExperiences.isNotEmpty) {
+      jobData['job_experience'] = jobExperiences.join(',');
+    }
 
     try {
       final response = await http.post(
@@ -202,6 +215,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
         _originalWorkDays = List<String>.from(work_days);
         _originalWorkDate = _selectedWorkDate;
         _originalWorkTimes = List<String>.from(work_times);
+        _originalJobExperiences = List<String>.from(jobExperiences);
       } else {
         print("저장 실패: ${response.body}");
         ScaffoldMessenger.of(context).showSnackBar(
@@ -290,12 +304,14 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                 }
               }
               work_times = parseList(data['work_times']);
+              jobExperiences = parseList(data['job_experience']);
 
               // 원본 데이터 저장 (중복 저장 방지용)
               _originalWorklocations = List<String>.from(worklocations);
               _originalWorkDays = List<String>.from(work_days);
               _originalWorkDate = _selectedWorkDate;
               _originalWorkTimes = List<String>.from(work_times);
+              _originalJobExperiences = List<String>.from(jobExperiences);
             });
             debugPrint('📥 DB에서 데이터 복원 완료 (corp_page4_3)');
           }
@@ -321,6 +337,8 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
         return _buildWorkDateStep(); // 출근 가능 날짜
       case 3:
         return _buildWorkTimeStep(); // 간주 근로 스케쥴
+      case 4:
+        return _buildJobExperienceStep(); // 지원자 경험
       default:
         return const SizedBox.shrink();
     }
@@ -717,6 +735,40 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
       ],
     );
   }
+
+  // 스텝 4: 지원자 경험
+  Widget _buildJobExperienceStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _stepTitles[4],
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: Colors.grey,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        SizedBox(height: 20.h),
+        ..._jobExperienceOptions.map((experience) {
+          final isSelected = jobExperiences.contains(experience);
+          return _buildCheckboxItem(
+            label: experience,
+            isSelected: isSelected,
+            onTap: () {
+              setState(() {
+                if (isSelected) {
+                  jobExperiences.remove(experience);
+                } else {
+                  jobExperiences.add(experience); // 다중 선택
+                }
+              });
+            },
+          );
+        }),
+      ],
+    );
+  }
   
   
   // 다음 버튼 활성화 여부
@@ -730,6 +782,8 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
         return _selectedWorkDate != null;
       case 3:
         return work_times.isNotEmpty;
+      case 4:
+        return true; // 지원자 경험은 선택사항
       default:
         return false;
     }
@@ -742,7 +796,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
     // ✅ 각 단계에서 DB에 저장
     await _saveCurrentStepData();
 
-    if (stepIndex < 3) {
+    if (stepIndex < 4) {
       setState(() {
         stepIndex++;
       });
@@ -792,6 +846,10 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
       if (work_times.isNotEmpty) {
         payload['work_times'] = work_times;
       }
+      // job_experience (지원자 경험)
+      if (jobExperiences.isNotEmpty) {
+        payload['job_experience'] = jobExperiences.join(',');
+      }
 
       if (payload.length > 1) {
         final res = await http.post(
@@ -808,6 +866,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
           _originalWorkDays = List<String>.from(work_days);
           _originalWorkDate = _selectedWorkDate;
           _originalWorkTimes = List<String>.from(work_times);
+          _originalJobExperiences = List<String>.from(jobExperiences);
         }
       }
 
@@ -859,7 +918,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
   
   // 하단 버튼
   Widget _buildBottomButton() {
-    final isLastStep = stepIndex == 3;
+    final isLastStep = stepIndex == 4;
     
     return Container(
       padding: EdgeInsets.all(16.r),

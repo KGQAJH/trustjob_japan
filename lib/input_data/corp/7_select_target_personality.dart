@@ -1254,13 +1254,13 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
       if (appealList.isNotEmpty) {
         payload['appeal_status'] = appealList;
       }
-      // self_intro2 (인재상)
+      // self_intro3 (인재상)
       if (_selectedPerson.isNotEmpty) {
-        payload['self_intro2'] = _selectedPerson;
+        payload['self_intro3'] = _selectedPerson;
       }
-      // self_intro3 (평가 가치)
+      // specialty (평가 가치)
       if (_selectedSpecialty.isNotEmpty) {
-        payload['self_intro3'] = _selectedSpecialty;
+        payload['specialty'] = _selectedSpecialty;
       }
 
       if (payload.length > 1) {
@@ -1424,8 +1424,15 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord> with Tic
                                     userId: corpId ?? '',
                                     title: '매칭에 큰! 도움이 되는 추가 정보를 입력하시겠어요?',
                                     yesButtonText: '네!',
-                                    onNoTap: () {
-                                      // 아니요 버튼: 기존 홈으로 이동
+                                    onNoTap: () async {
+                                      // 아니요 버튼: 진행 상태 삭제 후 홈으로 이동
+                                      final prefs = await SharedPreferences.getInstance();
+                                      final corpId = prefs.getString('corpId');
+                                      if (corpId != null && corpId.isNotEmpty) {
+                                        await prefs.remove('corp_career_input_progress_$corpId');
+                                        debugPrint('🗑️ [완료] 기업 경력 입력 진행 상태 삭제');
+                                      }
+
                                       Navigator.of(context).pushReplacement(
                                         MaterialPageRoute(
                                           builder: (_) => MatchCardAllListCorp(

@@ -241,15 +241,13 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     '상관 없음',
   ];
 
-  // 희망 재직 기간 옵션
+  // 희망 재직 기간 옵션 (User와 통일)
   final List<String> _workPeriodOptions = [
     '1개월',
-    '2개월',
     '3개월',
-    '4개월',
-    '5개월',
     '6개월',
     '1년 이상',
+    '상관없음',
   ];
 
   // 급여 옵션
