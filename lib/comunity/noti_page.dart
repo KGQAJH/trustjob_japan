@@ -759,19 +759,10 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          SizedBox(height: 10),
-          Flexible(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: _buildAlarmList(),
-            ),
-          ),
-        ],
-      ),
+    // ✅ Scaffold 제거 - PageView 내부에서 사용되므로 직접 위젯 반환
+    return Container(
+      color: Colors.white,
+      child: _buildAlarmList(),
     );
   }
 
@@ -788,7 +779,10 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       itemBuilder: (context, index) {
         final alarm = alarms[index];
         return GestureDetector(
+          behavior: HitTestBehavior.opaque, // ✅ 터치 영역 확장
           onTap: () async {
+            debugPrint('🔔🔔🔔 [알림 터치] index: $index, alarm: ${alarm['message']}'); // ✅ 터치 로그
+
             // 중복 클릭 방지
             if (_isNavigating) {
               debugPrint('🔔 [중복 클릭 방지] 이미 처리 중입니다.');

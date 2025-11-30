@@ -87,14 +87,10 @@ class _ChatMainPageState extends State<ChatMainPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          SizedBox(height: 10.h),
-          Expanded(child: _buildChatList()),
-        ],
-      ),
+    // ✅ Scaffold 제거 - PageView 내부에서 사용되므로 직접 위젯 반환
+    return Container(
+      color: Colors.white,
+      child: _buildChatList(),
     );
   }
 
@@ -217,6 +213,8 @@ class _ChatMainPageState extends State<ChatMainPage> {
         return InkWell(
           // GestureDetector 대신 InkWell 사용
           onTap: () {
+            debugPrint('💬💬💬 [채팅 터치] index: $index, room: ${room['user_name'] ?? room['corp_name']}'); // ✅ 터치 로그
+
             final userId = room['user_id'];
             final corpId = room['corp_id'];
 

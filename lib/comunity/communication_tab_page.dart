@@ -293,115 +293,99 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final double baseTopPadding = 12.h;
-    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
-        ? media.viewPadding.top
-        : baseTopPadding;
-    final double navHeight = dynamicTopPadding +
-        40.h +
-        30.h; // dynamicTopPadding + title area + tab area
-
+    // ✅ Stack 구조를 Column 구조로 완전 변경 (터치 영역 문제 해결)
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Stack(
+      body: Column(
         children: [
-          // 스크롤 컨텐츠
-          Positioned.fill(
-            child: Column(
-              children: [
-                SizedBox(height: navHeight),
-                Expanded(
-                  child: NotificationListener<ScrollNotification>(
-                    onNotification: (ScrollNotification notification) {
-                      if (_isTabChanging) return false; // 탭 전환 중에는 스크롤 이벤트 무시
-                      if (notification is ScrollUpdateNotification) {
-                        final bool scrolled = notification.metrics.pixels > 10;
-                        if (scrolled != _isScrolled) {
-                          setState(() {
-                            _isScrolled = scrolled;
-                          });
-                        }
-                      }
-                      return false;
-                    },
-                    child: PageView.builder(
-                      controller: _pageController,
-                      onPageChanged: (index) {
-                        if (index == 2) {
-                          msgbox(
-                            context,
-                            '개발자 밤새 일하는 중.. 😥',
-                            '열심히 만들고 있으니 기다려주세요! 🛠',
-                            true,
-                            () {},
-                          );
-                          _pageController.jumpToPage(_selectedTabIndex);
-                          return;
-                        } else {
-                          setState(() {
-                            _selectedTabIndex = index;
-                            _tabController.index = index;
-                            _isScrolled = false; // 탭 변경 시 스크롤 상태 리셋
-                            _isTabChanging = true; // 탭 전환 중 플래그 설정
-                          });
-                          // 탭 전환 완료 후 플래그 해제
-                          Future.delayed(Duration(milliseconds: 100), () {
-                            if (mounted) {
-                              setState(() {
-                                _isTabChanging = false;
-                                _isScrolled = false; // 탭 전환 완료 후에도 스크롤 상태 리셋
-                              });
-                            }
-                          });
-                          _checkUnreadChats();
-                          _checkUnreadNotis();
-                        }
-                      },
-                      itemCount: _tabLabels.length,
-                      itemBuilder: (context, index) => _buildPage(index),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          // ✅ 네비게이션 바 (Column의 첫 번째 - 터치 영역 분리)
+          TopNavigationBarNomalFormMain(
+            title: '잇톡',
+            currentUserType: widget.currentUserType,
+            tabs: _tabLabels.map((label) => Tab(text: label)).toList(),
+            tabController: _tabController,
+            onSettings: _navigateToAlarmSettings,
+            isScrolled: _isScrolled,
           ),
 
-          // 그라데이션 오버레이 (스크롤 시에만 표시)
-          if (_isScrolled)
-            Positioned(
-              top: navHeight,
-              left: 0,
-              right: 0,
-              child: IgnorePointer(
-                child: Container(
-                  height: 50.h,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Color(0xFFEAB349).withOpacity(0.15),
-                        Colors.white.withOpacity(0.0),
-                      ],
-                    ),
+          // ✅ 컨텐츠 영역 (Expanded로 나머지 공간 채움)
+          Expanded(
+            child: Stack(
+              children: [
+                // 메인 컨텐츠 (PageView)
+                NotificationListener<ScrollNotification>(
+                  onNotification: (ScrollNotification notification) {
+                    if (_isTabChanging) return false;
+                    if (notification is ScrollUpdateNotification) {
+                      final bool scrolled = notification.metrics.pixels > 10;
+                      if (scrolled != _isScrolled) {
+                        setState(() {
+                          _isScrolled = scrolled;
+                        });
+                      }
+                    }
+                    return false;
+                  },
+                  child: PageView.builder(
+                    controller: _pageController,
+                    onPageChanged: (index) {
+                      if (index == 2) {
+                        msgbox(
+                          context,
+                          '개발자 밤새 일하는 중.. 😥',
+                          '열심히 만들고 있으니 기다려주세요! 🛠',
+                          true,
+                          () {},
+                        );
+                        _pageController.jumpToPage(_selectedTabIndex);
+                        return;
+                      } else {
+                        setState(() {
+                          _selectedTabIndex = index;
+                          _tabController.index = index;
+                          _isScrolled = false;
+                          _isTabChanging = true;
+                        });
+                        Future.delayed(Duration(milliseconds: 100), () {
+                          if (mounted) {
+                            setState(() {
+                              _isTabChanging = false;
+                              _isScrolled = false;
+                            });
+                          }
+                        });
+                        _checkUnreadChats();
+                        _checkUnreadNotis();
+                      }
+                    },
+                    itemCount: _tabLabels.length,
+                    itemBuilder: (context, index) => _buildPage(index),
                   ),
                 ),
-              ),
-            ),
 
-          // 네비게이션 바 (최상단에 덮어씌우기)
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: TopNavigationBarNomalFormMain(
-              title: '잇톡',
-              currentUserType: widget.currentUserType,
-              tabs: _tabLabels.map((label) => Tab(text: label)).toList(),
-              tabController: _tabController,
-              onSettings: _navigateToAlarmSettings,
-              isScrolled: _isScrolled,
+                // 그라데이션 오버레이 (스크롤 시에만 표시)
+                if (_isScrolled)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: IgnorePointer(
+                      child: Container(
+                        height: 50.h,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Color(0xFFEAB349).withOpacity(0.15),
+                              Colors.white.withOpacity(0.0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ],

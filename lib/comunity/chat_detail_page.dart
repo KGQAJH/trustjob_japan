@@ -908,7 +908,10 @@ class _ChatDetailPageState extends State<ChatDetailPage>
             left: 0,
             right: 0,
             bottom: MediaQuery.of(context).viewInsets.bottom,
-            child: _buildInputArea(),
+            child: SafeArea(
+              top: false,
+              child: _buildInputArea(),
+            ),
           ),
         ],
       ),
