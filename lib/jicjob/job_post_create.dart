@@ -1793,6 +1793,28 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                   child: Image.network(
                     _existingImageUrl!,
                     fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.broken_image,
+                              size: 50.sp,
+                              color: Colors.grey,
+                            ),
+                            SizedBox(height: 8.h),
+                            Text(
+                              '이미지 로딩 실패',
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                color: Colors.grey.shade500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
