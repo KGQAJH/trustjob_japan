@@ -131,9 +131,6 @@ flutter:
     - assets/icon_img/pin.png
     - assets/icon_img/fallback_logo.svg
     - assets/icon_img/nearme.png
-    - assets/icon_img/2000coin.png
-    - assets/icon_img/4000coin.png
-    - assets/icon_img/6000coin.png
     - assets/icon_img/match/no_img_user.png
     - assets/icon_img/match/no_img_corp.png
     - assets/icon_img/gicjob/no_list.png
@@ -143,12 +140,6 @@ flutter:
     - assets/icon_img/gicjob/type_one_time.png
     - assets/icon_img/gicjob/me.png
     - assets/icon_img/gicjob/with.png
-    - assets/icon_img/level1.png
-    - assets/icon_img/level2.png
-    - assets/icon_img/level3.png
-    - assets/icon_img/level4.png
-    - assets/icon_img/level5.png
-    - assets/icon_img/level6.png
     - assets/nearmap.png
     - assets/daily/note_type.png
     - assets/daily/near_map.png
@@ -166,6 +157,7 @@ flutter:
     - assets/lottie/search_ads.json
     - assets/lottie/daily_ads.json
     - assets/lottie/nv_card.json
+    - assets/icon_img/cash/seed.svg
 
     #- assets/location.png
 

@@ -10,6 +10,8 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:intl/intl.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form_main.dart';
 
 // ───────────────────────────────────────────────────────────────────────────────
@@ -1148,6 +1150,17 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
                             // 검색 기능 해제
                             _buildSearchUnlockSection(),
                             const SizedBox(height: 16),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Text(
+                                '광고 등록',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ),
                             // 광고 등록 섹션 (데일리 + 서치 통합)
                             _buildAdRegistrationSection(),
                             const SizedBox(height: 30),
@@ -1458,14 +1471,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 광고 등록 헤더
-          const Text(
-            '광고 등록',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          ),
           const SizedBox(height: 3),
           // 광고 위치 탭메뉴 (데일리, 서치)
           Row(
@@ -1797,7 +1802,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 14,
+          fontSize: 18,
           fontWeight: FontWeight.w600,
           color: isSelected
               ? const Color(0xFFEAB349)  // 노란색 폰트
@@ -1809,36 +1814,35 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
 
   // 씨앗 상품을 1개씩 세로로 배치
   Widget _buildListCoinButtons(List<Map<String, String>> items) {
+    // 기본/추가 갯수 매핑
+    final Map<String, Map<String, int>> seedDetailMap = {
+      'seed_2200': {'base': 250, 'bonus': 50},
+      'seed_4900': {'base': 600, 'bonus': 100},
+      'seed_9900': {'base': 1300, 'bonus': 200},
+      'seed_19900': {'base': 2700, 'bonus': 800},
+      'seed_49000': {'base': 6500, 'bonus': 1500},
+    };
+
+    // productId → 가격 매핑
+    final priceMap = {
+      'seed_1200': '1,200원',
+      'seed_2200': '2,200원',
+      'seed_4900': '4,900원',
+      'seed_9900': '9,900원',
+      'seed_19900': '19,900원',
+      'seed_49000': '49,900원',
+    };
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
-        children: items.map((item) {
+        children: items.where((item) => item['productId'] != 'seed_1200').map((item) {
           final matched = _products.where((p) => p.id == item['productId']);
           final pd = matched.isNotEmpty ? matched.first : null;
           final name = item['name'] ?? '';
           final productId = item['productId'] ?? '';
-
-          // productId → 파일명 매핑
-          final pngMap = {
-            'seed_1200': 'assets/icon_img/level1.png',
-            'seed_2200': 'assets/icon_img/level2.png',
-            'seed_4900': 'assets/icon_img/level3.png',
-            'seed_9900': 'assets/icon_img/level4.png',
-            'seed_19900': 'assets/icon_img/level5.png',
-            'seed_49000': 'assets/icon_img/level6.png',
-          };
-
-          // productId → 가격 매핑
-          final priceMap = {
-            'seed_1200': '₩1,200',
-            'seed_2200': '₩2,200',
-            'seed_4900': '₩4,900',
-            'seed_9900': '₩9,900',
-            'seed_19900': '₩19,900',
-            'seed_49000': '₩49,000',
-          };
-
-          final imagePath = pngMap[productId] ?? 'assets/images/default.png';
+          final totalCoins = productCoinMap[productId] ?? 0;
+          final seedDetail = seedDetailMap[productId];
           final price = priceMap[productId] ?? '₩0';
 
           return GestureDetector(
@@ -1854,61 +1858,86 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
             child: Container(
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: pd != null ? Colors.orange[50] : Colors.grey[300],
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.orange.shade100),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.grey.withValues(alpha: 0.1),
-                    spreadRadius: 1,
-                    blurRadius: 3,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
-              ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 이미지
-                  Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      color: Colors.white,
-                    ),
-                    child: Image.asset(
-                      imagePath,
-                      fit: BoxFit.contain,
-                    ),
+                  // 씨앗 갯수와 SVG (같은 행)
+                  Row(
+                    children: [
+                      // SVG 아이콘
+                      SvgPicture.asset(
+                        'assets/icon_img/cash/seed.svg',
+                        width: 24,
+                        height: 24,
+                        fit: BoxFit.contain,
+                        placeholderBuilder: (context) => Container(
+                          width: 24,
+                          height: 24,
+                          color: Colors.grey[200],
+                          child: const Icon(Icons.image, color: Colors.grey, size: 16),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // 씨앗 갯수 (큰 글씨)
+                      Text(
+                        '$totalCoins 씨앗',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: pd != null ? Colors.black87 : Colors.black,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 16),
-                  // 이름과 가격
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: pd != null ? Colors.black87 : Colors.black,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          price,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: pd != null
-                                ? Colors.orange[800]
-                                : Colors.black54,
-                          ),
-                        ),
-                      ],
+                  const SizedBox(height: 6),
+                  // 기본 갯수 + 추가 갯수
+                  if (seedDetail != null)
+                    Text(
+                      '${NumberFormat('#,###').format(seedDetail['base'])}개 + ${NumberFormat('#,###').format(seedDetail['bonus'])}개',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: pd != null
+                            ? Colors.grey[700]
+                            : Colors.grey[600],
+                      ),
+                    )
+                  else
+                    Text(
+                      name,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: pd != null
+                            ? Colors.grey[700]
+                            : Colors.grey[600],
+                      ),
                     ),
+                  const SizedBox(height: 4),
+                  // 기간과 가격 (같은 줄, 가격 우측 정렬)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      // 기간
+                      Text(
+                        '~ 26. 01. 07 까지 오픈 기념 보너스 지급',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: pd != null
+                              ? Colors.grey[600]
+                              : Colors.grey[500],
+                        ),
+                      ),
+                      // 가격 (우측 정렬)
+                      Text(
+                        price,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: pd != null
+                              ? Colors.orange[800]
+                              : Colors.black54,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -2238,7 +2267,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
                   ),
                 );
               }).toList(),
-              const Divider(height: 24),
+              const Divider(height: 16, color: Color.fromARGB(255, 197, 197, 197)),
               // 총 상품 금액
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
