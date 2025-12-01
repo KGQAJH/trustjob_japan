@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../services/proposal_service.dart';
+import 'package:lottie/lottie.dart';
 
 class ProposalPopup extends StatefulWidget {
   final String postId;
@@ -188,11 +189,11 @@ class _ProposalPopupState extends State<ProposalPopup> {
                             ),
                             child: _isSubmitting
                                 ? SizedBox(
-                                    width: 20.w,
-                                    height: 20.w,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                    width: 40.w,
+                                    height: 40.w,
+                                    child: Lottie.asset(
+                                      'assets/lottie/loading_ui.json',
+                                      fit: BoxFit.contain,
                                     ),
                                   )
                                 : Text(

@@ -976,19 +976,22 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                               
                               await _saveJobData();
 
-                              final prefs = await SharedPreferences.getInstance();
+                              // ✅ 경력 입력 진행 상태 저장 (수정 모드가 아닐 때만)
+                              if (!widget.isEditMode) {
+                                final prefs = await SharedPreferences.getInstance();
                                 final corpId = prefs.getString('corpId');
                                 if (corpId != null && corpId.isNotEmpty) {
                                   await prefs.setString(
-                                  'corp_career_input_progress_$corpId', 'corp_4_3');
+                                      'corp_career_input_progress_$corpId', 'corp_4_3');
                                   debugPrint('📍 진행 상태 저장: corp_4_3');
                                 }
+                              }
 
                               setState(() {
                                 _isSaving = false;
                               });
 
-                                if (mounted) {
+                              if (mounted) {
                                 if (widget.isEditMode) {
                                   // 수정 모드면 프로필로 이동
                                   Navigator.of(context).pop(true);

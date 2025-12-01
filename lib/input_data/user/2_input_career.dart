@@ -3201,19 +3201,13 @@ class UserCareerInputState extends State<UserCareerInput>
                                         return; // 저장 실패 시 진행 안 함
                                       }
 
-                                      // 수정 모드이면 체크포인트 팝업 없이 다음 스텝으로 이동
+                                      // 수정 모드이면 저장 후 profile_user.dart로 돌아가기
                                       if (widget.isEditMode) {
-                                        setState(() {
-                                          stepIndex++;
-                                        });
-                                        if (_verticalScrollController
-                                            .hasClients) {
-                                          _verticalScrollController.animateTo(
-                                            0,
-                                            duration: const Duration(
-                                                milliseconds: 300),
-                                            curve: Curves.easeOut,
+                                        if (mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(content: Text('경력 정보가 저장되었습니다.')),
                                           );
+                                          Navigator.pop(context, true);
                                         }
                                         return;
                                       }

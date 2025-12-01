@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form_info.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:lottie/lottie.dart';
 import '../../components/bottom_nv.dart';
 import '../../components/watermarked_image.dart';
 import '../../input_data/corp/3_input_self_comment.dart';
@@ -355,7 +356,16 @@ class _CorpProfileState extends State<CorpProfile>
       ),
       backgroundColor: Colors.white,
       body: isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(
+              child: SizedBox(
+                width: 60,
+                height: 60,
+                child: Lottie.asset(
+                  'assets/lottie/loading_ui.json',
+                  fit: BoxFit.contain,
+                ),
+              ),
+            )
           : Column(
               children: [
                 TopNavigationBarNomalFormInfo(
@@ -517,6 +527,7 @@ class _CorpProfileState extends State<CorpProfile>
                     corpId: widget.corpId,
                     isEditMode: true,
                     existingData: {
+                      'category': corpInfo['category'] ?? '',
                       'employee': corpInfo['employee'] ?? '',
                       'sales': corpInfo['sales'] ?? '',
                       'work_benefits': corpTargetInfo['work_benefits'] ?? '',
@@ -576,6 +587,7 @@ class _CorpProfileState extends State<CorpProfile>
                     existingData: {
                       'gender': recruitmentInfo['gender'] ?? '',
                       'nationality': recruitmentInfo['nationality'] ?? '',
+                      'work_types': recruitmentInfo['work_types'] ?? '',
                       'age': recruitmentInfo['age'] ?? '',
                     },
                   ),
@@ -637,6 +649,7 @@ class _CorpProfileState extends State<CorpProfile>
                       'work_days': corpTargetInfo['work_days'] ?? '',
                       'date': recruitmentInfo['date'] ?? '',
                       'work_times': corpTargetInfo['work_times'] ?? '',
+                      'job_experience': keywordsInfo['job_experience'] ?? '',
                     },
                   ),
                 ),
@@ -945,7 +958,9 @@ class _CorpProfileState extends State<CorpProfile>
 
   /// 기업 소개 children 빌드
   List<Widget> _buildCorpIntroChildren() {
-    final hasInfo = (corpInfo['employee'] != null &&
+    final hasInfo = (corpInfo['category'] != null &&
+            corpInfo['category'].toString().isNotEmpty) ||
+        (corpInfo['employee'] != null &&
             corpInfo['employee'].toString().isNotEmpty) ||
         (corpInfo['sales'] != null &&
             corpInfo['sales'].toString().isNotEmpty) ||
@@ -962,6 +977,21 @@ class _CorpProfileState extends State<CorpProfile>
     }
 
     List<Widget> children = [];
+    // 업종 추가
+    if (corpInfo['category'] != null &&
+        corpInfo['category'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.category,
+          "업종",
+          _convertToDisplayString(corpInfo['category']),
+          "업종 미설정"));
+    }
+    if (corpInfo['category'] != null &&
+        corpInfo['category'].toString().isNotEmpty &&
+        corpInfo['employee'] != null &&
+        corpInfo['employee'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
     if (corpInfo['employee'] != null &&
         corpInfo['employee'].toString().isNotEmpty) {
       children.add(_buildDetailRowWithFallback(
@@ -970,8 +1000,10 @@ class _CorpProfileState extends State<CorpProfile>
           _convertToDisplayString(corpInfo['employee']),
           "직원수 미설정"));
     }
-    if (corpInfo['employee'] != null &&
-        corpInfo['employee'].toString().isNotEmpty &&
+    if ((corpInfo['category'] != null &&
+            corpInfo['category'].toString().isNotEmpty ||
+        corpInfo['employee'] != null &&
+            corpInfo['employee'].toString().isNotEmpty) &&
         corpInfo['sales'] != null &&
         corpInfo['sales'].toString().isNotEmpty) {
       children.add(_buildDivider());
@@ -1067,6 +1099,8 @@ class _CorpProfileState extends State<CorpProfile>
             recruitmentInfo['gender'].toString().isNotEmpty) ||
         (recruitmentInfo['nationality'] != null &&
             recruitmentInfo['nationality'].toString().isNotEmpty) ||
+        (recruitmentInfo['work_types'] != null &&
+            recruitmentInfo['work_types'].toString().isNotEmpty) ||
         (recruitmentInfo['age'] != null &&
             recruitmentInfo['age'].toString().isNotEmpty);
 
@@ -1101,10 +1135,29 @@ class _CorpProfileState extends State<CorpProfile>
               recruitmentInfo['nationality'].toString()),
           "국적 미설정"));
     }
+    // 고용 형태 추가
     if ((recruitmentInfo['gender'] != null &&
             recruitmentInfo['gender'].toString().isNotEmpty ||
         recruitmentInfo['nationality'] != null &&
             recruitmentInfo['nationality'].toString().isNotEmpty) &&
+        recruitmentInfo['work_types'] != null &&
+        recruitmentInfo['work_types'].toString().isNotEmpty) {
+      children.add(_buildDivider());
+    }
+    if (recruitmentInfo['work_types'] != null &&
+        recruitmentInfo['work_types'].toString().isNotEmpty) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.work,
+          "고용 형태",
+          _convertToDisplayString(recruitmentInfo['work_types']),
+          "고용 형태 미설정"));
+    }
+    if ((recruitmentInfo['gender'] != null &&
+            recruitmentInfo['gender'].toString().isNotEmpty ||
+        recruitmentInfo['nationality'] != null &&
+            recruitmentInfo['nationality'].toString().isNotEmpty ||
+        recruitmentInfo['work_types'] != null &&
+            recruitmentInfo['work_types'].toString().isNotEmpty) &&
         recruitmentInfo['age'] != null &&
         recruitmentInfo['age'].toString().isNotEmpty) {
       children.add(_buildDivider());
@@ -1222,6 +1275,11 @@ class _CorpProfileState extends State<CorpProfile>
 
   /// 지원자 상세 근무 조건 children 빌드
   List<Widget> _buildDetailedWorkConditionsChildren() {
+    final hasJobExperience = keywordsInfo['job_experience'] != null &&
+        (keywordsInfo['job_experience'] is List
+            ? (keywordsInfo['job_experience'] as List).isNotEmpty
+            : keywordsInfo['job_experience'].toString().isNotEmpty);
+
     final hasInfo = (corpTargetInfo['work_location'] != null &&
             corpTargetInfo['work_location'].toString().isNotEmpty) ||
         (corpTargetInfo['work_days'] != null &&
@@ -1229,7 +1287,8 @@ class _CorpProfileState extends State<CorpProfile>
         (recruitmentInfo['date'] != null &&
             recruitmentInfo['date'].toString().isNotEmpty) ||
         (corpTargetInfo['work_times'] != null &&
-            corpTargetInfo['work_times'].toString().isNotEmpty);
+            corpTargetInfo['work_times'].toString().isNotEmpty) ||
+        hasJobExperience;
 
     if (!hasInfo) {
       return [
@@ -1294,6 +1353,25 @@ class _CorpProfileState extends State<CorpProfile>
           "간주 근로 스케쥴",
           _convertToDisplayString(corpTargetInfo['work_times']),
           "간주 근로 스케쥴 미설정"));
+    }
+    // 지원자의 경험 추가
+    if ((corpTargetInfo['work_location'] != null &&
+            corpTargetInfo['work_location'].toString().isNotEmpty ||
+        corpTargetInfo['work_days'] != null &&
+            corpTargetInfo['work_days'].toString().isNotEmpty ||
+        recruitmentInfo['date'] != null &&
+            recruitmentInfo['date'].toString().isNotEmpty ||
+        corpTargetInfo['work_times'] != null &&
+            corpTargetInfo['work_times'].toString().isNotEmpty) &&
+        hasJobExperience) {
+      children.add(_buildDivider());
+    }
+    if (hasJobExperience) {
+      children.add(_buildDetailRowWithFallback(
+          Icons.history,
+          "지원자의 경험",
+          _convertToDisplayString(keywordsInfo['job_experience']),
+          "지원자의 경험 미설정"));
     }
     return children;
   }

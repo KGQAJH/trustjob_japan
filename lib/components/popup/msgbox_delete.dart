@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart'; //  로그아웃용
+import 'package:lottie/lottie.dart';
 
 class MsgBoxDelete extends StatefulWidget {
   final String userId;
@@ -48,10 +49,13 @@ class _MsgBoxDeleteState extends State<MsgBoxDelete> {
         ),
         TextButton(
           child: _isProcessing
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+              ? SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Lottie.asset(
+                    'assets/lottie/loading_ui.json',
+                    fit: BoxFit.contain,
+                  ),
                 )
               : const Text('예', style: TextStyle(color: Colors.black)),
           onPressed: _isProcessing

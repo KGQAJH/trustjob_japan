@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:lottie/lottie.dart';
 import 'package:trustjob/maching_card/corp/match_card_user.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form_main.dart';
 import 'package:trustjob/components/bottom_nv.dart';
@@ -277,11 +278,16 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: Colors.white,
         body: Center(
-          child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+          child: SizedBox(
+            width: 60,
+            height: 60,
+            child: Lottie.asset(
+              'assets/lottie/loading_ui.json',
+              fit: BoxFit.contain,
+            ),
           ),
         ),
       );

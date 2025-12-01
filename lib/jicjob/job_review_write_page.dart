@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../components/top_navigation_bar_nomal_form.dart';
 import '../components/popup/msgbox.dart';
+import 'package:lottie/lottie.dart';
 
 class JobReviewWritePage extends StatefulWidget {
   final int matchId;
@@ -436,11 +437,11 @@ class _JobReviewWritePageState extends State<JobReviewWritePage> {
                       ),
                       child: _isLoading
                           ? SizedBox(
-                              width: 24.w,
-                              height: 24.h,
-                              child: const CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
+                              width: 40.w,
+                              height: 40.h,
+                              child: Lottie.asset(
+                                'assets/lottie/loading_ui.json',
+                                fit: BoxFit.contain,
                               ),
                             )
                           : Text(

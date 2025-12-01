@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:lottie/lottie.dart';
 
 class ProfileEditEducation extends StatefulWidget {
   final String userId;
@@ -231,8 +232,14 @@ class _ProfileEditEducationState extends State<ProfileEditEducation> {
                           ),
                         ),
                         child: _isSaving
-                            ? const CircularProgressIndicator(
-                                color: Colors.white)
+                            ? SizedBox(
+                                width: 40,
+                                height: 40,
+                                child: Lottie.asset(
+                                  'assets/lottie/loading_ui.json',
+                                  fit: BoxFit.contain,
+                                ),
+                              )
                             : const Text(
                                 '저장하기',
                                 style: TextStyle(

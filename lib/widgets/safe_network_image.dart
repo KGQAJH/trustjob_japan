@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:lottie/lottie.dart';
 
 /// 안전한 네트워크 이미지 위젯
 ///
@@ -53,10 +54,14 @@ class SafeNetworkImage extends StatelessWidget {
   Widget _defaultPlaceholder() {
     return Container(
       color: Colors.grey[300],
-      child: const Center(
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-          valueColor: AlwaysStoppedAnimation<Color>(Colors.grey),
+      child: Center(
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Lottie.asset(
+            'assets/lottie/loading_ui.json',
+            fit: BoxFit.contain,
+          ),
         ),
       ),
     );
@@ -116,7 +121,14 @@ class SafeNetworkCircleAvatar extends StatelessWidget {
       placeholder: (context, url) => CircleAvatar(
         radius: radius,
         backgroundColor: backgroundColor ?? Colors.grey[300],
-        child: const CircularProgressIndicator(strokeWidth: 2),
+        child: SizedBox(
+          width: radius,
+          height: radius,
+          child: Lottie.asset(
+            'assets/lottie/loading_ui.json',
+            fit: BoxFit.contain,
+          ),
+        ),
       ),
       errorWidget: (context, url, error) => CircleAvatar(
         radius: radius,

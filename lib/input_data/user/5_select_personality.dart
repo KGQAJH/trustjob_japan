@@ -42,9 +42,12 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
   // 체크박스 애니메이션 컨트롤러
   final Map<String, AnimationController> _checkAnimationControllers = {};
 
-  // 옵션 리스트 (Corp와 동일하게 통일)
+  // 옵션 리스트 (popup_keyword_1.dart와 동일하게 통일)
   final List<String> _experienceOptions = [
-    '인턴 경험', '프로젝트 경험', '아르바이트 경험', '정규직·계약직 경험', '대외활동', '교육·자격증'
+    "개발", "데이터 분석", "디자인", "기획/PM", "마케팅/광고", "영업/CS",
+    "금융/회계", "법률/정책", "의료/보건", "교육/강사", "제조/엔지니어",
+    "건축/설계", "부동산", "물류/운송", "예술/미디어", "스포츠/트레이너",
+    "요식업/푸드", "패션/뷰티", "서비스업", "관광/항공"
   ];
   
   final List<String> _appealOptions = [
@@ -194,9 +197,19 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     if (widget.isEditMode && widget.existingData != null) {
       try {
         final data = widget.existingData!;
+        debugPrint('📥 [5_select_personality] existingData 전체: $data');
+        debugPrint('📥 [5_select_personality] job_experience 원본: ${data['job_experience']} (타입: ${data['job_experience']?.runtimeType})');
+
         final savedMbti = parseList(data['mbti'] ?? []);
+        final parsedJobExp = parseList(data['job_experience'] ?? []);
+        final parsedAppeal = parseList(data['appeal_status'] ?? []);
+
+        debugPrint('📥 [5_select_personality] job_experience 파싱 후: $parsedJobExp');
+        debugPrint('📥 [5_select_personality] mbti 파싱 후: $savedMbti');
+        debugPrint('📥 [5_select_personality] appeal_status 파싱 후: $parsedAppeal');
+
         setState(() {
-          jobExperience = parseList(data['job_experience'] ?? []);
+          jobExperience = parsedJobExp;
           if (savedMbti.isNotEmpty) {
             // MBTI 문자열을 각 컬럼으로 변환 (예: ["ENTJ"] → E, N, T, J)
             final mbtiStr = savedMbti[0];
@@ -207,7 +220,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
               _mbtiPlanning = mbtiStr[3] == 'P' ? 1 : 0;
             }
           }
-          appealList = parseList(data['appeal_status'] ?? []);
+          appealList = parsedAppeal;
           stepIndex = 0; // 첫 번째 스텝으로
         });
         debugPrint('📥 수정 모드 데이터 로드 완료: jobExperience=$jobExperience, mbti=$savedMbti, appealList=$appealList');

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'dart:math';
 import 'package:http/http.dart' as http;
+import 'package:lottie/lottie.dart';
 
 /// ───────────────────────── 커뮤니티 인기글 위젯 ─────────────────────────
 /// 페이지 진입 시 랜덤으로 1개의 게시글을 선택하여 note_type.png 배경 위에 표시합니다.
@@ -80,11 +81,16 @@ class _CommunityPostsState extends State<CommunityPosts> {
 
         /* 로딩 중 */
         if (_isLoading)
-          const Padding(
-            padding: EdgeInsets.all(20),
+          Padding(
+            padding: const EdgeInsets.all(20),
             child: Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+              child: SizedBox(
+                width: 60,
+                height: 60,
+                child: Lottie.asset(
+                  'assets/lottie/loading_ui.json',
+                  fit: BoxFit.contain,
+                ),
               ),
             ),
           ),

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
+import 'package:lottie/lottie.dart';
 
 /// 서버 베이스 URL
 const String _kServerBase = 'https://api.itlab.io.kr';
@@ -157,10 +158,13 @@ class _MsgBoxCardHideState extends State<MsgBoxCardHide> {
         ),
         TextButton(
           child: _isProcessing
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+              ? SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Lottie.asset(
+                    'assets/lottie/loading_ui.json',
+                    fit: BoxFit.contain,
+                  ),
                 )
               : Text(actionText, style: const TextStyle(color: Colors.black)),
           onPressed: _isProcessing

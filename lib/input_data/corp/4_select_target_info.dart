@@ -990,15 +990,17 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
 
                               await _saveJobData(); // 1️⃣ 실제 서버 저장
 
-                              // ✅ 경력 입력 진행 상태 저장
-                              final prefs =
-                                  await SharedPreferences.getInstance();
-                              final corpId = prefs.getString('corpId');
-                              if (corpId != null && corpId.isNotEmpty) {
-                                await prefs.setString(
-                                    'corp_career_input_progress_$corpId',
-                                    'corp_3_2');
-                                debugPrint('📍 진행 상태 저장: corp_3_2');
+                              // ✅ 경력 입력 진행 상태 저장 (수정 모드가 아닐 때만)
+                              if (!widget.isEditMode) {
+                                final prefs =
+                                    await SharedPreferences.getInstance();
+                                final corpId = prefs.getString('corpId');
+                                if (corpId != null && corpId.isNotEmpty) {
+                                  await prefs.setString(
+                                      'corp_career_input_progress_$corpId',
+                                      'corp_3_2');
+                                  debugPrint('📍 진행 상태 저장: corp_3_2');
+                                }
                               }
 
                               setState(() {

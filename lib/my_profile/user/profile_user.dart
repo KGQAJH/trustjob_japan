@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form_info.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:lottie/lottie.dart';
 import '../../components/bottom_nv.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // ⬅️ 추가
 import '../../components/watermarked_image.dart';
@@ -784,7 +785,7 @@ class _UserProfileState extends State<UserProfile>
                   builder: (context) => UserCareerInput(
                     userId: widget.userId,
                     initialStep: 0,
-                    isEditMode: false,
+                    isEditMode: true, // 추가 시에도 경력 확인 페이지까지만 표시
                   ),
                 ),
               ).then((needRefresh) {
@@ -1229,10 +1230,10 @@ class _UserProfileState extends State<UserProfile>
     
     return [
       _buildDetailRowWithFallback(
-          Icons.code,
-          "기술",
+          Icons.work_history,
+          "업·직종 관련 경험",
           _convertToDisplayString(keywordsInfo['job_experience']),
-          "기술 미설정"),
+          "경험 미설정"),
       _buildDivider(),
       _buildDetailRowWithFallback(
           Icons.psychology,
@@ -1241,10 +1242,10 @@ class _UserProfileState extends State<UserProfile>
           "MBTI 미설정"),
       _buildDivider(),
       _buildDetailRowWithFallback(
-          Icons.star,
-          "강점",
+          Icons.emoji_emotions,
+          "성격",
           _convertToDisplayString(keywordsInfo['appeal_status']),
-          "강점 미설정"),
+          "성격 미설정"),
     ];
   }
 
@@ -1908,35 +1909,20 @@ class _UserProfileState extends State<UserProfile>
         ),
         const SizedBox(height: 20),
         
-        // 포트폴리오 (최대 3개)
+        // 포트폴리오 (최대 3개) - '+' 버튼 제거
         _buildFileItem(
           context,
           title: "포트폴리오",
           maxCount: 3,
           files: portfolioFiles,
-          onAdd: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => UserCareerInput(
-                  userId: widget.userId,
-                  initialStep: 5, // 포트폴리오 업로드 스텝
-                  isEditMode: false,
-                  fileUploadOnly: true,
-                ),
-              ),
-            ).then((needRefresh) {
-              if (needRefresh == true) {
-                fetchUserData(widget.userId);
-              }
-            });
-          },
+          onAdd: () {}, // '+' 버튼 비활성화
           onFileTap: (file) {
             // 파일 미리보기 (필요시 구현)
           },
           onDelete: (file) {
             _deleteFile(context, file);
           },
+          showAddButton: false, // '+' 버튼 숨김
         ),
       ],
     );
@@ -1951,9 +1937,10 @@ class _UserProfileState extends State<UserProfile>
     required VoidCallback onAdd,
     required Function(Map<String, dynamic>) onFileTap,
     required Function(Map<String, dynamic>) onDelete,
+    bool showAddButton = true, // '+' 버튼 표시 여부
   }) {
-    final canAdd = files.length < maxCount;
-    
+    final canAdd = files.length < maxCount && showAddButton;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1994,7 +1981,7 @@ class _UserProfileState extends State<UserProfile>
             child: _buildPlaceholderRow(
               Icons.insert_drive_file,
               "$title 파일이 없습니다",
-              "${canAdd ? "클릭하여 파일을 추가해보세요" : "최대 $maxCount개까지 업로드 가능합니다"}",
+              "${showAddButton ? (canAdd ? "클릭하여 파일을 추가해보세요" : "최대 $maxCount개까지 업로드 가능합니다") : ""}",
             ),
           )
         else
@@ -2336,8 +2323,15 @@ class _ShortformPlayerState extends State<_ShortformPlayer> {
   @override
   Widget build(BuildContext context) {
     if (!_isInitialized || _controller == null) {
-      return const Center(
-        child: CircularProgressIndicator(color: Colors.white),
+      return Center(
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Lottie.asset(
+            'assets/lottie/loading_ui.json',
+            fit: BoxFit.contain,
+          ),
+        ),
       );
     }
     

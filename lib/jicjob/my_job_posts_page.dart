@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:lottie/lottie.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../components/top_navigation_bar_nomal_form.dart';
 import '../components/bottom_nv.dart';
@@ -136,8 +137,13 @@ class _MyJobPostsPageState extends State<MyJobPostsPage> {
                         Expanded(
                           child: _isLoading
                               ? Center(
-                                  child: CircularProgressIndicator(
-                                    valueColor: AlwaysStoppedAnimation<Color>(Colors.blue),
+                                  child: SizedBox(
+                                    width: 60,
+                                    height: 60,
+                                    child: Lottie.asset(
+                                      'assets/lottie/loading_ui.json',
+                                      fit: BoxFit.contain,
+                                    ),
                                   ),
                                 )
                               : _filteredJobPosts.isEmpty
@@ -382,10 +388,13 @@ class _MyJobPostsPageState extends State<MyJobPostsPage> {
                         loadingBuilder: (context, child, loadingProgress) {
                           if (loadingProgress == null) return child;
                           return Center(
-                            child: CircularProgressIndicator(
-                              value: loadingProgress.expectedTotalBytes != null
-                                  ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
-                                  : null,
+                            child: SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: Lottie.asset(
+                                'assets/lottie/loading_ui.json',
+                                fit: BoxFit.contain,
+                              ),
                             ),
                           );
                         },
