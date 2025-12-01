@@ -42,14 +42,17 @@ router.post('/user', async (req, res) => {
 
 // 유저 씨앗 사용
 router.post('/user/use', async (req, res) => {
-  const { user_id, product_id, use_quantity, usage_type, order_id, receipt } = req.body;
+  // use_type도 지원 (Flutter에서 use_type으로 보낼 수 있음)
+  const { user_id, product_id, use_quantity, usage_type, use_type, order_id, receipt } = req.body;
+  const finalUsageType = usage_type || use_type;
 
-  if (!user_id || !product_id || !use_quantity || !usage_type) {
+  // product_id는 구매 시에만 필수, 카드섞기 등 단순 차감은 product_id 없이 가능
+  if (!user_id || !use_quantity || !finalUsageType) {
     return res.status(400).json({ success:false, message:'필수 값 누락' });
   }
 
   try {
-    if (usage_type === '구매') {
+    if (finalUsageType === '구매') {
       if (!order_id || !receipt) {
         return res.status(400).json({ success: false, message: '구매 시 order_id, receipt 필요' });
       }
@@ -103,26 +106,26 @@ router.post('/user/use', async (req, res) => {
 
     const remaining_balance = balanceResult.total_balance;
 
-    // ✅ 로그 저장
+    // ✅ 로그 저장 (product_id가 없으면 usage_type을 product_id로 사용)
     await pool.query(
-      `INSERT INTO user_coin_use_logs 
+      `INSERT INTO user_coin_use_logs
         (user_id, product_id, used_quantity, usage_type, remaining_balance)
        VALUES (?, ?, ?, ?, ?)`,
-      [user_id, product_id, use_quantity, usage_type, remaining_balance]
+      [user_id, product_id || finalUsageType, use_quantity, finalUsageType, remaining_balance]
     );
 
-    return res.json({ success: true });
+    return res.json({ success: true, remaining_balance });
   } catch (e) {
     console.error("❌ 유저 씨앗 처리 실패:", e);
     return res.status(500).json({ success:false });
   }
 });
 
-// 기업 총 씨앗 조회
+// 유저 총 씨앗 조회
 router.get('/user/total_balance', async (req, res) => {
-  const { corp_id } = req.query;
+  const { user_id } = req.query;
 
-  if (!corp_id) {
+  if (!user_id) {
     return res.status(400).json({ success: false, message: '필수 값 누락' });
   }
 
@@ -130,13 +133,13 @@ router.get('/user/total_balance', async (req, res) => {
     const [[row]] = await pool.query(
       `SELECT COALESCE(SUM(remaining), 0) AS total_balance
        FROM user_consumable_purchases
-       WHERE corp_id = CAST(? AS UNSIGNED)`,
-      [corp_id]
+       WHERE user_id = CAST(? AS UNSIGNED)`,
+      [user_id]
     );
 
     res.json({ success: true, balance: row.total_balance });
   } catch (err) {
-    console.error('❌ 기업 총 씨앗 조회 실패', err);
+    console.error('❌ 유저 총 씨앗 조회 실패', err);
     res.status(500).json({ success: false });
   }
 });

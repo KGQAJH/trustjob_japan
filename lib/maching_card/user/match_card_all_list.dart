@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:lottie/lottie.dart';
 import 'package:trustjob/maching_card/corp/match_card_user.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form_main.dart';
@@ -19,6 +20,7 @@ import '../../widgets/safe_network_image.dart';
 import 'dart:async';
 import '../../components/ads_company.dart';
 import '../../widgets/report_dialog.dart';
+import '../../cash/SubscriptionPageUser.dart'; // ✅ 구독 페이지 import
 
 const Duration kCacheDuration = Duration(hours: 12);
 
@@ -54,6 +56,10 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   // 신고 모드 관련 상태
   bool _isReportMode = false;
   String? _selectedReportCardId;
+
+  // ✅ 카드 섞기 관련 상태
+  bool _isShuffling = false;
+  final GlobalKey<_MatchCardCarouselState> _carouselKey = GlobalKey();
 
   @override
   void initState() {
@@ -272,6 +278,333 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           _selectedReportCardId = null;
         });
       },
+    );
+  }
+
+  // ✅ 씨앗 잔액 조회
+  Future<int> _getSeedBalance() async {
+    try {
+      debugPrint('💰 [카드섞기] 씨앗 조회 시작: userId=${widget.userId}');
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/purchase/user/total_balance?user_id=${widget.userId}'),
+      );
+      debugPrint('💰 [카드섞기] 서버 응답: ${response.statusCode}');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        debugPrint('💰 [카드섞기] 응답 데이터: $data');
+        final balance = int.tryParse(data['balance'].toString()) ?? 0;
+        debugPrint('💰 [카드섞기] 잔액: $balance');
+        return balance;
+      }
+    } catch (e) {
+      debugPrint('❌ [카드섞기] 씨앗 잔액 조회 실패: $e');
+    }
+    return 0;
+  }
+
+  // ✅ 씨앗 차감
+  Future<bool> _deductSeeds(int amount) async {
+    try {
+      final response = await http.post(
+        Uri.parse('https://api.itlab.io.kr/purchase/user/use'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'user_id': widget.userId,
+          'use_quantity': amount,
+          'use_type': 'card_shuffle',
+        }),
+      );
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data['success'] == true;
+      }
+    } catch (e) {
+      debugPrint('씨앗 차감 실패: $e');
+    }
+    return false;
+  }
+
+  // ✅ 카드 섞기 팝업
+  void _showShufflePopup() async {
+    final balance = await _getSeedBalance();
+
+    if (balance < 100) {
+      // 씨앗이 부족한 경우
+      _showNoSeedPopup();
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.r),
+        ),
+        title: Text(
+          '카드 섞기',
+          style: TextStyle(
+            fontSize: 18.sp,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'NotoSansKR',
+          ),
+          textAlign: TextAlign.center,
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '카드를 섞어 다시 추천을 받아볼까요?\n100씨앗을 소모합니다',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontFamily: 'NotoSansKR',
+                color: Colors.grey[700],
+              ),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              '보유 씨앗: $balance',
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontFamily: 'NotoSansKR',
+                color: Color(0xFFEAB349),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              '닫기',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontFamily: 'NotoSansKR',
+                color: Colors.grey,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              await _executeCardShuffle();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Color(0xFFEAB349),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+            ),
+            child: Text(
+              '카드섞기',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontFamily: 'NotoSansKR',
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ✅ 씨앗 부족 팝업
+  void _showNoSeedPopup() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16.r),
+        ),
+        title: Text(
+          '씨앗 부족',
+          style: TextStyle(
+            fontSize: 18.sp,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'NotoSansKR',
+          ),
+          textAlign: TextAlign.center,
+        ),
+        content: Text(
+          '씨앗이 없어 카드 섞기를 할 수 없어요\n씨앗을 구매해 볼까요?',
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontFamily: 'NotoSansKR',
+            color: Colors.grey[700],
+          ),
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              '닫기',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontFamily: 'NotoSansKR',
+                color: Colors.grey,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => SubscriptionPageUser(
+                    userId: widget.userId,
+                    corpId: '',
+                    currentUserType: 'user',
+                  ),
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Color(0xFFEAB349),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+            ),
+            child: Text(
+              '씨앗 구매',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontFamily: 'NotoSansKR',
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ✅ 카드 섞기 실행
+  Future<void> _executeCardShuffle() async {
+    // 씨앗 차감
+    final success = await _deductSeeds(100);
+    if (!success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('씨앗 차감에 실패했습니다. 다시 시도해주세요.')),
+      );
+      return;
+    }
+
+    // 셔플 애니메이션 시작
+    setState(() {
+      _isShuffling = true;
+    });
+
+    // 24시간 내 보여진 카드 목록 초기화 (새로운 카드를 받기 위해)
+    final shownCardsJson = _prefs.getString('shown_cards_${widget.userId}');
+    Map<String, int> shownCards = {};
+    if (shownCardsJson != null) {
+      try {
+        final decoded = jsonDecode(shownCardsJson) as Map<String, dynamic>;
+        shownCards = decoded.map((key, value) => MapEntry(key, value as int));
+      } catch (_) {}
+    }
+
+    // 캐시 초기화
+    _cacheTime = null;
+    _cachedRecommendedList.clear();
+    await _prefs.remove('cache_time_${widget.userId}');
+    await _prefs.remove('cache_list_${widget.userId}');
+
+    // 잠시 대기 (애니메이션 효과)
+    await Future.delayed(Duration(milliseconds: 800));
+
+    // 새 데이터 로드 (shuffle=true 파라미터로 새 카드 요청)
+    await _fetchDataFromServer(reset: true);
+
+    // 셔플 애니메이션 종료
+    setState(() {
+      _isShuffling = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('새로운 추천 카드가 준비되었습니다!'),
+        backgroundColor: Color(0xFFEAB349),
+      ),
+    );
+  }
+
+  // ✅ 셔플 애니메이션 위젯
+  Widget _buildShuffleAnimation() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 120.w,
+            height: 120.w,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // 카드 애니메이션 효과
+                ...List.generate(3, (index) {
+                  return TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.0, end: 1.0),
+                    duration: Duration(milliseconds: 500 + (index * 100)),
+                    curve: Curves.easeInOut,
+                    builder: (context, value, child) {
+                      final angle = math.sin(value * math.pi * 4) * 0.15;
+                      final offset = math.sin(value * math.pi * 2) * 20;
+                      return Transform.translate(
+                        offset: Offset(
+                          offset * (index - 1),
+                          math.cos(value * math.pi * 2) * 10,
+                        ),
+                        child: Transform.rotate(
+                          angle: angle * (index - 1),
+                          child: Container(
+                            width: 80.w,
+                            height: 110.h,
+                            decoration: BoxDecoration(
+                              color: Color(0xFFEAB349).withOpacity(0.9 - (index * 0.2)),
+                              borderRadius: BorderRadius.circular(12.r),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.2),
+                                  blurRadius: 8,
+                                  offset: Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: Center(
+                              child: Icon(
+                                Icons.business,
+                                size: 32.sp,
+                                color: Colors.white.withOpacity(0.8),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                }),
+              ],
+            ),
+          ),
+          SizedBox(height: 24.h),
+          Text(
+            '카드를 섞고 있습니다...',
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFFEAB349),
+              fontFamily: 'NotoSansKR',
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -524,10 +857,37 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.only(top: 24.h, bottom: 24.h),
-            child: SizedBox(
-              height: 520.h,
-              child: _buildCarouselContent(dataList),
+            padding: EdgeInsets.only(top: 8.h, bottom: 12.h),
+            child: Column(
+              children: [
+                // ✅ 다음 카드 추천까지 남은 시간
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20.w),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      _NextRefreshTimer(cacheTime: _cacheTime),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                // 캐러셀 (셔플 애니메이션 적용)
+                SizedBox(
+                  height: 520.h,
+                  child: AnimatedSwitcher(
+                    duration: Duration(milliseconds: 300),
+                    child: _isShuffling
+                        ? _buildShuffleAnimation()
+                        : _buildCarouselContent(dataList),
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                // ✅ 카드 섞기 버튼 (하단 가운데, 하이라이트 효과)
+                _ShuffleButton(
+                  isShuffling: _isShuffling,
+                  onTap: _showShufflePopup,
+                ),
+              ],
             ),
           ),
         ),
@@ -1142,6 +1502,212 @@ class _MatchCardEmpty extends StatelessWidget {
           fontFamily: 'NotoSansKR',
         ),
       ),
+    );
+  }
+}
+
+// ✅ 다음 카드 추천까지 남은 시간 타이머
+class _NextRefreshTimer extends StatefulWidget {
+  const _NextRefreshTimer({required this.cacheTime});
+
+  final DateTime? cacheTime;
+
+  @override
+  State<_NextRefreshTimer> createState() => _NextRefreshTimerState();
+}
+
+class _NextRefreshTimerState extends State<_NextRefreshTimer> {
+  late Stream<int> _timerStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _timerStream = Stream.periodic(const Duration(minutes: 1), (i) => i);
+  }
+
+  String _formatRemainingTime() {
+    if (widget.cacheTime == null) return '새로고침 대기중';
+
+    final expireTime = widget.cacheTime!.add(kCacheDuration);
+    final remaining = expireTime.difference(DateTime.now());
+
+    if (remaining.isNegative) return '새로운 추천 준비됨';
+
+    final hours = remaining.inHours;
+    final minutes = remaining.inMinutes % 60;
+
+    if (hours > 0) {
+      return '$hours시간 ${minutes}분 후 새로운 추천';
+    } else if (minutes > 0) {
+      return '$minutes분 후 새로운 추천';
+    } else {
+      return '곧 새로운 추천';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<int>(
+      stream: _timerStream,
+      builder: (context, snapshot) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.access_time_rounded,
+              size: 11.sp,
+              color: Colors.grey[500],
+            ),
+            SizedBox(width: 4.w),
+            Text(
+              _formatRemainingTime(),
+              style: TextStyle(
+                fontSize: 10.sp,
+                fontWeight: FontWeight.w400,
+                color: Colors.grey[500],
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+// ✅ 카드 섞기 버튼 (하이라이트 애니메이션 효과)
+class _ShuffleButton extends StatefulWidget {
+  const _ShuffleButton({
+    required this.isShuffling,
+    required this.onTap,
+  });
+
+  final bool isShuffling;
+  final VoidCallback onTap;
+
+  @override
+  State<_ShuffleButton> createState() => _ShuffleButtonState();
+}
+
+class _ShuffleButtonState extends State<_ShuffleButton>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
+  late Animation<double> _glowAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 1500),
+      vsync: this,
+    )..repeat(reverse: true);
+
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+
+    _glowAnimation = Tween<double>(begin: 0.3, end: 0.6).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return Transform.scale(
+          scale: widget.isShuffling ? 1.0 : _scaleAnimation.value,
+          child: GestureDetector(
+            onTap: widget.isShuffling ? null : widget.onTap,
+            child: Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: 28.w,
+                vertical: 14.h,
+              ),
+              decoration: BoxDecoration(
+                gradient: widget.isShuffling
+                    ? null
+                    : LinearGradient(
+                        colors: [
+                          Color(0xFFFFD700),
+                          Color(0xFFEAB349),
+                          Color(0xFFFF8C00),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                color: widget.isShuffling ? Colors.grey[300] : null,
+                borderRadius: BorderRadius.circular(30.r),
+                boxShadow: widget.isShuffling
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: Color(0xFFEAB349)
+                              .withOpacity(_glowAnimation.value),
+                          blurRadius: 20,
+                          spreadRadius: 2,
+                          offset: Offset(0, 4),
+                        ),
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.2),
+                          blurRadius: 8,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.shuffle_rounded,
+                    size: 22.sp,
+                    color: Colors.white,
+                  ),
+                  SizedBox(width: 10.w),
+                  Text(
+                    '카드 섞기',
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      fontFamily: 'NotoSansKR',
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  SizedBox(width: 6.w),
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 8.w,
+                      vertical: 2.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.25),
+                      borderRadius: BorderRadius.circular(10.r),
+                    ),
+                    child: Text(
+                      '100',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                        fontFamily: 'NotoSansKR',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

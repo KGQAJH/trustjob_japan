@@ -207,15 +207,18 @@ router.post('/user', async (req, res) => {
 
 // 유저 씨앗 사용
 router.post('/user/use', async (req, res) => {
-  const { user_id, product_id, use_quantity, usage_type, order_id, receipt } = req.body;
+  // use_type도 지원 (Flutter에서 use_type으로 보낼 수 있음)
+  const { user_id, product_id, use_quantity, usage_type, use_type, order_id, receipt } = req.body;
+  const finalUsageType = usage_type || use_type;
   const coinAmount = productCoinMap[product_id] || 0;  // ★ 추가
 
-  if (!user_id || !product_id || !use_quantity || !usage_type) {
+  // product_id는 구매 시에만 필수, 카드섞기 등 단순 차감은 product_id 없이 가능
+  if (!user_id || !use_quantity || !finalUsageType) {
     return res.status(400).json({ success:false, message:'필수 값 누락' });
   }
 
   try {
-    if (usage_type === '구매') {
+    if (finalUsageType === '구매') {
       if (!order_id || !receipt) {
         return res.status(400).json({ success: false, message: '구매 시 order_id, receipt 필요' });
       }
@@ -304,8 +307,8 @@ router.post('/user/use', async (req, res) => {
         '검색 열기' : 'SEARCH_UNLOCK',
         '채팅 열기' : 'CHAT_UNLOCK',
       };
-      if (timeLimitedUser[usage_type]) {
-        const f = timeLimitedUser[usage_type];
+      if (timeLimitedUser[finalUsageType]) {
+        const f = timeLimitedUser[finalUsageType];
         await pool.query(
           `INSERT INTO user_active_features (user_id, feature_type, activated_at, expires_at)
            VALUES (?, ?, NOW(), DATE_ADD(NOW(), INTERVAL 30 DAY))
@@ -330,15 +333,15 @@ router.post('/user/use', async (req, res) => {
 
     const remaining_balance = balanceResult.total_balance;
 
-    // ✅ 로그 저장
+    // ✅ 로그 저장 (product_id가 없으면 usage_type을 product_id로 사용)
     await pool.query(
-      `INSERT INTO user_coin_use_logs 
+      `INSERT INTO user_coin_use_logs
         (user_id, product_id, used_quantity, usage_type, remaining_balance)
        VALUES (?, ?, ?, ?, ?)`,
-       [user_id, product_id, use_quantity, usage_type, remaining_balance]
+       [user_id, product_id || finalUsageType, use_quantity, finalUsageType, remaining_balance]
     );
 
-    return res.json({ success: true });
+    return res.json({ success: true, remaining_balance });
   } catch (e) {
     console.error("❌ 유저 씨앗 처리 실패:", e);
     return res.status(500).json({ success:false });
@@ -529,23 +532,26 @@ router.post('/corp', async (req, res) => {
 
 // 기업 씨앗 사용
 router.post('/corp/use', async (req, res) => {
-  const { corp_id, product_id, use_quantity, usage_type, order_id, receipt } = req.body;
+  // use_type도 지원 (Flutter에서 use_type으로 보낼 수 있음)
+  const { corp_id, product_id, use_quantity, usage_type, use_type, order_id, receipt } = req.body;
+  const finalUsageType = usage_type || use_type;
 
-  if (!corp_id || !product_id || !usage_type) {
+  // product_id는 구매 시에만 필수, 카드섞기 등 단순 차감은 product_id 없이 가능
+  if (!corp_id || !finalUsageType) {
     return res.status(400).json({ success: false, message: '필수 값 누락' });
   }
 
     // 숫자 가드 (문자열/NaN 방지)
   const useQty = Number.parseInt(use_quantity, 10);
-  if (usage_type !== '구매' && (!Number.isFinite(useQty) || useQty <= 0)) {
+  if (finalUsageType !== '구매' && (!Number.isFinite(useQty) || useQty <= 0)) {
     return res.status(400).json({ success: false, message: 'use_quantity 유효하지 않음' });
   }
 
   // 정규화된 usage_type
-  const ut = norm(usage_type); // ex) '검색 열기' → '검색열기'
+  const ut = norm(finalUsageType); // ex) '검색 열기' → '검색열기'
   const featureType = TIME_LIMITED[ut] || null;
 
-  console.log(`[CORP/USE] corp_id=${corp_id}, product_id=${product_id}, usage_type='${usage_type}'(norm='${ut}'), useQty=${useQty}, featureType=${featureType}`);
+  console.log(`[CORP/USE] corp_id=${corp_id}, product_id=${product_id}, usage_type='${finalUsageType}'(norm='${ut}'), useQty=${useQty}, featureType=${featureType}`);
 
 
   try {
@@ -553,7 +559,7 @@ router.post('/corp/use', async (req, res) => {
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
-    if (usage_type === '구매') {
+    if (finalUsageType === '구매') {
       if (!order_id || !receipt) {
                   await conn.rollback();
           conn.release();
@@ -626,17 +632,17 @@ router.post('/corp/use', async (req, res) => {
 
     const remaining_balance = balanceResult.total_balance;
 
-    // ✅ 로그 저장 (사용 또는 구매 공통)
+    // ✅ 로그 저장 (사용 또는 구매 공통, product_id 없으면 usage_type 사용)
     await conn.query(
-      `INSERT INTO corp_coin_use_logs 
+      `INSERT INTO corp_coin_use_logs
         (corp_id, product_id, used_quantity, usage_type, remaining_balance)
        VALUES (?, ?, ?, ?, ?)`,
-      [corp_id, product_id, useQty, usage_type, remaining_balance]
+      [corp_id, product_id || finalUsageType, useQty, finalUsageType, remaining_balance]
     );
 
       await conn.commit();
       conn.release();
-      return res.json({ success: true });
+      return res.json({ success: true, remaining_balance });
     } catch (txErr) {
       try { await conn.rollback(); } catch(_) {}
       conn.release();
