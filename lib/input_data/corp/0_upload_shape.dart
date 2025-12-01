@@ -538,24 +538,15 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
                       return const Color(0xFFEAB349);
                     }),
                   ),
-                  child: _isSaving
-                      ? SizedBox(
-                          width: 24.w,
-                          height: 24.h,
-                          child: Lottie.asset(
-                            'assets/lottie/loading_ui.json',
-                            fit: BoxFit.contain,
-                          ),
-                        )
-                      : Text(
-                          "다음",
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'NotoSansKR',
-                            color: Colors.white,
-                          ),
-                        ),
+                  child: Text(
+                    "다음",
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
                     ),
                   ),
@@ -1228,6 +1219,36 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
             bottom: 0,
             child: _buildBottomButton(),
           ),
+          // ✅ 화면 중앙 로딩 오버레이
+          if (_isSaving)
+            Container(
+              color: Colors.black.withOpacity(0.5),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 120.w,
+                      height: 120.h,
+                      child: Lottie.asset(
+                        'assets/lottie/loading_ui.json',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    SizedBox(height: 16.h),
+                    Text(
+                      '저장 중...',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'NotoSansKR',
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );

@@ -1616,26 +1616,17 @@ class UserCareerInputImageState extends State<UserCareerImage> {
                               return const Color(0xFFEAB349);
                             }),
                           ),
-                  child: _isSaving
-                      ? SizedBox(
-                          width: 24.w,
-                          height: 24.h,
-                          child: Lottie.asset(
-                            'assets/lottie/loading_ui.json',
-                            fit: BoxFit.contain,
-                          ),
-                        )
-                      : Text(
-                          widget.fileUploadOnly && _currentStep == CareerInputStep.shortform
-                              ? "저장"
-                              : (_currentStep == CareerInputStep.images ? "다음" : "다음"),
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'NotoSansKR',
-                            color: Colors.white,
-                          ),
-                        ),
+                  child: Text(
+                    widget.fileUploadOnly && _currentStep == CareerInputStep.shortform
+                        ? "저장"
+                        : (_currentStep == CareerInputStep.images ? "다음" : "다음"),
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -1658,31 +1649,65 @@ class UserCareerInputImageState extends State<UserCareerImage> {
           bottomPadding: navBottomPadding,
         ),
       ),
-      body: Column(
+      body: Stack(
         children: [
-          // 1. 스크롤 가능한 컨텐츠 (헤더 + 공간 + 숏폼)
-          Expanded(
-            child: SingleChildScrollView(
-              controller: _verticalScrollController,
-              padding: EdgeInsets.only(
-                left: 16.w,
-                right: 16.w,
-                top: 16.h,
-                bottom: 20.h,
+          Column(
+            children: [
+              // 1. 스크롤 가능한 컨텐츠 (헤더 + 공간 + 숏폼)
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: _verticalScrollController,
+                  padding: EdgeInsets.only(
+                    left: 16.w,
+                    right: 16.w,
+                    top: 16.h,
+                    bottom: 20.h,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_currentStep == CareerInputStep.images)
+                        ..._buildImageStepWidgets()
+                      else
+                        ..._buildShortformStepWidgets(),
+                    ],
+                  ),
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (_currentStep == CareerInputStep.images)
-                    ..._buildImageStepWidgets()
-                  else
-                    ..._buildShortformStepWidgets(),
-                ],
+              // 2. 하단 고정 버튼 (job_post_create 스타일)
+              _buildBottomButton(),
+            ],
+          ),
+          // ✅ 화면 중앙 로딩 오버레이
+          if (_isSaving || _isShortformCompressing)
+            Container(
+              color: Colors.black.withOpacity(0.5),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 120.w,
+                      height: 120.h,
+                      child: Lottie.asset(
+                        'assets/lottie/loading_ui.json',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    SizedBox(height: 16.h),
+                    Text(
+                      _isShortformCompressing ? '영상 압축 중...' : '저장 중...',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'NotoSansKR',
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          // 2. 하단 고정 버튼 (job_post_create 스타일)
-          _buildBottomButton(),
         ],
       ),
     );

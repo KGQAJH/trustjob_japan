@@ -2042,19 +2042,22 @@ Widget _buildTextItem(String label, String? value) {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ✅ 카테고리 레이블 (좌측 정렬)
+        // ✅ 카테고리 레이블 (고정 너비로 좌측 정렬)
         if (label.isNotEmpty)
-          Text(label,
-              textAlign: TextAlign.left,
-              style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black)),
+          SizedBox(
+            width: 110,
+            child: Text(label,
+                textAlign: TextAlign.left,
+                style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black)),
+          ),
         if (label.isNotEmpty) const SizedBox(width: 16),
-        // ✅ 값 텍스트 (우측 정렬, 남은 공간 차지)
+        // ✅ 값 텍스트 (좌측 정렬 - 줄바꿈 시 자연스럽게 정렬)
         Expanded(
           child: Text(value,
-              textAlign: TextAlign.right,
+              textAlign: TextAlign.left,
               softWrap: true,
               style: const TextStyle(
                   fontSize: 14, color: Colors.black, fontFamily: 'NotoSansKR')),

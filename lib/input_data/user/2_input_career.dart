@@ -3234,53 +3234,20 @@ class UserCareerInputState extends State<UserCareerInput>
                       return const Color(0xFFEAB349);
                     }),
                   ),
-                  child: _isSaving
-                      ? SizedBox(
-                          width: 24.w,
-                          height: 24.h,
-                          child: Lottie.asset(
-                            'assets/lottie/loading_ui.json',
-                            fit: BoxFit.contain,
-                          ),
-                        )
-                      : _isOcrProcessing
-                          ? Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                SizedBox(
-                                  width: 16.w,
-                                  height: 16.h,
-                                  child: Lottie.asset(
-                                    'assets/lottie/loading_ui.json',
-                                    fit: BoxFit.contain,
-                                  ),
-                                ),
-                                SizedBox(width: 8.w),
-                                Text(
-                                  "문서 검증 중...",
-                                  style: TextStyle(
-                                    fontSize: 16.sp,
-                                    fontWeight: FontWeight.w700,
-                                    fontFamily: 'NotoSansKR',
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Text(
-                              (isLastStep ||
-                                      stepIndex == 4 ||
-                                      (widget.fileUploadOnly &&
-                                          (stepIndex == 4 || stepIndex == 5)))
-                                  ? "저장"
-                                  : "다음",
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.w700,
-                                fontFamily: 'NotoSansKR',
-                                color: Colors.white,
-                              ),
-                            ),
+                  child: Text(
+                    (isLastStep ||
+                            stepIndex == 4 ||
+                            (widget.fileUploadOnly &&
+                                (stepIndex == 4 || stepIndex == 5)))
+                        ? "저장"
+                        : "다음",
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -3479,6 +3446,36 @@ class UserCareerInputState extends State<UserCareerInput>
               _buildBottomButton(),
             ],
           ),
+          // ✅ 화면 중앙 로딩 오버레이
+          if (_isSaving || _isOcrProcessing)
+            Container(
+              color: Colors.black.withOpacity(0.5),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 120.w,
+                      height: 120.h,
+                      child: Lottie.asset(
+                        'assets/lottie/loading_ui.json',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    SizedBox(height: 16.h),
+                    Text(
+                      _isOcrProcessing ? '문서 검증 중...' : '저장 중...',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'NotoSansKR',
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
