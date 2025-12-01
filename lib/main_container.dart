@@ -122,9 +122,14 @@ class _MainContainerState extends State<MainContainer>
 
   Widget _getCurrentPage() {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+      return Center(
+        child: SizedBox(
+          width: 60,
+          height: 60,
+          child: Lottie.asset(
+            'assets/lottie/loading_ui.json',
+            fit: BoxFit.contain,
+          ),
         ),
       );
     }
@@ -136,9 +141,14 @@ class _MainContainerState extends State<MainContainer>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         Navigator.of(context).pushReplacementNamed('/login');
       });
-      return const Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+      return Center(
+        child: SizedBox(
+          width: 60,
+          height: 60,
+          child: Lottie.asset(
+            'assets/lottie/loading_ui.json',
+            fit: BoxFit.contain,
+          ),
         ),
       );
     }

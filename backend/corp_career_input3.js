@@ -24,17 +24,18 @@ router.post("/saveWorkConditions", async (req, res) => {
             work_days,
             work_times,
             work_holidays,
-            work_benefits
+            work_benefits,
+            job_experience   // 지원자 경험 추가
           } = req.body;
 
-              /* ── 배열 → 쉼표(,) 구분 문자열 ───────────────────────────── */
+              /* ── 배열 → 쉼표(,) 구분 문자열, '>' 제거 ───────────────────────────── */
     const csv = (v) =>
       Array.isArray(v)
         ? v
-            .map((x) => String(x).trim())
+            .map((x) => String(x).trim().replace(/\s*>\s*/g, ' ').replace(/\s+/g, ' ').trim())
             .filter((x) => x !== "")
             .join(",") || null
-        : v ?? null;
+        : (v ? String(v).trim().replace(/\s*>\s*/g, ' ').replace(/\s+/g, ' ').trim() : null);
 
     const locStr    = csv(locations);
     const genderStr = csv(gender);
@@ -100,7 +101,24 @@ router.post("/saveWorkConditions", async (req, res) => {
       workTimesStr,      // ✅ 변환된 문자열 사용
       workHolidaysStr,   // ✅ 변환된 문자열 사용
       workBenefitsStr    // ✅ 변환된 문자열 사용
-    ]);    return res.status(200).send({ message: "1차 데이터 저장 완료", id: r.insertId || corpId });
+    ]);
+
+    // job_experience가 있으면 corp_keywords 테이블에 저장
+    if (job_experience) {
+      const jobExpStr = csv(job_experience);
+      if (jobExpStr) {
+        const keywordSql = `
+          INSERT INTO corp_keywords (corp_id, job_experience)
+          VALUES (?, ?)
+          ON DUPLICATE KEY UPDATE
+            job_experience = VALUES(job_experience)
+        `;
+        await db.execute(keywordSql, [corpId, jobExpStr]);
+        console.log(`✅ job_experience 저장 완료: ${jobExpStr}`);
+      }
+    }
+
+    return res.status(200).send({ message: "1차 데이터 저장 완료", id: r.insertId || corpId });
   } catch (err) {
     console.error("채용 정보 데이터 저장 중 오류 발생:", err);
     res.status(500).send({ message: "DB에 데이터를 저장하지 못했습니다.", error: err });

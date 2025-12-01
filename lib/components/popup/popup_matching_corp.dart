@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:lottie/lottie.dart';
 
 class MatchingResultPopup_corp extends StatefulWidget {
   final String corpId; // 기업 ID
@@ -60,9 +61,14 @@ class _MatchingCorpResultPopupState extends State<MatchingResultPopup_corp> {
         width: 300,
         height: 400,
         child: isLoading
-            ? const Center(
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+            ? Center(
+                child: SizedBox(
+                  width: 60,
+                  height: 60,
+                  child: Lottie.asset(
+                    'assets/lottie/loading_ui.json',
+                    fit: BoxFit.contain,
+                  ),
                 ),
               )
             : matchingResults.isEmpty

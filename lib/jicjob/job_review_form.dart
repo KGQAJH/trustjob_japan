@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:lottie/lottie.dart';
 
 class JobReviewFormPage extends StatefulWidget {
   final int matchId;
@@ -305,11 +306,11 @@ class _JobReviewFormPageState extends State<JobReviewFormPage> {
                   ),
                   child: _isSubmitting
                       ? SizedBox(
-                          width: 20.w,
-                          height: 20.h,
-                          child: const CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
+                          width: 40.w,
+                          height: 40.h,
+                          child: Lottie.asset(
+                            'assets/lottie/loading_ui.json',
+                            fit: BoxFit.contain,
                           ),
                         )
                       : Text(

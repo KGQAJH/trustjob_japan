@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:lottie/lottie.dart';
 import 'package:trustjob/components/vip_ribbon.dart';
 import 'package:trustjob/maching_card/user/match_card_corp.dart'; // 페이지 import
 import 'package:shared_preferences/shared_preferences.dart';
@@ -559,11 +560,14 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
                         final urls = (snap.data ?? initialImages);
                         if (urls.isEmpty &&
                             snap.connectionState == ConnectionState.waiting) {
-                          return const Center(
+                          return Center(
                             child: SizedBox(
-                              height: 24,
-                              width: 24,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              height: 40,
+                              width: 40,
+                              child: Lottie.asset(
+                                'assets/lottie/loading_ui.json',
+                                fit: BoxFit.contain,
+                              ),
                             ),
                           );
                         }

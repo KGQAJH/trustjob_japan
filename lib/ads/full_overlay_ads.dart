@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:lottie/lottie.dart';
 
 
 typedef VoidCb = void Function();
@@ -60,9 +61,14 @@ class _NetImageWithSingleSpinnerState extends State<_NetImageWithSingleSpinner> 
           },
         ),
         if (_loading)
-          const Center(
-            child: CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+          Center(
+            child: SizedBox(
+              width: 60,
+              height: 60,
+              child: Lottie.asset(
+                'assets/lottie/loading_ui.json',
+                fit: BoxFit.contain,
+              ),
             ),
           ),
       ],
@@ -252,9 +258,14 @@ class _OverlayFullAdsLoaderState extends State<OverlayFullAdsLoader> {
 
           // ✅ 하단 텍스트 자리 플레이스홀더는 제거(배경만 유지)
           // 필요시 로딩 스피너만 중앙에 표시
-          const Center(
-            child: CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+          Center(
+            child: SizedBox(
+              width: 60,
+              height: 60,
+              child: Lottie.asset(
+                'assets/lottie/loading_ui.json',
+                fit: BoxFit.contain,
+              ),
             ),
           ),
         ],
@@ -515,9 +526,14 @@ class _OverlayFullAdsState extends State<OverlayFullAds> {
       memCacheWidth: memW,
       memCacheHeight: memH,
       filterQuality: FilterQuality.low,
-      placeholder: (_, __) => const Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFEAB349)),
+      placeholder: (_, __) => Center(
+        child: SizedBox(
+          width: 60,
+          height: 60,
+          child: Lottie.asset(
+            'assets/lottie/loading_ui.json',
+            fit: BoxFit.contain,
+          ),
         ),
       ),
       errorWidget: (_, __, ___) => Image.asset(widget.assetFallback, fit: BoxFit.cover),

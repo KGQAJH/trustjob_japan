@@ -742,6 +742,40 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
           ),
         ),
         SizedBox(height: 20.h),
+
+        // 선택된 직종 목록 표시
+        if (selectedJobs.isNotEmpty) ...[
+          Wrap(
+            spacing: 8.w,
+            runSpacing: 8.h,
+            children: selectedJobs.map((job) {
+              return Chip(
+                label: Text(
+                  job,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontFamily: 'NotoSansKR',
+                    color: const Color(0xFFEAB349),
+                  ),
+                ),
+                backgroundColor: Colors.white,
+                side: BorderSide(
+                  color: const Color(0xFFEAB349),
+                  width: 1.5,
+                ),
+                deleteIcon: Icon(Icons.close,
+                    size: 18.sp, color: const Color(0xFFEAB349)),
+                onDeleted: () {
+                  setState(() {
+                    selectedJobs.remove(job);
+                  });
+                },
+              );
+            }).toList(),
+          ),
+          SizedBox(height: 20.h),
+        ],
+
         if (selectedMainCategory == null) ...[
           _buildInitialFilter(
             items: jobData.keys.toList(),
@@ -1193,14 +1227,17 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
 
                               await _saveJobData();
 
-                              final prefs =
-                                  await SharedPreferences.getInstance();
-                              final corpId = prefs.getString('corpId');
-                              if (corpId != null && corpId.isNotEmpty) {
-                                await prefs.setString(
-                                    'corp_career_input_progress_$corpId',
-                                    'corp_4');
-                                debugPrint('📍 진행 상태 저장: corp_4');
+                              // ✅ 경력 입력 진행 상태 저장 (수정 모드가 아닐 때만)
+                              if (!widget.isEditMode) {
+                                final prefs =
+                                    await SharedPreferences.getInstance();
+                                final corpId = prefs.getString('corpId');
+                                if (corpId != null && corpId.isNotEmpty) {
+                                  await prefs.setString(
+                                      'corp_career_input_progress_$corpId',
+                                      'corp_4');
+                                  debugPrint('📍 진행 상태 저장: corp_4');
+                                }
                               }
 
                               setState(() {

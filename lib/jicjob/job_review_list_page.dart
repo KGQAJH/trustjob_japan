@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../components/top_navigation_bar_nomal_form.dart';
+import 'package:lottie/lottie.dart';
 
 class JobReviewListPage extends StatefulWidget {
   final String targetType; // 'user' or 'corp'
@@ -427,8 +428,16 @@ class _JobReviewListPageState extends State<JobReviewListPage> {
           ),
           Expanded(
             child: _isLoading && _reviews.isEmpty
-                ? const Center(
-                    child: CircularProgressIndicator(color: Colors.black))
+                ? Center(
+                    child: SizedBox(
+                      width: 60,
+                      height: 60,
+                      child: Lottie.asset(
+                        'assets/lottie/loading_ui.json',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  )
                 : _reviews.isEmpty
                     ? Center(
                         child: Column(
@@ -466,9 +475,15 @@ class _JobReviewListPageState extends State<JobReviewListPage> {
                           if (_isLoading && _hasMore) {
                             return Padding(
                               padding: EdgeInsets.all(16.r),
-                              child: const Center(
-                                child: CircularProgressIndicator(
-                                    color: Colors.black),
+                              child: Center(
+                                child: SizedBox(
+                                  width: 60,
+                                  height: 60,
+                                  child: Lottie.asset(
+                                    'assets/lottie/loading_ui.json',
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
                               ),
                             );
                           }

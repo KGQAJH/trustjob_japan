@@ -1473,6 +1473,27 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
     // ✅ 각 단계에서 DB에 저장
     await _saveCurrentStepData();
 
+    // 수정 모드에서 스텝 3(기간)에서 저장 후 profile_user.dart로 돌아가기
+    if (widget.isEditMode && stepIndex == 3) {
+      try {
+        await _saveData(); // 학력 데이터 전체 저장
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('학력 정보가 저장되었습니다.')),
+          );
+          Navigator.pop(context, true);
+        }
+      } catch (e) {
+        debugPrint('❌ 학력 저장 실패: $e');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('저장 중 오류가 발생했습니다: $e')),
+          );
+        }
+      }
+      return;
+    }
+
     if (stepIndex < 4) {
       // 현재 스텝에서 포커스 해제
       if (stepIndex == 2) {

@@ -5,6 +5,7 @@ import '../../components/popup/popup_address.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:lottie/lottie.dart';
 
 class ProfileEditBasicInfo extends StatefulWidget {
   final String userId;
@@ -349,8 +350,14 @@ class _ProfileEditBasicInfoState extends State<ProfileEditBasicInfo> {
                           ),
                         ),
                         child: _isSaving
-                            ? const CircularProgressIndicator(
-                                color: Colors.white)
+                            ? SizedBox(
+                                width: 40,
+                                height: 40,
+                                child: Lottie.asset(
+                                  'assets/lottie/loading_ui.json',
+                                  fit: BoxFit.contain,
+                                ),
+                              )
                             : const Text(
                                 '저장하기',
                                 style: TextStyle(
