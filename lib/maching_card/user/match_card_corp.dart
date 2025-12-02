@@ -239,8 +239,9 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
 
       // ✅ 2단계: 데이터 로드 완료 후 병렬 작업 실행
       await Future.wait([
-        _analyzeFace(),      // 관상 분석 (이미지 URL 필요)
-        _checkUserApplied(), // 지원 여부 확인
+        _analyzeFace(),       // 관상 분석 (이미지 URL 필요)
+        _checkUserApplied(),  // 유저가 기업에 지원했는지 확인
+        _checkLikedStatus(),  // ✅ 기업이 유저를 찜했는지 확인
       ]);
 
       // AI 요약 로드 (캐시 MISS인 경우만)
@@ -604,6 +605,34 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     }
   }
 
+  /// ✅ 기업이 유저를 찜했는지 서버에서 확인
+  Future<void> _checkLikedStatus() async {
+    try {
+      final userId = widget.userData['userId']?.toString() ?? widget.userId;
+      final corpId = widget.corpId;
+      if (userId.isEmpty || corpId.isEmpty) return;
+
+      final url = Uri.parse(
+          "https://api.itlab.io.kr/favorites_corp/corp?corp_id=$corpId");
+      final res = await http.get(url);
+      if (res.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(res.bodyBytes));
+        final list = (data['favorites_corp'] as List?) ?? [];
+        final liked = list.any((e) =>
+            (e['user_id']?.toString() ?? e['userId']?.toString()) == userId);
+        if (mounted) {
+          setState(() {
+            isLiked = liked;
+            isMutualChatReady = hasUserApplied && isLiked;
+          });
+        }
+        debugPrint('[LIKE-CHECK] corpId=$corpId, userId=$userId, isLiked=$liked');
+      }
+    } catch (e) {
+      debugPrint("찜 상태 확인 에러: $e");
+    }
+  }
+
   /// ✅ AI 요약 파싱 함수 - 마크다운 ** 제거하고 아이콘으로 표시
   Widget _buildAISummary(String summary) {
     // ✅ 강점:, ⚠️ 약점:, 💡 추천: 형식 파싱 (번호와 ** 제거)
@@ -843,15 +872,6 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
   Widget _buildSkeletonUI() {
     return Stack(
       children: [
-        // ✅ Lottie 로딩 애니메이션 (중앙 오버레이)
-        Center(
-          child: Lottie.asset(
-            'assets/lottie/loading_ui.json',
-            width: 200,
-            height: 200,
-            fit: BoxFit.contain,
-          ),
-        ),
         SingleChildScrollView(
           physics: const NeverScrollableScrollPhysics(),
           child: Column(
@@ -995,6 +1015,19 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
             ),
           ),
         ),
+        // ✅ Lottie 로딩 애니메이션 오버레이
+        Positioned.fill(
+          child: Center(
+            child: SizedBox(
+              width: 80,
+              height: 80,
+              child: Lottie.asset(
+                'assets/lottie/loading_ui.json',
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -1045,11 +1078,13 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return Center(
-            child: Lottie.asset(
-              'assets/lottie/loading_ui.json',
-              width: 100,
-              height: 100,
-              fit: BoxFit.contain,
+            child: SizedBox(
+              width: 60,
+              height: 60,
+              child: Lottie.asset(
+                'assets/lottie/loading_ui.json',
+                fit: BoxFit.contain,
+              ),
             ),
           ); // 로딩 표시
         }
@@ -1396,11 +1431,13 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                     )
                   else if (widget.corpShortformUrl?.isNotEmpty ?? false)
                     Center(
-                      child: Lottie.asset(
-                        'assets/lottie/loading_ui.json',
-                        width: 100,
-                        height: 100,
-                        fit: BoxFit.contain,
+                      child: SizedBox(
+                        width: 60,
+                        height: 60,
+                        child: Lottie.asset(
+                          'assets/lottie/loading_ui.json',
+                          fit: BoxFit.contain,
+                        ),
                       ),
                     ),
                   const SizedBox(height: 15),

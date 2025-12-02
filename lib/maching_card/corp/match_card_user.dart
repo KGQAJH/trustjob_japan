@@ -936,15 +936,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
   Widget _buildSkeletonUI() {
     return Stack(
       children: [
-        // ✅ Lottie 로딩 애니메이션 (중앙 오버레이)
-        Center(
-          child: Lottie.asset(
-            'assets/lottie/loading_ui.json',
-            width: 200,
-            height: 200,
-            fit: BoxFit.contain,
-          ),
-        ),
         SingleChildScrollView(
           physics: const NeverScrollableScrollPhysics(),
           child: Column(
@@ -1085,6 +1076,19 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
               top: false,
               child: _buildShimmerBox(
                   width: double.infinity, height: _bottomButtonHeight),
+            ),
+          ),
+        ),
+        // ✅ Lottie 로딩 애니메이션 오버레이
+        Positioned.fill(
+          child: Center(
+            child: SizedBox(
+              width: 80,
+              height: 80,
+              child: Lottie.asset(
+                'assets/lottie/loading_ui.json',
+                fit: BoxFit.contain,
+              ),
             ),
           ),
         ),

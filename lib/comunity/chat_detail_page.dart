@@ -343,12 +343,16 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   void connectSocket() {
+    debugPrint('🔌 [ChatDetail] connectSocket 호출 - roomId: $roomId, currentUserType: ${widget.currentUserType}');
+
     // 기존 소켓이 있으면 정리
     if (socket != null) {
+      debugPrint('🔌 [ChatDetail] 기존 소켓 정리');
       socket?.dispose();
       socket = null;
     }
 
+    debugPrint('🔌 [ChatDetail] 새 소켓 연결 시도...');
     socket = IO.io('https://api.itlab.io.kr', <String, dynamic>{
       'transports': ['websocket'],
       'autoConnect': true,
@@ -358,20 +362,41 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       'reconnectionDelay': 1000, // 첫 재연결 대기 시간 (1초)
       'reconnectionDelayMax': 5000, // 최대 재연결 대기 시간 (5초)
       'timeout': 20000, // 연결 타임아웃 (20초)
-      // ✅ 백그라운드에서도 연결 유지
-      'forceNew': false,
-      'multiplex': true,
+      // ✅ 매번 새로운 연결 생성 (onConnect 콜백 보장)
+      'forceNew': true,
+      'multiplex': false,
+    });
+
+    debugPrint('🔌 [ChatDetail] 소켓 객체 생성됨, connected: ${socket?.connected}');
+
+    // ✅ joinRoom 전송 함수
+    void sendJoinRoom() {
+      final joinData = {
+        'roomId': roomId.toString(), // ✅ 문자열로 통일
+        'userType': widget.currentUserType,
+        'userId': widget.currentUserType == 'user' ? widget.userId : widget.corpId,
+      };
+      debugPrint('📌 [ChatDetail] joinRoom 전송 데이터: $joinData');
+      socket?.emit('joinRoom', joinData);
+      debugPrint('📌 [ChatDetail] joinRoom 이벤트 전송 완료');
+    }
+
+    // ✅ 연결 시도 중 로그
+    socket?.onConnecting((_) {
+      debugPrint('🔄 [ChatDetail] WebSocket 연결 시도 중...');
     });
 
     socket?.onConnect((_) {
-      debugPrint('🟢 [ChatDetail] WebSocket 연결됨');
-      socket?.emit('joinRoom', {
-        'roomId': roomId,
-        'userType': widget.currentUserType,
-        'userId':
-            widget.currentUserType == 'user' ? widget.userId : widget.corpId,
-      });
+      debugPrint('🟢 [ChatDetail] WebSocket 연결됨, roomId: $roomId');
+      debugPrint('🟢 [ChatDetail] currentUserType: ${widget.currentUserType}, userId: ${widget.userId}, corpId: ${widget.corpId}');
+      sendJoinRoom();
     });
+
+    // ✅ 이미 연결된 경우 바로 joinRoom 전송
+    if (socket?.connected == true) {
+      debugPrint('🟢 [ChatDetail] 소켓이 이미 연결되어 있음 - 바로 joinRoom 전송');
+      sendJoinRoom();
+    }
 
     // ✅ 상대방이 보낸 메시지 수신
     socket?.on('receiveMessage', (data) {
@@ -499,11 +524,12 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
     // ✅ 서버로 메시지 전송
     final data = {
-      'roomId': roomId,
+      'roomId': roomId.toString(), // ✅ 문자열로 통일
       'sender_type': widget.currentUserType,
       'message': msg,
     };
 
+    debugPrint('📤 [ChatDetail] sendMessage 전송: roomId=${roomId.toString()}, sender_type=${widget.currentUserType}');
     socket?.emit('sendMessage', data);
 
     // ✅ 전송 실패 시 임시 메시지 제거 (5초 후)

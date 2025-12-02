@@ -337,11 +337,15 @@ class _SplashStoryPageState extends State<SplashStoryPage>
             if (responseData != null) {
               // 안전하게 boolean 값 추출 (null이면 false로 처리)
               final hasCorpInfo = responseData['hasCorpinformation'] == true;
-              final proofOk = responseData['proof_ok'] ?? 0;
+              // ✅ proof_ok 값을 안전하게 int로 변환 (문자열/int 모두 처리)
+              final proofOkRaw = responseData['proof_ok'];
+              final proofOk = proofOkRaw is int
+                  ? proofOkRaw
+                  : int.tryParse(proofOkRaw?.toString() ?? '') ?? 0;
 
-              debugPrint("📊 hasCorpinformation: $hasCorpInfo, proof_ok: $proofOk");
+              debugPrint("📊 hasCorpinformation: $hasCorpInfo, proof_ok: $proofOk (raw: $proofOkRaw)");
 
-              // ✅ proof_ok = 2인 경우 팝업 표시 플래그 설정
+              // ✅ proof_ok = 2인 경우 팝업 표시 플래그 설정 (매번 앱 실행 시 표시)
               if (proofOk == 2) {
                 _needsProofOkPopup = true;
                 debugPrint("🔔 proof_ok=2 - 사업자등록증 추가 확인 팝업 표시 예정");

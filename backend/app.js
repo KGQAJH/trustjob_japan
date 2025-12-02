@@ -218,8 +218,14 @@ io.on("connection", (socket) => {
   });
 
   socket.on("joinRoom", async ({ roomId, userType, userId }) => {
-    socket.join(roomId);
-    socket.data = { roomId, userType, userId };
+    console.log(`🚪 [joinRoom] 수신: roomId=${roomId}, userType=${userType}, userId=${userId}`);
+
+    // ✅ roomId를 문자열로 통일 (클라이언트와 타입 일치)
+    const roomIdStr = String(roomId);
+    socket.join(roomIdStr);
+    socket.data = { roomId: roomIdStr, userType, userId };
+
+    console.log(`🚪 [joinRoom] 방 입장 후 소켓이 참여한 방들:`, Array.from(socket.rooms));
 
     await db.query(`
       INSERT INTO chat_room_status (room_id, user_type, user_id, is_online)
@@ -227,13 +233,18 @@ io.on("connection", (socket) => {
       ON DUPLICATE KEY UPDATE is_online = true
     `, [roomId, userType, userId]);
 
-    console.log(`📌 ${socket.id} → 방 입장: ${roomId} (${userType})`);
+    console.log(`📌 ${socket.id} → 방 입장: ${roomIdStr} (${userType})`);
   });
 
   // 🔥 FCM 연동된 sendMessage 핸들러
   socket.on("sendMessage", async (data) => {
     const { roomId, sender_type, message } = data;
+    // ✅ roomId를 문자열로 통일 (joinRoom과 일치시키기 위해)
+    const roomIdStr = String(roomId);
     const receiverType = sender_type === 'user' ? 'corp' : 'user';
+
+    console.log(`📨 [sendMessage] 수신: roomId=${roomId}, roomIdStr=${roomIdStr}, sender_type=${sender_type}`);
+    console.log(`📨 [sendMessage] 현재 소켓이 참여한 방들:`, Array.from(socket.rooms));
 
     try {
       // 1️⃣ 메시지 DB 저장 (created_at 포함)
@@ -275,10 +286,21 @@ io.on("connection", (socket) => {
       };
 
       // ✅ 발신자를 제외한 다른 사람들에게만 전송 (broadcast)
-      socket.to(roomId).emit("receiveMessage", fullMessage);
+      // ✅ roomIdStr 사용 (joinRoom과 동일한 방 이름)
+      console.log(`📤 [sendMessage] 방 ${roomIdStr}에 메시지 브로드캐스트`);
+
+      // 해당 방에 있는 소켓들 확인
+      const roomSockets = io.sockets.adapter.rooms.get(roomIdStr);
+      console.log(`📤 [sendMessage] 방 ${roomIdStr}에 있는 소켓 수:`, roomSockets ? roomSockets.size : 0);
+      if (roomSockets) {
+        console.log(`📤 [sendMessage] 방 ${roomIdStr}에 있는 소켓들:`, Array.from(roomSockets));
+      }
+
+      socket.to(roomIdStr).emit("receiveMessage", fullMessage);
 
       // ✅ 발신자에게는 전송 성공 확인 메시지 전송
       socket.emit("messageSent", fullMessage);
+      console.log(`✅ [sendMessage] 메시지 전송 완료: id=${fullMessage.id}`);
 
       // 🔥 5️⃣ 상대방이 오프라인이면 FCM 푸시 알림 전송
       if (!receiverStatus?.is_online) {

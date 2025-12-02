@@ -1663,48 +1663,66 @@ class _UserProfileState extends State<UserProfile>
     final screenWidth = MediaQuery.of(context).size.width;
     final screenHeight = MediaQuery.of(context).size.height;
 
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          // 사용자 이미지 스켈레톤
-          _buildShimmerBox(width: screenWidth, height: screenHeight * 0.4),
-          const SizedBox(height: 20),
-          
-          // 배지 영역 스켈레톤
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+    return Stack(
+      children: [
+        // 스켈레톤 UI 콘텐츠
+        SingleChildScrollView(
+          child: Column(
+            children: [
+              // 사용자 이미지 스켈레톤
+              _buildShimmerBox(width: screenWidth, height: screenHeight * 0.4),
+              const SizedBox(height: 20),
+
+              // 배지 영역 스켈레톤
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SizedBox(
+                  height: 76,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: 5,
+                    separatorBuilder: (_, __) => const SizedBox(width: 12),
+                    itemBuilder: (_, __) => _buildShimmerBox(width: 72, height: 72),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // 정보 섹션들 스켈레톤
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  children: [
+                    _buildSkeletonInfoSection(),
+                    const SizedBox(height: 30),
+                    _buildSkeletonInfoSection(),
+                    const SizedBox(height: 30),
+                    _buildSkeletonInfoSection(),
+                    const SizedBox(height: 30),
+                    _buildSkeletonInfoSection(),
+                    const SizedBox(height: 30),
+                    _buildSkeletonInfoSection(),
+                    const SizedBox(height: 50),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        // Lottie 로딩 애니메이션 오버레이
+        Positioned.fill(
+          child: Center(
             child: SizedBox(
-              height: 76,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: 5,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (_, __) => _buildShimmerBox(width: 72, height: 72),
+              width: 80,
+              height: 80,
+              child: Lottie.asset(
+                'assets/lottie/loading_ui.json',
+                fit: BoxFit.contain,
               ),
             ),
           ),
-          const SizedBox(height: 20),
-          
-          // 정보 섹션들 스켈레톤
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              children: [
-                _buildSkeletonInfoSection(),
-                const SizedBox(height: 30),
-                _buildSkeletonInfoSection(),
-                const SizedBox(height: 30),
-                _buildSkeletonInfoSection(),
-                const SizedBox(height: 30),
-                _buildSkeletonInfoSection(),
-                const SizedBox(height: 30),
-                _buildSkeletonInfoSection(),
-                const SizedBox(height: 50),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

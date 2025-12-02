@@ -8,6 +8,7 @@ import 'package:trustjob/comunity/communication_tab_page.dart';
 import 'package:trustjob/option/my_info_page.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lottie/lottie.dart';
+import 'widgets/skeleton_loading.dart';
 
 /// 바텀 네비게이션바를 고정하고 콘텐츠만 슬라이드 애니메이션으로 전환하는 메인 컨테이너
 class MainContainer extends StatefulWidget {
@@ -122,15 +123,9 @@ class _MainContainerState extends State<MainContainer>
 
   Widget _getCurrentPage() {
     if (_isLoading) {
-      return Center(
-        child: SizedBox(
-          width: 60,
-          height: 60,
-          child: Lottie.asset(
-            'assets/lottie/loading_ui.json',
-            fit: BoxFit.contain,
-          ),
-        ),
+      return const SkeletonLoading(
+        type: SkeletonType.card,
+        showIndicator: true,
       );
     }
 
@@ -141,15 +136,9 @@ class _MainContainerState extends State<MainContainer>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         Navigator.of(context).pushReplacementNamed('/login');
       });
-      return Center(
-        child: SizedBox(
-          width: 60,
-          height: 60,
-          child: Lottie.asset(
-            'assets/lottie/loading_ui.json',
-            fit: BoxFit.contain,
-          ),
-        ),
+      return const SkeletonLoading(
+        type: SkeletonType.card,
+        showIndicator: true,
       );
     }
 

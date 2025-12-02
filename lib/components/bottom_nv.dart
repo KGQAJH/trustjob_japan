@@ -33,12 +33,32 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
   }
 
   // ✅ MainContainer로 이동하여 일관된 애니메이션 적용
-  void _navigateToMainContainer(int tabIndex) {
+  Future<void> _navigateToMainContainer(int tabIndex) async {
+    // ✅ currentUserType이 비정상적인 경우 SharedPreferences에서 가져오기
+    String validUserType = currentUserType;
+    if (currentUserType != 'user' && currentUserType != 'corp') {
+      final prefs = await SharedPreferences.getInstance();
+      final storedUserType = prefs.getString('currentUserType');
+      if (storedUserType == 'user' || storedUserType == 'corp') {
+        validUserType = storedUserType!;
+      } else {
+        // 저장된 ID로 타입 추론
+        final userId = prefs.getString('userId');
+        final corpId = prefs.getString('corpId');
+        if (userId != null && userId.isNotEmpty) {
+          validUserType = 'user';
+        } else if (corpId != null && corpId.isNotEmpty) {
+          validUserType = 'corp';
+        }
+      }
+      debugPrint('⚠️ [bottom_nv] currentUserType 보정: "$currentUserType" → "$validUserType"');
+    }
+
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
         builder: (_) => MainContainer(
-          currentUserType: currentUserType,
+          currentUserType: validUserType,
           initialIndex: tabIndex,
         ),
       ),
@@ -47,9 +67,21 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
 
   Future<String?> _getId() async {
     final prefs = await SharedPreferences.getInstance();
-    return currentUserType == 'user'
-        ? prefs.getString('userId')
-        : prefs.getString('corpId');
+
+    // ✅ 안전한 ID 가져오기 - currentUserType이 빈 문자열일 경우 대비
+    if (currentUserType == 'user') {
+      return prefs.getString('userId');
+    } else if (currentUserType == 'corp') {
+      return prefs.getString('corpId');
+    } else {
+      // currentUserType이 비정상적인 경우, 저장된 값 중 하나라도 있으면 반환
+      debugPrint('⚠️ [bottom_nv] currentUserType이 비정상: "$currentUserType"');
+      final userId = prefs.getString('userId');
+      final corpId = prefs.getString('corpId');
+      if (userId != null && userId.isNotEmpty) return userId;
+      if (corpId != null && corpId.isNotEmpty) return corpId;
+      return null;
+    }
   }
 
   Future<List<Map<String, dynamic>>> fetchMatchingResults(

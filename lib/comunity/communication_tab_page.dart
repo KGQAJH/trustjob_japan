@@ -2,16 +2,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'noti_page.dart';
 import 'chat_main_page.dart';
-import '../services/alarm_onoff.dart'; // ✅ 추가
-import '../components/bottom_nv.dart' as user_nav;
-import '../components/bottom_nv.dart' as corp_nav;
+import '../services/alarm_onoff.dart';
+import '../components/bottom_nv.dart';
 import '../components/top_navigation_bar_nomal_form_main.dart';
-import 'letterbox_main_page.dart';
 import '../components/popup/msgbox.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
-import '../function/back_act_btn.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가 필요
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class CommunicationHubPage extends StatefulWidget {
   final String userId;
@@ -391,15 +387,10 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
         ],
       ),
       bottomNavigationBar: widget.showBottomNav
-          ? (widget.currentUserType == 'corp'
-              ? corp_nav.BottomNavigationBarWidget(
-                  selectedMenu: '잇톡',
-                  currentUserType: 'corp',
-                )
-              : user_nav.BottomNavigationBarWidget(
-                  selectedMenu: '잇톡',
-                  currentUserType: 'user',
-                ))
+          ? BottomNavigationBarWidget(
+              selectedMenu: '잇톡',
+              currentUserType: widget.currentUserType, // ✅ 실제 전달받은 타입 사용
+            )
           : null, // ✅ MainContainer에서 사용 시 바텀바 숨김
     );
   }

@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:lottie/lottie.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'components/top_navigation_bar_nomal_form_main.dart';
+import 'widgets/skeleton_loading.dart';
 
 class ProposalHistoryPage extends StatefulWidget {
   final String currentUserType;
@@ -98,15 +99,9 @@ class _ProposalHistoryPageState extends State<ProposalHistoryPage> {
           // 내용
           Expanded(
             child: _isLoading
-                ? Center(
-                    child: SizedBox(
-                      width: 60,
-                      height: 60,
-                      child: Lottie.asset(
-                        'assets/lottie/loading_ui.json',
-                        fit: BoxFit.contain,
-                      ),
-                    ),
+                ? const SkeletonLoading(
+                    type: SkeletonType.list,
+                    showIndicator: true,
                   )
                 : _proposals.isEmpty
                     ? _buildEmptyState()
