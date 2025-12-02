@@ -15,6 +15,8 @@ class CommunicationHubPage extends StatefulWidget {
   final String currentUserType;
   final bool fromChatExit;
   final bool showBottomNav; // ✅ 바텀 네비게이션바 표시 여부
+  final VoidCallback? onNotificationRead; // ✅ 알림 읽음 콜백
+  final VoidCallback? onChatRead; // ✅ 채팅 읽음 콜백
 
   const CommunicationHubPage({
     super.key,
@@ -23,6 +25,8 @@ class CommunicationHubPage extends StatefulWidget {
     required this.currentUserType,
     this.fromChatExit = false,
     this.showBottomNav = true, // ✅ 기본값은 true (기존 동작 유지)
+    this.onNotificationRead, // ✅ 알림 읽음 콜백
+    this.onChatRead, // ✅ 채팅 읽음 콜백
   });
 
   @override
@@ -254,6 +258,7 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
           currentUserType: widget.currentUserType,
           onUnreadChanged: _checkUnreadChats,
           onUnreadNotiChanged: _checkUnreadNotis,
+          onNotificationRead: widget.onNotificationRead, // ✅ 알림 읽음 콜백 전달
         );
       case 1:
         print(
@@ -263,6 +268,7 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
           corpId: widget.corpId,
           currentUserType: widget.currentUserType,
           onUnreadChanged: _checkUnreadChats,
+          onChatRead: widget.onChatRead, // ✅ 채팅 읽음 콜백 전달
         );
       default:
         return const SizedBox();

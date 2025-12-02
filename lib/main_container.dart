@@ -8,6 +8,8 @@ import 'package:trustjob/comunity/communication_tab_page.dart';
 import 'package:trustjob/option/my_info_page.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lottie/lottie.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 import 'widgets/skeleton_loading.dart';
 
 /// 바텀 네비게이션바를 고정하고 콘텐츠만 슬라이드 애니메이션으로 전환하는 메인 컨테이너
@@ -31,11 +33,15 @@ class _MainContainerState extends State<MainContainer>
   String? _userId;
   String? _corpId;
   bool _isLoading = true;
-  
+
+  // ✅ 잇톡 탭 빨간점 상태
+  bool _hasUnreadNotification = false;
+  bool _hasUnreadChat = false;
+
   // Lottie 애니메이션 컨트롤러
   late AnimationController _lottieController;
   bool _isLottieAnimating = false;
-  
+
   // 네비게이션 아이콘 크기 애니메이션 컨트롤러들
   late List<AnimationController> _iconScaleControllers;
   late List<Animation<double>> _iconScaleAnimations;
@@ -44,13 +50,13 @@ class _MainContainerState extends State<MainContainer>
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
-    
+
     // Lottie 애니메이션 컨트롤러 초기화
     _lottieController = AnimationController(
       vsync: this,
       duration: Duration(seconds: 2), // 애니메이션 길이에 맞게 조정
     );
-    
+
     // 네비게이션 아이콘 크기 애니메이션 컨트롤러들 초기화
     _iconScaleControllers = List.generate(
       5,
@@ -59,7 +65,7 @@ class _MainContainerState extends State<MainContainer>
         duration: Duration(milliseconds: 200),
       ),
     );
-    
+
     _iconScaleAnimations = _iconScaleControllers
         .map((controller) => Tween<double>(begin: 1.0, end: 1.5)
             .animate(CurvedAnimation(
@@ -68,7 +74,7 @@ class _MainContainerState extends State<MainContainer>
               reverseCurve: Curves.easeIn,
             )))
         .toList();
-    
+
     _loadUserData();
   }
 
@@ -78,6 +84,79 @@ class _MainContainerState extends State<MainContainer>
       _userId = prefs.getString('userId');
       _corpId = prefs.getString('corpId');
       _isLoading = false;
+    });
+    // ✅ 읽지 않은 알림/채팅 상태 체크
+    _checkUnreadStatus();
+  }
+
+  // ✅ 읽지 않은 알림/채팅 상태 체크
+  Future<void> _checkUnreadStatus() async {
+    final targetId = widget.currentUserType == 'user' ? _userId : _corpId;
+    if (targetId == null || targetId.isEmpty) return;
+
+    try {
+      // 1. 읽지 않은 알림 체크
+      final notifParam = widget.currentUserType == 'user'
+          ? 'user_id=$targetId'
+          : 'corp_id=$targetId';
+      final notifUrl =
+          Uri.parse("https://api.itlab.io.kr/notifications?$notifParam");
+      final notifResponse = await http.get(notifUrl);
+
+      bool hasUnreadNotif = false;
+      if (notifResponse.statusCode == 200) {
+        final notifData = json.decode(notifResponse.body);
+        if (notifData['success'] == true) {
+          final notifications = notifData['notifications'] as List;
+          hasUnreadNotif = notifications.any((n) {
+            final isRead = n['is_read'];
+            return isRead == 0 || isRead == false;
+          });
+        }
+      }
+
+      // 2. 읽지 않은 채팅 체크
+      final chatUrl = widget.currentUserType == 'user'
+          ? Uri.parse('https://api.itlab.io.kr/chat_rooms/user?userId=$targetId')
+          : Uri.parse('https://api.itlab.io.kr/chat_rooms?corpId=$targetId');
+
+      final chatResponse = await http.get(chatUrl);
+
+      bool hasUnreadChat = false;
+      if (chatResponse.statusCode == 200) {
+        final chatData = json.decode(chatResponse.body);
+        if (chatData['success'] == true) {
+          final chatRooms = chatData['chatRooms'] as List;
+          final totalUnread = chatRooms.fold<int>(0, (sum, room) {
+            final unreadCount = room['unread_count'];
+            return sum + (unreadCount is int ? unreadCount : 0);
+          });
+          hasUnreadChat = totalUnread > 0;
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _hasUnreadNotification = hasUnreadNotif;
+          _hasUnreadChat = hasUnreadChat;
+        });
+      }
+    } catch (e) {
+      debugPrint('[MainContainer] 읽지 않은 상태 체크 오류: $e');
+    }
+  }
+
+  // ✅ 알림 읽음 처리 콜백 (NotiPage에서 호출)
+  void _onNotificationRead() {
+    setState(() {
+      _hasUnreadNotification = false;
+    });
+  }
+
+  // ✅ 채팅 읽음 처리 콜백 (ChatMainPage에서 호출)
+  void _onChatRead() {
+    setState(() {
+      _hasUnreadChat = false;
     });
   }
 
@@ -181,6 +260,8 @@ class _MainContainerState extends State<MainContainer>
           corpId: _corpId ?? '',
           currentUserType: widget.currentUserType,
           showBottomNav: false, // ✅ MainContainer의 바텀바 사용
+          onNotificationRead: _onNotificationRead, // ✅ 알림 읽음 콜백
+          onChatRead: _onChatRead, // ✅ 채팅 읽음 콜백
         );
         break;
 
@@ -340,19 +421,43 @@ class _MainContainerState extends State<MainContainer>
                       AnimatedBuilder(
                         animation: _iconScaleAnimations[index],
                         builder: (context, child) {
-                          return Transform.scale(
-                            scale: _iconScaleAnimations[index].value,
-                            child: SvgPicture.asset(
-                              iconPaths[index],
-                              width: 25,
-                              height: 25,
-                              colorFilter: ColorFilter.mode(
-                                isSelected
-                                    ? Color.fromARGB(255, 234, 179, 73)
-                                    : Colors.grey,
-                                BlendMode.srcIn,
+                          // ✅ 잇톡 탭(index 3)은 빨간점 표시
+                          final isIttokTab = index == 3;
+                          final showBadge = isIttokTab &&
+                              (_hasUnreadNotification || _hasUnreadChat);
+
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Transform.scale(
+                                scale: _iconScaleAnimations[index].value,
+                                child: SvgPicture.asset(
+                                  iconPaths[index],
+                                  width: 25,
+                                  height: 25,
+                                  colorFilter: ColorFilter.mode(
+                                    isSelected
+                                        ? Color.fromARGB(255, 234, 179, 73)
+                                        : Colors.grey,
+                                    BlendMode.srcIn,
+                                  ),
+                                ),
                               ),
-                            ),
+                              // ✅ 빨간점 표시
+                              if (showBadge)
+                                Positioned(
+                                  right: -3,
+                                  top: -3,
+                                  child: Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: Colors.red,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           );
                         },
                       ),

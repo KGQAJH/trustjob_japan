@@ -24,12 +24,91 @@ class BottomNavigationBarWidget extends StatefulWidget {
 class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
   late String selectedMenu;
   late String currentUserType;
+  bool _hasUnreadNotification = false; // 읽지 않은 알림 여부
+  bool _hasUnreadChat = false; // 읽지 않은 채팅 여부
 
   @override
   void initState() {
     super.initState();
     selectedMenu = widget.selectedMenu;
     currentUserType = widget.currentUserType;
+    _checkUnreadStatus(); // 초기 로드 시 읽지 않은 상태 체크
+  }
+
+  // ✅ 읽지 않은 알림/채팅 상태 체크
+  Future<void> _checkUnreadStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    String userType = currentUserType;
+
+    // currentUserType 보정
+    if (userType != 'user' && userType != 'corp') {
+      final storedUserType = prefs.getString('currentUserType');
+      if (storedUserType == 'user' || storedUserType == 'corp') {
+        userType = storedUserType!;
+      } else {
+        final userId = prefs.getString('userId');
+        final corpId = prefs.getString('corpId');
+        if (userId != null && userId.isNotEmpty) {
+          userType = 'user';
+        } else if (corpId != null && corpId.isNotEmpty) {
+          userType = 'corp';
+        }
+      }
+    }
+
+    final userId = prefs.getString('userId') ?? '';
+    final corpId = prefs.getString('corpId') ?? '';
+    final targetId = userType == 'user' ? userId : corpId;
+
+    if (targetId.isEmpty) return;
+
+    try {
+      // 1. 읽지 않은 알림 체크
+      final notifParam = userType == 'user' ? 'user_id=$targetId' : 'corp_id=$targetId';
+      final notifUrl = Uri.parse("https://api.itlab.io.kr/notifications?$notifParam");
+      final notifResponse = await http.get(notifUrl);
+
+      bool hasUnreadNotif = false;
+      if (notifResponse.statusCode == 200) {
+        final notifData = json.decode(notifResponse.body);
+        if (notifData['success'] == true) {
+          final notifications = notifData['notifications'] as List;
+          hasUnreadNotif = notifications.any((n) {
+            final isRead = n['is_read'];
+            return isRead == 0 || isRead == false;
+          });
+        }
+      }
+
+      // 2. 읽지 않은 채팅 체크
+      final chatUrl = userType == 'user'
+          ? Uri.parse('https://api.itlab.io.kr/chat_rooms/user?userId=$targetId')
+          : Uri.parse('https://api.itlab.io.kr/chat_rooms?corpId=$targetId');
+
+      final chatResponse = await http.get(chatUrl);
+
+      bool hasUnreadChat = false;
+      if (chatResponse.statusCode == 200) {
+        final chatData = json.decode(chatResponse.body);
+        if (chatData['success'] == true) {
+          final chatRooms = chatData['chatRooms'] as List;
+          final totalUnread = chatRooms.fold<int>(0, (sum, room) {
+            final unreadCount = room['unread_count'];
+            return sum + (unreadCount is int ? unreadCount : 0);
+          });
+          hasUnreadChat = totalUnread > 0;
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _hasUnreadNotification = hasUnreadNotif;
+          _hasUnreadChat = hasUnreadChat;
+        });
+      }
+    } catch (e) {
+      debugPrint('[bottom_nv] 읽지 않은 상태 체크 오류: $e');
+    }
   }
 
   // ✅ MainContainer로 이동하여 일관된 애니메이션 적용
@@ -244,7 +323,8 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                   ],
                 ),
               ),
-              buildNavItem(
+              // ✅ 잇톡 탭 - 빨간점 표시 기능 추가
+              buildNavItemWithBadge(
                 label: '잇톡',
                 iconPath: 'assets/icon_img/navigation/nv_noti_and_chat.svg',
                 color: selectedMenu == '잇톡'
@@ -252,6 +332,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
                     : Colors.grey,
                 iconSize: iconSize,
                 fontSize: fontSize,
+                showBadge: _hasUnreadNotification || _hasUnreadChat,
                 onTap: () async {
                   // 같은 메뉴 클릭 시 무시
                   if (selectedMenu == '잇톡') return;
@@ -310,6 +391,63 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
               iconPath,
               colorFilter: ColorFilter.mode(color, BlendMode.srcIn), // ✅ 안전한 방식
             ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: fontSize,
+              fontFamily: 'NotoSansKR',
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ✅ 빨간점(배지) 포함 네비게이션 아이템
+  Widget buildNavItemWithBadge({
+    required String label,
+    required String iconPath,
+    required Color color,
+    required double iconSize,
+    required double fontSize,
+    required bool showBadge,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              SizedBox(
+                width: iconSize,
+                height: iconSize,
+                child: SvgPicture.asset(
+                  iconPath,
+                  colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                ),
+              ),
+              // ✅ 빨간점 표시
+              if (showBadge)
+                Positioned(
+                  right: -3,
+                  top: -3,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 4),
           Text(

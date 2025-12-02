@@ -15,6 +15,7 @@ class ChatMainPage extends StatefulWidget {
   final String? corpId;
   final String currentUserType; // 'user' or 'corp'
   final VoidCallback? onUnreadChanged; // ✅ 추가
+  final VoidCallback? onChatRead; // ✅ 채팅 읽음 콜백 (바텀 네비 빨간점 제거용)
 
   const ChatMainPage({
     super.key,
@@ -22,6 +23,7 @@ class ChatMainPage extends StatefulWidget {
     this.corpId,
     required this.currentUserType,
     this.onUnreadChanged, // ✅ 추가
+    this.onChatRead, // ✅ 채팅 읽음 콜백
   });
 
   @override
@@ -90,7 +92,16 @@ class _ChatMainPageState extends State<ChatMainPage> {
     // ✅ Scaffold 제거 - PageView 내부에서 사용되므로 직접 위젯 반환
     return Container(
       color: Colors.white,
-      child: _buildChatList(),
+      child: Column(
+        children: [
+          // ✅ 탭과 내용 사이 점선
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
+            child: const DashedLine(),
+          ),
+          Expanded(child: _buildChatList()),
+        ],
+      ),
     );
   }
 
@@ -231,6 +242,8 @@ class _ChatMainPageState extends State<ChatMainPage> {
               ).then((_) {
                 fetchChatRooms();
                 widget.onUnreadChanged?.call();
+                // ✅ 채팅방 읽음 처리 콜백 호출 (바텀 네비 빨간점 제거)
+                widget.onChatRead?.call();
               });
             }
           },

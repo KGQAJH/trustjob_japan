@@ -13,6 +13,7 @@ class ChatAlarmRedirectPage extends StatefulWidget {
   final Function(int)? onTabChange;
   final VoidCallback? onUnreadChanged;
   final VoidCallback? onUnreadNotiChanged;
+  final VoidCallback? onNotificationRead; // ✅ 알림 읽음 콜백 (바텀 네비 빨간점 제거용)
 
   const ChatAlarmRedirectPage({
     super.key,
@@ -20,8 +21,9 @@ class ChatAlarmRedirectPage extends StatefulWidget {
     this.corpId,
     required this.currentUserType,
     this.onTabChange,
-    this.onUnreadChanged, // ✅ 추가
-    this.onUnreadNotiChanged, // ✅ 추가
+    this.onUnreadChanged,
+    this.onUnreadNotiChanged,
+    this.onNotificationRead, // ✅ 알림 읽음 콜백
   });
 
   @override
@@ -849,7 +851,16 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
     // ✅ Scaffold 제거 - PageView 내부에서 사용되므로 직접 위젯 반환
     return Container(
       color: Colors.white,
-      child: _buildAlarmList(),
+      child: Column(
+        children: [
+          // ✅ 탭과 내용 사이 점선
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: DashedLine(),
+          ),
+          Expanded(child: _buildAlarmList()),
+        ],
+      ),
     );
   }
 
@@ -887,6 +898,9 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
             await http.patch(
               Uri.parse("https://api.itlab.io.kr/notifications/$alarmId/read"),
             );
+
+            // ✅ 바텀 네비 빨간점 제거 콜백 호출
+            widget.onNotificationRead?.call();
 
             // 채팅 상세 페이지로 이동하는 경우
             if (linkUrl != null &&

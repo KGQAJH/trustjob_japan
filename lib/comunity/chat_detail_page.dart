@@ -555,19 +555,13 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   Widget _buildMessageView() {
-    // 입력창 기본 높이 계산 (+ 버튼 + 입력창 + 보내기 버튼 + 패딩)
-    final inputAreaHeight = 62.h; // 약 62h (12 + 38 + 12)
-    final actionBarHeight = _isActionBarVisible ? 80.h : 0.h; // 액션바 높이
-    final totalBottomPadding =
-        inputAreaHeight + actionBarHeight + 20.h; // 여유 공간 추가
-
     return ListView.builder(
       controller: _scrollController,
       padding: EdgeInsets.only(
         left: 16.w,
         right: 16.w,
         top: 12.h,
-        bottom: totalBottomPadding,
+        bottom: 12.h, // ✅ 입력 영역이 Column에 포함되므로 기본 패딩만 적용
       ),
       itemCount: messages.length,
       itemBuilder: (context, index) {
@@ -639,7 +633,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                     maxWidth: MediaQuery.of(context).size.width * 0.7.w),
                 decoration: BoxDecoration(
                   color: isMine
-                      ? Color.fromARGB(255, 0, 0, 0)
+                      ? const Color(0xFFEAB349) // ✅ 내 채팅 버블 색상 변경
                       : const Color(0xFFF2F2F2),
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -762,7 +756,7 @@ class _ChatDetailPageState extends State<ChatDetailPage>
               SystemChannels.textInput.invokeMethod('TextInput.show');
             },
             child: Container(
-              color: const Color.fromARGB(255, 0, 0, 0),
+              color: const Color(0xFFEAB349), // ✅ 입력 영역 배경색 변경
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
               child: Row(
                 children: [
@@ -835,11 +829,12 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   Future<void> _exportChatToTextFile() async {
     if (messages.isEmpty) return;
 
-    final dir = await getExternalStorageDirectory();
+    // ✅ iOS/Android 모두 지원하는 getApplicationDocumentsDirectory 사용
+    final dir = await getApplicationDocumentsDirectory();
     final now = DateTime.now();
     final formattedDate =
         "${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}${now.second.toString().padLeft(2, '0')}";
-    final filePath = '${dir?.path}/chat_$formattedDate.txt';
+    final filePath = '${dir.path}/chat_$formattedDate.txt';
     final file = File(filePath);
 
     String finalUserName = userName;
@@ -903,41 +898,33 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: false,
-      body: Stack(
+      resizeToAvoidBottomInset: true, // ✅ 키보드에 맞게 자동 리사이즈
+      body: Column(
         children: [
-          Column(
-            children: [
-              TopNavigationBarNomalForm(
-                title: '채팅',
-                onBack: () => Navigator.pop(context),
-              ),
-              if (_notices.isNotEmpty) ...[
-                ChatNoticeBanner(
-                  notices: List.from(_notices)
-                    ..sort((a, b) => a.priority.compareTo(b.priority)),
-                ),
-              ] else ...[
-                // 디버깅용: 공지사항이 없을 때 표시
-                Container(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Text(
-                    '🔍 [디버깅] 공지사항 수: ${_notices.length}, roomId: $roomId',
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
-                  ),
-                ),
-              ],
-              Expanded(child: _buildMessageView()),
-            ],
+          TopNavigationBarNomalForm(
+            title: '채팅',
+            onBack: () => Navigator.pop(context),
           ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-            child: SafeArea(
-              top: false,
-              child: _buildInputArea(),
+          if (_notices.isNotEmpty) ...[
+            ChatNoticeBanner(
+              notices: List.from(_notices)
+                ..sort((a, b) => a.priority.compareTo(b.priority)),
             ),
+          ] else ...[
+            // 디버깅용: 공지사항이 없을 때 표시
+            Container(
+              padding: const EdgeInsets.all(8.0),
+              child: Text(
+                '🔍 [디버깅] 공지사항 수: ${_notices.length}, roomId: $roomId',
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+            ),
+          ],
+          Expanded(child: _buildMessageView()),
+          // ✅ 입력 영역을 Column 하단에 배치 (키보드에 자동 대응)
+          SafeArea(
+            top: false,
+            child: _buildInputArea(),
           ),
         ],
       ),
