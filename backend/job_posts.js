@@ -59,6 +59,10 @@ router.get('/', async (req, res) => {
         filters.push("jp.author_type = 'user' AND jp.author_user_id = ?");
         params.push(author_id);
       }
+    } else if (user_id && user_type) {
+      // ✅ 히스토리 탭: 지원한 게시물은 status 관계없이 표시
+      // 지원한 게시물이 있으면 open 아니어도 표시해야 함
+      filters.push("(jp.status = 'open' OR ja.id IS NOT NULL)");
     } else {
       // 내 작성글이 아니면 'open' 상태만 표시
       filters.push("jp.status = 'open'");
