@@ -5,7 +5,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../widgets/safe_network_image.dart';
 import 'dart:async';
 import 'package:flutter_naver_map/flutter_naver_map.dart';

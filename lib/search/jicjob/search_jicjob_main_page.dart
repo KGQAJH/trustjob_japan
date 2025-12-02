@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../components/top_navigation_bar_nomal_form_main.dart';
 import 'nearmap_jicjob.dart';
 import 'category_jicjob_page.dart';
