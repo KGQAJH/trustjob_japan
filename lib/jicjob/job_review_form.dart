@@ -84,7 +84,7 @@ class _JobReviewFormPageState extends State<JobReviewFormPage> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId');
-      final corpId = prefs.getString('corp_id');
+      final corpId = prefs.getString('corpId');  // ✅ 'corp_id' → 'corpId' 수정
 
       final reviewerId = widget.currentUserType == 'user' ? userId : corpId;
 

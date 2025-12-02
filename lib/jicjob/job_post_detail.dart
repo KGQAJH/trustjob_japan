@@ -168,7 +168,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
     final prefs = await SharedPreferences.getInstance();
     final userId = widget.currentUserType == 'user'
         ? prefs.getString('userId')
-        : prefs.getString('corp_id');
+        : prefs.getString('corpId');  // ✅ 'corp_id' → 'corpId' 수정
 
     // user_id와 user_type을 쿼리 파라미터로 추가
     final uri = Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}')
@@ -1828,7 +1828,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
       final prefs = await SharedPreferences.getInstance();
       final userId = widget.currentUserType == 'user'
           ? prefs.getString('userId')
-          : prefs.getString('corp_id');
+          : prefs.getString('corpId');
       final userName = widget.currentUserType == 'user'
           ? (prefs.getString('userName') ?? '사용자')
           : (prefs.getString('corpName') ?? '기업');
@@ -1882,7 +1882,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
       final prefs = await SharedPreferences.getInstance();
       final userId = widget.currentUserType == 'user'
           ? prefs.getString('userId')
-          : prefs.getString('corp_id');
+          : prefs.getString('corpId');
       final userName = widget.currentUserType == 'user'
           ? (prefs.getString('userName') ?? '사용자')
           : (prefs.getString('corpName') ?? '기업');
@@ -1936,7 +1936,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
           final prefs = await SharedPreferences.getInstance();
           final userId = widget.currentUserType == 'user'
               ? prefs.getString('userId')
-              : prefs.getString('corp_id');
+              : prefs.getString('corpId');
 
           final response = await http.post(
             Uri.parse('https://api.itlab.io.kr/job_posts/apply/$applyId/cancel-transaction'),
@@ -2079,7 +2079,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
       final prefs = await SharedPreferences.getInstance();
       final senderId = widget.currentUserType == 'user'
           ? prefs.getString('userId') ?? ''
-          : prefs.getString('corp_id') ?? '';
+          : prefs.getString('corpId') ?? '';
 
       final notificationResp = await http.post(
         Uri.parse('https://api.itlab.io.kr/notifications/create'),
