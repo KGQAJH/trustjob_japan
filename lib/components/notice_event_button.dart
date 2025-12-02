@@ -14,7 +14,7 @@ class NoticeEventButton extends StatelessWidget {
     required this.currentUserType,
   });
 
-  /// 버튼 높이 계산 (SearchNearbyButton과 동일)
+  /// 버튼 높이 계산 (기존의 절반)
   double _calculateButtonHeight(double screenWidth) {
     const hPad = 10;
     const spacing = 10;
@@ -22,7 +22,7 @@ class NoticeEventButton extends StatelessWidget {
 
     final cardWidth = (screenWidth - hPad * 2 - spacing) / 2;
     final cardHeight = cardWidth / ratio;
-    return cardHeight * 0.5;
+    return cardHeight * 0.25; // 기존 0.5의 절반
   }
 
   @override
@@ -55,22 +55,19 @@ class NoticeEventButton extends StatelessWidget {
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Column(
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              SizedBox(
-                height: buttonH * 0.45 * 1.5,
-                child: Icon(
-                  Icons.campaign_outlined,
-                  size: buttonH * 0.4,
-                  color: const Color(0xFFEAB349),
-                ),
+              Icon(
+                Icons.campaign_outlined,
+                size: buttonH * 0.5,
+                color: const Color(0xFFEAB349),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(width: 12),
               const Text(
                 '공지사항 / 이벤트 확인하기',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: Colors.black,
                 ),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../search_main_page.dart';
 import 'jicjob/search_jicjob_main_page.dart';
@@ -26,7 +25,7 @@ class _SearchTypePageState extends State<SearchTypePage> {
       body: SafeArea(
         child: Column(
           children: [
-            // 상단 타이틀
+            // 상단 타이틀 (원래대로)
             Container(
               padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
               child: Row(
@@ -43,35 +42,19 @@ class _SearchTypePageState extends State<SearchTypePage> {
                 ],
               ),
             ),
-            SizedBox(height: 20.h),
-            // 설명 텍스트
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.w),
-              child: Text(
-                '어떤 검색을 원하시나요?',
-                style: TextStyle(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: 'NotoSansKR',
-                  color: Colors.black87,
-                ),
-              ),
-            ),
-            SizedBox(height: 40.h),
+            // 메인 콘텐츠
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
                   children: [
+                    SizedBox(height: 16.h),
                     // 구인구직 검색 카드
                     _buildSearchTypeCard(
-                      context: context,
-                      iconPath: 'assets/icon_img/navigation/nv_map.svg',
+                      imagePath: 'assets/daily/near_map.png',
                       title: '구인구직 검색',
                       description: widget.currentUserType == 'user'
-                          ? '내 주변 기업들을 검색하고\n원하는 조건의 기업을 찾아보세요.'
-                          : '내 주변 인재들을 검색하고\n원하는 조건의 인재를 찾아보세요.',
-                      cardColor: const Color(0xFFFFF8E1), // 연한 노랑
-                      iconColor: const Color(0xFFEAB349),
+                          ? '내 주변 기업들을 검색하고,\n원하는 조건의 기업을 찾아보세요.'
+                          : '내 주변 인재들을 검색하고,\n원하는 조건의 인재를 찾아보세요.',
                       onTap: () {
                         Navigator.push(
                           context,
@@ -79,21 +62,18 @@ class _SearchTypePageState extends State<SearchTypePage> {
                             builder: (_) => SearchMainPage(
                               currentUserType: widget.currentUserType,
                               initialTabIndex: 0,
-                              showBottomNav: false,
+                              showBottomNav: true,
                             ),
                           ),
                         );
                       },
                     ),
-                    SizedBox(height: 24.h),
+                    SizedBox(height: 20.h),
                     // 직잡 검색 카드
                     _buildSearchTypeCard(
-                      context: context,
-                      iconPath: 'assets/icon_img/navigation/nv_gicjob.svg',
+                      imagePath: 'assets/icon_img/gicjob/with.png',
                       title: '직잡 검색',
                       description: '내 주변에 등록된 직잡 게시글을 검색하고\n원하는 조건의 게시글을 찾아보세요.',
-                      cardColor: const Color(0xFFE8F5E9), // 연한 녹색
-                      iconColor: const Color(0xFF4CAF50),
                       onTap: () {
                         Navigator.push(
                           context,
@@ -117,82 +97,49 @@ class _SearchTypePageState extends State<SearchTypePage> {
   }
 
   Widget _buildSearchTypeCard({
-    required BuildContext context,
-    required String iconPath,
+    required String imagePath,
     required String title,
     required String description,
-    required Color cardColor,
-    required Color iconColor,
     required VoidCallback onTap,
   }) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        margin: EdgeInsets.symmetric(horizontal: 20.w),
-        padding: EdgeInsets.all(24.r),
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(16.r),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // 아이콘
-            Container(
-              width: 60.w,
-              height: 60.h,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12.r),
-              ),
+            SizedBox(
+              height: 120.h,
               child: Center(
-                child: SvgPicture.asset(
-                  iconPath,
-                  width: 32.w,
-                  height: 32.h,
-                  colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
+                child: Image.asset(
+                  imagePath,
+                  width: 100.w,
+                  height: 100.h,
+                  fit: BoxFit.contain,
                 ),
               ),
             ),
-            SizedBox(width: 16.w),
-            // 텍스트
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'NotoSansKR',
-                      color: Colors.black87,
-                    ),
-                  ),
-                  SizedBox(height: 8.h),
-                  Text(
-                    description,
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontFamily: 'NotoSansKR',
-                      color: Colors.black54,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
+            SizedBox(height: 12.h),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 20.sp,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'NotoSansKR',
+                color: Colors.black87,
               ),
             ),
-            // 화살표
-            Icon(
-              Icons.arrow_forward_ios,
-              size: 16.sp,
-              color: Colors.black45,
+            SizedBox(height: 8.h),
+            Text(
+              description,
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontFamily: 'NotoSansKR',
+                color: Colors.black54,
+                height: 1.5.h,
+              ),
+              textAlign: TextAlign.center,
             ),
           ],
         ),

@@ -18,6 +18,9 @@ import '../../components/ads_user.dart';
 import '../../components/big_ads.dart';
 import '../../components/community_posts_corp.dart';
 import '../../components/search_nearby_button_corp.dart';
+import '../../search/jicjob/search_jicjob_main_page.dart';
+import '../../search_main_page.dart';
+import '../../jicjob/job_post_detail.dart';
 import '../../components/watermarked_image.dart';
 import '../../string_list_parser.dart';
 import '../../widgets/safe_network_image.dart';
@@ -64,6 +67,10 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
   // ✅ 카드 섞기 관련 상태
   bool _isShuffling = false;
 
+  // ✅ 직잡 카드 관련 상태
+  List<Map<String, dynamic>> _jobPosts = [];
+  String _corpCity = '';
+
   @override
   void initState() {
     super.initState();
@@ -82,6 +89,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
 
     _initialize();
     _fetchDataFromServer();
+    _fetchJobPosts(); // ✅ 직잡 데이터 로드
   }
 
   void _handleScroll() {
@@ -830,7 +838,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-              child: const SearchNearbyButtonCorp(),
+              child: _buildSearchButtons(),
             ),
           ),
           SliverToBoxAdapter(child: SizedBox(height: 40.h)),
@@ -917,14 +925,621 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
             child: const CardAds(),
           ),
         ),
+        // ✅ 직잡 카드 섹션
+        SliverToBoxAdapter(
+          child: _buildJobPostsSection(),
+        ),
         SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-            child: const SearchNearbyButtonCorp(),
+            child: _buildSearchButtons(),
           ),
         ),
         SliverToBoxAdapter(child: SizedBox(height: 40.h)),
       ],
+    );
+  }
+
+  /// ✅ 직잡 게시글 로드 (기업: 도와드림만 5개, 12시간 캐시)
+  Future<void> _fetchJobPosts() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final corpId = widget.corpId;
+
+      // 캐시 확인 (12시간)
+      final cacheTimeMs = prefs.getInt('jobposts_cache_time_corp_$corpId');
+      final cachedListJson = prefs.getString('jobposts_cache_list_corp_$corpId');
+
+      if (cacheTimeMs != null && cachedListJson != null) {
+        final cacheTime = DateTime.fromMillisecondsSinceEpoch(cacheTimeMs);
+        if (DateTime.now().difference(cacheTime) < kCacheDuration) {
+          // 캐시가 유효하면 캐시된 데이터 사용
+          try {
+            final cachedList = (json.decode(cachedListJson) as List)
+                .map<Map<String, dynamic>>((e) => Map<String, dynamic>.from(e))
+                .toList();
+            if (mounted) {
+              setState(() {
+                _jobPosts = cachedList;
+              });
+              debugPrint('📦 직잡 캐시 사용: ${_jobPosts.length}개');
+            }
+            return;
+          } catch (_) {}
+        }
+      }
+
+      final corpAddress = prefs.getString('corpAdrees') ?? '';
+
+      // 주소에서 시 추출 (예: "서울특별시 강남구" -> "서울특별시")
+      final addressParts = corpAddress.split(' ');
+      _corpCity = addressParts.isNotEmpty ? addressParts[0] : '';
+
+      debugPrint('🔍 직잡 로드 시작 - 기업 주소: $corpAddress, 시: $_corpCity');
+
+      // 12시간 이내 보여진 직잡 ID 목록 가져오기
+      final shownJobPostsJson = prefs.getString('shown_jobposts_corp_$corpId');
+      Map<String, int> shownJobPosts = {};
+      if (shownJobPostsJson != null) {
+        try {
+          final decoded = json.decode(shownJobPostsJson) as Map<String, dynamic>;
+          shownJobPosts = decoded.map((key, value) => MapEntry(key, value as int));
+        } catch (_) {}
+      }
+
+      // 12시간 지난 직잡 제거
+      final now = DateTime.now().millisecondsSinceEpoch;
+      shownJobPosts.removeWhere((key, timestamp) {
+        return now - timestamp > 12 * 60 * 60 * 1000; // 12시간
+      });
+
+      // 도와드림 게시글만 로드 (기업 입장)
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/job_posts?post_mode=도와드림&size=50'),
+      );
+
+      debugPrint('📡 도와드림 응답: ${response.statusCode}');
+
+      if (response.statusCode == 200) {
+        final List data = json.decode(response.body);
+        List<Map<String, dynamic>> posts = data
+            .map<Map<String, dynamic>>((e) => Map<String, dynamic>.from(e))
+            .toList();
+        debugPrint('📦 도와드림 전체: ${posts.length}개');
+
+        // 위치 기반 필터링 (시 단위)
+        if (_corpCity.isNotEmpty) {
+          final filteredPosts = posts.where((post) {
+            final locationText = post['location_text']?.toString() ?? '';
+            return locationText.contains(_corpCity);
+          }).toList();
+          if (filteredPosts.isNotEmpty) {
+            posts = filteredPosts;
+          }
+        }
+
+        // 12시간 이내 보여지지 않은 게시글 필터링
+        final availablePosts = posts.where((post) {
+          final postId = post['id']?.toString() ?? '';
+          return !shownJobPosts.containsKey(postId);
+        }).toList();
+
+        // 필터링 후 5개 미만이면 전체에서 선택
+        final postsToShuffle = availablePosts.length >= 5 ? availablePosts : posts;
+        postsToShuffle.shuffle();
+        final selectedPosts = postsToShuffle.take(5).toList();
+        debugPrint('✅ 도와드림 선택: ${selectedPosts.length}개');
+
+        // 선택된 직잡을 보여진 목록에 추가
+        for (var post in selectedPosts) {
+          final postId = post['id']?.toString() ?? '';
+          if (postId.isNotEmpty) {
+            shownJobPosts[postId] = now;
+          }
+        }
+
+        // 보여진 직잡 목록 저장
+        await prefs.setString('shown_jobposts_corp_$corpId', json.encode(shownJobPosts));
+
+        // 캐시 저장
+        await prefs.setInt('jobposts_cache_time_corp_$corpId', now);
+        await prefs.setString('jobposts_cache_list_corp_$corpId', json.encode(selectedPosts));
+
+        if (mounted) {
+          setState(() {
+            _jobPosts = selectedPosts;
+          });
+          debugPrint('🎯 최종 직잡 목록: ${_jobPosts.length}개');
+        }
+      }
+    } catch (e) {
+      debugPrint('❌ 직잡 게시글 로드 오류: $e');
+    }
+  }
+
+  /// ✅ 직잡 카드 섹션 위젯
+  Widget _buildJobPostsSection() {
+    if (_jobPosts.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 섹션 헤더
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '주변 직잡',
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'NotoSansKR',
+                  color: Colors.black87,
+                ),
+              ),
+            ],
+          ),
+        ),
+        // 캐러셀
+        SizedBox(
+          height: 520.h,
+          child: PageView.builder(
+            controller: PageController(viewportFraction: 0.85),
+            itemCount: _jobPosts.length,
+            itemBuilder: (context, index) {
+              return Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8.w),
+                child: _buildJobPostCard(_jobPosts[index]),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// ✅ 직잡 카드 위젯 (구인구직 카드와 동일한 디자인)
+  Widget _buildJobPostCard(Map<String, dynamic> post) {
+    final title = post['title']?.toString() ?? '제목 없음';
+    final locationText = post['location_text']?.toString() ?? '';
+    final postMode = post['post_mode']?.toString() ?? '';
+    final imageUrl = post['image_url']?.toString() ?? '';
+
+    final borderRadius = BorderRadius.circular(28);
+    final textShadows = [
+      Shadow(
+        color: Colors.black.withOpacity(0.42),
+        offset: const Offset(0, 1),
+        blurRadius: 6,
+      ),
+      Shadow(
+        color: Colors.black.withOpacity(0.24),
+        offset: const Offset(0, 2),
+        blurRadius: 11,
+      ),
+    ];
+
+    // 근무형태 포맷팅
+    final workTypeFormatted = _formatWorkTypeCorp(post['type']?.toString());
+
+    // 근무 가능 요일 포맷팅
+    final workDaysFormatted = _formatWorkDaysCorp(post['work_days']);
+
+    // 출근 희망 날짜 포맷팅 (work_date_from 사용)
+    final startDateFormatted =
+        _formatStartDateCorp(post['work_date_from'] ?? post['start_date']);
+
+    // 급여 정보 포맷팅
+    final payInfo = _formatPayInfoForCardCorp(post);
+
+    // 정보 목록
+    final infoPairs = <MapEntry<String, String>>[
+      MapEntry('형태', workTypeFormatted),
+      MapEntry('요일', workDaysFormatted),
+      MapEntry('시작일', startDateFormatted),
+      MapEntry('급여', payInfo),
+    ]
+        .where((entry) =>
+            entry.value.trim().isNotEmpty && entry.value.trim() != '-')
+        .toList();
+
+    final List<String> infoTexts =
+        infoPairs.map((entry) => '${entry.key}: ${entry.value}').toList();
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => JobPostDetailPage(
+              postId: post['id'].toString(),
+              currentUserType: 'corp',
+            ),
+          ),
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: borderRadius,
+        ),
+        child: ClipRRect(
+          borderRadius: borderRadius,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // 배경 이미지
+              imageUrl.isNotEmpty
+                  ? Image.network(
+                      imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        color: Colors.blue.shade100,
+                        child: Icon(Icons.work_outline,
+                            size: 80.sp, color: Colors.grey),
+                      ),
+                    )
+                  : Container(
+                      color: Colors.blue.shade100,
+                      child: Icon(Icons.work_outline,
+                          size: 80.sp, color: Colors.grey),
+                    ),
+              // 그라디언트 오버레이
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withOpacity(0.0),
+                      Colors.black.withOpacity(0.15),
+                      Colors.black.withOpacity(0.5),
+                    ],
+                  ),
+                ),
+              ),
+              // 타입 배지
+              Positioned(
+                top: 24.w,
+                right: 24.w,
+                child: Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                  decoration: BoxDecoration(
+                    color: Colors.blue,
+                    borderRadius: BorderRadius.circular(20.r),
+                  ),
+                  child: Text(
+                    postMode,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+              // 하단 정보
+              Positioned(
+                left: 24.w,
+                right: 24.w,
+                bottom: 32.h,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 26.sp,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        fontFamily: 'NotoSansKR',
+                        shadows: textShadows,
+                      ),
+                    ),
+                    if (infoTexts.isNotEmpty) ...[
+                      SizedBox(height: 16.h),
+                      ...infoTexts.map(
+                        (text) => Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white,
+                              fontFamily: 'NotoSansKR',
+                              shadows: textShadows,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    SizedBox(height: 20.h),
+                    // 위치 정보
+                    Row(
+                      children: [
+                        Icon(Icons.location_on,
+                            size: 16.sp, color: Colors.white70),
+                        SizedBox(width: 4.w),
+                        Expanded(
+                          child: Text(
+                            locationText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              color: Colors.white70,
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 근무형태 포맷팅
+  String _formatWorkTypeCorp(String? type) {
+    switch (type) {
+      case 'short_term':
+        return '알바';
+      case 'freelancer':
+        return '프로젝트';
+      case 'errand':
+        return '심부름';
+      default:
+        return type ?? '';
+    }
+  }
+
+  /// 근무 가능 요일 포맷팅
+  String _formatWorkDaysCorp(dynamic workDays) {
+    if (workDays == null) return '';
+
+    // List인 경우
+    if (workDays is List) {
+      if (workDays.isEmpty) return '';
+      final daysList = workDays.map((d) => d.toString()).toList();
+      if (daysList.length == 7) return '매일';
+      return daysList.join(', ');
+    }
+
+    // String인 경우 (JSON 배열 형태일 수 있음)
+    final str = workDays.toString();
+    if (str.isEmpty || str == '[]') return '';
+
+    try {
+      final decoded = json.decode(str);
+      if (decoded is List) {
+        if (decoded.isEmpty) return '';
+        if (decoded.length == 7) return '매일';
+        return decoded.map((d) => d.toString()).join(', ');
+      }
+    } catch (_) {}
+
+    return str;
+  }
+
+  /// 출근 희망 날짜 포맷팅
+  String _formatStartDateCorp(dynamic date) {
+    if (date == null || date.toString().isEmpty) return '';
+
+    try {
+      final dateTime = DateTime.parse(date.toString());
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final targetDate = DateTime(dateTime.year, dateTime.month, dateTime.day);
+      final difference = targetDate.difference(today).inDays;
+
+      if (difference == 0) {
+        return '오늘';
+      } else if (difference == 1) {
+        return '내일';
+      } else {
+        return '${dateTime.month}월 ${dateTime.day}일';
+      }
+    } catch (_) {
+      return date.toString();
+    }
+  }
+
+  /// 급여 정보 포맷팅
+  String _formatPayInfoForCardCorp(Map<String, dynamic> data) {
+    // 목록 API: pay_amount, pay_unit
+    final payAmount = data['pay_amount'];
+    final payUnit = (data['pay_unit'] ?? '').toString();
+
+    // 상세 API: salary, salary_type (fallback)
+    final salary = data['salary'];
+    final salaryType = (data['salary_type'] ?? '').toString();
+
+    // pay_amount 사용 (목록 API)
+    if (payAmount != null) {
+      try {
+        final amount = double.parse(payAmount.toString());
+        final formattedAmount = amount.toInt().toString().replaceAllMapped(
+              RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+              (Match m) => '${m[1]},',
+            );
+
+        String unitLabel = '';
+        switch (payUnit) {
+          case 'hourly':
+            unitLabel = '시급';
+            break;
+          case 'daily':
+            unitLabel = '일급';
+            break;
+          case 'project':
+          case 'task':
+            unitLabel = '건당';
+            break;
+          default:
+            unitLabel = payUnit.isNotEmpty ? payUnit : '';
+        }
+
+        return unitLabel.isNotEmpty
+            ? '$unitLabel $formattedAmount원'
+            : '$formattedAmount원';
+      } catch (_) {}
+    }
+
+    // salary 사용 (상세 API fallback)
+    if (salary != null) {
+      try {
+        final salaryNum = double.parse(salary.toString());
+        final formattedSalary = salaryNum.toInt().toString().replaceAllMapped(
+              RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+              (Match m) => '${m[1]},',
+            );
+
+        switch (salaryType) {
+          case 'hourly':
+            return '시급 $formattedSalary원';
+          case 'daily':
+            return '일급 $formattedSalary원';
+          case 'project':
+            return '건당 $formattedSalary원';
+          default:
+            return '$formattedSalary원';
+        }
+      } catch (_) {}
+    }
+
+    return '';
+  }
+
+  /// 주변 검색 + 직잡 검색 버튼 Row
+  Widget _buildSearchButtons() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final screenW = MediaQuery.of(context).size.width;
+        const hPad = 10;
+        const spacing = 10;
+        const ratio = 0.50;
+        final cardWidth = (screenW - hPad * 2 - spacing) / 2;
+        final cardHeight = cardWidth / ratio;
+        final buttonH = cardHeight * 0.5;
+
+        return Row(
+          children: [
+            // 주변 검색 버튼
+            Expanded(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const SearchMainPage(
+                      currentUserType: 'corp',
+                      initialTabIndex: 0,
+                    ),
+                  ),
+                ),
+                child: CustomPaint(
+                  painter: _DashedBorderPainterCorp(
+                    color: Colors.grey,
+                    strokeWidth: 2,
+                    borderRadius: 12,
+                    dashWidth: 5,
+                    dashSpace: 3,
+                  ),
+                  child: Container(
+                    height: buttonH,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          height: buttonH * 0.45,
+                          child: Image.asset('assets/daily/near_map.png',
+                              fit: BoxFit.contain),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          '주변 인재 검색',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            // 직잡 검색 버튼
+            Expanded(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => SearchJicjobMainPage(
+                      currentUserType: 'corp',
+                    ),
+                  ),
+                ),
+                child: CustomPaint(
+                  painter: _DashedBorderPainterCorp(
+                    color: Colors.grey,
+                    strokeWidth: 2,
+                    borderRadius: 12,
+                    dashWidth: 5,
+                    dashSpace: 3,
+                  ),
+                  child: Container(
+                    height: buttonH,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          height: buttonH * 0.45,
+                          child: Image.asset('assets/icon_img/gicjob/with.png',
+                              fit: BoxFit.contain),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          '직잡 검색',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -1567,4 +2182,72 @@ class _ShuffleIconButtonCorpState extends State<_ShuffleIconButtonCorp>
       },
     );
   }
+}
+
+/// 점선 테두리를 그리는 CustomPainter (Corp용)
+class _DashedBorderPainterCorp extends CustomPainter {
+  final Color color;
+  final double strokeWidth;
+  final double borderRadius;
+  final double dashWidth;
+  final double dashSpace;
+
+  _DashedBorderPainterCorp({
+    required this.color,
+    required this.strokeWidth,
+    required this.borderRadius,
+    required this.dashWidth,
+    required this.dashSpace,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke;
+
+    final path = Path();
+    final rect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, 0, size.width, size.height),
+      Radius.circular(borderRadius),
+    );
+
+    path.addRRect(rect);
+
+    final dashPath = _createDashedPath(path, dashWidth, dashSpace);
+    canvas.drawPath(dashPath, paint);
+  }
+
+  Path _createDashedPath(Path source, double dashWidth, double dashSpace) {
+    final Path dest = Path();
+    for (final metric in source.computeMetrics()) {
+      double distance = 0.0;
+      bool draw = true;
+      while (distance < metric.length) {
+        final double length = draw ? dashWidth : dashSpace;
+        if (distance + length > metric.length) {
+          if (draw) {
+            dest.addPath(
+              metric.extractPath(distance, metric.length),
+              Offset.zero,
+            );
+          }
+          break;
+        }
+        if (draw) {
+          dest.addPath(
+            metric.extractPath(distance, distance + length),
+            Offset.zero,
+          );
+        }
+        distance += length;
+        draw = !draw;
+      }
+    }
+    return dest;
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

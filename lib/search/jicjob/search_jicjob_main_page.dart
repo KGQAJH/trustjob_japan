@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form_main.dart';
+import '../../components/bottom_nv.dart';
 import 'nearmap_jicjob.dart';
 import 'category_jicjob_page.dart';
 
 /// 직잡 검색 메인 페이지 (니어 + 검색)
-/// 상단에 탭이 있고, 하단에는 바텀 네비게이션이 없음
+/// 상단에 탭이 있고, 하단에는 바텀 네비게이션이 있음
 class SearchJicjobMainPage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
   final int initialTabIndex; // 초기 탭 선택 (0: 니어, 1: 검색)
@@ -46,6 +47,10 @@ class _SearchJicjobMainPageState extends State<SearchJicjobMainPage>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
+      bottomNavigationBar: BottomNavigationBarWidget(
+        selectedMenu: '서치',
+        currentUserType: widget.currentUserType,
+      ),
       body: Column(
         children: [
           // 상단 네비게이션 바 + 탭

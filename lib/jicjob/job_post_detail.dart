@@ -646,7 +646,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
   Widget _buildCardInfo(Map<String, dynamic> data) {
     final content = (data['content'] ?? '').toString();
     final payInfo = _formatPayInfo(data);
-    final startDate = _formatDateShort(data['start_date']);
+    final startDate = _formatDateShort(data['work_date_from'] ?? data['start_date']);
     final workStyle = _formatWorkStyle(data['work_style']);
     final workDays = (data['work_days'] ?? '').toString();
     final workType = _getWorkTypeLabel(data['type']?.toString());
@@ -756,7 +756,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
                 )
               else
                 const SizedBox.shrink(),
-              
+
               // 근무 가능 요일 (가장 오른쪽)
               if (workDays.isNotEmpty)
                 Text(
@@ -772,7 +772,62 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
                 const SizedBox.shrink(),
             ],
           ),
-          
+
+          // 5-1. 시작일 / 급여 형태
+          SizedBox(height: 8.h),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // 시작일 (가장 왼쪽)
+              if (startDate.isNotEmpty)
+                Row(
+                  children: [
+                    Icon(
+                      Icons.event,
+                      size: 14.sp,
+                      color: Colors.grey[600],
+                    ),
+                    SizedBox(width: 4.w),
+                    Text(
+                      '시작일: $startDate',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'NotoSansKR',
+                        color: Colors.grey[700],
+                      ),
+                    ),
+                  ],
+                )
+              else
+                const SizedBox.shrink(),
+
+              // 급여 형태 (가장 오른쪽)
+              if (payInfo.isNotEmpty)
+                Row(
+                  children: [
+                    Icon(
+                      Icons.payments_outlined,
+                      size: 14.sp,
+                      color: const Color(0xFFFF6B35),
+                    ),
+                    SizedBox(width: 4.w),
+                    Text(
+                      payInfo,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'NotoSansKR',
+                        color: const Color(0xFFFF6B35),
+                      ),
+                    ),
+                  ],
+                )
+              else
+                const SizedBox.shrink(),
+            ],
+          ),
+
           // 6. 추가 정보 (슬롯 수, 등록 시간 등)
           SizedBox(height: 12.h),
           Row(
@@ -834,31 +889,60 @@ class _JobPostDetailPageState extends State<JobPostDetailPage> with TickerProvid
 
   // 페이 정보 포맷팅
   String _formatPayInfo(Map<String, dynamic> data) {
+    // 목록 API: pay_amount, pay_unit
+    final payAmount = data['pay_amount'];
+    final payUnit = (data['pay_unit'] ?? '').toString();
+
+    // 상세 API: salary, salary_type
     final salaryType = (data['salary_type'] ?? '').toString();
     final salary = data['salary'];
 
-    if (salary == null) return '';
+    // pay_amount 우선 사용
+    if (payAmount != null) {
+      try {
+        final amount = double.parse(payAmount.toString());
+        final formattedAmount = amount.toInt().toString().replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (Match m) => '${m[1]},',
+        );
 
-    try {
-      final salaryNum = double.parse(salary.toString());
-      final formattedSalary = salaryNum.toInt().toString().replaceAllMapped(
-        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-        (Match m) => '${m[1]},',
-      );
-
-      switch (salaryType) {
-        case 'hourly':
-          return '시급 $formattedSalary원';
-        case 'daily':
-          return '일급 $formattedSalary원';
-        case 'project':
-          return '건당 $formattedSalary원';
-        default:
-          return '$formattedSalary원';
-      }
-    } catch (_) {
-      return '';
+        switch (payUnit) {
+          case 'hourly':
+            return '시급 $formattedAmount원';
+          case 'daily':
+            return '일급 $formattedAmount원';
+          case 'project':
+          case 'task':
+            return '건당 $formattedAmount원';
+          default:
+            return '$formattedAmount원';
+        }
+      } catch (_) {}
     }
+
+    // salary fallback
+    if (salary != null) {
+      try {
+        final salaryNum = double.parse(salary.toString());
+        final formattedSalary = salaryNum.toInt().toString().replaceAllMapped(
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (Match m) => '${m[1]},',
+        );
+
+        switch (salaryType) {
+          case 'hourly':
+            return '시급 $formattedSalary원';
+          case 'daily':
+            return '일급 $formattedSalary원';
+          case 'project':
+            return '건당 $formattedSalary원';
+          default:
+            return '$formattedSalary원';
+        }
+      } catch (_) {}
+    }
+
+    return '';
   }
 
   // 날짜 포맷팅 (짧은 형식)
