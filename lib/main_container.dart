@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/maching_card/user/match_card_all_list.dart';
 import 'package:trustjob/maching_card/corp/match_card_all_list_corp.dart';
-import 'package:trustjob/search_main_page.dart';
+import 'package:trustjob/search/search_type.dart'; // ✅ 검색 타입 선택 페이지
 import 'package:trustjob/jicjob/job_post_list.dart';
 import 'package:trustjob/comunity/communication_tab_page.dart';
 import 'package:trustjob/option/my_info_page.dart';
@@ -239,11 +239,9 @@ class _MainContainerState extends State<MainContainer>
               );
         break;
 
-      case 1: // 서치
-        page = SearchMainPage(
+      case 1: // 서치 (검색 타입 선택 페이지)
+        page = SearchTypePage(
           currentUserType: widget.currentUserType,
-          initialTabIndex: 0, // 근처 탭
-          showBottomNav: false, // ✅ MainContainer의 바텀바 사용
         );
         break;
 

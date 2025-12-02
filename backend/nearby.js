@@ -393,4 +393,195 @@ router.post('/nearby-clear-cache', (req, res) => {
   });
 });
 
+/**
+ * GET /nearby-job-posts
+ *
+ * 주변 직잡 게시글 검색
+ * Query params:
+ *   - lat: 사용자 위도
+ *   - lng: 사용자 경도
+ *   - radius: 검색 반경 (km, 기본값 10)
+ *   - limit: 최대 결과 수 (기본값 10)
+ *   - type: 게시글 타입 (선택, '도와드림' 또는 '함께해요')
+ */
+router.get('/nearby-job-posts', async (req, res) => {
+  const startTime = Date.now();
+  const { lat, lng, radius = 10, limit = 10, type } = req.query;
+
+  if (!lat || !lng) {
+    return res.status(400).json({
+      success: false,
+      error: '위도(lat)와 경도(lng)는 필수입니다.'
+    });
+  }
+
+  const userLat = parseFloat(lat);
+  const userLng = parseFloat(lng);
+  const searchRadiusKm = parseFloat(radius);
+  const maxResults = parseInt(limit);
+
+  try {
+    console.log(`[니어 탭 - 직잡] 검색 시작: lat=${userLat}, lng=${userLng}, radius=${searchRadiusKm}km`);
+
+    // 1. 좌표가 있는 열린 게시글만 조회
+    let query = `
+      SELECT
+        jp.id,
+        jp.author_type,
+        jp.author_corp_id,
+        jp.author_user_id,
+        jp.type,
+        jp.title,
+        jp.content,
+        jp.location_text,
+        jp.latitude,
+        jp.longitude,
+        jp.pay_amount,
+        jp.pay_unit,
+        jp.work_date_from,
+        jp.work_date_to,
+        jp.slots,
+        jp.views,
+        jp.created_at,
+        jp.image_url,
+        jp.post_mode
+      FROM job_post jp
+      WHERE jp.status = 'open'
+        AND jp.latitude IS NOT NULL
+        AND jp.longitude IS NOT NULL
+    `;
+
+    const params = [];
+
+    // 타입 필터
+    if (type) {
+      query += ' AND jp.post_mode = ?';
+      params.push(type);
+    }
+
+    query += ' ORDER BY jp.created_at DESC';
+
+    const [posts] = await db.query(query, params);
+
+    console.log(`[니어 탭 - 직잡] 전체 게시글 수: ${posts.length}`);
+
+    // 2. 거리 계산 및 필터링
+    const postsWithDistance = posts.map(post => {
+      const distance = calculateDistance(
+        userLat, userLng,
+        parseFloat(post.latitude), parseFloat(post.longitude)
+      );
+
+      // 반경 내에 있는지 확인
+      if (distance > searchRadiusKm * 1000) return null;
+
+      return {
+        id: post.id,
+        authorType: post.author_type,
+        authorCorpId: post.author_corp_id,
+        authorUserId: post.author_user_id,
+        type: post.type,
+        title: post.title,
+        content: post.content,
+        locationText: post.location_text,
+        lat: parseFloat(post.latitude),
+        lng: parseFloat(post.longitude),
+        payAmount: post.pay_amount,
+        payUnit: post.pay_unit,
+        workDateFrom: post.work_date_from,
+        workDateTo: post.work_date_to,
+        slots: post.slots,
+        views: post.views,
+        createdAt: post.created_at,
+        imageUrl: post.image_url,
+        postMode: post.post_mode,
+        distance: Math.round(distance) // 미터
+      };
+    }).filter(p => p !== null);
+
+    // 3. 거리순 정렬
+    postsWithDistance.sort((a, b) => a.distance - b.distance);
+
+    console.log(`[니어 탭 - 직잡] 반경 ${searchRadiusKm}km 내 게시글: ${postsWithDistance.length}개`);
+
+    // 4. 결과 제한
+    const result = postsWithDistance.slice(0, maxResults);
+
+    // 5. 작성자 정보 조회
+    const enrichedResult = await Promise.all(
+      result.map(async (post) => {
+        let authorName = '';
+        let authorImage = null;
+
+        if (post.authorType === 'corp' && post.authorCorpId) {
+          const [corpRows] = await db.query(
+            `SELECT business_name FROM company WHERE id = ?`,
+            [post.authorCorpId]
+          );
+          if (corpRows.length > 0) {
+            authorName = corpRows[0].business_name;
+          }
+
+          // 기업 이미지
+          const [imgRows] = await db.query(
+            `SELECT compressed_s3_key, s3_key FROM uploaded_images_corp WHERE corp_id = ? ORDER BY upload_date DESC LIMIT 1`,
+            [post.authorCorpId]
+          );
+          if (imgRows.length > 0) {
+            const { getPresignedUrl_corp } = require('./getPresignedUrl_corp');
+            authorImage = getPresignedUrl_corp(imgRows[0].compressed_s3_key || imgRows[0].s3_key);
+          }
+        } else if (post.authorType === 'user' && post.authorUserId) {
+          const [userRows] = await db.query(
+            `SELECT name FROM users WHERE id = ?`,
+            [post.authorUserId]
+          );
+          if (userRows.length > 0) {
+            // 이름 마스킹 (예: 홍** )
+            const name = userRows[0].name;
+            authorName = name.length > 0 ? name[0] + '**' : name;
+          }
+
+          // 유저 이미지
+          const [imgRows] = await db.query(
+            `SELECT compressed_s3_key, s3_key FROM uploaded_images WHERE user_id = ? ORDER BY upload_date DESC LIMIT 1`,
+            [post.authorUserId]
+          );
+          if (imgRows.length > 0) {
+            const { getPresignedUrl } = require('./getPresignedUrl');
+            authorImage = getPresignedUrl(imgRows[0].compressed_s3_key || imgRows[0].s3_key);
+          }
+        }
+
+        return {
+          ...post,
+          authorName,
+          authorImage
+        };
+      })
+    );
+
+    const elapsed = Date.now() - startTime;
+    console.log(`[니어 탭 - 직잡] 완료: ${enrichedResult.length}개 반환, 소요시간 ${elapsed}ms`);
+
+    res.json({
+      success: true,
+      data: enrichedResult,
+      meta: {
+        total: postsWithDistance.length,
+        returned: enrichedResult.length,
+        radius_km: searchRadiusKm,
+        elapsed_ms: elapsed
+      }
+    });
+
+  } catch (error) {
+    console.error('[니어 탭 - 직잡] 오류:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
 module.exports = router;
