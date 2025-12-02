@@ -1233,9 +1233,15 @@ class _JobPostListPageState extends State<JobPostListPage>
     return GestureDetector(
       onTap: () async {
         if (isHistory) {
+          // ✅ 작성자 입장: author_accepted_status 사용 / 지원자 입장: application_status 사용
+          final isAuthorPost = post['author_accepted_apply_id'] != null;
+          final status = isAuthorPost
+              ? (post['author_accepted_status'] ?? 'accepted').toString()
+              : (post['application_status'] ?? 'applied').toString();
+
           // 히스토리 모드에서 진행 중(accepted)일 때는 게시물 접근 가능
-          final status = (post['application_status'] ?? 'applied').toString();
-          if (status == 'accepted') {
+          // 작성자의 경우 수락된 지원이 있으면 항상 접근 가능
+          if (status == 'accepted' || isAuthorPost) {
             // 진행 중인 경우 게시물 상세 페이지로 이동
             final result = await Navigator.pushNamed(
               context,
@@ -1423,11 +1429,15 @@ class _JobPostListPageState extends State<JobPostListPage>
                               if (isHistory)
                                 Builder(
                                   builder: (context) {
-                                    final status =
-                                        (post['application_status'] ??
-                                                'applied')
-                                            .toString();
-                                    final isAccepted = status == 'accepted';
+                                    // ✅ 작성자 입장 vs 지원자 입장 구분
+                                    final isAuthorPost = post['author_accepted_apply_id'] != null;
+                                    final status = isAuthorPost
+                                        ? (post['author_accepted_status'] ?? 'accepted').toString()
+                                        : (post['application_status'] ?? 'applied').toString();
+                                    // 작성자 게시물이면 항상 거래 중으로 표시
+                                    final isAccepted = isAuthorPost || status == 'accepted';
+                                    // 작성자 입장에서는 "거래 중 (작성자)"로 구분
+                                    final statusText = isAuthorPost ? '거래 중' : (isAccepted ? '거래 중' : '지원 완료');
 
                                     return Container(
                                       padding: EdgeInsets.symmetric(
@@ -1445,7 +1455,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                                         ),
                                       ),
                                       child: Text(
-                                        isAccepted ? '거래 중' : '지원 완료',
+                                        statusText,
                                         style: TextStyle(
                                           fontSize: 12.sp,
                                           fontWeight: FontWeight.w600,
