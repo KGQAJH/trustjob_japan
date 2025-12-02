@@ -1909,20 +1909,35 @@ class _UserProfileState extends State<UserProfile>
         ),
         const SizedBox(height: 20),
         
-        // 포트폴리오 (최대 3개) - '+' 버튼 제거
+        // 포트폴리오 (최대 3개)
         _buildFileItem(
           context,
           title: "포트폴리오",
           maxCount: 3,
           files: portfolioFiles,
-          onAdd: () {}, // '+' 버튼 비활성화
+          onAdd: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => UserCareerInput(
+                  userId: widget.userId,
+                  initialStep: 5, // 포트폴리오 업로드 스텝
+                  isEditMode: false,
+                  fileUploadOnly: true,
+                ),
+              ),
+            ).then((needRefresh) {
+              if (needRefresh == true) {
+                fetchUserData(widget.userId);
+              }
+            });
+          },
           onFileTap: (file) {
             // 파일 미리보기 (필요시 구현)
           },
           onDelete: (file) {
             _deleteFile(context, file);
           },
-          showAddButton: false, // '+' 버튼 숨김
         ),
       ],
     );

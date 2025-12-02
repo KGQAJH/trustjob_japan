@@ -55,26 +55,21 @@ function compareVersions(clientVersion, minimumVersion) {
 
 /**
  * 버전 체크 미들웨어
+ * - /ping 엔드포인트에서만 사용 (앱 시작 시 1회)
+ * - 모든 API 요청마다 사용하면 서버 부하 발생
  */
 function checkAppVersion(req, res, next) {
   // 헤더에서 앱 버전 가져오기
   const clientVersion = req.headers['app-version'] || req.headers['x-app-version'];
 
-  // 디버그 로그
-  console.log(`🔍 [Version Check] 요청 경로: ${req.path}`);
-  console.log(`🔍 [Version Check] 클라이언트 버전 헤더: ${clientVersion}`);
-
   // ✅ 버전 헤더가 없으면 통과 (웹 브라우저, 서버 간 통신 등)
   if (!clientVersion) {
-    console.log(`⚠️ [Version Check] 버전 헤더 없음 - 통과`);
     return next();
   }
 
   // 버전 비교
   const versionCompare = compareVersions(clientVersion, MINIMUM_APP_VERSION);
   const clientBuildNumber = parseBuildNumber(clientVersion);
-
-  console.log(`🔍 [Version Check] 버전 비교 결과: ${versionCompare}, 빌드번호: ${clientBuildNumber}, 최소 빌드번호: ${MINIMUM_BUILD_NUMBER}`);
 
   // 버전이 낮거나, 버전은 같지만 빌드 번호가 낮은 경우
   if (versionCompare < 0 || (versionCompare === 0 && clientBuildNumber < MINIMUM_BUILD_NUMBER)) {
@@ -90,8 +85,7 @@ function checkAppVersion(req, res, next) {
     });
   }
 
-  // 버전 체크 통과
-  console.log(`✅ [Version Check] 앱 버전 확인 통과: ${clientVersion}`);
+  // 버전 체크 통과 (로그 생략 - /ping만 사용하므로 불필요)
   next();
 }
 

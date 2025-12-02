@@ -89,7 +89,8 @@ class UserCareerInputState extends State<UserCareerInput>
   List<String> _portfolioFilePaths = []; // 파일 경로 저장용
 
   // 서버 URL
-  final String serverUrl = "https://api.itlab.io.kr/user_career_input1"; // TODO: 프로덕션 배포 시 변경 필요
+  final String serverUrl =
+      "https://api.itlab.io.kr/user_career_input1"; // TODO: 프로덕션 배포 시 변경 필요
 
   bool _isSaving = false;
   bool _isOcrProcessing = false; // OCR 검증 진행 중 여부
@@ -489,7 +490,8 @@ class UserCareerInputState extends State<UserCareerInput>
       debugPrint('🔍 [2_input_career] DB에서 경력 데이터 조회 시작: $userId');
 
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/user_career_input1/getCareer/$userId'),
+        Uri.parse(
+            'https://api.itlab.io.kr/user_career_input1/getCareer/$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -509,7 +511,8 @@ class UserCareerInputState extends State<UserCareerInput>
               }
               careerCount = careers.length;
 
-              debugPrint('✅ [2_input_career] DB 데이터 로드 완료 (${careers.length}개)');
+              debugPrint(
+                  '✅ [2_input_career] DB 데이터 로드 완료 (${careers.length}개)');
             });
           }
         } else {
@@ -533,7 +536,8 @@ class UserCareerInputState extends State<UserCareerInput>
       debugPrint('🔍 [자격증 DB 확인] 응답 코드: ${checkCertResponse.statusCode}');
       if (checkCertResponse.statusCode == 200) {
         final certData = jsonDecode(checkCertResponse.body);
-        debugPrint('🔍 [자격증 DB 확인] exists: ${certData['exists']}, _certificateFileNames.isEmpty: ${_certificateFileNames.isEmpty}, _certificateFiles.length: ${_certificateFiles.length}');
+        debugPrint(
+            '🔍 [자격증 DB 확인] exists: ${certData['exists']}, _certificateFileNames.isEmpty: ${_certificateFileNames.isEmpty}, _certificateFiles.length: ${_certificateFiles.length}');
 
         if (certData['exists'] == true && _certificateFileNames.isEmpty) {
           // DB에는 있는데 캐시에 없으면 DB에서 파일명 가져오기
@@ -553,13 +557,15 @@ class UserCareerInputState extends State<UserCareerInput>
           }
         } else if (certData['exists'] == false) {
           // DB에 없으면 캐시 삭제 (조건 간소화)
-          debugPrint('🗑️ DB에 자격증 파일 없음 - 캐시 삭제 전: FileNames=${_certificateFileNames.length}, FilePaths=${_certificateFilePaths.length}, Files=${_certificateFiles.length}');
+          debugPrint(
+              '🗑️ DB에 자격증 파일 없음 - 캐시 삭제 전: FileNames=${_certificateFileNames.length}, FilePaths=${_certificateFilePaths.length}, Files=${_certificateFiles.length}');
           setState(() {
             _certificateFileNames.clear();
             _certificateFilePaths.clear();
             _certificateFiles.clear();
           });
-          debugPrint('🗑️ DB에 자격증 파일 없음 - 캐시 삭제 후: FileNames=${_certificateFileNames.length}, FilePaths=${_certificateFilePaths.length}, Files=${_certificateFiles.length}');
+          debugPrint(
+              '🗑️ DB에 자격증 파일 없음 - 캐시 삭제 후: FileNames=${_certificateFileNames.length}, FilePaths=${_certificateFilePaths.length}, Files=${_certificateFiles.length}');
         }
       }
 
@@ -585,7 +591,8 @@ class UserCareerInputState extends State<UserCareerInput>
               debugPrint('📥 DB에서 포트폴리오 파일명 복원: $_portfolioFileNames');
             }
           }
-        } else if (portData['exists'] == false && _portfolioFileNames.isNotEmpty) {
+        } else if (portData['exists'] == false &&
+            _portfolioFileNames.isNotEmpty) {
           // DB에는 없는데 캐시에 있으면 캐시 삭제
           setState(() {
             _portfolioFileNames.clear();
@@ -658,9 +665,11 @@ class UserCareerInputState extends State<UserCareerInput>
     String? duration;
     if (selectedDateRange != null) {
       if (isCurrentlyWorking) {
-        duration = "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ 재직 중";
+        duration =
+            "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ 재직 중";
       } else {
-        duration = "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ ${DateFormat('yyyy-MM-dd').format(selectedDateRange!.end)}";
+        duration =
+            "${DateFormat('yyyy-MM-dd').format(selectedDateRange!.start)} ~ ${DateFormat('yyyy-MM-dd').format(selectedDateRange!.end)}";
       }
     }
 
@@ -714,11 +723,13 @@ class UserCareerInputState extends State<UserCareerInput>
         body: jsonEncode(requestBody),
       );
 
-      print('📥 [_saveCareersToDB] 서버 응답: statusCode=${careerResponse.statusCode}, body=${careerResponse.body}');
+      print(
+          '📥 [_saveCareersToDB] 서버 응답: statusCode=${careerResponse.statusCode}, body=${careerResponse.body}');
 
       if (careerResponse.statusCode != 200) {
         final responseBody = careerResponse.body;
-        print('❌ [_saveCareersToDB] 경력 저장 실패: ${careerResponse.statusCode} - $responseBody');
+        print(
+            '❌ [_saveCareersToDB] 경력 저장 실패: ${careerResponse.statusCode} - $responseBody');
         throw Exception('경력 저장 실패: ${careerResponse.statusCode}');
       }
 
@@ -918,7 +929,8 @@ class UserCareerInputState extends State<UserCareerInput>
       }
     }
 
-    print('📝 [_saveCurrentCareer] duration: $duration, careers.length: ${careers.length}');
+    print(
+        '📝 [_saveCurrentCareer] duration: $duration, careers.length: ${careers.length}');
 
     if (company.isNotEmpty && task.isNotEmpty && duration != null) {
       print('✅ [_saveCurrentCareer] 유효성 검사 통과');
@@ -929,7 +941,8 @@ class UserCareerInputState extends State<UserCareerInput>
           c['task'] == task &&
           c['duration'] == duration);
 
-      print('📝 [_saveCurrentCareer] isDuplicate: $isDuplicate, careers.length: ${careers.length}, careerLimit: $careerLimit');
+      print(
+          '📝 [_saveCurrentCareer] isDuplicate: $isDuplicate, careers.length: ${careers.length}, careerLimit: $careerLimit');
 
       // 3개 제한 체크
       if (!isDuplicate && careers.length < careerLimit) {
@@ -952,7 +965,8 @@ class UserCareerInputState extends State<UserCareerInput>
           isCurrentlyWorking = false;
         });
 
-        print('✅ [_saveCurrentCareer] setState 완료 - careers.length: ${careers.length}');
+        print(
+            '✅ [_saveCurrentCareer] setState 완료 - careers.length: ${careers.length}');
         debugPrint('✅ 경력 추가: $company, 현재 경력 수: ${careers.length}');
       } else if (isDuplicate) {
         debugPrint('⚠️ 중복된 경력은 추가하지 않습니다: $company');
@@ -1583,10 +1597,11 @@ class UserCareerInputState extends State<UserCareerInput>
                                     : '회사명 미입력',
                                 style: TextStyle(
                                   fontSize: 16.sp,
-                                  color:
-                                      companyNameController.text.trim().isNotEmpty
-                                          ? Colors.black54
-                                          : Colors.grey[400],
+                                  color: companyNameController.text
+                                          .trim()
+                                          .isNotEmpty
+                                      ? Colors.black54
+                                      : Colors.grey[400],
                                   fontFamily: 'NotoSansKR',
                                 ),
                               ),
@@ -1634,90 +1649,91 @@ class UserCareerInputState extends State<UserCareerInput>
                                 ),
                               ),
                             ],
-                      ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 20.h),
+                    // 담당업무
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(10.w),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFEAB349),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(Icons.flag,
+                              color: Colors.white, size: 22.sp),
+                        ),
+                        SizedBox(width: 14.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '담당업무',
+                                style: TextStyle(
+                                  fontSize: 18.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                  fontFamily: 'NotoSansKR',
+                                ),
+                              ),
+                              SizedBox(height: 4.h),
+                              Text(
+                                taskController.text.trim().isNotEmpty
+                                    ? taskController.text.trim()
+                                    : '담당업무 미입력',
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  color: taskController.text.trim().isNotEmpty
+                                      ? Colors.black54
+                                      : Colors.grey[400],
+                                  fontFamily: 'NotoSansKR',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ],
-                ),
-                SizedBox(height: 20.h),
-                // 담당업무
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: EdgeInsets.all(10.w),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFEAB349),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(Icons.flag, color: Colors.white, size: 22.sp),
-                    ),
-                    SizedBox(width: 14.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '담당업무',
-                            style: TextStyle(
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black87,
-                              fontFamily: 'NotoSansKR',
-                            ),
-                          ),
-                          SizedBox(height: 4.h),
-                          Text(
-                            taskController.text.trim().isNotEmpty
-                                ? taskController.text.trim()
-                                : '담당업무 미입력',
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              color: taskController.text.trim().isNotEmpty
-                                  ? Colors.black54
-                                  : Colors.grey[400],
-                              fontFamily: 'NotoSansKR',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          // 삭제 버튼
-          Positioned(
-            top: 12.h,
-            right: 12.w,
-            child: GestureDetector(
-              onTap: () {
-                setState(() {
-                  // 현재 입력 중인 경력 정보 초기화
-                  companyNameController.clear();
-                  taskController.clear();
-                  selectedDateRange = null;
-                  isCurrentlyWorking = false;
-                  // 경력 확인 페이지에 그대로 유지 (stepIndex 변경하지 않음)
-                });
-              },
-              child: Container(
-                width: 36.w,
-                height: 36.w,
-                decoration: BoxDecoration(
-                  color: Colors.red.shade400,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.delete_outline,
-                  color: Colors.white,
-                  size: 20.sp,
                 ),
               ),
-            ),
+              // 삭제 버튼
+              Positioned(
+                top: 12.h,
+                right: 12.w,
+                child: GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      // 현재 입력 중인 경력 정보 초기화
+                      companyNameController.clear();
+                      taskController.clear();
+                      selectedDateRange = null;
+                      isCurrentlyWorking = false;
+                      // 경력 확인 페이지에 그대로 유지 (stepIndex 변경하지 않음)
+                    });
+                  },
+                  child: Container(
+                    width: 36.w,
+                    height: 36.w,
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade400,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.delete_outline,
+                      color: Colors.white,
+                      size: 20.sp,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
         SizedBox(height: 30.h),
         // 다른 경력 추가하기 버튼 (최대 3개까지)
         // 현재 입력 중인 경력까지 포함하여 3개 미만일 때만 표시
@@ -2018,14 +2034,17 @@ class UserCareerInputState extends State<UserCareerInput>
   Widget _buildCertificateUploadFrame() {
     // 최대 개수에 도달하면 추가 버튼 숨김
     final canAddMore = _certificateFileNames.length < certificateLimit;
-    final totalPages = _certificateFileNames.isEmpty ? 1 : (_certificateFileNames.length + (canAddMore ? 1 : 0));
+    final totalPages = _certificateFileNames.isEmpty
+        ? 1
+        : (_certificateFileNames.length + (canAddMore ? 1 : 0));
 
     return Column(
       children: [
         // 슬라이드 가능한 컨테이너
         SizedBox(
           width: (MediaQuery.of(context).size.width * 0.85).clamp(300.0, 480.0),
-          height: (MediaQuery.of(context).size.width * 0.85).clamp(300.0, 480.0),
+          height:
+              (MediaQuery.of(context).size.width * 0.85).clamp(300.0, 480.0),
           child: PageView.builder(
             controller: _certificatePageController,
             clipBehavior: Clip.none,
@@ -2039,7 +2058,8 @@ class UserCareerInputState extends State<UserCareerInput>
               // 마지막 페이지는 추가 버튼
               final isAddButton = index == _certificateFileNames.length;
 
-              final containerSize = (MediaQuery.of(context).size.width * 0.85).clamp(300.0, 480.0);
+              final containerSize = (MediaQuery.of(context).size.width * 0.85)
+                  .clamp(300.0, 480.0);
 
               return Center(
                 child: Stack(
@@ -2065,20 +2085,36 @@ class UserCareerInputState extends State<UserCareerInput>
                             ? Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  _certificateImageAnimationController != null &&
+                                  _certificateImageAnimationController !=
+                                              null &&
                                           _certificateScaleAnimation != null &&
                                           _certificateRotationAnimation != null
                                       ? AnimatedBuilder(
-                                          animation: _certificateImageAnimationController!,
+                                          animation:
+                                              _certificateImageAnimationController!,
                                           builder: (context, child) {
                                             return Transform.scale(
-                                              scale: _certificateScaleAnimation!.value,
+                                              scale: _certificateScaleAnimation!
+                                                  .value,
                                               child: Transform.rotate(
-                                                angle: _certificateRotationAnimation!.value,
+                                                angle:
+                                                    _certificateRotationAnimation!
+                                                        .value,
                                                 child: Image.asset(
                                                   'assets/icon_img/input/license.png',
-                                                  width: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
-                                                  height: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
+                                                  width: (MediaQuery.of(context)
+                                                              .size
+                                                              .width *
+                                                          0.85 *
+                                                          0.4)
+                                                      .clamp(120.0, 192.0),
+                                                  height:
+                                                      (MediaQuery.of(context)
+                                                                  .size
+                                                                  .width *
+                                                              0.85 *
+                                                              0.4)
+                                                          .clamp(120.0, 192.0),
                                                   fit: BoxFit.contain,
                                                 ),
                                               ),
@@ -2087,13 +2123,25 @@ class UserCareerInputState extends State<UserCareerInput>
                                         )
                                       : Image.asset(
                                           'assets/icon_img/input/license.png',
-                                          width: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
-                                          height: (MediaQuery.of(context).size.width * 0.85 * 0.4).clamp(120.0, 192.0),
+                                          width: (MediaQuery.of(context)
+                                                      .size
+                                                      .width *
+                                                  0.85 *
+                                                  0.4)
+                                              .clamp(120.0, 192.0),
+                                          height: (MediaQuery.of(context)
+                                                      .size
+                                                      .width *
+                                                  0.85 *
+                                                  0.4)
+                                              .clamp(120.0, 192.0),
                                           fit: BoxFit.contain,
                                         ),
                                   SizedBox(height: 16.h),
                                   Text(
-                                    _certificateFileNames.isEmpty ? "자격증 업로드하기" : "자격증 추가하기",
+                                    _certificateFileNames.isEmpty
+                                        ? "자격증 업로드하기"
+                                        : "자격증 추가하기",
                                     style: TextStyle(
                                       fontSize: 16.sp,
                                       fontWeight: FontWeight.w600,
@@ -2125,7 +2173,8 @@ class UserCareerInputState extends State<UserCareerInput>
                                       ),
                                       SizedBox(height: 8.h),
                                       Padding(
-                                        padding: EdgeInsets.symmetric(horizontal: 16.w),
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 16.w),
                                         child: Text(
                                           _certificateFileNames[index],
                                           style: TextStyle(
@@ -2358,7 +2407,8 @@ class UserCareerInputState extends State<UserCareerInput>
                         );
                       }
                     } else {
-                      debugPrint('⚠️ 포트폴리오 삭제 실패: ${deleteResponse.statusCode}');
+                      debugPrint(
+                          '⚠️ 포트폴리오 삭제 실패: ${deleteResponse.statusCode}');
                     }
                   } catch (e) {
                     debugPrint('❌ 포트폴리오 삭제 오류: $e');
@@ -2622,7 +2672,8 @@ class UserCareerInputState extends State<UserCareerInput>
             _certificateFilePaths.removeAt(index);
           }
           // 인덱스 조정
-          if (_currentCertificateIndex >= _certificateFileNames.length && _currentCertificateIndex > 0) {
+          if (_currentCertificateIndex >= _certificateFileNames.length &&
+              _currentCertificateIndex > 0) {
             _currentCertificateIndex--;
           }
         });
@@ -2846,7 +2897,8 @@ class UserCareerInputState extends State<UserCareerInput>
 
   // 다음 스텝으로 이동
   void _nextStep() async {
-    print('🔵 [_nextStep] 호출됨 - stepIndex: $stepIndex, _isNextButtonEnabled: $_isNextButtonEnabled');
+    print(
+        '🔵 [_nextStep] 호출됨 - stepIndex: $stepIndex, _isNextButtonEnabled: $_isNextButtonEnabled');
 
     if (!_isNextButtonEnabled) {
       print('❌ [_nextStep] 다음 버튼 비활성화 상태 - 리턴');
@@ -2869,13 +2921,16 @@ class UserCareerInputState extends State<UserCareerInput>
         // stepIndex == 2 (담당업무 입력)에서 3 (경력 확인)으로 넘어갈 때
         // 현재 입력 중인 경력을 careers 리스트에 추가 (DB 저장은 경력 확인 페이지에서 '다음' 클릭 시)
         if (stepIndex == 2) {
-          print('✅ [_nextStep] stepIndex == 2 조건 충족 - 경력 리스트에 추가 (현재 stepIndex: $stepIndex)');
+          print(
+              '✅ [_nextStep] stepIndex == 2 조건 충족 - 경력 리스트에 추가 (현재 stepIndex: $stepIndex)');
           _saveCurrentCareer();
-          print('📝 [_nextStep] _saveCurrentCareer() 호출 완료 - careers.length: ${careers.length}');
+          print(
+              '📝 [_nextStep] _saveCurrentCareer() 호출 완료 - careers.length: ${careers.length}');
         }
 
         stepIndex++;
-        print('🔄 [_nextStep] setState 완료 - 새로운 stepIndex: $stepIndex, careers.length: ${careers.length}');
+        print(
+            '🔄 [_nextStep] setState 완료 - 새로운 stepIndex: $stepIndex, careers.length: ${careers.length}');
       });
 
       // 스크롤 초기화
@@ -3048,7 +3103,9 @@ class UserCareerInputState extends State<UserCareerInput>
               child: SizedBox(
                 height: 52.h,
                 child: ElevatedButton(
-                  onPressed: _isSaving || !_isNextButtonEnabled || _isOcrProcessing
+                  onPressed: _isSaving ||
+                          !_isNextButtonEnabled ||
+                          _isOcrProcessing
                       ? null
                       : (isLastStep
                           ? () async {
@@ -3118,10 +3175,12 @@ class UserCareerInputState extends State<UserCareerInput>
                                       setState(() {
                                         stepIndex++;
                                       });
-                                      if (_verticalScrollController.hasClients) {
+                                      if (_verticalScrollController
+                                          .hasClients) {
                                         _verticalScrollController.animateTo(
                                           0,
-                                          duration: const Duration(milliseconds: 300),
+                                          duration:
+                                              const Duration(milliseconds: 300),
                                           curve: Curves.easeOut,
                                         );
                                       }
@@ -3141,84 +3200,93 @@ class UserCareerInputState extends State<UserCareerInput>
                                     });
 
                                     if (mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(content: Text("저장 중 오류가 발생했습니다: $e")),
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                            content:
+                                                Text("저장 중 오류가 발생했습니다: $e")),
                                       );
                                     }
                                   }
                                 }
                               : (stepIndex == 2
-                              ? () {
-                                  // 담당업무 입력 후 입력 내용 확인 스텝으로 이동
-                                  setState(() {
-                                    stepIndex++;
-                                  });
-                                  if (_verticalScrollController.hasClients) {
-                                    _verticalScrollController.animateTo(
-                                      0,
-                                      duration:
-                                          const Duration(milliseconds: 300),
-                                      curve: Curves.easeOut,
-                                    );
-                                  }
-                                }
-                              : (stepIndex == 3
-                                  ? () async {
-                                      print('🔵 [경력 확인 페이지] 다음 버튼 클릭');
-
-                                      // 경력 확인 페이지에서 '다음' 클릭 시 항상 DB에 저장
-                                      print('✅ [경력 확인 페이지] DB 저장 시작 - careers.length: ${careers.length}');
-
+                                  ? () {
+                                      // 담당업무 입력 후 입력 내용 확인 스텝으로 이동
                                       setState(() {
-                                        _isSaving = true;
+                                        stepIndex++;
                                       });
-
-                                      try {
-                                        // DB에 저장
-                                        await _saveCareersToDB();
-
-                                        setState(() {
-                                          _isCareerSavedToDB = true;
-                                          _isSaving = false;
-                                        });
-
-                                        print('✅ [경력 확인 페이지] 경력 DB 저장 완료');
-                                      } catch (e) {
-                                        print('❌ [경력 확인 페이지] 경력 DB 저장 실패: $e');
-
-                                        setState(() {
-                                          _isSaving = false;
-                                        });
-
-                                        if (mounted) {
-                                          ScaffoldMessenger.of(context)
-                                              .showSnackBar(
-                                            SnackBar(
-                                                content: Text(
-                                                    "저장 중 오류가 발생했습니다: $e")),
-                                          );
-                                        }
-                                        return; // 저장 실패 시 진행 안 함
+                                      if (_verticalScrollController
+                                          .hasClients) {
+                                        _verticalScrollController.animateTo(
+                                          0,
+                                          duration:
+                                              const Duration(milliseconds: 300),
+                                          curve: Curves.easeOut,
+                                        );
                                       }
-
-                                      // 수정 모드이면 저장 후 profile_user.dart로 돌아가기
-                                      if (widget.isEditMode) {
-                                        if (mounted) {
-                                          ScaffoldMessenger.of(context).showSnackBar(
-                                            const SnackBar(content: Text('경력 정보가 저장되었습니다.')),
-                                          );
-                                          Navigator.pop(context, true);
-                                        }
-                                        return;
-                                      }
-
-                                      // 신규 등록 모드일 때만 체크포인트 팝업 표시
-                                      setState(() {
-                                        _checkPointStep = 0;
-                                      });
-                                      _showCheckPointPopupWithButtons();
                                     }
-                                  : _nextStep)))),
+                                  : (stepIndex == 3
+                                      ? () async {
+                                          print('🔵 [경력 확인 페이지] 다음 버튼 클릭');
+
+                                          // 경력 확인 페이지에서 '다음' 클릭 시 항상 DB에 저장
+                                          print(
+                                              '✅ [경력 확인 페이지] DB 저장 시작 - careers.length: ${careers.length}');
+
+                                          setState(() {
+                                            _isSaving = true;
+                                          });
+
+                                          try {
+                                            // DB에 저장
+                                            await _saveCareersToDB();
+
+                                            setState(() {
+                                              _isCareerSavedToDB = true;
+                                              _isSaving = false;
+                                            });
+
+                                            print('✅ [경력 확인 페이지] 경력 DB 저장 완료');
+                                          } catch (e) {
+                                            print(
+                                                '❌ [경력 확인 페이지] 경력 DB 저장 실패: $e');
+
+                                            setState(() {
+                                              _isSaving = false;
+                                            });
+
+                                            if (mounted) {
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                SnackBar(
+                                                    content: Text(
+                                                        "저장 중 오류가 발생했습니다: $e")),
+                                              );
+                                            }
+                                            return; // 저장 실패 시 진행 안 함
+                                          }
+
+                                          // 수정 모드이면 저장 후 profile_user.dart로 돌아가기
+                                          if (widget.isEditMode) {
+                                            if (mounted) {
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(
+                                                const SnackBar(
+                                                    content: Text(
+                                                        '경력 정보가 저장되었습니다.')),
+                                              );
+                                              Navigator.pop(context, true);
+                                            }
+                                            return;
+                                          }
+
+                                          // 신규 등록 모드일 때만 체크포인트 팝업 표시
+                                          setState(() {
+                                            _checkPointStep = 0;
+                                          });
+                                          _showCheckPointPopupWithButtons();
+                                        }
+                                      : _nextStep)))),
                   style: ButtonStyle(
                     elevation: MaterialStateProperty.all(0),
                     shape: MaterialStateProperty.all(
@@ -3260,16 +3328,22 @@ class UserCareerInputState extends State<UserCareerInput>
   // 체크포인트 스텝별 데이터
   Map<String, dynamic> _getCheckPointStepData(int step) {
     // 자격증 캐시/파일 확인 - 파일명 또는 실제 파일이 있으면 true
-    final hasCachedCertificate = _certificateFileNames.isNotEmpty || _certificateFiles.isNotEmpty;
+    final hasCachedCertificate =
+        _certificateFileNames.isNotEmpty || _certificateFiles.isNotEmpty;
     // 포트폴리오 캐시/파일 확인 - 파일명 또는 실제 파일이 있으면 true
-    final hasCachedPortfolio = _portfolioFileNames.isNotEmpty || _portfolioFiles.isNotEmpty;
+    final hasCachedPortfolio =
+        _portfolioFileNames.isNotEmpty || _portfolioFiles.isNotEmpty;
 
     debugPrint('🔍 [체크포인트] step=$step');
-    debugPrint('   - _certificateFileNames: $_certificateFileNames (isEmpty: ${_certificateFileNames.isEmpty})');
-    debugPrint('   - _certificateFiles: ${_certificateFiles.length}개 (isEmpty: ${_certificateFiles.isEmpty})');
+    debugPrint(
+        '   - _certificateFileNames: $_certificateFileNames (isEmpty: ${_certificateFileNames.isEmpty})');
+    debugPrint(
+        '   - _certificateFiles: ${_certificateFiles.length}개 (isEmpty: ${_certificateFiles.isEmpty})');
     debugPrint('   - hasCachedCertificate: $hasCachedCertificate');
-    debugPrint('   - _portfolioFileNames: $_portfolioFileNames (isEmpty: ${_portfolioFileNames.isEmpty})');
-    debugPrint('   - _portfolioFiles: ${_portfolioFiles.length}개 (isEmpty: ${_portfolioFiles.isEmpty})');
+    debugPrint(
+        '   - _portfolioFileNames: $_portfolioFileNames (isEmpty: ${_portfolioFileNames.isEmpty})');
+    debugPrint(
+        '   - _portfolioFiles: ${_portfolioFiles.length}개 (isEmpty: ${_portfolioFiles.isEmpty})');
     debugPrint('   - hasCachedPortfolio: $hasCachedPortfolio');
 
     final steps = [
@@ -3297,7 +3371,7 @@ class UserCareerInputState extends State<UserCareerInput>
               ]
             : [
                 {'text': '아니요!', 'hasPortfolio': false},
-                {'text': '포트폴리오가 있어요!', 'hasPortfolio': true},
+                {'text': '포트폴리오 있어요!', 'hasPortfolio': true},
               ],
       },
     ];
