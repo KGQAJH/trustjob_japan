@@ -505,11 +505,28 @@ router.get('/job_review/corp/:corpId', async (req, res) => {
   }
 });
 
-// ✅ 리뷰 작성 가능 여부 확인
-router.get('/job_review/check/:matchId/:reviewerType', async (req, res) => {
-  const { matchId, reviewerType } = req.params;
+// ✅ 리뷰 작성 가능 여부 확인 (apply_id로 조회)
+router.get('/job_review/check/:applyId/:reviewerType', async (req, res) => {
+  const { applyId, reviewerType } = req.params;
 
   try {
+    // apply_id로 job_match 조회
+    const [matchResult] = await db.query(
+      `SELECT id FROM job_match WHERE apply_id = ?`,
+      [applyId]
+    );
+
+    if (matchResult.length === 0) {
+      // job_match가 없으면 리뷰도 없음
+      return res.json({
+        success: true,
+        canWrite: true,
+        hasReview: false
+      });
+    }
+
+    const matchId = matchResult[0].id;
+
     const [existingReview] = await db.query(
       `SELECT id FROM job_review WHERE match_id = ? AND reviewer_type = ?`,
       [matchId, reviewerType]

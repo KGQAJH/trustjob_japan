@@ -90,7 +90,7 @@ router.get('/', async (req, res) => {
       joinClause += ` LEFT JOIN job_apply ja_author ON jp.id = ja_author.post_id AND ja_author.status = 'accepted'
                       AND ((jp.author_type = 'corp' AND jp.author_corp_id = ? AND ? = 'corp')
                         OR (jp.author_type = 'user' AND jp.author_user_id = ? AND ? = 'user'))`;
-      selectClause += ', ja.status as application_status, ja.transaction_status as transaction_status';
+      selectClause += ', ja.id as apply_id, ja.status as application_status, ja.transaction_status as transaction_status';
       selectClause += ', ja_author.id as author_accepted_apply_id, ja_author.status as author_accepted_status, ja_author.transaction_status as author_transaction_status';
       joinParams = [user_id, user_type, user_id, user_type, user_id, user_type];
     }

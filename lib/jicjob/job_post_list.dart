@@ -10,6 +10,7 @@ import 'my_job_posts_page.dart';
 import 'package:cached_network_image/cached_network_image.dart'; // ✅ 이미지 캐싱
 import 'package:socket_io_client/socket_io_client.dart' as IO; // ✅ WebSocket
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'job_review_form.dart'; // ✅ 리뷰 작성 페이지
 
 class JobPostListPage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
@@ -124,6 +125,113 @@ class _JobPostListPageState extends State<JobPostListPage>
         duration: Duration(seconds: 2),
       ),
     );
+  }
+
+  // ✅ 거래 완료된 게시물 클릭 시 리뷰 페이지 이동 또는 완료 팝업 표시
+  Future<void> _navigateToReviewOrShowCompleted(
+    BuildContext context,
+    Map<String, dynamic> post,
+    bool isAuthorPost,
+    dynamic applyId,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = widget.currentUserType == 'user'
+          ? prefs.getString('userId')
+          : prefs.getString('corpId');
+
+      // applyId가 없으면 API에서 조회
+      int? matchId = applyId is int ? applyId : int.tryParse(applyId?.toString() ?? '');
+
+      if (matchId == null) {
+        // applyId가 없으면 상세 페이지에서 조회해야 함
+        final postId = post['id']?.toString();
+        final resp = await http.get(
+          Uri.parse('https://api.itlab.io.kr/job_posts/$postId?user_id=$userId&user_type=${widget.currentUserType}'),
+        );
+        if (resp.statusCode == 200) {
+          final data = jsonDecode(utf8.decode(resp.bodyBytes));
+          matchId = data['applyInfo']?['id'];
+        }
+      }
+
+      if (matchId == null) {
+        _showErrorSnackBar('거래 정보를 찾을 수 없습니다.');
+        return;
+      }
+
+      // 리뷰 작성 여부 확인
+      final checkResp = await http.get(
+        Uri.parse('https://api.itlab.io.kr/job_review/check/$matchId/${widget.currentUserType}'),
+      );
+
+      if (checkResp.statusCode == 200) {
+        final checkData = jsonDecode(checkResp.body);
+
+        if (checkData['hasReview'] == true) {
+          // ✅ 이미 리뷰 작성 완료 → 팝업 표시
+          if (context.mounted) {
+            showDialog(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: Text(
+                  '리뷰 완료',
+                  style: TextStyle(
+                    fontFamily: 'NotoSansKR',
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                content: Text(
+                  '이미 리뷰가 완료되었습니다.',
+                  style: TextStyle(fontFamily: 'NotoSansKR'),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: Text(
+                      '확인',
+                      style: TextStyle(
+                        fontFamily: 'NotoSansKR',
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+        } else {
+          // ✅ 리뷰 작성 가능 → 리뷰 페이지로 이동
+          if (context.mounted) {
+            // 상대방 이름 가져오기 (작성자 or 지원자)
+            final targetName = isAuthorPost
+                ? (post['applicant_name'] ?? '지원자')  // 작성자가 보는 경우 → 지원자 이름
+                : (post['author_name'] ?? post['title'] ?? '작성자');  // 지원자가 보는 경우 → 작성자 이름
+
+            final result = await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => JobReviewFormPage(
+                  matchId: matchId!,
+                  currentUserType: widget.currentUserType,
+                  targetUsername: targetName.toString(),
+                ),
+              ),
+            );
+
+            if (result == true) {
+              // 리뷰 작성 완료 후 리스트 새로고침
+              await _refreshAppliedPosts();
+            }
+          }
+        }
+      } else {
+        _showErrorSnackBar('리뷰 상태를 확인할 수 없습니다.');
+      }
+    } catch (e) {
+      print('리뷰 페이지 이동 오류: $e');
+      _showErrorSnackBar('오류가 발생했습니다.');
+    }
   }
 
   @override
@@ -1238,6 +1346,25 @@ class _JobPostListPageState extends State<JobPostListPage>
           final status = isAuthorPost
               ? (post['author_accepted_status'] ?? 'accepted').toString()
               : (post['application_status'] ?? 'applied').toString();
+          final transactionStatus = isAuthorPost
+              ? (post['author_transaction_status'] ?? '').toString()
+              : (post['transaction_status'] ?? '').toString();
+
+          // ✅ 거래 완료된 경우 → 리뷰 페이지로 이동 (이미 리뷰 작성했으면 팝업)
+          if (transactionStatus == 'completed') {
+            final applyId = isAuthorPost
+                ? post['author_accepted_apply_id']
+                : post['apply_id'];  // apply_id가 없을 수 있으므로 아래에서 조회
+
+            // applyId가 없으면 상세 페이지로 이동하여 리뷰 작성
+            await _navigateToReviewOrShowCompleted(
+              context,
+              post,
+              isAuthorPost,
+              applyId,
+            );
+            return;
+          }
 
           // 히스토리 모드에서 진행 중(accepted)일 때는 게시물 접근 가능
           // 작성자의 경우 수락된 지원이 있으면 항상 접근 가능
@@ -1434,24 +1561,45 @@ class _JobPostListPageState extends State<JobPostListPage>
                                     final status = isAuthorPost
                                         ? (post['author_accepted_status'] ?? 'accepted').toString()
                                         : (post['application_status'] ?? 'applied').toString();
-                                    // 작성자 게시물이면 항상 거래 중으로 표시
+                                    final transactionStatus = isAuthorPost
+                                        ? (post['author_transaction_status'] ?? '').toString()
+                                        : (post['transaction_status'] ?? '').toString();
+
+                                    // ✅ 거래 상태에 따른 뱃지 색상/텍스트 결정
+                                    final isCompleted = transactionStatus == 'completed';
                                     final isAccepted = isAuthorPost || status == 'accepted';
-                                    // 작성자 입장에서는 "거래 중 (작성자)"로 구분
-                                    final statusText = isAuthorPost ? '거래 중' : (isAccepted ? '거래 중' : '지원 완료');
+
+                                    String statusText;
+                                    Color bgColor;
+                                    Color borderColor;
+                                    Color textColor;
+
+                                    if (isCompleted) {
+                                      statusText = '거래 완료';
+                                      bgColor = Colors.blue.shade100;
+                                      borderColor = Colors.blue.shade300;
+                                      textColor = Colors.blue.shade900;
+                                    } else if (isAccepted) {
+                                      statusText = '거래 중';
+                                      bgColor = Colors.amber.shade100;
+                                      borderColor = Colors.amber.shade300;
+                                      textColor = Colors.amber.shade900;
+                                    } else {
+                                      statusText = '지원 완료';
+                                      bgColor = Colors.green.shade100;
+                                      borderColor = Colors.green.shade300;
+                                      textColor = Colors.green.shade700;
+                                    }
 
                                     return Container(
                                       padding: EdgeInsets.symmetric(
                                           horizontal: 8.w, vertical: 4.h),
                                       decoration: BoxDecoration(
-                                        color: isAccepted
-                                            ? Colors.amber.shade100
-                                            : Colors.green.shade100,
+                                        color: bgColor,
                                         borderRadius:
                                             BorderRadius.circular(12.r),
                                         border: Border.all(
-                                          color: isAccepted
-                                              ? Colors.amber.shade300
-                                              : Colors.green.shade300,
+                                          color: borderColor,
                                         ),
                                       ),
                                       child: Text(
@@ -1460,9 +1608,7 @@ class _JobPostListPageState extends State<JobPostListPage>
                                           fontSize: 12.sp,
                                           fontWeight: FontWeight.w600,
                                           fontFamily: 'NotoSansKR',
-                                          color: isAccepted
-                                              ? Colors.amber.shade900
-                                              : Colors.green.shade700,
+                                          color: textColor,
                                         ),
                                       ),
                                     );
