@@ -286,7 +286,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     try {
       debugPrint('💰 [카드섞기] 씨앗 조회 시작: userId=${widget.userId}');
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/purchase/user/total_balance?user_id=${widget.userId}'),
+        Uri.parse(
+            'https://api.itlab.io.kr/purchase/user/total_balance?user_id=${widget.userId}'),
       );
       debugPrint('💰 [카드섞기] 서버 응답: ${response.statusCode}');
       if (response.statusCode == 200) {
@@ -429,7 +430,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           textAlign: TextAlign.center,
         ),
         content: Text(
-          '씨앗이 없어 카드 섞기를 할 수 없어요\n씨앗을 구매해 볼까요?',
+          '씨앗이 부족해요!\n당장 새로운 추천을 받으려면 씨앗을 구매해야해요!',
           style: TextStyle(
             fontSize: 14.sp,
             fontFamily: 'NotoSansKR',
@@ -567,7 +568,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                             width: 80.w,
                             height: 110.h,
                             decoration: BoxDecoration(
-                              color: Color(0xFFEAB349).withOpacity(0.9 - (index * 0.2)),
+                              color: Color(0xFFEAB349)
+                                  .withOpacity(0.9 - (index * 0.2)),
                               borderRadius: BorderRadius.circular(12.r),
                               boxShadow: [
                                 BoxShadow(
@@ -860,12 +862,17 @@ class _MatchCardAllListState extends State<MatchCardAllList>
             padding: EdgeInsets.only(top: 8.h, bottom: 12.h),
             child: Column(
               children: [
-                // ✅ 다음 카드 추천까지 남은 시간
+                // ✅ 상단 영역: 왼쪽 카드 섞기 아이콘, 오른쪽 타이머
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 20.w),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
+                      // ✅ 카드 섞기 아이콘 (레인보우 하이라이트)
+                      _ShuffleIconButton(
+                        isShuffling: _isShuffling,
+                        onTap: _showShufflePopup,
+                      ),
                       _NextRefreshTimer(cacheTime: _cacheTime),
                     ],
                   ),
@@ -880,12 +887,6 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                         ? _buildShuffleAnimation()
                         : _buildCarouselContent(dataList),
                   ),
-                ),
-                SizedBox(height: 16.h),
-                // ✅ 카드 섞기 버튼 (하단 가운데, 하이라이트 효과)
-                _ShuffleButton(
-                  isShuffling: _isShuffling,
-                  onTap: _showShufflePopup,
                 ),
               ],
             ),
@@ -1575,9 +1576,9 @@ class _NextRefreshTimerState extends State<_NextRefreshTimer> {
   }
 }
 
-// ✅ 카드 섞기 버튼 (하이라이트 애니메이션 효과)
-class _ShuffleButton extends StatefulWidget {
-  const _ShuffleButton({
+// ✅ 카드 섞기 아이콘 버튼 (레인보우 하이라이트 효과)
+class _ShuffleIconButton extends StatefulWidget {
+  const _ShuffleIconButton({
     required this.isShuffling,
     required this.onTap,
   });
@@ -1586,30 +1587,24 @@ class _ShuffleButton extends StatefulWidget {
   final VoidCallback onTap;
 
   @override
-  State<_ShuffleButton> createState() => _ShuffleButtonState();
+  State<_ShuffleIconButton> createState() => _ShuffleIconButtonState();
 }
 
-class _ShuffleButtonState extends State<_ShuffleButton>
+class _ShuffleIconButtonState extends State<_ShuffleIconButton>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _glowAnimation;
+  late Animation<double> _rotationAnimation;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
-      duration: const Duration(milliseconds: 1500),
+      duration: const Duration(milliseconds: 2000),
       vsync: this,
-    )..repeat(reverse: true);
+    )..repeat();
 
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-
-    _glowAnimation = Tween<double>(begin: 0.3, end: 0.6).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _rotationAnimation =
+        Tween<double>(begin: 0.0, end: 1.0).animate(_controller);
   }
 
   @override
@@ -1623,86 +1618,53 @@ class _ShuffleButtonState extends State<_ShuffleButton>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        return Transform.scale(
-          scale: widget.isShuffling ? 1.0 : _scaleAnimation.value,
-          child: GestureDetector(
-            onTap: widget.isShuffling ? null : widget.onTap,
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: 28.w,
-                vertical: 14.h,
-              ),
-              decoration: BoxDecoration(
-                gradient: widget.isShuffling
-                    ? null
-                    : LinearGradient(
-                        colors: [
-                          Color(0xFFFFD700),
-                          Color(0xFFEAB349),
-                          Color(0xFFFF8C00),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+        // 레인보우 색상 계산
+        final rainbowColors = [
+          Color(0xFFFF0000), // 빨강
+          Color(0xFFFF7F00), // 주황
+          Color(0xFFFFFF00), // 노랑
+          Color(0xFF00FF00), // 초록
+          Color(0xFF0000FF), // 파랑
+          Color(0xFF4B0082), // 남색
+          Color(0xFF9400D3), // 보라
+          Color(0xFFFF0000), // 빨강 (순환)
+        ];
+
+        // 레인보우 테두리 색상 계산 (옅게)
+        final borderColor = HSLColor.fromAHSL(
+          0.5,
+          (_rotationAnimation.value * 360) % 360,
+          0.8,
+          0.6,
+        ).toColor();
+
+        return GestureDetector(
+          onTap: widget.isShuffling ? null : widget.onTap,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 5.h),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12.r),
+              color: const Color(0xFFEAB349),
+              border: widget.isShuffling
+                  ? null
+                  : Border.all(color: borderColor, width: 1.5),
+              boxShadow: widget.isShuffling
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: borderColor.withOpacity(0.25),
+                        blurRadius: 6,
+                        spreadRadius: 1,
                       ),
-                color: widget.isShuffling ? Colors.grey[300] : null,
-                borderRadius: BorderRadius.circular(30.r),
-                boxShadow: widget.isShuffling
-                    ? null
-                    : [
-                        BoxShadow(
-                          color: Color(0xFFEAB349)
-                              .withOpacity(_glowAnimation.value),
-                          blurRadius: 20,
-                          spreadRadius: 2,
-                          offset: Offset(0, 4),
-                        ),
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.2),
-                          blurRadius: 8,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.shuffle_rounded,
-                    size: 22.sp,
-                    color: Colors.white,
-                  ),
-                  SizedBox(width: 10.w),
-                  Text(
-                    '카드 섞기',
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      fontFamily: 'NotoSansKR',
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  SizedBox(width: 6.w),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 8.w,
-                      vertical: 2.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.25),
-                      borderRadius: BorderRadius.circular(10.r),
-                    ),
-                    child: Text(
-                      '100',
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                        fontFamily: 'NotoSansKR',
-                      ),
-                    ),
-                  ),
-                ],
+                    ],
+            ),
+            child: Text(
+              '바로추천!',
+              style: TextStyle(
+                fontSize: 11.sp,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+                fontFamily: 'NotoSansKR',
               ),
             ),
           ),

@@ -544,6 +544,16 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
                         final success = result["success"] == true;
                         if (success) {
                           if (!mounted) return;
+
+                          // ✅ 서버에서 반환된 corp_id 저장
+                          final prefs = await SharedPreferences.getInstance();
+                          final data = result["data"] as Map<String, dynamic>?;
+                          if (data != null && data["id"] != null) {
+                            final corpId = data["id"].toString();
+                            await prefs.setString('corpId', corpId);
+                            print('✅ corpId 저장 완료: $corpId');
+                          }
+
                           await Future.delayed(
                               const Duration(milliseconds: 100));
                           await debugDumpCache([
@@ -563,7 +573,6 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
                           ]);
 
                           // ✅ proof_ok 값에 따라 페이지 분기
-                          final prefs = await SharedPreferences.getInstance();
                           final proofOk = prefs.getInt('proof_ok') ?? 0;
 
                           WidgetsBinding.instance.addPostFrameCallback((_) {

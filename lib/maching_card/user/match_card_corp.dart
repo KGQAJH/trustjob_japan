@@ -2045,7 +2045,7 @@ Widget _buildTextItem(String label, String? value) {
         // ✅ 카테고리 레이블 (고정 너비로 좌측 정렬)
         if (label.isNotEmpty)
           SizedBox(
-            width: 110,
+            width: 130, // 110 -> 130으로 증가
             child: Text(label,
                 textAlign: TextAlign.left,
                 style: const TextStyle(
@@ -2053,7 +2053,7 @@ Widget _buildTextItem(String label, String? value) {
                     fontWeight: FontWeight.bold,
                     color: Colors.black)),
           ),
-        if (label.isNotEmpty) const SizedBox(width: 16),
+        if (label.isNotEmpty) const SizedBox(width: 24), // 16 -> 24로 증가
         // ✅ 값 텍스트 (좌측 정렬 - 줄바꿈 시 자연스럽게 정렬)
         Expanded(
           child: Text(value,

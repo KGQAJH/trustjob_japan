@@ -6,7 +6,6 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'ads/full_overlay_ads.dart';
 import 'login.dart';
 import 'main.dart' as main_file;
@@ -55,6 +54,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
   // 사전 로드된 네비게이션 정보
   Widget? _targetPage;
   bool _needsInfoPopup = false; // 추가 정보 입력 필요 팝업 표시 여부
+  bool _needsProofOkPopup = false; // proof_ok=2 사업자등록증 추가 확인 필요 팝업
 
   // 스플래시 진행 중 이미지 미리 받아서 캐시에 넣기(빠른 표시)
 // 1) 베이스 URL은 서버에 맞게 한 군데에서 관리
@@ -207,8 +207,9 @@ class _SplashStoryPageState extends State<SplashStoryPage>
   Future<void> _performInitialization() async {
     if (!mounted) return;
 
-    // 버전 체크
-    await _checkVersion();
+    // ✅ 버전 체크는 서버 Middleware (426 응답)로 처리됨
+    // main.dart에서 앱 시작 시 /ping 호출 → 426이면 updateRequired = true
+    // AppHttpClient가 모든 API 요청에서 자동으로 426 체크
 
     // 글로벌 Socket.io 연결
     SocketService().initialize();
@@ -256,18 +257,17 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     if (userId != null && userId != "-1") {
       // ✅ 개인 사용자 경력/학력 체크
       try {
-        final response = await AppHttpClient
-            .get(
-              Uri.parse('https://api.itlab.io.kr/user-data?userId=$userId'),
-            )
-            .timeout(const Duration(seconds: 10));
+        final response = await AppHttpClient.get(
+          Uri.parse('https://api.itlab.io.kr/user-data?userId=$userId'),
+        ).timeout(const Duration(seconds: 10));
 
         if (response.statusCode == 200) {
           final responseBody = response.body;
           if (responseBody.isEmpty) {
             debugPrint("⚠️ 개인 사용자 데이터 응답이 비어있음 - 홈 화면으로 이동");
           } else {
-            final responseData = jsonDecode(responseBody) as Map<String, dynamic>?;
+            final responseData =
+                jsonDecode(responseBody) as Map<String, dynamic>?;
             debugPrint("✅ 개인 사용자 데이터 응답: $responseData");
 
             if (responseData != null) {
@@ -275,10 +275,12 @@ class _SplashStoryPageState extends State<SplashStoryPage>
               final hasCareer = responseData['hasCareer'] == true;
               final hasEducation = responseData['hasEducation'] == true;
 
-              debugPrint("📊 hasCareer: $hasCareer, hasEducation: $hasEducation");
+              debugPrint(
+                  "📊 hasCareer: $hasCareer, hasEducation: $hasEducation");
 
               // 진행 상태 체크
-              final careerProgress = prefs.getString('career_input_progress_$userId');
+              final careerProgress =
+                  prefs.getString('career_input_progress_$userId');
 
               if (careerProgress != null) {
                 debugPrint("📍 경력 입력 진행 중 ($careerProgress) - 이어서 작성");
@@ -299,7 +301,8 @@ class _SplashStoryPageState extends State<SplashStoryPage>
             }
           }
         } else {
-          debugPrint("⚠️ 개인 사용자 데이터 조회 실패 (statusCode: ${response.statusCode}) - 홈 화면으로 이동");
+          debugPrint(
+              "⚠️ 개인 사용자 데이터 조회 실패 (statusCode: ${response.statusCode}) - 홈 화면으로 이동");
         }
       } catch (e) {
         debugPrint('❌ 개인 사용자 데이터 조회 오류: $e - 홈 화면으로 이동');
@@ -318,28 +321,35 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     } else if (corpId != null && corpId != "-1") {
       // ✅ 기업 사용자 정보 체크
       try {
-        final response = await AppHttpClient
-            .get(
-              Uri.parse('https://api.itlab.io.kr/corp-data?corpId=$corpId'),
-            )
-            .timeout(const Duration(seconds: 10));
+        final response = await AppHttpClient.get(
+          Uri.parse('https://api.itlab.io.kr/corp-data?corpId=$corpId'),
+        ).timeout(const Duration(seconds: 10));
 
         if (response.statusCode == 200) {
           final responseBody = response.body;
           if (responseBody.isEmpty) {
             debugPrint("⚠️ 기업 사용자 데이터 응답이 비어있음 - 홈 화면으로 이동");
           } else {
-            final responseData = jsonDecode(responseBody) as Map<String, dynamic>?;
+            final responseData =
+                jsonDecode(responseBody) as Map<String, dynamic>?;
             debugPrint("✅ 기업 사용자 데이터 응답: $responseData");
 
             if (responseData != null) {
               // 안전하게 boolean 값 추출 (null이면 false로 처리)
               final hasCorpInfo = responseData['hasCorpinformation'] == true;
+              final proofOk = responseData['proof_ok'] ?? 0;
 
-              debugPrint("📊 hasCorpinformation: $hasCorpInfo");
+              debugPrint("📊 hasCorpinformation: $hasCorpInfo, proof_ok: $proofOk");
+
+              // ✅ proof_ok = 2인 경우 팝업 표시 플래그 설정
+              if (proofOk == 2) {
+                _needsProofOkPopup = true;
+                debugPrint("🔔 proof_ok=2 - 사업자등록증 추가 확인 팝업 표시 예정");
+              }
 
               // 진행 상태 체크
-              final corpCareerProgress = prefs.getString('corp_career_input_progress_$corpId');
+              final corpCareerProgress =
+                  prefs.getString('corp_career_input_progress_$corpId');
 
               if (corpCareerProgress != null) {
                 debugPrint("📍 기업 경력 입력 진행 중 ($corpCareerProgress) - 이어서 작성");
@@ -360,7 +370,8 @@ class _SplashStoryPageState extends State<SplashStoryPage>
             }
           }
         } else {
-          debugPrint("⚠️ 기업 사용자 데이터 조회 실패 (statusCode: ${response.statusCode}) - 홈 화면으로 이동");
+          debugPrint(
+              "⚠️ 기업 사용자 데이터 조회 실패 (statusCode: ${response.statusCode}) - 홈 화면으로 이동");
         }
       } catch (e) {
         debugPrint('❌ 기업 사용자 데이터 조회 오류: $e - 홈 화면으로 이동');
@@ -444,6 +455,29 @@ class _SplashStoryPageState extends State<SplashStoryPage>
         //   child: LoginPopup(onConfirm: () => Navigator.of(context).pop()),
         //   useRootNavigator: true,
         // );
+      } else if (_needsProofOkPopup && mounted) {
+        // ✅ proof_ok=2: 사업자등록증 추가 확인 필요 팝업
+        debugPrint('[POPUP] 사업자등록증 추가 확인 필요 팝업 표시');
+        await showDialog(
+          context: context,
+          barrierDismissible: false,
+          useRootNavigator: true,
+          builder: (context) => AlertDialog(
+            title: const Text('사업자등록증 확인 필요'),
+            content: const Text(
+              '추가적인 사업자 확인이 필요합니다.\n\n아래 이메일을 통하여 사업자등록증을 첨부해 주세요.\n\nitlab@itlab.io.kr',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+                child: const Text('확인'),
+              ),
+            ],
+          ),
+        );
+        _needsProofOkPopup = false; // 한 번 표시 후 플래그 리셋
       } else if (_needsInfoPopup && mounted) {
         // 로그인 상태 + 추가 정보 필요: 추가 정보 입력 팝업 표시
         debugPrint('[POPUP] 추가 정보 입력 필요 팝업 표시 (광고 위)');
@@ -499,70 +533,8 @@ class _SplashStoryPageState extends State<SplashStoryPage>
     }
   }
 
-  Future<void> _checkVersion() async {
-    try {
-      final info = await PackageInfo.fromPlatform();
-      final current = info.version;
-      debugPrint('📦 PackageInfo.version = ${info.version}');
-      debugPrint('    buildNumber        = ${info.buildNumber}');
-
-      final url =
-          Uri.parse('https://dj28w9sb1co2m.cloudfront.net/app/latest_ios.json');
-      final res = await AppHttpClient.get(url).timeout(const Duration(seconds: 5));
-      if (res.statusCode != 200) return;
-
-      final body = jsonDecode(res.body);
-      final latest = body is Map ? (body['ios'] as String?) : null;
-      if (latest == null || latest.isEmpty) return;
-
-      if (_isLowerVersion(current, latest)) {
-        if (!mounted) return;
-        _showForceUpdateDialog(latest);
-      }
-    } catch (_) {
-      // 네트워크 오류 등은 무시
-    }
-  }
-
-  bool _isLowerVersion(String cur, String latest) {
-    List<int> a = cur.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-    List<int> b = latest.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-    final len = (a.length > b.length) ? a.length : b.length;
-    a = List<int>.from(a)..length = len;
-    b = List<int>.from(b)..length = len;
-    for (int i = 0; i < len; i++) {
-      final ai = a[i];
-      final bi = b[i];
-      if (ai < bi) return true;
-      if (ai > bi) return false;
-    }
-    return false;
-  }
-
-  void _showForceUpdateDialog(String latest) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        title: const Text('업데이트 필요'),
-        content: Text('새 버전 $latest 가 출시되었습니다.\n업데이트 후 계속 이용해 주세요.'),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              const storeUrl = 'https://apps.apple.com/app/id6751824018';
-              final uri = Uri.parse(storeUrl);
-              if (await canLaunchUrl(uri)) {
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              }
-            },
-            child: const Text('업데이트'),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// ✅ 앱 버전 업데이트 필요 다이얼로그 표시 (앱 종료)
+  /// 서버 Middleware에서 426 응답 시 호출됨
   Future<void> _showUpdateRequiredDialog() async {
     if (!mounted) return;
 
@@ -580,7 +552,7 @@ class _SplashStoryPageState extends State<SplashStoryPage>
             ),
           ),
           content: const Text(
-            '앱 업데이트가 필요합니다. 최신 버전으로 업데이트해 주세요.',
+            '새로운 앱 업데이트가 필요합니다.\n최신 버전으로 업데이트해 주세요.',
             style: TextStyle(fontFamily: 'NotoSansKR'),
           ),
           actions: [

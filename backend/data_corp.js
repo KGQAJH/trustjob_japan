@@ -19,7 +19,7 @@ router.get("/", async (req, res) => {
 
   // SQL 쿼리
   const corpinformationQuery = "SELECT * FROM corp_information WHERE corp_id = ?";
-  const companyQuery = "SELECT marketing_terms FROM company WHERE id = ?";
+  const companyQuery = "SELECT marketing_terms, proof_ok FROM company WHERE id = ?";
 
   console.log(`[DB QUERY] orpinformationQuery: "${corpinformationQuery}", corpId: ${corpId}`);
   console.log(`[DB QUERY] companyQuery: "${companyQuery}", corpId: ${corpId}`);
@@ -54,8 +54,9 @@ router.get("/", async (req, res) => {
     hasCorpinformation: corpinformationResults.length > 0,
     corpinformationData: corpinformationResults,
     marketing_terms: companyResults ? companyResults.marketing_terms : 0,
+    proof_ok: companyResults ? (companyResults.proof_ok || 0) : 0,
   });
-  console.log(`[RESPONSE] corpId: ${corpId} | marketing_terms: ${companyResults ? companyResults.marketing_terms : 0} | Time: ${new Date().toISOString()}\n`);
+  console.log(`[RESPONSE] corpId: ${corpId} | marketing_terms: ${companyResults ? companyResults.marketing_terms : 0} | proof_ok: ${companyResults ? companyResults.proof_ok : 0} | Time: ${new Date().toISOString()}\n`);
 });
 
 /*───────────────────────────────────────────────────────────────────┐

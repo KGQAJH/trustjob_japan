@@ -237,7 +237,7 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
 
       if (response.statusCode == 201) {
         print('[DEBUG] ✅ 회원가입 성공');
-        return {"success": true};
+        return {"success": true, "data": body};
       } else {
         return {
           "success": false,
@@ -546,6 +546,16 @@ class _AccountUserInfoState extends State<AccountUserInfo> {
 
                         if (success) {
                           if (!mounted) return;
+
+                          // ✅ 서버에서 반환된 user_id 저장
+                          final prefs = await SharedPreferences.getInstance();
+                          final data = result["data"] as Map<String, dynamic>?;
+                          if (data != null && data["id"] != null) {
+                            final oduserId = data["id"].toString();
+                            await prefs.setString('userId', oduserId);
+                            print('✅ userId 저장 완료: $oduserId');
+                          }
+
                           await Future.delayed(
                               const Duration(milliseconds: 100));
                           WidgetsBinding.instance.addPostFrameCallback((_) {

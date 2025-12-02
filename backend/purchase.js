@@ -691,19 +691,31 @@ router.get('/corp/check_purchase', async (req, res) => {
   try {
         let purchased = false;
 
-        // ① 광고 셋
-        const adSet = new Set(['A광고','B광고','C광고']);
+        // ① 광고 셋 (그룹별 분리)
+        const mainAdSet = new Set(['A광고','B광고','C광고']);
+        const searchAdSet = new Set(['서치A광고','서치B광고','서치C광고']);
+        const MAIN_AD_TYPES = ['A', 'B', 'C', 'D', 'E', 'F'];
+        const SEARCH_AD_TYPES = ['SEARCH_A', 'SEARCH_B', 'SEARCH_C'];
+
         // ② 기간형 기능(기업) — 정규화 키 사용
         const ut = norm(usage_type);
         const featureType = TIME_LIMITED[ut] || null;
         console.log(`[CORP/CHECK] corp_id=${corp_id}, usage_type='${usage_type}'(norm='${ut}'), featureType=${featureType}`);
 
-        if (adSet.has(usage_type)) {
-          // 하나라도 살아 있으면 true
+        if (mainAdSet.has(usage_type)) {
+          // 메인 광고 그룹: 같은 그룹 내 하나라도 살아 있으면 true
           const [active] = await pool.query(
             `SELECT 1 FROM corp_active_ads
-              WHERE corp_id = ? AND expires_at > NOW() LIMIT 1`,
-            [corp_id]
+              WHERE corp_id = ? AND ad_type IN (?) AND expires_at > NOW() LIMIT 1`,
+            [corp_id, MAIN_AD_TYPES]
+          );
+          purchased = active.length > 0;
+        } else if (searchAdSet.has(usage_type)) {
+          // 서치 광고 그룹: 같은 그룹 내 하나라도 살아 있으면 true
+          const [active] = await pool.query(
+            `SELECT 1 FROM corp_active_ads
+              WHERE corp_id = ? AND ad_type IN (?) AND expires_at > NOW() LIMIT 1`,
+            [corp_id, SEARCH_AD_TYPES]
           );
           purchased = active.length > 0;
         } else if (featureType) {

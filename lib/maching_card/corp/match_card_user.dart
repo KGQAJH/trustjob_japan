@@ -546,7 +546,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
           // ✅ 카테고리 레이블 (고정 너비로 좌측 정렬)
           if (label.isNotEmpty)
             SizedBox(
-              width: 110,
+              width: 130, // 110 -> 130으로 증가
               child: Text(label,
                   textAlign: TextAlign.left,
                   style: const TextStyle(
@@ -554,7 +554,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                       fontWeight: FontWeight.bold,
                       color: Colors.black)),
             ),
-          if (label.isNotEmpty) const SizedBox(width: 16),
+          if (label.isNotEmpty) const SizedBox(width: 24), // 16 -> 24로 증가
           // ✅ 값 텍스트 (좌측 정렬 - 줄바꿈 시 자연스럽게 정렬)
           Expanded(
             child: Text(value,
@@ -1261,7 +1261,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                             formatDynamicList(companyData?['workholiday'])),
                         _buildTextItem("기업 복지",
                             formatDynamicList(companyData?['workbenefits'])),
-                        _buildTextItem("기업 소개", companyData?['corpIntro']),
+                        // _buildTextItem("기업 소개", companyData?['corpIntro']), // '우리 회사는...' 섹션과 중복되어 제거
                       ],
                     ),
                   ),
@@ -1296,14 +1296,12 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                     const SizedBox(height: 10),
                   ],
 
-                  // ✅ 지원자 선호 조건 섹션
+                  // ✅ 지원자 선호 조건 섹션 (키, 외모 제거)
                   _buildFramedSection(
                     title: "지원자 선호 조건",
                     content: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildTextItem("선호 키", companyData?['corpHeight']),
-                        _buildTextItem("선호 외모", companyData?['corpFace']),
                         _buildTextItem("흡연 조건", companyData?['corpSmoke']),
                         _buildTextItem("음주 조건", companyData?['corpDrunk']),
                         _buildTextItem("종교 조건", companyData?['corpReligion']),

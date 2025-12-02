@@ -48,6 +48,10 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
   bool isSearchBPurchased = false; // ✅ 서치B 광고
   bool isSearchCPurchased = false; // ✅ 서치C 광고
 
+  // ✅ 같은 그룹 내 하나라도 구매했는지 (그룹 단위 비활성화용)
+  bool get isAnyMainAdPurchased => isAPurchased || isBPurchased || isCPurchased;
+  bool get isAnySearchAdPurchased => isSearchAPurchased || isSearchBPurchased || isSearchCPurchased;
+
   // 🔒 이미 다른 기업이 사용 중인지
   bool isALocked = false;
   bool isBLocked = false;
@@ -540,18 +544,23 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
       return;
     }
 
-    // ✅ 중복 구매 방지: 이미 구매했거나 잠긴 광고인지 확인
+    // ✅ 중복 구매 방지: 같은 그룹 내 이미 구매했거나 해당 슬롯이 잠긴 경우
+    final bool isMainAdProduct = productId == 'corp_ad_A' || productId == 'corp_ad_B' || productId == 'corp_ad_C';
+    final bool isSearchAdProduct = productId == 'corp_ad_search_a' || productId == 'corp_ad_search_b' || productId == 'corp_ad_search_c';
+
     final bool isAlreadyPurchasedOrLocked =
         (productId == 'search_unlock' && isSearchPurchased) ||
-            (productId == 'corp_ad_A' && (isAPurchased || isALocked)) ||
-            (productId == 'corp_ad_B' && (isBPurchased || isBLocked)) ||
-            (productId == 'corp_ad_C' && (isCPurchased || isCLocked)) ||
+            // 메인 광고: 같은 그룹 내 하나라도 구매했으면 전체 비활성화
+            (productId == 'corp_ad_A' && (isAnyMainAdPurchased || isALocked)) ||
+            (productId == 'corp_ad_B' && (isAnyMainAdPurchased || isBLocked)) ||
+            (productId == 'corp_ad_C' && (isAnyMainAdPurchased || isCLocked)) ||
+            // 서치 광고: 같은 그룹 내 하나라도 구매했으면 전체 비활성화
             (productId == 'corp_ad_search_a' &&
-                (isSearchAPurchased || isSearchALocked)) ||
+                (isAnySearchAdPurchased || isSearchALocked)) ||
             (productId == 'corp_ad_search_b' &&
-                (isSearchBPurchased || isSearchBLocked)) ||
+                (isAnySearchAdPurchased || isSearchBLocked)) ||
             (productId == 'corp_ad_search_c' &&
-                (isSearchCPurchased || isSearchCLocked));
+                (isAnySearchAdPurchased || isSearchCLocked));
 
     if (isAlreadyPurchasedOrLocked) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -658,15 +667,22 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
 
         setState(() {
           userCoin -= cost;
-          if (item['product_id'] == 'corp_ad_A') isAPurchased = true;
-          if (item['product_id'] == 'corp_ad_B') isBPurchased = true;
-          if (item['product_id'] == 'corp_ad_C') isCPurchased = true;
-          if (item['product_id'] == 'corp_ad_search_a')
+          // 그룹 단위로 구매 상태 설정 (메인 광고 하나 구매 시 전체 비활성화)
+          if (item['product_id'] == 'corp_ad_A' ||
+              item['product_id'] == 'corp_ad_B' ||
+              item['product_id'] == 'corp_ad_C') {
+            isAPurchased = true;
+            isBPurchased = true;
+            isCPurchased = true;
+          }
+          // 서치 광고 하나 구매 시 서치 그룹 전체 비활성화
+          if (item['product_id'] == 'corp_ad_search_a' ||
+              item['product_id'] == 'corp_ad_search_b' ||
+              item['product_id'] == 'corp_ad_search_c') {
             isSearchAPurchased = true;
-          if (item['product_id'] == 'corp_ad_search_b')
             isSearchBPurchased = true;
-          if (item['product_id'] == 'corp_ad_search_c')
             isSearchCPurchased = true;
+          }
         });
 
         // 2️⃣ 서버 기준 최신 잔액 동기화
@@ -2406,15 +2422,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
       isThisLocked = isSearchCLocked;
     }
 
-    // 비활성화 조건
+    // 비활성화 조건 - 그룹 단위 (내가 구매했어도 비활성화)
     final bool isDisabled = (productId == 'search_unlock' &&
             isSearchPurchased) ||
-        // 일반 광고: 다른 일반 광고가 활성화되어 있으면 비활성화
-        (isMainAd &&
-            (isThisLocked || (hasActiveMainAd && !isThisPurchased))) ||
-        // 검색 광고: 다른 검색 광고가 활성화되어 있으면 비활성화
-        (isSearchAd &&
-            (isThisLocked || (hasActiveSearchAd && !isThisPurchased)));
+        // 메인 광고: 같은 그룹 내 하나라도 구매했거나 다른 기업이 잠금
+        (isMainAd && (isThisLocked || hasActiveMainAd)) ||
+        // 서치 광고: 같은 그룹 내 하나라도 구매했거나 다른 기업이 잠금
+        (isSearchAd && (isThisLocked || hasActiveSearchAd));
 
     // 광고 등급별 색상 설정
     Color bgColor = Colors.white;
@@ -2755,15 +2769,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
             isThisLocked = isSearchCLocked;
           }
 
-          // 비활성화 조건
+          // 비활성화 조건 - 그룹 단위 (내가 구매했어도 비활성화)
           final bool isDisabled = (productId == 'search_unlock' &&
                   isSearchPurchased) ||
-              // 일반 광고: 다른 일반 광고가 활성화되어 있으면 비활성화
-              (isMainAd &&
-                  (isThisLocked || (hasActiveMainAd && !isThisPurchased))) ||
-              // 검색 광고: 다른 검색 광고가 활성화되어 있으면 비활성화
-              (isSearchAd &&
-                  (isThisLocked || (hasActiveSearchAd && !isThisPurchased)));
+              // 메인 광고: 같은 그룹 내 하나라도 구매했거나 다른 기업이 잠금
+              (isMainAd && (isThisLocked || hasActiveMainAd)) ||
+              // 서치 광고: 같은 그룹 내 하나라도 구매했거나 다른 기업이 잠금
+              (isSearchAd && (isThisLocked || hasActiveSearchAd));
 
           // 광고 등급별 색상 설정
           Color bgColor = Colors.white;

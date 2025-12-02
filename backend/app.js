@@ -4,7 +4,7 @@ const http = require("http");
 const socketIo = require("socket.io");
 const express = require("express");
 const path = require("path");
-const axios = require("axios");
+// const axios = require("axios"); // 현재 사용 안 함
 const cors = require("cors");
 const bodyParser = require("body-parser");
 const db = require("./db");
@@ -62,7 +62,7 @@ const checkDocumentTypeRouter = require('./checkDocumentType');
 const Alarm = require('./alarm');
 const hrmAllowances = require('./hrm_salaries_allowances');
 const calendarRequests = require('./hrm_calendar_requests');
-const pingRouter = require('./ping');
+// const pingRouter = require('./ping'); // 버전 체크 포함된 /ping으로 대체됨
 const purchaseRouter = require('./purchase');
 const updateuserRouter = require('./update_user');
 const updatecorpRouter = require('./update_corp');
@@ -135,25 +135,10 @@ app.set('io', io);
 // 미들웨어 설정
 app.use(cors());
 
-// ✅ 앱 버전 체크 미들웨어
-app.use((req, res, next) => {
-  // 버전 체크 제외 경로
-  const excludedPaths = [
-    '/ping',           // 헬스체크 (별도 버전체크 적용)
-    '/static/',        // 정적 파일 (이미지, CSS, JS 등)
-    '/assets/',        // 에셋 파일
-    '/privacy-policy.html',  // 개인정보처리방침
-    '/admin',          // 관리자 페이지
-    '/socket.io',      // Socket.io
-  ];
-
-  // 제외 경로 체크
-  if (excludedPaths.some(path => req.path.startsWith(path) || req.path === path)) {
-    return next();
-  }
-
-  checkAppVersion(req, res, next);
-});
+// ✅ 앱 버전 체크는 /ping 엔드포인트에서만 수행 (업계 표준)
+// - 앱 시작 시 1회만 /ping 호출하여 버전 체크
+// - 모든 API 요청마다 체크하면 서버 부하 발생
+// - 배달의민족, 네이버, 카카오 등 대형 앱도 동일 방식 사용
 
 // ✅ 요청 타임아웃 설정 (5분)
 app.use((req, res, next) => {
@@ -493,8 +478,9 @@ console.log("[DEBUG] /hrm_salaries_allowances 라우트 마운트 완료.");
 app.use('/hrm/calendar/request', calendarRequests);
 console.log("[DEBUG] /hrm_event_requests 라우트 마운트 완료.");
 
-app.use('/ping', pingRouter);
-console.log("[DEBUG] /ping 라우트 마운트 완료.");
+// ✅ /ping은 버전 체크가 포함된 엔드포인트로 하단에서 정의 (pingRouter 제거)
+// app.use('/ping', pingRouter);
+console.log("[DEBUG] /ping 라우트는 버전 체크 포함하여 하단에서 정의됨.");
 
 app.use('/purchase', purchaseRouter);
 console.log("[DEBUG] /purchase 라우트 마운트 완료.");
