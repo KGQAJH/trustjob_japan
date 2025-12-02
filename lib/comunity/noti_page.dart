@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'chat_detail_page.dart';
 import '../maching_card/user/match_card_corp.dart';
 import '../maching_card/corp/match_card_user.dart';
+import '../jicjob/job_post_list.dart'; // ✅ 직잡 히스토리 탭 이동용
 
 class ChatAlarmRedirectPage extends StatefulWidget {
   final String? userId;
@@ -222,6 +223,22 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
         return;
       }
 
+      // ✅ 리뷰 통계 가져오기
+      Map<String, dynamic> reviewStats = {};
+      try {
+        final reviewResponse = await http.get(
+          Uri.parse('https://api.itlab.io.kr/job_review/stats/$senderType/$senderId'),
+        );
+        if (reviewResponse.statusCode == 200) {
+          final reviewData = jsonDecode(reviewResponse.body);
+          if (reviewData['success'] == true) {
+            reviewStats = reviewData['stats'] ?? {};
+          }
+        }
+      } catch (e) {
+        debugPrint('[리뷰 통계 조회 오류] $e');
+      }
+
       // 프로필 정보 추출
       String name = '';
       String age = '';
@@ -257,6 +274,46 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
       // 주소 처리 (~구까지만)
       String localAddress = _extractLocalAddress(address);
+
+      // ✅ 리뷰 항목 리스트 생성 (user가 받은 리뷰 = buyer 항목, corp가 받은 리뷰 = seller 항목)
+      List<Map<String, dynamic>> reviewItems = [];
+      final totalReviews = reviewStats['totalReviews'] ?? 0;
+
+      if (senderType == 'user' && totalReviews > 0) {
+        // 유저가 받은 리뷰 (기업이 작성) - buyer 항목
+        if ((reviewStats['buyerKind'] ?? 0) > 0) {
+          reviewItems.add({'label': '친절해요!', 'count': reviewStats['buyerKind']});
+        }
+        if ((reviewStats['buyerResponse'] ?? 0) > 0) {
+          reviewItems.add({'label': '잇톡 응답이 빨라요!', 'count': reviewStats['buyerResponse']});
+        }
+        if ((reviewStats['buyerSkilled'] ?? 0) > 0) {
+          reviewItems.add({'label': '일잘러에요!', 'count': reviewStats['buyerSkilled']});
+        }
+        if ((reviewStats['buyerPunctual'] ?? 0) > 0) {
+          reviewItems.add({'label': '근무 시간을 잘 지켜요!', 'count': reviewStats['buyerPunctual']});
+        }
+        if ((reviewStats['buyerRehire'] ?? 0) > 0) {
+          reviewItems.add({'label': '다음에도 일을 맡기고 싶어요!', 'count': reviewStats['buyerRehire']});
+        }
+      } else if (senderType == 'corp' && totalReviews > 0) {
+        // 기업이 받은 리뷰 (유저가 작성) - seller 항목
+        if ((reviewStats['sellerDetailed'] ?? 0) > 0) {
+          reviewItems.add({'label': '해야할 일에 대해 자세히 설명해줬어요!', 'count': reviewStats['sellerDetailed']});
+        }
+        if ((reviewStats['sellerResponse'] ?? 0) > 0) {
+          reviewItems.add({'label': '잇톡 응답이 빨라요!', 'count': reviewStats['sellerResponse']});
+        }
+        if ((reviewStats['sellerPayment'] ?? 0) > 0) {
+          reviewItems.add({'label': '페이 지급이 빨라요!', 'count': reviewStats['sellerPayment']});
+        }
+        if ((reviewStats['sellerKind'] ?? 0) > 0) {
+          reviewItems.add({'label': '친절해요!', 'count': reviewStats['sellerKind']});
+        }
+        if ((reviewStats['sellerTimekeeping'] ?? 0) > 0) {
+          reviewItems.add({'label': '약속된 시간을 잘 지켜요!', 'count': reviewStats['sellerTimekeeping']});
+        }
+      }
 
       // msgbox.dart와 동일한 디자인으로 다이얼로그 표시
       showDialog(
@@ -361,7 +418,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                     // 주소
                     if (localAddress.isNotEmpty)
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                         child: Text(
                           localAddress,
                           style: const TextStyle(
@@ -374,6 +431,87 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
                           textAlign: TextAlign.center,
                         ),
                       ),
+
+                    // ✅ 리뷰 정보 섹션
+                    if (totalReviews > 0) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                        child: Container(
+                          width: double.infinity,
+                          height: 1,
+                          color: Colors.grey[300],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.star, size: 18, color: Colors.amber),
+                            const SizedBox(width: 4),
+                            Text(
+                              '받은 리뷰 $totalReviews개',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontFamily: 'NotoSansKR',
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black87,
+                                decoration: TextDecoration.none,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (reviewItems.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                          child: Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.center,
+                            children: reviewItems.take(3).map((item) {
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey[100],
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: Colors.grey[300]!,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Text(
+                                  '${item['label']} ${item['count']}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontFamily: 'NotoSansKR',
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.black87,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                    ] else ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                        child: Text(
+                          '아직 받은 리뷰가 없어요',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontFamily: 'NotoSansKR',
+                            fontWeight: FontWeight.normal,
+                            color: Colors.grey[500],
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
+                      ),
+                    ],
 
                     // 거절/수락 버튼 (msgbox.dart와 동일한 스타일)
                     if (showButtons)
@@ -846,6 +984,43 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
     }
   }
 
+  // ✅ 직잡 히스토리 탭으로 이동
+  void _navigateToJobHistory() {
+    if (!mounted) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => JobPostListPage(
+          currentUserType: widget.currentUserType,
+          showBottomNav: false, // 바텀 네비 숨김 (push로 이동하므로)
+          initialTabIndex: 2, // 히스토리 탭 (인덱스 2)
+        ),
+      ),
+    ).then((_) {
+      _isNavigating = false;
+    });
+  }
+
+  // ✅ 지원 상태 확인 API 호출 (이미 수락/거절 되었는지)
+  Future<String?> _checkApplyStatus(String jobPostId, String applicantId, String applicantType) async {
+    try {
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/job_posts/$jobPostId/apply_status?user_id=$applicantId&user_type=$applicantType'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          return data['status']; // 'applied', 'accepted', 'rejected', null
+        }
+      }
+    } catch (e) {
+      debugPrint('🔔 [지원 상태 확인 오류] $e');
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     // ✅ Scaffold 제거 - PageView 내부에서 사용되므로 직접 위젯 반환
@@ -934,8 +1109,17 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
               }
             }
 
-            // 수락 알림인 경우 채팅방으로 이동
+            // 알림 타입 확인
             final typeCode = alarm['type_code'] ?? '';
+
+            // ✅ 페이 지급 확인/요청 알림인 경우 직잡 히스토리 탭으로 이동
+            if (typeCode == 'payment_confirmed' || typeCode == 'payment_requested') {
+              debugPrint('🔔 [페이 지급 알림 클릭] 직잡 히스토리 탭으로 이동, typeCode: $typeCode');
+              _navigateToJobHistory();
+              return;
+            }
+
+            // 수락 알림인 경우 채팅방으로 이동
             if (typeCode == 'job_accept') {
               debugPrint('🔔 [수락 알림 클릭] 채팅방으로 이동');
 
@@ -976,23 +1160,13 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
               debugPrint('🔔 [job_apply 알림] message: $message');
 
-              // 이미 수락된 경우 프로필 다이얼로그 표시 안함
-              if (message.contains('함께 하게되었어요') || message.contains('수락')) {
-                debugPrint('🔔 [이미 수락된 알림] 프로필 다이얼로그 표시 안함');
-                _isNavigating = false;
-                return;
-              }
-
-              // 일반적인 지원 알림인 경우 프로필 다이얼로그 표시
-              debugPrint('🔔 [job_apply 알림] 프로필 다이얼로그 표시');
-
               // 알림 데이터에서 job_post_id 추출
               String? jobPostId;
 
               // 1. link_url에서 job_post_id 추출 시도
-              final linkUrl = alarm['link_url'] ?? '';
-              if (linkUrl.contains('postId=')) {
-                final match = RegExp(r'postId=(\d+)').firstMatch(linkUrl);
+              final linkUrlForApply = alarm['link_url'] ?? '';
+              if (linkUrlForApply.contains('postId=')) {
+                final match = RegExp(r'postId=(\d+)').firstMatch(linkUrlForApply);
                 jobPostId = match?.group(1);
               }
 
@@ -1011,9 +1185,29 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
               }
 
               debugPrint(
-                  '🔔 [job_apply job_post_id 추출] linkUrl: $linkUrl, jobPostId: $jobPostId');
+                  '🔔 [job_apply job_post_id 추출] linkUrl: $linkUrlForApply, jobPostId: $jobPostId');
               debugPrint(
                   '🔔 [job_apply 상대방 프로필] senderId: $senderId, senderType: $senderType');
+
+              // ✅ 이미 수락/거절 되었는지 확인 (메시지 기반 + API 기반)
+              if (message.contains('함께 하게되었어요') || message.contains('수락')) {
+                debugPrint('🔔 [이미 수락된 알림] 직잡 히스토리 탭으로 이동');
+                _navigateToJobHistory();
+                return;
+              }
+
+              // ✅ 백엔드 API로 지원 상태 확인 (senderId=지원자, jobPostId=게시물)
+              if (jobPostId != null && senderId != null && senderType != null) {
+                final applyStatus = await _checkApplyStatus(jobPostId, senderId, senderType);
+                debugPrint('🔔 [지원 상태 확인] status: $applyStatus');
+
+                if (applyStatus == 'accepted' || applyStatus == 'rejected') {
+                  // 이미 수락/거절된 경우 히스토리 탭으로 이동
+                  debugPrint('🔔 [이미 처리된 지원] 직잡 히스토리 탭으로 이동 (status: $applyStatus)');
+                  _navigateToJobHistory();
+                  return;
+                }
+              }
 
               // 상대방 프로필 다이얼로그 표시 (거절/수락 버튼 포함)
               await _showProfileDialog(senderId, senderType,

@@ -15,10 +15,12 @@ import 'job_review_form.dart'; // ✅ 리뷰 작성 페이지
 class JobPostListPage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
   final bool showBottomNav; // ✅ 바텀 네비게이션바 표시 여부
+  final int initialTabIndex; // ✅ 초기 탭 인덱스 (0: 도와드림, 1: 함께해요, 2: 히스토리)
   const JobPostListPage({
     super.key,
     required this.currentUserType,
     this.showBottomNav = true, // ✅ 기본값은 true (기존 동작 유지)
+    this.initialTabIndex = 0, // ✅ 기본값은 0 (도와드림)
   });
 
   @override
@@ -237,7 +239,7 @@ class _JobPostListPageState extends State<JobPostListPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 3, vsync: this, initialIndex: widget.initialTabIndex);
     _tabController.addListener(() {
       if (_tabController.indexIsChanging && mounted) {
         setState(() {
@@ -1338,11 +1340,13 @@ class _JobPostListPageState extends State<JobPostListPage>
     final typeLabel = _getTypeLabel(post['type']?.toString());
     final payInfo = _formatPayInfo(post);
 
+    // ✅ 작성자 게시물 여부 판단 (카드 전체에서 일관되게 사용)
+    final isAuthorPost = isHistory && post['author_accepted_apply_id'] != null;
+
     return GestureDetector(
       onTap: () async {
         if (isHistory) {
           // ✅ 작성자 입장: author_accepted_status 사용 / 지원자 입장: application_status 사용
-          final isAuthorPost = post['author_accepted_apply_id'] != null;
           final status = isAuthorPost
               ? (post['author_accepted_status'] ?? 'accepted').toString()
               : (post['application_status'] ?? 'applied').toString();
@@ -1406,8 +1410,12 @@ class _JobPostListPageState extends State<JobPostListPage>
       },
       child: Builder(
         builder: (context) {
-          final transactionStatus =
-              isHistory ? (post['transaction_status'] ?? '').toString() : '';
+          // ✅ 작성자/지원자에 따라 올바른 transaction_status 사용
+          final transactionStatus = isHistory
+              ? (isAuthorPost
+                  ? (post['author_transaction_status'] ?? '').toString()
+                  : (post['transaction_status'] ?? '').toString())
+              : '';
           final isCompleted = isHistory && transactionStatus == 'completed';
 
           List<Widget> stackChildren = [

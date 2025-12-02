@@ -1226,6 +1226,32 @@ router.get('/apply/:applyId/status', async (req, res) => {
   }
 });
 
+// ✅ 게시물별 지원 상태 조회 (지원자 ID/타입으로 조회)
+router.get('/:postId/apply_status', async (req, res) => {
+  try {
+    const { postId } = req.params;
+    const { user_id, user_type } = req.query;
+
+    if (!user_id || !user_type) {
+      return res.status(400).json({ success: false, error: 'user_id와 user_type이 필요합니다.' });
+    }
+
+    const [[apply]] = await db.query(
+      `SELECT status FROM job_apply WHERE post_id = ? AND user_id = ? AND user_type = ?`,
+      [postId, user_id, user_type]
+    );
+
+    res.json({
+      success: true,
+      status: apply ? apply.status : null // 'applied', 'accepted', 'rejected', null
+    });
+
+  } catch (e) {
+    console.error('[job_post][apply_status] error', e);
+    res.status(500).json({ success: false, error: 'internal_error' });
+  }
+});
+
 // PATCH /:id/status - 게시글 상태 변경 (작성자만 가능)
 router.patch('/:id/status', async (req, res) => {
   try {
