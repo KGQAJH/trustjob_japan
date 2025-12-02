@@ -75,15 +75,7 @@ router.post('/job_review', async (req, res) => {
 
     const apply = applyResult[0];
 
-    // 본인이 참여한 지원인지 확인
-    if (apply.user_type !== reviewerType || parseInt(apply.user_id) !== parseInt(reviewerId)) {
-      return res.status(403).json({
-        success: false,
-        error: '본인이 참여한 거래만 리뷰를 작성할 수 있습니다.'
-      });
-    }
-
-    // 게시물 정보 조회 (job_match 생성 및 상대방 정보 확인용)
+    // 게시물 정보 조회 (참여자 확인 및 상대방 정보 확인용)
     const [postResult] = await db.query(
       `SELECT author_type, author_user_id, author_corp_id FROM job_post WHERE id = ?`,
       [apply.post_id]
@@ -97,9 +89,26 @@ router.post('/job_review', async (req, res) => {
     }
 
     const post = postResult[0];
-    
+
+    // ✅ 본인이 참여한 거래인지 확인 (지원자 또는 게시물 작성자)
+    const isApplicant = apply.user_type === reviewerType && parseInt(apply.user_id) === parseInt(reviewerId);
+    const isPostAuthor = (post.author_type === reviewerType) &&
+                         ((post.author_type === 'user' && parseInt(post.author_user_id) === parseInt(reviewerId)) ||
+                          (post.author_type === 'corp' && parseInt(post.author_corp_id) === parseInt(reviewerId)));
+
+    if (!isApplicant && !isPostAuthor) {
+      return res.status(403).json({
+        success: false,
+        error: '본인이 참여한 거래만 리뷰를 작성할 수 있습니다.'
+      });
+    }
+
     // 디버깅 로그
     console.log('[리뷰 작성] 매칭 정보 확인:', {
+      reviewerType,
+      reviewerId,
+      isApplicant,
+      isPostAuthor,
       apply_user_type: apply.user_type,
       apply_user_id: apply.user_id,
       post_author_type: post.author_type,
@@ -249,9 +258,17 @@ router.post('/job_review', async (req, res) => {
       });
     }
 
-    // 상대방 정보 설정 (게시물 작성자)
-    const targetType = post.author_type;
-    const targetId = post.author_type === 'user' ? post.author_user_id : post.author_corp_id;
+    // ✅ 상대방 정보 설정 (리뷰어가 지원자면 → 작성자, 리뷰어가 작성자면 → 지원자)
+    let targetType, targetId;
+    if (isPostAuthor) {
+      // 게시물 작성자가 리뷰 작성 → 대상은 지원자
+      targetType = apply.user_type;
+      targetId = apply.user_id;
+    } else {
+      // 지원자가 리뷰 작성 → 대상은 게시물 작성자
+      targetType = post.author_type;
+      targetId = post.author_type === 'user' ? post.author_user_id : post.author_corp_id;
+    }
 
     // 평균 평점 계산 (체크박스 선택 개수 기반)
     let selectedCount = 0;
