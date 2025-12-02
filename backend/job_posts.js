@@ -60,9 +60,8 @@ router.get('/', async (req, res) => {
         params.push(author_id);
       }
     } else if (user_id && user_type) {
-      // ✅ 히스토리 탭: 지원한 게시물은 status 관계없이 표시
-      // 지원한 게시물이 있으면 open 아니어도 표시해야 함
-      filters.push("(jp.status = 'open' OR ja.id IS NOT NULL)");
+      // ✅ 히스토리 탭: 지원한 게시물 OR 작성자가 수락한 지원이 있는 게시물은 status 관계없이 표시
+      filters.push("(jp.status = 'open' OR ja.id IS NOT NULL OR ja_author.id IS NOT NULL)");
     } else {
       // 내 작성글이 아니면 'open' 상태만 표시
       filters.push("jp.status = 'open'");
@@ -85,9 +84,15 @@ router.get('/', async (req, res) => {
     let joinParams = [];
 
     if (user_id && user_type) {
+      // 1. 내가 지원한 게시물 조회
       joinClause = `LEFT JOIN job_apply ja ON jp.id = ja.post_id AND ja.user_id = ? AND ja.user_type = ?`;
+      // 2. 내가 작성한 게시물에 수락된 지원이 있는지 조회
+      joinClause += ` LEFT JOIN job_apply ja_author ON jp.id = ja_author.post_id AND ja_author.status = 'accepted'
+                      AND ((jp.author_type = 'corp' AND jp.author_corp_id = ? AND ? = 'corp')
+                        OR (jp.author_type = 'user' AND jp.author_user_id = ? AND ? = 'user'))`;
       selectClause += ', ja.status as application_status, ja.transaction_status as transaction_status';
-      joinParams = [user_id, user_type];
+      selectClause += ', ja_author.id as author_accepted_apply_id, ja_author.status as author_accepted_status, ja_author.transaction_status as author_transaction_status';
+      joinParams = [user_id, user_type, user_id, user_type, user_id, user_type];
     }
 
     const where = filters.length ? `WHERE ${filters.join(' AND ')}` : '';

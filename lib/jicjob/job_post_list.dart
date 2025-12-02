@@ -320,19 +320,29 @@ class _JobPostListPageState extends State<JobPostListPage>
       print('📋 로컬 저장소에서 지원한 게시물 수: ${_appliedPostIds.length}');
 
       // 2. ✅ 서버에서 전체 지원 내역 동기화 (백그라운드)
-      // GET /job_posts API는 이미 application_status를 포함하여 반환하므로
-      // posts 데이터에서 지원한 게시물 추출
+      // GET /job_posts API는 이미 application_status와 author_accepted_apply_id를 포함하여 반환
+      // - application_status: 내가 지원한 게시물
+      // - author_accepted_apply_id: 내가 작성한 게시물 중 수락된 지원이 있는 게시물
       if (posts.isNotEmpty) {
+        // 1. 내가 지원한 게시물
         final serverAppliedPosts = posts
             .where((p) => p['application_status'] != null)
             .map((p) => p['id'].toString())
             .toSet();
 
-        if (serverAppliedPosts.isNotEmpty) {
+        // 2. 내가 작성한 게시물 중 수락된 지원이 있는 게시물 (히스토리에 포함)
+        final authorAcceptedPosts = posts
+            .where((p) => p['author_accepted_apply_id'] != null)
+            .map((p) => p['id'].toString())
+            .toSet();
+
+        final allHistoryPosts = {...serverAppliedPosts, ...authorAcceptedPosts};
+
+        if (allHistoryPosts.isNotEmpty) {
           // 서버 데이터와 로컬 데이터 병합
           final mergedAppliedPosts = {
             ..._appliedPostIds,
-            ...serverAppliedPosts
+            ...allHistoryPosts
           };
 
           if (mergedAppliedPosts.length != _appliedPostIds.length) {
@@ -344,7 +354,7 @@ class _JobPostListPageState extends State<JobPostListPage>
             await prefs.setStringList(
                 'applied_posts_$userId', _appliedPostIds.toList());
 
-            print('📋 서버 동기화 완료 - 총 지원 게시물: ${_appliedPostIds.length}');
+            print('📋 서버 동기화 완료 - 총 히스토리 게시물: ${_appliedPostIds.length} (지원: ${serverAppliedPosts.length}, 작성자 수락: ${authorAcceptedPosts.length})');
           }
         }
       }
@@ -1723,9 +1733,9 @@ class _JobPostListPageState extends State<JobPostListPage>
     );
   }
 
-  // 히스토리 탭: placeholder
+  // 히스토리 탭: 지원한 게시물 + 작성자가 수락한 게시물
   Widget _buildHistoryTab() {
-    // 지원한 게시물만 필터링
+    // 지원한 게시물 또는 작성자가 수락한 지원이 있는 게시물 필터링
     List<Map<String, dynamic>> appliedPosts = posts.where((p) {
       final postId = p['id']?.toString();
       if (postId == null || !_appliedPostIds.contains(postId)) return false;
@@ -1733,19 +1743,27 @@ class _JobPostListPageState extends State<JobPostListPage>
       // 히스토리 필터 적용
       if (historyFilter == '모두') return true;
 
-      final status = (p['application_status'] ?? 'applied').toString();
-      final transactionStatus = (p['transaction_status'] ?? '').toString();
+      // ✅ 지원자 입장: application_status 사용
+      // ✅ 작성자 입장: author_accepted_status 사용 (지원을 수락한 경우)
+      final isAuthorPost = p['author_accepted_apply_id'] != null;
+
+      final status = isAuthorPost
+          ? (p['author_accepted_status'] ?? 'accepted').toString()
+          : (p['application_status'] ?? 'applied').toString();
+      final transactionStatus = isAuthorPost
+          ? (p['author_transaction_status'] ?? '').toString()
+          : (p['transaction_status'] ?? '').toString();
 
       switch (historyFilter) {
         case '진행 중':
           // 진행 중: applied, accepted 상태이면서 transaction_status가 completed가 아닌 경우
           return (status == 'applied' || status == 'accepted') &&
-              transactionStatus != 'completed';
+              transactionStatus != 'completed' && transactionStatus != 'cancelled';
         case '완료':
           // 완료: transaction_status가 completed이거나 application_status가 completed인 경우
           return transactionStatus == 'completed' || status == 'completed';
         case '취소':
-          return status == 'cancelled' || status == 'rejected';
+          return status == 'cancelled' || status == 'rejected' || transactionStatus == 'cancelled';
         default:
           return true;
       }
