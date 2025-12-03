@@ -134,7 +134,7 @@ class ServerMonitor {
                       style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: Color.fromARGB(255, 234, 179, 73)),
+                          color: Colors.black),
                     ),
                     const SizedBox(height: 16),
                     const Text(
@@ -142,24 +142,34 @@ class ServerMonitor {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           fontSize: 16,
-                          color: Color.fromARGB(255, 234, 179, 73)),
+                          color: Colors.black),
                     ),
                     const SizedBox(height: 24),
                     ElevatedButton(
-                      onPressed: () {
-                        // 앱 종료 (Android와 iOS 모두 지원)
+                      onPressed: () async {
+                        // 앱 완전 종료 (다음 실행 시 초기화면부터 시작)
+                        // SharedPreferences 초기화 플래그 설정
+                        final prefs = await SharedPreferences.getInstance();
+                        await prefs.setBool('force_restart', true);
+
                         if (Platform.isAndroid) {
+                          // Android: 프로세스 완전 종료
                           SystemNavigator.pop();
+                          // SystemNavigator.pop이 백그라운드로만 보내는 경우를 대비
+                          Future.delayed(const Duration(milliseconds: 300), () {
+                            exit(0);
+                          });
                         } else {
+                          // iOS: 앱 종료
                           exit(0);
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white),
+                          backgroundColor: const Color(0xFFEAB349)),
                       child: const Text("확인",
                           style: TextStyle(
                               fontSize: 16,
-                              color: Color.fromARGB(255, 234, 179, 73))),
+                              color: Colors.white)),
                     ),
                   ],
                 ),

@@ -112,11 +112,10 @@ final RouteObserver<ModalRoute<void>> routeObserver =
 bool updateRequired = false;
 
 void main() async {
-  print("===== 앱 시작 =====");
+  debugPrint("===== 앱 시작 =====");
 
   try {
     WidgetsFlutterBinding.ensureInitialized();
-    print("✅ WidgetsFlutterBinding 초기화 완료");
 
     // 네이버 지도 초기화 (에러 처리 추가)
     await FlutterNaverMap().init(
@@ -126,16 +125,14 @@ void main() async {
 
     // PackageInfo
     try {
-      final info = await PackageInfo.fromPlatform();
-      print('📦 PackageName/BundleId = ${info.packageName}');
+      await PackageInfo.fromPlatform();
     } catch (e) {
-      print("❌ PackageInfo 실패: $e");
+      debugPrint("❌ PackageInfo 실패: $e");
     }
 
     // ✅ HTTP 클라이언트 초기화 (앱 버전 헤더 추가)
     try {
       await AppHttpClient.initialize();
-      print("✅ HTTP Client 초기화 완료");
 
       // ✅ 앱 시작 시 버전 체크 (타임아웃 추가) - 426 응답 시 플래그만 설정
       try {
@@ -147,34 +144,27 @@ void main() async {
         ).timeout(
           const Duration(seconds: 5),
           onTimeout: () {
-            print('⚠️  [Version Check] 버전 체크 타임아웃 - 앱 실행 계속');
             return http.Response('timeout', 408);
           },
         );
 
         if (response.statusCode == 426) {
-          print('🚫 [Version Check] 앱 업데이트 필요 - updateRequired 플래그 설정');
           updateRequired = true;
           // ⚠️ 여기서는 다이얼로그를 표시하지 않음 (Navigator 컨텍스트가 없음)
           // run_app.dart의 SplashStoryPage에서 처리
-        } else if (response.statusCode == 408) {
-          print('⚠️  [Version Check] 버전 체크 타임아웃 - 앱 실행 계속');
-        } else {
-          print('✅ [Version Check] 버전 체크 통과');
         }
       } catch (e) {
-        print('⚠️  [Version Check] 버전 체크 실패 (서버 연결 불가): $e - 앱 실행 계속');
+        debugPrint('⚠️  [Version Check] 버전 체크 실패: $e');
       }
     } catch (e) {
-      print("❌ HTTP Client 초기화 실패: $e - 앱 실행 계속");
+      debugPrint("❌ HTTP Client 초기화 실패: $e");
     }
 
     // 날짜 초기화
     try {
       await initializeDateFormatting('ko', null);
-      print("✅ 날짜 포맷 초기화 완료");
     } catch (e) {
-      print("❌ 날짜 포맷 초기화 실패: $e");
+      debugPrint("❌ 날짜 포맷 초기화 실패: $e");
     }
 
     // SharedPreferences
@@ -189,9 +179,8 @@ void main() async {
           await _updateTokenOnServer(fcmToken);
         }
       }
-      print("✅ SharedPreferences 초기화 완료");
     } catch (e) {
-      print("❌ SharedPreferences 실패: $e");
+      debugPrint("❌ SharedPreferences 실패: $e");
     }
 
     // Firebase 초기화 (에러 처리 강화)
@@ -199,18 +188,11 @@ void main() async {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
       );
-      print("✅ Firebase 초기화 완료");
 
       // ✅ FCM 초기화 추가
       await _initializeFCM();
-
-      // Firebase 앱 상태 확인
-      for (final app in Firebase.apps) {
-        print(
-            '🔥 Firebase app: ${app.name}, projectId=${app.options.projectId}');
-      }
     } catch (e) {
-      print("❌ Firebase 초기화 실패: $e");
+      debugPrint("❌ Firebase 초기화 실패: $e");
       // Firebase 없이도 앱이 실행되도록 처리
     }
 
@@ -218,9 +200,8 @@ void main() async {
     try {
       await Hive.initFlutter();
       await Hive.openBox('aiSummary');
-      print("✅ Hive 초기화 완료");
     } catch (e) {
-      print("❌ Hive 초기화 실패: $e");
+      debugPrint("❌ Hive 초기화 실패: $e");
     }
 
     try {
@@ -231,9 +212,8 @@ void main() async {
       KakaoSdk.init(
         nativeAppKey: 'c6d113462e7c862436640538f70607b2', // 카카오 네이티브 앱 키 (프로덕션: 사잇)
       );
-      print("✅ Kakao SDK 초기화 완료 (프로덕션)");
     } catch (e) {
-      print("❌ Kakao SDK 초기화 실패: $e");
+      debugPrint("❌ Kakao SDK 초기화 실패: $e");
     }
 
     // Screen Protector (에러 처리 강화)
@@ -242,13 +222,11 @@ void main() async {
 
       await ScreenProtector.preventScreenshotOn();
       await ScreenProtector.protectDataLeakageOn();
-
-      print("✅ Screen Protector 초기화 완료");
     } catch (e) {
-      print("❌ Screen Protector 초기화 실패: $e");
+      debugPrint("❌ Screen Protector 초기화 실패: $e");
     }
 
-    print("===== 앱 실행 준비 완료 =====");
+    debugPrint("===== 앱 실행 준비 완료 =====");
 
     runApp(
       SecureGuard(
@@ -261,9 +239,9 @@ void main() async {
       ),
     );
   } catch (e, stackTrace) {
-    print("===== main() 함수에서 오류 발생 =====");
-    print("Error: $e");
-    print("StackTrace: $stackTrace");
+    debugPrint("===== main() 함수에서 오류 발생 =====");
+    debugPrint("Error: $e");
+    debugPrint("StackTrace: $stackTrace");
   }
 }
 
@@ -279,27 +257,21 @@ Future<void> _initializeFCM() async {
     );
 
     if (settings.authorizationStatus == AuthorizationStatus.authorized) {
-      print('✅ FCM 알림 권한 승인됨');
-
       // iOS에서 APNS 토큰 먼저 요청 (필수)
       if (Platform.isIOS) {
         try {
           final apnsToken = await FirebaseMessaging.instance.getAPNSToken();
-          if (apnsToken != null) {
-            print('✅ APNS Token 획득: ${apnsToken.substring(0, 10)}...');
-          } else {
-            print('⚠️  APNS Token이 없습니다. FCM 토큰 획득을 건너뜁니다.');
+          if (apnsToken == null) {
             return; // APNS 토큰이 없으면 FCM 토큰 획득 불가
           }
         } catch (e) {
-          print('⚠️  APNS Token 획득 실패: $e');
+          debugPrint('⚠️  APNS Token 획득 실패: $e');
           return;
         }
       }
 
       // FCM 토큰 가져오기
       String? token = await FirebaseMessaging.instance.getToken();
-      print('📱 FCM Token: $token');
 
       // 토큰을 SharedPreferences에 임시 저장
       final prefs = await SharedPreferences.getInstance();
@@ -307,39 +279,32 @@ Future<void> _initializeFCM() async {
 
       // 토큰 갱신 리스너 등록
       FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
-        print('🔄 FCM 토큰 갱신: $newToken');
         await prefs.setString('fcm_token', newToken);
         // 로그인된 상태라면 서버에 새 토큰 전송
         await _updateTokenOnServer(newToken);
       });
       // ✅ 포그라운드 메시지 처리 추가
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        print('📩 포그라운드 메시지 수신: ${message.notification?.title}');
-
         // 강제 업데이트 메시지 처리
         final messageType = message.data['type'];
         if (messageType == 'FORCE_UPDATE') {
-          print('🚫 [FCM] 강제 업데이트 푸시 수신');
           _handleForceUpdateMessage(message.data);
         }
       });
 
       // ✅ 백그라운드 메시지 클릭 처리 추가
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-        print('📱 백그라운드에서 메시지 클릭: ${message.notification?.title}');
-
         // 강제 업데이트 메시지 처리
         final messageType = message.data['type'];
         if (messageType == 'FORCE_UPDATE') {
-          print('🚫 [FCM] 강제 업데이트 푸시 클릭');
           _handleForceUpdateMessage(message.data);
         }
       });
     } else {
-      print('❌ FCM 알림 권한 거부됨');
+      debugPrint('❌ FCM 알림 권한 거부됨');
     }
   } catch (e) {
-    print('❌ FCM 초기화 실패: $e');
+    debugPrint('❌ FCM 초기화 실패: $e');
   }
 }
 
@@ -364,22 +329,19 @@ Future<void> _updateTokenOnServer(String token) async {
           'device_id': 'flutter_app_${targetId}',
         }),
       );
-      print('✅ FCM 토큰 서버 업데이트 완료: $targetType:$targetId');
     }
   } catch (e) {
-    print('❌ FCM 토큰 서버 업데이트 실패: $e');
+    debugPrint('❌ FCM 토큰 서버 업데이트 실패: $e');
   }
 }
 
 // ✅ 강제 업데이트 메시지 처리 함수
 void _handleForceUpdateMessage(Map<String, dynamic> data) async {
   final minimumVersion = data['minimum_version'] ?? '알 수 없음';
-  print('🚫 [Force Update] 최소 요구 버전: $minimumVersion');
 
   // 전역 네비게이터 컨텍스트 사용
   final context = AppNavigator.key.currentContext;
   if (context == null) {
-    print('❌ [Force Update] 컨텍스트를 찾을 수 없음');
     return;
   }
 
@@ -786,6 +748,7 @@ class FigmaToCodeApp extends StatelessWidget {
             matchId: args['matchId'] as int,
             currentUserType: args['currentUserType']?.toString() ?? 'user',
             targetUsername: args['targetUsername']?.toString() ?? '',
+            isTargetApplicant: args['isTargetApplicant'] as bool? ?? false,
           );
         },
         '/proposal_history': (context) {

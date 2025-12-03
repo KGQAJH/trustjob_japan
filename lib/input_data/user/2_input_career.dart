@@ -1803,7 +1803,7 @@ class UserCareerInputState extends State<UserCareerInput>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '담당 업무를 입력해주세요! (최대 100자)',
+          '담당 업무를 입력해주세요! (최대 500자)',
           style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
@@ -1815,7 +1815,7 @@ class UserCareerInputState extends State<UserCareerInput>
           controller: taskController,
           focusNode: taskFocusNode,
           autofocus: true,
-          maxLength: 100,
+          maxLength: 500,
           minLines: 1,
           maxLines: 5,
           style: TextStyle(fontSize: 16.sp, fontFamily: 'NotoSansKR'),

@@ -215,20 +215,6 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
     "주임",
     "사원",
     "신입",
-    "인턴",
-    "계약직",
-    "프리랜서",
-    "PM",
-    "PL",
-    "PO",
-    "연구원",
-    "개발자",
-    "디자이너",
-    "기획자",
-    "현장소장",
-    "관리자",
-    "교육담당",
-    "영업담당"
   ];
 
   // 경력 유무 옵션
@@ -1306,7 +1292,7 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
         ? media.viewPadding.top
         : baseTopPadding;
     final double navHeight =
-        dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+        dynamicTopPadding + 50.h; // dynamicTopPadding + title area
 
     // 하단 버튼 높이 계산 (SafeArea 포함)
     final double bottomButtonHeight =

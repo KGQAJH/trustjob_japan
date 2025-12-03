@@ -728,7 +728,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
         ? media.viewPadding.top
         : baseTopPadding;
-    final double navHeight = dynamicTopPadding + 40.h;
+    final double navHeight = dynamicTopPadding + 50.h;
 
     return Scaffold(
       backgroundColor: Colors.white,

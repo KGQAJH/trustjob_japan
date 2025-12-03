@@ -9,12 +9,14 @@ class JobReviewFormPage extends StatefulWidget {
   final int matchId;
   final String currentUserType; // 'user' or 'corp'
   final String targetUsername; // 상대방 이름
+  final bool isTargetApplicant; // 상대방이 지원자인지 (true: 지원자 평가, false: 게시자 평가)
 
   const JobReviewFormPage({
     super.key,
     required this.matchId,
     required this.currentUserType,
     required this.targetUsername,
+    this.isTargetApplicant = false, // 기본값: 상대방이 게시자 (seller 평가)
   });
 
   @override
@@ -41,10 +43,10 @@ class _JobReviewFormPageState extends State<JobReviewFormPage> {
   // 서버 URL
   final String serverUrl = "https://api.itlab.io.kr";
 
-  // 체크박스 라벨 (구매자/판매자에 따라 다름)
+  // 체크박스 라벨 (상대방이 지원자인지 게시자인지에 따라 다름)
   List<String> get checkboxLabels {
-    if (widget.currentUserType == 'corp') {
-      // 구매자(기업) → 판매자(유저) 평가
+    if (widget.isTargetApplicant) {
+      // 상대방이 지원자 → 지원자(buyer) 평가 항목
       return [
         '친절해요!',
         '잇톡 응답이 빨라요!',
@@ -53,7 +55,7 @@ class _JobReviewFormPageState extends State<JobReviewFormPage> {
         '다음에도 일을 맡기고 싶어요!',
       ];
     } else {
-      // 판매자(유저) → 구매자(기업) 평가
+      // 상대방이 게시자 → 게시자(seller) 평가 항목
       return [
         '해야할 일에 대해 자세히 설명해줬어요!',
         '잇톡 응답이 빨라요!',
@@ -67,8 +69,8 @@ class _JobReviewFormPageState extends State<JobReviewFormPage> {
   Future<void> _submitReview() async {
     if (_isSubmitting) return;
 
-    // 최소 1개 이상 선택 확인
-    bool hasSelection = widget.currentUserType == 'corp'
+    // 최소 1개 이상 선택 확인 (상대방이 지원자인지 게시자인지에 따라)
+    bool hasSelection = widget.isTargetApplicant
         ? (buyerKind || buyerResponse || buyerSkilled || buyerPunctual || buyerRehire)
         : (sellerDetailed || sellerResponse || sellerPayment || sellerKind || sellerTimekeeping);
 
@@ -211,9 +213,9 @@ class _JobReviewFormPageState extends State<JobReviewFormPage> {
                     ),
                     SizedBox(height: 30.h),
 
-                    // 체크박스 목록
-                    if (widget.currentUserType == 'corp') ...[
-                      // 구매자(기업) → 판매자(유저) 평가
+                    // 체크박스 목록 (상대방이 지원자인지 게시자인지에 따라)
+                    if (widget.isTargetApplicant) ...[
+                      // 상대방이 지원자 → 지원자(buyer) 평가 항목
                       _buildCheckbox(
                         label: checkboxLabels[0],
                         value: buyerKind,
@@ -244,7 +246,7 @@ class _JobReviewFormPageState extends State<JobReviewFormPage> {
                         onChanged: (val) => setState(() => buyerRehire = val ?? false),
                       ),
                     ] else ...[
-                      // 판매자(유저) → 구매자(기업) 평가
+                      // 상대방이 게시자 → 게시자(seller) 평가 항목
                       _buildCheckbox(
                         label: checkboxLabels[0],
                         value: sellerDetailed,
@@ -299,7 +301,7 @@ class _JobReviewFormPageState extends State<JobReviewFormPage> {
                 child: ElevatedButton(
                   onPressed: _isSubmitting ? null : _submitReview,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.black,
+                    backgroundColor: Color(0xFFEAB349),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8.r),
                     ),
@@ -342,9 +344,9 @@ class _JobReviewFormPageState extends State<JobReviewFormPage> {
         width: double.infinity,
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
         decoration: BoxDecoration(
-          color: value ? Colors.black : Colors.white,
+          color: value ? Color(0xFFEAB349) : Colors.white,
           border: Border.all(
-            color: value ? Colors.black : Colors.grey[300]!,
+            color: value ? Color(0xFFEAB349) : Colors.grey[300]!,
             width: 1.5,
           ),
           borderRadius: BorderRadius.circular(8.r),
@@ -366,7 +368,7 @@ class _JobReviewFormPageState extends State<JobReviewFormPage> {
                   ? Icon(
                       Icons.check,
                       size: 14.sp,
-                      color: Colors.black,
+                      color: Color(0xFFEAB349),
                     )
                   : null,
             ),

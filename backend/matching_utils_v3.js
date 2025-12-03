@@ -207,7 +207,7 @@ function calculateSalaryScore(userPay, corpPay) {
 }
 
 /**
- * 나이 점수 (0~10점) - v2.0과 동일
+ * 나이 점수 (0~10점) - v3.0 개선: "20대", "30대" 형식 지원
  */
 function calculateAgeScore(userBirthdate, corpAgeRange) {
   if (!userBirthdate || !corpAgeRange) return 5;
@@ -226,17 +226,26 @@ function calculateAgeScore(userBirthdate, corpAgeRange) {
   let maxScore = 0;
 
   for (const range of ageRanges) {
-    if (range === '무관' || range === '연령무관') {
+    if (range === '무관' || range === '연령무관' || range.includes('상관없') || range.includes('상관 없')) {
       console.log(`[AGE] User=${userAge}세, Corp=무관, 점수=10`);
       return 10;
     }
 
-    const match = range.match(/(\d+)~(\d+)/);
-    if (!match) continue;
+    let min, max;
 
-    const [, minStr, maxStr] = match;
-    const min = parseInt(minStr, 10);
-    const max = parseInt(maxStr, 10);
+    // "20대", "30대" 형식 처리
+    const decadeMatch = range.match(/(\d+)대/);
+    if (decadeMatch) {
+      const decade = parseInt(decadeMatch[1], 10);
+      min = decade;
+      max = decade + 9;
+    } else {
+      // "20~29" 형식 처리
+      const rangeMatch = range.match(/(\d+)~(\d+)/);
+      if (!rangeMatch) continue;
+      min = parseInt(rangeMatch[1], 10);
+      max = parseInt(rangeMatch[2], 10);
+    }
 
     let score = 0;
 
@@ -361,10 +370,74 @@ function calculatePeriodScore(userPeriod, corpPeriod) {
 }
 
 /**
- * ✅ 직무 점수 (0~10점) - 교집합 기반
+ * ✅ 직무 점수 (0~10점) - 부분 매칭 지원
+ * 유저: "IT/개발 앱개발" vs 기업: "앱개발" → 매칭됨
  */
 function calculateJobScore(userJobs, corpJobs) {
-  return calculateArrayMatchScore(userJobs, corpJobs, 'JOB');
+  const userArr = toStringArray(userJobs);
+  const corpArr = toStringArray(corpJobs);
+
+  if (userArr.length === 0 || corpArr.length === 0) {
+    console.log(`[JOB] User 또는 Corp 데이터 없음, 점수=5`);
+    return 5;
+  }
+
+  // 부분 매칭: 유저 직무에서 접두어 제거 후 비교
+  // "IT/개발 앱개발" → "앱개발"
+  const normalizedUserArr = userArr.map(job => {
+    const parts = job.split(' ');
+    return parts.length > 1 ? parts.slice(1).join(' ') : job;
+  });
+
+  // 교집합 계산 (원본 + 정규화된 버전 모두 체크)
+  const intersection = [];
+  for (const corpJob of corpArr) {
+    const corpJobLower = corpJob.toLowerCase().trim();
+    for (let i = 0; i < userArr.length; i++) {
+      const userJob = userArr[i].toLowerCase().trim();
+      const normalizedUserJob = normalizedUserArr[i].toLowerCase().trim();
+
+      // 완전 일치 또는 부분 포함
+      if (userJob === corpJobLower ||
+          normalizedUserJob === corpJobLower ||
+          userJob.includes(corpJobLower) ||
+          corpJobLower.includes(normalizedUserJob)) {
+        if (!intersection.includes(corpJob)) {
+          intersection.push(corpJob);
+        }
+        break;
+      }
+    }
+  }
+
+  if (intersection.length === 0) {
+    console.log(`[JOB] 교집합 없음, User=[${userArr.join(', ')}], Corp=[${corpArr.join(', ')}], 점수=0`);
+    return 0;
+  }
+
+  // Jaccard similarity 계산
+  const union = new Set([...normalizedUserArr, ...corpArr]);
+  const jaccardSimilarity = intersection.length / union.size;
+  const userCoverage = intersection.length / userArr.length;
+  const corpCoverage = intersection.length / corpArr.length;
+
+  const weightedSimilarity = (userCoverage * 0.4) + (corpCoverage * 0.3) + (jaccardSimilarity * 0.3);
+
+  let score = 0;
+  if (weightedSimilarity >= 0.95) score = 10;
+  else if (weightedSimilarity >= 0.70) score = 8;
+  else if (weightedSimilarity >= 0.50) score = 6;
+  else if (weightedSimilarity >= 0.30) score = 4;
+  else score = 2;
+
+  console.log(
+    `[JOB] 교집합=[${intersection.join(', ')}] (${intersection.length}개), ` +
+    `UserCov=${(userCoverage * 100).toFixed(1)}%, ` +
+    `CorpCov=${(corpCoverage * 100).toFixed(1)}%, ` +
+    `점수=${score}`
+  );
+
+  return score;
 }
 
 /**
@@ -433,17 +506,36 @@ function calculateJobExpScore(userJobExp, corpJobExp) {
 }
 
 /**
- * 성별 점수 (0~10점) - v2.0과 동일
+ * 성별 점수 (0~10점) - v3.0 개선: 다양한 무관 표현 지원
  */
 function calculateGenderScore(userGender, corpGenderPref) {
-  if (!corpGenderPref || corpGenderPref === '무관') {
-    console.log(`[GENDER] Corp=무관, 점수=10`);
+  // 무관 조건 체크 (다양한 표현 지원)
+  if (!corpGenderPref) {
+    console.log(`[GENDER] Corp=미지정, 점수=10`);
     return 10;
   }
-  if (!userGender) return 5;
 
-  const score = userGender === corpGenderPref ? 10 : 0;
-  console.log(`[GENDER] User=${userGender}, Corp=${corpGenderPref}, 점수=${score}`);
+  const corpPrefLower = String(corpGenderPref).toLowerCase();
+  if (corpPrefLower.includes('무관') ||
+      corpPrefLower.includes('상관없') ||
+      corpPrefLower.includes('상관 없')) {
+    console.log(`[GENDER] Corp=${corpGenderPref}(무관), 점수=10`);
+    return 10;
+  }
+
+  if (userGender === null || userGender === undefined) return 5;
+
+  // 유저 성별 변환 (숫자 → 문자열)
+  let userGenderStr = String(userGender);
+  if (userGender === 1 || userGenderStr === '1') userGenderStr = '남성';
+  if (userGender === 2 || userGenderStr === '2') userGenderStr = '여성';
+
+  // 기업 선호 성별과 비교
+  const corpPrefNorm = corpGenderPref.includes('남') ? '남성' :
+                       corpGenderPref.includes('여') ? '여성' : corpGenderPref;
+
+  const score = userGenderStr === corpPrefNorm ? 10 : 0;
+  console.log(`[GENDER] User=${userGenderStr}, Corp=${corpPrefNorm}, 점수=${score}`);
   return score;
 }
 

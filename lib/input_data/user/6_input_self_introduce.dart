@@ -274,7 +274,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
           focusNode: _focusNode1,
           minLines: 1,
           maxLines: 5,
-          maxLength: 100,
+          maxLength: 500,
           style: TextStyle(
             fontSize: 15.sp,
             color: Colors.black,
@@ -327,7 +327,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
           focusNode: _focusNode2,
           minLines: 1,
           maxLines: 5,
-          maxLength: 100,
+          maxLength: 500,
           style: TextStyle(
             fontSize: 15.sp,
             color: Colors.black,
@@ -380,7 +380,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
           focusNode: _focusNode3,
           minLines: 1,
           maxLines: 5,
-          maxLength: 100,
+          maxLength: 500,
           style: TextStyle(
             fontSize: 15.sp,
             color: Colors.black,
@@ -793,7 +793,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
         ? media.viewPadding.top
         : baseTopPadding;
-    final double navHeight = dynamicTopPadding + 40.h;
+    final double navHeight = dynamicTopPadding + 50.h;
 
     return Scaffold(
       backgroundColor: Colors.white,

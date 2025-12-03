@@ -290,10 +290,11 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
 
   // 고용형태 옵션
   final List<String> _workTypeOptions = [
-    '알바',
     '정규직',
     '계약직',
+    '아르바이트',
     '인턴',
+    '프리랜서',
   ];
 
   /// 데이터 저장 중인지 여부
@@ -1068,7 +1069,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
         ? media.viewPadding.top
         : baseTopPadding;
     final double navHeight =
-        dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+        dynamicTopPadding + 50.h; // dynamicTopPadding + title area
 
     // 하단 버튼 높이 계산 (SafeArea 포함)
     final double bottomButtonHeight =

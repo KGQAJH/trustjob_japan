@@ -122,14 +122,14 @@ class CorpCareerInputState extends State<CorpCareerInput>
 
   // 휴무일 옵션 (6_select_target_type.dart에서 가져옴)
   final List<String> _holidayOptions = [
-    "주5일 근무 (토·일 휴무)",
-    "격주 토요일 근무",
+    "주 5일 근무(토·일 휴무)",
+    "격주 토요일 휴무",
     "월 2회 토요일 휴무",
-    "주6일 근무 (일요일 휴무)",
-    "탄력근무/스케줄근무",
-    "교대근무 (2교대/3교대)",
-    "시차출퇴근제",
-    "기타 (회사내규에 따름)"
+    "주 6일 근무(일요일 휴무)",
+    "탄력근무 / 스케줄근무",
+    "교대근무(2교대 / 3교대)",
+    "시차 출퇴근제",
+    "기타(회사 내규에 따름)",
   ];
 
   // 복지 카테고리별 옵션 (6_select_target_type.dart에서 가져옴, 모든 카테고리 통합)
@@ -138,7 +138,6 @@ class CorpCareerInputState extends State<CorpCareerInput>
       "인센티브제",
       "성과급",
       "연봉 인상제",
-      "퇴직금",
       "명절 상여금",
       "장기근속 포상",
       "연말 보너스",
@@ -146,27 +145,13 @@ class CorpCareerInputState extends State<CorpCareerInput>
       "직무능력급",
       "스톡옵션"
     ],
-    "근무 환경": [
-      "주5일 근무",
-      "탄력근무제",
-      "재택근무",
-      "시차출퇴근제",
-      "야근수당 지급",
-      "휴게공간/카페테리아",
-      "자율복장",
-      "사내식당/구내식당",
-      "휴게실/수면실",
-      "4대 보험"
-    ],
+    "근무 환경": ["휴게공간/카페테리아", "자율복장", "사내식당/구내식당", "휴게실/수면실", "4대 보험"],
     "휴가, 정기 휴일": [
-      "연차/월차",
-      "반차 제도",
       "리프레시 휴가",
       "생일 휴가",
       "경조사 휴가",
       "출산/육아 휴가",
       "가족돌봄 휴가",
-      "공가 제도",
       "장기근속 휴가"
     ],
     "생활, 복지": [
@@ -194,8 +179,6 @@ class CorpCareerInputState extends State<CorpCareerInput>
       "교육·도서비"
     ],
     "문화, 행사": [
-      "워크샵/MT",
-      "체육대회",
       "사내 동호회",
       "생일 파티",
       "명절 선물",
@@ -999,7 +982,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
         ? media.viewPadding.top
         : baseTopPadding;
     final double navHeight =
-        dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+        dynamicTopPadding + 50.h; // dynamicTopPadding + title area
 
     // 하단 버튼 높이 계산 (SafeArea 포함)
     final double bottomButtonHeight =

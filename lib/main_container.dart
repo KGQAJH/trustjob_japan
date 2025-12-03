@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/maching_card/user/match_card_all_list.dart';
 import 'package:trustjob/maching_card/corp/match_card_all_list_corp.dart';
-import 'package:trustjob/search/search_type.dart'; // ✅ 검색 타입 선택 페이지
+import 'package:trustjob/search_main_page.dart'; // 검색 메인 페이지
 import 'package:trustjob/jicjob/job_post_list.dart';
 import 'package:trustjob/comunity/communication_tab_page.dart';
 import 'package:trustjob/option/my_info_page.dart';
@@ -15,12 +15,14 @@ import 'widgets/skeleton_loading.dart';
 /// 바텀 네비게이션바를 고정하고 콘텐츠만 슬라이드 애니메이션으로 전환하는 메인 컨테이너
 class MainContainer extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
-  final int initialIndex; // 초기 선택 인덱스 (0: 데일리, 1: 서치, 2: 매칭, 3: 잇톡, 4: MY)
+  final int initialIndex; // 초기 선택 인덱스 (0: 데일리, 1: 서치, 2: 직잡, 3: 잇톡, 4: MY)
+  final int jobPostInitialTabIndex; // 직잡 탭 내 초기 서브탭 인덱스 (0: 도와드림, 1: 함께해요, 2: 히스토리)
 
   const MainContainer({
     Key? key,
     required this.currentUserType,
     this.initialIndex = 0,
+    this.jobPostInitialTabIndex = 0,
   }) : super(key: key);
 
   @override
@@ -239,9 +241,11 @@ class _MainContainerState extends State<MainContainer>
               );
         break;
 
-      case 1: // 서치 (검색 타입 선택 페이지)
-        page = SearchTypePage(
+      case 1: // 서치
+        page = SearchMainPage(
           currentUserType: widget.currentUserType,
+          initialTabIndex: 0,
+          showBottomNav: false, // MainContainer의 바텀바 사용
         );
         break;
 
@@ -249,6 +253,7 @@ class _MainContainerState extends State<MainContainer>
         page = JobPostListPage(
           currentUserType: widget.currentUserType,
           showBottomNav: false, // ✅ MainContainer의 바텀바 사용
+          initialTabIndex: widget.jobPostInitialTabIndex, // ✅ 서브탭 인덱스 전달
         );
         break;
 

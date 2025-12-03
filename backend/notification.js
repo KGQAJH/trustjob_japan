@@ -130,6 +130,22 @@ router.get('/', async (req, res) => {
   const targetId = user_id || corp_id;
 
   try {
+    // ✅ 7일 이상 된 알림 자동 삭제 (KST 기준)
+    try {
+      const sevenDaysAgo = dayjs().tz('Asia/Seoul').subtract(7, 'day').format('YYYY-MM-DD HH:mm:ss');
+      const [deleteResult] = await db.query(`
+        DELETE FROM notifications
+        WHERE target_type = ? AND target_id = ? AND created_at < ?
+      `, [targetType, targetId, sevenDaysAgo]);
+
+      if (deleteResult.affectedRows > 0) {
+        console.log(`[알림 자동 삭제] ${targetType}:${targetId} - ${deleteResult.affectedRows}개 삭제 (7일 이상 경과)`);
+      }
+    } catch (deleteErr) {
+      console.error('[알림 자동 삭제 오류]', deleteErr);
+      // 삭제 실패해도 조회는 계속 진행
+    }
+
     // 실제 DB에서 알림 조회 (job_post_id 및 채팅방 정보 포함)
     let rows;
     try {

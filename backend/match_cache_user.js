@@ -8,10 +8,10 @@ const {
     AWS_ACCESS_KEY_ID,
     AWS_SECRET_ACCESS_KEY,
     AWS_REGION,
-    S3_BUCKET_NAME3,
+    S3_BUCKET_NAME,
 } = process.env;
 
-if (!AWS_ACCESS_KEY_ID || !AWS_SECRET_ACCESS_KEY || !AWS_REGION || !S3_BUCKET_NAME3) {
+if (!AWS_ACCESS_KEY_ID || !AWS_SECRET_ACCESS_KEY || !AWS_REGION || !S3_BUCKET_NAME) {
     console.error("❌ [ERROR] 필수 환경 변수가 설정되지 않았습니다.");
     process.exit(1);
 }
@@ -33,7 +33,7 @@ function getPresignedUrl(s3Key) {
     }
 
     const params = {
-        Bucket: S3_BUCKET_NAME3,
+        Bucket: S3_BUCKET_NAME,
         Key: s3Key,
         Expires: 86400, // 24시간 동안 유효 (캐시 고려)
     };

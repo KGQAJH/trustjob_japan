@@ -11,6 +11,7 @@ import 'package:cached_network_image/cached_network_image.dart'; // ✅ 이미�
 import 'package:socket_io_client/socket_io_client.dart' as IO; // ✅ WebSocket
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import 'job_review_form.dart'; // ✅ 리뷰 작성 페이지
+import '../widgets/report_dialog.dart'; // ✅ 신고 다이얼로그
 
 class JobPostListPage extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
@@ -37,6 +38,10 @@ class _JobPostListPageState extends State<JobPostListPage>
   bool _isTabChanging = false; // 탭 전환 중 플래그
   List<Map<String, dynamic>> posts = [];
   Set<String> _appliedPostIds = {}; // 지원한 게시물 ID들
+
+  // ✅ 현재 로그인 사용자 ID
+  String? _currentUserId;
+  String? _currentCorpId;
 
   // 필터 상태
   String selectedFilter = '전체'; // '전체', '단기 알바', '프로젝트', '심부름'
@@ -143,13 +148,15 @@ class _JobPostListPageState extends State<JobPostListPage>
           : prefs.getString('corpId');
 
       // applyId가 없으면 API에서 조회
-      int? matchId = applyId is int ? applyId : int.tryParse(applyId?.toString() ?? '');
+      int? matchId =
+          applyId is int ? applyId : int.tryParse(applyId?.toString() ?? '');
 
       if (matchId == null) {
         // applyId가 없으면 상세 페이지에서 조회해야 함
         final postId = post['id']?.toString();
         final resp = await http.get(
-          Uri.parse('https://api.itlab.io.kr/job_posts/$postId?user_id=$userId&user_type=${widget.currentUserType}'),
+          Uri.parse(
+              'https://api.itlab.io.kr/job_posts/$postId?user_id=$userId&user_type=${widget.currentUserType}'),
         );
         if (resp.statusCode == 200) {
           final data = jsonDecode(utf8.decode(resp.bodyBytes));
@@ -164,7 +171,8 @@ class _JobPostListPageState extends State<JobPostListPage>
 
       // 리뷰 작성 여부 확인
       final checkResp = await http.get(
-        Uri.parse('https://api.itlab.io.kr/job_review/check/$matchId/${widget.currentUserType}'),
+        Uri.parse(
+            'https://api.itlab.io.kr/job_review/check/$matchId/${widget.currentUserType}'),
       );
 
       if (checkResp.statusCode == 200) {
@@ -177,14 +185,14 @@ class _JobPostListPageState extends State<JobPostListPage>
               context: context,
               builder: (ctx) => AlertDialog(
                 title: Text(
-                  '리뷰 완료',
+                  '거래 완료',
                   style: TextStyle(
                     fontFamily: 'NotoSansKR',
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 content: Text(
-                  '이미 리뷰가 완료되었습니다.',
+                  '이미 거래가 완료되었습니다.',
                   style: TextStyle(fontFamily: 'NotoSansKR'),
                 ),
                 actions: [
@@ -207,8 +215,10 @@ class _JobPostListPageState extends State<JobPostListPage>
           if (context.mounted) {
             // 상대방 이름 가져오기 (작성자 or 지원자)
             final targetName = isAuthorPost
-                ? (post['applicant_name'] ?? '지원자')  // 작성자가 보는 경우 → 지원자 이름
-                : (post['author_name'] ?? post['title'] ?? '작성자');  // 지원자가 보는 경우 → 작성자 이름
+                ? (post['applicant_name'] ?? '지원자') // 작성자가 보는 경우 → 지원자 이름
+                : (post['author_name'] ??
+                    post['title'] ??
+                    '작성자'); // 지원자가 보는 경우 → 작성자 이름
 
             final result = await Navigator.push(
               context,
@@ -239,7 +249,8 @@ class _JobPostListPageState extends State<JobPostListPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this, initialIndex: widget.initialTabIndex);
+    _tabController = TabController(
+        length: 3, vsync: this, initialIndex: widget.initialTabIndex);
     _tabController.addListener(() {
       if (_tabController.indexIsChanging && mounted) {
         setState(() {
@@ -253,6 +264,8 @@ class _JobPostListPageState extends State<JobPostListPage>
             _isTabChanging = false;
             _isScrolled = false; // 탭 전환 완료 후에도 스크롤 상태 리셋
           });
+          // 탭 전환 완료 후 데이터 갱신
+          _loadInitial();
         } else {
           setState(() {});
         }
@@ -335,6 +348,10 @@ class _JobPostListPageState extends State<JobPostListPage>
       final userId = prefs.getString('userId');
       final corpId = prefs.getString('corpId');
 
+      // ✅ 현재 사용자 ID 저장
+      _currentUserId = userId;
+      _currentCorpId = corpId;
+
       String? currentUserId;
       String? currentUserType;
 
@@ -354,6 +371,10 @@ class _JobPostListPageState extends State<JobPostListPage>
       String apiUrl = 'https://api.itlab.io.kr/job_posts?page=1&size=20';
       if (currentUserId != null && currentUserType != null) {
         apiUrl += '&user_id=$currentUserId&user_type=$currentUserType';
+      }
+      // 히스토리 탭(index 2)일 때 최신 변경순 정렬
+      if (_tabController.index == 2) {
+        apiUrl += '&history_mode=true';
       }
 
       final uri = Uri.parse(apiUrl);
@@ -450,10 +471,7 @@ class _JobPostListPageState extends State<JobPostListPage>
 
         if (allHistoryPosts.isNotEmpty) {
           // 서버 데이터와 로컬 데이터 병합
-          final mergedAppliedPosts = {
-            ..._appliedPostIds,
-            ...allHistoryPosts
-          };
+          final mergedAppliedPosts = {..._appliedPostIds, ...allHistoryPosts};
 
           if (mergedAppliedPosts.length != _appliedPostIds.length) {
             setState(() {
@@ -464,7 +482,8 @@ class _JobPostListPageState extends State<JobPostListPage>
             await prefs.setStringList(
                 'applied_posts_$userId', _appliedPostIds.toList());
 
-            print('📋 서버 동기화 완료 - 총 히스토리 게시물: ${_appliedPostIds.length} (지원: ${serverAppliedPosts.length}, 작성자 수락: ${authorAcceptedPosts.length})');
+            print(
+                '📋 서버 동기화 완료 - 총 히스토리 게시물: ${_appliedPostIds.length} (지원: ${serverAppliedPosts.length}, 작성자 수락: ${authorAcceptedPosts.length})');
           }
         }
       }
@@ -514,9 +533,13 @@ class _JobPostListPageState extends State<JobPostListPage>
       );
 
       if (response.statusCode == 200) {
-        // 숨김 처리 성공 - 리스트에서 해당 게시물 제거
+        // 숨김 처리 성공 - 리스트에서 해당 게시물의 is_hidden 상태 업데이트
         setState(() {
-          posts.removeWhere((post) => post['id'].toString() == postId);
+          final index =
+              posts.indexWhere((post) => post['id'].toString() == postId);
+          if (index != -1) {
+            posts[index]['is_hidden'] = 1;
+          }
         });
 
         _showSnackBarAboveBottomNav('게시물을 숨겼습니다.');
@@ -528,6 +551,8 @@ class _JobPostListPageState extends State<JobPostListPage>
           errorMessage = '이미 숨겨진 게시물입니다.';
         } else if (responseData['error'] == 'post_not_found') {
           errorMessage = '게시물을 찾을 수 없습니다.';
+        } else if (responseData['error'] == 'not_author') {
+          errorMessage = '작성자만 게시글을 숨길 수 있습니다.';
         }
 
         _showSnackBarAboveBottomNav(errorMessage);
@@ -541,6 +566,79 @@ class _JobPostListPageState extends State<JobPostListPage>
         _showErrorSnackBar('인터넷 연결이 불안정합니다. 연결 상태를 확인해주세요.');
       } else {
         _showErrorSnackBar('게시물을 숨기는 중 오류가 발생했습니다.');
+      }
+    }
+  }
+
+  // 게시물 숨기기 해제 함수
+  Future<void> _unhidePost(String postId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId');
+      final corpId = prefs.getString('corpId');
+
+      String? currentUserId;
+      String? currentUserType;
+
+      if (widget.currentUserType == 'user' &&
+          userId != null &&
+          userId != '-1') {
+        currentUserId = userId;
+        currentUserType = 'user';
+      } else if (widget.currentUserType == 'corp' &&
+          corpId != null &&
+          corpId != '-1') {
+        currentUserId = corpId;
+        currentUserType = 'corp';
+      }
+
+      if (currentUserId == null || currentUserType == null) {
+        _showSnackBarAboveBottomNav('로그인이 필요합니다.');
+        return;
+      }
+
+      final response = await http.delete(
+        Uri.parse('https://api.itlab.io.kr/job_posts/$postId/hide'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'user_id': currentUserId,
+          'user_type': currentUserType,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        // 숨김 해제 성공 - 리스트에서 해당 게시물의 is_hidden 상태 업데이트
+        setState(() {
+          final index =
+              posts.indexWhere((post) => post['id'].toString() == postId);
+          if (index != -1) {
+            posts[index]['is_hidden'] = 0;
+          }
+        });
+
+        _showSnackBarAboveBottomNav('게시물 숨김을 해제했습니다.');
+      } else {
+        final responseData = jsonDecode(response.body);
+        String errorMessage = '게시물 숨김 해제에 실패했습니다.';
+
+        if (responseData['error'] == 'not_hidden') {
+          errorMessage = '숨김 처리되지 않은 게시물입니다.';
+        } else if (responseData['error'] == 'not_author') {
+          errorMessage = '작성자만 숨김을 해제할 수 있습니다.';
+        } else if (responseData['error'] == 'post_not_found') {
+          errorMessage = '게시물을 찾을 수 없습니다.';
+        }
+
+        _showSnackBarAboveBottomNav(errorMessage);
+      }
+    } catch (e) {
+      print('게시물 숨김 해제 오류: $e');
+      if (e.toString().contains('TimeoutException')) {
+        _showErrorSnackBar('요청 시간이 초과되었습니다. 인터넷 연결을 확인해주세요.');
+      } else if (e.toString().contains('SocketException')) {
+        _showErrorSnackBar('인터넷 연결이 불안정합니다. 연결 상태를 확인해주세요.');
+      } else {
+        _showErrorSnackBar('게시물 숨김 해제 중 오류가 발생했습니다.');
       }
     }
   }
@@ -1201,7 +1299,9 @@ class _JobPostListPageState extends State<JobPostListPage>
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFF6B4423) : const Color(0xFFE5E5E5),
+                  color: isSelected
+                      ? const Color(0xFF6B4423)
+                      : const Color(0xFFE5E5E5),
                   borderRadius: BorderRadius.circular(20.r),
                   border: Border.all(
                     color: isSelected
@@ -1343,6 +1443,17 @@ class _JobPostListPageState extends State<JobPostListPage>
     // ✅ 작성자 게시물 여부 판단 (카드 전체에서 일관되게 사용)
     final isAuthorPost = isHistory && post['author_accepted_apply_id'] != null;
 
+    // ✅ 내가 작성한 글인지 확인
+    final authorType = post['author_type']?.toString();
+    final authorUserId = post['author_user_id']?.toString();
+    final authorCorpId = post['author_corp_id']?.toString();
+    final isMyPost = (authorType == 'user' &&
+            authorUserId == _currentUserId &&
+            widget.currentUserType == 'user') ||
+        (authorType == 'corp' &&
+            authorCorpId == _currentCorpId &&
+            widget.currentUserType == 'corp');
+
     return GestureDetector(
       onTap: () async {
         if (isHistory) {
@@ -1358,7 +1469,7 @@ class _JobPostListPageState extends State<JobPostListPage>
           if (transactionStatus == 'completed') {
             final applyId = isAuthorPost
                 ? post['author_accepted_apply_id']
-                : post['apply_id'];  // apply_id가 없을 수 있으므로 아래에서 조회
+                : post['apply_id']; // apply_id가 없을 수 있으므로 아래에서 조회
 
             // applyId가 없으면 상세 페이지로 이동하여 리뷰 작성
             await _navigateToReviewOrShowCompleted(
@@ -1374,7 +1485,7 @@ class _JobPostListPageState extends State<JobPostListPage>
           // 작성자의 경우 수락된 지원이 있으면 항상 접근 가능
           if (status == 'accepted' || isAuthorPost) {
             // 진행 중인 경우 게시물 상세 페이지로 이동
-            final result = await Navigator.pushNamed(
+            await Navigator.pushNamed(
               context,
               '/job_post_detail',
               arguments: {
@@ -1383,16 +1494,14 @@ class _JobPostListPageState extends State<JobPostListPage>
               },
             );
 
-            // 상세 페이지에서 돌아올 때 상태 갱신
-            if (result == true) {
-              await _refreshAppliedPosts();
-            }
+            // 상세 페이지에서 돌아올 때 항상 갱신
+            await _loadInitial();
           } else {
             // 진행 중이 아닌 경우 스낵바 표시
             _showSnackBarAboveBottomNav('이미 지원한 게시물입니다.');
           }
         } else {
-          final result = await Navigator.pushNamed(
+          await Navigator.pushNamed(
             context,
             '/job_post_detail',
             arguments: {
@@ -1401,11 +1510,8 @@ class _JobPostListPageState extends State<JobPostListPage>
             },
           );
 
-          // 상세 페이지에서 돌아올 때 지원 완료 여부 확인
-          if (result == true) {
-            print('🔍 지원 완료됨 (DB 저장 성공) - 지원한 게시물 새로고침');
-            await _refreshAppliedPosts();
-          }
+          // 상세 페이지에서 돌아올 때 항상 갱신
+          await _loadInitial();
         }
       },
       child: Builder(
@@ -1556,81 +1662,97 @@ class _JobPostListPageState extends State<JobPostListPage>
                                     fontWeight: FontWeight.w700,
                                     fontFamily: 'NotoSansKR',
                                   ),
-                                  maxLines: 3,
-                                  overflow: TextOverflow.visible,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               SizedBox(width: 8.w),
-                              if (isHistory)
-                                Builder(
-                                  builder: (context) {
-                                    // ✅ 작성자 입장 vs 지원자 입장 구분
-                                    final isAuthorPost = post['author_accepted_apply_id'] != null;
-                                    final status = isAuthorPost
-                                        ? (post['author_accepted_status'] ?? 'accepted').toString()
-                                        : (post['application_status'] ?? 'applied').toString();
-                                    final transactionStatus = isAuthorPost
-                                        ? (post['author_transaction_status'] ?? '').toString()
-                                        : (post['transaction_status'] ?? '').toString();
+                              // 숨김 상태가 아닐 때만 뱃지/아이콘 표시 (숨김 상태는 오버레이로 표시)
+                              if (!(post['is_hidden'] == 1 ||
+                                  post['is_hidden'] == true)) ...[
+                                if (isHistory)
+                                  Builder(
+                                    builder: (context) {
+                                      // ✅ 작성자 입장 vs 지원자 입장 구분
+                                      final isAuthorPost =
+                                          post['author_accepted_apply_id'] !=
+                                              null;
+                                      final status = isAuthorPost
+                                          ? (post['author_accepted_status'] ??
+                                                  'accepted')
+                                              .toString()
+                                          : (post['application_status'] ??
+                                                  'applied')
+                                              .toString();
+                                      final transactionStatus = isAuthorPost
+                                          ? (post['author_transaction_status'] ??
+                                                  '')
+                                              .toString()
+                                          : (post['transaction_status'] ?? '')
+                                              .toString();
 
-                                    // ✅ 거래 상태에 따른 뱃지 색상/텍스트 결정
-                                    final isCompleted = transactionStatus == 'completed';
-                                    final isAccepted = isAuthorPost || status == 'accepted';
+                                      // ✅ 거래 상태에 따른 뱃지 색상/텍스트 결정
+                                      final isCompleted =
+                                          transactionStatus == 'completed';
+                                      final isAccepted =
+                                          isAuthorPost || status == 'accepted';
 
-                                    String statusText;
-                                    Color bgColor;
-                                    Color borderColor;
-                                    Color textColor;
+                                      String statusText;
+                                      Color bgColor;
+                                      Color borderColor;
+                                      Color textColor;
 
-                                    if (isCompleted) {
-                                      statusText = '거래 완료';
-                                      bgColor = Colors.blue.shade100;
-                                      borderColor = Colors.blue.shade300;
-                                      textColor = Colors.blue.shade900;
-                                    } else if (isAccepted) {
-                                      statusText = '거래 중';
-                                      bgColor = Colors.amber.shade100;
-                                      borderColor = Colors.amber.shade300;
-                                      textColor = Colors.amber.shade900;
-                                    } else {
-                                      statusText = '지원 완료';
-                                      bgColor = Colors.green.shade100;
-                                      borderColor = Colors.green.shade300;
-                                      textColor = Colors.green.shade700;
-                                    }
+                                      if (isCompleted) {
+                                        statusText = '거래 완료';
+                                        bgColor = Colors.blue.shade100;
+                                        borderColor = Colors.blue.shade300;
+                                        textColor = Colors.blue.shade900;
+                                      } else if (isAccepted) {
+                                        statusText = '거래 중';
+                                        bgColor = Colors.amber.shade100;
+                                        borderColor = Colors.amber.shade300;
+                                        textColor = Colors.amber.shade900;
+                                      } else {
+                                        statusText = '지원 완료';
+                                        bgColor = Colors.green.shade100;
+                                        borderColor = Colors.green.shade300;
+                                        textColor = Colors.green.shade700;
+                                      }
 
-                                    return Container(
-                                      padding: EdgeInsets.symmetric(
-                                          horizontal: 8.w, vertical: 4.h),
-                                      decoration: BoxDecoration(
-                                        color: bgColor,
-                                        borderRadius:
-                                            BorderRadius.circular(12.r),
-                                        border: Border.all(
-                                          color: borderColor,
+                                      return Container(
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 8.w, vertical: 4.h),
+                                        decoration: BoxDecoration(
+                                          color: bgColor,
+                                          borderRadius:
+                                              BorderRadius.circular(12.r),
+                                          border: Border.all(
+                                            color: borderColor,
+                                          ),
                                         ),
-                                      ),
-                                      child: Text(
-                                        statusText,
-                                        style: TextStyle(
-                                          fontSize: 12.sp,
-                                          fontWeight: FontWeight.w600,
-                                          fontFamily: 'NotoSansKR',
-                                          color: textColor,
+                                        child: Text(
+                                          statusText,
+                                          style: TextStyle(
+                                            fontSize: 12.sp,
+                                            fontWeight: FontWeight.w600,
+                                            fontFamily: 'NotoSansKR',
+                                            color: textColor,
+                                          ),
                                         ),
-                                      ),
-                                    );
-                                  },
-                                )
-                              else
-                                GestureDetector(
-                                  onTap: () => _showPostOptions(context, post),
-                                  child: Icon(
-                                    Icons.more_vert,
-                                    size: 20.sp,
-                                    color: Colors.grey.shade600,
+                                      );
+                                    },
+                                  )
+                                else
+                                  GestureDetector(
+                                    onTap: () =>
+                                        _showPostOptions(context, post),
+                                    child: Icon(
+                                      Icons.more_vert,
+                                      size: 20.sp,
+                                      color: Colors.grey.shade600,
+                                    ),
                                   ),
-                                ),
+                              ],
                             ],
                           ),
 
@@ -1651,6 +1773,8 @@ class _JobPostListPageState extends State<JobPostListPage>
                                       color: const Color(0xFFFF6B35),
                                       fontFamily: 'NotoSansKR',
                                     ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 )
                               else
@@ -1725,6 +1849,36 @@ class _JobPostListPageState extends State<JobPostListPage>
             ),
           ];
 
+          // ✅ 내 글 라벨 (카드 우측 하단)
+          if (isMyPost) {
+            stackChildren.add(
+              Positioned(
+                bottom: 0,
+                right: 0,
+                child: Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAB349),
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(8.r),
+                      bottomRight: Radius.circular(12.r),
+                    ),
+                  ),
+                  child: Text(
+                    '내 글',
+                    style: TextStyle(
+                      fontSize: 10.sp,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'NotoSansKR',
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+
           // 거래 완료 상태인 경우 회색 오버레이 추가
           if (isCompleted) {
             stackChildren.add(
@@ -1758,6 +1912,43 @@ class _JobPostListPageState extends State<JobPostListPage>
             );
           }
 
+          // 숨김 상태인 경우 회색 오버레이 추가 (작성자 본인에게만 표시)
+          final isHidden = post['is_hidden'] == 1 || post['is_hidden'] == true;
+          if (isHidden && !isCompleted) {
+            stackChildren.add(
+              Positioned.fill(
+                child: GestureDetector(
+                  onTap: () => _showPostOptions(context, post),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withOpacity(0.6),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    child: Center(
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 16.w, vertical: 8.h),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade800,
+                          borderRadius: BorderRadius.circular(8.r),
+                        ),
+                        child: Text(
+                          '숨김',
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'NotoSansKR',
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+
           return Stack(
             children: stackChildren,
           );
@@ -1767,7 +1958,25 @@ class _JobPostListPageState extends State<JobPostListPage>
   }
 
   // 톱니바퀴 클릭 시 바텀시트 표시
-  void _showPostOptions(BuildContext context, Map<String, dynamic> post) {
+  void _showPostOptions(BuildContext context, Map<String, dynamic> post) async {
+    // 작성자 여부 확인
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    final corpId = prefs.getString('corpId');
+
+    final authorType = post['author_type']?.toString();
+    final authorUserId = post['author_user_id']?.toString();
+    final authorCorpId = post['author_corp_id']?.toString();
+
+    final bool isAuthor = (authorType == 'user' &&
+            authorUserId == userId &&
+            widget.currentUserType == 'user') ||
+        (authorType == 'corp' &&
+            authorCorpId == corpId &&
+            widget.currentUserType == 'corp');
+
+    if (!mounted) return;
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -1776,8 +1985,8 @@ class _JobPostListPageState extends State<JobPostListPage>
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(20.r),
-              topRight: Radius.circular(20.r),
+              topLeft: Radius.circular(16.r),
+              topRight: Radius.circular(16.r),
             ),
           ),
           child: Column(
@@ -1785,7 +1994,7 @@ class _JobPostListPageState extends State<JobPostListPage>
             children: [
               // 헤더 (닫기 버튼)
               Padding(
-                padding: EdgeInsets.all(16.r),
+                padding: EdgeInsets.only(right: 12.r, top: 8.r),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
@@ -1793,59 +2002,92 @@ class _JobPostListPageState extends State<JobPostListPage>
                       onTap: () => Navigator.pop(ctx),
                       child: Icon(
                         Icons.close,
-                        size: 24.sp,
-                        color: Colors.grey.shade700,
+                        size: 22.sp,
+                        color: Colors.grey.shade600,
                       ),
                     ),
                   ],
                 ),
               ),
 
-              // 포스트 숨기기
-              ListTile(
-                leading: Icon(
-                  Icons.visibility_off_outlined,
-                  color: Colors.grey.shade700,
+              // 포스트 숨기기/해제 (작성자만 표시)
+              if (isAuthor)
+                Builder(
+                  builder: (context) {
+                    final isHidden =
+                        post['is_hidden'] == 1 || post['is_hidden'] == true;
+                    return ListTile(
+                      dense: true,
+                      visualDensity: VisualDensity.compact,
+                      leading: Icon(
+                        isHidden
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        color: Colors.grey.shade700,
+                        size: 22.sp,
+                      ),
+                      title: Text(
+                        isHidden ? '숨기기 해제' : '포스트 숨기기',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontFamily: 'NotoSansKR',
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        if (isHidden) {
+                          _unhidePost(post['id'].toString());
+                        } else {
+                          _hidePost(post['id'].toString());
+                        }
+                      },
+                    );
+                  },
                 ),
-                title: Text(
-                  '포스트 숨기기',
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontFamily: 'NotoSansKR',
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _hidePost(post['id'].toString());
-                },
-              ),
 
-              Divider(height: 1, color: Colors.grey.shade200),
-
-              // 신고하기
-              ListTile(
-                leading: Icon(
-                  Icons.flag_outlined,
-                  color: Colors.red.shade400,
-                ),
-                title: Text(
-                  '신고하기',
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontFamily: 'NotoSansKR',
-                    fontWeight: FontWeight.w500,
+              // 신고하기 (작성자가 아닌 경우에만 표시)
+              if (!isAuthor)
+                ListTile(
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  leading: Icon(
+                    Icons.flag_outlined,
                     color: Colors.red.shade400,
+                    size: 22.sp,
                   ),
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  // TODO: 신고하기 로직 구현
-                  _showSnackBarAboveBottomNav('신고가 접수되었습니다.');
-                },
-              ),
+                  title: Text(
+                    '신고하기',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontFamily: 'NotoSansKR',
+                      fontWeight: FontWeight.w500,
+                      color: Colors.red.shade400,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    // 신고 다이얼로그 표시
+                    final reporterId = widget.currentUserType == 'user'
+                        ? (_currentUserId ?? '')
+                        : (_currentCorpId ?? '');
+                    final postTitle = post['title']?.toString() ?? '제목 없음';
 
-              SizedBox(height: 16.h),
+                    ReportDialog.showPostReport(
+                      context: context,
+                      reporterId: reporterId,
+                      reporterType: widget.currentUserType,
+                      postId: post['id'].toString(),
+                      postTitle: postTitle,
+                    );
+                  },
+                ),
+
+              // SafeArea 하단 여백
+              SafeArea(
+                top: false,
+                child: SizedBox(height: 4.h),
+              ),
             ],
           ),
         );
@@ -1873,10 +2115,14 @@ class _JobPostListPageState extends State<JobPostListPage>
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFF6B4423) : const Color(0xFFE5E5E5),
+                  color: isSelected
+                      ? const Color(0xFF6B4423)
+                      : const Color(0xFFE5E5E5),
                   borderRadius: BorderRadius.circular(20.r),
                   border: Border.all(
-                    color: isSelected ? const Color(0xFF6B4423) : const Color(0xFFE5E5E5),
+                    color: isSelected
+                        ? const Color(0xFF6B4423)
+                        : const Color(0xFFE5E5E5),
                     width: 1,
                   ),
                 ),
@@ -1922,12 +2168,15 @@ class _JobPostListPageState extends State<JobPostListPage>
         case '진행 중':
           // 진행 중: applied, accepted 상태이면서 transaction_status가 completed가 아닌 경우
           return (status == 'applied' || status == 'accepted') &&
-              transactionStatus != 'completed' && transactionStatus != 'cancelled';
+              transactionStatus != 'completed' &&
+              transactionStatus != 'cancelled';
         case '완료':
           // 완료: transaction_status가 completed이거나 application_status가 completed인 경우
           return transactionStatus == 'completed' || status == 'completed';
         case '취소':
-          return status == 'cancelled' || status == 'rejected' || transactionStatus == 'cancelled';
+          return status == 'cancelled' ||
+              status == 'rejected' ||
+              transactionStatus == 'cancelled';
         default:
           return true;
       }

@@ -15,7 +15,7 @@ import '../../components/big_ads.dart'; // AdSlider import
 import '../../components/community_posts.dart';
 import '../../components/ads_card.dart';
 import '../../components/search_nearby_button.dart';
-import '../../search/jicjob/search_jicjob_main_page.dart';
+import '../../jicjob/job_post_list.dart';
 import '../../search_main_page.dart';
 import '../../jicjob/job_post_detail.dart';
 import '../../components/watermarked_image.dart';
@@ -843,6 +843,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
               child: _buildSearchButtons(),
             ),
           ),
+          SliverToBoxAdapter(child: SizedBox(height: 16.h)),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -927,7 +928,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => SearchJicjobMainPage(
+                    builder: (_) => JobPostListPage(
                       currentUserType: 'user',
                     ),
                   ),
@@ -1017,8 +1018,10 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       Map<String, int> shownJobPosts = {};
       if (shownJobPostsJson != null) {
         try {
-          final decoded = json.decode(shownJobPostsJson) as Map<String, dynamic>;
-          shownJobPosts = decoded.map((key, value) => MapEntry(key, value as int));
+          final decoded =
+              json.decode(shownJobPostsJson) as Map<String, dynamic>;
+          shownJobPosts =
+              decoded.map((key, value) => MapEntry(key, value as int));
         } catch (_) {}
       }
 
@@ -1069,7 +1072,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         }).toList();
 
         // 필터링 후 3개 미만이면 전체에서 선택
-        final postsToShuffle = availablePosts.length >= 3 ? availablePosts : togetherPosts;
+        final postsToShuffle =
+            availablePosts.length >= 3 ? availablePosts : togetherPosts;
         postsToShuffle.shuffle();
         togetherPosts = postsToShuffle.take(3).toList();
         debugPrint('✅ 함께해요 선택: ${togetherPosts.length}개');
@@ -1100,7 +1104,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         }).toList();
 
         // 필터링 후 3개 미만이면 전체에서 선택
-        final postsToShuffle = availablePosts.length >= 3 ? availablePosts : helpPosts;
+        final postsToShuffle =
+            availablePosts.length >= 3 ? availablePosts : helpPosts;
         postsToShuffle.shuffle();
         helpPosts = postsToShuffle.take(3).toList();
         debugPrint('✅ 도와드림 선택: ${helpPosts.length}개');
@@ -1117,11 +1122,13 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       }
 
       // 보여진 직잡 목록 저장
-      await prefs.setString('shown_jobposts_$userId', json.encode(shownJobPosts));
+      await prefs.setString(
+          'shown_jobposts_$userId', json.encode(shownJobPosts));
 
       // 캐시 저장
       await prefs.setInt('jobposts_cache_time_$userId', now);
-      await prefs.setString('jobposts_cache_list_$userId', json.encode(selectedPosts));
+      await prefs.setString(
+          'jobposts_cache_list_$userId', json.encode(selectedPosts));
 
       if (mounted) {
         setState(() {
@@ -1579,16 +1586,19 @@ class _MatchCardAllListState extends State<MatchCardAllList>
             child: const NoticeEventButton(currentUserType: 'user'),
           ),
         ),
+        SliverToBoxAdapter(child: SizedBox(height: 16.h)),
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: const CardAds(),
           ),
         ),
+        SliverToBoxAdapter(child: SizedBox(height: 16.h)),
         // ✅ 직잡 카드 섹션
         SliverToBoxAdapter(
           child: _buildJobPostsSection(),
         ),
+        SliverToBoxAdapter(child: SizedBox(height: 16.h)),
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -2149,8 +2159,13 @@ class _SkeletonBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    // 화면 너비에 비례하도록 최대 너비 제한
+    final maxWidth = screenWidth * 0.6;
+    final adjustedWidth = width > maxWidth ? maxWidth : width;
+
     return Container(
-      width: width,
+      width: adjustedWidth,
       height: height,
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.35),

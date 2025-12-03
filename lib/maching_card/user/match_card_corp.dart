@@ -73,6 +73,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
   // (A) 관상 점수/코멘트를 담을 변수
   int? faceScore;
   String? faceComment;
+  String? faceDetailAnalysis; // 상세 분석 결과
+  Map<String, int>? faceDetailScores; // 항목별 점수
   bool _isLoading = true;
 
   bool hasUserApplied = false; // ✅ 유저가 이 기업에 지원했는가
@@ -380,6 +382,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
         setState(() {
           faceScore = null;
           faceComment = "관상을 파악 할 수 없습니다.";
+          faceDetailAnalysis = null;
+          faceDetailScores = null;
         });
       } else {
         final face = faces.first;
@@ -389,6 +393,16 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
         setState(() {
           faceScore = result['totalScore'] as int?;
           faceComment = result['comment'] as String?;
+          faceDetailAnalysis = result['detailAnalysis'] as String?;
+          faceDetailScores = {
+            '눈': result['eyesScore'] as int? ?? 0,
+            '얼굴형': result['faceShapeScore'] as int? ?? 0,
+            '입술': result['lipsScore'] as int? ?? 0,
+            '코': result['noseScore'] as int? ?? 0,
+            '대칭성': result['symmetryScore'] as int? ?? 0,
+            '이마': result['foreheadScore'] as int? ?? 0,
+            '인상': result['impressionScore'] as int? ?? 0,
+          };
         });
       }
       // 분석 완료 후...
@@ -1124,9 +1138,9 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     String nationalityToString(dynamic value) {
       if (value == null) return '-';
       final val = value.toString();
+      if (val == '0' || val.isEmpty) return '-';
       if (val == '1' || val == '내국인') return '내국인';
       if (val == '2' || val == '외국인') return '외국인';
-      if (val.isEmpty) return '-';
       return val; // 이미 문자열인 경우 그대로 반환
     }
 
@@ -1616,7 +1630,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      "관상 점수",
+                      "관상 분석",
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -1631,36 +1645,154 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                "점수: $faceScore",
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.black,
+                              // 총점 표시 (게이지 바)
+                              Row(
+                                children: [
+                                  const Text(
+                                    "업무 적합도",
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Text(
+                                    "$faceScore점",
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: faceScore! >= 80 ? const Color(0xFF4CAF50)
+                                          : faceScore! >= 60 ? const Color(0xFFFF9800)
+                                          : const Color(0xFFF44336),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              // 게이지 바
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: faceScore! / 100,
+                                  minHeight: 8,
+                                  backgroundColor: Colors.grey[200],
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    faceScore! >= 80 ? const Color(0xFF4CAF50)
+                                        : faceScore! >= 60 ? const Color(0xFFFF9800)
+                                        : const Color(0xFFF44336),
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: 6),
-                              Text(
-                                faceComment!,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.black,
+                              const SizedBox(height: 16),
+                              // 항목별 점수 (있는 경우)
+                              if (faceDetailScores != null) ...[
+                                const Text(
+                                  "세부 분석",
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.black54,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: faceDetailScores!.entries.map((e) {
+                                    final maxScore = e.key == '눈' ? 25
+                                        : e.key == '얼굴형' ? 20
+                                        : e.key == '입술' || e.key == '코' ? 15
+                                        : 10;
+                                    final percentage = (e.value / maxScore * 100).round();
+                                    return Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: percentage >= 70 ? const Color(0xFFE8F5E9)
+                                            : percentage >= 50 ? const Color(0xFFFFF3E0)
+                                            : const Color(0xFFFFEBEE),
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: percentage >= 70 ? const Color(0xFF4CAF50)
+                                              : percentage >= 50 ? const Color(0xFFFF9800)
+                                              : const Color(0xFFF44336),
+                                          width: 0.5,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        "${e.key} ${e.value}",
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: percentage >= 70 ? const Color(0xFF2E7D32)
+                                              : percentage >= 50 ? const Color(0xFFE65100)
+                                              : const Color(0xFFC62828),
+                                        ),
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                              // 상세 분석 결과
+                              if (faceDetailAnalysis != null && faceDetailAnalysis!.isNotEmpty) ...[
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey[50],
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    faceDetailAnalysis!,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.black54,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                              // 코멘트
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: faceScore! >= 80 ? const Color(0xFFE8F5E9)
+                                      : faceScore! >= 60 ? const Color(0xFFFFF8E1)
+                                      : const Color(0xFFFCE4EC),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  faceComment!,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: faceScore! >= 80 ? const Color(0xFF1B5E20)
+                                        : faceScore! >= 60 ? const Color(0xFFE65100)
+                                        : const Color(0xFFC62828),
+                                    height: 1.5,
+                                  ),
                                 ),
                               ),
                             ],
                           );
                         } else {
                           // 최소 3줄 높이 확보
-                          return SizedBox(
-                            height: 14 * 3 + 8, // 3줄(14px) + 여백
-                            child: const Align(
-                              alignment: Alignment.topLeft,
-                              child: Text(
-                                "관상을 파악 할 수 없습니다",
-                                style: TextStyle(
-                                    fontSize: 14, color: Colors.black),
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                          return Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.grey[100],
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Row(
+                              children: [
+                                Icon(Icons.info_outline, color: Colors.grey, size: 20),
+                                SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    "관상을 파악할 수 없습니다.\n정면 사진이 필요합니다.",
+                                    style: TextStyle(fontSize: 13, color: Colors.grey),
+                                  ),
+                                ),
+                              ],
                             ),
                           );
                         }
@@ -1797,13 +1929,18 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       onTap: () => _scrollToSection(key),
       child: Container(
         alignment: Alignment.center,
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: Colors.black,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: Colors.black,
+            ),
           ),
         ),
       ),
@@ -1819,13 +1956,18 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: Colors.black,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black,
+                ),
               ),
             ),
             Positioned(

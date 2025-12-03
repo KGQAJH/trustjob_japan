@@ -375,7 +375,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
         ? media.viewPadding.top
         : baseTopPadding;
     final double navHeight =
-        dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+        dynamicTopPadding + 50.h; // dynamicTopPadding + title area
 
     return Scaffold(
       backgroundColor: Colors.white,

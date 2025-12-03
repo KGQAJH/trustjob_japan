@@ -417,7 +417,7 @@ router.get('/job_review/user/:userId', async (req, res) => {
         jr.created_at,
         c.business_name as reviewer_name
       FROM job_review jr
-      LEFT JOIN company c ON jr.reviewer_id = c.corp_id
+      LEFT JOIN company c ON jr.reviewer_id = c.id
       WHERE jr.target_type = 'user' AND jr.target_id = ?
       ORDER BY jr.created_at DESC
       LIMIT ? OFFSET ?`,

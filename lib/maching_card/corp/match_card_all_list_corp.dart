@@ -18,7 +18,7 @@ import '../../components/ads_user.dart';
 import '../../components/big_ads.dart';
 import '../../components/community_posts_corp.dart';
 import '../../components/search_nearby_button_corp.dart';
-import '../../search/jicjob/search_jicjob_main_page.dart';
+import '../../jicjob/job_post_list.dart';
 import '../../search_main_page.dart';
 import '../../jicjob/job_post_detail.dart';
 import '../../components/watermarked_image.dart';
@@ -829,12 +829,14 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
               child: const CardAds(),
             ),
           ),
+          SliverToBoxAdapter(child: SizedBox(height: 16.h)),
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
               child: const NoticeEventButton(currentUserType: 'corp'),
             ),
           ),
+          SliverToBoxAdapter(child: SizedBox(height: 16.h)),
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
@@ -919,16 +921,19 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
             child: const NoticeEventButton(currentUserType: 'corp'),
           ),
         ),
+        SliverToBoxAdapter(child: SizedBox(height: 16.h)),
         SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
             child: const CardAds(),
           ),
         ),
+        SliverToBoxAdapter(child: SizedBox(height: 16.h)),
         // ✅ 직잡 카드 섹션
         SliverToBoxAdapter(
           child: _buildJobPostsSection(),
         ),
+        SliverToBoxAdapter(child: SizedBox(height: 16.h)),
         SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
@@ -948,7 +953,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
 
       // 캐시 확인 (12시간)
       final cacheTimeMs = prefs.getInt('jobposts_cache_time_corp_$corpId');
-      final cachedListJson = prefs.getString('jobposts_cache_list_corp_$corpId');
+      final cachedListJson =
+          prefs.getString('jobposts_cache_list_corp_$corpId');
 
       if (cacheTimeMs != null && cachedListJson != null) {
         final cacheTime = DateTime.fromMillisecondsSinceEpoch(cacheTimeMs);
@@ -982,8 +988,10 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       Map<String, int> shownJobPosts = {};
       if (shownJobPostsJson != null) {
         try {
-          final decoded = json.decode(shownJobPostsJson) as Map<String, dynamic>;
-          shownJobPosts = decoded.map((key, value) => MapEntry(key, value as int));
+          final decoded =
+              json.decode(shownJobPostsJson) as Map<String, dynamic>;
+          shownJobPosts =
+              decoded.map((key, value) => MapEntry(key, value as int));
         } catch (_) {}
       }
 
@@ -1025,7 +1033,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         }).toList();
 
         // 필터링 후 5개 미만이면 전체에서 선택
-        final postsToShuffle = availablePosts.length >= 5 ? availablePosts : posts;
+        final postsToShuffle =
+            availablePosts.length >= 5 ? availablePosts : posts;
         postsToShuffle.shuffle();
         final selectedPosts = postsToShuffle.take(5).toList();
         debugPrint('✅ 도와드림 선택: ${selectedPosts.length}개');
@@ -1039,11 +1048,13 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         }
 
         // 보여진 직잡 목록 저장
-        await prefs.setString('shown_jobposts_corp_$corpId', json.encode(shownJobPosts));
+        await prefs.setString(
+            'shown_jobposts_corp_$corpId', json.encode(shownJobPosts));
 
         // 캐시 저장
         await prefs.setInt('jobposts_cache_time_corp_$corpId', now);
-        await prefs.setString('jobposts_cache_list_corp_$corpId', json.encode(selectedPosts));
+        await prefs.setString(
+            'jobposts_cache_list_corp_$corpId', json.encode(selectedPosts));
 
         if (mounted) {
           setState(() {
@@ -1495,7 +1506,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => SearchJicjobMainPage(
+                    builder: (_) => JobPostListPage(
                       currentUserType: 'corp',
                     ),
                   ),

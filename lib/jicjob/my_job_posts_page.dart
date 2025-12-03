@@ -101,7 +101,7 @@ class _MyJobPostsPageState extends State<MyJobPostsPage> {
     // TopNavigationBarNomalForm의 실제 높이 계산
     final double baseTopPadding = 12.h;
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding ? media.viewPadding.top : baseTopPadding;
-    final double navHeight = dynamicTopPadding + 40.h; // TopNavigationBarNomalForm 높이
+    final double navHeight = dynamicTopPadding + 50.h; // TopNavigationBarNomalForm 높이
     final double filterHeight = 56.h; // 필터 탭의 높이
 
     return Scaffold(

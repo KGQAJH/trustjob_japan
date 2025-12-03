@@ -100,34 +100,6 @@ class _TopNavigationBarNomalFormState
                 ),
                 Row(
                   children: [
-                    // ✅ 임시 버튼
-                    TextButton(
-                      onPressed: () {
-                        if (widget.currentUserType == 'user' && _userId != null && _userId!.isNotEmpty) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => UserCareerImage(userId: _userId!),
-                            ),
-                          );
-                        } else if (widget.currentUserType == 'corp' && _corpId != null && _corpId!.isNotEmpty) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => CorpCareerImage(corpId: _corpId!),
-                            ),
-                          );
-                        }
-                      },
-                      child: Text(
-                        '임시',
-                        style: TextStyle(
-                          fontFamily: 'NotoSansKR',
-                          fontSize: 14.sp,
-                          color: Color(0xFFEAB349),
-                        ),
-                      ),
-                    ),
                     if (widget.onReportModeChanged != null)
                       IconButton(
                         icon: const Icon(Icons.report_outlined,

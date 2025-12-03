@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'chat_detail_page.dart';
 import '../maching_card/user/match_card_corp.dart';
 import '../maching_card/corp/match_card_user.dart';
-import '../jicjob/job_post_list.dart'; // ✅ 직잡 히스토리 탭 이동용
+import '../main_container.dart'; // ✅ 메인 컨테이너 (하단 네비게이션 포함)
 
 class ChatAlarmRedirectPage extends StatefulWidget {
   final String? userId;
@@ -805,7 +805,9 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
   String formatKoreanDate(String input) {
     try {
-      final dt = DateTime.parse(input);
+      // UTC 시간으로 파싱 후 KST(UTC+9)로 변환
+      final utcTime = DateTime.parse(input);
+      final dt = utcTime.add(const Duration(hours: 9));
       final now = DateTime.now();
       final koreanWeekday = ['월', '화', '수', '목', '금', '토', '일'][dt.weekday - 1];
       final amPm = dt.hour < 12 ? '오전' : '오후';
@@ -984,22 +986,21 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
     }
   }
 
-  // ✅ 직잡 히스토리 탭으로 이동
+  // ✅ 직잡 히스토리 탭으로 이동 (하단 네비게이션 포함)
   void _navigateToJobHistory() {
     if (!mounted) return;
 
-    Navigator.push(
+    Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
-        builder: (_) => JobPostListPage(
+        builder: (_) => MainContainer(
           currentUserType: widget.currentUserType,
-          showBottomNav: false, // 바텀 네비 숨김 (push로 이동하므로)
-          initialTabIndex: 2, // 히스토리 탭 (인덱스 2)
+          initialIndex: 2, // 직잡 탭 (인덱스 2)
+          jobPostInitialTabIndex: 2, // 히스토리 서브탭 (인덱스 2)
         ),
       ),
-    ).then((_) {
-      _isNavigating = false;
-    });
+      (route) => false, // 모든 이전 라우트 제거
+    );
   }
 
   // ✅ 지원 상태 확인 API 호출 (이미 수락/거절 되었는지)

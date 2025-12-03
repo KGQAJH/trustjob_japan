@@ -23,7 +23,8 @@ class CorpCareerInputKeyWord3 extends StatefulWidget {
   CorpCareerInputKeyWord3State createState() => CorpCareerInputKeyWord3State();
 }
 
-class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with TickerProviderStateMixin {
+class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3>
+    with TickerProviderStateMixin {
   // 스텝 관리 (0-4, 총 5개 스텝)
   int stepIndex = 0;
 
@@ -65,34 +66,55 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
 
   final ScrollController _verticalScrollController = ScrollController();
   bool _isScrolled = false;
-  
+
   // 체크박스 애니메이션 컨트롤러
   final Map<String, AnimationController> _checkAnimationControllers = {};
-  
+
   // 근무 형태 옵션
-  final List<String> _locationOptions = [
-    '본사', '지방 사업장', '재택 근무', '하이브리드'
-  ];
-  
+  final List<String> _locationOptions = ['본사', '지방 사업장', '재택 근무', '하이브리드'];
+
   // 근무 일자 옵션
   final List<String> _workDayOptions = [
-    '주 5일 (월~금)', '주 6일 (월~토)', '격주 토요일 근무', '주말 근무 (토/일 포함)',
-    '평일 근무 (월~금)', '탄력근무제', '시차출퇴근제', '시간선택제 (파트타임)',
-    '교대근무 (2교대/3교대)', '야간근무', '주간근무', '야간/주간 교대근무',
-    '재택근무', '현장근무 (상주)', '외근 (출장/파견)', '단기근무 (1개월 이하)',
-    '프로젝트 단위 근무', '상시근무 (24시간 운영)', '자율근무제', '기타 (회사 내규에 따름)'
+    '주 5일 (월~금)',
+    '주 6일 (월~토)',
+    '격주 토요일 근무',
+    '주말 근무 (토/일 포함)',
+    '탄력근무제',
+    '시차출퇴근제',
+    '시간선택제 (파트타임)',
+    '교대근무 (2교대/3교대)',
+    '야간근무',
+    '야간/주간 교대근무',
+    '재택근무',
+    '현장근무 (상주)',
+    '외근 (출장/파견)',
+    '단기근무 (1개월 이하)',
+    '프로젝트 단위 근무',
+    '상시근무 (24시간 운영)',
+    '자율근무제',
+    '기타 (회사 내규에 따름)'
   ];
-  
+
   // 근무 스케쥴 옵션
   final List<String> _workTimeOptions = [
-    '08:00~17:00', '09:00~18:00', '10:00~19:00', '시차 출퇴근', '2교대', '3교대'
+    '08:00~17:00',
+    '09:00~18:00',
+    '10:00~19:00',
+    '시차 출퇴근',
+    '2교대',
+    '3교대'
   ];
 
   // 지원자 경험 옵션
   final List<String> _jobExperienceOptions = [
-    '인턴 경험', '프로젝트 경험', '아르바이트 경험', '정규직·계약직 경험', '대외활동', '교육·자격증'
+    '인턴 경험',
+    '프로젝트 경험',
+    '아르바이트 경험',
+    '정규직·계약직 경험',
+    '대외활동',
+    '교육·자격증'
   ];
-  
+
   // 스텝별 제목
   final List<String> _stepTitles = [
     '근무 형태를 선택해주세요!',
@@ -106,7 +128,8 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
     setState(() {
       worklocations = parseList(keywordData['work_location']);
       work_days = parseList(keywordData['work_days']);
-      if (keywordData['date'] != null && keywordData['date'].toString().isNotEmpty) {
+      if (keywordData['date'] != null &&
+          keywordData['date'].toString().isNotEmpty) {
         try {
           final dateStr = keywordData['date'].toString();
           _selectedWorkDate = dateStr.length >= 10
@@ -186,7 +209,8 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
       jobData['work_days'] = work_days.toList();
     }
     if (_selectedWorkDate != null) {
-      jobData['date'] = "${_selectedWorkDate!.year}-${_selectedWorkDate!.month.toString().padLeft(2, '0')}-${_selectedWorkDate!.day.toString().padLeft(2, '0')}";
+      jobData['date'] =
+          "${_selectedWorkDate!.year}-${_selectedWorkDate!.month.toString().padLeft(2, '0')}-${_selectedWorkDate!.day.toString().padLeft(2, '0')}";
     }
     if (work_times.isNotEmpty) {
       jobData['work_times'] = work_times.toList();
@@ -197,7 +221,8 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
 
     try {
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+        Uri.parse(
+            'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -234,23 +259,23 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
   void initState() {
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
-    
+
     // 수정 모드면 기존 데이터 로드, 아니면 DB에서 복원
     if (widget.isEditMode && widget.existingData != null) {
       setData(widget.existingData!);
     } else {
       _loadDataFromDB();
     }
-    
+
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
-  
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
   }
-  
+
   @override
   void dispose() {
     _verticalScrollController.removeListener(_handleScrollChange);
@@ -261,11 +286,10 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
     _checkAnimationControllers.clear();
     super.dispose();
   }
-  
+
   void _handleScrollChange() {
-    final bool scrolled =
-        _verticalScrollController.hasClients &&
-            _verticalScrollController.offset > 10;
+    final bool scrolled = _verticalScrollController.hasClients &&
+        _verticalScrollController.offset > 10;
     if (scrolled != _isScrolled) {
       if (!mounted) return;
       setState(() {
@@ -343,13 +367,13 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
         return const SizedBox.shrink();
     }
   }
-  
+
   // 출근 가능 날짜 선택 (캘린더)
   Widget _buildWorkDateStep() {
     final firstDay = DateTime.now(); // 오늘부터 시작 (과거 선택 불가)
     final lastDay = DateTime.now().add(const Duration(days: 365));
     final currentDate = _selectedWorkDate ?? DateTime.now();
-    
+
     final safeFocusedDay = currentDate.isBefore(firstDay)
         ? firstDay
         : (currentDate.isAfter(lastDay) ? lastDay : currentDate);
@@ -374,8 +398,10 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
               IconButton(
                 icon: Icon(Icons.chevron_left, color: Colors.black),
                 onPressed: () {
-                  final prevMonth = DateTime(currentDate.year, currentDate.month - 1);
-                  if (prevMonth.isAfter(firstDay) || isSameDay(prevMonth, firstDay)) {
+                  final prevMonth =
+                      DateTime(currentDate.year, currentDate.month - 1);
+                  if (prevMonth.isAfter(firstDay) ||
+                      isSameDay(prevMonth, firstDay)) {
                     setState(() {
                       _selectedWorkDate = prevMonth;
                     });
@@ -384,7 +410,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-            children: [
+                children: [
                   GestureDetector(
                     onTap: () => _showYearPicker(),
                     child: Padding(
@@ -405,7 +431,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                       padding: EdgeInsets.symmetric(horizontal: 4.w),
                       child: Text(
                         '${currentDate.month}월',
-                style: TextStyle(
+                        style: TextStyle(
                           fontSize: 20.sp,
                           fontWeight: FontWeight.w600,
                           fontFamily: 'NotoSansKR',
@@ -418,8 +444,10 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
               IconButton(
                 icon: Icon(Icons.chevron_right, color: Colors.black),
                 onPressed: () {
-                  final nextMonth = DateTime(currentDate.year, currentDate.month + 1);
-                  if (nextMonth.isBefore(lastDay) || isSameDay(nextMonth, lastDay)) {
+                  final nextMonth =
+                      DateTime(currentDate.year, currentDate.month + 1);
+                  if (nextMonth.isBefore(lastDay) ||
+                      isSameDay(nextMonth, lastDay)) {
                     setState(() {
                       _selectedWorkDate = nextMonth;
                     });
@@ -439,11 +467,13 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
           calendarFormat: CalendarFormat.month,
           enabledDayPredicate: (day) {
             // 과거 날짜는 선택 불가
-            return !day.isBefore(DateTime.now().subtract(const Duration(days: 1)));
+            return !day
+                .isBefore(DateTime.now().subtract(const Duration(days: 1)));
           },
           onDaySelected: (selected, focused) {
             // 과거 날짜는 선택 불가
-            if (selected.isBefore(DateTime.now().subtract(const Duration(days: 1)))) {
+            if (selected
+                .isBefore(DateTime.now().subtract(const Duration(days: 1)))) {
               return;
             }
             setState(() {
@@ -479,7 +509,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
               fontFamily: 'NotoSansKR',
             ),
             selectedDecoration: BoxDecoration(
-                  color: Colors.black,
+              color: Colors.black,
               shape: BoxShape.circle,
             ),
             todayDecoration: BoxDecoration(
@@ -496,11 +526,11 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
       ],
     );
   }
-  
+
   bool isSameDay(DateTime a, DateTime b) {
     return a.year == b.year && a.month == b.month && a.day == b.day;
   }
-  
+
   Future<void> _showYearPicker() async {
     final now = DateTime.now();
     final selectedYear = await showDialog<int>(
@@ -525,14 +555,15 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
         );
       },
     );
-    
+
     if (selectedYear != null && _selectedWorkDate != null) {
-                        setState(() {
-        _selectedWorkDate = DateTime(selectedYear, _selectedWorkDate!.month, _selectedWorkDate!.day);
+      setState(() {
+        _selectedWorkDate = DateTime(
+            selectedYear, _selectedWorkDate!.month, _selectedWorkDate!.day);
       });
     }
   }
-  
+
   Future<void> _showMonthPicker() async {
     final selectedMonth = await showDialog<int>(
       context: context,
@@ -556,14 +587,15 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
         );
       },
     );
-    
+
     if (selectedMonth != null && _selectedWorkDate != null) {
       setState(() {
-        _selectedWorkDate = DateTime(_selectedWorkDate!.year, selectedMonth, _selectedWorkDate!.day);
+        _selectedWorkDate = DateTime(
+            _selectedWorkDate!.year, selectedMonth, _selectedWorkDate!.day);
       });
     }
   }
-  
+
   // 체크박스 위젯 (애니메이션 포함)
   Widget _buildCheckboxItem({
     required String label,
@@ -590,15 +622,17 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
         padding: EdgeInsets.all(16.r),
         decoration: BoxDecoration(
           color: isSelected ? Colors.grey.shade200 : Colors.white,
-          border: isSelected ? Border.all(
-            color: Colors.grey.shade300,
-            width: 1,
-          ) : null,
+          border: isSelected
+              ? Border.all(
+                  color: Colors.grey.shade300,
+                  width: 1,
+                )
+              : null,
           borderRadius: BorderRadius.circular(0.r),
         ),
-                      child: Row(
-                        children: [
-                          Expanded(
+        child: Row(
+          children: [
+            Expanded(
               child: Text(
                 label,
                 style: TextStyle(
@@ -627,15 +661,15 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
       ),
     );
   }
-  
+
   // 스텝 0: 근무 형태
   Widget _buildLocationStep() {
     return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
           _stepTitles[0],
-                style: TextStyle(
+          style: TextStyle(
             fontSize: 16.sp,
             color: Colors.grey,
             fontFamily: 'NotoSansKR',
@@ -661,12 +695,12 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
       ],
     );
   }
-  
+
   // 스텝 1: 근무 일자
   Widget _buildWorkDayStep() {
     return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
           _stepTitles[1],
           style: TextStyle(
@@ -682,7 +716,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
             label: workDay,
             isSelected: isSelected,
             onTap: () {
-                        setState(() {
+              setState(() {
                 if (isSelected) {
                   work_days.remove(workDay);
                 } else {
@@ -769,8 +803,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
       ],
     );
   }
-  
-  
+
   // 다음 버튼 활성화 여부
   bool get _isNextButtonEnabled {
     switch (stepIndex) {
@@ -788,7 +821,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
         return false;
     }
   }
-  
+
   // 다음 스텝으로 이동
   void _nextStep() async {
     if (!_isNextButtonEnabled) return;
@@ -853,7 +886,8 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
 
       if (payload.length > 1) {
         final res = await http.post(
-          Uri.parse('https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+          Uri.parse(
+              'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(payload),
         );
@@ -875,14 +909,14 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
       debugPrint('❌ 단계별 저장 오류: $e');
     }
   }
-  
+
   // 이전 스텝으로 이동
   void _previousStep() async {
     if (stepIndex > 0) {
       setState(() {
         stepIndex--;
       });
-      
+
       if (_verticalScrollController.hasClients) {
         _verticalScrollController.animateTo(
           0,
@@ -898,28 +932,28 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
         }
       } else {
         final prefs = await SharedPreferences.getInstance();
-                                final corpId = prefs.getString('corpId');
-                                if (corpId != null && corpId.isNotEmpty) {
-                                  await prefs.setString(
+        final corpId = prefs.getString('corpId');
+        if (corpId != null && corpId.isNotEmpty) {
+          await prefs.setString(
               'corp_career_input_progress_$corpId', 'corp_4_2');
-                                  debugPrint('📍 진행 상태 되돌림: corp_4_2');
-                                }
+          debugPrint('📍 진행 상태 되돌림: corp_4_2');
+        }
 
-                                if (mounted) {
-                                  Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute(
-                                      builder: (_) => CorpCareerInputTarget2(),
-                                    ),
-                                  );
-                                }
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => CorpCareerInputTarget2(),
+            ),
+          );
+        }
       }
     }
   }
-  
+
   // 하단 버튼
   Widget _buildBottomButton() {
     final isLastStep = stepIndex == 4;
-    
+
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
@@ -941,7 +975,7 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                 height: 52.h,
                 child: ElevatedButton(
                   onPressed: _isSaving ? null : _previousStep,
-                              style: ElevatedButton.styleFrom(
+                  style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.grey.shade100,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
@@ -961,10 +995,10 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
               ),
             ),
             SizedBox(width: 12.w),
-                          Expanded(
+            Expanded(
               child: SizedBox(
                 height: 52.h,
-                            child: ElevatedButton(
+                child: ElevatedButton(
                   onPressed: _isSaving || !_isNextButtonEnabled
                       ? null
                       : (isLastStep
@@ -973,16 +1007,18 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                               setState(() {
                                 _isSaving = true;
                               });
-                              
+
                               await _saveJobData();
 
                               // ✅ 경력 입력 진행 상태 저장 (수정 모드가 아닐 때만)
                               if (!widget.isEditMode) {
-                                final prefs = await SharedPreferences.getInstance();
+                                final prefs =
+                                    await SharedPreferences.getInstance();
                                 final corpId = prefs.getString('corpId');
                                 if (corpId != null && corpId.isNotEmpty) {
                                   await prefs.setString(
-                                      'corp_career_input_progress_$corpId', 'corp_4_3');
+                                      'corp_career_input_progress_$corpId',
+                                      'corp_4_3');
                                   debugPrint('📍 진행 상태 저장: corp_4_3');
                                 }
                               }
@@ -996,7 +1032,8 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                                   // 수정 모드면 프로필로 이동
                                   Navigator.of(context).pop(true);
                                 } else {
-                                  Navigator.of(context).push(_createCardRoute());
+                                  Navigator.of(context)
+                                      .push(_createCardRoute());
                                 }
                               }
                             }
@@ -1008,14 +1045,15 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                     ),
-                    backgroundColor: MaterialStateProperty.resolveWith((states) {
+                    backgroundColor:
+                        MaterialStateProperty.resolveWith((states) {
                       if (states.contains(MaterialState.disabled)) {
                         return Colors.grey.shade700;
                       }
                       return const Color(0xFFEAB349);
                     }),
                   ),
-                              child: _isSaving
+                  child: _isSaving
                       ? SizedBox(
                           width: 24.w,
                           height: 24.h,
@@ -1034,11 +1072,11 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                           ),
                         ),
                 ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1049,10 +1087,12 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
         ? media.viewPadding.top
         : baseTopPadding;
-    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
-    
+    final double navHeight =
+        dynamicTopPadding + 50.h; // dynamicTopPadding + title area
+
     // 하단 버튼 높이 계산 (SafeArea 포함)
-    final double bottomButtonHeight = 52.h + 32.r + media.viewPadding.bottom; // 버튼 높이 + padding + SafeArea
+    final double bottomButtonHeight =
+        52.h + 32.r + media.viewPadding.bottom; // 버튼 높이 + padding + SafeArea
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -1091,10 +1131,10 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                         ],
                       ),
                     ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+            ),
           ),
 
           // 그라데이션 오버레이 (스크롤 시에만 표시)
@@ -1113,9 +1153,9 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
                       colors: [
                         Color(0xFFEAB349).withOpacity(0.15),
                         Colors.white.withOpacity(0.0),
-            ],
-          ),
-        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -1161,10 +1201,10 @@ class CorpCareerInputKeyWord3State extends State<CorpCareerInputKeyWord3> with T
 
         return SlideTransition(
           position: offsetAnimation,
-              child: child,
-            );
-          },
+          child: child,
         );
+      },
+    );
   }
 }
 

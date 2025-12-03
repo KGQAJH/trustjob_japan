@@ -58,7 +58,7 @@ class _CategoryJicjobPageState extends State<CategoryJicjobPage> {
       }
 
       if (_selectedPostMode != '전체') {
-        queryParams['type'] = _selectedPostMode;
+        queryParams['post_mode'] = _selectedPostMode;
       }
 
       final uri = Uri.parse('$serverUrl/job_posts').replace(queryParameters: queryParams);

@@ -919,7 +919,7 @@ class CorpCareerInputKeyWordIntroState
     final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
         ? media.viewPadding.top
         : baseTopPadding;
-    final double navHeight = dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+    final double navHeight = dynamicTopPadding + 50.h; // dynamicTopPadding + title area
     
     // 하단 버튼 높이 계산 (SafeArea 포함)
     final double bottomButtonHeight = 52.h + 32.r + media.viewPadding.bottom; // 버튼 높이 + padding + SafeArea

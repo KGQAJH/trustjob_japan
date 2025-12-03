@@ -18,7 +18,10 @@ function ipWhitelist(req, res, next) {
 
   // 개발 환경에서는 모든 IP 허용 (선택사항)
   if (process.env.NODE_ENV === 'development') {
-    console.log(`[ADMIN] 개발 모드: ${clientIp} 접근 허용`);
+    // 개발 모드 로그는 DEBUG_ADMIN=true일 때만 출력 (중복 로그 방지)
+    if (process.env.DEBUG_ADMIN === 'true') {
+      console.log(`[ADMIN] 개발 모드: ${clientIp} 접근 허용`);
+    }
     return next();
   }
 

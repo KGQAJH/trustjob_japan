@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../components/top_navigation_bar_nomal_form_main.dart';
 import '../../components/bottom_nv.dart';
-import 'nearmap_jicjob.dart';
-import 'category_jicjob_page.dart';
+import '../../search/jicjob/nearmap_jicjob.dart'
+import '../../search/jicjob/category_jicjob_page.dart'
 
 /// 직잡 검색 메인 페이지 (니어 + 검색)
 /// 상단에 탭이 있고, 하단에는 바텀 네비게이션이 있음

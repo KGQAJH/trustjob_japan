@@ -188,7 +188,9 @@ class _ChatMainPageState extends State<ChatMainPage> {
 
   String formatKoreanDate(String input) {
     try {
-      final dt = DateTime.parse(input);
+      // UTC 시간으로 파싱 후 KST(UTC+9)로 변환
+      final utcTime = DateTime.parse(input);
+      final dt = utcTime.add(const Duration(hours: 9));
       final now = DateTime.now();
       final koreanWeekday = ['월', '화', '수', '목', '금', '토', '일'][dt.weekday - 1];
       final amPm = dt.hour < 12 ? '오전' : '오후';

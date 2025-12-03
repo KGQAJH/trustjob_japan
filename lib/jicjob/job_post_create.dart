@@ -6,7 +6,7 @@ import 'package:table_calendar/table_calendar.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
-import '../components/top_navigation_bar_nomal_form_main.dart';
+import '../components/top_navigation_bar_nomal_form.dart';
 import 'dart:io';
 
 class JobPostCreatePage extends StatefulWidget {
@@ -364,6 +364,25 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
         final data = jsonDecode(utf8.decode(response.bodyBytes));
         print('✅ 게시글 데이터 로드 성공: $data');
 
+        // 활성 지원자가 있는지 확인 (applyInfo가 존재하고 status가 'rejected'가 아닌 경우)
+        final applyInfo = data['applyInfo'] as Map<String, dynamic>?;
+        final applyStatus = applyInfo?['status']?.toString();
+
+        if (applyInfo != null && applyInfo['id'] != null && applyStatus != 'rejected') {
+          // 활성 지원자가 있는 경우 수정 불가
+          print('⚠️ 지원자가 있는 게시글은 수정할 수 없습니다.');
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('지원자가 있는 게시글은 수정할 수 없습니다.'),
+                backgroundColor: Colors.red,
+              ),
+            );
+            Navigator.of(context).pop(); // 수정 페이지 닫기
+          }
+          return;
+        }
+
         if (mounted) {
           setState(() {
             // Step 1: 작업 유형
@@ -506,7 +525,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
         ? media.viewPadding.top
         : baseTopPadding;
     final double navHeight =
-        dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+        dynamicTopPadding + 50.h; // dynamicTopPadding + title area
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -568,10 +587,10 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                 final String title = widget.postMode == '수정'
                     ? '수정하기'
                     : (widget.postMode == '도와드림' ? '도와드림' : '함께 해요');
-                return TopNavigationBarNomalFormMain(
+                return TopNavigationBarNomalForm(
                   title: title,
-                  currentUserType: userType,
                   isScrolled: _isScrolled,
+                  onBack: () => Navigator.of(context).pop(),
                 );
               },
             ),
@@ -690,6 +709,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             controller: _titleController,
             focusNode: _titleFocusNode,
             maxLines: 3,
+            maxLength: 150,
+            buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
             decoration: InputDecoration(
               hintText: '예: 카페 알바, 웹사이트 제작, 배달 등',
               hintStyle: TextStyle(
@@ -718,6 +739,20 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                 _adjustScrollForKeyboard();
               });
             },
+          ),
+        ),
+        SizedBox(height: 8.h),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Text(
+            '${_titleController.text.length}/150',
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontFamily: 'NotoSansKR',
+              color: _titleController.text.length >= 150
+                  ? Colors.red
+                  : Colors.grey.shade500,
+            ),
           ),
         ),
       ],
@@ -872,10 +907,10 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
               margin: EdgeInsets.symmetric(horizontal: 4.w),
               padding: EdgeInsets.symmetric(vertical: 12.h),
               decoration: BoxDecoration(
-                color: isSelected ? Colors.black : Colors.grey.shade100,
+                color: isSelected ? const Color(0xFFEAB349) : Colors.grey.shade100,
                 borderRadius: BorderRadius.circular(8.r),
                 border: Border.all(
-                  color: isSelected ? Colors.black : Colors.grey.shade300,
+                  color: isSelected ? const Color(0xFFEAB349) : Colors.grey.shade300,
                 ),
               ),
               child: Text(
@@ -918,10 +953,10 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
               margin: EdgeInsets.symmetric(horizontal: 4.w),
               padding: EdgeInsets.symmetric(vertical: 12.h),
               decoration: BoxDecoration(
-                color: isSelected ? Colors.black : Colors.grey.shade100,
+                color: isSelected ? const Color(0xFFEAB349) : Colors.grey.shade100,
                 borderRadius: BorderRadius.circular(8.r),
                 border: Border.all(
-                  color: isSelected ? Colors.black : Colors.grey.shade300,
+                  color: isSelected ? const Color(0xFFEAB349) : Colors.grey.shade300,
                 ),
               ),
               child: Text(
@@ -962,11 +997,11 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                         padding: EdgeInsets.symmetric(vertical: 12.h),
                         decoration: BoxDecoration(
                           color:
-                              isSelected ? Colors.black : Colors.grey.shade100,
+                              isSelected ? const Color(0xFFEAB349) : Colors.grey.shade100,
                           borderRadius: BorderRadius.circular(8.r),
                           border: Border.all(
                             color: isSelected
-                                ? Colors.black
+                                ? const Color(0xFFEAB349)
                                 : Colors.grey.shade300,
                           ),
                         ),
@@ -996,7 +1031,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                 decoration: BoxDecoration(
                   border: Border.all(
                     color: _salaryFocusNode.hasFocus
-                        ? Colors.black
+                        ? const Color(0xFFEAB349)
                         : Colors.grey.shade300,
                     width: _salaryFocusNode.hasFocus ? 2 : 1,
                   ),
@@ -1128,7 +1163,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             fontFamily: 'NotoSansKR',
           ),
           selectedDecoration: BoxDecoration(
-            color: Colors.black,
+            color: const Color(0xFFEAB349),
             shape: BoxShape.circle,
           ),
           todayDecoration: BoxDecoration(
@@ -1385,6 +1420,8 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             controller: _descriptionController,
             focusNode: _descriptionFocusNode,
             maxLines: 10,
+            maxLength: 200,
+            buildCounter: (context, {required currentLength, required isFocused, maxLength}) => null,
             decoration: InputDecoration(
               hintText: '예시:\n- 업무 내용\n- 요구 사항\n- 근무 조건\n- 급여 정보 등',
               hintStyle: TextStyle(
@@ -1411,13 +1448,18 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
             },
           ),
         ),
-        SizedBox(height: 16.h),
-        Text(
-          '${_descriptionController.text.length}자',
-          style: TextStyle(
-            fontSize: 12.sp,
-            fontFamily: 'NotoSansKR',
-            color: Colors.grey.shade500,
+        SizedBox(height: 8.h),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Text(
+            '${_descriptionController.text.length}/200',
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontFamily: 'NotoSansKR',
+              color: _descriptionController.text.length >= 200
+                  ? Colors.red
+                  : Colors.grey.shade500,
+            ),
           ),
         ),
       ],
@@ -2068,7 +2110,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                     borderRadius: BorderRadius.circular(12.r),
                     border: Border.all(
                       color:
-                          _agreedToTerms ? Colors.black : Colors.grey.shade300,
+                          _agreedToTerms ? const Color(0xFFEAB349) : Colors.grey.shade300,
                       width: _agreedToTerms ? 2 : 1,
                     ),
                   ),
@@ -2079,7 +2121,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                             ? Icons.check_box
                             : Icons.check_box_outline_blank,
                         color: _agreedToTerms
-                            ? Colors.black
+                            ? const Color(0xFFEAB349)
                             : Colors.grey.shade400,
                         size: 24.sp,
                       ),
@@ -2144,7 +2186,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                           : null,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _isNextButtonEnabled
-                            ? Colors.black
+                            ? const Color(0xFFEAB349)
                             : Colors.grey.shade300,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -2294,7 +2336,7 @@ class _JobPostCreatePageState extends State<JobPostCreatePage> {
                                     Navigator.pop(context);
                                   },
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.black,
+                                    backgroundColor: const Color(0xFFEAB349),
                                     elevation: 0,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(12.r),

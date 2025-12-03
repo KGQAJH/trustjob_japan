@@ -372,7 +372,7 @@ class _JobReviewWritePageState extends State<JobReviewWritePage> {
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8.r),
                         borderSide:
-                            const BorderSide(color: Colors.black, width: 2),
+                            BorderSide(color: Color(0xFFEAB349), width: 2),
                       ),
                       contentPadding: EdgeInsets.all(12.r),
                     ),
@@ -429,7 +429,7 @@ class _JobReviewWritePageState extends State<JobReviewWritePage> {
                     child: ElevatedButton(
                       onPressed: _isLoading ? null : _submitReview,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.black,
+                        backgroundColor: Color(0xFFEAB349),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8.r),
                         ),

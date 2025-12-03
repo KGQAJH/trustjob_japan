@@ -1642,20 +1642,25 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       // 기간
-                      Text(
-                        '~ 26. 01. 07 까지 오픈 기념 보너스 지급',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: pd != null
-                              ? Colors.grey[600]
-                              : Colors.grey[500],
+                      Expanded(
+                        child: Text(
+                          '~ 26. 01. 07 까지 보너스 지급',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: pd != null
+                                ? Colors.grey[600]
+                                : Colors.grey[500],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      const SizedBox(width: 8),
                       // 가격 (우측 정렬)
                       Text(
                         price,
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: pd != null
                               ? Colors.orange[800]
@@ -2635,48 +2640,15 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                 const Text(
                   '보유 씨앗',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: Colors.black87,
                   ),
                 ),
-                Row(
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SvgPicture.asset(
-                          'assets/icon_img/cash/seed.svg',
-                          width: 16,
-                          height: 16,
-                          fit: BoxFit.contain,
-                          placeholderBuilder: (context) => Container(
-                            width: 16,
-                            height: 16,
-                            color: Colors.grey[200],
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          "$userCoin 개",
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: isCartEmpty 
-                                ? Colors.black87 
-                                : (remainingCoin >= 0 ? Colors.green : Colors.red),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (!isCartEmpty && remainingCoin >= 0) ...[
-                      const Text(
-                        ' (구매 후 잔여 씨앗: ',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey,
-                        ),
-                      ),
+                Flexible(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -2693,17 +2665,29 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            "$remainingCoin 개)",
-                            style: const TextStyle(
+                            "$userCoin",
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
-                              color: Colors.green,
+                              color: isCartEmpty
+                                  ? Colors.black87
+                                  : (remainingCoin >= 0 ? Colors.green : Colors.red),
                             ),
                           ),
                         ],
                       ),
+                      if (!isCartEmpty && remainingCoin >= 0) ...[
+                        Text(
+                          ' → $remainingCoin',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.green,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ],
             ),

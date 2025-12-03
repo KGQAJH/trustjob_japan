@@ -190,6 +190,21 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
   /// 스플래시 단계에서 데이터 로딩하고 타겟 화면 준비
   Future<void> _prepareTargetScreen() async {
     final prefs = await SharedPreferences.getInstance();
+
+    // ✅ 서버 점검으로 인한 강제 재시작 체크
+    final forceRestart = prefs.getBool('force_restart') ?? false;
+    if (forceRestart) {
+      // 플래그 초기화
+      await prefs.setBool('force_restart', false);
+      // 로그인 상태 초기화하여 로그인 화면부터 시작
+      await prefs.setBool('isLoggedIn', false);
+      _targetScreen = const LoginScreen();
+      setState(() {
+        isLoggedIn = false;
+      });
+      return;
+    }
+
     final loggedIn = prefs.getBool('isLoggedIn') ?? false;
 
     setState(() {
@@ -213,10 +228,8 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       if (careerProgress != null && careerProgress != 'career_complete') {
         // career_3_2는 마지막 단계이므로 완료 상태로 간주
         if (careerProgress == 'career_3_2') {
-          print("📍 [prepareTargetScreen] 경력 입력 완료 상태 - 홈 화면으로 이동");
           // 진행 상태 삭제하지 않고 홈으로 이동
         } else {
-          print("📍 [prepareTargetScreen] 경력 입력 진행 중 ($careerProgress) - 이어서 작성");
           _targetScreen = _getCareerPageWidget(userId, careerProgress);
           return;
         }
@@ -234,13 +247,12 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           final hasEducation = responseData['hasEducation'] == true;
 
           if (!hasCareer && !hasEducation) {
-            print("📍 [prepareTargetScreen] 경력/학력 없음 - 입력 페이지로 이동");
             _targetScreen = UserCareerImage(userId: userId);
             return;
           }
         }
       } catch (e) {
-        print('❌ [prepareTargetScreen] 개인 사용자 데이터 조회 오류: $e');
+        debugPrint('❌ [prepareTargetScreen] 개인 사용자 데이터 조회 오류: $e');
       }
 
       // 제안 알림 서비스 시작
@@ -259,10 +271,8 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       if (corpCareerProgress != null && corpCareerProgress != 'corp_complete') {
         // corp_4_2, corp_4_3은 마지막 단계이므로 완료 상태로 간주
         if (corpCareerProgress == 'corp_4_2' || corpCareerProgress == 'corp_4_3') {
-          print("📍 [prepareTargetScreen] 기업 정보 입력 완료 상태 - 홈 화면으로 이동");
           // 진행 상태 삭제하지 않고 홈으로 이동
         } else {
-          print("📍 [prepareTargetScreen] 기업 경력 입력 진행 중 ($corpCareerProgress) - 이어서 작성");
           _targetScreen = _getCorpCareerPageWidget(corpId, corpCareerProgress);
           return;
         }
@@ -279,7 +289,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           final hasCorpInfo = responseData['hasCorpinformation'] == true;
 
           if (!hasCorpInfo) {
-            print("📍 [prepareTargetScreen] 기업 정보 없음 - 입력 페이지로 이동");
             _targetScreen = CorpCareerImage(corpId: corpId);
             return;
           }
@@ -297,7 +306,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
               final corpDifferent = data['corp_different']?.toString().trim() ?? '';
 
               if (corpIntroduce.isEmpty || corpDifferent.isEmpty) {
-                print("📍 [prepareTargetScreen] 회사 소개 미입력 - 입력 페이지로 이동");
                 _targetScreen = CorpCareerInputData(corpId: corpId);
                 return;
               }
@@ -305,7 +313,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           }
         }
       } catch (e) {
-        print('❌ [prepareTargetScreen] 기업 사용자 데이터 조회 오류: $e');
+        debugPrint('❌ [prepareTargetScreen] 기업 사용자 데이터 조회 오류: $e');
       }
 
       // 제안 알림 서비스 시작
@@ -399,8 +407,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
 
         if (response.statusCode == 200) {
           final responseData = jsonDecode(response.body);
-          print("✅ 개인 사용자 데이터 응답: $responseData");
-          print("✅ hasCareer: ${responseData['hasCareer']}, hasEducation: ${responseData['hasEducation']}");
 
           // 경력과 학력 정보
           final hasCareer = responseData['hasCareer'] == true;
@@ -412,7 +418,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           if (careerProgress != null) {
             // 진행 중인 경력 입력이 있으면 이어서 작성
             if (!mounted) return;
-            print("📍 경력 입력 진행 중 ($careerProgress) - 이어서 작성");
             _navigateToCareerPage(userId, careerProgress);
             return;
           }
@@ -420,8 +425,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           // 경력과 학력 정보가 모두 없는 경우 → 팝업 표시 후 경력 입력 페이지로 이동
           if (!hasCareer && !hasEducation) {
             if (!mounted) return;
-
-            print("🔔 경력/학력 없음 - 팝업 표시");
 
             // 처음 시작하는 경우 - 팝업 표시
             await showDialog(
@@ -442,7 +445,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
             );
 
             if (!mounted) return;
-            print("📍 경력 입력 페이지로 이동 (처음 시작)");
             // 경력 입력 페이지로 이동
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
@@ -451,11 +453,9 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
             );
             return;
           }
-
-          print("✅ 경력/학력 있음 - 홈 화면으로 이동");
         }
       } catch (e) {
-        print('❌ 개인 사용자 데이터 조회 오류: $e');
+        debugPrint('❌ 개인 사용자 데이터 조회 오류: $e');
       }
 
       // 제안 알림 서비스 시작
@@ -481,8 +481,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
 
         if (response.statusCode == 200) {
           final responseData = jsonDecode(response.body);
-          print("✅ 기업 사용자 데이터 응답: $responseData");
-          print("✅ hasCorpinformation: ${responseData['hasCorpinformation']}");
 
           // 기업 정보
           final hasCorpInfo = responseData['hasCorpinformation'] == true;
@@ -504,7 +502,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
               // 회사 소개가 비어있으면 해당 페이지로 이동
               if (corpIntroduce.isEmpty || corpDifferent.isEmpty) {
                 if (!mounted) return;
-                print("📍 회사 소개 미입력 - 3_input_self_comment 페이지로 이동");
                 Navigator.of(context).pushReplacement(
                   MaterialPageRoute(
                     builder: (_) => CorpCareerInputData(corpId: corpId),
@@ -521,7 +518,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           if (corpCareerProgress != null) {
             // 진행 중인 기업 정보 입력이 있으면 이어서 작성
             if (!mounted) return;
-            print("📍 기업 경력 입력 진행 중 ($corpCareerProgress) - 이어서 작성");
             _navigateToCorpCareerPage(corpId, corpCareerProgress);
             return;
           }
@@ -529,8 +525,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           // 기업 정보가 입력되지 않은 경우 → 팝업 표시 후 기업 정보 입력 페이지로 이동
           if (!hasCorpInfo) {
             if (!mounted) return;
-
-            print("🔔 기업 정보 없음 - 팝업 표시");
 
             // 처음 시작하는 경우 - 팝업 표시
             await showDialog(
@@ -551,7 +545,6 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
             );
 
             if (!mounted) return;
-            print("📍 기업 정보 입력 페이지로 이동 (처음 시작)");
             // 기업 정보 입력 페이지로 이동
             Navigator.of(context).pushReplacement(
               MaterialPageRoute(
@@ -560,11 +553,9 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
             );
             return;
           }
-
-          print("✅ 기업 정보 있음 - 홈 화면으로 이동");
         }
       } catch (e) {
-        print('❌ 기업 사용자 데이터 조회 오류: $e');
+        debugPrint('❌ 기업 사용자 데이터 조회 오류: $e');
       }
 
       // 제안 알림 서비스 시작

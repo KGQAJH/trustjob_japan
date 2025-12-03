@@ -17,6 +17,7 @@ import '../../input_data/user/0_upload_shape.dart';
 import 'package:video_player/video_player.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
+import '../../widgets/job_review_section.dart'; // ✅ 리뷰 섹션 추가
 
 class UserProfile extends StatefulWidget {
   final String userId;
@@ -1083,7 +1084,23 @@ class _UserProfileState extends State<UserProfile>
           
           // [파일]
           _buildFilesSection(context),
-          
+
+          const SizedBox(height: 30),
+
+          // [직잡 리뷰]
+          _buildInfoSection(
+            context,
+            title: "직잡 리뷰",
+            editRoute: '',
+            showEditButton: false,
+            children: [
+              JobReviewSection(
+                targetType: 'user',
+                targetId: widget.userId,
+              ),
+            ],
+          ),
+
           const SizedBox(height: 50),
         ],
       ),
@@ -1328,6 +1345,8 @@ class _UserProfileState extends State<UserProfile>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -1335,6 +1354,8 @@ class _UserProfileState extends State<UserProfile>
                   )),
               const SizedBox(height: 4),
               Text(value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 16, color: Colors.black54)),
             ],
           ),
@@ -1367,6 +1388,8 @@ class _UserProfileState extends State<UserProfile>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -1374,6 +1397,8 @@ class _UserProfileState extends State<UserProfile>
                   )),
               const SizedBox(height: 4),
               Text(displayValue,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 16, color: textColor)),
             ],
           ),
@@ -1401,6 +1426,8 @@ class _UserProfileState extends State<UserProfile>
               children: [
                 Text(
                   title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -1410,6 +1437,8 @@ class _UserProfileState extends State<UserProfile>
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 14,
                     color: Colors.grey[500],

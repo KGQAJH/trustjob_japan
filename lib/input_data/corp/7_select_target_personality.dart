@@ -1084,7 +1084,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
             return getInitialConsonant(subLocation) ==
                 selectedSubLocationInitial;
           }).map((subLocation) {
-            final locationStr = '$selectedMainLocation > $subLocation';
+            final locationStr = '$selectedMainLocation $subLocation';
             final isSelected = selectedLocations.isNotEmpty &&
                 selectedLocations.first == locationStr;
             return _buildCheckboxItem(
@@ -1846,7 +1846,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
         ? media.viewPadding.top
         : baseTopPadding;
     final double navHeight =
-        dynamicTopPadding + 40.h; // dynamicTopPadding + title area
+        dynamicTopPadding + 50.h; // dynamicTopPadding + title area
 
     // 하단 버튼 높이 계산 (SafeArea 포함)
     final double bottomButtonHeight =

@@ -13,6 +13,7 @@ import '../../input_data/corp/2_select_future_and_mood.dart';
 import '../../input_data/corp/7_select_target_personality.dart';
 import '../../input_data/corp/8_select_target_additional_data_etc.dart';
 import '../../input_data/corp/1_select_info.dart';
+import '../../widgets/job_review_section.dart'; // ✅ 리뷰 섹션 추가
 
 class CorpProfile extends StatefulWidget {
   final String corpId;
@@ -720,6 +721,21 @@ class _CorpProfileState extends State<CorpProfile>
             },
             children: _buildOptionalPreferredConditionsChildren(),
           ),
+          const SizedBox(height: 30),
+
+          // [직잡 리뷰]
+          _buildInfoSection(
+            context,
+            title: "직잡 리뷰",
+            editRoute: '',
+            showEditButton: false,
+            children: [
+              JobReviewSection(
+                targetType: 'corp',
+                targetId: widget.corpId,
+              ),
+            ],
+          ),
           const SizedBox(height: 50),
         ],
       ),
@@ -820,6 +836,8 @@ class _CorpProfileState extends State<CorpProfile>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -827,6 +845,8 @@ class _CorpProfileState extends State<CorpProfile>
                   )),
               const SizedBox(height: 4),
               Text(value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 16, color: Colors.black54)),
             ],
           ),
@@ -859,6 +879,8 @@ class _CorpProfileState extends State<CorpProfile>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -866,6 +888,8 @@ class _CorpProfileState extends State<CorpProfile>
                   )),
               const SizedBox(height: 4),
               Text(displayValue,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 16, color: textColor)),
             ],
           ),
@@ -893,6 +917,8 @@ class _CorpProfileState extends State<CorpProfile>
               children: [
                 Text(
                   title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -902,6 +928,8 @@ class _CorpProfileState extends State<CorpProfile>
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 14,
                     color: Colors.grey[500],

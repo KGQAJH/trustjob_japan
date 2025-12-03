@@ -8,7 +8,7 @@ const db = require('./db');
  * Body: {
  *   reporter_type: 'user' | 'corp',
  *   reporter_id: string,
- *   reported_type: 'user' | 'corp',
+ *   reported_type: 'user' | 'corp' | 'job_post',
  *   reported_id: string,
  *   reason: string
  * }
@@ -25,15 +25,22 @@ router.post('/reports', async (req, res) => {
   }
 
   // 타입 검증
-  if (!['user', 'corp'].includes(reporter_type) || !['user', 'corp'].includes(reported_type)) {
+  if (!['user', 'corp'].includes(reporter_type)) {
     return res.status(400).json({
       success: false,
-      message: '잘못된 타입입니다.',
+      message: '잘못된 신고자 타입입니다.',
     });
   }
 
-  // 자기 자신을 신고하는 경우 방지
-  if (reporter_type === reported_type && reporter_id === reported_id) {
+  if (!['user', 'corp', 'job_post'].includes(reported_type)) {
+    return res.status(400).json({
+      success: false,
+      message: '잘못된 신고 대상 타입입니다.',
+    });
+  }
+
+  // 자기 자신을 신고하는 경우 방지 (유저/기업 신고에만 적용)
+  if (reported_type !== 'job_post' && reporter_type === reported_type && reporter_id === reported_id) {
     return res.status(400).json({
       success: false,
       message: '자기 자신을 신고할 수 없습니다.',
@@ -74,7 +81,14 @@ router.post('/reports', async (req, res) => {
     let user_id = null;
     let corp_id = null;
 
-    if (reporter_type === 'user' && reported_type === 'corp') {
+    if (reported_type === 'job_post') {
+      // 게시물 신고: 신고자 정보만 저장
+      if (reporter_type === 'user') {
+        user_id = reporter_id;
+      } else {
+        corp_id = reporter_id;
+      }
+    } else if (reporter_type === 'user' && reported_type === 'corp') {
       // 유저가 기업을 신고
       user_id = reporter_id;
       corp_id = reported_id;
@@ -91,7 +105,18 @@ router.post('/reports', async (req, res) => {
       [reporter_type, reporter_id, reported_type, reported_id, user_id, corp_id, reason]
     );
 
-    // 신고 횟수 확인 (트리거에 의해 자동으로 업데이트됨)
+    // 신고 횟수 업데이트 (report_counts 테이블)
+    await db.query(
+      `INSERT INTO report_counts (target_type, target_id, user_id, corp_id, report_count, is_hidden)
+       VALUES (?, ?, ?, ?, 1, FALSE)
+       ON DUPLICATE KEY UPDATE
+         report_count = report_count + 1,
+         is_hidden = IF(report_count + 1 >= 5, TRUE, is_hidden),
+         hidden_at = IF(report_count + 1 >= 5 AND hidden_at IS NULL, NOW(), hidden_at)`,
+      [reported_type, reported_id, user_id, corp_id]
+    );
+
+    // 신고 횟수 확인
     const [counts] = await db.query(
       `SELECT report_count, is_hidden
        FROM report_counts
@@ -101,6 +126,15 @@ router.post('/reports', async (req, res) => {
 
     const reportCount = counts[0]?.report_count || 0;
     const isHidden = counts[0]?.is_hidden || false;
+
+    // 게시글인 경우 job_post 테이블의 is_hidden도 업데이트
+    if (reported_type === 'job_post' && isHidden) {
+      await db.query(
+        `UPDATE job_post SET is_hidden = 1 WHERE id = ?`,
+        [reported_id]
+      );
+      console.log(`[신고] 게시글 ${reported_id} 자동 숨김 처리 (신고 ${reportCount}회)`);
+    }
 
     return res.status(201).json({
       success: true,
