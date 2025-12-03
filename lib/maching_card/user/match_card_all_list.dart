@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:math' as math;
@@ -78,6 +79,8 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {
+        // ✅ 탭 변경 시 UI 업데이트 (바로추천 버튼 표시/숨김)
+        setState(() {});
         if (_cacheTime == null ||
             DateTime.now().difference(_cacheTime!) >= kCacheDuration) {
           _fetchDataFromServer();
@@ -1547,14 +1550,15 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                   ),
                 ),
                 SizedBox(height: 16.h),
-                // ✅ 바로추천! 버튼 (카드 하단으로 이동, 크기 2배)
-                Center(
-                  child: _ShuffleIconButton(
-                    isShuffling: _isShuffling,
-                    onTap: _showShufflePopup,
-                    isLarge: true,
+                // ✅ 바로추천! 버튼 (오늘의 추천 탭에서만 노출)
+                if (_tabController.index == 0)
+                  Center(
+                    child: _ShuffleIconButton(
+                      isShuffling: _isShuffling,
+                      onTap: _showShufflePopup,
+                      isLarge: true,
+                    ),
                   ),
-                ),
               ],
             ),
           ),

@@ -578,6 +578,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
               'address': corp['address'],
               'category': corp['category'],
               'corp_images': corp['corp_images'] ?? [],
+              'corpImage1': corp['corpImage1'], // ✅ match_card와 동일한 첫번째 이미지
               'short_form_url': corp['short_form_url'],
               'corpLocations': corp['corpLocations'],
               'corpJobs': corp['corpJobs'],
@@ -610,6 +611,7 @@ class _NearbyCorpsScreenState extends State<NearbyCorpsScreen> {
                 'address': corp['address'],
                 'category': corp['category'],
                 'corp_images': corp['corp_images'] ?? [],
+                'corpImage1': corp['corpImage1'], // ✅ match_card와 동일한 첫번째 이미지
                 'short_form_url': corp['short_form_url'],
                 'corpLocations': corp['corpLocations'],
                 'corpJobs': corp['corpJobs'],
@@ -1191,10 +1193,12 @@ class _BottomCorpList extends StatelessWidget {
           final name = (corp['name'] ?? corp['corpName'] ?? '회사명').toString();
           final category =
               (corp['category'] ?? corp['category'] ?? '카테고리').toString();
-          final img = (corp['corp_images'] is List &&
-                  (corp['corp_images'] as List).isNotEmpty)
-              ? (corp['corp_images'] as List).first.toString()
-              : null;
+          // ✅ 첫 번째 이미지 (corpImage1) 우선 사용
+          final img = corp['corpImage1']?.toString() ??
+              ((corp['corp_images'] is List &&
+                      (corp['corp_images'] as List).isNotEmpty)
+                  ? (corp['corp_images'] as List).first.toString()
+                  : null);
           return GestureDetector(
             onTap: () => onTapItem(corp),
             child: SizedBox(

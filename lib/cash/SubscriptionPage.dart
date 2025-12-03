@@ -302,9 +302,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
   /// 초기 선택 설정: 데일리 탭 + 잔여 수량이 있는 가격이 높은 상품
   void _setInitialSelection() {
     if (!mounted) return;
-    
+
     setState(() {
-      // 데일리: 프론티어 자동 선택
+      // 데일리: 프론티어 자동 선택 (구매 가능한 상품 우선, 없으면 첫 번째 탭 선택)
       if (!isALocked && !isAPurchased) {
         _selectedDailyGrade = 'frontier';
         _playDailyLottieAnimation();
@@ -314,9 +314,13 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
       } else if (!isCLocked && !isCPurchased) {
         _selectedDailyGrade = 'basic';
         _playDailyLottieAnimation();
+      } else {
+        // 모든 슬롯이 잠금/구매 상태일 때도 첫 번째 탭 선택
+        _selectedDailyGrade = 'frontier';
+        _playDailyLottieAnimation();
       }
-      
-      // 서치: 프론티어 자동 선택
+
+      // 서치: 프론티어 자동 선택 (구매 가능한 상품 우선, 없으면 첫 번째 탭 선택)
       if (!isSearchALocked && !isSearchAPurchased) {
         _selectedSearchGrade = 'frontier';
         _playSearchLottieAnimation();
@@ -325,6 +329,10 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
         _playSearchLottieAnimation();
       } else if (!isSearchCLocked && !isSearchCPurchased) {
         _selectedSearchGrade = 'basic';
+        _playSearchLottieAnimation();
+      } else {
+        // 모든 슬롯이 잠금/구매 상태일 때도 첫 번째 탭 선택
+        _selectedSearchGrade = 'frontier';
         _playSearchLottieAnimation();
       }
     });
@@ -1493,19 +1501,29 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
   Widget _buildDailyAdSection() {
     // 선택된 상품 정보 가져오기 (잠금/구매 상태에 따라 우선순위 적용)
     Map<String, dynamic>? selectedItem;
+    bool isLocked = false;
+    bool isPurchased = false;
+    DateTime? lockedExpiresAt;
+
     if (_selectedDailyGrade != null) {
       String? productId;
       if (_selectedDailyGrade == 'frontier') {
-        // A가 잠겨있거나 구매 중이면 대체 상품 없음 (현재는 A만 사용)
         productId = 'corp_ad_A';
+        isLocked = isALocked;
+        isPurchased = isAPurchased;
+        lockedExpiresAt = _lockedAExpiresAt;
       } else if (_selectedDailyGrade == 'prime') {
-        // B가 잠겨있거나 구매 중이면 대체 상품 없음 (현재는 B만 사용)
         productId = 'corp_ad_B';
+        isLocked = isBLocked;
+        isPurchased = isBPurchased;
+        lockedExpiresAt = _lockedBExpiresAt;
       } else if (_selectedDailyGrade == 'basic') {
-        // C가 잠겨있거나 구매 중이면 대체 상품 없음 (현재는 C만 사용)
         productId = 'corp_ad_C';
+        isLocked = isCLocked;
+        isPurchased = isCPurchased;
+        lockedExpiresAt = _lockedCExpiresAt;
       }
-      
+
       if (productId != null && productId.isNotEmpty) {
         try {
           selectedItem = purchasableItems.firstWhere(
@@ -1515,6 +1533,28 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
           selectedItem = null;
         }
       }
+    }
+
+    // 상태 메시지 및 색상 결정
+    String? statusMessage;
+    Color? statusColor;
+    if (isPurchased) {
+      statusMessage = '광고 진행중';
+      statusColor = const Color(0xFF4CAF50); // 초록색
+    } else if (isLocked) {
+      if (lockedExpiresAt != null) {
+        final remaining = lockedExpiresAt.difference(DateTime.now());
+        if (remaining.isNegative) {
+          statusMessage = '곧 구매 가능';
+        } else {
+          final days = remaining.inDays;
+          final hours = remaining.inHours % 24;
+          statusMessage = '잔여 ${days > 0 ? '${days}일 ' : ''}${hours}시간 후 구매 가능';
+        }
+      } else {
+        statusMessage = '다른 기업 사용중';
+      }
+      statusColor = const Color(0xFFFF9800); // 주황색
     }
 
     // Lottie 애니메이션 파일 경로
@@ -1692,12 +1732,29 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
                                           ],
                                         ),
                                         const SizedBox(width: 12),
-                                        // 담기 버튼
-                                        _buildAddToCartButton(
-                                          selectedItem,
-                                          '데일리 광고 등록',
-                                          _dailyAddButtonController,
-                                        ),
+                                        // 담기 버튼 또는 상태 표시
+                                        if (statusMessage != null)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                            decoration: BoxDecoration(
+                                              color: statusColor?.withValues(alpha: 0.15),
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              statusMessage,
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                                color: statusColor,
+                                              ),
+                                            ),
+                                          )
+                                        else
+                                          _buildAddToCartButton(
+                                            selectedItem,
+                                            '데일리 광고 등록',
+                                            _dailyAddButtonController,
+                                          ),
                                       ],
                                     ),
                                     const SizedBox(height: 8),
@@ -1715,10 +1772,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
                                   // Summary (선택된 상품이 있을 때만) - 일잘러 직접 찾기와 동일한 스타일
                                   if (selectedItem != null)
                                     Text(
-                                      '*해당 상품은 구매 시점부터 7일간 사용 가능합니다.',
+                                      statusMessage != null
+                                          ? (isPurchased ? '*현재 광고가 진행중입니다.' : '*다른 기업이 사용중인 광고입니다.')
+                                          : '*해당 상품은 구매 시점부터 7일간 사용 가능합니다.',
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: Colors.grey.shade700,
+                                        color: statusMessage != null ? statusColor : Colors.grey.shade700,
                                         fontStyle: FontStyle.italic,
                                       ),
                                     ),
@@ -1743,28 +1802,60 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
   Widget _buildSearchAdSection() {
     // 선택된 상품 정보 가져오기 (잠금/구매 상태에 따라 우선순위 적용)
     Map<String, dynamic>? selectedItem;
+    bool isLocked = false;
+    bool isPurchased = false;
+    DateTime? lockedExpiresAt;
+
     if (_selectedSearchGrade != null) {
       String? productId;
       if (_selectedSearchGrade == 'frontier') {
-        // search_a가 잠겨있거나 구매 중이면 대체 상품 없음 (현재는 search_a만 사용)
-                                                  productId = 'corp_ad_search_a';
+        productId = 'corp_ad_search_a';
+        isLocked = isSearchALocked;
+        isPurchased = isSearchAPurchased;
+        lockedExpiresAt = _lockedSearchAExpiresAt;
       } else if (_selectedSearchGrade == 'prime') {
-        // search_b가 잠겨있거나 구매 중이면 대체 상품 없음 (현재는 search_b만 사용)
         productId = 'corp_ad_search_b';
+        isLocked = isSearchBLocked;
+        isPurchased = isSearchBPurchased;
+        lockedExpiresAt = _lockedSearchBExpiresAt;
       } else if (_selectedSearchGrade == 'basic') {
-        // search_c가 잠겨있거나 구매 중이면 대체 상품 없음 (현재는 search_c만 사용)
         productId = 'corp_ad_search_c';
+        isLocked = isSearchCLocked;
+        isPurchased = isSearchCPurchased;
+        lockedExpiresAt = _lockedSearchCExpiresAt;
       }
-      
+
       if (productId != null && productId.isNotEmpty) {
         try {
           selectedItem = purchasableItems.firstWhere(
             (item) => item['product_id'] == productId,
           );
-                                                  } catch (e) {
+        } catch (e) {
           selectedItem = null;
         }
       }
+    }
+
+    // 상태 메시지 및 색상 결정
+    String? statusMessage;
+    Color? statusColor;
+    if (isPurchased) {
+      statusMessage = '광고 진행중';
+      statusColor = const Color(0xFF4CAF50); // 초록색
+    } else if (isLocked) {
+      if (lockedExpiresAt != null) {
+        final remaining = lockedExpiresAt.difference(DateTime.now());
+        if (remaining.isNegative) {
+          statusMessage = '곧 구매 가능';
+        } else {
+          final days = remaining.inDays;
+          final hours = remaining.inHours % 24;
+          statusMessage = '잔여 ${days > 0 ? '${days}일 ' : ''}${hours}시간 후 구매 가능';
+        }
+      } else {
+        statusMessage = '다른 기업 사용중';
+      }
+      statusColor = const Color(0xFFFF9800); // 주황색
     }
 
     // Lottie 애니메이션 파일 경로
@@ -1938,12 +2029,29 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
                                             ],
                                           ),
                                         const SizedBox(width: 12),
-                                        // 담기 버튼
-                                        _buildAddToCartButton(
-                                          selectedItem,
-                                          '서치 광고 등록',
-                                          _searchAddButtonController,
-                                        ),
+                                        // 담기 버튼 또는 상태 표시
+                                        if (statusMessage != null)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                            decoration: BoxDecoration(
+                                              color: statusColor?.withValues(alpha: 0.15),
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              statusMessage,
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                                color: statusColor,
+                                              ),
+                                            ),
+                                          )
+                                        else
+                                          _buildAddToCartButton(
+                                            selectedItem,
+                                            '서치 광고 등록',
+                                            _searchAddButtonController,
+                                          ),
                                       ],
                                     ),
                                     const SizedBox(height: 8),
@@ -1961,10 +2069,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> with TickerProvider
                                   // Summary
                                   if (selectedItem != null)
                                     Text(
-                                      '*해당 상품은 구매 시점부터 7일간 사용 가능합니다.',
+                                      statusMessage != null
+                                          ? (isPurchased ? '*현재 광고가 진행중입니다.' : '*다른 기업이 사용중인 광고입니다.')
+                                          : '*해당 상품은 구매 시점부터 7일간 사용 가능합니다.',
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: Colors.grey.shade700,
+                                        color: statusMessage != null ? statusColor : Colors.grey.shade700,
                                         fontStyle: FontStyle.italic,
                                       ),
                                     ),

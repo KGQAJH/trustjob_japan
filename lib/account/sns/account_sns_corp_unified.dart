@@ -674,8 +674,11 @@ class _AccountSnsCorpUnifiedState extends State<AccountSnsCorpUnified> {
     final isSubmitEnabled = _canProceedToNextStep();
     final buttonText = isLastStep ? '회원가입 완료' : '다음';
 
+    // ✅ Android 하단 네비게이션 바 높이 계산
+    final bottomPadding = MediaQuery.of(context).viewPadding.bottom;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 0),
+      padding: EdgeInsets.only(bottom: bottomPadding), // ✅ 하단 여백 추가
       child: Row(
         children: [
           // 이전 버튼

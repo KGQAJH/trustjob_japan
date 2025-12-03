@@ -129,23 +129,37 @@ router.delete('/apply', async (req, res) => {
 
       // ✅ chat_room_status 퇴장 처리
       await pool.query(`
-        UPDATE chat_room_status 
+        UPDATE chat_room_status
         SET has_exited = 1, exited_at = NOW()
         WHERE room_id = ? AND user_id = ?
       `, [roomId, user_id]);
 
-      // ✅ exit 공지 삽입 (중복 방지)
-      const [exists] = await pool.query(
-        `SELECT 1 FROM chat_notice WHERE chat_room_id = ? AND type_code = 'exit' AND target_type = 'user'`,
-        [roomId]
-      );
+      // ✅ chat_rooms 테이블에 first_exit 기록 (최초 퇴장자 기록 - 자동 삭제용)
+      await pool.query(`
+        UPDATE chat_rooms
+        SET first_exit_type = COALESCE(first_exit_type, 'user'),
+            first_exit_at = COALESCE(first_exit_at, NOW())
+        WHERE id = ?
+      `, [roomId]);
 
-      if (!exists.length) {
-        await pool.query(`
-          INSERT INTO chat_notice (chat_room_id, type_code, target_type)
-          VALUES (?, 'exit', 'user')
-        `, [roomId]);
+      // ✅ exit 공지 삽입 (중복 방지) - 오류 발생 시 무시
+      try {
+        const [exists] = await pool.query(
+          `SELECT 1 FROM chat_notice WHERE chat_room_id = ? AND type_code = 'exit' AND target_type = 'user'`,
+          [roomId]
+        );
+
+        if (!exists.length) {
+          await pool.query(`
+            INSERT INTO chat_notice (chat_room_id, type_code, target_type)
+            VALUES (?, 'exit', 'user')
+          `, [roomId]);
+        }
+      } catch (noticeErr) {
+        console.log('⚠️ [chat_notice 삽입 실패 - 무시됨]', noticeErr.message);
       }
+
+      console.log(`✅ [지원 취소] 유저 ${user_id} 채팅방 ${roomId} 퇴장 처리 완료`);
     }
 
     if (result.affectedRows > 0) {

@@ -110,7 +110,7 @@ router.post('/', async (req, res) => {
 });
 
 
-// ✅ 찜 삭제 API
+// ✅ 찜 삭제 API + 채팅방 퇴장 처리
 router.delete('/', async (req, res) => {
   try {
     const { user_id, corp_id } = req.body;
@@ -120,6 +120,50 @@ router.delete('/', async (req, res) => {
 
     const sql = 'DELETE FROM favorites_corp WHERE user_id = ? AND corp_id = ?';
     const [result] = await pool.query(sql, [user_id, corp_id]);
+
+    // ✅ 채팅방 퇴장 처리 (유저가 찜 취소 시)
+    const [[room]] = await pool.query(
+      `SELECT id FROM chat_rooms WHERE user_id = ? AND corp_id = ?`,
+      [user_id, corp_id]
+    );
+
+    if (room) {
+      const roomId = room.id;
+
+      // ✅ chat_room_status 퇴장 처리
+      await pool.query(`
+        UPDATE chat_room_status
+        SET has_exited = 1, exited_at = NOW()
+        WHERE room_id = ? AND user_id = ?
+      `, [roomId, user_id]);
+
+      // ✅ chat_rooms 테이블에 first_exit 기록 (최초 퇴장자 기록)
+      await pool.query(`
+        UPDATE chat_rooms
+        SET first_exit_type = COALESCE(first_exit_type, 'user'),
+            first_exit_at = COALESCE(first_exit_at, NOW())
+        WHERE id = ?
+      `, [roomId]);
+
+      // ✅ exit 공지 삽입 (오류 발생 시 무시)
+      try {
+        const [exists] = await pool.query(
+          `SELECT 1 FROM chat_notice WHERE chat_room_id = ? AND type_code = 'exit' AND target_type = 'user'`,
+          [roomId]
+        );
+
+        if (!exists.length) {
+          await pool.query(`
+            INSERT INTO chat_notice (chat_room_id, type_code, target_type)
+            VALUES (?, 'exit', 'user')
+          `, [roomId]);
+        }
+      } catch (noticeErr) {
+        console.log('⚠️ [chat_notice 삽입 실패 - 무시됨]', noticeErr.message);
+      }
+
+      console.log(`✅ [찜 취소] 유저 ${user_id} 채팅방 ${roomId} 퇴장 처리 완료`);
+    }
 
     if (result.affectedRows > 0) {
       res.status(200).json({ message: '찜이 삭제되었습니다.' });

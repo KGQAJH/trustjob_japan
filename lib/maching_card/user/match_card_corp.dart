@@ -216,6 +216,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
   void dispose() {
     _newBadgeAnimationController.dispose();
     _scrollController.dispose();
+    // ✅ 숏폼 비디오 컨트롤러 정리
+    if (_isVideoReady) {
+      _controller.pause();
+      _controller.dispose();
+    }
+    _videoController?.dispose();
     super.dispose();
   }
 
@@ -252,9 +258,11 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
         await _fetchSummaryText();
       }
 
-      // ✅ 모든 데이터 로드 완료 후 화면 표시
+      // ✅ 모든 데이터 로드 완료 후 채팅 상태 재계산 및 화면 표시
       if (mounted) {
         setState(() {
+          isMutualChatReady = hasUserApplied && isLiked;
+          debugPrint('[CHAT-READY] hasUserApplied=$hasUserApplied, isLiked=$isLiked, isMutualChatReady=$isMutualChatReady');
           _isLoading = false;
         });
       }
@@ -851,6 +859,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
   }
 
   Future<void> _toggleLike() async {
+    // ✅ 찜 취소 시 확인 팝업 표시
+    if (isLiked) {
+      final result = await _showCancelLikeDialog();
+      if (result != true) return;
+    }
+
     final userId = widget.userData['userId']?.toString();
     final corpId = widget.corpId;
     if (userId == null || userId.isEmpty) return;
@@ -880,6 +894,61 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     } catch (e) {
       print('찜 요청 에러: $e');
     }
+  }
+
+  /// ✅ 찜 취소 확인 팝업
+  Future<bool?> _showCancelLikeDialog() async {
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: const Text(
+          '찜 취소',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        content: const Text(
+          '찜을 취소 하겠습니까?',
+          style: TextStyle(
+            fontSize: 15,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text(
+              '아니오',
+              style: TextStyle(
+                color: Colors.grey,
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: const Text(
+              '확인',
+              style: TextStyle(
+                color: Colors.white,
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   /// ✅ 스켈레톤 UI - 로딩 중 표시
@@ -1384,6 +1453,42 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
 
                   const SizedBox(height: 10),
 
+                  // ✅ 포트폴리오 다운로드 버튼
+                  Center(
+                    child: SizedBox(
+                      height: 70,
+                      width: 56 * 6,
+                      child: ElevatedButton(
+                        onPressed: (isMutualChatReady && hasPortfolio)
+                            ? _openPortfolioViewer
+                            : null,
+                        style: ElevatedButton.styleFrom(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          backgroundColor: const Color(0xFFEAB349),
+                          disabledBackgroundColor: Colors.grey,
+                          foregroundColor: Colors.white,
+                          elevation: 2,
+                        ),
+                        child: Text(
+                          (isMutualChatReady && hasPortfolio)
+                              ? '포트폴리오 다운로드'
+                              : hasPortfolio
+                                  ? '해당 유저가 "지원"하지 않았어요!'
+                                  : '포트폴리오를 등록하지 않았어요',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                              fontSize: 18),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
                   // ✅ 나는... 섹션
                   _buildFramedSection(
                     title: "나는...",
@@ -1454,69 +1559,6 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                         ),
                       ),
                     ),
-                  const SizedBox(height: 15),
-                  Center(
-                    child: SizedBox(
-                      height: 70,
-                      width: 56 * 6,
-                      child: ElevatedButton(
-                        onPressed: isMutualChatReady ? _openChat : null,
-                        style: ElevatedButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20), // 둥근 모서리
-                          ),
-                          backgroundColor: Colors.green,
-                          disabledBackgroundColor: Colors.grey,
-                          foregroundColor: Colors.black,
-                          elevation: 2,
-                        ),
-                        child: Text(
-                          isMutualChatReady
-                              ? '채팅 연결 바로하기'
-                              : '해당 유저가 "지원"하지 않았어요!', // 비활성 시 "test"s
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: Colors.black,
-                              fontSize: 18),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  // ✅ 포트폴리오 다운로드 버튼
-                  Center(
-                    child: SizedBox(
-                      height: 70,
-                      width: 56 * 6,
-                      child: ElevatedButton(
-                        onPressed: (isMutualChatReady && hasPortfolio)
-                            ? _openPortfolioViewer
-                            : null,
-                        style: ElevatedButton.styleFrom(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20), // 둥근 모서리
-                          ),
-                          backgroundColor: Colors.blue,
-                          disabledBackgroundColor: Colors.grey,
-                          foregroundColor: Colors.white,
-                          elevation: 2,
-                        ),
-                        child: Text(
-                          (isMutualChatReady && hasPortfolio)
-                              ? '포트폴리오 다운로드'
-                              : hasPortfolio
-                                  ? '해당 유저가 "지원"하지 않았어요!'
-                                  : '포트폴리오를 등록하지 않았어요',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white,
-                              fontSize: 18),
-                        ),
-                      ),
-                    ),
-                  ),
                   const SizedBox(height: 15),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16), // ⬅ 좌우 여백
@@ -1826,7 +1868,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
               ),
             ),
 
-            // ✅ 하단 고정 버튼
+            // ✅ 하단 고정 버튼 영역 (채팅 + 찜하기)
             Positioned(
               left: 0,
               right: 0,
@@ -1845,26 +1887,57 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                 ),
                 child: SafeArea(
                   top: false,
-                  child: ElevatedButton(
-                    onPressed: _toggleLike,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isLiked ? Colors.red : Color(0xFFEAB349),
-                      minimumSize:
-                          const Size(double.infinity, _bottomButtonHeight),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  child: Row(
+                    children: [
+                      // ✅ 채팅 버튼 (조건 만족 시 활성화)
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: isMutualChatReady ? _openChat : null,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green,
+                            disabledBackgroundColor: Colors.grey,
+                            minimumSize: Size(0, _bottomButtonHeight),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 0,
+                          ),
+                          child: Text(
+                            isMutualChatReady ? "채팅하기" : "채팅 대기",
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                        ),
                       ),
-                      elevation: 0,
-                    ),
-                    child: Text(
-                      isLiked ? "찜 취소" : "찜하기",
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        fontFamily: 'NotoSansKR',
+                      const SizedBox(width: 12),
+                      // ✅ 찜하기/찜 취소 버튼
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: _toggleLike,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: isLiked ? Colors.red : Color(0xFFEAB349),
+                            minimumSize: Size(0, _bottomButtonHeight),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 0,
+                          ),
+                          child: Text(
+                            isLiked ? "찜 취소" : "찜하기",
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),

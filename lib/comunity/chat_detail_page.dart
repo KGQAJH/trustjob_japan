@@ -343,7 +343,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
   }
 
   void connectSocket() {
-    debugPrint('🔌 [ChatDetail] connectSocket 호출 - roomId: $roomId, currentUserType: ${widget.currentUserType}');
+    debugPrint(
+        '🔌 [ChatDetail] connectSocket 호출 - roomId: $roomId, currentUserType: ${widget.currentUserType}');
 
     // 기존 소켓이 있으면 정리
     if (socket != null) {
@@ -374,7 +375,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       final joinData = {
         'roomId': roomId.toString(), // ✅ 문자열로 통일
         'userType': widget.currentUserType,
-        'userId': widget.currentUserType == 'user' ? widget.userId : widget.corpId,
+        'userId':
+            widget.currentUserType == 'user' ? widget.userId : widget.corpId,
       };
       debugPrint('📌 [ChatDetail] joinRoom 전송 데이터: $joinData');
       socket?.emit('joinRoom', joinData);
@@ -388,7 +390,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
 
     socket?.onConnect((_) {
       debugPrint('🟢 [ChatDetail] WebSocket 연결됨, roomId: $roomId');
-      debugPrint('🟢 [ChatDetail] currentUserType: ${widget.currentUserType}, userId: ${widget.userId}, corpId: ${widget.corpId}');
+      debugPrint(
+          '🟢 [ChatDetail] currentUserType: ${widget.currentUserType}, userId: ${widget.userId}, corpId: ${widget.corpId}');
       sendJoinRoom();
     });
 
@@ -529,7 +532,8 @@ class _ChatDetailPageState extends State<ChatDetailPage>
       'message': msg,
     };
 
-    debugPrint('📤 [ChatDetail] sendMessage 전송: roomId=${roomId.toString()}, sender_type=${widget.currentUserType}');
+    debugPrint(
+        '📤 [ChatDetail] sendMessage 전송: roomId=${roomId.toString()}, sender_type=${widget.currentUserType}');
     socket?.emit('sendMessage', data);
 
     // ✅ 전송 실패 시 임시 메시지 제거 (5초 후)
@@ -911,12 +915,32 @@ class _ChatDetailPageState extends State<ChatDetailPage>
                 ..sort((a, b) => a.priority.compareTo(b.priority)),
             ),
           ] else ...[
-            // 디버깅용: 공지사항이 없을 때 표시
+            // ✅ 건전한 채팅 문화 안내 배너
             Container(
-              padding: const EdgeInsets.all(8.0),
-              child: Text(
-                '🔍 [디버깅] 공지사항 수: ${_notices.length}, roomId: $roomId',
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF8E1),
+                border: Border(
+                  bottom: BorderSide(color: const Color(0xFFEAB349), width: 1),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.campaign,
+                      size: 18, color: const Color(0xFFEAB349)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '서로를 존중하는 건전한 대화 문화를 만들어 주세요.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.white,
+                        fontFamily: 'NotoSansKR',
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

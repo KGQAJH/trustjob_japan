@@ -650,6 +650,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
               'birthdate': user['birthdate'],
               'gender': user['gender'],
               'images': user['images'] ?? [],
+              'userImage1': user['userImage1'], // ✅ match_card와 동일한 첫번째 이미지
               'userLocations': user['userLocations'],
               'userJobs': user['userJobs'],
               'userWorkTypes': user['userWorkTypes'],
@@ -686,6 +687,7 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                 'birthdate': user['birthdate'],
                 'gender': user['gender'],
                 'images': user['images'] ?? [],
+                'userImage1': user['userImage1'], // ✅ match_card와 동일한 첫번째 이미지
                 'userLocations': user['userLocations'],
                 'userJobs': user['userJobs'],
                 'userWorkTypes': user['userWorkTypes'],
@@ -1326,10 +1328,11 @@ class _BottomCorpList extends StatelessWidget {
             }
             return '구직';
           })();
-          final img =
-              (user['images'] is List && (user['images'] as List).isNotEmpty)
+          // ✅ 첫 번째 이미지 (userImage1) 우선 사용
+          final img = user['userImage1']?.toString() ??
+              ((user['images'] is List && (user['images'] as List).isNotEmpty)
                   ? (user['images'] as List).first.toString()
-                  : null;
+                  : null);
           return GestureDetector(
             onTap: () => onTapItem(user),
             child: SizedBox(

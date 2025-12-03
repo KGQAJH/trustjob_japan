@@ -199,9 +199,11 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
         await _fetchSummaryText();
       }
 
-      // ✅ 모든 데이터 로드 완료 후 화면 표시
+      // ✅ 모든 데이터 로드 완료 후 채팅 상태 재계산 및 화면 표시
       if (mounted) {
         setState(() {
+          isMutualChatReady = isApplied && isCorpLikedMe;
+          debugPrint('[CHAT-READY] isApplied=$isApplied, isCorpLikedMe=$isCorpLikedMe, isMutualChatReady=$isMutualChatReady');
           isLoading = false;
         });
       }
@@ -925,6 +927,65 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     }
   }
 
+  /// ✅ 지원 취소 확인 팝업
+  Future<void> _showCancelApplyDialog() async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: const Text(
+          '지원 취소',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        content: const Text(
+          '지원을 취소 하겠습니까?',
+          style: TextStyle(
+            fontSize: 15,
+            fontFamily: 'NotoSansKR',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text(
+              '아니오',
+              style: TextStyle(
+                color: Colors.grey,
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: const Text(
+              '확인',
+              style: TextStyle(
+                color: Colors.white,
+                fontFamily: 'NotoSansKR',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (result == true) {
+      await cancelApply();
+    }
+  }
+
   @override
   void dispose() {
     _newBadgeAnimationController.dispose();
@@ -1314,37 +1375,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                     ),
                   ),
                   const SizedBox(height: 15),
-                  // ✅ UI만 숨김 (로직은 유지)
-                  if (false) // UI 비활성화
-                    Center(
-                      child: SizedBox(
-                        height: 70,
-                        width: 56 * 6,
-                        child: ElevatedButton(
-                          onPressed: isMutualChatReady ? _openChat : null,
-                          style: ElevatedButton.styleFrom(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            backgroundColor: Colors.green,
-                            disabledBackgroundColor: Colors.grey,
-                            foregroundColor: Colors.black,
-                            elevation: 2,
-                          ),
-                          child: Text(
-                            isMutualChatReady
-                                ? '채팅 연결 바로하기'
-                                : '해당 기업이 "찜"하지 않았어요!',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: Colors.black,
-                                fontSize: 20),
-                          ),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 15),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 16), // ⬅ 좌우 여백
                     child: Text(
@@ -1484,7 +1514,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
               ),
             ),
 
-            // ✅ 하단 고정 지원하기 버튼
+            // ✅ 하단 고정 버튼 영역 (채팅 + 지원하기)
             Positioned(
               bottom: 0,
               left: 0,
@@ -1503,27 +1533,58 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                 ),
                 child: SafeArea(
                   top: false,
-                  child: ElevatedButton(
-                    onPressed: isApplied ? cancelApply : applyToFavorite,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor:
-                          isApplied ? Colors.red : Color(0xFFEAB349),
-                      minimumSize:
-                          const Size(double.infinity, _bottomButtonHeight),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  child: Row(
+                    children: [
+                      // ✅ 채팅 버튼 (조건 만족 시 활성화)
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: isMutualChatReady ? _openChat : null,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green,
+                            disabledBackgroundColor: Colors.grey,
+                            minimumSize: Size(0, _bottomButtonHeight),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 0,
+                          ),
+                          child: Text(
+                            isMutualChatReady ? "채팅하기" : "채팅 대기",
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                        ),
                       ),
-                      elevation: 0,
-                    ),
-                    child: Text(
-                      isApplied ? "지원 취소" : "지원하기",
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        fontFamily: 'NotoSansKR',
+                      const SizedBox(width: 12),
+                      // ✅ 지원하기/지원 취소 버튼
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: isApplied ? _showCancelApplyDialog : applyToFavorite,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor:
+                                isApplied ? Colors.red : Color(0xFFEAB349),
+                            minimumSize: Size(0, _bottomButtonHeight),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 0,
+                          ),
+                          child: Text(
+                            isApplied ? "지원 취소" : "지원하기",
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                              fontFamily: 'NotoSansKR',
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ),

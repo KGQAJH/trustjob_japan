@@ -164,12 +164,15 @@ router.get('/nearby-corps', async (req, res) => {
           SELECT compressed_s3_key, s3_key
           FROM uploaded_images_corp
           WHERE corp_id = ?
-          ORDER BY upload_date DESC
+          ORDER BY upload_date ASC
           LIMIT 3
         `, [corp.corpId]);
 
         const { getPresignedUrl_corp } = require('./getPresignedUrl_corp');
         const corp_images = imgRows.map(img => getPresignedUrl_corp(img.compressed_s3_key || img.s3_key));
+
+        // ✅ 첫 번째 이미지 (corpImage1)
+        const corpImage1 = corp_images.length > 0 ? corp_images[0] : null;
 
         return {
           corpId: corp.corpId,
@@ -177,6 +180,7 @@ router.get('/nearby-corps', async (req, res) => {
           address: corp.address,
           category: corp.category,
           corp_images,
+          corpImage1,
           corpLocations: corp.corpLocations,
           corpJobs: corp.corpJobs,
           corpWorkTypes: corp.corpWorkTypes,
@@ -294,12 +298,15 @@ router.get('/nearby-users', async (req, res) => {
           SELECT compressed_s3_key, s3_key
           FROM uploaded_images
           WHERE user_id = ?
-          ORDER BY upload_date DESC
+          ORDER BY upload_date ASC
           LIMIT 3
         `, [user.userId]);
 
         const { getPresignedUrl } = require('./getPresignedUrl');
         const images = imgRows.map(img => getPresignedUrl(img.compressed_s3_key || img.s3_key));
+
+        // ✅ 첫 번째 이미지 (userImage1)
+        const userImage1 = images.length > 0 ? images[0] : null;
 
         // 개인정보 보호를 위해 좌표 랜덤화 (실제 위치에서 ±1km 이내)
         const randomizedCoords = randomizeCoordinates(coords.lat, coords.lng);
@@ -311,6 +318,7 @@ router.get('/nearby-users', async (req, res) => {
           birthdate: user.birthdate,
           gender: user.gender,
           images,
+          userImage1,
           userLocations: user.userLocations,
           userJobs: user.userJobs,
           userWorkTypes: user.userWorkTypes,

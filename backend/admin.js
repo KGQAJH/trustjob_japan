@@ -608,6 +608,7 @@ function formatTimeLeft(seconds) {
 /**
  * POST /admin/push - 전체 푸시 알림 전송 (새 fcm_tokens 테이블 사용)
  * Body: { title, body, type }
+ * ✅ 광고성 정보 알림(marketing_terms)이 OFF인 유저에게는 푸시를 보내지 않음
  */
 router.post('/push', async (req, res) => {
   const { title, body, type = 'all' } = req.body;
@@ -618,46 +619,98 @@ router.post('/push', async (req, res) => {
 
   try {
     let tokens = [];
+    let skippedCount = 0; // 광고성 알림 OFF로 스킵된 유저 수
 
-    // ✅ 새로운 fcm_tokens 테이블에서 조회 (간소화 버전 - 관리자 푸시는 알람 설정 무시)
+    // ✅ 광고성 정보 알림(marketing_terms)이 ON인 유저만 조회
     if (type === 'all') {
-      const [allTokens] = await db.query(
+      // 유저: marketing_terms = 1인 경우만
+      const [userTokens] = await db.query(
         `SELECT DISTINCT ft.token
          FROM fcm_tokens ft
-         LEFT JOIN users u ON (ft.target_type = 'user' AND u.id = ft.target_id)
+         JOIN users u ON ft.target_type = 'user' AND u.id = ft.target_id
          WHERE ft.is_active = 1
-         AND (u.deleted_at IS NULL OR ft.target_type = 'corp')`
+         AND u.deleted_at IS NULL
+         AND u.marketing_terms = 1`
       );
-      tokens = allTokens.map(row => row.token);
+
+      // 기업: marketing_terms = 1인 경우만
+      const [corpTokens] = await db.query(
+        `SELECT DISTINCT ft.token
+         FROM fcm_tokens ft
+         JOIN company c ON ft.target_type = 'corp' AND c.id = ft.target_id
+         WHERE ft.is_active = 1
+         AND c.marketing_terms = 1`
+      );
+
+      tokens = [...userTokens.map(row => row.token), ...corpTokens.map(row => row.token)];
+
+      // 스킵된 유저 수 계산
+      const [[totalUsers]] = await db.query(
+        `SELECT COUNT(DISTINCT ft.target_id) as count FROM fcm_tokens ft
+         JOIN users u ON ft.target_type = 'user' AND u.id = ft.target_id
+         WHERE ft.is_active = 1 AND u.deleted_at IS NULL`
+      );
+      const [[totalCorps]] = await db.query(
+        `SELECT COUNT(DISTINCT ft.target_id) as count FROM fcm_tokens ft
+         JOIN company c ON ft.target_type = 'corp' AND c.id = ft.target_id
+         WHERE ft.is_active = 1`
+      );
+      skippedCount = (totalUsers.count + totalCorps.count) - (userTokens.length + corpTokens.length);
+
     } else if (type === 'users') {
+      // ✅ 유저: marketing_terms = 1인 경우만
       const [userTokens] = await db.query(
         `SELECT DISTINCT ft.token
          FROM fcm_tokens ft
          JOIN users u ON u.id = ft.target_id
          WHERE ft.target_type = 'user'
          AND ft.is_active = 1
-         AND u.deleted_at IS NULL`
+         AND u.deleted_at IS NULL
+         AND u.marketing_terms = 1`
       );
       tokens = userTokens.map(row => row.token);
+
+      // 스킵된 유저 수 계산
+      const [[totalUsers]] = await db.query(
+        `SELECT COUNT(DISTINCT ft.target_id) as count FROM fcm_tokens ft
+         JOIN users u ON ft.target_type = 'user' AND u.id = ft.target_id
+         WHERE ft.is_active = 1 AND u.deleted_at IS NULL`
+      );
+      skippedCount = totalUsers.count - userTokens.length;
+
     } else if (type === 'companies') {
-      // ✅ JOIN 제거 - fcm_tokens 테이블에만 의존 (company 테이블 데이터 불일치 대응)
+      // ✅ 기업: marketing_terms = 1인 경우만
       const [companyTokens] = await db.query(
         `SELECT DISTINCT ft.token
          FROM fcm_tokens ft
+         JOIN company c ON c.id = ft.target_id
          WHERE ft.target_type = 'corp'
-         AND ft.is_active = 1`
+         AND ft.is_active = 1
+         AND c.marketing_terms = 1`
       );
       tokens = companyTokens.map(row => row.token);
+
+      // 스킵된 기업 수 계산
+      const [[totalCorps]] = await db.query(
+        `SELECT COUNT(DISTINCT ft.target_id) as count FROM fcm_tokens ft
+         JOIN company c ON ft.target_type = 'corp' AND c.id = ft.target_id
+         WHERE ft.is_active = 1`
+      );
+      skippedCount = totalCorps.count - companyTokens.length;
     }
 
     if (tokens.length === 0) {
-      return res.status(404).json({ error: '전송할 토큰이 없습니다.' });
+      return res.status(404).json({
+        error: '전송할 토큰이 없습니다.',
+        skippedByMarketing: skippedCount,
+        message: skippedCount > 0 ? `${skippedCount}명이 광고성 정보 알림을 OFF했습니다.` : null
+      });
     }
 
     // 중복 제거
     tokens = [...new Set(tokens)];
 
-    console.log(`[ADMIN] 푸시 전송 시작: ${tokens.length}개 토큰`);
+    console.log(`[ADMIN] 푸시 전송 시작: ${tokens.length}개 토큰 (광고성 알림 OFF로 ${skippedCount}명 제외)`);
 
     // FCM 전송 (✅ 자동 정리 활성화)
     let successCount = 0;
@@ -695,7 +748,8 @@ router.post('/push', async (req, res) => {
       message: '푸시 알림 전송 완료',
       totalTokens: tokens.length,
       successCount,
-      failCount
+      failCount,
+      skippedByMarketing: skippedCount // ✅ 광고성 알림 OFF로 스킵된 유저 수
     });
   } catch (error) {
     console.error('[ADMIN] 푸시 전송 실패:', error);
