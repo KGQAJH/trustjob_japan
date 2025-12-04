@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/function/back_act_btn.dart';
 import 'package:trustjob/input_data/user/0_upload_shape.dart';
@@ -10,6 +11,7 @@ class TopNavigationBarNomalFormMain extends StatefulWidget {
   final String currentUserType; // 'user' or 'corp'
   final Function(bool)? onReportModeChanged; // ✅ 신고 모드 콜백 추가
   final VoidCallback? onSettings; // ✅ 설정 버튼 콜백 추가
+  final VoidCallback? onShop; // ✅ 상점 버튼 콜백 추가
   final List<Tab>? tabs; // Optional tab list
   final TabController? tabController; // Optional tab controller
   final bool isScrolled; // Scroll state for gradient effect
@@ -21,6 +23,7 @@ class TopNavigationBarNomalFormMain extends StatefulWidget {
     required this.currentUserType,
     this.onReportModeChanged, // ✅ 신고 모드 콜백
     this.onSettings, // ✅ 설정 버튼 콜백
+    this.onShop, // ✅ 상점 버튼 콜백
     this.tabs,
     this.tabController,
     this.isScrolled = false,
@@ -102,13 +105,25 @@ class _TopNavigationBarNomalFormState
                   children: [
                     if (widget.onReportModeChanged != null)
                       IconButton(
-                        icon: const Icon(Icons.report_outlined,
-                            color: Colors.red),
+                        icon: SvgPicture.asset(
+                          'assets/icon_img/report.svg',
+                          width: 20.w,
+                          height: 20.h,
+                          colorFilter: const ColorFilter.mode(
+                            Colors.red,
+                            BlendMode.srcIn,
+                          ),
+                        ),
                         onPressed: () {
                           // 신고 모드 활성화
                           widget.onReportModeChanged?.call(true);
                         },
                       ),
+                    IconButton(
+                      icon: Icon(Icons.shopping_cart,
+                          color: Color(0xFFEAB349)),
+                      onPressed: widget.onShop,
+                    ),
                     if (widget.onSettings != null)
                       IconButton(
                         icon: Icon(Icons.settings,

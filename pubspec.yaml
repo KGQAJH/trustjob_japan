@@ -158,6 +158,7 @@ flutter:
     - assets/lottie/daily_ads.json
     - assets/lottie/nv_card.json
     - assets/icon_img/cash/seed.svg
+    - assets/icon_img/report.svg
 
     #- assets/location.png
 

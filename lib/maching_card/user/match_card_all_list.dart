@@ -756,6 +756,18 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                   _selectedReportCardId = null;
                 });
               },
+              onShop: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => SubscriptionPageUser(
+                      userId: widget.userId,
+                      corpId: '',
+                      currentUserType: 'user',
+                    ),
+                  ),
+                );
+              },
               tabs: const [
                 Tab(text: "오늘의 추천!"),
                 Tab(text: "지원 리스트"),
@@ -2331,30 +2343,30 @@ class _ShuffleIconButtonState extends State<_ShuffleIconButton>
             ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(borderRadius),
-              color: const Color(0xFFEAB349),
+              color: Colors.white,
               border: widget.isShuffling
                   ? null
                   : Border.all(
-                      color: Colors.white.withOpacity(highlightOpacity),
+                      color: const Color(0xFFEAB349).withOpacity(highlightOpacity),
                       width: borderWidth,
                     ),
               boxShadow: widget.isShuffling
                   ? null
                   : [
                       BoxShadow(
-                        color: Colors.white.withOpacity(highlightOpacity * 0.5),
+                        color: const Color(0xFFEAB349).withOpacity(highlightOpacity * 0.5),
                         blurRadius: widget.isLarge ? 10 : 6,
                         spreadRadius: widget.isLarge ? 1 : 0,
                       ),
                     ],
             ),
             child: Text(
-              '바로추천!',
+              '다시 뽑기!',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: fontSize,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
+                color: const Color(0xFFEAB349),
                 fontFamily: 'NotoSansKR',
               ),
             ),
