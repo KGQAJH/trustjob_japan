@@ -93,7 +93,7 @@ class _TopNavigationBarNomalFormState
                 Row(
                   children: [
                     IconButton(
-                      icon: Icon(Icons.store,
+                      icon: Icon(Icons.shopping_cart,
                           color: Color(0xFFEAB349)), // 🛍 상점 아이콘
                       onPressed: () {
                         // 기업 vs 유저 두 경로로 라우팅 분기
