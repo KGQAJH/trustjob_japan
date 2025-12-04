@@ -1837,10 +1837,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                 _selectedDailyGrade == 'premium',
                 onTap: () {
                   setState(() {
-                    if (_selectedDailyGrade == 'premium') {
-                      _selectedDailyGrade = null;
-                      _dailyLottieController?.stop();
-                    } else {
+                    // ✅ 두 번 클릭해도 선택 해제되지 않음
+                    if (_selectedDailyGrade != 'premium') {
                       _selectedDailyGrade = 'premium';
                       _playDailyLottieAnimation();
                     }
@@ -1853,10 +1851,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                 _selectedDailyGrade == 'prime',
                 onTap: () {
                   setState(() {
-                    if (_selectedDailyGrade == 'prime') {
-                      _selectedDailyGrade = null;
-                      _dailyLottieController?.stop();
-                    } else {
+                    // ✅ 두 번 클릭해도 선택 해제되지 않음
+                    if (_selectedDailyGrade != 'prime') {
                       _selectedDailyGrade = 'prime';
                       _playDailyLottieAnimation();
                     }
@@ -1869,10 +1865,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                 _selectedDailyGrade == 'classic',
                 onTap: () {
                   setState(() {
-                    if (_selectedDailyGrade == 'classic') {
-                      _selectedDailyGrade = null;
-                      _dailyLottieController?.stop();
-                    } else {
+                    // ✅ 두 번 클릭해도 선택 해제되지 않음
+                    if (_selectedDailyGrade != 'classic') {
                       _selectedDailyGrade = 'classic';
                       _playDailyLottieAnimation();
                     }
@@ -2095,10 +2089,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                 _selectedSearchGrade == 'premium',
                 onTap: () {
                   setState(() {
-                    if (_selectedSearchGrade == 'premium') {
-                      _selectedSearchGrade = null;
-                      _searchLottieController?.stop();
-                    } else {
+                    // ✅ 두 번 클릭해도 선택 해제되지 않음
+                    if (_selectedSearchGrade != 'premium') {
                       _selectedSearchGrade = 'premium';
                       _playSearchLottieAnimation();
                     }
@@ -2111,10 +2103,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                 _selectedSearchGrade == 'prime',
                 onTap: () {
                   setState(() {
-                    if (_selectedSearchGrade == 'prime') {
-                      _selectedSearchGrade = null;
-                      _searchLottieController?.stop();
-                    } else {
+                    // ✅ 두 번 클릭해도 선택 해제되지 않음
+                    if (_selectedSearchGrade != 'prime') {
                       _selectedSearchGrade = 'prime';
                       _playSearchLottieAnimation();
                     }
@@ -2127,10 +2117,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                 _selectedSearchGrade == 'classic',
                 onTap: () {
                   setState(() {
-                    if (_selectedSearchGrade == 'classic') {
-                      _selectedSearchGrade = null;
-                      _searchLottieController?.stop();
-                    } else {
+                    // ✅ 두 번 클릭해도 선택 해제되지 않음
+                    if (_selectedSearchGrade != 'classic') {
                       _selectedSearchGrade = 'classic';
                       _playSearchLottieAnimation();
                     }
@@ -2340,7 +2328,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
     });
   }
 
-  /// 담기 버튼 빌더 (글로우 효과 및 외부 광선 애니메이션 포함)
+  /// 담기 버튼 빌더 (반짝이는 효과)
   Widget _buildAddToCartButton(
     Map<String, dynamic> item,
     String category,
@@ -2354,20 +2342,22 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
         animation: controller ?? const AlwaysStoppedAnimation(0.0),
         builder: (context, child) {
           final animationValue = controller?.value ?? 0.0;
-          // 텍스트 색상: 투명(0)에서 노란색(1)으로 변화
-          final textColor = Color.fromARGB(
-            255,
-            255,
-            179,
-            37,
-          ).withValues(alpha: animationValue);
-          
-          return Text(
-            '담기',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: textColor,
+          // 텍스트 색상 (주황색 ~ 금색 사이에서 반짝임, 항상 보임)
+          final textColor = Color.lerp(
+            const Color(0xFFFF9500), // 주황색
+            const Color(0xFFFFD700), // 금색
+            animationValue,
+          )!;
+
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Text(
+              '담기',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: textColor,
+              ),
             ),
           );
         },
@@ -2498,22 +2488,27 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
     final isCartEmpty = _cartItems.isEmpty;
     final canPurchase = !isCartEmpty && remainingCoin >= 0;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Colors.grey.shade300, width: 1),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // 상단 하이라이트 바 (바텀 네비게이션 스타일)
+        Container(
+          height: 1,
+          color: const Color(0xFFEAB349).withOpacity(0.5),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, -2),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: SafeArea(
+          child: SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -2716,6 +2711,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
           ],
         ),
       ),
+        ),
+      ],
     );
   }
 
