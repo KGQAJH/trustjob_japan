@@ -1,0 +1,5 @@
+#include "Generated.xcconfig"
+FLUTTER_BUILD_MODE=release
+FLUTTER_BUILD_NAME=1.5.4
+FLUTTER_BUILD_NUMBER=1
+

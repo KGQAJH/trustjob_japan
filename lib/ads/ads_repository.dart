@@ -1,9 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import '../config/app_config.dart';
 
-/// 서버 베이스 URL은 http 유지
-const String kAdsBase = 'https://api.itlab.io.kr';
+/// 서버 베이스 URL (환경별로 자동 설정)
+final String kAdsBase = AppConfig.apiBaseUrl;
 
 /// 상대경로 → 절대경로 (http 그대로 유지)
 String _absHttp(String? url) {

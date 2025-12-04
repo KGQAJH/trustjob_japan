@@ -1,25 +1,41 @@
 {
-    // Use IntelliSense to learn about possible attributes.
-    // Hover to view descriptions of existing attributes.
-    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
-    "version": "0.2.0",
-    "configurations": [
-        {
-            "name": "trustjob_real",
-            "request": "launch",
-            "type": "dart"
-        },
-        {
-            "name": "trustjob_real (profile mode)",
-            "request": "launch",
-            "type": "dart",
-            "flutterMode": "profile"
-        },
-        {
-            "name": "trustjob_real (release mode)",
-            "request": "launch",
-            "type": "dart",
-            "flutterMode": "release"
-        }
-    ]
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "QA (Android)",
+      "request": "launch",
+      "type": "dart",
+      "args": [
+        "--dart-define=ENVIRONMENT=qa",
+        "--dart-define=API_BASE_URL=https://52.79.203.61"
+      ]
+    },
+    {
+      "name": "QA (iOS)",
+      "request": "launch",
+      "type": "dart",
+      "args": [
+        "--dart-define=ENVIRONMENT=qa",
+        "--dart-define=API_BASE_URL=https://52.79.203.61"
+      ]
+    },
+    {
+      "name": "Production (Android)",
+      "request": "launch",
+      "type": "dart",
+      "args": [
+        "--dart-define=ENVIRONMENT=prod",
+        "--dart-define=API_BASE_URL=https://api.itlab.io.kr"
+      ]
+    },
+    {
+      "name": "Production (iOS)",
+      "request": "launch",
+      "type": "dart",
+      "args": [
+        "--dart-define=ENVIRONMENT=prod",
+        "--dart-define=API_BASE_URL=https://api.itlab.io.kr"
+      ]
+    }
+  ]
 }

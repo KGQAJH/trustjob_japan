@@ -68,6 +68,18 @@ android {
         debug {
             signingConfig signingConfigs.debug
         }
+
+        // ========================================
+        // QA 빌드 타입 추가
+        // ========================================
+        qa {
+            initWith release
+            applicationIdSuffix ".qa"
+            versionNameSuffix "-qa"
+            signingConfig signingConfigs.debug // QA는 debug 키 사용
+            minifyEnabled false
+            shrinkResources false
+        }
     }
 }
 

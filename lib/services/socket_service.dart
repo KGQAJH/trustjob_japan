@@ -1,5 +1,6 @@
 import 'package:socket_io_client/socket_io_client.dart' as IO;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../config/app_config.dart';
 
 /// 글로벌 Socket.io 연결 관리 서비스 (Singleton)
 /// 앱 전체에서 하나의 Socket.io 연결을 유지하여 동시접속자 추적
@@ -29,7 +30,7 @@ class SocketService {
 
       // Socket.io 연결 설정
       _socket = IO.io(
-        'https://api.itlab.io.kr',
+        AppConfig.apiBaseUrl,
         IO.OptionBuilder()
             .setTransports(['websocket']) // 웹소켓만 사용
             .enableAutoConnect() // 자동 연결
