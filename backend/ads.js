@@ -219,7 +219,7 @@ router.get('/company_images', async (req, res) => {
 
 // ✅ 특정 광고의 잠금 정보 조회 (다른 기업이 점유 중인지 + 만료 시간)
 router.get('/lock_info', async (req, res) => {
-  const { ad_type } = req.query;
+  const { ad_type, corp_id: myCorpId } = req.query;
 
   if (!ad_type) {
     return res.status(400).json({ success: false, message: 'ad_type 필요' });
@@ -237,9 +237,11 @@ router.get('/lock_info', async (req, res) => {
     );
 
     if (rows.length > 0) {
+      // 본인 광고인 경우 locked: false (타입 변환하여 비교)
+      const isMyAd = myCorpId && String(rows[0].corp_id) === String(myCorpId);
       return res.json({
         success: true,
-        locked: true,
+        locked: !isMyAd,
         corp_id: rows[0].corp_id,
         expires_at: rows[0].expires_at
       });

@@ -411,6 +411,22 @@ function calculateJobScore(userJobs, corpJobs) {
   }
 
   if (intersection.length === 0) {
+    // ✅ 같은 카테고리인지 확인 (카테고리 = 첫 번째 공백 이전 문자열)
+    const extractCategory = (job) => {
+      const parts = job.trim().split(' ');
+      return parts.length > 1 ? parts[0].toLowerCase() : job.toLowerCase();
+    };
+
+    const userCategories = userArr.map(extractCategory);
+    const corpCategories = corpArr.map(extractCategory);
+
+    const hasSameCategory = userCategories.some(uCat => corpCategories.includes(uCat));
+
+    if (hasSameCategory) {
+      console.log(`[JOB] 직무 불일치하지만 같은 카테고리, User=[${userArr.join(', ')}], Corp=[${corpArr.join(', ')}], 점수=4`);
+      return 4;  // 같은 카테고리면 4점 부여
+    }
+
     console.log(`[JOB] 교집합 없음, User=[${userArr.join(', ')}], Corp=[${corpArr.join(', ')}], 점수=0`);
     return 0;
   }

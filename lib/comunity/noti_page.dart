@@ -786,6 +786,53 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
         // 알림 목록 새로고침
         _fetchAlarms();
+      } else if (response.statusCode == 400) {
+        // ✅ 이미 수락된 지원자가 있는 경우
+        final data = jsonDecode(response.body);
+        debugPrint('🔔 [수락 API 오류] already_accepted: ${data['already_accepted']}');
+
+        if (data['already_accepted'] == true) {
+          // 팝업 표시
+          showDialog(
+            context: context,
+            builder: (context) => AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              title: const Text(
+                '알림',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+              content: const Text(
+                '이미 요청이 완료되었습니다.',
+                style: TextStyle(fontSize: 16),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    // 알림 목록 새로고침
+                    _fetchAlarms();
+                  },
+                  child: const Text(
+                    '확인',
+                    style: TextStyle(
+                      color: Color.fromARGB(255, 234, 179, 73),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(data['message'] ?? '수락 처리 중 오류가 발생했습니다.')),
+          );
+        }
       } else {
         debugPrint(
             '🔔 [수락 API 오류] statusCode: ${response.statusCode}, body: ${response.body}');

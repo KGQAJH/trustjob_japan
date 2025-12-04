@@ -609,7 +609,33 @@ class _AccountTcuState extends State<AccountTcu> {
             title: '이용약관',
             highlightedStep: currentStep,
             totalSteps: totalSteps, // ✅ 회원 타입별 총 단계 다르게
-            onBack: () => Navigator.pop(context),
+            onBack: () async {
+              // ✅ SNS 로그인 관련 SharedPreferences 초기화
+              final prefs = await SharedPreferences.getInstance();
+
+              // SNS 로그인 정보 삭제
+              await prefs.remove('userId');
+              await prefs.remove('corpId');
+              await prefs.remove('snsType');
+              await prefs.remove('snsId');
+              await prefs.remove('snsEmail');
+              await prefs.remove('snsName');
+              await prefs.remove('service_terms');
+              await prefs.remove('information_terms');
+              await prefs.remove('gps_terms');
+              await prefs.remove('marketing_terms');
+              await prefs.remove('terms_agree_time');
+
+              debugPrint('🔓 이용약관 페이지 뒤로가기 - SharedPreferences 초기화 완료');
+
+              // 로그인 페이지로 이동 (스택 초기화)
+              if (context.mounted) {
+                Navigator.of(context).pushNamedAndRemoveUntil(
+                  '/login',
+                  (route) => false,
+                );
+              }
+            },
           ),
           Expanded(
             child: SingleChildScrollView(

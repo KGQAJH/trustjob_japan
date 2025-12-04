@@ -299,20 +299,30 @@ router.get("/company", async (req, res) => {
     // 2) 모든 유저 정보 가져오기 (비공개 유저 및 신고된 유저 제외)
     // ✅ reset=true일 경우 모든 유저를 applied=false로 표시 (다시 추천)
     // ✅ 수정: 찜한 유저도 목록에 포함 (찜 목록에서 볼 수 있도록)
+    // ✅ 프로필 미입력 유저 필터링: job_preferences.jobs + user_keywords.self_intro 필수
+    //    (7_select_additional_data_etc 직전 단계인 6_input_self_introduce까지 완료해야 노출)
     const userQuery = shouldReset
       ? `SELECT u.id, u.birthdate, u.username, u.name, u.address, u.gender, u.nationality,
                0 AS applied
           FROM users u
+          INNER JOIN job_preferences jp ON jp.user_id = u.id
+          INNER JOIN user_keywords uk ON uk.user_id = u.id
           LEFT JOIN report_counts rc ON rc.target_type = 'user' AND rc.target_id = u.id
          WHERE COALESCE(u.profile_hidden, 0) = 0
-           AND COALESCE(rc.is_hidden, 0) = 0`
+           AND COALESCE(rc.is_hidden, 0) = 0
+           AND jp.jobs IS NOT NULL AND jp.jobs != '' AND jp.jobs != '[]'
+           AND uk.self_intro IS NOT NULL AND uk.self_intro != ''`
       : `SELECT u.id, u.birthdate, u.username, u.name, u.address, u.gender, u.nationality,
                CASE WHEN fc.id IS NOT NULL THEN 1 ELSE 0 END AS applied
           FROM users u
+          INNER JOIN job_preferences jp ON jp.user_id = u.id
+          INNER JOIN user_keywords uk ON uk.user_id = u.id
           LEFT JOIN favorites_corp fc ON fc.user_id = u.id AND fc.corp_id = ?
           LEFT JOIN report_counts rc ON rc.target_type = 'user' AND rc.target_id = u.id
          WHERE COALESCE(u.profile_hidden, 0) = 0
-           AND COALESCE(rc.is_hidden, 0) = 0`;
+           AND COALESCE(rc.is_hidden, 0) = 0
+           AND jp.jobs IS NOT NULL AND jp.jobs != '' AND jp.jobs != '[]'
+           AND uk.self_intro IS NOT NULL AND uk.self_intro != ''`;
 
     const [userBaseRows] = await db.query(userQuery, shouldReset ? [] : [corpId]);
     // 3) 각 유저별 매칭 점수 계산

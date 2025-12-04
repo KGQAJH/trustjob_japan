@@ -38,6 +38,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
   final Map<String, NLatLng?> _geocodeCache = {}; // 지오코딩 결과 캐시
   final Map<String, Future<NLatLng?>> _geocodeFutureCache =
       {}; // 지오코딩 Future 캐시
+  bool _isMapReady = false; // 지도 로딩 완료 여부
 
   @override
   void initState() {
@@ -1246,6 +1247,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
     return FutureBuilder<NLatLng?>(
       future: _geocodeFutureCache[address],
       builder: (context, snapshot) {
+        // 지오코딩 로딩 중
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Container(
             color: Colors.grey.shade200,
@@ -1264,26 +1266,55 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
 
         if (snapshot.hasData && snapshot.data != null) {
           final latLng = snapshot.data!;
-          return NaverMap(
-            key: ValueKey('map_$address'), // 주소별로 고유한 Key 부여
-            options: NaverMapViewOptions(
-              initialCameraPosition: NCameraPosition(
-                target: latLng,
-                zoom: 15,
+          // Stack으로 지도와 로딩 오버레이를 함께 표시
+          return Stack(
+            children: [
+              // NaverMap (뒤에서 로딩)
+              NaverMap(
+                key: ValueKey('map_$address'), // 주소별로 고유한 Key 부여
+                options: NaverMapViewOptions(
+                  initialCameraPosition: NCameraPosition(
+                    target: latLng,
+                    zoom: 15,
+                  ),
+                  indoorEnable: false,
+                  locationButtonEnable: false,
+                  scrollGesturesEnable: false,
+                  tiltGesturesEnable: false,
+                  stopGesturesEnable: false,
+                ),
+                onMapReady: (controller) {
+                  // 마커 추가
+                  controller.addOverlay(NMarker(
+                    id: 'location_marker',
+                    position: latLng,
+                  ));
+                  // 지도 로딩 완료
+                  if (mounted) {
+                    setState(() {
+                      _isMapReady = true;
+                    });
+                  }
+                },
               ),
-              indoorEnable: false,
-              locationButtonEnable: false,
-              scrollGesturesEnable: false,
-              tiltGesturesEnable: false,
-              stopGesturesEnable: false,
-            ),
-            onMapReady: (controller) {
-              // 마커 추가
-              controller.addOverlay(NMarker(
-                id: 'location_marker',
-                position: latLng,
-              ));
-            },
+              // 로딩 오버레이 (지도 로딩 완료 전까지 표시)
+              if (!_isMapReady)
+                Positioned.fill(
+                  child: Container(
+                    color: Colors.grey.shade200,
+                    child: Center(
+                      child: SizedBox(
+                        width: 60,
+                        height: 60,
+                        child: Lottie.asset(
+                          'assets/lottie/loading_ui.json',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           );
         } else {
           return Container(

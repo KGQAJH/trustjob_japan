@@ -813,19 +813,21 @@ class CorpCareerInputTarget2State extends State<CorpCareerInputTarget2>
             if (selectedCategoryInitial == null) return true;
             return getInitialConsonant(job) == selectedCategoryInitial;
           }).map((job) {
-            final isSelected = selectedJobs.contains(job);
+            // ✅ 카테고리 포함한 전체 문자열로 비교
+            final fullJobName = '$selectedMainCategory $job';
+            final isSelected = selectedJobs.contains(fullJobName);
             return _buildCheckboxItem(
               label: job,
               isSelected: isSelected,
               onTap: () {
                 setState(() {
                   if (isSelected) {
-                    selectedJobs.remove(job);
+                    selectedJobs.remove(fullJobName);
                   } else {
                     // 최대 3개까지 선택 가능
-                    // 최대 3개까지 선택 가능
                     if (selectedJobs.length < 3) {
-                      selectedJobs.add(job);
+                      // ✅ 카테고리 포함하여 저장 (예: "서비스직 매장관리/판매")
+                      selectedJobs.add(fullJobName);
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('최대 3개까지 선택 가능합니다.')),

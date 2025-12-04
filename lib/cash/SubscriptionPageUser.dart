@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import 'package:trustjob/components/top_navigation_bar_nomal_form_main.dart';
+import 'package:trustjob/components/popup/msgbox.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // flutter_svg 패키지 import
 import 'package:intl/intl.dart';
 import 'dart:ui';
@@ -33,7 +34,8 @@ class SubscriptionPageUser extends StatefulWidget {
   State<SubscriptionPageUser> createState() => _SubscriptionPageState();
 }
 
-class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProviderStateMixin {
+class _SubscriptionPageState extends State<SubscriptionPageUser>
+    with TickerProviderStateMixin {
   final _iap = InAppPurchase.instance;
   late StreamSubscription<List<PurchaseDetails>> _sub;
 
@@ -93,14 +95,17 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
   // 🔄 구매 정리 중 플래그
   bool _isCleaningPurchase = false;
 
+  // 💳 결제 진행 중 플래그 (로딩 오버레이용)
+  bool _isPurchasing = false;
+
   // ⏱️ 만료 시간 (카운트다운용)
-  DateTime? _mainAdExpiresAt;    // 메인 광고 만료 시간
-  DateTime? _searchAdExpiresAt;  // 검색 광고 만료 시간
-  Timer? _countdownTimer;        // 카운트다운 타이머
+  DateTime? _mainAdExpiresAt; // 메인 광고 만료 시간
+  DateTime? _searchAdExpiresAt; // 검색 광고 만료 시간
+  Timer? _countdownTimer; // 카운트다운 타이머
 
   // 탭 컨트롤러
   late TabController _tabController;
-  
+
   // 광고 등록 섹션 상태
   String? _selectedDailyGrade; // 'premium', 'prime', 'classic'
   String? _selectedSearchGrade; // 'premium', 'prime', 'classic'
@@ -108,11 +113,11 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
   AnimationController? _searchLottieController;
   int _dailyRepeatCount = 0;
   int _searchRepeatCount = 0;
-  
+
   // 담기 버튼 애니메이션
   AnimationController? _dailyAddButtonController;
   AnimationController? _searchAddButtonController;
-  
+
   // EVENT 텍스트 애니메이션
   AnimationController? _eventTextController;
 
@@ -164,7 +169,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       'product_id': 'user_ad_C',
     },
     {
-      'name': '⭐ 쇼케이스D(1일)',
+      'name': '쇼케이스D(1일)',
       'icon': Icons.star,
       'desc':
           '"기회는 준비된 사람에게 옵니다"\n\n🔹 메인 중간 4번 슬롯\n🔹 안정적인 노출 효과\n🔹 경쟁률 대비 효율적\n🔹 부담 없는 가격',
@@ -172,7 +177,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       'product_id': 'user_ad_D',
     },
     {
-      'name': '🌱 라이트 쇼케이스E(1일)',
+      'name': '라이트 쇼케이스E(1일)',
       'icon': Icons.star,
       'desc':
           '"한 번쯤 나도 주목받아볼까?"\n\n🔹 메인 하단 5번 슬롯\n🔹 입문자 추천 상품\n🔹 가벼운 시작 가능\n🔹 최소 비용 광고',
@@ -180,7 +185,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       'product_id': 'user_ad_E',
     },
     {
-      'name': '🌱 라이트 쇼케이스F(1일)',
+      'name': '라이트 쇼케이스F(1일)',
       'icon': Icons.star,
       'desc':
           '"한 번쯤 나도 주목받아볼까?"\n\n🔹 메인 하단 6번 슬롯\n🔹 입문자 추천 상품\n🔹 가벼운 시작 가능\n🔹 최소 비용 광고',
@@ -188,7 +193,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       'product_id': 'user_ad_F',
     },
     {
-      'name': '🥇검색 프리미어A(1일)',
+      'name': '검색 프리미어A(1일)',
       'icon': Icons.search,
       'desc':
           '"검색 최상단의 주인공 자리"\n\n🔹 검색 페이지 최상단 1번 슬롯\n🔹 기업이 가장 먼저 보는 프로필\n🔹 당일 지원/연락률 극대화\n🔹 프리미엄 검색 광고',
@@ -196,7 +201,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       'product_id': 'user_ad_search_a',
     },
     {
-      'name': '🥇검색 프리미어B(1일)',
+      'name': '검색 프리미어B(1일)',
       'icon': Icons.search,
       'desc':
           '"검색 최상단의 주인공 자리"\n\n🔹 검색 페이지 최상단 2번 슬롯\n🔹 기업이 가장 먼저 보는 프로필\n🔹 당일 지원/연락률 극대화\n🔹 프리미엄 검색 광고',
@@ -204,7 +209,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       'product_id': 'user_ad_search_b',
     },
     {
-      'name': '🎯 검색 부스터C(1일)',
+      'name': '검색 부스터C(1일)',
       'icon': Icons.search,
       'desc':
           '"경쟁자보다 앞서서 노출!"\n\n🔹 검색 페이지 중간 3번 슬롯\n🔹 안정적 노출 확보\n🔹 클릭률 우수\n🔹 가격 대비 효율 최고',
@@ -212,7 +217,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       'product_id': 'user_ad_search_c',
     },
     {
-      'name': '🎯 검색 부스터D(1일)',
+      'name': '검색 부스터D(1일)',
       'icon': Icons.search,
       'desc':
           '"경쟁자보다 앞서서 노출!"\n\n🔹 검색 페이지 중간 4번 슬롯\n🔹 안정적 노출 확보\n🔹 클릭률 우수\n🔹 가격 대비 효율 최고',
@@ -220,7 +225,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       'product_id': 'user_ad_search_d',
     },
     {
-      'name': '🔍 검색 추천E(1일)',
+      'name': '검색 추천E(1일)',
       'icon': Icons.search,
       'desc':
           '"발견 확률을 자연스럽게 올린다"\n\n🔹 검색 페이지 하단 5번 슬롯\n🔹 합리적인 가격\n🔹 기본 노출 보장\n🔹 가벼운 시작 가능',
@@ -228,7 +233,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       'product_id': 'user_ad_search_e',
     },
     {
-      'name': '🔍 검색 추천F(1일)',
+      'name': '검색 추천F(1일)',
       'icon': Icons.search,
       'desc':
           '"발견 확률을 자연스럽게 올린다"\n\n🔹 검색 페이지 하단 6번 슬롯\n🔹 합리적인 가격\n🔹 기본 노출 보장\n🔹 가벼운 시작 가능',
@@ -263,8 +268,9 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(_onTabChanged);
     _scrollController.addListener(_handleScroll);
-    
+
     // 광고 등록 Lottie 애니메이션 컨트롤러 초기화 (0.5배 속도)
     _dailyLottieController = AnimationController(
       duration: const Duration(seconds: 4),
@@ -274,7 +280,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       duration: const Duration(seconds: 4),
       vsync: this,
     );
-    
+
     // 담기 버튼 애니메이션 컨트롤러 초기화 (상시 반복)
     _dailyAddButtonController = AnimationController(
       duration: const Duration(milliseconds: 1500),
@@ -284,13 +290,13 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       duration: const Duration(milliseconds: 1500),
       vsync: this,
     )..repeat(reverse: true);
-    
+
     // EVENT 텍스트 애니메이션 컨트롤러 초기화 (반복)
     _eventTextController = AnimationController(
       duration: const Duration(milliseconds: 1000),
       vsync: this,
     )..repeat(reverse: true);
-    
+
     debugPrint('[00] initState 호출');
     userCoin = widget.initialCoin ?? 0;
     _initializeAll(); // ✅ 모든 초기화를 순차적으로 실행
@@ -307,7 +313,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
         _fetchUserCoin(),
         _loadPurchaseStatus(),
         _checkGlobalLocks(),
-        _loadExpirationTimes(),  // ⏱️ 만료 시간 로드
+        _loadExpirationTimes(), // ⏱️ 만료 시간 로드
       ]);
 
       // 3. IAP 준비 (상품 정보 로딩)
@@ -315,7 +321,6 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
 
       // 4. ⏱️ 카운트다운 타이머 시작
       _startCountdownTimer();
-
     } catch (e) {
       debugPrint('❌ 초기화 실패: $e');
     } finally {
@@ -334,10 +339,30 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
     }
   }
 
+  /// 탭 변경 시 데이터 리로드
+  void _onTabChanged() {
+    if (!_tabController.indexIsChanging) return;
+
+    // 상품 탭(index 0)으로 이동 시 광고 상태 리로드
+    if (_tabController.index == 0) {
+      debugPrint('[TAB] 상품 탭으로 전환 - 광고 상태 리로드');
+      _reloadAdStatus();
+    }
+  }
+
+  /// 광고 상태 리로드
+  Future<void> _reloadAdStatus() async {
+    await Future.wait([
+      _loadPurchaseStatus(),
+      _checkGlobalLocks(),
+    ]);
+    if (mounted) setState(() {});
+  }
+
   /// 초기 선택 설정: 데일리 탭 + 잔여 수량이 있는 가격이 높은 상품
   void _setInitialSelection() {
     if (!mounted) return;
-    
+
     setState(() {
       // 데일리: 프리미엄 자동 선택
       if (!isALocked && !isAPurchased) {
@@ -350,7 +375,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
         _selectedDailyGrade = 'classic';
         _playDailyLottieAnimation();
       }
-      
+
       // 서치: 프리미엄 자동 선택
       if (!isSearchALocked && !isSearchAPurchased) {
         _selectedSearchGrade = 'premium';
@@ -374,8 +399,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
     try {
       // 메인 광고 만료 시간 조회
       final mainRes = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/ads_user/my_active?user_id=$userId&group=MAIN'
-      ));
+          'https://api.itlab.io.kr/ads_user/my_active?user_id=$userId&group=MAIN'));
       if (mainRes.statusCode == 200) {
         final data = jsonDecode(mainRes.body);
         if (data['expires_at'] != null) {
@@ -385,8 +409,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
 
       // 검색 광고 만료 시간 조회
       final searchRes = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/ads_user/my_active?user_id=$userId&group=SEARCH'
-      ));
+          'https://api.itlab.io.kr/ads_user/my_active?user_id=$userId&group=SEARCH'));
       if (searchRes.statusCode == 200) {
         final data = jsonDecode(searchRes.body);
         if (data['expires_at'] != null) {
@@ -445,27 +468,33 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
         _lockedFExpiresAt = null;
         needsRefresh = true;
       }
-      if (_lockedSearchAExpiresAt != null && _lockedSearchAExpiresAt!.isBefore(now)) {
+      if (_lockedSearchAExpiresAt != null &&
+          _lockedSearchAExpiresAt!.isBefore(now)) {
         _lockedSearchAExpiresAt = null;
         needsRefresh = true;
       }
-      if (_lockedSearchBExpiresAt != null && _lockedSearchBExpiresAt!.isBefore(now)) {
+      if (_lockedSearchBExpiresAt != null &&
+          _lockedSearchBExpiresAt!.isBefore(now)) {
         _lockedSearchBExpiresAt = null;
         needsRefresh = true;
       }
-      if (_lockedSearchCExpiresAt != null && _lockedSearchCExpiresAt!.isBefore(now)) {
+      if (_lockedSearchCExpiresAt != null &&
+          _lockedSearchCExpiresAt!.isBefore(now)) {
         _lockedSearchCExpiresAt = null;
         needsRefresh = true;
       }
-      if (_lockedSearchDExpiresAt != null && _lockedSearchDExpiresAt!.isBefore(now)) {
+      if (_lockedSearchDExpiresAt != null &&
+          _lockedSearchDExpiresAt!.isBefore(now)) {
         _lockedSearchDExpiresAt = null;
         needsRefresh = true;
       }
-      if (_lockedSearchEExpiresAt != null && _lockedSearchEExpiresAt!.isBefore(now)) {
+      if (_lockedSearchEExpiresAt != null &&
+          _lockedSearchEExpiresAt!.isBefore(now)) {
         _lockedSearchEExpiresAt = null;
         needsRefresh = true;
       }
-      if (_lockedSearchFExpiresAt != null && _lockedSearchFExpiresAt!.isBefore(now)) {
+      if (_lockedSearchFExpiresAt != null &&
+          _lockedSearchFExpiresAt!.isBefore(now)) {
         _lockedSearchFExpiresAt = null;
         needsRefresh = true;
       }
@@ -582,10 +611,13 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
 
   // ───────── 다른 유저가 활성화한 광고 존재 여부 및 만료 시간 ─────────
   Future<void> _checkGlobalLocks() async {
+    final prefs = await SharedPreferences.getInstance();
+    final myUserId = prefs.getString('userId') ?? '';
+
     // 잠금 여부와 만료 시간을 함께 반환
-    Future<Map<String, dynamic>> _checkLock(String type) async {
-      final url =
-          Uri.parse('https://api.itlab.io.kr/ads_user/lock_info?ad_type=$type');
+    Future<Map<String, dynamic>> checkLock(String type) async {
+      final url = Uri.parse(
+          'https://api.itlab.io.kr/ads_user/lock_info?ad_type=$type&user_id=$myUserId');
       final res = await http.get(url);
       if (res.statusCode != 200) return {'locked': false, 'expires_at': null};
       final data = jsonDecode(res.body);
@@ -596,18 +628,18 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
     }
 
     final results = await Future.wait([
-      _checkLock('A'),
-      _checkLock('B'),
-      _checkLock('C'),
-      _checkLock('D'),
-      _checkLock('E'),
-      _checkLock('F'),
-      _checkLock('SEARCH_A'),
-      _checkLock('SEARCH_B'),
-      _checkLock('SEARCH_C'),
-      _checkLock('SEARCH_D'),
-      _checkLock('SEARCH_E'),
-      _checkLock('SEARCH_F'),
+      checkLock('A'),
+      checkLock('B'),
+      checkLock('C'),
+      checkLock('D'),
+      checkLock('E'),
+      checkLock('F'),
+      checkLock('SEARCH_A'),
+      checkLock('SEARCH_B'),
+      checkLock('SEARCH_C'),
+      checkLock('SEARCH_D'),
+      checkLock('SEARCH_E'),
+      checkLock('SEARCH_F'),
     ]);
     if (!mounted) return;
     setState(() {
@@ -625,18 +657,42 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       isSearchFLocked = results[11]['locked'];
 
       // 만료 시간 저장
-      _lockedAExpiresAt = results[0]['expires_at'] != null ? DateTime.parse(results[0]['expires_at']) : null;
-      _lockedBExpiresAt = results[1]['expires_at'] != null ? DateTime.parse(results[1]['expires_at']) : null;
-      _lockedCExpiresAt = results[2]['expires_at'] != null ? DateTime.parse(results[2]['expires_at']) : null;
-      _lockedDExpiresAt = results[3]['expires_at'] != null ? DateTime.parse(results[3]['expires_at']) : null;
-      _lockedEExpiresAt = results[4]['expires_at'] != null ? DateTime.parse(results[4]['expires_at']) : null;
-      _lockedFExpiresAt = results[5]['expires_at'] != null ? DateTime.parse(results[5]['expires_at']) : null;
-      _lockedSearchAExpiresAt = results[6]['expires_at'] != null ? DateTime.parse(results[6]['expires_at']) : null;
-      _lockedSearchBExpiresAt = results[7]['expires_at'] != null ? DateTime.parse(results[7]['expires_at']) : null;
-      _lockedSearchCExpiresAt = results[8]['expires_at'] != null ? DateTime.parse(results[8]['expires_at']) : null;
-      _lockedSearchDExpiresAt = results[9]['expires_at'] != null ? DateTime.parse(results[9]['expires_at']) : null;
-      _lockedSearchEExpiresAt = results[10]['expires_at'] != null ? DateTime.parse(results[10]['expires_at']) : null;
-      _lockedSearchFExpiresAt = results[11]['expires_at'] != null ? DateTime.parse(results[11]['expires_at']) : null;
+      _lockedAExpiresAt = results[0]['expires_at'] != null
+          ? DateTime.parse(results[0]['expires_at'])
+          : null;
+      _lockedBExpiresAt = results[1]['expires_at'] != null
+          ? DateTime.parse(results[1]['expires_at'])
+          : null;
+      _lockedCExpiresAt = results[2]['expires_at'] != null
+          ? DateTime.parse(results[2]['expires_at'])
+          : null;
+      _lockedDExpiresAt = results[3]['expires_at'] != null
+          ? DateTime.parse(results[3]['expires_at'])
+          : null;
+      _lockedEExpiresAt = results[4]['expires_at'] != null
+          ? DateTime.parse(results[4]['expires_at'])
+          : null;
+      _lockedFExpiresAt = results[5]['expires_at'] != null
+          ? DateTime.parse(results[5]['expires_at'])
+          : null;
+      _lockedSearchAExpiresAt = results[6]['expires_at'] != null
+          ? DateTime.parse(results[6]['expires_at'])
+          : null;
+      _lockedSearchBExpiresAt = results[7]['expires_at'] != null
+          ? DateTime.parse(results[7]['expires_at'])
+          : null;
+      _lockedSearchCExpiresAt = results[8]['expires_at'] != null
+          ? DateTime.parse(results[8]['expires_at'])
+          : null;
+      _lockedSearchDExpiresAt = results[9]['expires_at'] != null
+          ? DateTime.parse(results[9]['expires_at'])
+          : null;
+      _lockedSearchEExpiresAt = results[10]['expires_at'] != null
+          ? DateTime.parse(results[10]['expires_at'])
+          : null;
+      _lockedSearchFExpiresAt = results[11]['expires_at'] != null
+          ? DateTime.parse(results[11]['expires_at'])
+          : null;
     });
   }
 
@@ -645,9 +701,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
     // 🔒 중복 클릭 방지: 이미 다른 구매가 진행 중이면 무시
     if (_processingItemId != null) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('처리 중입니다. 잠시만 기다려주세요...')),
-        );
+        msgbox(context, '알림', '처리 중입니다. 잠시만 기다려주세요...', true, () {});
       }
       return;
     }
@@ -656,31 +710,62 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
 
     // ✅ 묶음별 활성화 상태 확인
     // 메인 광고 (탑 쇼케이스 + 쇼케이스 + 라이트 쇼케이스) = 1묶음
-    final bool hasActiveMainAd = isAPurchased || isBPurchased ||
-        isCPurchased || isDPurchased || isEPurchased || isFPurchased;
+    final bool hasActiveMainAd = isAPurchased ||
+        isBPurchased ||
+        isCPurchased ||
+        isDPurchased ||
+        isEPurchased ||
+        isFPurchased;
     // 검색 광고 (검색 프리미어 + 검색 부스터 + 검색 추천) = 1묶음
-    final bool hasActiveSearchAd = isSearchAPurchased || isSearchBPurchased ||
-        isSearchCPurchased || isSearchDPurchased || isSearchEPurchased || isSearchFPurchased;
+    final bool hasActiveSearchAd = isSearchAPurchased ||
+        isSearchBPurchased ||
+        isSearchCPurchased ||
+        isSearchDPurchased ||
+        isSearchEPurchased ||
+        isSearchFPurchased;
 
     // ✅ 광고 타입 분류
-    final bool isMainAd = ['user_ad_A', 'user_ad_B', 'user_ad_C',
-        'user_ad_D', 'user_ad_E', 'user_ad_F'].contains(productId);
-    final bool isSearchAd = ['user_ad_search_a', 'user_ad_search_b',
-        'user_ad_search_c', 'user_ad_search_d', 'user_ad_search_e', 'user_ad_search_f'].contains(productId);
+    final bool isMainAd = [
+      'user_ad_A',
+      'user_ad_B',
+      'user_ad_C',
+      'user_ad_D',
+      'user_ad_E',
+      'user_ad_F'
+    ].contains(productId);
+    final bool isSearchAd = [
+      'user_ad_search_a',
+      'user_ad_search_b',
+      'user_ad_search_c',
+      'user_ad_search_d',
+      'user_ad_search_e',
+      'user_ad_search_f'
+    ].contains(productId);
 
     // ✅ 해당 광고가 잠겨있는지 확인 (다른 유저가 점유)
     bool isThisLocked = false;
-    if (productId == 'user_ad_A') isThisLocked = isALocked;
-    else if (productId == 'user_ad_B') isThisLocked = isBLocked;
-    else if (productId == 'user_ad_C') isThisLocked = isCLocked;
-    else if (productId == 'user_ad_D') isThisLocked = isDLocked;
-    else if (productId == 'user_ad_E') isThisLocked = isELocked;
-    else if (productId == 'user_ad_F') isThisLocked = isFLocked;
-    else if (productId == 'user_ad_search_a') isThisLocked = isSearchALocked;
-    else if (productId == 'user_ad_search_b') isThisLocked = isSearchBLocked;
-    else if (productId == 'user_ad_search_c') isThisLocked = isSearchCLocked;
-    else if (productId == 'user_ad_search_d') isThisLocked = isSearchDLocked;
-    else if (productId == 'user_ad_search_e') isThisLocked = isSearchELocked;
+    if (productId == 'user_ad_A')
+      isThisLocked = isALocked;
+    else if (productId == 'user_ad_B')
+      isThisLocked = isBLocked;
+    else if (productId == 'user_ad_C')
+      isThisLocked = isCLocked;
+    else if (productId == 'user_ad_D')
+      isThisLocked = isDLocked;
+    else if (productId == 'user_ad_E')
+      isThisLocked = isELocked;
+    else if (productId == 'user_ad_F')
+      isThisLocked = isFLocked;
+    else if (productId == 'user_ad_search_a')
+      isThisLocked = isSearchALocked;
+    else if (productId == 'user_ad_search_b')
+      isThisLocked = isSearchBLocked;
+    else if (productId == 'user_ad_search_c')
+      isThisLocked = isSearchCLocked;
+    else if (productId == 'user_ad_search_d')
+      isThisLocked = isSearchDLocked;
+    else if (productId == 'user_ad_search_e')
+      isThisLocked = isSearchELocked;
     else if (productId == 'user_ad_search_f') isThisLocked = isSearchFLocked;
 
     // ✅ 중복 구매 방지: 해당 광고가 잠겨있거나, 같은 묶음의 다른 광고가 이미 활성화된 경우
@@ -692,14 +777,13 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       String message = isThisLocked
           ? '다른 유저가 사용 중인 광고입니다.'
           : '이미 다른 광고를 사용 중입니다. (묶음당 1개만 가능)';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      msgbox(context, '알림', message, true, () {});
       return;
     }
 
     final cost = item['cost'] as int;
     if (userCoin < cost) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('씨앗이 부족합니다.')));
+      msgbox(context, '알림', '씨앗이 부족합니다.', true, () {});
       return;
     }
 
@@ -815,8 +899,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
         }
 
         if (mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text('${item['name']} 구매 완료')));
+          msgbox(context, '구매 완료', '${item['name']} 구매가 완료되었습니다.', true, () {});
         }
       } else {
         // 🚨 실패 원인별 상세 메시지
@@ -830,9 +913,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
         }
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(message)),
-          );
+          msgbox(context, '구매 실패', message, true, () {});
         }
       }
     } catch (e) {
@@ -849,8 +930,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(errorMessage)));
+        msgbox(context, '오류', errorMessage, true, () {});
       }
     } finally {
       // 🔓 처리 완료 - 잠금 해제
@@ -865,12 +945,13 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
   @override
   void dispose() {
     debugPrint('[99] dispose – purchaseStream 구독 해제');
-    _countdownTimer?.cancel();  // ⏱️ 카운트다운 타이머 해제
-    _dailyLottieController?.dispose();  // 데일리 광고 Lottie 애니메이션 해제
-    _searchLottieController?.dispose();  // 서치 광고 Lottie 애니메이션 해제
-    _dailyAddButtonController?.dispose();  // 데일리 담기 버튼 애니메이션 해제
-    _searchAddButtonController?.dispose();  // 서치 담기 버튼 애니메이션 해제
-    _eventTextController?.dispose();  // EVENT 텍스트 애니메이션 해제
+    _countdownTimer?.cancel(); // ⏱️ 카운트다운 타이머 해제
+    _dailyLottieController?.dispose(); // 데일리 광고 Lottie 애니메이션 해제
+    _searchLottieController?.dispose(); // 서치 광고 Lottie 애니메이션 해제
+    _dailyAddButtonController?.dispose(); // 데일리 담기 버튼 애니메이션 해제
+    _searchAddButtonController?.dispose(); // 서치 담기 버튼 애니메이션 해제
+    _eventTextController?.dispose(); // EVENT 텍스트 애니메이션 해제
+    _tabController.removeListener(_onTabChanged); // 탭 리스너 해제
     _tabController.dispose();
     _scrollController.dispose();
     _sub.cancel();
@@ -980,6 +1061,11 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
     // 현재 구매 중인 상품 ID 저장 (에러 처리용)
     _processingItemId = pd.id;
 
+    // 💳 결제 진행 중 플래그 설정 (로딩 오버레이 표시)
+    setState(() {
+      _isPurchasing = true;
+    });
+
     final param = PurchaseParam(productDetails: pd);
 
     try {
@@ -988,10 +1074,11 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
     } catch (e) {
       debugPrint('❌ [BUY] buyConsumable 호출 실패: $e');
       _processingItemId = null; // 실패 시 초기화
+      setState(() {
+        _isPurchasing = false; // 실패 시 로딩 해제
+      });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('구매 시작 실패: $e')),
-        );
+        msgbox(context, '오류', '구매 시작 실패: $e', true, () {});
       }
     }
   }
@@ -1007,12 +1094,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
     if (_isCleaningPurchase) {
       debugPrint('⚠️ [CONSUME] 이미 구매 정리 중입니다. 스킵.');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('구매 정리 중입니다. 잠시만 기다려주세요...'),
-            duration: Duration(seconds: 2),
-          ),
-        );
+        msgbox(context, '알림', '구매 정리 중입니다. 잠시만 기다려주세요...', true, () {});
       }
       return;
     }
@@ -1035,23 +1117,13 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
 
       // 사용자에게 안내
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('구매 정리가 완료되었습니다.\n5초 후 다시 시도해주세요.'),
-            duration: Duration(seconds: 4),
-            backgroundColor: Color(0xFFEAB349),
-          ),
-        );
+        msgbox(context, '완료', '구매 정리가 완료되었습니다.\n5초 후 다시 시도해주세요.', true, () {});
       }
     } catch (e) {
       debugPrint('❌ [CONSUME] 구매 정리 실패: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('구매 정리 중 오류가 발생했습니다.\n잠시 후 다시 시도해주세요.'),
-            duration: Duration(seconds: 3),
-          ),
-        );
+        msgbox(
+            context, '오류', '구매 정리 중 오류가 발생했습니다.\n잠시 후 다시 시도해주세요.', true, () {});
       }
     } finally {
       _isCleaningPurchase = false;
@@ -1081,7 +1153,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
           debugPrint('🔄 [IAP] itemAlreadyOwned 감지 - pending 구매 정리 시도');
 
           // productID가 비어있으면 _processingItemId 사용
-          final productToConsume = p.productID.isNotEmpty ? p.productID : _processingItemId;
+          final productToConsume =
+              p.productID.isNotEmpty ? p.productID : _processingItemId;
 
           if (productToConsume != null && _isConsumable(productToConsume)) {
             debugPrint('🔥 [IAP] 기존 구매 consume 시도: $productToConsume');
@@ -1092,9 +1165,11 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
         }
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('구매 실패: ${p.error?.message}')),
-          );
+          setState(() {
+            _isPurchasing = false; // 💳 에러 시 로딩 해제
+          });
+          msgbox(context, '구매 실패', '${p.error?.message ?? '알 수 없는 오류'}', true,
+              () {});
         }
         if (p.pendingCompletePurchase) await _iap.completePurchase(p);
         _processingItemId = null; // 에러 시 초기화
@@ -1110,9 +1185,10 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       if (p.status == PurchaseStatus.canceled) {
         debugPrint('🚫 [IAP] 구매 취소됨: ${p.productID}');
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('구매가 취소되었습니다.')),
-          );
+          setState(() {
+            _isPurchasing = false; // 💳 취소 시 로딩 해제
+          });
+          msgbox(context, '알림', '구매가 취소되었습니다.', true, () {});
         }
         if (p.pendingCompletePurchase) await _iap.completePurchase(p);
         _processingItemId = null; // 취소 시 초기화
@@ -1120,14 +1196,16 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       }
 
       // ✅ purchased 또는 restored 상태만 처리
-      if (p.status != PurchaseStatus.purchased && p.status != PurchaseStatus.restored) {
+      if (p.status != PurchaseStatus.purchased &&
+          p.status != PurchaseStatus.restored) {
         debugPrint('⚠️ [IAP] 알 수 없는 구매 상태: ${p.status}');
         continue;
       }
 
       final isRestored = p.status == PurchaseStatus.restored;
       debugPrint('✅ [IAP] 구매 ${isRestored ? "복원" : "완료"}! 상품: ${p.productID}');
-      debugPrint('📝 [IAP] 영수증 길이: ${p.verificationData.serverVerificationData.length}');
+      debugPrint(
+          '📝 [IAP] 영수증 길이: ${p.verificationData.serverVerificationData.length}');
       debugPrint('📝 [IAP] 구매 ID: ${p.purchaseID}');
 
       // 서버 기록 (중복 구매는 서버에서 자동으로 필터링됨)
@@ -1162,10 +1240,11 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       _processingItemId = null;
 
       if (mounted) {
+        setState(() {
+          _isPurchasing = false; // 💳 구매 완료 시 로딩 해제
+        });
         final productName = productNameMap[p.productID] ?? p.productID;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$productName 구매 완료')),
-        );
+        msgbox(context, '구매 완료', '$productName 구매가 완료되었습니다.', true, () {});
       }
     }
   }
@@ -1387,19 +1466,20 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                     children: [
                       // 상품 탭
                       SingleChildScrollView(
-                    controller: _scrollController,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 16),
+                        controller: _scrollController,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 16),
                             // 데일리 광고 등록
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 16),
+                              child: Text(
                                 '광고(데일리)',
-                            style: TextStyle(
+                                style: TextStyle(
                                   fontSize: 20,
-                                fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.bold,
                                   color: Colors.black87,
                                 ),
                               ),
@@ -1408,20 +1488,21 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                             const SizedBox(height: 24),
                             // 서치 광고 등록
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 16),
+                              child: Text(
                                 '광고(서치)',
-                            style: TextStyle(
+                                style: TextStyle(
                                   fontSize: 20,
-                                fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.bold,
                                   color: Colors.black87,
-                          ),
-                        ),
+                                ),
+                              ),
                             ),
                             _buildSearchAdSection(),
-                        const SizedBox(height: 30),
-                      ],
-                    ),
+                            const SizedBox(height: 30),
+                          ],
+                        ),
                       ),
                       // 씨앗 탭
                       SingleChildScrollView(
@@ -1484,6 +1565,38 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
               onBack: () => Navigator.pop(context),
             ),
           ),
+
+          // 💳 결제 진행 중 로딩 오버레이
+          if (_isPurchasing)
+            Positioned.fill(
+              child: Container(
+                color: Colors.black.withValues(alpha: 0.5),
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 100,
+                        height: 100,
+                        child: Lottie.asset(
+                          'assets/lottie/loading_ui.json',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        '결제 처리 중...',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -1513,7 +1626,11 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
-        children: items.where((item) => item['productId'] != 'seed_1200' && item['productId'] != 'seed_49000').map((item) {
+        children: items
+            .where((item) =>
+                item['productId'] != 'seed_1200' &&
+                item['productId'] != 'seed_49000')
+            .map((item) {
           final matched = _products.where((p) => p.id == item['productId']);
           final pd = matched.isNotEmpty ? matched.first : null;
           final name = item['name'] ?? '';
@@ -1529,8 +1646,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                     _buy(pd);
                   }
                 : () {
-                    debugPrint(
-                        '🔴 [CLICK] 씨앗 버튼 클릭 실패: 상품 정보 없음 ($productId)');
+                    debugPrint('🔴 [CLICK] 씨앗 버튼 클릭 실패: 상품 정보 없음 ($productId)');
                   },
             child: Stack(
               clipBehavior: Clip.none,
@@ -1549,128 +1665,135 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                     ],
                   ),
                   child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 씨앗 갯수와 SVG (같은 행)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // 씨앗 갯수와 SVG (같은 행)
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          // SVG 아이콘
-                          SvgPicture.asset(
-                            'assets/icon_img/cash/seed.svg',
-                            width: 24,
-                            height: 24,
-                            fit: BoxFit.contain,
-                            placeholderBuilder: (context) => Container(
-                              width: 24,
-                              height: 24,
-                              color: Colors.grey[200],
-                              child: const Icon(Icons.image, color: Colors.grey, size: 16),
+                          Row(
+                            children: [
+                              // SVG 아이콘
+                              SvgPicture.asset(
+                                'assets/icon_img/cash/seed.svg',
+                                width: 24,
+                                height: 24,
+                                fit: BoxFit.contain,
+                                placeholderBuilder: (context) => Container(
+                                  width: 24,
+                                  height: 24,
+                                  color: Colors.grey[200],
+                                  child: const Icon(Icons.image,
+                                      color: Colors.grey, size: 16),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              // 씨앗 갯수 (큰 글씨)
+                              Text(
+                                '$totalCoins 씨앗',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: pd != null
+                                      ? Colors.black87
+                                      : Colors.black,
+                                ),
+                              ),
+                            ],
+                          ),
+                          // EVENT 텍스트 (애니메이션)
+                          AnimatedBuilder(
+                            animation: _eventTextController ??
+                                const AlwaysStoppedAnimation(0.0),
+                            builder: (context, child) {
+                              final scale = 1.0 +
+                                  (_eventTextController?.value ?? 0.0) * 0.2;
+                              return Transform.scale(
+                                scale: scale,
+                                child: const Text(
+                                  'EVENT',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFFEAB349), // 노란색
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      // 기본 갯수 + 추가 갯수
+                      if (seedDetail != null)
+                        RichText(
+                          text: TextSpan(
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: pd != null
+                                  ? Colors.grey[700]
+                                  : Colors.grey[600],
+                            ),
+                            children: [
+                              TextSpan(
+                                text:
+                                    '${NumberFormat('#,###').format(seedDetail['base'])}개 ',
+                              ),
+                              TextSpan(
+                                text:
+                                    '+ ${NumberFormat('#,###').format(seedDetail['bonus'])}개',
+                                style: TextStyle(
+                                  color: Colors.red, // 빨간색
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        Text(
+                          name,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: pd != null
+                                ? Colors.grey[700]
+                                : Colors.grey[600],
+                          ),
+                        ),
+                      const SizedBox(height: 4),
+                      // 기간과 가격 (같은 줄, 가격 우측 정렬)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          // 기간
+                          Expanded(
+                            child: Text(
+                              '~ 26. 01. 07 까지 보너스 지급',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: pd != null
+                                    ? Colors.grey[600]
+                                    : Colors.grey[500],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           const SizedBox(width: 8),
-                          // 씨앗 갯수 (큰 글씨)
+                          // 가격 (우측 정렬)
                           Text(
-                            '$totalCoins 씨앗',
+                            price,
                             style: TextStyle(
-                              fontSize: 20,
+                              fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              color: pd != null ? Colors.black87 : Colors.black,
+                              color: pd != null
+                                  ? Colors.orange[800]
+                                  : Colors.black54,
                             ),
                           ),
                         ],
                       ),
-                      // EVENT 텍스트 (애니메이션)
-                      AnimatedBuilder(
-                        animation: _eventTextController ?? const AlwaysStoppedAnimation(0.0),
-                        builder: (context, child) {
-                          final scale = 1.0 + (_eventTextController?.value ?? 0.0) * 0.2;
-                          return Transform.scale(
-                            scale: scale,
-                            child: const Text(
-                              'EVENT',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFFEAB349), // 노란색
-                              ),
-                            ),
-                          );
-                        },
-                      ),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  // 기본 갯수 + 추가 갯수
-                  if (seedDetail != null)
-                    RichText(
-                      text: TextSpan(
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: pd != null
-                              ? Colors.grey[700]
-                              : Colors.grey[600],
-                        ),
-                        children: [
-                          TextSpan(
-                            text: '${NumberFormat('#,###').format(seedDetail['base'])}개 ',
-                          ),
-                          TextSpan(
-                            text: '+ ${NumberFormat('#,###').format(seedDetail['bonus'])}개',
-                            style: TextStyle(
-                              color: Colors.red, // 빨간색
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    Text(
-                      name,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: pd != null
-                            ? Colors.grey[700]
-                            : Colors.grey[600],
-                      ),
-                    ),
-                  const SizedBox(height: 4),
-                  // 기간과 가격 (같은 줄, 가격 우측 정렬)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      // 기간
-                      Expanded(
-                        child: Text(
-                          '~ 26. 01. 07 까지 보너스 지급',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: pd != null
-                                ? Colors.grey[600]
-                                : Colors.grey[500],
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      // 가격 (우측 정렬)
-                      Text(
-                        price,
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: pd != null
-                              ? Colors.orange[800]
-                              : Colors.black54,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-                ),
                 ),
               ],
             ),
@@ -1782,33 +1905,56 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
 
   // 데일리 광고 등록 섹션
   Widget _buildDailyAdSection() {
+    // ✅ 메인 그룹(A~F) 중 하나라도 내가 구매했는지 확인
+    final bool hasActiveMainAd = isAPurchased ||
+        isBPurchased ||
+        isCPurchased ||
+        isDPurchased ||
+        isEPurchased ||
+        isFPurchased;
+
     // 선택된 상품 정보 가져오기 (잠금/구매 상태에 따라 우선순위 적용)
     Map<String, dynamic>? selectedItem;
+    bool isLocked = false;
+    DateTime? lockedExpiresAt;
+
     if (_selectedDailyGrade != null) {
       String? productId;
       if (_selectedDailyGrade == 'premium') {
         // A가 잠겨있거나 구매 중이면 B, 둘 다 가능하면 A (우선순위)
         if (isALocked || isAPurchased) {
           productId = 'user_ad_B';
+          isLocked = isBLocked;
+          lockedExpiresAt = _lockedBExpiresAt;
         } else {
           productId = 'user_ad_A';
+          isLocked = isALocked;
+          lockedExpiresAt = _lockedAExpiresAt;
         }
       } else if (_selectedDailyGrade == 'prime') {
         // C가 잠겨있거나 구매 중이면 D, 둘 다 가능하면 C (우선순위)
         if (isCLocked || isCPurchased) {
           productId = 'user_ad_D';
+          isLocked = isDLocked;
+          lockedExpiresAt = _lockedDExpiresAt;
         } else {
           productId = 'user_ad_C';
+          isLocked = isCLocked;
+          lockedExpiresAt = _lockedCExpiresAt;
         }
       } else if (_selectedDailyGrade == 'classic') {
         // E가 잠겨있거나 구매 중이면 F, 둘 다 가능하면 E (우선순위)
         if (isELocked || isEPurchased) {
           productId = 'user_ad_F';
+          isLocked = isFLocked;
+          lockedExpiresAt = _lockedFExpiresAt;
         } else {
           productId = 'user_ad_E';
+          isLocked = isELocked;
+          lockedExpiresAt = _lockedEExpiresAt;
         }
       }
-      
+
       if (productId != null && productId.isNotEmpty) {
         try {
           selectedItem = purchasableItems.firstWhere(
@@ -1818,6 +1964,28 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
           selectedItem = null;
         }
       }
+    }
+
+    // 상태 메시지 및 색상 결정
+    String? statusMessage;
+    Color? statusColor;
+    // ✅ 메인 그룹 중 하나라도 내가 구매했으면 "광고 진행중" 표시
+    if (hasActiveMainAd) {
+      statusMessage = '광고 진행중';
+      statusColor = const Color(0xFF4CAF50); // 초록색
+    } else if (isLocked) {
+      if (lockedExpiresAt != null) {
+        final remaining = lockedExpiresAt.difference(DateTime.now());
+        if (remaining.isNegative) {
+          statusMessage = '곧 구매 가능';
+        } else {
+          final hours = remaining.inHours;
+          statusMessage = '잔여 ${hours}시간 후 구매 가능';
+        }
+      } else {
+        statusMessage = '다른 유저 사용중';
+      }
+      statusColor = const Color(0xFFFF9800); // 주황색
     }
 
     // Lottie 애니메이션 파일 경로
@@ -1837,10 +2005,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                 _selectedDailyGrade == 'premium',
                 onTap: () {
                   setState(() {
-                    if (_selectedDailyGrade == 'premium') {
-                      _selectedDailyGrade = null;
-                      _dailyLottieController?.stop();
-                    } else {
+                    // ✅ 두 번 클릭해도 선택 해제되지 않음
+                    if (_selectedDailyGrade != 'premium') {
                       _selectedDailyGrade = 'premium';
                       _playDailyLottieAnimation();
                     }
@@ -1853,10 +2019,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                 _selectedDailyGrade == 'prime',
                 onTap: () {
                   setState(() {
-                    if (_selectedDailyGrade == 'prime') {
-                      _selectedDailyGrade = null;
-                      _dailyLottieController?.stop();
-                    } else {
+                    // ✅ 두 번 클릭해도 선택 해제되지 않음
+                    if (_selectedDailyGrade != 'prime') {
                       _selectedDailyGrade = 'prime';
                       _playDailyLottieAnimation();
                     }
@@ -1869,10 +2033,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                 _selectedDailyGrade == 'classic',
                 onTap: () {
                   setState(() {
-                    if (_selectedDailyGrade == 'classic') {
-                      _selectedDailyGrade = null;
-                      _dailyLottieController?.stop();
-                    } else {
+                    // ✅ 두 번 클릭해도 선택 해제되지 않음
+                    if (_selectedDailyGrade != 'classic') {
                       _selectedDailyGrade = 'classic';
                       _playDailyLottieAnimation();
                     }
@@ -1891,7 +2053,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
               } else if (_selectedDailyGrade != null) {
                 bottomHeight = 150;
               }
-              
+
               return Container(
                 height: 150 + bottomHeight,
                 decoration: BoxDecoration(
@@ -1913,7 +2075,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                         right: 0,
                         height: 150,
                         child: IgnorePointer(
-                          child: _dailyLottieController != null && _selectedDailyGrade != null
+                          child: _dailyLottieController != null &&
+                                  _selectedDailyGrade != null
                               ? Lottie.asset(
                                   lottiePath,
                                   controller: _dailyLottieController,
@@ -1942,16 +2105,20 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                                   bottomRight: Radius.circular(16),
                                 ),
                               ),
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 16),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   // 상품명, 가격, 담기 버튼
                                   if (selectedItem != null) ...[
                                     Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      crossAxisAlignment: CrossAxisAlignment.center,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
                                       children: [
                                         // 상품명
                                         Expanded(
@@ -1973,7 +2140,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                                               width: 16,
                                               height: 16,
                                               fit: BoxFit.contain,
-                                              placeholderBuilder: (context) => Container(
+                                              placeholderBuilder: (context) =>
+                                                  Container(
                                                 width: 16,
                                                 height: 16,
                                                 color: Colors.grey[200],
@@ -1991,12 +2159,53 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                                           ],
                                         ),
                                         const SizedBox(width: 12),
-                                        // 담기 버튼
-                                        _buildAddToCartButton(
-                                          selectedItem,
-                                          '데일리 광고 등록',
-                                          _dailyAddButtonController,
-                                        ),
+                                        // 담기 버튼 또는 상태 표시
+                                        if (statusMessage != null)
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.end,
+                                            children: [
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 10,
+                                                        vertical: 4),
+                                                decoration: BoxDecoration(
+                                                  color: statusColor
+                                                      ?.withValues(alpha: 0.15),
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                ),
+                                                child: Text(
+                                                  statusMessage,
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: statusColor,
+                                                  ),
+                                                ),
+                                              ),
+                                              // 내 광고일 경우 남은 시간 표시
+                                              if (hasActiveMainAd &&
+                                                  _mainAdExpiresAt != null) ...[
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  '남은 시간: ${_formatRemainingTime(_mainAdExpiresAt!)}',
+                                                  style: const TextStyle(
+                                                    fontSize: 11,
+                                                    color: Colors.red,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          )
+                                        else
+                                          _buildAddToCartButton(
+                                            selectedItem,
+                                            '데일리 광고 등록',
+                                            _dailyAddButtonController,
+                                          ),
                                       ],
                                     ),
                                     const SizedBox(height: 8),
@@ -2012,12 +2221,18 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                                       ),
                                     ),
                                   // Summary
-                                  if (selectedItem != null)
+                                  if (selectedItem != null &&
+                                      !(statusMessage != null &&
+                                          hasActiveMainAd))
                                     Text(
-                                      '*해당 상품은 구매 시점부터 1일간 사용 가능합니다.',
+                                      statusMessage != null
+                                          ? '*다른 유저가 사용중인 광고입니다.'
+                                          : '*해당 상품은 구매 시점부터 1일간 사용 가능합니다.',
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: Colors.grey.shade700,
+                                        color: statusMessage != null
+                                            ? statusColor
+                                            : Colors.grey.shade700,
                                         fontStyle: FontStyle.italic,
                                       ),
                                     ),
@@ -2040,33 +2255,56 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
 
   // 서치 광고 등록 섹션
   Widget _buildSearchAdSection() {
+    // ✅ 서치 그룹(SEARCH_A~F) 중 하나라도 내가 구매했는지 확인
+    final bool hasActiveSearchAd = isSearchAPurchased ||
+        isSearchBPurchased ||
+        isSearchCPurchased ||
+        isSearchDPurchased ||
+        isSearchEPurchased ||
+        isSearchFPurchased;
+
     // 선택된 상품 정보 가져오기 (잠금/구매 상태에 따라 우선순위 적용)
     Map<String, dynamic>? selectedItem;
+    bool isLocked = false;
+    DateTime? lockedExpiresAt;
+
     if (_selectedSearchGrade != null) {
       String? productId;
       if (_selectedSearchGrade == 'premium') {
         // search_a가 잠겨있거나 구매 중이면 search_b, 둘 다 가능하면 search_a (우선순위)
         if (isSearchALocked || isSearchAPurchased) {
           productId = 'user_ad_search_b';
+          isLocked = isSearchBLocked;
+          lockedExpiresAt = _lockedSearchBExpiresAt;
         } else {
           productId = 'user_ad_search_a';
+          isLocked = isSearchALocked;
+          lockedExpiresAt = _lockedSearchAExpiresAt;
         }
       } else if (_selectedSearchGrade == 'prime') {
         // search_c가 잠겨있거나 구매 중이면 search_d, 둘 다 가능하면 search_c (우선순위)
         if (isSearchCLocked || isSearchCPurchased) {
           productId = 'user_ad_search_d';
+          isLocked = isSearchDLocked;
+          lockedExpiresAt = _lockedSearchDExpiresAt;
         } else {
           productId = 'user_ad_search_c';
+          isLocked = isSearchCLocked;
+          lockedExpiresAt = _lockedSearchCExpiresAt;
         }
       } else if (_selectedSearchGrade == 'classic') {
         // search_e가 잠겨있거나 구매 중이면 search_f, 둘 다 가능하면 search_e (우선순위)
         if (isSearchELocked || isSearchEPurchased) {
           productId = 'user_ad_search_f';
+          isLocked = isSearchFLocked;
+          lockedExpiresAt = _lockedSearchFExpiresAt;
         } else {
           productId = 'user_ad_search_e';
+          isLocked = isSearchELocked;
+          lockedExpiresAt = _lockedSearchEExpiresAt;
         }
       }
-      
+
       if (productId != null && productId.isNotEmpty) {
         try {
           selectedItem = purchasableItems.firstWhere(
@@ -2076,6 +2314,28 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
           selectedItem = null;
         }
       }
+    }
+
+    // 상태 메시지 및 색상 결정
+    String? statusMessage;
+    Color? statusColor;
+    // ✅ 서치 그룹 중 하나라도 내가 구매했으면 "광고 진행중" 표시
+    if (hasActiveSearchAd) {
+      statusMessage = '광고 진행중';
+      statusColor = const Color(0xFF4CAF50); // 초록색
+    } else if (isLocked) {
+      if (lockedExpiresAt != null) {
+        final remaining = lockedExpiresAt.difference(DateTime.now());
+        if (remaining.isNegative) {
+          statusMessage = '곧 구매 가능';
+        } else {
+          final hours = remaining.inHours;
+          statusMessage = '잔여 ${hours}시간 후 구매 가능';
+        }
+      } else {
+        statusMessage = '다른 유저 사용중';
+      }
+      statusColor = const Color(0xFFFF9800); // 주황색
     }
 
     // Lottie 애니메이션 파일 경로
@@ -2095,10 +2355,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                 _selectedSearchGrade == 'premium',
                 onTap: () {
                   setState(() {
-                    if (_selectedSearchGrade == 'premium') {
-                      _selectedSearchGrade = null;
-                      _searchLottieController?.stop();
-                    } else {
+                    // ✅ 두 번 클릭해도 선택 해제되지 않음
+                    if (_selectedSearchGrade != 'premium') {
                       _selectedSearchGrade = 'premium';
                       _playSearchLottieAnimation();
                     }
@@ -2111,10 +2369,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                 _selectedSearchGrade == 'prime',
                 onTap: () {
                   setState(() {
-                    if (_selectedSearchGrade == 'prime') {
-                      _selectedSearchGrade = null;
-                      _searchLottieController?.stop();
-                    } else {
+                    // ✅ 두 번 클릭해도 선택 해제되지 않음
+                    if (_selectedSearchGrade != 'prime') {
                       _selectedSearchGrade = 'prime';
                       _playSearchLottieAnimation();
                     }
@@ -2127,10 +2383,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                 _selectedSearchGrade == 'classic',
                 onTap: () {
                   setState(() {
-                    if (_selectedSearchGrade == 'classic') {
-                      _selectedSearchGrade = null;
-                      _searchLottieController?.stop();
-                    } else {
+                    // ✅ 두 번 클릭해도 선택 해제되지 않음
+                    if (_selectedSearchGrade != 'classic') {
                       _selectedSearchGrade = 'classic';
                       _playSearchLottieAnimation();
                     }
@@ -2149,7 +2403,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
               } else if (_selectedSearchGrade != null) {
                 bottomHeight = 150;
               }
-              
+
               return Container(
                 height: 150 + bottomHeight,
                 decoration: BoxDecoration(
@@ -2171,7 +2425,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                         right: 0,
                         height: 150,
                         child: IgnorePointer(
-                          child: _searchLottieController != null && _selectedSearchGrade != null
+                          child: _searchLottieController != null &&
+                                  _selectedSearchGrade != null
                               ? Lottie.asset(
                                   lottiePath,
                                   controller: _searchLottieController,
@@ -2200,16 +2455,20 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                                   bottomRight: Radius.circular(16),
                                 ),
                               ),
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 16),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   // 상품명, 가격, 담기 버튼
                                   if (selectedItem != null) ...[
                                     Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      crossAxisAlignment: CrossAxisAlignment.center,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
                                       children: [
                                         // 상품명
                                         Expanded(
@@ -2231,7 +2490,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                                               width: 16,
                                               height: 16,
                                               fit: BoxFit.contain,
-                                              placeholderBuilder: (context) => Container(
+                                              placeholderBuilder: (context) =>
+                                                  Container(
                                                 width: 16,
                                                 height: 16,
                                                 color: Colors.grey[200],
@@ -2249,12 +2509,54 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                                           ],
                                         ),
                                         const SizedBox(width: 12),
-                                        // 담기 버튼
-                                        _buildAddToCartButton(
-                                          selectedItem,
-                                          '서치 광고 등록',
-                                          _searchAddButtonController,
-                                        ),
+                                        // 담기 버튼 또는 상태 표시
+                                        if (statusMessage != null)
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.end,
+                                            children: [
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 10,
+                                                        vertical: 4),
+                                                decoration: BoxDecoration(
+                                                  color: statusColor
+                                                      ?.withValues(alpha: 0.15),
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                ),
+                                                child: Text(
+                                                  statusMessage,
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: statusColor,
+                                                  ),
+                                                ),
+                                              ),
+                                              // 내 광고일 경우 남은 시간 표시
+                                              if (hasActiveSearchAd &&
+                                                  _searchAdExpiresAt !=
+                                                      null) ...[
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  '남은 시간: ${_formatRemainingTime(_searchAdExpiresAt!)}',
+                                                  style: const TextStyle(
+                                                    fontSize: 11,
+                                                    color: Colors.red,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          )
+                                        else
+                                          _buildAddToCartButton(
+                                            selectedItem,
+                                            '서치 광고 등록',
+                                            _searchAddButtonController,
+                                          ),
                                       ],
                                     ),
                                     const SizedBox(height: 8),
@@ -2270,12 +2572,18 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                                       ),
                                     ),
                                   // Summary
-                                  if (selectedItem != null)
+                                  if (selectedItem != null &&
+                                      !(statusMessage != null &&
+                                          hasActiveSearchAd))
                                     Text(
-                                      '*해당 상품은 구매 시점부터 1일간 사용 가능합니다.',
+                                      statusMessage != null
+                                          ? '*다른 유저가 사용중인 광고입니다.'
+                                          : '*해당 상품은 구매 시점부터 1일간 사용 가능합니다.',
                                       style: TextStyle(
                                         fontSize: 12,
-                                        color: Colors.grey.shade700,
+                                        color: statusMessage != null
+                                            ? statusColor
+                                            : Colors.grey.shade700,
                                         fontStyle: FontStyle.italic,
                                       ),
                                     ),
@@ -2340,7 +2648,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
     });
   }
 
-  /// 담기 버튼 빌더 (글로우 효과 및 외부 광선 애니메이션 포함)
+  /// 담기 버튼 빌더 (반짝이는 효과)
   Widget _buildAddToCartButton(
     Map<String, dynamic> item,
     String category,
@@ -2354,20 +2662,22 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
         animation: controller ?? const AlwaysStoppedAnimation(0.0),
         builder: (context, child) {
           final animationValue = controller?.value ?? 0.0;
-          // 텍스트 색상: 투명(0)에서 노란색(1)으로 변화
-          final textColor = Color.fromARGB(
-            255,
-            255,
-            179,
-            37,
-          ).withValues(alpha: animationValue);
-          
-          return Text(
-            '담기',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: textColor,
+          // 텍스트 색상 (주황색 ~ 금색 사이에서 반짝임, 항상 보임)
+          final textColor = Color.lerp(
+            const Color(0xFFFF9500), // 주황색
+            const Color(0xFFFFD700), // 금색
+            animationValue,
+          )!;
+
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Text(
+              '담기',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: textColor,
+              ),
             ),
           );
         },
@@ -2376,7 +2686,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
   }
 
   // 탭 버튼 빌더 (프레임 없이 텍스트만)
-  Widget _buildTextTabButton(String label, bool isSelected, {required VoidCallback onTap}) {
+  Widget _buildTextTabButton(String label, bool isSelected,
+      {required VoidCallback onTap}) {
     return GestureDetector(
       onTap: onTap,
       child: Text(
@@ -2384,9 +2695,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
         style: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          color: isSelected
-              ? const Color(0xFFEAB349)
-              : Colors.grey.shade500,
+          color: isSelected ? const Color(0xFFEAB349) : Colors.grey.shade500,
         ),
       ),
     );
@@ -2405,7 +2714,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
   /// 장바구니에 상품 추가
   void _addToCart(Map<String, dynamic> item, {String? category}) {
     final productId = item['product_id'] as String;
-    
+
     // 이미 장바구니에 있는지 확인
     final existingIndex = _cartItems.indexWhere(
       (cartItem) => cartItem['product_id'] == productId,
@@ -2417,7 +2726,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
 
     // 광고 상품인 경우 중복 체크
     final adType = _getAdType(productId);
-    
+
     if (adType != null) {
       // 같은 타입(데일리/서치)의 광고가 이미 장바구니에 있는지 확인
       final hasSameType = _cartItems.any((cartItem) {
@@ -2427,11 +2736,12 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
       });
 
       if (hasSameType) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${adType == 'daily' ? '데일리' : '서치'} 위치에는 이미 상품이 장바구니에 있습니다.'),
-          ),
-        );
+        msgbox(
+            context,
+            '알림',
+            '${adType == 'daily' ? '데일리' : '서치'} 위치에는 이미 상품이 장바구니에 있습니다.',
+            true,
+            () {});
         return;
       }
     }
@@ -2462,17 +2772,13 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
   /// 장바구니 구매하기
   Future<void> _purchaseCartItems() async {
     if (_cartItems.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('장바구니가 비어있습니다.')),
-      );
+      msgbox(context, '알림', '장바구니가 비어있습니다.', true, () {});
       return;
     }
 
     final totalPrice = _getCartTotalPrice();
     if (userCoin < totalPrice) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('씨앗이 부족합니다.')),
-      );
+      msgbox(context, '알림', '씨앗이 부족합니다.', true, () {});
       return;
     }
 
@@ -2498,57 +2804,117 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
     final isCartEmpty = _cartItems.isEmpty;
     final canPurchase = !isCartEmpty && remainingCoin >= 0;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Colors.grey.shade300, width: 1),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // 상단 하이라이트 바 (바텀 네비게이션 스타일)
+        Container(
+          height: 1,
+          color: const Color(0xFFEAB349).withOpacity(0.5),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, -2),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 장바구니 아이템 리스트
-            if (!isCartEmpty) ...[
-              ..._cartItems.map((item) {
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 장바구니 아이템 리스트
+                if (!isCartEmpty) ...[
+                  ..._cartItems.map((item) {
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            item['category'] ?? '상품',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              item['name'] ?? '',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Colors.black87,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SvgPicture.asset(
+                                'assets/icon_img/cash/seed.svg',
+                                width: 14,
+                                height: 14,
+                                fit: BoxFit.contain,
+                                placeholderBuilder: (context) => Container(
+                                  width: 14,
+                                  height: 14,
+                                  color: Colors.grey[200],
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                "${item['cost']} 개",
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: () => _removeFromCart(item['product_id']),
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              child: Icon(
+                                Icons.delete_outline,
+                                size: 20,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                  const Divider(
+                      height: 16, color: Color.fromARGB(255, 197, 197, 197)),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        item['category'] ?? '상품',
-                        style: const TextStyle(
-                          fontSize: 14,
+                      const Text(
+                        '총 상품 금액',
+                        style: TextStyle(
+                          fontSize: 16,
                           fontWeight: FontWeight.w600,
                           color: Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          item['name'] ?? '',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: Colors.black87,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                       Row(
@@ -2556,166 +2922,120 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                         children: [
                           SvgPicture.asset(
                             'assets/icon_img/cash/seed.svg',
-                            width: 14,
-                            height: 14,
+                            width: 16,
+                            height: 16,
                             fit: BoxFit.contain,
                             placeholderBuilder: (context) => Container(
-                              width: 14,
-                              height: 14,
+                              width: 16,
+                              height: 16,
                               color: Colors.grey[200],
                             ),
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            "${item['cost']} 개",
+                            "$totalPrice 개",
                             style: const TextStyle(
-                              fontSize: 14,
+                              fontSize: 16,
                               fontWeight: FontWeight.bold,
                               color: Colors.black87,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(width: 8),
-                      GestureDetector(
-                        onTap: () => _removeFromCart(item['product_id']),
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          child: Icon(
-                            Icons.delete_outline,
-                            size: 20,
-                            color: Colors.grey.shade600,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
-                );
-              }).toList(),
-              const Divider(height: 16, color: Color.fromARGB(255, 197, 197, 197)),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    '총 상품 금액',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black87,
-                    ),
-                  ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SvgPicture.asset(
-                        'assets/icon_img/cash/seed.svg',
-                        width: 16,
-                        height: 16,
-                        fit: BoxFit.contain,
-                        placeholderBuilder: (context) => Container(
-                          width: 16,
-                          height: 16,
-                          color: Colors.grey[200],
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        "$totalPrice 개",
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                    ],
-                  ),
+                  const SizedBox(height: 8),
                 ],
-              ),
-              const SizedBox(height: 8),
-            ],
-            // 보유 씨앗
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  '보유 씨앗',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
-                  ),
-                ),
-                Flexible(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
+                // 보유 씨앗
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      '보유 씨앗',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    Flexible(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          SvgPicture.asset(
-                            'assets/icon_img/cash/seed.svg',
-                            width: 14,
-                            height: 14,
-                            fit: BoxFit.contain,
-                            placeholderBuilder: (context) => Container(
-                              width: 14,
-                              height: 14,
-                              color: Colors.grey[200],
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SvgPicture.asset(
+                                'assets/icon_img/cash/seed.svg',
+                                width: 14,
+                                height: 14,
+                                fit: BoxFit.contain,
+                                placeholderBuilder: (context) => Container(
+                                  width: 14,
+                                  height: 14,
+                                  color: Colors.grey[200],
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                "$userCoin",
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: isCartEmpty
+                                      ? Colors.black87
+                                      : (remainingCoin >= 0
+                                          ? Colors.green
+                                          : Colors.red),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            "$userCoin",
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: isCartEmpty
-                                  ? Colors.black87
-                                  : (remainingCoin >= 0 ? Colors.green : Colors.red),
+                          if (!isCartEmpty && remainingCoin >= 0) ...[
+                            Text(
+                              ' → $remainingCoin',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.green,
+                              ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
-                      if (!isCartEmpty && remainingCoin >= 0) ...[
-                        Text(
-                          ' → $remainingCoin',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.green,
-                          ),
-                        ),
-                      ],
-                    ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                // 구매하기 버튼
+                ElevatedButton(
+                  onPressed: canPurchase ? _purchaseCartItems : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: canPurchase
+                        ? const Color(0xFFEAB349)
+                        : Colors.grey.shade300,
+                    foregroundColor:
+                        canPurchase ? Colors.white : Colors.grey.shade600,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    disabledBackgroundColor: Colors.grey.shade300,
+                    disabledForegroundColor: Colors.grey.shade600,
+                  ),
+                  child: const Text(
+                    '구매하기',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            // 구매하기 버튼
-            ElevatedButton(
-              onPressed: canPurchase ? _purchaseCartItems : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: canPurchase ? const Color(0xFFEAB349) : Colors.grey.shade300,
-                foregroundColor: canPurchase ? Colors.white : Colors.grey.shade600,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                disabledBackgroundColor: Colors.grey.shade300,
-                disabledForegroundColor: Colors.grey.shade600,
-              ),
-              child: const Text(
-                '구매하기',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -2776,17 +3096,37 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
 
           // ✅ 묶음별 활성화 상태 확인
           // 메인 광고 (탑 쇼케이스 + 쇼케이스 + 라이트 쇼케이스) = 1묶음
-          final hasActiveMainAd = isAPurchased || isBPurchased ||
-              isCPurchased || isDPurchased || isEPurchased || isFPurchased;
+          final hasActiveMainAd = isAPurchased ||
+              isBPurchased ||
+              isCPurchased ||
+              isDPurchased ||
+              isEPurchased ||
+              isFPurchased;
           // 검색 광고 (검색 프리미어 + 검색 부스터 + 검색 추천) = 1묶음
-          final hasActiveSearchAd = isSearchAPurchased || isSearchBPurchased ||
-              isSearchCPurchased || isSearchDPurchased || isSearchEPurchased || isSearchFPurchased;
+          final hasActiveSearchAd = isSearchAPurchased ||
+              isSearchBPurchased ||
+              isSearchCPurchased ||
+              isSearchDPurchased ||
+              isSearchEPurchased ||
+              isSearchFPurchased;
 
           // ✅ 광고 타입 구분
-          final isMainAd = ['user_ad_A', 'user_ad_B', 'user_ad_C',
-              'user_ad_D', 'user_ad_E', 'user_ad_F'].contains(productId);
-          final isSearchAd = ['user_ad_search_a', 'user_ad_search_b',
-              'user_ad_search_c', 'user_ad_search_d', 'user_ad_search_e', 'user_ad_search_f'].contains(productId);
+          final isMainAd = [
+            'user_ad_A',
+            'user_ad_B',
+            'user_ad_C',
+            'user_ad_D',
+            'user_ad_E',
+            'user_ad_F'
+          ].contains(productId);
+          final isSearchAd = [
+            'user_ad_search_a',
+            'user_ad_search_b',
+            'user_ad_search_c',
+            'user_ad_search_d',
+            'user_ad_search_e',
+            'user_ad_search_f'
+          ].contains(productId);
 
           // 현재 아이템의 구매/잠김 상태
           bool isThisPurchased = false;
@@ -2833,9 +3173,13 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
           // ✅ 비활성화 조건 (묶음별)
           final bool isDisabled =
               // 메인 광고 묶음: 다른 메인 광고가 활성화되어 있으면 비활성화
-              (isMainAd && (isThisLocked || (hasActiveMainAd && !isThisPurchased))) ||
-              // 검색 광고 묶음: 다른 검색 광고가 활성화되어 있으면 비활성화
-              (isSearchAd && (isThisLocked || (hasActiveSearchAd && !isThisPurchased)));
+              (isMainAd &&
+                      (isThisLocked ||
+                          (hasActiveMainAd && !isThisPurchased))) ||
+                  // 검색 광고 묶음: 다른 검색 광고가 활성화되어 있으면 비활성화
+                  (isSearchAd &&
+                      (isThisLocked ||
+                          (hasActiveSearchAd && !isThisPurchased)));
 
           // 광고 등급별 색상 설정
           Color bgColor = Colors.white;
@@ -3036,7 +3380,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.timer, size: 12, color: Colors.white),
+                                const Icon(Icons.timer,
+                                    size: 12, color: Colors.white),
                                 const SizedBox(width: 4),
                                 Text(
                                   '남은 시간: ${_formatRemainingTime(isMainAd ? _mainAdExpiresAt! : _searchAdExpiresAt!)}',
@@ -3081,20 +3426,33 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                           Builder(builder: (context) {
                             // 해당 광고의 잠금 만료 시간 가져오기
                             DateTime? lockedExpiresAt;
-                            if (productId == 'user_ad_A') lockedExpiresAt = _lockedAExpiresAt;
-                            else if (productId == 'user_ad_B') lockedExpiresAt = _lockedBExpiresAt;
-                            else if (productId == 'user_ad_C') lockedExpiresAt = _lockedCExpiresAt;
-                            else if (productId == 'user_ad_D') lockedExpiresAt = _lockedDExpiresAt;
-                            else if (productId == 'user_ad_E') lockedExpiresAt = _lockedEExpiresAt;
-                            else if (productId == 'user_ad_F') lockedExpiresAt = _lockedFExpiresAt;
-                            else if (productId == 'user_ad_search_a') lockedExpiresAt = _lockedSearchAExpiresAt;
-                            else if (productId == 'user_ad_search_b') lockedExpiresAt = _lockedSearchBExpiresAt;
-                            else if (productId == 'user_ad_search_c') lockedExpiresAt = _lockedSearchCExpiresAt;
-                            else if (productId == 'user_ad_search_d') lockedExpiresAt = _lockedSearchDExpiresAt;
-                            else if (productId == 'user_ad_search_e') lockedExpiresAt = _lockedSearchEExpiresAt;
-                            else if (productId == 'user_ad_search_f') lockedExpiresAt = _lockedSearchFExpiresAt;
+                            if (productId == 'user_ad_A')
+                              lockedExpiresAt = _lockedAExpiresAt;
+                            else if (productId == 'user_ad_B')
+                              lockedExpiresAt = _lockedBExpiresAt;
+                            else if (productId == 'user_ad_C')
+                              lockedExpiresAt = _lockedCExpiresAt;
+                            else if (productId == 'user_ad_D')
+                              lockedExpiresAt = _lockedDExpiresAt;
+                            else if (productId == 'user_ad_E')
+                              lockedExpiresAt = _lockedEExpiresAt;
+                            else if (productId == 'user_ad_F')
+                              lockedExpiresAt = _lockedFExpiresAt;
+                            else if (productId == 'user_ad_search_a')
+                              lockedExpiresAt = _lockedSearchAExpiresAt;
+                            else if (productId == 'user_ad_search_b')
+                              lockedExpiresAt = _lockedSearchBExpiresAt;
+                            else if (productId == 'user_ad_search_c')
+                              lockedExpiresAt = _lockedSearchCExpiresAt;
+                            else if (productId == 'user_ad_search_d')
+                              lockedExpiresAt = _lockedSearchDExpiresAt;
+                            else if (productId == 'user_ad_search_e')
+                              lockedExpiresAt = _lockedSearchEExpiresAt;
+                            else if (productId == 'user_ad_search_f')
+                              lockedExpiresAt = _lockedSearchFExpiresAt;
 
-                            if (lockedExpiresAt == null) return const SizedBox.shrink();
+                            if (lockedExpiresAt == null)
+                              return const SizedBox.shrink();
 
                             return Column(
                               children: [
@@ -3111,7 +3469,8 @@ class _SubscriptionPageState extends State<SubscriptionPageUser> with TickerProv
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(Icons.timer, size: 12, color: Colors.white),
+                                      const Icon(Icons.timer,
+                                          size: 12, color: Colors.white),
                                       const SizedBox(width: 4),
                                       Text(
                                         '해제까지: ${_formatRemainingTime(lockedExpiresAt)}',

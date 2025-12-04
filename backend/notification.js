@@ -454,6 +454,21 @@ router.post('/accept', async (req, res) => {
       });
     }
 
+    // ✅ 이미 수락된 지원자가 있는지 확인
+    const [existingAccepted] = await db.query(
+      'SELECT id, user_id FROM job_apply WHERE post_id = ? AND status = ?',
+      [job_post_id, 'accepted']
+    );
+
+    if (existingAccepted.length > 0) {
+      console.log('🔔 [수락 처리 오류] 이미 수락된 지원자가 있음:', existingAccepted[0]);
+      return res.status(400).json({
+        success: false,
+        message: '이미 요청이 완료되었습니다.',
+        already_accepted: true
+      });
+    }
+
     let chatRoomId = null;
     let message = '수락 처리되었습니다.';
     let chatUserId = null;
@@ -462,7 +477,7 @@ router.post('/accept', async (req, res) => {
     // job_apply 테이블에서 지원 상태를 'accepted'로 변경
     console.log('🔔 [수락 처리] job_apply 상태 업데이트 시작');
     console.log('🔔 [수락 처리] UPDATE job_apply SET status = "accepted" WHERE post_id = ? AND user_id = ?', [job_post_id, sender_id]);
-    
+
     const [updateResult] = await db.query(
       'UPDATE job_apply SET status = ? WHERE post_id = ? AND user_id = ?',
       ['accepted', job_post_id, sender_id]

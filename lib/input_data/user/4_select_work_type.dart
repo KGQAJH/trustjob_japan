@@ -46,15 +46,6 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
     '아르바이트',
     '프리랜서',
     '인턴',
-    '재택근무',
-    '교대근무',
-    '야간근무',
-    '탄력근무',
-    '외근',
-    '상주근무',
-    '단기근무',
-    '시간선택제',
-    '자율근무제',
   ];
 
   // 재직기간 옵션 (Corp와 통일)
@@ -174,10 +165,14 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
           const SnackBar(content: Text("근무 정보가 저장되었습니다.")),
         );
 
-        if (userId.isNotEmpty) {
+        // 수정 모드가 아닐 때만 진행 상태 저장
+        if (!widget.isEditMode && userId.isNotEmpty) {
           await prefs.setString('career_input_progress_$userId', 'career_3');
           debugPrint('📍 진행 상태 저장: career_3');
         }
+
+        // 수정 모드면 Navigator 이동 생략 (호출부에서 처리)
+        if (widget.isEditMode) return;
 
         Navigator.pushReplacement(
           context,
@@ -267,7 +262,8 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
     try {
       debugPrint('🔍 [4_select_work_type] DB에서 데이터 조회 시작: $userId');
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/user_career_input2/getJobData/$userId'),
+        Uri.parse(
+            'https://api.itlab.io.kr/user_career_input2/getJobData/$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -278,13 +274,16 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
           if (mounted) {
             setState(() {
               _selectedWorkTypes = List<String>.from(data['workTypes'] ?? []);
-              _selectedWorkPeriod = workingConditions['period']?.toString() ?? "";
+              _selectedWorkPeriod =
+                  workingConditions['period']?.toString() ?? "";
               final rawDate = workingConditions['date']?.toString() ?? "";
-              _selectedWorkDate = rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
+              _selectedWorkDate =
+                  rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate;
               _selectedWorkPay = workingConditions['pay']?.toString() ?? "";
               stepIndex = 0;
             });
-            debugPrint('✅ [4_select_work_type] DB 조회 완료: workTypes=$_selectedWorkTypes, period=$_selectedWorkPeriod, date=$_selectedWorkDate, pay=$_selectedWorkPay');
+            debugPrint(
+                '✅ [4_select_work_type] DB 조회 완료: workTypes=$_selectedWorkTypes, period=$_selectedWorkPeriod, date=$_selectedWorkDate, pay=$_selectedWorkPay');
           }
         } else {
           debugPrint('📭 [4_select_work_type] DB에 저장된 데이터 없음');
@@ -555,7 +554,6 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
   // 다음 스텝으로 이동
   void _nextStep() {
     if (!_isNextButtonEnabled) return;
-
 
     if (stepIndex < 3) {
       setState(() {

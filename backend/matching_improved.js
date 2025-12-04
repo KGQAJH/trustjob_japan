@@ -124,6 +124,7 @@ function isAdjacentRegion(sido1, sido2) {
  * - 완전 일치: 18점
  * - 부분 일치 (높은 일치율): 14점
  * - 부분 일치 (낮은 일치율): 10점
+ * - 같은 카테고리: 8점
  * - 유사 직무: 6점
  * - 불일치: 0점
  */
@@ -148,12 +149,32 @@ function scoreJob(userJobs, corpJobs) {
     return 10;  // 70% 미만 일치
   }
 
+  // ✅ 같은 카테고리 체크 (예: "IT/개발 앱개발" vs "IT/개발 프론트엔드")
+  if (hasSameCategory(uJobs, cJobs)) {
+    return 8;
+  }
+
   // 유사 직무 체크
   if (hasSimilarJob(uJobs, cJobs)) {
     return 6;
   }
 
   return 0;
+}
+
+// ✅ 같은 카테고리인지 판단 (카테고리는 첫 번째 공백 이전 문자열)
+function hasSameCategory(userJobs, corpJobs) {
+  // 카테고리 추출 함수
+  const extractCategory = (job) => {
+    const parts = job.trim().split(' ');
+    return parts.length > 1 ? parts[0] : job;
+  };
+
+  const userCategories = userJobs.map(extractCategory);
+  const corpCategories = corpJobs.map(extractCategory);
+
+  // 카테고리가 하나라도 일치하면 true
+  return userCategories.some((uCat) => corpCategories.includes(uCat));
 }
 
 // 유사 직무 판단 (예: 웹개발자 ↔ 프론트엔드개발자)
