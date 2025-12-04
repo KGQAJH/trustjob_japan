@@ -2971,6 +2971,14 @@ class UserCareerInputState extends State<UserCareerInput>
 
     // stepIndex가 3(경력 확인 페이지)이면 학력 입력 페이지로 이동
     if (stepIndex == 3) {
+      // 수정 모드이면 프로필로 이동 (진행 상태 저장하지 않음)
+      if (widget.isEditMode) {
+        if (mounted) {
+          Navigator.pop(context, true);
+        }
+        return;
+      }
+
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getString('userId') ?? widget.userId;
       if (userId.isNotEmpty) {

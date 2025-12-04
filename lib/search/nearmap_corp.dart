@@ -42,8 +42,15 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
 
   Timer? _markerTimer;
   NaverMapController? _mapController;
+  bool _isMapReady = false; // 지도 로딩 완료 여부
 
   void _onMapReady(NaverMapController controller) async {
+    // 지도 로딩 완료
+    if (mounted) {
+      setState(() {
+        _isMapReady = true;
+      });
+    }
     _mapController = controller;
     if (_pickedUsers.isNotEmpty) {
       await _syncMapMarkers();
@@ -1033,6 +1040,23 @@ class _NearbyUsersScreenState extends State<NearbyUserScreen> {
                         ),
                       ),
                     ),
+                    // 지도 로딩 오버레이 (지도 로딩 완료 전까지 표시)
+                    if (!_isMapReady)
+                      Positioned.fill(
+                        child: Container(
+                          color: Colors.grey.shade200,
+                          child: Center(
+                            child: SizedBox(
+                              width: 80,
+                              height: 80,
+                              child: Lottie.asset(
+                                'assets/lottie/loading_ui.json',
+                                fit: BoxFit.contain,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     // 주소 표시
                     Positioned(
                       top: 60,

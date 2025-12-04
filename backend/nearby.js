@@ -126,6 +126,8 @@ router.get('/nearby-corps', async (req, res) => {
     console.log(`[니어 탭 - 기업] 검색 시작: lat=${userLat}, lng=${userLng}, radius=${searchRadiusKm}km`);
 
     // 1. 전체 기업 조회 (프로필 숨김 제외)
+    // ✅ 프로필 완료 조건: corp_target.jobs + corp_keywords.appeal_status 필수
+    //    (8_select_target_additional_data_etc 직전 단계인 7_select_target_personality까지 완료)
     const [corps] = await db.query(`
       SELECT
         ct.corp_id AS corpId,
@@ -141,9 +143,12 @@ router.get('/nearby-corps', async (req, res) => {
         ct.gender AS genderNoPref,
         ct.nationality AS nationalityNoPref
       FROM corp_target ct
+      INNER JOIN corp_keywords ck ON ck.corp_id = ct.corp_id
       LEFT JOIN company cm ON cm.id = ct.corp_id
       LEFT JOIN corp_information ci ON ci.corp_id = ct.corp_id
       WHERE COALESCE(cm.profile_hidden, 0) = 0
+        AND (ct.jobs IS NOT NULL AND ct.jobs != '' AND ct.jobs != '[]')
+        AND (ck.appeal_status IS NOT NULL AND ck.appeal_status != '' AND ck.appeal_status != '[]')
     `);
 
     console.log(`[니어 탭 - 기업] 전체 기업 수: ${corps.length}`);
@@ -260,6 +265,8 @@ router.get('/nearby-users', async (req, res) => {
     console.log(`[니어 탭 - 유저] 검색 시작: lat=${corpLat}, lng=${corpLng}, radius=${searchRadiusKm}km`);
 
     // 1. 전체 유저 조회 (프로필 숨김 제외)
+    // ✅ 프로필 완료 조건: job_preferences.jobs + user_keywords.self_intro 필수
+    //    (7_select_additional_data_etc 직전 단계인 6_input_self_introduce까지 완료)
     const [users] = await db.query(`
       SELECT
         u.id AS userId,
@@ -275,9 +282,11 @@ router.get('/nearby-users', async (req, res) => {
         p.date AS userDate,
         k.job_experience
       FROM users u
-      LEFT JOIN job_preferences p ON u.id = p.user_id
-      LEFT JOIN user_keywords k ON u.id = k.user_id
+      INNER JOIN job_preferences p ON u.id = p.user_id
+      INNER JOIN user_keywords k ON u.id = k.user_id
       WHERE COALESCE(u.profile_hidden, 0) = 0
+        AND (p.jobs IS NOT NULL AND p.jobs != '' AND p.jobs != '[]')
+        AND (k.self_intro IS NOT NULL AND k.self_intro != '')
     `);
 
     console.log(`[니어 탭 - 유저] 전체 유저 수: ${users.length}`);

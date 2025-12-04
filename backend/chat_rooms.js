@@ -181,6 +181,49 @@ router.get('/user', async (req, res) => {
   }
 });
 
+// ✅ 채팅방 재활성화 API (퇴장 상태 초기화)
+router.post('/reactivate', async (req, res) => {
+  const { roomId, userId, corpId } = req.body;
+
+  if (!roomId || (!userId && !corpId)) {
+    return res.status(400).json({ success: false, message: 'roomId와 userId 또는 corpId는 필수입니다.' });
+  }
+
+  try {
+    // 채팅방 존재 확인
+    const [[room]] = await db.query(`SELECT id FROM chat_rooms WHERE id = ?`, [roomId]);
+    if (!room) {
+      return res.status(404).json({ success: false, message: '채팅방을 찾을 수 없습니다.' });
+    }
+
+    // 양쪽 퇴장 상태 초기화
+    await db.query(`
+      UPDATE chat_room_status
+      SET has_exited = 0, exited_at = NULL
+      WHERE room_id = ?
+    `, [roomId]);
+
+    // chat_rooms 테이블의 first_exit 정보도 초기화
+    await db.query(`
+      UPDATE chat_rooms
+      SET first_exit_type = NULL, first_exit_at = NULL
+      WHERE id = ?
+    `, [roomId]);
+
+    // exit 공지 삭제
+    await db.query(`
+      DELETE FROM chat_notice
+      WHERE chat_room_id = ? AND type_code = 'exit'
+    `, [roomId]);
+
+    console.log(`✅ [채팅방 재활성화] roomId: ${roomId}`);
+    res.json({ success: true, message: '채팅방이 재활성화되었습니다.' });
+  } catch (err) {
+    console.error('[POST /chat_rooms/reactivate] 오류:', err);
+    res.status(500).json({ success: false, message: '서버 오류' });
+  }
+});
+
 // ✅ 채팅방 나가기
 router.post('/leave', async (req, res) => {
   const { roomId, userType, userId, corpId } = req.body;

@@ -1630,7 +1630,8 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       return parts.length >= 2 ? '${parts[0]} ${parts[1]}' : full;
     }
 
-    final String userName = (item['userName1'] ?? '').toString();
+    // ✅ 유저 이름을 "구직자 {userId}" 형태로 표시
+    final String userName = '구직자 ${item['userId'] ?? ''}';
     final String birthdate = (item['birthdate'] ?? '').toString();
     final String age = ageFrom(birthdate);
     final String region = shortRegion((item['address'] ?? '').toString());

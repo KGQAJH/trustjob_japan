@@ -852,7 +852,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       MaterialPageRoute(
         builder: (_) => PortfolioViewerPage(
           userId: widget.userId.toString(),
-          userName: _user['userName']?.toString() ?? '유저',
+          userName: '구직자 ${widget.userId}', // ✅ "구직자 {userId}" 형태로 표시
         ),
       ),
     );
@@ -1357,7 +1357,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                     content: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildTextItem("이름", _user['userName']),
+                        _buildTextItem("이름", '구직자 ${widget.userId}'), // ✅ "구직자 {userId}" 형태로 표시
                         _buildTextItem("성별", genderToString(_user['gender'])),
                         _buildTextItem("나이",
                             _user['age'] != null ? '${_user['age']}세' : null),

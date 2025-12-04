@@ -62,6 +62,14 @@ router.post('/apply', async (req, res) => {
         `, [corp_id, user_id]);
         const roomId = newRoom.insertId;
 
+        // ✅ chat_room_status 초기화 (양쪽 모두 퇴장하지 않은 상태로)
+        await pool.query(`
+          INSERT INTO chat_room_status (room_id, user_type, user_id, is_online, has_exited, last_read_at)
+          VALUES
+          (?, 'user', ?, 0, 0, NOW()),
+          (?, 'corp', ?, 0, 0, NOW())
+        `, [roomId, user_id, roomId, corp_id]);
+
         // ✅ 공지 자동 삽입
         await pool.query(`
           INSERT INTO chat_notice (chat_room_id, type_code, target_type)
@@ -70,7 +78,30 @@ router.post('/apply', async (req, res) => {
 
         console.log(`[채팅방 생성 및 공지 추가 완료] 유저:${user_id} → 기업:${corp_id}`);
       } else {
-        console.log(`[채팅방 이미 존재] 유저:${user_id} → 기업:${corp_id}`);
+        // ✅ 기존 채팅방이 있으면 퇴장 상태 초기화하여 채팅 재개
+        const roomId = existingRoom[0].id;
+
+        // 양쪽 퇴장 상태 초기화
+        await pool.query(`
+          UPDATE chat_room_status
+          SET has_exited = 0, exited_at = NULL
+          WHERE room_id = ?
+        `, [roomId]);
+
+        // chat_rooms 테이블의 first_exit 정보도 초기화
+        await pool.query(`
+          UPDATE chat_rooms
+          SET first_exit_type = NULL, first_exit_at = NULL
+          WHERE id = ?
+        `, [roomId]);
+
+        // exit 공지 삭제 (채팅 재개 시 퇴장 공지 제거)
+        await pool.query(`
+          DELETE FROM chat_notice
+          WHERE chat_room_id = ? AND type_code = 'exit'
+        `, [roomId]);
+
+        console.log(`[채팅방 재활성화] 유저:${user_id} → 기업:${corp_id}, roomId:${roomId}`);
       }
 
       await sendNotification({

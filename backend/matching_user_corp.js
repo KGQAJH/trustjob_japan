@@ -339,6 +339,7 @@ router.get("/", async (req, res) => {
 
     // 5) 기업 목록 조회 (모든 기업) - v2.0 추가 필드 포함
     // reset=true이면 favorites 필터링 없이 모든 기업 반환
+    // ✅ 프로필 미입력 기업 필터링: corp_target에 jobs 또는 locations가 있어야 함
     const [corpRows] = await db.query(`
       SELECT
         ct.id AS target_id,
@@ -393,6 +394,8 @@ router.get("/", async (req, res) => {
       LEFT JOIN report_counts rc ON rc.target_type = 'corp' AND rc.target_id = ct.corp_id
       WHERE COALESCE(cm.profile_hidden,0) = 0
         AND COALESCE(rc.is_hidden, 0) = 0
+        AND (ct.jobs IS NOT NULL AND ct.jobs != '' AND ct.jobs != '[]')
+        AND (ck.appeal_status IS NOT NULL AND ck.appeal_status != '' AND ck.appeal_status != '[]')
         ${shouldReset ? '' : 'AND (f.id IS NULL OR f.id IS NOT NULL)'}
       ORDER BY ct.created_at DESC
     `, shouldReset ? [] : [userId]);

@@ -50,36 +50,29 @@ class LocationPermissionDisclosure {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '사잇 앱은 다음과 같은 기능을 제공하기 위해 위치 정보를 사용합니다:',
+                      '사잇 앱은 다음 기능을 위해 위치 정보를 사용합니다:',
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                         fontFamily: 'NotoSansKR',
-                        height: 1.5,
+                        height: 1.4,
                       ),
                     ),
-                    SizedBox(height: 16),
+                    SizedBox(height: 12),
                     _buildFeatureItem(
                       icon: Icons.business,
                       title: '주변 기업 찾기',
-                      description: '회원님의 현재 위치를 기반으로 가까운 기업과 일자리를 추천해 드립니다.',
+                      description: '현재 위치 기반으로 가까운 기업을 추천합니다.',
                     ),
-                    SizedBox(height: 12),
+                    SizedBox(height: 8),
                     _buildFeatureItem(
                       icon: Icons.map,
                       title: '위치 기반 매칭',
-                      description: '출퇴근 거리를 고려한 맞춤형 구인/구직 매칭을 제공합니다.',
+                      description: '출퇴근 거리를 고려한 맞춤 매칭을 제공합니다.',
                     ),
                     SizedBox(height: 12),
-                    _buildFeatureItem(
-                      icon: Icons.my_location,
-                      title: '현재 위치 기반 검색',
-                      description:
-                          '앱 사용 중 현재 위치를 활용하여 가장 가까운 일자리와 기업을 빠르게 찾아드립니다.',
-                    ),
-                    SizedBox(height: 20),
                     Container(
-                      padding: EdgeInsets.all(12),
+                      padding: EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color:
                             Color.fromARGB(255, 234, 179, 73).withOpacity(0.1),
@@ -94,17 +87,17 @@ class LocationPermissionDisclosure {
                           Icon(
                             Icons.info_outline,
                             color: Color.fromARGB(255, 234, 179, 73),
-                            size: 20,
+                            size: 18,
                           ),
                           SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              '위치 정보는 구직 매칭 서비스 제공 목적으로만 사용되며, 제3자에게 제공되지 않습니다. 언제든지 설정에서 권한을 철회할 수 있습니다.',
+                              '위치 정보는 매칭 서비스 목적으로만 사용되며, 제3자에게 제공되지 않습니다.',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: 11,
                                 color: Colors.black87,
                                 fontFamily: 'NotoSansKR',
-                                height: 1.4,
+                                height: 1.3,
                               ),
                             ),
                           ),

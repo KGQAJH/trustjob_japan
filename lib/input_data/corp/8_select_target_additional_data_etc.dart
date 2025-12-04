@@ -73,11 +73,11 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerP
     super.initState();
     _verticalScrollController.addListener(_handleScrollChange);
     
-    // 수정 모드면 기존 데이터 로드, 아니면 캐시에서 복원
+    // 수정 모드면 기존 데이터 로드, 아니면 DB에서 불러오기
     if (widget.isEditMode && widget.existingData != null) {
       setData(widget.existingData!);
     } else {
-      _loadCachedData();
+      _loadDataFromDB();
     }
     
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleScrollChange());
@@ -112,29 +112,71 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerP
     }
   }
 
-  /// 캐시에서 데이터 복원
-  Future<void> _loadCachedData() async {
+  /// DB에서 데이터 불러오기
+  Future<void> _loadDataFromDB() async {
     final prefs = await SharedPreferences.getInstance();
     final corpId = prefs.getString('corpId');
     if (corpId == null || corpId.isEmpty) return;
 
-    final cacheKey = 'corp_career_input_cache_${corpId}_page6';
-    final cachedJson = prefs.getString(cacheKey);
+    try {
+      debugPrint('📡 DB에서 추가 정보 불러오기 시작: corpId=$corpId');
 
-    if (cachedJson != null) {
-      try {
-        final data = jsonDecode(cachedJson) as Map<String, dynamic>;
-        setState(() {
-          selectedSmoke = List<String>.from(data['selectedSmoke'] ?? []);
-          selectedDrunk = List<String>.from(data['selectedDrunk'] ?? []);
-          selectedReligion = List<String>.from(data['selectedReligion'] ?? []);
-          stepIndex = data['stepIndex'] ?? 0;
-        });
-        debugPrint('📥 캐시 복원 완료 (corp_page6): $cacheKey');
-      } catch (e) {
-        debugPrint('⚠️ 캐시 복원 실패: $e');
+      final response = await http.get(
+        Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'),
+      );
+
+      if (response.statusCode == 200) {
+        final responseData = jsonDecode(response.body);
+
+        if (responseData['ok'] == true && responseData['data'] != null) {
+          final data = responseData['data'];
+          final userKeywords = data['user_keywords'] as Map<String, dynamic>? ?? {};
+
+          setState(() {
+            selectedSmoke = _parseList(userKeywords['smoke']);
+            selectedDrunk = _parseList(userKeywords['drunk']);
+            selectedReligion = _parseList(userKeywords['religion']);
+          });
+
+          debugPrint('✅ DB 데이터 로드 완료: smoke=$selectedSmoke, drunk=$selectedDrunk, religion=$selectedReligion');
+        }
+      } else {
+        debugPrint('⚠️ DB 조회 실패: ${response.statusCode}');
       }
+    } catch (e) {
+      debugPrint('❌ DB 데이터 로드 오류: $e');
     }
+  }
+
+  /// 다양한 형식의 데이터를 List<String>으로 변환
+  List<String> _parseList(dynamic value) {
+    if (value == null) return [];
+
+    if (value is List) {
+      return value.map((e) => e.toString()).toList();
+    }
+
+    if (value is String) {
+      final trimmed = value.trim();
+      if (trimmed.isEmpty) return [];
+
+      // JSON 배열 형식인지 확인
+      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+        try {
+          final decoded = jsonDecode(trimmed);
+          if (decoded is List) {
+            return decoded.map((e) => e.toString()).toList();
+          }
+        } catch (e) {
+          debugPrint('⚠️ JSON 파싱 실패: $e');
+        }
+      }
+
+      // 쉼표로 구분된 문자열
+      return trimmed.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    }
+
+    return [value.toString()];
   }
 
   /// 캐시에 데이터 저장
