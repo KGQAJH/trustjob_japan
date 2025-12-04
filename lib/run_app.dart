@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:lottie/lottie.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
@@ -680,30 +681,15 @@ class _SplashStoryPageState extends State<SplashStoryPage>
               ),
             ),
 
-            // ② 로딩 퍼센트 표시 (화면 중앙)
+            // ② Lottie 로딩 애니메이션 (화면 중앙)
             Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '나에게 딱 맞는 사잇... ',
-                    style: TextStyle(
-                      color: textColor,
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
-                  Text(
-                    '${_loadingPercent.toInt()}%',
-                    style: TextStyle(
-                      color: textColor,
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 2.0,
-                    ),
-                  ),
-                ],
+              child: SizedBox(
+                width: 100,
+                height: 100,
+                child: Lottie.asset(
+                  'assets/lottie/loading_ui.json',
+                  fit: BoxFit.contain,
+                ),
               ),
             ),
 
