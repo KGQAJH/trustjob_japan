@@ -217,10 +217,10 @@ router.get('/weekly-stats', async (req, res) => {
        ORDER BY date`
     );
 
-    // 일별 유저 결제 금액 (product_id에서 가격 추출: coin_2000 -> 2000원)
+    // 일별 유저 결제 금액 (product_id에서 가격 추출: coin_2000 또는 seed_2000 -> 2000원)
     const [userPayments] = await db.query(
       `SELECT DATE_FORMAT(purchased_at, '%Y-%m-%d') as date,
-              SUM(CAST(REPLACE(product_id, 'coin_', '') AS UNSIGNED)) as amount
+              SUM(CAST(REPLACE(REPLACE(product_id, 'coin_', ''), 'seed_', '') AS UNSIGNED)) as amount
        FROM user_consumable_purchases
        WHERE DATE(purchased_at) >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
        AND DATE(purchased_at) < CURDATE()
@@ -228,10 +228,10 @@ router.get('/weekly-stats', async (req, res) => {
        ORDER BY date`
     );
 
-    // 일별 기업 결제 금액 (product_id에서 가격 추출: coin_2000 -> 2000원)
+    // 일별 기업 결제 금액 (product_id에서 가격 추출: coin_2000 또는 seed_2000 -> 2000원)
     const [companyPayments] = await db.query(
       `SELECT DATE_FORMAT(purchased_at, '%Y-%m-%d') as date,
-              SUM(CAST(REPLACE(product_id, 'coin_', '') AS UNSIGNED)) as amount
+              SUM(CAST(REPLACE(REPLACE(product_id, 'coin_', ''), 'seed_', '') AS UNSIGNED)) as amount
        FROM corp_consumable_purchases
        WHERE DATE(purchased_at) >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
        AND DATE(purchased_at) < CURDATE()
@@ -278,13 +278,13 @@ router.get('/weekly-stats', async (req, res) => {
     );
 
     const [[lastMonthUserPayments]] = await db.query(
-      `SELECT SUM(CAST(REPLACE(product_id, 'coin_', '') AS UNSIGNED)) as amount
+      `SELECT SUM(CAST(REPLACE(REPLACE(product_id, 'coin_', ''), 'seed_', '') AS UNSIGNED)) as amount
        FROM user_consumable_purchases
        WHERE DATE_FORMAT(purchased_at, '%Y-%m') = DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m')`
     );
 
     const [[lastMonthCompanyPayments]] = await db.query(
-      `SELECT SUM(CAST(REPLACE(product_id, 'coin_', '') AS UNSIGNED)) as amount
+      `SELECT SUM(CAST(REPLACE(REPLACE(product_id, 'coin_', ''), 'seed_', '') AS UNSIGNED)) as amount
        FROM corp_consumable_purchases
        WHERE DATE_FORMAT(purchased_at, '%Y-%m') = DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH), '%Y-%m')`
     );
@@ -304,13 +304,13 @@ router.get('/weekly-stats', async (req, res) => {
     );
 
     const [[thisMonthUserPayments]] = await db.query(
-      `SELECT SUM(CAST(REPLACE(product_id, 'coin_', '') AS UNSIGNED)) as amount
+      `SELECT SUM(CAST(REPLACE(REPLACE(product_id, 'coin_', ''), 'seed_', '') AS UNSIGNED)) as amount
        FROM user_consumable_purchases
        WHERE DATE_FORMAT(purchased_at, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')`
     );
 
     const [[thisMonthCompanyPayments]] = await db.query(
-      `SELECT SUM(CAST(REPLACE(product_id, 'coin_', '') AS UNSIGNED)) as amount
+      `SELECT SUM(CAST(REPLACE(REPLACE(product_id, 'coin_', ''), 'seed_', '') AS UNSIGNED)) as amount
        FROM corp_consumable_purchases
        WHERE DATE_FORMAT(purchased_at, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')`
     );
