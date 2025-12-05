@@ -57,6 +57,7 @@ dependencies:
   kakao_flutter_sdk: ^1.9.7+3
   video_compress: ^3.1.4
   lottie: ^3.1.2
+  fl_chart: ^0.70.0
 
 
 

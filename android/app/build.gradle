@@ -32,6 +32,24 @@ android {
     }
 
     // ========================================
+    // Flavor Dimensions 및 Product Flavors
+    // ========================================
+    flavorDimensions "env"
+    productFlavors {
+        qa {
+            dimension "env"
+            applicationIdSuffix ".qa"
+            versionNameSuffix "-qa"
+            resValue "string", "app_name", "사잇 QA"
+        }
+        real {
+            dimension "env"
+            applicationId "com.itlab.saet"
+            resValue "string", "app_name", "사잇"
+        }
+    }
+
+    // ========================================
     // 서명 설정
     // ========================================
     signingConfigs {
@@ -67,18 +85,6 @@ android {
 
         debug {
             signingConfig signingConfigs.debug
-        }
-
-        // ========================================
-        // QA 빌드 타입 추가
-        // ========================================
-        qa {
-            initWith release
-            applicationIdSuffix ".qa"
-            versionNameSuffix "-qa"
-            signingConfig signingConfigs.debug // QA는 debug 키 사용
-            minifyEnabled false
-            shrinkResources false
         }
     }
 }

@@ -1,0 +1,56 @@
+{
+  "project_info": {
+    "project_number": "1025029412593",
+    "project_id": "saet-58e24",
+    "storage_bucket": "saet-58e24.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1025029412593:android:fcab35322039b1d6177b50",
+        "android_client_info": {
+          "package_name": "com.itlab.saet.qa"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1025029412593-ptd9co08aie23uvktb70om1rheq9l3eh.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.itlab.saet.qa",
+            "certificate_hash": "67aa01e06e7365a8c7e018faf8b1e3718dc4bc8d"
+          }
+        },
+        {
+          "client_id": "1025029412593-vr5o83ptsrbmtblb2vbr0eosb1qbt87n.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBwM8JGTnOGCb_jpQjSZRw0mFdIlSOYS_M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1025029412593-vr5o83ptsrbmtblb2vbr0eosb1qbt87n.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1025029412593-2aquefmg1a5ilc1ii6hgnahb5psl9jbu.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.itlab.saet.qa"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
+
+

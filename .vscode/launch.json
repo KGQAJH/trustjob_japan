@@ -5,36 +5,36 @@
       "name": "QA (Android)",
       "request": "launch",
       "type": "dart",
+      "program": "lib/main_qa.dart",
       "args": [
-        "--dart-define=ENVIRONMENT=qa",
-        "--dart-define=API_BASE_URL=https://52.79.203.61"
+        "--flavor=qa"
       ]
     },
     {
       "name": "QA (iOS)",
       "request": "launch",
       "type": "dart",
+      "program": "lib/main_qa.dart",
       "args": [
-        "--dart-define=ENVIRONMENT=qa",
-        "--dart-define=API_BASE_URL=https://52.79.203.61"
+        "--flavor=qa"
       ]
     },
     {
-      "name": "Production (Android)",
+      "name": "Real (Android)",
       "request": "launch",
       "type": "dart",
+      "program": "lib/main_real.dart",
       "args": [
-        "--dart-define=ENVIRONMENT=prod",
-        "--dart-define=API_BASE_URL=https://api.itlab.io.kr"
+        "--flavor=real"
       ]
     },
     {
-      "name": "Production (iOS)",
+      "name": "Real (iOS)",
       "request": "launch",
       "type": "dart",
+      "program": "lib/main_real.dart",
       "args": [
-        "--dart-define=ENVIRONMENT=prod",
-        "--dart-define=API_BASE_URL=https://api.itlab.io.kr"
+        "--flavor=real"
       ]
     }
   ]

@@ -1,5 +1,6 @@
 //기업 로그인 > 유저 카드
 import 'dart:io';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'dart:math';
 import 'dart:convert';
@@ -17,6 +18,7 @@ import 'package:trustjob/utils/summary_cache.dart'; // ⬅️ 추가
 import '../../widgets/safe_network_image.dart';
 import 'package:url_launcher/url_launcher.dart'; // ✅ 포트폴리오 다운로드용
 import '../../portfolio_viewer_page.dart'; // ✅ 포트폴리오 뷰어
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class MatchUserCardFromCorp extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -1525,15 +1527,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                   SectionCard(
                     child: _buildAISummary(summaryText),
                   ),
-                  const SizedBox(height: 20),
-
-                  const SizedBox(height: 10),
+                  SizedBox(height: 30.r),
                   // 🎥 숏폼 영상 표시
                   if (_isVideoReady && _controller.value.isInitialized)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
                         child: SizedBox(
                           width: double.infinity,
                           height: 550,
@@ -1559,35 +1558,175 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                         ),
                       ),
                     ),
-                  const SizedBox(height: 15),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16), // ⬅ 좌우 여백
-                    child: Text(
+                  SizedBox(height: 20.h),
+                  // ✅ 유리 효과 차트
+                  Builder(builder: (_) {
+                    final Map<String, dynamic> allScores = Map<String, dynamic>.from(
+                        widget.matchScore['detail'] ?? {});
+                    
+                    // 점수가 있는 항목만 필터링 (null이 아니고 0보다 큰 값만)
+                    final validScores = <String, num>{};
+                    final excludedItems = <String>[];
+                    
+                    allScores.forEach((key, value) {
+                      if (value != null && value is num && value > 0) {
+                        validScores[key] = value;
+                      } else {
+                        excludedItems.add(_prettyKey(key));
+                      }
+                    });
+                    
+                    if (validScores.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
+                    
+                    final labels = validScores.keys.map<String>((k) => _prettyKey(k)).toList();
+                    final values = validScores.values.map<double>((v) => v.toDouble()).toList();
+                    
+                    return Column(
+                      children: [
+                        // ✅ 외부 프레임: 가로 전체, 세로 크기 증가, 그라데이션 배경
+                        Container(
+                          width: double.infinity,
+                          height: 500.h, // 세로 크기 증가
+                          margin: const EdgeInsets.symmetric(vertical: 16),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                const Color(0xFFEAB349).withOpacity(0.9),
+                                const Color(0xFFFFDF8C).withOpacity(0.9),
+                                const Color(0xFFEAB349).withOpacity(0.7),
+                              ],
+                              stops: const [0.0, 0.5, 1.0],
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFEAB349).withOpacity(0.3),
+                                blurRadius: 30,
+                                spreadRadius: 5,
+                                offset: const Offset(0, 10),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: Stack(
+                              children: [
+                                // ✅ Liquid Glass 프레임 (고정 크기)
+                  Center(
+                                  child: Container(
+                                    width: 350.w,
+                                    height: 350.h,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(36),
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Colors.white.withOpacity(0.25),
+                                          Colors.white.withOpacity(0.1),
+                                        ],
+                                      ),
+                                      border: Border.all(
+                                        color: Colors.white.withOpacity(0.4),
+                                        width: 2,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.white.withOpacity(0.2),
+                                          blurRadius: 20,
+                                          spreadRadius: 2,
+                                          offset: const Offset(-5, -5),
+                                        ),
+                                        BoxShadow(
+                                          color: Colors.black.withOpacity(0.1),
+                                          blurRadius: 20,
+                                          spreadRadius: 2,
+                                          offset: const Offset(5, 5),
+                                        ),
+                                      ],
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(36.r),
+                                      child: BackdropFilter(
+                                        filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+                                        child: Container(
+                                          padding: const EdgeInsets.all(20),
+                                          decoration: BoxDecoration(
+                                            gradient: LinearGradient(
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
+                                              colors: [
+                                                Colors.white.withOpacity(0.2),
+                                                Colors.white.withOpacity(0.05),
+                                              ],
+                                            ),
+                                            borderRadius: BorderRadius.circular(36),
+                                            border: Border.all(
+                                              color: Colors.white.withOpacity(0.3),
+                                              width: 1.5,
+                                            ),
+                                          ),
+                                          child: Column(
+                                            children: [
+                                              const SizedBox(height: 8),
+                                              Text(
                       "매칭 점수",
                       style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
-                      ),
-                    ),
-                  ),
-                  Center(
-                    child: SizedBox(
-                      width: 300,
-                      height: 300,
-                      child: CustomPaint(
-                        painter: _RadarPainter(
-                          detailScores.keys
-                              .map<String>((k) => _prettyKey(k))
-                              .toList(),
-                          detailScores.values.map<double>((v) {
-                            if (v is num) return v.toDouble();
-                            return 0.0;
-                          }).toList(),
+                                                  fontSize: 24.sp,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: Colors.white,
+                                                  shadows: [
+                                                    Shadow(
+                                                      color: Colors.black26,
+                                                      blurRadius: 8,
+                                                      offset: Offset(0, 0),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              const SizedBox(height: 16),
+                                              Expanded(
+                                                child: _FlRadarChart(
+                                                  labels: labels,
+                                                  values: values,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
+                        // ✅ 제외된 항목 표시
+                        if (excludedItems.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.grey[100],
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '상대 정보 미기입으로 인한 차트 제외 사항 : ${excludedItems.join(', ')}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey,
+                                  fontFamily: 'NotoSansKR',
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  }),
                   const SizedBox(height: 20),
 
                   Builder(builder: (_) {
@@ -2462,77 +2601,382 @@ class SectionCard extends StatelessWidget {
   }
 }
 
-class _RadarPainter extends CustomPainter {
+// ✅ fl_chart를 사용한 레이더 차트 위젯
+class _FlRadarChart extends StatefulWidget {
   final List<String> labels;
   final List<double> values;
-  final Color seriesColor;
 
-  _RadarPainter(this.labels, this.values,
-      {this.seriesColor = const Color(0xFF4E79A7)});
+  const _FlRadarChart({
+    required this.labels,
+    required this.values,
+  });
+
+  @override
+  State<_FlRadarChart> createState() => _FlRadarChartState();
+}
+
+class _FlRadarChartState extends State<_FlRadarChart>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+  bool _hasStarted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(milliseconds: 900),
+      vsync: this,
+    );
+    _animation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: Curves.easeOutBack,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _startAnimation() {
+    if (!_hasStarted) {
+      _hasStarted = true;
+      _controller.forward();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // 점수를 0-10 범위로 정규화 (fl_chart는 0-10 범위 사용)
+    final normalizedValues = widget.values.map((v) {
+      // 기존 값이 0-5 범위라면 0-10으로 변환
+      return (v / 5 * 10).clamp(0.0, 10.0);
+    }).toList();
+
+    // 초기 애니메이션 시작
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_hasStarted) {
+        _startAnimation();
+      }
+    });
+
+    return AnimatedBuilder(
+      animation: _animation,
+      builder: (context, child) {
+        // 애니메이션에 따라 값 조정
+        final animatedValues = normalizedValues.map((v) {
+          return v * _animation.value;
+        }).toList();
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final chartSize = Size(constraints.maxWidth, constraints.maxHeight);
+            final chartCenter = Offset(chartSize.width / 2, chartSize.height / 2);
+            final chartRadius = min(chartSize.width, chartSize.height) / 2 * 0.75;
+
+            return CustomPaint(
+              size: chartSize,
+              painter: _CustomRadarChartPainter(
+                labels: widget.labels,
+                values: animatedValues,
+                center: chartCenter,
+                radius: chartRadius,
+                animationValue: _animation.value,
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+// ✅ 커스텀 레이더 차트 페인터 (완전 커스텀)
+class _CustomRadarChartPainter extends CustomPainter {
+  final List<String> labels;
+  final List<double> values;
+  final Offset center;
+  final double radius;
+  final double animationValue;
+
+  _CustomRadarChartPainter({
+    required this.labels,
+    required this.values,
+    required this.center,
+    required this.radius,
+    required this.animationValue,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.isEmpty || labels.isEmpty) return;
+
+    final angle = (2 * pi) / labels.length;
+
+    // ✅ 동심원 그리드만 (항목 라인 없음, 수치 없음, 투명도 30%)
+    final gridCirclePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = Colors.white.withOpacity(0.3)
+      ..strokeWidth = 1;
+
+    // 동심원 5개 레벨
+    for (int level = 1; level <= 5; level++) {
+      final r = radius * (level / 5);
+      canvas.drawCircle(center, r, gridCirclePaint);
+    }
+
+    // ✅ 데이터 경로 생성 (애니메이션 적용)
+    final dataPath = Path();
+    for (int i = 0; i < values.length; i++) {
+      final value = (values[i] / 10).clamp(0.0, 1.0) * animationValue; // 0-10 범위를 0-1로 정규화
+      final angleOffset = angle * i - pi / 2;
+      final x = center.dx + radius * value * cos(angleOffset);
+      final y = center.dy + radius * value * sin(angleOffset);
+
+      if (i == 0) {
+        dataPath.moveTo(x, y);
+      } else {
+        dataPath.lineTo(x, y);
+      }
+    }
+
+    if (values.length > 2) {
+      dataPath.close();
+    }
+
+    // ✅ RadialGradient 적용 (가운데 진한 파란색 → 바깥 연한 파란색, 투명도 30%)
+    if (animationValue > 0) {
+      final gradient = RadialGradient(
+        center: Alignment.center,
+        radius: 1.0,
+        colors: [
+          const Color(0xFF1E3A8A).withOpacity(0.3), // 진한 파란색 (가운데) - 투명도 30%
+          const Color(0xFF3B82F6).withOpacity(0.3), // 중간 파란색 - 투명도 30%
+          const Color(0xFF60A5FA).withOpacity(0.3), // 연한 파란색 (바깥) - 투명도 30%
+          const Color(0xFF93C5FD).withOpacity(0.3), // 매우 연한 파란색 (가장 바깥) - 투명도 30%
+        ],
+        stops: const [0.0, 0.3, 0.7, 1.0],
+      );
+
+      final fillPaint = Paint()
+        ..shader = gradient.createShader(
+          Rect.fromCircle(center: center, radius: radius),
+        )
+        ..style = PaintingStyle.fill;
+
+      canvas.drawPath(dataPath, fillPaint);
+    }
+
+    // ✅ 레이블 표시 (항목 라인 없이)
+    for (int i = 0; i < labels.length; i++) {
+      final labelAngle = angle * i - pi / 2;
+      final textX = center.dx + (radius + 20) * cos(labelAngle);
+      final textY = center.dy + (radius + 20) * sin(labelAngle);
+
+      final textPainter = TextPainter(
+        text: TextSpan(
+          text: labels[i],
+          style:  TextStyle(
+            color: Colors.white,
+            fontSize: 15.sp,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'NotoSansKR',
+            shadows: [
+              Shadow(
+                color: Colors.black,
+                blurRadius: 6,
+                offset: Offset(0, 0),
+              ),
+            ],
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+        textAlign: TextAlign.center,
+      )..layout();
+
+      textPainter.paint(
+        canvas,
+        Offset(textX - textPainter.width / 2, textY - textPainter.height / 2),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CustomRadarChartPainter oldDelegate) {
+    return oldDelegate.values != values ||
+        oldDelegate.labels != labels ||
+        oldDelegate.center != center ||
+        oldDelegate.radius != radius ||
+        oldDelegate.animationValue != animationValue;
+  }
+}
+
+// ✅ 애니메이션이 있는 레이더 차트 페인터
+class _AnimatedRadarPainter extends CustomPainter {
+  final List<String> labels;
+  final List<double> values;
+  final double animationValue;
+  final bool showPoints;
+
+  _AnimatedRadarPainter(
+    this.labels,
+    this.values, {
+    this.animationValue = 1.0,
+    this.showPoints = true,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = min(size.width, size.height) / 2 * 0.8;
+    final radius = size.width * 0.38; // 제공된 코드 스타일
     final angle = (2 * pi) / labels.length;
-    final paint = Paint()
+
+    // 그리드 라인 (중앙에서 외곽으로) - Glass 느낌
+    final gridLinePaint = Paint()
       ..style = PaintingStyle.stroke
-      ..color = Colors.grey;
+      ..color = Colors.white.withOpacity(0.15)
+      ..strokeWidth = 1;
 
     for (int i = 0; i < labels.length; i++) {
-      final x = center.dx + radius * cos(angle * i);
-      final y = center.dy + radius * sin(angle * i);
-      canvas.drawLine(center, Offset(x, y), paint);
+      final x = center.dx + radius * cos(angle * i - pi / 2);
+      final y = center.dy + radius * sin(angle * i - pi / 2);
+      canvas.drawLine(center, Offset(x, y), gridLinePaint);
     }
 
-    for (int level = 1; level <= 5; level++) {
-      final r = radius * (level / 5);
-      final path = Path();
-      for (int i = 0; i < labels.length; i++) {
-        final x = center.dx + r * cos(angle * i);
-        final y = center.dy + r * sin(angle * i);
-        if (i == 0)
-          path.moveTo(x, y);
-        else
-          path.lineTo(x, y);
-      }
-      path.close();
-      canvas.drawPath(path, paint..color = Colors.grey.withOpacity(0.3));
+    // 동심원 그리드 - Glass 느낌 (4개 레벨)
+    final gridCirclePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = Colors.white.withOpacity(0.15)
+      ..strokeWidth = 1;
+      
+    for (int level = 1; level <= 4; level++) {
+      final r = radius * (level / 4);
+      canvas.drawCircle(center, r, gridCirclePaint);
     }
 
+    // ✅ 애니메이션된 데이터 경로 (중심에서 점수 포인트까지)
     final dataPath = Path();
+    final animatedValues = <Offset>[];
+    
     for (int i = 0; i < values.length; i++) {
-      final value = (values[i] / 5).clamp(0.0, 1.0);
-      final x = center.dx + radius * value * cos(angle * i);
-      final y = center.dy + radius * value * sin(angle * i);
+      final value = (values[i] / 5).clamp(0.0, 1.0) * animationValue;
+      final angleOffset = angle * i - pi / 2;
+      final x = center.dx + radius * value * cos(angleOffset);
+      final y = center.dy + radius * value * sin(angleOffset);
+      animatedValues.add(Offset(x, y));
+      
+      // 중심에서 점수 포인트까지 선 그리기 (애니메이션)
+      if (animationValue > 0) {
+        final linePaint = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = Colors.white.withOpacity(0.4);
+        canvas.drawLine(center, Offset(x, y), linePaint);
+      }
+      
       if (i == 0)
         dataPath.moveTo(x, y);
       else
         dataPath.lineTo(x, y);
     }
+    
+    if (animatedValues.length > 2) {
     dataPath.close();
+    }
+
+    // ✅ SweepGradient 채우기 (파란색 → 노란색) - 제공된 코드 스타일
+    if (animationValue > 0 && animatedValues.length > 2) {
+      final gradient = SweepGradient(
+        colors: [
+          const Color(0xFF4E79A7), // 파란색
+          const Color(0xFFEAB349), // 노란색
+        ],
+        startAngle: 0,
+        endAngle: 3.14 * 2,
+      );
 
     final fillPaint = Paint()
-      ..color = seriesColor.withOpacity(0.32)
+        ..shader = gradient.createShader(
+          Rect.fromCircle(center: center, radius: radius),
+        )
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12) // Glow 효과
       ..style = PaintingStyle.fill;
+      
+      // 애니메이션에 따라 채우기
+      if (animationValue >= 1.0) {
     canvas.drawPath(dataPath, fillPaint);
+      } else {
+        // 애니메이션 중일 때는 경로를 부분적으로만 그리기
+        final animatedPath = Path();
+        for (int i = 0; i < animatedValues.length; i++) {
+          if (i == 0) {
+            animatedPath.moveTo(animatedValues[i].dx, animatedValues[i].dy);
+          } else {
+            animatedPath.lineTo(animatedValues[i].dx, animatedValues[i].dy);
+          }
+        }
+        if (animatedValues.length > 2) {
+          animatedPath.close();
+        }
+        canvas.drawPath(animatedPath, fillPaint);
+      }
+    }
 
+    // ✅ 외곽선 (애니메이션)
+    if (animationValue > 0) {
     final outlinePaint = Paint()
-      ..color = seriesColor
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
+        ..color = Colors.white
+        ..strokeWidth = 2.5
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
     canvas.drawPath(dataPath, outlinePaint);
+    }
 
+    // ✅ 점수 포인트 (애니메이션) - showPoints가 true일 때만 표시
+    if (showPoints) {
+      for (int i = 0; i < animatedValues.length; i++) {
+        // 흰색 원
+        final pointPaint = Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.fill;
+        canvas.drawCircle(animatedValues[i], 4, pointPaint);
+        
+        // 노란색 외곽선
+        final pointOutlinePaint = Paint()
+          ..color = const Color(0xFFEAB349)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2;
+        canvas.drawCircle(animatedValues[i], 4, pointOutlinePaint);
+      }
+    }
+
+    // ✅ 레이블 표시
     for (int i = 0; i < labels.length; i++) {
-      final labelAngle = angle * i;
-      final textX = center.dx + (radius + 16) * cos(labelAngle);
-      final textY = center.dy + (radius + 16) * sin(labelAngle);
+      final labelAngle = angle * i - pi / 2;
+      final textX = center.dx + (radius + 20) * cos(labelAngle);
+      final textY = center.dy + (radius + 20) * sin(labelAngle);
 
       final textPainter = TextPainter(
         text: TextSpan(
           text: labels[i],
           style: const TextStyle(
-              color: Colors.black, fontSize: 12, fontFamily: 'NotoSansKR'),
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'NotoSansKR',
+            shadows: [
+              Shadow(
+                color: Colors.black,
+                blurRadius: 3,
+                offset: Offset(1, 1),
+              ),
+            ],
+          ),
         ),
         textDirection: TextDirection.ltr,
       )..layout();
@@ -2545,7 +2989,12 @@ class _RadarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _AnimatedRadarPainter oldDelegate) {
+    return oldDelegate.animationValue != animationValue ||
+        oldDelegate.labels != labels ||
+        oldDelegate.values != values ||
+        oldDelegate.showPoints != showPoints;
+  }
 }
 
 List<MapEntry<String, num>> _topN(Map<String, num> m, int n) {
