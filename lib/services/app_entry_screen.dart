@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
+import 'package:lottie/lottie.dart';
 import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
@@ -768,14 +769,26 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // 스플래시 이미지를 배경으로 유지
+          // 스플래시 이미지 배경
           Positioned.fill(
             child: Image.asset('assets/app_splash.png', fit: BoxFit.cover),
           ),
-          // 로딩 중임을 나타내는 인디케이터 (선택사항)
-          // const Center(
-          //   child: CircularProgressIndicator(color: Colors.white),
-          // ),
+          // Lottie 로딩 애니메이션 (하단에 배치)
+          Positioned(
+            bottom: 100,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: SizedBox(
+                width: 80,
+                height: 80,
+                child: Lottie.asset(
+                  'assets/lottie/loading_ui.json',
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
