@@ -1,4 +1,5 @@
 //유저 로그인 > 기업 카드
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'dart:math';
@@ -8,6 +9,7 @@ import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import '../../components/watermarked_image.dart';
 import '../../comunity/chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
 import 'package:trustjob/utils/summary_cache.dart'; // ⬅️ 추가
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class MatchUserCardUnified extends StatefulWidget {
   final Map<String, dynamic> item;
@@ -36,7 +38,7 @@ class MatchUserCardUnified extends StatefulWidget {
 }
 
 class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   Map<String, dynamic>? companyData;
   bool isLoading = true;
   String corpImage1 = "";
@@ -63,10 +65,20 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
   final GlobalKey _recruitInfoKey = GlobalKey();
   final GlobalKey _introWelfareKey = GlobalKey();
   final GlobalKey _aiAnalysisKey = GlobalKey();
+  final GlobalKey _matchScoreKey = GlobalKey(); // ✅ 매칭 점수 섹션 키
 
   // ✅ NEW 배지 애니메이션용
   late AnimationController _newBadgeAnimationController;
   late Animation<double> _newBadgeAnimation;
+
+  // ✅ 매칭 점수 애니메이션
+  late AnimationController _animationController;
+  late Animation<double> _chartAnimation; // 차트 애니메이션
+  late Animation<double> _textAnimation; // 텍스트 애니메이션
+  bool _hasAnimated = false; // ✅ 애니메이션 실행 여부
+  
+  // ✅ 공 애니메이션
+  late AnimationController _ballAnimationController;
 
   // ✅ 하단 고정 버튼 관련 상수
   static const double _bottomButtonHeight = 56.0; // 버튼 높이
@@ -92,6 +104,37 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
         curve: Curves.linear,
       ),
     );
+
+    // ✅ 매칭 점수 애니메이션 초기화
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 3000),
+      vsync: this,
+    );
+
+    // 차트 애니메이션: 0~1 (포인트 찍히기 + 연결 + 색 채우기)
+    _chartAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: const Interval(0.0, 1.0, curve: Curves.easeOut),
+      ),
+    );
+
+    // 텍스트 애니메이션: 0~1 (위에서 아래로)
+    _textAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: const Interval(0.2, 1.0, curve: Curves.easeOut),
+      ),
+    );
+
+    // ✅ 공 애니메이션 초기화
+    _ballAnimationController = AnimationController(
+      duration: const Duration(seconds: 400), // 0.3배속
+      vsync: this,
+    )..repeat(); // 반복 재생
+
+    // ✅ 스크롤 감지 - 매칭 점수 섹션으로 포커스 이동 시 애니메이션 시작
+    _scrollController.addListener(_checkScrollPosition);
 
 // ① corpId 우선순위: widget.corpId → widget.item['corpId']
     final corpIdKey =
@@ -676,7 +719,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
   }
 
   /// ✅ AI 요약을 파싱하여 아이콘과 함께 표시
-  Widget _buildAISummary(String summary) {
+  Widget _buildAISummary(String summary, {bool isWhiteText = false}) {
     // ✅ 강점:, ⚠️ 약점:, 💡 추천: 형식 파싱 (번호와 ** 제거)
     final lines = summary.split('\n');
     final List<Widget> widgets = [];
@@ -709,9 +752,11 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
         if (content.isNotEmpty) {
           widgets.add(_buildSummaryItem(
             icon: Icons.check_circle,
-            iconColor: Colors.green,
+            iconColor: isWhiteText ? Colors.green.shade300 : Colors.green,
             title: '강점',
             content: content,
+            isWhiteText: isWhiteText,
+            showIcon: !isWhiteText,
           ));
         }
       }
@@ -734,9 +779,11 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
         if (content.isNotEmpty) {
           widgets.add(_buildSummaryItem(
             icon: Icons.warning_amber_rounded,
-            iconColor: Colors.orange,
+            iconColor: isWhiteText ? Colors.orange.shade300 : Colors.orange,
             title: '주의점',
             content: content,
+            isWhiteText: isWhiteText,
+            showIcon: !isWhiteText,
           ));
         }
       }
@@ -752,9 +799,11 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
         if (content.isNotEmpty) {
           widgets.add(_buildSummaryItem(
             icon: Icons.lightbulb,
-            iconColor: Colors.blue,
+            iconColor: isWhiteText ? Colors.blue.shade300 : Colors.blue,
             title: '추천',
             content: content,
+            isWhiteText: isWhiteText,
+            showIcon: !isWhiteText,
           ));
         }
       }
@@ -767,10 +816,17 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
           padding: const EdgeInsets.only(bottom: 8.0),
           child: Text(
             cleanedLine,
-            style: const TextStyle(
-              fontSize: 16,
-              color: Colors.black87,
+            style: TextStyle(
+              fontSize: 14,
+              color: isWhiteText ? Colors.white : Colors.black87,
               fontFamily: 'NotoSansKR',
+              shadows: isWhiteText ? [
+                Shadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
+                ),
+              ] : null,
             ),
           ),
         ));
@@ -780,10 +836,17 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     return widgets.isEmpty
         ? Text(
             summary,
-            style: const TextStyle(
-              fontSize: 16,
-              color: Colors.black,
+            style: TextStyle(
+              fontSize: 14,
+              color: isWhiteText ? Colors.white : Colors.black,
               fontFamily: 'NotoSansKR',
+              shadows: isWhiteText ? [
+                Shadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
+                ),
+              ] : null,
             ),
           )
         : Column(
@@ -798,14 +861,18 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     required Color iconColor,
     required String title,
     required String content,
+    bool isWhiteText = false,
+    bool showIcon = true,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16.0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: iconColor, size: 24),
-          const SizedBox(width: 12),
+          if (showIcon) ...[
+            Icon(icon, color: iconColor, size: 24),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -813,20 +880,32 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: 14,
                     fontWeight: FontWeight.bold,
                     color: iconColor,
-                    fontFamily: 'NotoSansKR',
+                    shadows: isWhiteText ? [
+                      Shadow(
+                        color: Colors.black.withOpacity(0.3),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1),
+                      ),
+                    ] : null,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   content,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: Colors.black87,
-                    fontFamily: 'NotoSansKR',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: isWhiteText ? Colors.white : Colors.black87,
                     height: 1.5,
+                    shadows: isWhiteText ? [
+                      Shadow(
+                        color: Colors.black.withOpacity(0.3),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1),
+                      ),
+                    ] : null,
                   ),
                 ),
               ],
@@ -837,16 +916,6 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     );
   }
 
-  Widget _buildRadarChart(Map<String, dynamic> scores) {
-    final keys = scores.keys.toList();
-    final values = scores.values.map((v) => (v as num).toDouble()).toList();
-    final koreanLabels = keys.map((k) => _prettyKey(k)).toList();
-    return CustomPaint(
-      size: Size(300, 300),
-      painter: _RadarPainter(koreanLabels, values,
-          seriesColor: const Color.fromARGB(255, 35, 147, 245)),
-    );
-  }
 
   void _goToNext() {
     final nextIndex = widget.currentIndex + 1;
@@ -986,9 +1055,32 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     }
   }
 
+  // ✅ 스크롤 위치 확인 및 애니메이션 시작
+  void _checkScrollPosition() {
+    if (_hasAnimated) return; // 이미 애니메이션 실행됨
+
+    final context = _matchScoreKey.currentContext;
+    if (context == null) return;
+
+    final RenderBox? renderBox = context.findRenderObject() as RenderBox?;
+    if (renderBox == null) return;
+
+    final position = renderBox.localToGlobal(Offset.zero);
+    final screenHeight = MediaQuery.of(this.context).size.height;
+    
+    // 매칭 점수 섹션이 화면 중앙에 오면 애니메이션 시작
+    if (position.dy < screenHeight * 0.7 && position.dy > screenHeight * 0.1) {
+      _hasAnimated = true;
+      _animationController.forward();
+      _scrollController.removeListener(_checkScrollPosition); // 리스너 제거
+    }
+  }
+
   @override
   void dispose() {
     _newBadgeAnimationController.dispose();
+    _animationController.dispose(); // ✅ 애니메이션 컨트롤러 정리
+    _ballAnimationController.dispose(); // ✅ 공 애니메이션 컨트롤러 정리
     _scrollController.dispose();
     super.dispose();
   }
@@ -1374,119 +1466,527 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                       ],
                     ),
                   ),
-                  const SizedBox(height: 15),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16), // ⬅ 좌우 여백
-                    child: Text(
-                      "매칭 점수",
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black,
-                      ),
-                    ),
-                  ),
-                  Center(
-                    child: _buildRadarChart(
-                      Map<String, dynamic>.from(detailScores),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Builder(builder: (_) {
-                    // 서버/프론트에서 이미 있는 점수 맵을 사용하세요.
-                    // 예: final Map<String, num> scores = {
-                    //   'appeal': 72, 'jobExp': 81, 'location': 58, 'mbti': 47, 'career': 65, 'job': 54, 'workType': 69
-                    // };
-                    final Map<String, num> scores =
-                        Map<String, num>.from(detailScores);
-                    if (scores.isEmpty) return const SizedBox.shrink();
-
-                    final total = totalScore.toString();
+                  // ✅ 유리 효과 차트 + 상위 항목 통합
+                  Builder(builder: (context) {
+                    final Map<String, dynamic> allScores = Map<String, dynamic>.from(
+                        widget.matchScore?['detail'] ?? detailScores);
+                    
+                    // 점수가 있는 항목만 필터링 (null이 아니고 0보다 큰 값만)
+                    final validScores = <String, num>{};
+                    final excludedItems = <String>[];
+                    
+                    allScores.forEach((key, value) {
+                      if (value != null && value is num && value > 0) {
+                        validScores[key] = value;
+                      } else {
+                        excludedItems.add(_prettyKey(key));
+                      }
+                    });
+                    
+                    if (validScores.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
+                    
+                    final labels = validScores.keys.map<String>((k) => _prettyKey(k)).toList();
+                    final values = validScores.values.map<double>((v) => v.toDouble()).toList();
+                    
+                    // 상위/하위 항목 계산
+                    final Map<String, num> scores = Map<String, num>.from(
+                        widget.matchScore?['detail'] ?? detailScores);
                     final top3 = _topN(scores, 3);
                     final bottom2 = _bottomN(scores, 2);
-
-                    // 한 줄 해설 만들기
-                    final topMsg = top3.map((e) => _prettyKey(e.key)).join('·');
-                    final bottomMsg =
-                        bottom2.map((e) => _prettyKey(e.key)).join('·');
-                    final summaryLine = "강점: $topMsg / 보완: $bottomMsg";
-
-                    return SectionCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Top3
-                          const Text("상위 항목 Top 3개",
-                              style: TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: top3
-                                .map((e) => _ScorePill(
-                                    label: _prettyKey(e.key), value: e.value))
-                                .toList(),
+                    
+                    return Column(
+                      children: [
+                        // ✅ 외부 프레임: 가로 전체, 그라데이션 배경 (리퀴드 글래스) - 버튼 영역 끝까지
+                        Container(
+                          key: _matchScoreKey,
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 0), // 하단 margin 제거하여 버튼 영역까지 채움
+                          padding: EdgeInsets.only(
+                            top: 24,
+                            bottom: 24 + _bottomButtonTotalHeight + MediaQuery.of(context).padding.bottom, // 버튼 영역 뒤까지 이어지도록
+                            left: 16,
+                            right: 16,
                           ),
-
-                          const SizedBox(height: 12),
-                          // Bottom2
-                          const Text("하위 항목",
-                              style: TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: bottom2
-                                .map((e) => _ScorePill(
-                                    label: _prettyKey(e.key),
-                                    value: e.value,
-                                    subtle: true))
-                                .toList(),
-                          ),
-
-                          const SizedBox(height: 12),
-                          // 한 줄 해설
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF7F7F7),
-                              borderRadius: BorderRadius.circular(12),
-                              border:
-                                  Border.all(color: const Color(0xFFEDEDED)),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topRight,
+                              end: Alignment.bottomLeft,
+                              colors: [
+                                const Color(0xFF6B46C1), // 어두운 보라색
+                                const Color(0xFF3B82F6), // 진한 파란색
+                                const Color(0xFF1E40AF), // 더 진한 파란색
+                              ],
+                              stops: const [0.0, 0.5, 1.0],
                             ),
-                            child: Text(
-                              summaryLine,
-                              style: const TextStyle(
-                                  fontSize: 15, color: Colors.black87),
-                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF3B82F6).withOpacity(0.4),
+                                blurRadius: 40,
+                                spreadRadius: 0,
+                                offset: const Offset(0, 15),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              // 프레임 크기 체크 (unbounded 처리)
+                              final frameWidth = constraints.maxWidth.isFinite && constraints.maxWidth > 0 
+                                  ? constraints.maxWidth 
+                                  : 400.0;
+                              
+                              if (frameWidth <= 0 || !frameWidth.isFinite) {
+                                return const SizedBox.shrink();
+                              }
+                              
+                              return Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                    // ✅ 3개의 공 (노란색, 초록색, 파란색) - 함께 이동하며 합쳐진 느낌
+                                    ...List.generate(3, (index) {
+                                      return AnimatedBuilder(
+                                        animation: _ballAnimationController,
+                                        builder: (context, child) {
+                                          // frameHeight 계산 (unbounded인 경우 큰 값 사용)
+                                          final frameHeight = constraints.maxHeight.isFinite && constraints.maxHeight > 0
+                                              ? constraints.maxHeight
+                                              : 2000.0; // unbounded인 경우 큰 값 사용
+                                          
+                                          // NaN 방지: 유효한 값인지 확인
+                                          if (frameWidth <= 0 || frameHeight <= 0 || !frameWidth.isFinite || !frameHeight.isFinite) {
+                                            return const SizedBox.shrink();
+                                          }
+                                        
+                                          // Toss 로딩 느낌의 끊김 없는 자연스러운 움직임
+                                          final animValue = _ballAnimationController.value;
+                                          final t = animValue * 2 * pi * 100.0;
+                                          
+                                          // X축: 여러 주파수를 조합하여 가로, 대각선 이동
+                                          final xWave1 = sin(t * 0.3 + 0.5 + animValue * 10.0) * 0.4;
+                                          final xWave2 = cos(t * 0.7 + 1.2 + animValue * 15.0) * 0.3;
+                                          final xWave3 = sin(t * 1.1 + 2.1 + animValue * 20.0) * 0.2;
+                                          final xWave4 = cos(t * 0.5 + 3.4 + animValue * 25.0) * 0.1;
+                                          
+                                          // Y축: 다른 주파수로 세로, 대각선 이동
+                                          final yWave1 = cos(t * 0.4 + 0.8 + animValue * 12.0) * 0.4;
+                                          final yWave2 = sin(t * 0.6 + 1.5 + animValue * 18.0) * 0.3;
+                                          final yWave3 = cos(t * 0.9 + 2.8 + animValue * 22.0) * 0.2;
+                                          final yWave4 = sin(t * 0.55 + 4.2 + animValue * 28.0) * 0.1;
+                                          
+                                          // Lissajous 곡선 효과
+                                          final lissajousX = sin(t * 0.8 + 0.3 + animValue * 30.0) * 0.15;
+                                          final lissajousY = cos(t * 0.8 + 0.3 + animValue * 30.0) * 0.15;
+                                          
+                                          final xSum = xWave1 + xWave2 + xWave3 + xWave4 + lissajousX;
+                                          final ySum = yWave1 + yWave2 + yWave3 + yWave4 + lissajousY;
+                                          
+                                          final baseX = ((xSum + 1.0) / 2.0).clamp(0.0, 1.0);
+                                          final baseY = ((ySum + 1.0) / 2.0).clamp(0.0, 1.0);
+                                          
+                                          final balls = [
+                                            {
+                                              'color': const Color(0xFFFFEB3B), // 노란색
+                                              'baseSize': 200.0,
+                                              'offsetX': -30.0,
+                                              'offsetY': -20.0,
+                                            },
+                                            {
+                                              'color': const Color(0xFF4CAF50), // 초록색
+                                              'baseSize': 180.0,
+                                              'offsetX': 20.0,
+                                              'offsetY': -30.0,
+                                            },
+                                            {
+                                              'color': const Color(0xFF2196F3), // 파란색
+                                              'baseSize': 160.0,
+                                              'offsetX': -10.0,
+                                              'offsetY': 25.0,
+                                            },
+                                          ];
+                                          
+                                          final ball = balls[index];
+                                          final baseSize = ball['baseSize'] as double;
+                                          final ballColor = ball['color'] as Color;
+                                          final offsetX = ball['offsetX'] as double;
+                                          final offsetY = ball['offsetY'] as double;
+                                          
+                                          final rotationAngle = t * (0.5 + index * 0.3);
+                                          final sizePhase = (sin(t * 0.5 + index * (2 * pi / 3)) + 1) / 2;
+                                          final currentSizeMultiplier = 0.7 + (sizePhase * 0.6);
+                                          final ballSize = baseSize * currentSizeMultiplier;
+                                          
+                                          final xOffset = (baseX * frameWidth) - (ballSize / 2) + offsetX;
+                                          final yOffset = (baseY * frameHeight) - (ballSize / 2) + offsetY;
+                                          
+                                          final clampedX = xOffset.clamp(0.0, frameWidth - ballSize);
+                                          final clampedY = yOffset.clamp(0.0, frameHeight - ballSize);
+                                          
+                                          return Positioned(
+                                            left: clampedX,
+                                            top: clampedY,
+                                            child: IgnorePointer(
+                                              child: Transform.rotate(
+                                                angle: rotationAngle,
+                                                child: ImageFiltered(
+                                                  imageFilter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+                                                  child: Container(
+                                                    width: ballSize,
+                                                    height: ballSize,
+                                                    decoration: BoxDecoration(
+                                                      shape: BoxShape.circle,
+                                                      gradient: RadialGradient(
+                                                        colors: [
+                                                          ballColor.withOpacity(0.9),
+                                                          ballColor.withOpacity(0.6),
+                                                          ballColor.withOpacity(0.3),
+                                                          ballColor.withOpacity(0.0),
+                                                        ],
+                                                        stops: const [0.0, 0.3, 0.7, 1.0],
+                                                      ),
+                                                      boxShadow: [
+                                                        BoxShadow(
+                                                          color: ballColor.withOpacity(0.5),
+                                                          blurRadius: 60,
+                                                          spreadRadius: 30,
+                                                        ),
+                                                        BoxShadow(
+                                                          color: ballColor.withOpacity(0.3),
+                                                          blurRadius: 100,
+                                                          spreadRadius: 50,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      );
+                                    }),
+                                  // ✅ 글래스 프레임들 (Column으로 세로 배치)
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      // ✅ 1. 매칭 점수 (글래스 프레임)
+                              GlassFrameWithRefraction(
+                                padding: const EdgeInsets.all(20),
+                                child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        // 매칭 점수 타이틀
+                                        _SlideDownText(
+                                          animation: _textAnimation,
+                                          delay: 0.0,
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(bottom: 20),
+                                            child: Text(
+                                              "매칭 점수",
+                                              textAlign: TextAlign.left,
+                                              style: TextStyle(
+                                                fontSize: 26.sp,
+                                                fontWeight: FontWeight.w900,
+                                                color: Colors.white,
+                                                letterSpacing: 0.5,
+                                                shadows: [
+                                                  Shadow(
+                                                    color: Colors.black.withOpacity(0.3),
+                                                    blurRadius: 10,
+                                                    offset: const Offset(0, 2),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        // 레이더 차트
+                                        SizedBox(
+                                          height: 380.h,
+                                          child: _FlRadarChart(
+                                            labels: labels,
+                                            values: values,
+                                            animation: _chartAnimation,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 28),
+                                        // 상위 항목 Top 3개
+                                        Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              "상위 항목 Top 3개",
+                                              textAlign: TextAlign.left,
+                                              style: TextStyle(
+                                                fontSize: 17.sp,
+                                                fontWeight: FontWeight.w800,
+                                                color: Colors.white,
+                                                letterSpacing: 0.3,
+                                                shadows: [
+                                                  Shadow(
+                                                    color: Colors.black.withOpacity(0.3),
+                                                    blurRadius: 6,
+                                                    offset: const Offset(0, 2),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(height: 14),
+                                            Wrap(
+                                              alignment: WrapAlignment.start,
+                                              spacing: 5,
+                                              runSpacing: 10,
+                                              children: top3
+                                                    .map((e) => ClipRRect(
+                                                          borderRadius: BorderRadius.circular(24),
+                                                          child: BackdropFilter(
+                                                            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                                                            child: Container(
+                                                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                                              decoration: BoxDecoration(
+                                                                gradient: LinearGradient(
+                                                                  begin: Alignment.topLeft,
+                                                                  end: Alignment.bottomRight,
+                                                                  colors: [
+                                                                    Colors.white.withOpacity(0.3),
+                                                                    Colors.white.withOpacity(0.15),
+                                                                  ],
+                                                                ),
+                                                                borderRadius: BorderRadius.circular(24),
+                                                                border: Border.all(
+                                                                  color: Colors.white.withOpacity(0.5),
+                                                                  width: 1.5,
+                                                                ),
+                                                                boxShadow: [
+                                                                  BoxShadow(
+                                                                    color: Colors.white.withOpacity(0.1),
+                                                                    blurRadius: 8,
+                                                                    offset: const Offset(0, 2),
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                              child: Row(
+                                                                mainAxisSize: MainAxisSize.min,
+                                                                children: [
+                                                                  Text(
+                                                                    _prettyKey(e.key),
+                                                                    style: TextStyle(
+                                                                      color: Colors.white,
+                                                                      fontSize: 14.sp,
+                                                                      fontWeight: FontWeight.w700,
+                                                                      shadows: [
+                                                                        Shadow(
+                                                                          color: Colors.black.withOpacity(0.3),
+                                                                          blurRadius: 3,
+                                                                          offset: const Offset(0, 1),
+                                                                        ),
+                                                                      ],
+                                                                    ),
+                                                                  ),
+                                                                  const SizedBox(width: 8),
+                                                                  Container(
+                                                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                                    decoration: BoxDecoration(
+                                                                      color: Colors.white.withOpacity(0.3),
+                                                                      borderRadius: BorderRadius.circular(12),
+                                                                    ),
+                                                                    child: Text(
+                                                                      "${e.value.toInt()}",
+                                                                      style: TextStyle(
+                                                                        color: Colors.white,
+                                                                        fontSize: 13.sp,
+                                                                        fontWeight: FontWeight.w700,
+                                                                        shadows: [
+                                                                          Shadow(
+                                                                            color: Colors.black.withOpacity(0.2),
+                                                                            blurRadius: 2,
+                                                                            offset: const Offset(0, 1),
+                                                                          ),
+                                                                        ],
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ))
+                                                    .toList(),
+                                            ),
+                                            const SizedBox(height: 20),
+                                            // 하위 항목
+                                            Text(
+                                              "하위 항목",
+                                              textAlign: TextAlign.left,
+                                              style: TextStyle(
+                                                fontSize: 17.sp,
+                                                fontWeight: FontWeight.w800,
+                                                color: Colors.white,
+                                                letterSpacing: 0.3,
+                                                shadows: [
+                                                  Shadow(
+                                                    color: Colors.black.withOpacity(0.3),
+                                                    blurRadius: 6,
+                                                    offset: const Offset(0, 2),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(height: 14),
+                                            Wrap(
+                                              alignment: WrapAlignment.start,
+                                              spacing: 10,
+                                              runSpacing: 10,
+                                              children: bottom2
+                                                    .map((e) => ClipRRect(
+                                                          borderRadius: BorderRadius.circular(24),
+                                                          child: BackdropFilter(
+                                                            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                                                            child: Container(
+                                                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                                              decoration: BoxDecoration(
+                                                                gradient: LinearGradient(
+                                                                  begin: Alignment.topLeft,
+                                                                  end: Alignment.bottomRight,
+                                                                  colors: [
+                                                                    Colors.white.withOpacity(0.2),
+                                                                    Colors.white.withOpacity(0.1),
+                                                                  ],
+                                                                ),
+                                                                borderRadius: BorderRadius.circular(24),
+                                                                border: Border.all(
+                                                                  color: Colors.white.withOpacity(0.4),
+                                                                  width: 1.5,
+                                                                ),
+                                                                boxShadow: [
+                                                                  BoxShadow(
+                                                                    color: Colors.white.withOpacity(0.08),
+                                                                    blurRadius: 6,
+                                                                    offset: const Offset(0, 2),
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                              child: Row(
+                                                                mainAxisSize: MainAxisSize.min,
+                                                                children: [
+                                                                  Text(
+                                                                    _prettyKey(e.key),
+                                                                    style: TextStyle(
+                                                                      color: Colors.white.withOpacity(0.95),
+                                                                      fontSize: 14.sp,
+                                                                      fontWeight: FontWeight.w700,
+                                                                      shadows: [
+                                                                        Shadow(
+                                                                          color: Colors.black.withOpacity(0.3),
+                                                                          blurRadius: 3,
+                                                                          offset: const Offset(0, 1),
+                                                                        ),
+                                                                      ],
+                                                                    ),
+                                                                  ),
+                                                                  const SizedBox(width: 8),
+                                                                  Container(
+                                                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                                    decoration: BoxDecoration(
+                                                                      color: Colors.white.withOpacity(0.25),
+                                                                      borderRadius: BorderRadius.circular(12),
+                                                                    ),
+                                                                    child: Text(
+                                                                      "${e.value.toInt()}",
+                                                                      style: TextStyle(
+                                                                        color: Colors.white.withOpacity(0.95),
+                                                                        fontSize: 13.sp,
+                                                                        fontWeight: FontWeight.w700,
+                                                                        shadows: [
+                                                                          Shadow(
+                                                                            color: Colors.black.withOpacity(0.2),
+                                                                            blurRadius: 2,
+                                                                            offset: const Offset(0, 1),
+                                                                          ),
+                                                                        ],
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ))
+                                                    .toList(),
+                                            ),
+                                            // ✅ 데이터 오기입 관련 텍스트 (하위 항목 밑에 노출)
+                                            if (excludedItems.isNotEmpty) ...[
+                                              const SizedBox(height: 20),
+                                              Padding(
+                                                padding: const EdgeInsets.symmetric(horizontal: 0),
+                                                child: Text(
+                                                  '상대 정보 미기입으로 인한 차트 제외 사항 : ${excludedItems.join(', ')}',
+                                                  style: TextStyle(
+                                                    fontSize: 12.sp,
+                                                    color: Colors.white.withOpacity(0.8),
+                                                    fontFamily: 'NotoSansKR',
+                                                    shadows: [
+                                                      Shadow(
+                                                        color: Colors.black.withOpacity(0.3),
+                                                        blurRadius: 4,
+                                                        offset: const Offset(0, 1),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                              ),
+                              const SizedBox(height: 20),
+                              // ✅ 2. AI 분석 (글래스 프레임)
+                              GlassFrameWithRefraction(
+                                padding: const EdgeInsets.all(20),
+                                child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        // AI 분석 타이틀
+                                        _SlideDownText(
+                                          animation: _textAnimation,
+                                          delay: 0.1,
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(bottom: 16),
+                                            child: Text(
+                                              "AI 분석",
+                                              style: TextStyle(
+                                                fontSize: 26.sp,
+                                                fontWeight: FontWeight.w900,
+                                                color: Colors.white,
+                                                letterSpacing: 0.5,
+                                                shadows: [
+                                                  Shadow(
+                                                    color: Colors.black.withOpacity(0.3),
+                                                    blurRadius: 10,
+                                                    offset: const Offset(0, 2),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        // AI 요약 내용
+                                        _buildAISummary(summaryText, isWhiteText: true),
+                                      ],
+                                    ),
+                              ),
+                                    ],
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                      ],
                     );
                   }),
-                  const SizedBox(height: 20),
-
-                  // ✅ AI 분석 섹션
-                  Container(
-                    key: _aiAnalysisKey,
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        "AI 분석",
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
-                      ),
-                    ),
-                  ),
-                  SectionCard(
-                    child: _buildAISummary(summaryText),
-                  ),
                   const SizedBox(height: 20),
                 ],
               ),
@@ -1631,7 +2131,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
             ),
             _buildDivider(),
             Expanded(
-              child: _buildTabItemWithBadge("AI 분석", _aiAnalysisKey),
+              child: _buildTabItemWithBadge("AI 분석", _matchScoreKey), // ✅ 매칭 점수로 스크롤
             ),
           ],
         ),
@@ -1940,6 +2440,412 @@ class _ScorePill extends StatelessWidget {
                   fontSize: 14)),
         ],
       ),
+    );
+  }
+}
+
+// ✅ fl_chart를 사용한 레이더 차트 위젯
+class _FlRadarChart extends StatelessWidget {
+  final List<String> labels;
+  final List<double> values;
+  final Animation<double>? animation;
+
+  const _FlRadarChart({
+    required this.labels,
+    required this.values,
+    this.animation,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: animation ?? const AlwaysStoppedAnimation(1.0),
+      builder: (context, child) {
+        final animValue = animation?.value ?? 1.0;
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final chartSize = Size(constraints.maxWidth, constraints.maxHeight);
+            final chartCenter = Offset(chartSize.width / 2, chartSize.height / 2);
+            final chartRadius = min(chartSize.width, chartSize.height) / 2 * 0.75;
+
+            return CustomPaint(
+              size: chartSize,
+              painter: _CustomRadarChartPainter(
+                labels: labels,
+                values: values,
+                center: chartCenter,
+                radius: chartRadius,
+                animationValue: animValue,
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+// ✅ 커스텀 레이더 차트 페인터
+class _CustomRadarChartPainter extends CustomPainter {
+  final List<String> labels;
+  final List<double> values;
+  final Offset center;
+  final double radius;
+  final double animationValue;
+
+  _CustomRadarChartPainter({
+    required this.labels,
+    required this.values,
+    required this.center,
+    required this.radius,
+    required this.animationValue,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.isEmpty || labels.isEmpty) return;
+
+    final angle = (2 * pi) / labels.length;
+
+    // ✅ 동심원 그리드
+    final gridCirclePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = Colors.white.withOpacity(0.4)
+      ..strokeWidth = 1.5;
+
+    for (int level = 1; level <= 5; level++) {
+      final r = radius * (level / 5);
+      canvas.drawCircle(center, r, gridCirclePaint);
+    }
+
+    // ✅ 데이터 경로 생성
+    final dataPoints = <Offset>[];
+    
+    final pointCount = values.length;
+    final pointAnimationRatio = 0.4;
+    final lineAnimationRatio = 0.4;
+    final fillAnimationRatio = 0.2;
+    
+    // 포인트 찍기 단계
+    for (int i = 0; i < values.length; i++) {
+      final value = (values[i] / 10).clamp(0.0, 1.0);
+      final angleOffset = angle * i - pi / 2;
+      
+      final pointStartTime = (i / pointCount) * pointAnimationRatio;
+      final pointEndTime = pointStartTime + (1.0 / pointCount) * pointAnimationRatio;
+      final pointProgress = animationValue < pointStartTime 
+          ? 0.0 
+          : animationValue > pointEndTime 
+              ? 1.0 
+              : (animationValue - pointStartTime) / (pointEndTime - pointStartTime);
+      
+      final x = center.dx + radius * value * pointProgress * cos(angleOffset);
+      final y = center.dy + radius * value * pointProgress * sin(angleOffset);
+      dataPoints.add(Offset(x, y));
+    }
+
+    // ✅ 완전한 경로 생성 (모든 포인트 연결)
+    final fullPath = Path();
+    if (dataPoints.isNotEmpty) {
+      fullPath.moveTo(dataPoints[0].dx, dataPoints[0].dy);
+      for (int i = 1; i < dataPoints.length; i++) {
+        fullPath.lineTo(dataPoints[i].dx, dataPoints[i].dy);
+      }
+      if (values.length > 2) {
+        fullPath.close(); // 첫 포인트로 연결
+      }
+    }
+
+    // ✅ 선 그리기 (왼쪽에서 오른쪽으로 연필로 긋듯이 1px씩)
+    if (animationValue > pointAnimationRatio && fullPath.computeMetrics().isNotEmpty) {
+      final lineProgress = ((animationValue - pointAnimationRatio) / lineAnimationRatio).clamp(0.0, 1.0);
+      
+      // PathMetrics를 사용하여 경로를 따라 일정 거리씩 그어지도록
+      final metrics = fullPath.computeMetrics().first;
+      final totalLength = metrics.length;
+      final animatedLength = totalLength * lineProgress;
+      
+      // 경로의 시작부터 animatedLength까지 추출
+      final animatedPath = Path();
+      if (animatedLength > 0) {
+        final extractPath = metrics.extractPath(0, animatedLength);
+        animatedPath.addPath(extractPath, Offset.zero);
+      }
+      
+      final outlinePaint = Paint()
+        ..color = Colors.white.withOpacity(0.6)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+      canvas.drawPath(animatedPath, outlinePaint);
+    }
+
+    // ✅ RadialGradient 적용
+    final lineProgress = animationValue > pointAnimationRatio 
+        ? ((animationValue - pointAnimationRatio) / lineAnimationRatio).clamp(0.0, 1.0)
+        : 0.0;
+    
+    final lineCompleteTime = pointAnimationRatio + lineAnimationRatio;
+    
+    if (lineProgress >= 1.0 && dataPoints.length > 2) {
+      double fillProgress = 0.0;
+      if (animationValue >= lineCompleteTime) {
+        fillProgress = ((animationValue - lineCompleteTime) / fillAnimationRatio).clamp(0.0, 1.0);
+      }
+      
+      final effectiveFillProgress = fillProgress > 0 ? fillProgress : 1.0;
+      
+      if (effectiveFillProgress > 0) {
+        final gradient = RadialGradient(
+          center: Alignment.center,
+          radius: 1.0,
+          colors: [
+            const Color(0xFF60A5FA).withOpacity(0.5 * effectiveFillProgress),
+            const Color(0xFF93C5FD).withOpacity(0.4 * effectiveFillProgress),
+            const Color(0xFFBFDBFE).withOpacity(0.3 * effectiveFillProgress),
+          ],
+          stops: const [0.0, 0.5, 1.0],
+        );
+
+        final fillPaint = Paint()
+          ..shader = gradient.createShader(
+            Rect.fromCircle(center: center, radius: radius),
+          )
+          ..style = PaintingStyle.fill;
+
+        final closedPath = Path();
+        closedPath.moveTo(dataPoints[0].dx, dataPoints[0].dy);
+        for (int i = 1; i < dataPoints.length; i++) {
+          closedPath.lineTo(dataPoints[i].dx, dataPoints[i].dy);
+        }
+        if (values.length > 2) {
+          closedPath.close();
+        }
+        
+        canvas.drawPath(closedPath, fillPaint);
+      }
+    }
+
+    // ✅ 레이블 표시
+    for (int i = 0; i < labels.length; i++) {
+      final labelAngle = angle * i - pi / 2;
+      final labelDistance = radius + 35;
+      final textX = center.dx + labelDistance * cos(labelAngle);
+      final textY = center.dy + labelDistance * sin(labelAngle);
+
+      final textPainter = TextPainter(
+        text: TextSpan(
+          text: labels[i],
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w700,
+            fontFamily: 'NotoSansKR',
+            letterSpacing: 0.3,
+            shadows: [
+              Shadow(
+                color: Colors.black.withOpacity(0.5),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+              Shadow(
+                color: Colors.black.withOpacity(0.3),
+                blurRadius: 4,
+                offset: const Offset(0, 1),
+              ),
+            ],
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+        textAlign: TextAlign.center,
+      )..layout();
+
+      textPainter.paint(
+        canvas,
+        Offset(textX - textPainter.width / 2, textY - textPainter.height / 2),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CustomRadarChartPainter oldDelegate) {
+    return oldDelegate.values != values ||
+        oldDelegate.labels != labels ||
+        oldDelegate.center != center ||
+        oldDelegate.radius != radius ||
+        oldDelegate.animationValue != animationValue;
+  }
+}
+
+/// ✅ 빛 굴절 효과가 있는 글래스 프레임 위젯
+class GlassFrameWithRefraction extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+
+  const GlassFrameWithRefraction({
+    Key? key,
+    required this.child,
+    this.padding,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: Stack(
+        children: [
+          // ✅ 배경 확대 효과
+          Positioned.fill(
+            child: Transform.scale(
+              scale: 1.05,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment.topLeft,
+                      radius: 1.5,
+                      colors: [
+                        Colors.white.withOpacity(0.1),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // ✅ 빛 굴절 효과
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _RefractionPainter(),
+            ),
+          ),
+          // ✅ 메인 글래스 효과
+          BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            child: Container(
+              width: double.infinity,
+              padding: padding ?? const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withOpacity(0.25),
+                    Colors.white.withOpacity(0.1),
+                    Colors.white.withOpacity(0.05),
+                  ],
+                  stops: const [0.0, 0.5, 1.0],
+                ),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.4),
+                  width: 2,
+                ),
+              ),
+              child: child,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// ✅ 빛 굴절 페인터
+class _RefractionPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.transparent,
+          const Color(0xFF9C27B0).withOpacity(0.15),
+          const Color(0xFF2196F3).withOpacity(0.2),
+          const Color(0xFF00BCD4).withOpacity(0.15),
+          Colors.transparent,
+        ],
+        stops: const [0.0, 0.2, 0.5, 0.8, 1.0],
+      ).createShader(
+        Rect.fromLTWH(0, 0, size.width, size.height),
+      )
+      ..style = PaintingStyle.fill;
+
+    final path = Path()
+      ..moveTo(0, size.height * 0.3)
+      ..quadraticBezierTo(
+        size.width * 0.3,
+        size.height * 0.1,
+        size.width * 0.7,
+        size.height * 0.4,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.9,
+        size.height * 0.6,
+        size.width,
+        size.height * 0.7,
+      )
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+
+    canvas.drawPath(path, paint);
+
+    final highlightPaint = Paint()
+      ..shader = RadialGradient(
+        center: Alignment.topLeft,
+        radius: 0.8,
+        colors: [
+          Colors.white.withOpacity(0.3),
+          Colors.white.withOpacity(0.1),
+          Colors.transparent,
+        ],
+      ).createShader(
+        Rect.fromLTWH(0, 0, size.width, size.height),
+      )
+      ..style = PaintingStyle.fill;
+
+    canvas.drawPath(path, highlightPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// ✅ 위에서 아래로 나타나는 텍스트 애니메이션 위젯
+class _SlideDownText extends StatelessWidget {
+  final Widget child;
+  final Animation<double> animation;
+  final double delay;
+
+  const _SlideDownText({
+    required this.child,
+    required this.animation,
+    this.delay = 0.0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, child) {
+        final animValue = (animation.value - delay).clamp(0.0, 1.0) / (1.0 - delay);
+        if (animValue <= 0) {
+          return const SizedBox.shrink();
+        }
+        return Transform.translate(
+          offset: Offset(0, 30 * (1 - animValue)),
+          child: Opacity(
+            opacity: animValue,
+            child: child,
+          ),
+        );
+      },
+      child: child,
     );
   }
 }
