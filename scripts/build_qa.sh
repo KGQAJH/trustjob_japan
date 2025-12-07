@@ -51,13 +51,59 @@ restore_app_name() {
     sed -i '' "s/<string>$QA_APP_NAME<\/string>/<string>$LIVE_APP_NAME<\/string>/" ios/Runner/Info.plist
 }
 
-# 빌드 실패 시에도 앱 이름 복구
-trap restore_app_name EXIT
+# ===========================================
+# Firebase 설정 파일 교체 함수
+# ===========================================
+switch_firebase_to_qa() {
+    echo "[Firebase 설정 파일을 QA용으로 교체]"
+
+    # Android - google-services.json 백업 및 교체
+    if [ -f "android/app/google-services.json" ]; then
+        cp android/app/google-services.json android/app/google-services-live-backup.json
+    fi
+    cp android/app/google-services-qa.json android/app/google-services.json
+    echo "  - Android: google-services-qa.json 적용"
+
+    # iOS - GoogleService-Info.plist 백업 및 교체
+    if [ -f "ios/Runner/GoogleService-Info.plist" ]; then
+        cp ios/Runner/GoogleService-Info.plist ios/Runner/GoogleService-Info-live-backup.plist
+    fi
+    cp ios/Runner/GoogleService-Info-QA.plist ios/Runner/GoogleService-Info.plist
+    echo "  - iOS: GoogleService-Info-QA.plist 적용"
+}
+
+restore_firebase_to_live() {
+    echo "[Firebase 설정 파일을 Live용으로 복구]"
+
+    # Android
+    if [ -f "android/app/google-services-live-backup.json" ]; then
+        cp android/app/google-services-live-backup.json android/app/google-services.json
+        rm android/app/google-services-live-backup.json
+        echo "  - Android: google-services.json 복구"
+    fi
+
+    # iOS
+    if [ -f "ios/Runner/GoogleService-Info-live-backup.plist" ]; then
+        cp ios/Runner/GoogleService-Info-live-backup.plist ios/Runner/GoogleService-Info.plist
+        rm ios/Runner/GoogleService-Info-live-backup.plist
+        echo "  - iOS: GoogleService-Info.plist 복구"
+    fi
+}
 
 # ===========================================
-# 앱 이름을 QA로 변경
+# 종료 시 모두 복구 (성공/실패 모두)
+# ===========================================
+cleanup() {
+    restore_app_name
+    restore_firebase_to_live
+}
+trap cleanup EXIT
+
+# ===========================================
+# QA 설정 적용
 # ===========================================
 change_app_name_to_qa
+switch_firebase_to_qa
 
 # ===========================================
 # 빌드 실행
@@ -92,4 +138,6 @@ echo ""
 echo "=========================================="
 echo "QA 빌드 완료!"
 echo "앱 이름: $QA_APP_NAME"
+echo "API: $QA_API_URL"
+echo "Firebase: QA 프로젝트 (sa-eet-qa)"
 echo "=========================================="
