@@ -71,23 +71,11 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/icon_img/btn_menu.svg
     - assets/icon_img/btn_search.svg
-    - assets/icon_img/logo.svg
     - assets/icon_img/back_btn.svg
-    - assets/icon_img/btn_info_nomal.svg
-    - assets/icon_img/btn_match_nomal.svg
     - assets/icon_img/btn_home_cheked.svg
     - assets/icon_img/community_like.svg
     - assets/icon_img/more.svg
-    - assets/icon_img/map_button.svg
-    - assets/ads/over_ads.png
-    - assets/ads/big/ads_1.svg
-    - assets/ads/big/ads_2.svg
-    - assets/ads/card/ad_1.svg
-    - assets/ads/card/ad_2.svg
-    - assets/ads/card/ad_3.svg
-    - assets/ads/card/ad_4.svg
     - assets/icon_img/info/info_like.svg
     - assets/icon_img/info/info_speaker.svg
     - assets/icon_img/info/info_pen.svg
@@ -121,17 +109,12 @@ flutter:
     - assets/badges/career3.svg
     - assets/badges/portfolio.svg
     - assets/badges/tax.svg
-    - assets/badges/employment.svg
     - assets/badges/photo1.svg
     - assets/badges/photo2.svg
     - assets/badges/photo3.svg
-    - assets/badges/addinfo1.svg
     - assets/badges/shortform.svg
-    - assets/no_image.png
     - assets/app_splash.png
-    - assets/icon_img/pin.png
     - assets/icon_img/fallback_logo.svg
-    - assets/icon_img/nearme.png
     - assets/icon_img/match/no_img_user.png
     - assets/icon_img/match/no_img_corp.png
     - assets/icon_img/gicjob/no_list.png
@@ -142,7 +125,6 @@ flutter:
     - assets/icon_img/gicjob/me.png
     - assets/icon_img/gicjob/with.png
     - assets/nearmap.png
-    - assets/daily/note_type.png
     - assets/daily/near_map.png
     - assets/icon_img/input/id_pic_user.png
     - assets/icon_img/input/id_pic_user_2.png
@@ -160,6 +142,8 @@ flutter:
     - assets/lottie/nv_card.json
     - assets/icon_img/cash/seed.svg
     - assets/icon_img/report.svg
+    - assets/daily/teach.svg
+    - assets/daily/notice.svg
 
     #- assets/location.png
 

@@ -26,4 +26,7 @@ class AppConfig {
 
   // 디버그 로깅 활성화 여부
   static bool get enableDebugLogs => !isProduction;
+
+  // 로깅 활성화 여부 (shouldLog 별칭)
+  static bool get shouldLog => enableDebugLogs;
 }
