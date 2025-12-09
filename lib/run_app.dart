@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
@@ -562,16 +563,18 @@ class _SplashStoryPageState extends State<SplashStoryPage>
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                // 앱 종료
-                if (Platform.isAndroid) {
-                  SystemNavigator.pop(); // Android
-                } else {
-                  exit(0); // iOS
+              onPressed: () async {
+                // 스토어로 이동
+                final storeUrl = Platform.isIOS
+                    ? 'https://apps.apple.com/kr/app/%EC%82%AC%EC%9E%87/id6751824018'
+                    : 'https://play.google.com/store/apps/details?id=com.itlab.saet';
+                final uri = Uri.parse(storeUrl);
+                if (await canLaunchUrl(uri)) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
                 }
               },
               child: const Text(
-                '확인',
+                '업데이트',
                 style: TextStyle(
                   fontFamily: 'NotoSansKR',
                   color: Color(0xFFEAB349),

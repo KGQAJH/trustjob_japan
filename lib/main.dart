@@ -367,20 +367,22 @@ void _handleForceUpdateMessage(Map<String, dynamic> data) async {
         ),
         actions: [
           TextButton(
-            onPressed: () {
-              if (Platform.isAndroid) {
-                // Android: 앱 종료
-                SystemNavigator.pop();
-              } else {
-                // iOS: 앱 종료
-                exit(0);
+            onPressed: () async {
+              // 스토어로 이동
+              final storeUrl = Platform.isIOS
+                  ? 'https://apps.apple.com/kr/app/%EC%82%AC%EC%9E%87/id6751824018'
+                  : 'https://play.google.com/store/apps/details?id=com.itlab.saet';
+              final uri = Uri.parse(storeUrl);
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
               }
             },
             child: const Text(
-              '확인',
+              '업데이트',
               style: TextStyle(
                 color: Color(0xFFEAB349),
                 fontFamily: 'NotoSansKR',
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
