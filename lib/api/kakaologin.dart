@@ -6,7 +6,8 @@ import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/maching_card/user/match_card_all_list.dart';
-import 'package:trustjob/input_data/user/0_upload_shape.dart'; // ✅ 추가
+import 'package:trustjob/input_data/user/0_upload_shape.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class KakaoLoginService {
   bool _busy = false;
@@ -94,8 +95,8 @@ class KakaoLoginService {
       debugPrint('========================================');
 
       // ✅ 서버로 가입 여부 조회
-      const String url =
-          'https://api.itlab.io.kr/login_kakao/check_kakao_account';
+      final String url =
+          '${AppConfig.apiBaseUrl}/login_kakao/check_kakao_account';
 
       final response = await http.post(
         Uri.parse(url),
@@ -122,8 +123,14 @@ class KakaoLoginService {
               'googleDisplayName': nickname ?? '',
               'snsType': 'kakao',
               'snsId': kakaoId,
-              'name': nickname ?? '',
+              'name': name ?? nickname ?? '', // 실명 우선, 없으면 닉네임
               'memberType': memberType,
+              // ✅ 추가 정보 전달
+              'email': user.kakaoAccount?.email ?? '',
+              'gender': gender, // 'male' 또는 'female'
+              'birthyear': birthyear ?? '',
+              'birthday': user.kakaoAccount?.birthday ?? '', // MMDD 형식
+              'phone': user.kakaoAccount?.phoneNumber ?? '',
             },
           );
         } else {

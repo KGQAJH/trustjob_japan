@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'; // ✅ 한국어 로케일 지원
 import 'dart:io';
 import 'package:trustjob/account/account_corp_proof.dart';
 import 'dart:async';
@@ -490,6 +491,17 @@ class FigmaToCodeApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false, // 디버그 배너 제거 (애플 심사 요구사항)
       navigatorKey: AppNavigator.key, // ✅ 전역 루트 네비게이터 키로 통일
+      // ✅ 한국어 로케일 설정 (DatePicker 등에서 한국어 표시)
+      locale: const Locale('ko', 'KR'),
+      supportedLocales: const [
+        Locale('ko', 'KR'),
+        Locale('en', 'US'),
+      ],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       // ✅ 전역 컨텍스트 설정 (앱 버전 체크용)
       builder: (context, child) {
         AppHttpClient.setContext(context);

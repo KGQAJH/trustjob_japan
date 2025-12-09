@@ -143,7 +143,7 @@ class _AdComponentState extends State<AdComponent> {
       bAds.sort(_dateDesc);
       cAds.sort(_dateDesc);
 
-      // ③ 합치기: A 먼저, 그다음 B, 그다음 C (빈 슬롯은 플레이스홀더 추가)
+      // ③ 합치기: A 먼저, 그다음 B, 그다음 C (빈 슬롯은 제외)
       final seen = <String>{};
       final ordered = <Map<String, dynamic>>[];
 
@@ -153,14 +153,6 @@ class _AdComponentState extends State<AdComponent> {
           final key = '${ad['corpId']}';
           if (seen.add(key)) ordered.add(ad);
         }
-      } else {
-        // 빈 슬롯 플레이스홀더
-        ordered.add({
-          'isPlaceholder': true,
-          'adType': 'A',
-          'slotName': '🚀 프론티어 광고',
-          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
-        });
       }
 
       // B 슬롯 (프라임)
@@ -169,13 +161,6 @@ class _AdComponentState extends State<AdComponent> {
           final key = '${ad['corpId']}';
           if (seen.add(key)) ordered.add(ad);
         }
-      } else {
-        ordered.add({
-          'isPlaceholder': true,
-          'adType': 'B',
-          'slotName': '💎 프라임 광고',
-          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
-        });
       }
 
       // C 슬롯 (베이직)
@@ -184,13 +169,6 @@ class _AdComponentState extends State<AdComponent> {
           final key = '${ad['corpId']}';
           if (seen.add(key)) ordered.add(ad);
         }
-      } else {
-        ordered.add({
-          'isPlaceholder': true,
-          'adType': 'C',
-          'slotName': '🌟 베이직 광고',
-          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
-        });
       }
 
       if (!mounted) return;
@@ -202,11 +180,14 @@ class _AdComponentState extends State<AdComponent> {
             '급여 필드들: salary=${ordered[0]['salary']}, corpSalary=${ordered[0]['corpSalary']}, workPay=${ordered[0]['workPay']}');
       }
 
+      // 플레이스홀더 제거 (빈 슬롯은 표시하지 않음)
+      final filteredAds = ordered.where((ad) => ad['isPlaceholder'] != true).toList();
+      
       setState(() {
-        ads = ordered;
+        ads = filteredAds;
         _currentCardIndex = 0;
       });
-      debugPrint('▶ ads length = ${ads.length}');
+      debugPrint('▶ ads length = ${ads.length} (filtered from ${ordered.length})');
 
       // ★ 자동 슬라이드 타이머 시작 (광고가 2개 이상일 때만)
       _autoSlideTimer?.cancel();

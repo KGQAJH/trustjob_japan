@@ -119,11 +119,12 @@ class _TopNavigationBarNomalFormState
                           widget.onReportModeChanged?.call(true);
                         },
                       ),
-                    IconButton(
-                      icon: Icon(Icons.shopping_cart,
-                          color: Color(0xFFEAB349)),
-                      onPressed: widget.onShop,
-                    ),
+                    if (widget.onShop != null)
+                      IconButton(
+                        icon: Icon(Icons.shopping_cart,
+                            color: Color(0xFFEAB349)),
+                        onPressed: widget.onShop,
+                      ),
                     if (widget.onSettings != null)
                       IconButton(
                         icon: Icon(Icons.settings,

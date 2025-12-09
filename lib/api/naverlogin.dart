@@ -7,7 +7,8 @@ import 'package:flutter_naver_login/interface/types/naver_token.dart';
 import 'package:flutter_naver_login/interface/types/naver_account_result.dart';
 import 'package:flutter_naver_login/interface/types/naver_login_status.dart';
 import 'package:trustjob/maching_card/user/match_card_all_list.dart';
-import 'package:trustjob/input_data/user/0_upload_shape.dart'; // ✅ 추가
+import 'package:trustjob/input_data/user/0_upload_shape.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform, kIsWeb;
@@ -87,7 +88,8 @@ class NaverLoginService {
         debugPrint('이메일 (email): ${acc?.email ?? '(수집되지 않음)'}');
         debugPrint('닉네임 (nickname): ${acc?.nickname ?? '(수집되지 않음)'}');
         debugPrint('성별 (gender): ${acc?.gender ?? '(수집되지 않음)'}');
-        debugPrint('생년월일 (birthday): ${acc?.birthday ?? '(수집되지 않음)'}');
+        debugPrint('출생연도 (birthYear): ${acc?.birthYear ?? '(수집되지 않음)'}');
+        debugPrint('생일 (birthday): ${acc?.birthday ?? '(수집되지 않음)'}');
         debugPrint('나이대 (age): ${acc?.age ?? '(수집되지 않음)'}');
         debugPrint('프로필 이미지: ${acc?.profileImage ?? '(수집되지 않음)'}');
         debugPrint('========================================');
@@ -99,8 +101,8 @@ class NaverLoginService {
           SnackBar(content: Text('네이버 로그인 성공: $name')),
         );
 
-        const String url =
-            'https://api.itlab.io.kr/login_naver/check_naver_account';
+        final String url =
+            '${AppConfig.apiBaseUrl}/login_naver/check_naver_account';
         final response = await http.post(
           Uri.parse(url),
           headers: {'Content-Type': 'application/json'},
@@ -127,6 +129,11 @@ class NaverLoginService {
                 'name': name,
                 'mobile': mobile,
                 'memberType': memberType,
+                // ✅ 추가 정보 전달
+                'email': acc?.email ?? '',
+                'gender': acc?.gender ?? '', // 'M' 또는 'F'
+                'birthday': acc?.birthday ?? '', // MM-DD 형식
+                'birthYear': acc?.birthYear ?? '', // YYYY 형식 (출생연도)
               },
             );
             return token.accessToken;

@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui'; // BackdropFilter를 위한 import
 
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -848,7 +849,10 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-              child: const NoticeEventButton(currentUserType: 'corp'),
+              child: NoticeEventButton(
+                currentUserType: 'corp',
+                tabIndex: _tabController.index, // 탭 인덱스 전달
+              ),
             ),
           ),
           SliverToBoxAdapter(child: SizedBox(height: 16.h)),
@@ -931,12 +935,15 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
             ),
           ),
         ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-            child: const NoticeEventButton(currentUserType: 'corp'),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+              child: NoticeEventButton(
+                currentUserType: 'corp',
+                tabIndex: _tabController.index, // 탭 인덱스 전달
+              ),
+            ),
           ),
-        ),
         SliverToBoxAdapter(child: SizedBox(height: 16.h)),
         SliverToBoxAdapter(
           child: Padding(
@@ -1151,9 +1158,6 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     // 근무형태 포맷팅
     final workTypeFormatted = _formatWorkTypeCorp(post['type']?.toString());
 
-    // 근무 가능 요일 포맷팅
-    final workDaysFormatted = _formatWorkDaysCorp(post['work_days']);
-
     // 출근 희망 날짜 포맷팅 (work_date_from 사용)
     final startDateFormatted =
         _formatStartDateCorp(post['work_date_from'] ?? post['start_date']);
@@ -1161,10 +1165,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
     // 급여 정보 포맷팅
     final payInfo = _formatPayInfoForCardCorp(post);
 
-    // 정보 목록
+    // 정보 목록 (형태, 시작일, 급여만 표시, 항목명 제거)
     final infoPairs = <MapEntry<String, String>>[
       MapEntry('형태', workTypeFormatted),
-      MapEntry('요일', workDaysFormatted),
       MapEntry('시작일', startDateFormatted),
       MapEntry('급여', payInfo),
     ]
@@ -1173,7 +1176,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         .toList();
 
     final List<String> infoTexts =
-        infoPairs.map((entry) => '${entry.key}: ${entry.value}').toList();
+        infoPairs.map((entry) => entry.value).toList();
 
     return GestureDetector(
       onTap: () {
@@ -1404,8 +1407,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
             );
 
         String unitLabel = '';
-        switch (payUnit) {
+        switch (payUnit.toLowerCase()) {
           case 'hourly':
+          case 'hour':
             unitLabel = '시급';
             break;
           case 'daily':
@@ -1434,8 +1438,9 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
               (Match m) => '${m[1]},',
             );
 
-        switch (salaryType) {
+        switch (salaryType.toLowerCase()) {
           case 'hourly':
+          case 'hour':
             return '시급 $formattedSalary원';
           case 'daily':
             return '일급 $formattedSalary원';
@@ -1452,121 +1457,72 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
 
   /// 주변 검색 + 직잡 검색 버튼 Row
   Widget _buildSearchButtons() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final screenW = MediaQuery.of(context).size.width;
-        const hPad = 10;
-        const spacing = 10;
-        const ratio = 0.50;
-        final cardWidth = (screenW - hPad * 2 - spacing) / 2;
-        final cardHeight = cardWidth / ratio;
-        final buttonH = cardHeight * 0.5;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 상단 텍스트 (한 줄씩 노출 애니메이션)
+        _AnimatedIntroTextCorp(),
+        SizedBox(height: 16.h),
+        // 버튼 Row
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final screenW = MediaQuery.of(context).size.width;
+            const hPad = 10;
+            const spacing = 10;
+            const ratio = 0.50;
+            final cardWidth = (screenW - hPad * 2 - spacing) / 2;
+            final cardHeight = cardWidth / ratio;
+            final buttonH = cardHeight * 0.5;
 
-        return Row(
-          children: [
-            // 주변 검색 버튼
-            Expanded(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const SearchMainPage(
-                      currentUserType: 'corp',
-                      initialTabIndex: 0,
+            return Row(
+              children: [
+                // 주변 검색 버튼 (노란색-초록색 그라데이션)
+                Expanded(
+                  child: _LiquidGlassButtonCorp(
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const SearchMainPage(
+                          currentUserType: 'corp',
+                          initialTabIndex: 0,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                child: CustomPaint(
-                  painter: _DashedBorderPainterCorp(
-                    color: Colors.grey,
-                    strokeWidth: 2,
-                    borderRadius: 12,
-                    dashWidth: 5,
-                    dashSpace: 3,
-                  ),
-                  child: Container(
+                    gradientColors: [
+                      const Color(0xFFEAB349), // 노란색
+                      const Color(0xFF4CAF50), // 초록색
+                    ],
                     height: buttonH,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SizedBox(
-                          height: buttonH * 0.45,
-                          child: Image.asset('assets/daily/near_map.png',
-                              fit: BoxFit.contain),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          '주변 인재 검색',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ],
-                    ),
+                    icon: Image.asset('assets/daily/near_map.png', fit: BoxFit.contain),
+                    label: '주변 인재 검색',
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            // 직잡 검색 버튼
-            Expanded(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => JobPostListPage(
-                      currentUserType: 'corp',
+                SizedBox(width: 10.w),
+                // 직잡 검색 버튼 (파란색-보라색 그라데이션)
+                Expanded(
+                  child: _LiquidGlassButtonCorp(
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => JobPostListPage(
+                          currentUserType: 'corp',
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                child: CustomPaint(
-                  painter: _DashedBorderPainterCorp(
-                    color: Colors.grey,
-                    strokeWidth: 2,
-                    borderRadius: 12,
-                    dashWidth: 5,
-                    dashSpace: 3,
-                  ),
-                  child: Container(
+                    gradientColors: [
+                      const Color(0xFF2196F3), // 파란색
+                      const Color(0xFF9C27B0), // 보라색
+                    ],
                     height: buttonH,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        SizedBox(
-                          height: buttonH * 0.45,
-                          child: Image.asset('assets/icon_img/gicjob/with.png',
-                              fit: BoxFit.contain),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          '직잡 검색',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black,
-                          ),
-                        ),
-                      ],
-                    ),
+                    icon: Image.asset('assets/icon_img/gicjob/with.png', fit: BoxFit.contain),
+                    label: '직잡 검색',
                   ),
                 ),
-              ),
-            ),
-          ],
-        );
-      },
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 
@@ -2278,4 +2234,249 @@ class _DashedBorderPainterCorp extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// ✅ 한 줄씩 노출되는 인트로 텍스트 애니메이션 (Corp용)
+class _AnimatedIntroTextCorp extends StatefulWidget {
+  const _AnimatedIntroTextCorp();
+
+  @override
+  State<_AnimatedIntroTextCorp> createState() => _AnimatedIntroTextCorpState();
+}
+
+class _AnimatedIntroTextCorpState extends State<_AnimatedIntroTextCorp>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _firstLineAnimation;
+  late Animation<double> _secondLineAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    );
+
+    // 첫 번째 줄 애니메이션
+    _firstLineAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.0, 0.5, curve: Curves.easeOut),
+      ),
+    );
+
+    // 두 번째 줄 애니메이션 (첫 번째 줄 이후 시작)
+    _secondLineAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.5, 1.0, curve: Curves.easeOut),
+      ),
+    );
+
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 0.h),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withOpacity(0.25),
+                    Colors.white.withOpacity(0.1),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.3),
+                  width: 1.5,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Opacity(
+                    opacity: _firstLineAnimation.value,
+                    child: Transform.translate(
+                      offset: Offset(0, 10 * (1 - _firstLineAnimation.value)),
+                      child: Text(
+                        '마음에 드는 채용건이 없으시다면,',
+                        style: TextStyle(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                          fontFamily: 'NotoSansKR',
+                          shadows: [
+                            Shadow(
+                              color: Colors.white.withOpacity(0.8),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 4.h),
+                  Opacity(
+                    opacity: _secondLineAnimation.value,
+                    child: Transform.translate(
+                      offset: Offset(0, 10 * (1 - _secondLineAnimation.value)),
+                      child: Text(
+                        '아래 기능을 통해 직접 찾아보세요!',
+                        style: TextStyle(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                          fontFamily: 'NotoSansKR',
+                          shadows: [
+                            Shadow(
+                              color: Colors.white.withOpacity(0.8),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// ✅ 리퀴드 글래스 디자인 버튼 (Corp용)
+class _LiquidGlassButtonCorp extends StatelessWidget {
+  final VoidCallback onTap;
+  final List<Color> gradientColors;
+  final double height;
+  final Widget icon;
+  final String label;
+
+  const _LiquidGlassButtonCorp({
+    required this.onTap,
+    required this.gradientColors,
+    required this.height,
+    required this.icon,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final buttonWidth = constraints.maxWidth;
+        return InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: SizedBox(
+              width: buttonWidth,
+              height: height,
+              child: Stack(
+                children: [
+                  // 배경 그라데이션 (전체 영역 채우기)
+                  Container(
+                    width: buttonWidth,
+                    height: height,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: gradientColors,
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  // 리퀴드 글래스 효과 (전체 영역 채우기)
+                  Container(
+                    width: buttonWidth,
+                    height: height,
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                      child: Container(
+                        width: buttonWidth,
+                        height: height,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Colors.white.withOpacity(0.25),
+                              Colors.white.withOpacity(0.1),
+                              Colors.white.withOpacity(0.05),
+                            ],
+                            stops: const [0.0, 0.5, 1.0],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.4),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  // 콘텐츠 (아이콘 + 텍스트)
+                  Container(
+                    width: buttonWidth,
+                    height: height,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          height: height * 0.45,
+                          child: icon,
+                        ),
+                        SizedBox(height: 8.h),
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                            fontFamily: 'NotoSansKR',
+                            shadows: [
+                              Shadow(
+                                color: Colors.black.withOpacity(0.3),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }

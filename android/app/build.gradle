@@ -32,6 +32,24 @@ android {
     }
 
     // ========================================
+    // Flavor Dimensions 및 Product Flavors
+    // ========================================
+    flavorDimensions "env"
+    productFlavors {
+        qa {
+            dimension "env"
+            applicationIdSuffix ".qa"
+            versionNameSuffix "-qa"
+            resValue "string", "app_name", "사잇 QA"
+        }
+        real {
+            dimension "env"
+            applicationId "com.itlab.saet"
+            resValue "string", "app_name", "사잇"
+        }
+    }
+
+    // ========================================
     // 서명 설정
     // ========================================
     signingConfigs {
