@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../input_data/corp/4_select_target_info.dart' as input_data;
 
 class PopupEmCorpInfo extends StatefulWidget {
   final Function({
@@ -126,7 +127,7 @@ class _CorpEmInfoWrapState extends State<PopupEmCorpInfo> {
       children: [
         _buildButtonGroup(
           title: '지원자 성별',
-          options: ['남성', '여성', '상관없어요'],
+          options: input_data.CorpCareerInputTargetState.genderOptions,
           selectedValues: _selectedGender,
           onTap: (value) {
             setState(() {
@@ -141,7 +142,7 @@ class _CorpEmInfoWrapState extends State<PopupEmCorpInfo> {
         ),
         _buildButtonGroup(
           title: '지원자 국적 (최대 3개)',
-          options: ['한국인', '중국인', '일본인', '미국인', '이외 국가'],
+          options: input_data.CorpCareerInputTargetState.nationalityOptions,
           selectedValues: _selectedNationality,
           onTap: (value) {
             setState(() {
@@ -158,7 +159,7 @@ class _CorpEmInfoWrapState extends State<PopupEmCorpInfo> {
         ),
         _buildButtonGroup(
           title: '지원자 나이대',
-          options: ['10대', '20대', '30대', '40대', '50대', '60대', '상관없음'],
+          options: input_data.CorpCareerInputTargetState.ageOptions,
           selectedValues: _selectedAge,
           onTap: (value) {
             setState(() {

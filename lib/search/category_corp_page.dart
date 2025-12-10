@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:lottie/lottie.dart';
 import '../components/big_ads2.dart';
 import '../components/ads_company_search.dart';
 import '../components/watermarked_image.dart';
@@ -14,6 +15,7 @@ import '../components/popup/popup_select_job_search.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
 import '../maching_card/corp/match_card_user.dart';
 import '../components/popup/popup_sort.dart';
+import '../components/popup/popup_single_filter.dart';
 
 class CategoryCorpPage extends StatefulWidget {
   final Function(String)? onSearchChanged;
@@ -41,6 +43,10 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   String? _userId;
   // 최초 진입 시에는 검색 전 상태
   bool _hasSearched = false;
+  // 무한 스크롤 관련
+  int _displayedCount = 5; // 현재 표시된 회사 수
+  bool _isLoading = false; // 로딩 상태
+  final ScrollController _scrollController = ScrollController();
 
   /// ── 키 범주(‘170 이상 ~ 175 미만’ 등) 매칭 함수 ──────────────────
   bool _matchHeight(String rawHeight, List<String> ranges) {
@@ -72,55 +78,20 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   // + 라벨 → PopupSort 섹션 키 매핑
   String? _labelToSection(String label) {
     switch (label) {
-      case '업종':
+      case '직종':
         return 'job';
-      case '직원수':
-        return 'corpinfo';
-      case '연매출':
-        return 'corpinfo';
       case '지역':
         return 'city';
-      case '나이':
-        return 'workcorpeminfo';
-      case '성별':
-        return 'workcorpeminfo';
-      case '국적':
-        return 'workcorpeminfo';
-      case '근무형태':
-        return 'workType';
-      case '최소근무':
-        return 'workinput1';
-      case '출근날짜':
-        return 'workinput1';
-      case '경험':
-        return 'userkeyword';
-      case '성격':
-        return 'userkeyword';
-      case '성격유형검사':
-        return 'userkeyword';
+      case '경력':
+        return 'usercareer';
       case '급여':
         return 'workinput1';
-      case '흡연':
-        return 'workstate2';
-      case '음주':
-        return 'workstate2';
-      case '종교':
-        return 'workstate2';
-      case '특기':
-        return 'usercareer';
-      case '직책':
-        return 'workinput2';
-      case '업무환경':
-        return 'workinput2';
-      case '근무요일':
-        return 'workinput2';
-      case '근무시간':
-        return 'workinput2';
-      case '휴무일':
-        return 'workinput2';
+      case '근무형태':
+        return 'workType';
       case '복지':
-        return 'workinput2';
-
+        return 'workinput2'; // 복지 + 휴무일 포함
+      case '규모':
+        return 'corpinfo'; // 인원수 기반
       default:
         return null;
     }
@@ -129,8 +100,13 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   @override
   void initState() {
     super.initState();
-    //_fetchCompanies(); // 초기 데이터 불러오기
     _loadUserId(); // ✅ userId 로드
+    
+    // 초기 진입 시 전체 회사 목록 로드
+    _fetchCompanies();
+    
+    // 스크롤 리스너 추가
+    _scrollController.addListener(_onScroll);
 
     // 초기 검색어가 있으면 검색 실행
     if (widget.initialSearchKeyword != null &&
@@ -139,6 +115,45 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         handleSearch(widget.initialSearchKeyword!);
       });
     }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  // 스크롤 감지하여 무한 스크롤 구현
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      // 최하단 근처에 도달하면 다음 항목 로드
+      _loadMoreCompanies();
+    }
+  }
+
+  // 추가 회사 로드
+  void _loadMoreCompanies() {
+    if (_isLoading) return; // 이미 로딩 중이면 무시
+    
+    final filtered = _getFilteredCompanyList();
+    if (_displayedCount >= filtered.length) return; // 더 이상 로드할 항목이 없으면 무시
+    
+    setState(() {
+      _isLoading = true;
+    });
+    
+    // 0.5초 후 다음 5개 표시 (로딩 UI 표시를 위한 딜레이)
+    Future.delayed(Duration(milliseconds: 500), () {
+      if (mounted) {
+        setState(() {
+          _displayedCount = (_displayedCount + 5).clamp(0, filtered.length);
+          _isLoading = false;
+        });
+      }
+    });
   }
 
   Future<void> _loadUserId() async {
@@ -176,44 +191,12 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   }
 
   Widget _buildScrollView() {
-    // 검색 전: 빈 화면 + 안내 문구
-    if (!_hasSearched) {
-      return CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(child: _buildSortChips()),
-          SliverToBoxAdapter(child: SizedBox(height: 10)),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: const AdComponentSearch(corpId: '', userId: ''),
-            ),
-          ),
-          SliverToBoxAdapter(child: SizedBox(height: 10)),
-          SliverFillRemaining(
-            child: Center(
-              child: Text(
-                '검색을 진행해 주세요',
-                style: TextStyle(
-                    color: Colors.black54,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500),
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(child: SizedBox(height: 10)),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-              child: AdSlider2(horizontalPadding: 10),
-            ),
-          ),
-        ],
-      );
-    }
-
     final filtered = _getFilteredCompanyList();
+    final displayedList = filtered.take(_displayedCount).toList();
+    final hasMore = _displayedCount < filtered.length;
 
     return CustomScrollView(
+      controller: _scrollController,
       slivers: [
         SliverToBoxAdapter(child: _buildSortChips()),
         SliverToBoxAdapter(child: SizedBox(height: 10)),
@@ -224,12 +207,58 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           ),
         ),
         SliverToBoxAdapter(child: SizedBox(height: 10)),
-        SliverList(
-          delegate: SliverChildBuilderDelegate(
-            (context, index) => _buildCompanyCard(filtered[index], index),
-            childCount: filtered.length,
+        // 회사 목록
+        if (displayedList.isNotEmpty)
+          SliverList(
+            delegate: SliverChildBuilderDelegate(
+              (context, index) => _buildCompanyCard(displayedList[index], index),
+              childCount: displayedList.length,
+            ),
           ),
-        ),
+        // 로딩 UI (더 불러올 항목이 있을 때만 표시)
+        if (_isLoading && hasMore)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: SizedBox(
+                  width: 100,
+                  height: 100,
+                  child: Lottie.asset(
+                    'assets/lottie/loading_ui.json',
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        // 검색 전 상태 안내 (필터가 없고 회사 목록이 비어있을 때)
+        if (!_hasSearched && _companyList.isEmpty && _selectedFilterCount == 0)
+          SliverFillRemaining(
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 100,
+                    height: 100,
+                    child: Lottie.asset(
+                      'assets/lottie/loading_ui.json',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  SizedBox(height: 16),
+                  Text(
+                    '회사 목록을 불러오는 중...',
+                    style: TextStyle(
+                        color: Colors.black54,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500),
+                  ),
+                ],
+              ),
+            ),
+          ),
         SliverToBoxAdapter(child: SizedBox(height: 10)),
         SliverToBoxAdapter(
           child: Padding(
@@ -250,11 +279,13 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         // 다른 필터가 없으면 검색 전 상태로 전환
         _hasSearched = _selectedFilters.isNotEmpty;
         if (!_hasSearched) {
-          _companyList = []; // 빈 화면 유지
+          // 필터가 없으면 전체 목록 표시를 위해 _displayedCount 초기화
+          _displayedCount = 5;
         }
       } else {
         _selectedFilters['keyword'] = keyword; // 영문 키로 통일
         _hasSearched = true;
+        _displayedCount = 5; // 검색 시 표시 개수 초기화
       }
     });
     if (_hasSearched) {
@@ -266,73 +297,239 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     }
   }
 
+  // 선택된 필터 개수 계산
+  int get _selectedFilterCount {
+    int count = 0;
+    _selectedFilters.forEach((key, value) {
+      if (key != 'keyword' && value != null) {
+        if (value is List) {
+          if (value.isNotEmpty) count++;
+        } else if (value.toString().isNotEmpty) {
+          count++;
+        }
+      }
+    });
+    return count;
+  }
+
   Widget _buildSortChips() {
+    // 필터가 선택되면 '전체' 칩을 숨김
+    final bool hasSelectedFilters = _selectedFilterCount > 0;
+    
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Wrap(
-          spacing: 8,
-          children: [
-            _buildDropdownChip('초기화'),
-            _buildDropdownChip('업종'),
-            _buildDropdownChip('직원수'),
-            _buildDropdownChip('연매출'),
-            _buildDropdownChip('지역'), // + 파라미터 1개로 단순화
-            _buildDropdownChip('나이'),
-            _buildDropdownChip('성별'),
-            _buildDropdownChip('국적'),
-            _buildDropdownChip('근무형태'),
-            _buildDropdownChip('최소근무'),
-            _buildDropdownChip('출근날짜'),
-            _buildDropdownChip('출근날짜'),
-            _buildDropdownChip('경험'),
-            _buildDropdownChip('성격'),
-            _buildDropdownChip('성격유형검사'),
-            _buildDropdownChip('급여'),
-            _buildDropdownChip('흡연'),
-            _buildDropdownChip('음주'),
-            _buildDropdownChip('종교'),
-            _buildDropdownChip('특기'),
-            _buildDropdownChip('직책'),
-            _buildDropdownChip('업무환경'),
-            _buildDropdownChip('근무요일'),
-            _buildDropdownChip('근무시간'),
-            _buildDropdownChip('휴무일'),
-            _buildDropdownChip('복지'),
-          ],
-        ),
+      child: Row(
+        children: [
+          // 필터 아이콘 (가장 좌측, 전체 칩이 있던 위치)
+          if (hasSelectedFilters)
+            Container(
+              margin: EdgeInsets.only(right: 8),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ActionChip(
+                    avatar: Icon(
+                      Icons.filter_list,
+                      color: Color(0xFFEAB349),
+                      size: 20,
+                    ),
+                    label: Text(
+                      '필터',
+                      style: TextStyle(
+                        color: Color(0xFFEAB349),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    backgroundColor: Color(0xFFEAB349).withOpacity(0.1),
+                    side: BorderSide(
+                      color: Color(0xFFEAB349),
+                      width: 1,
+                    ),
+                    onPressed: () {
+                      // 필터 아이콘 클릭 시 전체 필터 팝업 열기
+                      _showAllFiltersPopup();
+                    },
+                  ),
+                  // 필터 개수 배지
+                  Positioned(
+                    top: -4,
+                    right: -4,
+                    child: Container(
+                      padding: EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                      ),
+                      constraints: BoxConstraints(
+                        minWidth: 20,
+                        minHeight: 20,
+                      ),
+                      child: Center(
+                        child: Text(
+                          '$_selectedFilterCount',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  // 전체(초기화) 칩은 필터가 없을 때만 표시
+                  if (!hasSelectedFilters)
+                    _buildDropdownChip('전체'),
+                  _buildDropdownChip('직종'),
+                  _buildDropdownChip('지역'),
+                  _buildDropdownChip('경력'),
+                  _buildDropdownChip('급여'),
+                  _buildDropdownChip('근무형태'),
+                  _buildDropdownChip('복지'),
+                  _buildDropdownChip('규모'),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
+  // 전체 필터 팝업 표시
+  void _showAllFiltersPopup() async {
+    final result = await showDialog<Map<String, dynamic>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopupSort(
+        initialSection: null, // 첫 탭 지정 없음
+      ),
+    );
+
+    if (result == null || !mounted) return;
+
+    // 필터 결과 처리
+    setState(() {
+      result.forEach((key, value) {
+        switch (key) {
+          case 'job':
+            _selectedFilters['직종'] = value;
+            _selectedFilters['job'] = value;
+            break;
+          case 'city':
+            _selectedFilters['지역'] = value;
+            _selectedFilters['city'] = value;
+            break;
+          case 'career':
+            _selectedFilters['경력'] = value;
+            _selectedFilters['career'] = value;
+            break;
+          case 'salary':
+            _selectedFilters['급여'] = value;
+            _selectedFilters['salary'] = value;
+            break;
+          case 'workType':
+            _selectedFilters['근무형태'] = value;
+            _selectedFilters['workType'] = value;
+            break;
+          case 'benefits':
+            _selectedFilters['복지'] = value;
+            _selectedFilters['benefits'] = value;
+            break;
+          case 'holiday':
+            if (!_selectedFilters.containsKey('복지')) {
+              _selectedFilters['복지'] = [];
+            }
+            List<dynamic> welfareList = _selectedFilters['복지'] is List
+                ? List.from(_selectedFilters['복지'])
+                : [];
+            if (value is List) {
+              welfareList.addAll(value);
+            } else {
+              welfareList.add(value);
+            }
+            _selectedFilters['복지'] = welfareList;
+            _selectedFilters['benefits'] = welfareList;
+            _selectedFilters['holiday'] = value;
+            break;
+          case 'employee':
+            _selectedFilters['규모'] = value;
+            _selectedFilters['employee'] = value;
+            break;
+        }
+      });
+      _hasSearched = true;
+      _displayedCount = 5;
+    });
+    _fetchCompanies();
+  }
+
+  // 필터가 선택되었는지 확인
+  bool _isFilterSelected(String label) {
+    switch (label) {
+      case '직종':
+        return _selectedFilters.containsKey('업종') || _selectedFilters.containsKey('job');
+      case '지역':
+        return _selectedFilters.containsKey('지역') || _selectedFilters.containsKey('city');
+      case '경력':
+        return _selectedFilters.containsKey('경력') || _selectedFilters.containsKey('career');
+      case '급여':
+        return _selectedFilters.containsKey('급여') || _selectedFilters.containsKey('salary');
+      case '근무형태':
+        return _selectedFilters.containsKey('근무형태') || _selectedFilters.containsKey('workType');
+      case '복지':
+        return _selectedFilters.containsKey('복지') || _selectedFilters.containsKey('benefits') || 
+               _selectedFilters.containsKey('휴무일') || _selectedFilters.containsKey('holiday');
+      case '규모':
+        return _selectedFilters.containsKey('규모') || _selectedFilters.containsKey('employee');
+      default:
+        return false;
+    }
+  }
+
   Widget _buildDropdownChip(String label) {
+    final bool isSelected = _isFilterSelected(label);
+    
     return ActionChip(
       label: Text(
         label,
-        style: const TextStyle(color: Colors.white),
+        style: TextStyle(
+          color: isSelected ? Colors.black : Colors.white,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        ),
       ),
-      backgroundColor: Color.fromARGB(255, 234, 179, 73),
+      backgroundColor: isSelected 
+          ? Color(0xFFEAB349) // 노란색
+          : Color.fromARGB(255, 234, 179, 73),
       side: BorderSide.none, // ✅ 테두리 제거
       onPressed: () async {
-        /* ───────────── 초기화 전용 처리 ───────────── */
-        if (label == '초기화') {
+        /* ───────────── 전체(초기화) 전용 처리 ───────────── */
+        if (label == '전체') {
           setState(() {
             _selectedFilters.clear(); // 모든 필터 해제
             _hasSearched = false; // 검색 전 상태
-            _companyList = []; // 빈 화면 유지
+            _displayedCount = 5; // 표시 개수 초기화
           });
-          // 초기화는 즉시 목록을 불러오지 않음
+          // 전체 목록은 이미 로드되어 있으므로 추가 로드 불필요
           return; // 팝업 열지 않고 종료
         }
         /* ───────────── 기본(필터) 처리 ───────────── */
 
-        // 1) 팝업을 열고, 결과(Map<String,dynamic>)를 바로 받음
+        // 1) 단일 필터 팝업을 열고, 결과(Map<String,dynamic>)를 바로 받음
         final result = await showDialog<Map<String, dynamic>>(
           context: context,
           barrierDismissible: false,
-          builder: (_) => PopupSort(
-            initialSection: _labelToSection(label), // ← 첫 탭 지정
+          builder: (_) => PopupSingleFilter(
+            filterType: label,
+            initialValues: _selectedFilters,
           ),
         );
 
@@ -343,75 +540,51 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         setState(() {
           result.forEach((key, value) {
             switch (key) {
-              case 'workType':
-                _selectedFilters['근무형태'] = value;
+              case 'job':
+                _selectedFilters['직종'] = value;
+                _selectedFilters['job'] = value; // 영문 키도 저장
                 break;
               case 'city':
                 _selectedFilters['지역'] = value;
+                _selectedFilters['city'] = value;
                 break;
-              case 'job':
-                _selectedFilters['업종'] = value;
-                break;
-              case 'employee':
-                _selectedFilters['직원수'] = value;
-                break;
-              case 'sales':
-                _selectedFilters['연매출'] = value;
-                break;
-              case 'gender':
-                _selectedFilters['성별'] = value;
-                break;
-              case 'nationality':
-                _selectedFilters['국적'] = value;
-                break;
-              case 'minwork':
-                _selectedFilters['최소근무'] = value;
-                break;
-              case 'age':
-                _selectedFilters['나이'] = value;
-                break;
-              case 'jobExperience':
-                _selectedFilters['경험'] = value;
-                break;
-              case 'appealStatus':
-                _selectedFilters['성격'] = value;
-                break;
-              case 'mbti':
-                _selectedFilters['성격유형검사'] = value;
+              case 'career':
+                _selectedFilters['경력'] = value;
+                _selectedFilters['career'] = value;
                 break;
               case 'salary':
                 _selectedFilters['급여'] = value;
+                _selectedFilters['salary'] = value;
                 break;
-              case 'smoke':
-                _selectedFilters['흡연'] = value;
-                break;
-              case 'drunk':
-                _selectedFilters['음주'] = value;
-                break;
-              case 'religion':
-                _selectedFilters['종교'] = value;
-                break;
-              case 'specialty':
-                _selectedFilters['특기'] = value;
-                break;
-
-              case 'positions':
-                _selectedFilters['직책'] = value;
-                break;
-              case 'locations':
-                _selectedFilters['업무환경'] = value;
-                break;
-              case 'workday':
-                _selectedFilters['근무요일'] = value;
-                break;
-              case 'worktime':
-                _selectedFilters['근무시간'] = value;
-                break;
-              case 'holiday':
-                _selectedFilters['휴무일'] = value;
+              case 'workType':
+                _selectedFilters['근무형태'] = value;
+                _selectedFilters['workType'] = value;
                 break;
               case 'benefits':
+                // 복지 항목 저장
                 _selectedFilters['복지'] = value;
+                _selectedFilters['benefits'] = value;
+                break;
+              case 'holiday':
+                // 휴무일 항목 저장 (복지와 통합)
+                if (!_selectedFilters.containsKey('복지')) {
+                  _selectedFilters['복지'] = [];
+                }
+                List<dynamic> welfareList = _selectedFilters['복지'] is List
+                    ? List.from(_selectedFilters['복지'])
+                    : [];
+                if (value is List) {
+                  welfareList.addAll(value);
+                } else {
+                  welfareList.add(value);
+                }
+                _selectedFilters['복지'] = welfareList;
+                _selectedFilters['benefits'] = welfareList;
+                _selectedFilters['holiday'] = value;
+                break;
+              case 'employee':
+                _selectedFilters['규모'] = value;
+                _selectedFilters['employee'] = value;
                 break;
             }
           });
@@ -419,6 +592,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         // 사용자가 필터를 적용했으므로 검색 상태로 전환하고 목록 로드
         setState(() {
           _hasSearched = true;
+          _displayedCount = 5; // 필터 적용 시 표시 개수 초기화
         });
         _fetchCompanies();
       },
@@ -500,8 +674,9 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               break;
             }
 
-          /* ----------  업종  ---------- */
+          /* ----------  직종  ---------- */
           case 'job':
+          case '직종':
           case '업종':
             // ★ 서버는 corpJobs 로 내려올 수 있음 → 둘 다 지원
             final dynamic raw = corp['jobs'] ?? corp['corpJobs'];
@@ -513,6 +688,34 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               matches = false;
             }
             break;
+
+          /* ----------  경력  ---------- */
+          case 'career':
+          case '경력':
+            {
+              final dynamic raw = corp['career'] ?? corp['userCareer'];
+              List<String> careers = [];
+
+              if (raw is List) {
+                careers = raw.map((e) => e.toString().trim()).toList();
+              } else if (raw is String && raw.trim().isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(raw);
+                  if (decoded is List) {
+                    careers = decoded.map((e) => e.toString().trim()).toList();
+                  } else {
+                    careers = raw.split(',').map((e) => e.trim()).toList();
+                  }
+                } catch (_) {
+                  careers = raw.split(',').map((e) => e.trim()).toList();
+                }
+              }
+
+              if (careers.isEmpty || !values.any(careers.contains)) {
+                matches = false;
+              }
+              break;
+            }
 
           /* ----------  성별  ---------- */
           case 'gender':
@@ -958,62 +1161,153 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               break;
             }
 
-          /* ---------- 복지 ---------- */
+          /* ---------- 복지 (휴무일 포함) ---------- */
           case 'benefits':
           case '복지':
             {
-              final dynamic raw = corp['workbenefits'];
-              List<String> benefit = [];
+              // 복지 항목
+              final dynamic rawBenefits = corp['workbenefits'];
+              List<String> benefits = [];
 
-              if (raw is List) {
-                benefit = raw.map((e) => e.toString()).toList();
-              } else if (raw is String && raw.trim().isNotEmpty) {
+              if (rawBenefits is List) {
+                benefits = rawBenefits.map((e) => e.toString()).toList();
+              } else if (rawBenefits is String && rawBenefits.trim().isNotEmpty) {
                 try {
-                  final decoded = jsonDecode(raw);
+                  final decoded = jsonDecode(rawBenefits);
                   if (decoded is List) {
-                    benefit = decoded.map((e) => e.toString()).toList();
+                    benefits = decoded.map((e) => e.toString()).toList();
                   } else {
-                    benefit = raw.split(',').map((e) => e.trim()).toList();
+                    benefits = rawBenefits.split(',').map((e) => e.trim()).toList();
                   }
                 } catch (_) {
-                  benefit = raw.split(',').map((e) => e.trim()).toList();
+                  benefits = rawBenefits.split(',').map((e) => e.trim()).toList();
                 }
               }
 
-              print('[🔍 mbti 검사] values=$values / corp=$benefit');
-              print(
-                  '[❓ MBTI 매칭 여부] matched = ${values.any((v) => benefit.contains(v))}');
+              // 휴무일 항목
+              final dynamic rawHolidays = corp['workholidays'];
+              List<String> holidays = [];
 
-              // ❗ 중요: 값이 없거나 비교 실패 시 matches = false 처리
-              if (benefit.isEmpty || !values.any((v) => benefit.contains(v))) {
+              if (rawHolidays is List) {
+                holidays = rawHolidays.map((e) => e.toString()).toList();
+              } else if (rawHolidays is String && rawHolidays.trim().isNotEmpty) {
+                try {
+                  final decoded = jsonDecode(rawHolidays);
+                  if (decoded is List) {
+                    holidays = decoded.map((e) => e.toString()).toList();
+                  } else {
+                    holidays = rawHolidays.split(',').map((e) => e.trim()).toList();
+                  }
+                } catch (_) {
+                  holidays = rawHolidays.split(',').map((e) => e.trim()).toList();
+                }
+              }
+
+              // "정기휴무일 있음" 체크
+              bool hasRegularHoliday = holidays.isNotEmpty;
+
+              // 복지 + 휴무일 통합 리스트
+              List<String> allWelfare = List.from(benefits);
+              if (hasRegularHoliday) {
+                allWelfare.add('정기휴무일 있음');
+              }
+
+              // 필터링: 선택된 값 중 하나라도 매칭되면 통과
+              bool matched = false;
+              for (final v in values) {
+                // "정기휴무일 있음"은 휴무일이 있으면 매칭
+                if (v == '정기휴무일 있음') {
+                  if (hasRegularHoliday) {
+                    matched = true;
+                    break;
+                  }
+                } 
+                // 일반 복지 항목은 benefits 리스트에서 매칭
+                else if (benefits.contains(v)) {
+                  matched = true;
+                  break;
+                }
+                // 휴무일 항목은 holidays 리스트에서 매칭
+                else if (holidays.contains(v)) {
+                  matched = true;
+                  break;
+                }
+              }
+
+              if (!matched) {
                 matches = false;
               }
 
               break;
             }
 
-          /* ---------- 직원수 ---------- */
+          /* ---------- 규모 (인원수 기반) ---------- */
           case 'employee':
-          case '직원수': // _selectedFilters 표시 라벨
-            // DB·API에서 올 수 있는 모든 이름을 한 번에 처리
-            final String emp = (corp['corpemployee'] ??
-                    corp['employee'] ?? // ← DB 컬럼
-                    '')
-                .toString()
+          case '규모':
+          case '직원수':
+            {
+              // 인원수 문자열에서 숫자 추출
+              final String empStr = (corp['corpemployee'] ??
+                      corp['employee'] ??
+                      '')
+                  .toString()
+                  .toLowerCase()
+                  .trim();
 
-                // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-                .toLowerCase()
-                .trim();
+              // 숫자 추출 (예: "100명 이상" → 100, "10명 미만" → 10)
+              final RegExp numRegex = RegExp(r'\d+');
+              final match = numRegex.firstMatch(empStr);
+              final int? empCount = match != null ? int.tryParse(match.group(0)!) : null;
 
-            // 값이 없거나, 선택된 급여 범주와 일치하지 않으면 제외
-            if (emp.isEmpty ||
-                !values.any(
-                  (v) => emp.contains(v.toString().toLowerCase().trim()),
-                )) {
-              matches = false;
-              print('[DEBUG] key=$key values=$values / corp=$emp');
+              if (empCount == null) {
+                matches = false;
+                break;
+              }
+
+              // 규모 필터 매칭 (인원수 범위로 변환된 값과 비교)
+              bool matched = false;
+              for (final v in values) {
+                // 인원수 범위 문자열인 경우 (예: "500명 이상", "10명 미만")
+                if (v.contains('명')) {
+                  final vMatch = numRegex.firstMatch(v);
+                  final int? vCount = vMatch != null ? int.tryParse(vMatch.group(0)!) : null;
+                  if (vCount != null) {
+                    if (v.contains('이상') && empCount >= vCount) {
+                      matched = true;
+                      break;
+                    } else if (v.contains('미만') && empCount < vCount) {
+                      matched = true;
+                      break;
+                    }
+                  }
+                } else {
+                  // 규모 이름인 경우 (예: "대기업", "중소기업")
+                  switch (v) {
+                    case '대기업':
+                      if (empCount >= 500) matched = true;
+                      break;
+                    case '중견기업':
+                      if (empCount >= 300 && empCount < 500) matched = true;
+                      break;
+                    case '중소기업':
+                      if (empCount >= 10 && empCount < 300) matched = true;
+                      break;
+                    case '스타트업':
+                      if (empCount < 30) matched = true;
+                      break;
+                    case '업체':
+                      if (empCount < 10) matched = true;
+                      break;
+                  }
+                }
+                if (matched) break;
+              }
+
+              if (!matched) {
+                matches = false;
+              }
+              break;
             }
-            break;
 
           /* ---------- 연매출 ---------- */
           case 'sales':

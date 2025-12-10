@@ -40,6 +40,8 @@ class _SearchMainPageState extends State<SearchMainPage>
   bool _isCheckingAccess = true;
   String? _corpId;
   String? _userId;
+  bool _hasText = false; // 텍스트 입력 여부 추적
+  bool _isScrolled = false; // 스크롤 상태 추적
 
   @override
   void initState() {
@@ -127,6 +129,16 @@ class _SearchMainPageState extends State<SearchMainPage>
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final double baseTopPadding = 12.h;
+    final double dynamicTopPadding = media.viewPadding.top > baseTopPadding
+        ? media.viewPadding.top
+        : baseTopPadding;
+    final double navHeight = dynamicTopPadding +
+        40.h +
+        30.h; // dynamicTopPadding + title area + tab area
+    final double searchBarHeight = 56.h; // 검색창 높이 (padding 포함)
+
     return Scaffold(
       backgroundColor: Colors.white,
       bottomNavigationBar: widget.showBottomNav
@@ -135,102 +147,185 @@ class _SearchMainPageState extends State<SearchMainPage>
               currentUserType: widget.currentUserType,
             )
           : null,
-      body: Column(
+      body: Stack(
         children: [
-          // 상단 네비게이션 바 + 탭
-          TopNavigationBarNomalFormMain(
-            title: '서치',
-            currentUserType: widget.currentUserType,
-            tabs: const [
-              Tab(text: '근처'),
-              Tab(text: '직접 검색'),
-            ],
-            tabController: _tabController,
-            isScrolled: false,
-            onShop: () {
-              // 상점 페이지로 이동
-              if (widget.currentUserType == 'user') {
-                Navigator.pushNamed(
-                  context,
-                  '/SubscriptionPageUser',
-                  arguments: {
-                    'userId': _userId ?? '',
-                    'corpId': _corpId ?? '',
-                    'currentUserType': 'user',
-                  },
-                );
-              } else {
-                Navigator.pushNamed(
-                  context,
-                  '/SubscriptionPage',
-                  arguments: {
-                    'userId': _userId ?? '',
-                    'corpId': _corpId ?? '',
-                    'currentUserType': 'corp',
-                  },
-                );
-              }
-            },
-          ),
-
-          // 검색 입력창 (검색 탭에서만 표시)
-          AnimatedBuilder(
-            animation: _tabController,
-            builder: (context, child) {
-              // 검색 탭(index 1)일 때만 검색창 표시
-              if (_tabController.index == 1) {
-                return Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  color: Colors.white,
-                  child: TextField(
-                    controller: _searchController,
-                    decoration: InputDecoration(
-                      hintText: '찾고 싶은 직종 입력!',
-                      hintStyle: const TextStyle(
-                        color: Colors.grey,
-                        fontSize: 14,
-                      ),
-                      filled: true,
-                      fillColor: const Color(0xFFF4F6FA),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide.none,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      suffixIcon: IconButton(
-                        icon: const Icon(Icons.search, color: Colors.grey),
-                        onPressed: () {
-                          _performSearch(_searchController.text);
-                        },
-                      ),
-                    ),
-                    onSubmitted: (value) {
-                      _performSearch(value);
-                    },
-                  ),
-                );
-              }
-              return const SizedBox.shrink();
-            },
-          ),
-
-          // 탭뷰 컨텐츠
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              physics:
-                  const NeverScrollableScrollPhysics(), // 탭 스와이프 비활성화 (지도 제스처 충돌 방지)
+          // 스크롤 컨텐츠
+          Positioned.fill(
+            child: Column(
               children: [
-                // 첫 번째 탭: 니어 (지도)
-                _buildNearTab(),
+                SizedBox(height: navHeight),
+                // 검색 입력창 (검색 탭에서만 표시)
+                AnimatedBuilder(
+                  animation: _tabController,
+                  builder: (context, child) {
+                    // 검색 탭(index 1)일 때만 검색창 표시
+                    if (_tabController.index == 1) {
+                      return Container(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                        color: Colors.white,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20.r),
+                          child: StatefulBuilder(
+                            builder: (context, setStateLocal) {
+                              // 현재 텍스트 상태 확인
+                              final hasText = _searchController.text.isNotEmpty;
+                              
+                              return TextField(
+                                controller: _searchController,
+                                decoration: InputDecoration(
+                                  hintText: '직종, 회사명 입력으로 검색!',
+                                  hintStyle: TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 14.sp,
+                                  ),
+                                  filled: true,
+                                  fillColor: const Color(0xFFF4F6FA),
+                                  border: InputBorder.none, // 검은색 밑줄 제거
+                                  enabledBorder: InputBorder.none, // 활성화 시 밑줄 제거
+                                  focusedBorder: InputBorder.none, // 포커스 시 밑줄 제거
+                                  contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 14.w,
+                                    vertical: 10.h,
+                                  ),
+                                  prefixIcon: const Icon(Icons.search, color: Colors.grey), // 돋보기 아이콘을 왼쪽으로
+                                  suffixIcon: hasText
+                                      ? IconButton(
+                                          icon: Container(
+                                            width: 20.w,
+                                            height: 20.h,
+                                            decoration: const BoxDecoration(
+                                              color: Colors.grey,
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: Icon(
+                                              Icons.close,
+                                              color: Colors.white,
+                                              size: 14.sp,
+                                            ),
+                                          ),
+                                          onPressed: () {
+                                            _searchController.clear();
+                                            _performSearch('');
+                                            setState(() {
+                                              _hasText = false;
+                                            });
+                                            setStateLocal(() {}); // 로컬 상태 업데이트
+                                          },
+                                        )
+                                      : null,
+                                ),
+                                onChanged: (value) {
+                                  setState(() {
+                                    _hasText = value.isNotEmpty;
+                                  });
+                                  setStateLocal(() {}); // 로컬 상태 업데이트
+                                },
+                                onSubmitted: (value) {
+                                  _performSearch(value);
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      );
+                    }
+                    return const SizedBox.shrink();
+                  },
+                ),
+                // 탭뷰 컨텐츠 (스크롤 감지)
+                Expanded(
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (notification) {
+                      if (notification is ScrollUpdateNotification) {
+                        final bool scrolled = notification.metrics.pixels > 10;
+                        if (scrolled != _isScrolled) {
+                          setState(() {
+                            _isScrolled = scrolled;
+                          });
+                        }
+                      }
+                      return false;
+                    },
+                    child: TabBarView(
+                      controller: _tabController,
+                      physics:
+                          const NeverScrollableScrollPhysics(), // 탭 스와이프 비활성화 (지도 제스처 충돌 방지)
+                      children: [
+                        // 첫 번째 탭: 니어 (지도)
+                        _buildNearTab(),
 
-                // 두 번째 탭: 검색 (카테고리)
-                _buildSearchTab(),
+                        // 두 번째 탭: 검색 (카테고리)
+                        _buildSearchTab(),
+                      ],
+                    ),
+                  ),
+                ),
               ],
+            ),
+          ),
+
+          // 그라데이션 오버레이 (스크롤 시에만 표시)
+          if (_isScrolled)
+            Positioned(
+              top: navHeight + (_tabController.index == 1 ? searchBarHeight : 0),
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Container(
+                  height: 50.h,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFFEAB349).withOpacity(0.15),
+                        Colors.white.withOpacity(0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // 네비게이션 바 (최상단에 덮어씌우기)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: TopNavigationBarNomalFormMain(
+              title: '서치',
+              currentUserType: widget.currentUserType,
+              tabs: const [
+                Tab(text: '근처'),
+                Tab(text: '직접 검색'),
+              ],
+              tabController: _tabController,
+              isScrolled: _isScrolled,
+              onShop: () {
+                // 상점 페이지로 이동
+                if (widget.currentUserType == 'user') {
+                  Navigator.pushNamed(
+                    context,
+                    '/SubscriptionPageUser',
+                    arguments: {
+                      'userId': _userId ?? '',
+                      'corpId': _corpId ?? '',
+                      'currentUserType': 'user',
+                    },
+                  );
+                } else {
+                  Navigator.pushNamed(
+                    context,
+                    '/SubscriptionPage',
+                    arguments: {
+                      'userId': _userId ?? '',
+                      'corpId': _corpId ?? '',
+                      'currentUserType': 'corp',
+                    },
+                  );
+                }
+              },
             ),
           ),
         ],
@@ -254,8 +349,8 @@ class _SearchMainPageState extends State<SearchMainPage>
       if (_isCheckingAccess) {
         return Center(
           child: SizedBox(
-            width: 100,
-            height: 100,
+            width: 100.w,
+            height: 100.h,
             child: Lottie.asset(
               'assets/lottie/loading_ui.json',
               fit: BoxFit.contain,
@@ -291,32 +386,32 @@ class _SearchMainPageState extends State<SearchMainPage>
           children: [
             Icon(
               Icons.lock_outline,
-              size: 80,
+              size: 80.sp,
               color: Colors.grey[400],
             ),
-            const SizedBox(height: 24),
-            const Text(
+            SizedBox(height: 24.h),
+            Text(
               '검색 기능이 잠겨있습니다',
               style: TextStyle(
-                fontSize: 20,
+                fontSize: 20.sp,
                 fontWeight: FontWeight.bold,
                 color: Colors.black87,
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12.h),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 48),
+              padding: EdgeInsets.symmetric(horizontal: 48.w),
               child: Text(
                 '필요한 인재를 직접 찾아보세요\n검색 열기 구매 시 7일간 무제한 검색 가능',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 14.sp,
                   color: Colors.grey[600],
                   height: 1.5,
                 ),
               ),
             ),
-            const SizedBox(height: 32),
+            SizedBox(height: 32.h),
             ElevatedButton(
               onPressed: () async {
                 final prefs = await SharedPreferences.getInstance();
@@ -341,20 +436,20 @@ class _SearchMainPageState extends State<SearchMainPage>
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 48,
-                  vertical: 16,
+                padding: EdgeInsets.symmetric(
+                  horizontal: 48.w,
+                  vertical: 16.h,
                 ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(12.r),
                 ),
               ),
-              child: const Text(
+              child: Text(
                 '검색 열기 구매하기',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 16.sp,
                   fontWeight: FontWeight.bold,
-                  color: Color.fromARGB(255, 234, 179, 73),
+                  color: const Color.fromARGB(255, 234, 179, 73),
                 ),
               ),
             ),

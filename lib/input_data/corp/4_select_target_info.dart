@@ -262,14 +262,14 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
   };
 
   // 성별 옵션
-  final List<String> _genderOptions = [
+  static final List<String> genderOptions = [
     '남성',
     '여성',
     '상관없어요',
   ];
 
   // 국적 옵션
-  final List<String> _nationalityOptions = [
+  static final List<String> nationalityOptions = [
     '한국인',
     '중국인',
     '일본인',
@@ -278,7 +278,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
   ];
 
   // 연령대 옵션
-  final List<String> _ageOptions = [
+  static final List<String> ageOptions = [
     '10대',
     '20대',
     '30대',
@@ -646,7 +646,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
           ),
         ),
         SizedBox(height: 20.h),
-        ..._genderOptions.map((gender) {
+        ...genderOptions.map((gender) {
           final isSelected = _selectedGender.contains(gender);
           return _buildCheckboxItem(
             label: gender,
@@ -681,7 +681,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
           ),
         ),
         SizedBox(height: 20.h),
-        ..._nationalityOptions.map((nationality) {
+        ...nationalityOptions.map((nationality) {
           final isSelected = _selectedNationality.contains(nationality);
           return _buildCheckboxItem(
             label: nationality,
@@ -763,7 +763,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
           ),
         ),
         SizedBox(height: 20.h),
-        ..._ageOptions.map((age) {
+        ...ageOptions.map((age) {
           final isSelected = _selectedAge.contains(age);
           return _buildCheckboxItem(
             label: age,

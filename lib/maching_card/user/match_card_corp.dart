@@ -886,8 +886,8 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (showIcon) ...[
-            Icon(icon, color: iconColor, size: 24),
-            const SizedBox(width: 12),
+          Icon(icon, color: iconColor, size: 24),
+          const SizedBox(width: 12),
           ],
           Expanded(
             child: Column(
@@ -1880,10 +1880,10 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                           delay: 0.0,
                                           child: Padding(
                                             padding: const EdgeInsets.only(bottom: 20),
-                                            child: Text(
-                                              "매칭 점수",
+                    child: Text(
+                      "매칭 점수",
                                               textAlign: TextAlign.left,
-                                              style: TextStyle(
+                      style: TextStyle(
                                                 fontSize: 26.sp,
                                                 fontWeight: FontWeight.w900,
                                                 color: Colors.white,
@@ -1911,12 +1911,12 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                         const SizedBox(height: 28),
                                         // 상위 항목 Top 3개 (리퀴드 글래스 스타일)
                                         Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                                             Text(
                                               "상위 항목 Top 3개",
                                               textAlign: TextAlign.left,
-                                              style: TextStyle(
+                              style: TextStyle(
                                                 fontSize: 17.sp,
                                                 fontWeight: FontWeight.w800,
                                                 color: Colors.white,
@@ -1931,11 +1931,11 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                               ),
                                             ),
                                             const SizedBox(height: 14),
-                                            Wrap(
+                          Wrap(
                                               alignment: WrapAlignment.start,
                                               spacing: 5,
                                               runSpacing: 10,
-                                              children: top3
+                            children: top3
                                                     .map((e) => ClipRRect(
                                                           borderRadius: BorderRadius.circular(24),
                                                           child: BackdropFilter(
@@ -2010,14 +2010,14 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                                             ),
                                                           ),
                                                         ))
-                                                    .toList(),
-                                              ),
+                                .toList(),
+                          ),
                                               const SizedBox(height: 20),
                                               // 하위 항목 (리퀴드 글래스 스타일)
                                               Text(
                                                 "하위 항목",
                                                 textAlign: TextAlign.left,
-                                                style: TextStyle(
+                              style: TextStyle(
                                                   fontSize: 17.sp,
                                                   fontWeight: FontWeight.w800,
                                                   color: Colors.white,
@@ -2032,11 +2032,11 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                                 ),
                                               ),
                                               const SizedBox(height: 14),
-                                              Wrap(
+                          Wrap(
                                                 alignment: WrapAlignment.start,
                                                 spacing: 10,
                                                 runSpacing: 10,
-                                                children: bottom2
+                            children: bottom2
                                                     .map((e) => ClipRRect(
                                                           borderRadius: BorderRadius.circular(24),
                                                           child: BackdropFilter(
@@ -2084,13 +2084,13 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                                                     ),
                                                                   ),
                                                                   const SizedBox(width: 8),
-                                                                  Container(
+                          Container(
                                                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                                    decoration: BoxDecoration(
+                            decoration: BoxDecoration(
                                                                       color: Colors.white.withOpacity(0.25),
-                                                                      borderRadius: BorderRadius.circular(12),
-                                                                    ),
-                                                                    child: Text(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
                                                                       "${e.value.toInt()}",
                                                                       style: TextStyle(
                                                                         color: Colors.white.withOpacity(0.95),
@@ -2104,10 +2104,10 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                                                           ),
                                                                         ],
                                                                       ),
-                                                                    ),
-                                                                  ),
-                                                                ],
-                                                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                                                             ),
                                                           ),
                                                         ))
@@ -2115,7 +2115,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                               ),
                                               // ✅ 데이터 오기입 관련 텍스트 (하위 항목 밑에 노출)
                                               if (excludedItems.isNotEmpty) ...[
-                                                const SizedBox(height: 20),
+                  const SizedBox(height: 20),
                                                 Padding(
                                                   padding: const EdgeInsets.symmetric(horizontal: 0),
                                                   child: Text(
@@ -2189,9 +2189,9 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                           delay: 0.2,
                                           child: Padding(
                                             padding: const EdgeInsets.only(bottom: 16),
-                                            child: Text(
-                                              "관상 분석",
-                                              style: TextStyle(
+                    child: Text(
+                      "관상 분석",
+                      style: TextStyle(
                                                 fontSize: 26.sp,
                                                 fontWeight: FontWeight.w900,
                                                 color: Colors.white,
@@ -2209,19 +2209,19 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                         ),
                                         // 관상 분석 내용
                                         Builder(
-                                          builder: (_) {
-                                            if (faceScore != null && faceComment != null) {
-                                              return Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  // 총점 표시 (게이지 바)
-                                                  Row(
-                                                    children: [
+                      builder: (_) {
+                        if (faceScore != null && faceComment != null) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // 총점 표시 (게이지 바)
+                              Row(
+                                children: [
                                                       Text(
-                                                        "업무 적합도",
-                                                        style: TextStyle(
+                                    "업무 적합도",
+                                    style: TextStyle(
                                                           fontSize: 16.sp,
-                                                          fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w600,
                                                           color: Colors.white,
                                                           shadows: [
                                                             Shadow(
@@ -2230,17 +2230,17 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                                               offset: const Offset(0, 1),
                                                             ),
                                                           ],
-                                                        ),
-                                                      ),
-                                                      const Spacer(),
-                                                      Text(
-                                                        "$faceScore점",
-                                                        style: TextStyle(
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Text(
+                                    "$faceScore점",
+                                    style: TextStyle(
                                                           fontSize: 18.sp,
-                                                          fontWeight: FontWeight.bold,
-                                                          color: faceScore! >= 80 ? const Color(0xFF4CAF50)
-                                                              : faceScore! >= 60 ? const Color(0xFFFF9800)
-                                                              : const Color(0xFFF44336),
+                                      fontWeight: FontWeight.bold,
+                                      color: faceScore! >= 80 ? const Color(0xFF4CAF50)
+                                          : faceScore! >= 60 ? const Color(0xFFFF9800)
+                                          : const Color(0xFFF44336),
                                                           shadows: [
                                                             Shadow(
                                                               color: Colors.black.withOpacity(0.3),
@@ -2262,11 +2262,11 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                                           _showFaceDetail ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
                                                           color: Colors.white,
                                                           size: 24,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                  const SizedBox(height: 8),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
                                                   // 게이지 바 (출렁거리는 애니메이션)
                                                   AnimatedBuilder(
                                                     animation: _gaugeAnimation,
@@ -2280,55 +2280,55 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                                       final animatedValue = (baseValue * elasticValue + bounce).clamp(0.0, min(1.0, baseValue * 1.1)).toDouble();
                                                       
                                                       return ClipRRect(
-                                                        borderRadius: BorderRadius.circular(4),
-                                                        child: LinearProgressIndicator(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
                                                           value: animatedValue,
-                                                          minHeight: 8,
+                                  minHeight: 8,
                                                           backgroundColor: Colors.white.withOpacity(0.2),
-                                                          valueColor: AlwaysStoppedAnimation<Color>(
-                                                            faceScore! >= 80 ? const Color(0xFF4CAF50)
-                                                                : faceScore! >= 60 ? const Color(0xFFFF9800)
-                                                                : const Color(0xFFF44336),
-                                                          ),
-                                                        ),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    faceScore! >= 80 ? const Color(0xFF4CAF50)
+                                        : faceScore! >= 60 ? const Color(0xFFFF9800)
+                                        : const Color(0xFFF44336),
+                                  ),
+                                ),
                                                       );
                                                     },
-                                                  ),
+                              ),
                                                   // 항목별 점수 (버튼 클릭 시 표시)
                                                   if (_showFaceDetail && faceDetailScores != null) ...[
-                                                    const SizedBox(height: 16),
-                                                    Wrap(
-                                                      spacing: 8,
-                                                      runSpacing: 8,
-                                                      children: faceDetailScores!.entries.map((e) {
-                                                        final maxScore = e.key == '눈' ? 25
-                                                            : e.key == '얼굴형' ? 20
-                                                            : e.key == '입술' || e.key == '코' ? 15
-                                                            : 10;
-                                                        final percentage = (e.value / maxScore * 100).round();
+                              const SizedBox(height: 16),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: faceDetailScores!.entries.map((e) {
+                                    final maxScore = e.key == '눈' ? 25
+                                        : e.key == '얼굴형' ? 20
+                                        : e.key == '입술' || e.key == '코' ? 15
+                                        : 10;
+                                    final percentage = (e.value / maxScore * 100).round();
                                                         return ClipRRect(
                                                           borderRadius: BorderRadius.circular(16),
                                                           child: BackdropFilter(
                                                             filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
                                                             child: Container(
-                                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                                              decoration: BoxDecoration(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
                                                                 color: percentage >= 70 
                                                                     ? const Color(0xFF4CAF50).withOpacity(0.3)
                                                                     : percentage >= 50 
                                                                     ? const Color(0xFFFF9800).withOpacity(0.3)
                                                                     : const Color(0xFFF44336).withOpacity(0.3),
-                                                                borderRadius: BorderRadius.circular(16),
-                                                                border: Border.all(
-                                                                  color: percentage >= 70 ? const Color(0xFF4CAF50)
-                                                                      : percentage >= 50 ? const Color(0xFFFF9800)
-                                                                      : const Color(0xFFF44336),
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: percentage >= 70 ? const Color(0xFF4CAF50)
+                                              : percentage >= 50 ? const Color(0xFFFF9800)
+                                              : const Color(0xFFF44336),
                                                                   width: 1,
-                                                                ),
-                                                              ),
-                                                              child: Text(
-                                                                "${e.key} ${e.value}",
-                                                                style: TextStyle(
+                                        ),
+                                      ),
+                                      child: Text(
+                                        "${e.key} ${e.value}",
+                                        style: TextStyle(
                                                                   fontSize: 12.sp,
                                                                   color: Colors.white,
                                                                   fontWeight: FontWeight.w600,
@@ -2341,11 +2341,11 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                                                   ],
                                                                 ),
                                                               ),
-                                                            ),
-                                                          ),
-                                                        );
-                                                      }).toList(),
-                                                    ),
+                                        ),
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
                                                     const SizedBox(height: 16),
                                                   ],
                                                   const SizedBox(height: 16),
@@ -2366,26 +2366,26 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                                         ],
                                                       ),
                                                     ),
-                                                    const SizedBox(height: 12),
-                                                  ],
-                                                  // 상세 분석 결과
-                                                  if (faceDetailAnalysis != null && faceDetailAnalysis!.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                              ],
+                              // 상세 분석 결과
+                              if (faceDetailAnalysis != null && faceDetailAnalysis!.isNotEmpty) ...[
                                                     ClipRRect(
                                                       borderRadius: BorderRadius.circular(8),
                                                       child: BackdropFilter(
                                                         filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
                                                         child: Container(
-                                                          padding: const EdgeInsets.all(10),
-                                                          decoration: BoxDecoration(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
                                                             color: Colors.white.withOpacity(0.15),
-                                                            borderRadius: BorderRadius.circular(8),
-                                                          ),
-                                                          child: Text(
-                                                            faceDetailAnalysis!,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    faceDetailAnalysis!,
                                                             style: TextStyle(
                                                               fontSize: 13.sp,
                                                               color: Colors.white,
-                                                              height: 1.4,
+                                      height: 1.4,
                                                               shadows: [
                                                                 Shadow(
                                                                   color: Colors.black.withOpacity(0.3),
@@ -2395,32 +2395,32 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                                               ],
                                                             ),
                                                           ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    const SizedBox(height: 12),
-                                                  ],
-                                                  // 코멘트
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                              // 코멘트
                                                   ClipRRect(
                                                     borderRadius: BorderRadius.circular(8),
                                                     child: BackdropFilter(
                                                       filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
                                                       child: Container(
-                                                        padding: const EdgeInsets.all(12),
-                                                        decoration: BoxDecoration(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
                                                           color: faceScore! >= 80 
                                                               ? const Color(0xFF4CAF50).withOpacity(0.2)
                                                               : faceScore! >= 60 
                                                               ? const Color(0xFFFF9800).withOpacity(0.2)
                                                               : const Color(0xFFF44336).withOpacity(0.2),
-                                                          borderRadius: BorderRadius.circular(8),
-                                                        ),
-                                                        child: Text(
-                                                          faceComment!,
-                                                          style: TextStyle(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  faceComment!,
+                                  style: TextStyle(
                                                             fontSize: 13.sp,
                                                             color: Colors.white,
-                                                            height: 1.5,
+                                    height: 1.5,
                                                             shadows: [
                                                               Shadow(
                                                                 color: Colors.black.withOpacity(0.3),
@@ -2430,29 +2430,29 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                                             ],
                                                           ),
                                                         ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              );
-                                            } else {
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        } else {
                                               return ClipRRect(
                                                 borderRadius: BorderRadius.circular(8),
                                                 child: BackdropFilter(
                                                   filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
                                                   child: Container(
-                                                    padding: const EdgeInsets.all(16),
-                                                    decoration: BoxDecoration(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
                                                       color: Colors.white.withOpacity(0.15),
-                                                      borderRadius: BorderRadius.circular(8),
-                                                    ),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                                                     child: Row(
-                                                      children: [
+                              children: [
                                                         Icon(Icons.info_outline, color: Colors.white.withOpacity(0.9), size: 20),
                                                         const SizedBox(width: 8),
-                                                        Expanded(
-                                                          child: Text(
-                                                            "관상을 파악할 수 없습니다.\n정면 사진이 필요합니다.",
+                                Expanded(
+                                  child: Text(
+                                    "관상을 파악할 수 없습니다.\n정면 사진이 필요합니다.",
                                                             style: TextStyle(
                                                               fontSize: 13.sp,
                                                               color: Colors.white,
@@ -2464,16 +2464,16 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                                                                 ),
                                                               ],
                                                             ),
-                                                          ),
-                                                        ),
-                                                      ],
+                                  ),
+                                ),
+                              ],
                                                     ),
                                                   ),
-                                                ),
-                                              );
-                                            }
-                                          },
-                                        ),
+                            ),
+                          );
+                        }
+                      },
+                    ),
                                       ],
                                     ),
                               ),
@@ -3004,7 +3004,7 @@ Widget _buildFramedSection({
 }) {
   return Padding(
     key: sectionKey,
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 24.h),
     child: Stack(
       clipBehavior: Clip.none,
       children: [
@@ -3379,7 +3379,7 @@ class _AnimatedRadarPainter extends CustomPainter {
       ..color = Colors.white.withOpacity(0.15)
       ..strokeWidth = 1;
 
-    for (int i = 0; i < labels.length; i++) {
+      for (int i = 0; i < labels.length; i++) {
       final x = center.dx + radius * cos(angle * i - pi / 2);
       final y = center.dy + radius * sin(angle * i - pi / 2);
       canvas.drawLine(center, Offset(x, y), gridLinePaint);

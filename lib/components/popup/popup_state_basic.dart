@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../input_data/user/7_select_additional_data_etc.dart' as input_data;
 
 class WorkInputStateWrap2 extends StatefulWidget {
   final Function({
@@ -123,12 +124,7 @@ class _WorkInputStateWrap2State extends State<WorkInputStateWrap2> {
       children: [
         _buildButtonGroup(
           title: '🚬 흡연 여부',
-          options: [
-            "비흡연",
-            "금연중",
-            "전자담배",
-            "흡연중",
-          ],
+          options: input_data.UserCareerInputbasicState.smokeOptions,
           selectedValues: selectedSmoke,
           onTap: (value) {
             setState(() {
@@ -144,11 +140,7 @@ class _WorkInputStateWrap2State extends State<WorkInputStateWrap2> {
         const SizedBox(height: 30),
         _buildButtonGroup(
           title: '🍺 음주 여부',
-          options: [
-            '안 마셔요',
-            '가끔 마셔요',
-            '즐기는 편',
-          ],
+          options: input_data.UserCareerInputbasicState.drunkOptions,
           selectedValues: selectedDrunk,
           onTap: (value) {
             setState(() {
@@ -164,15 +156,7 @@ class _WorkInputStateWrap2State extends State<WorkInputStateWrap2> {
         const SizedBox(height: 30),
         _buildButtonGroup(
           title: '✝️ 종교',
-          options: [
-            "무교",
-            "기독교",
-            "천주교",
-            "불교",
-            "원불교",
-            "기타",
-            "선택안함",
-          ],
+          options: input_data.UserCareerInputbasicState.religionOptions,
           selectedValues: selectedReligion,
           onTap: (value) {
             setState(() {
@@ -188,30 +172,7 @@ class _WorkInputStateWrap2State extends State<WorkInputStateWrap2> {
         const SizedBox(height: 30),
         _buildButtonGroup(
           title: '⭐ 특기',
-          options: [
-            "커뮤니케이션",
-            "문제 해결 능력",
-            "팀워크/협업",
-            "빠른 학습 능력",
-            "리더십",
-            "시간 관리",
-            "멀티태스킹",
-            "문서 작성",
-            "프레젠테이션/발표",
-            "서비스 마인드",
-            "외국어 능력",
-            "데이터 분석",
-            "디자인 툴 활용",
-            "SNS·콘텐츠 제작",
-            "마케팅 감각",
-            "협상·세일즈 스킬",
-            "창의적인 아이디어",
-            "분석적 사고",
-            "통계 해석",
-            "스트레스 관리",
-            "긍정 마인드",
-            "글로벌 이해",
-          ],
+          options: input_data.UserCareerInputbasicState.specialtyOptions,
           selectedValues: selectedSpecialty,
           onTap: (value) {
             setState(() {

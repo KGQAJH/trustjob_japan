@@ -654,7 +654,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     GlobalKey? sectionKey,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 24.h),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
