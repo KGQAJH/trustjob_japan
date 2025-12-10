@@ -6,6 +6,7 @@ import 'package:flutter/services.dart'; // SystemNavigator 추가
 import 'package:shared_preferences/shared_preferences.dart'; // 이벤트/광고 플래그 확인
 import 'services/network_service.dart';
 import 'services/app_navigator.dart'; // 전역 루트 navigatorKey (AppNavigator.key)
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class ServerMonitor {
   static final ServerMonitor _instance = ServerMonitor._internal();
@@ -67,14 +68,14 @@ class ServerMonitor {
         final safeCtx = _safeDialogContext();
 
         final response = await NetworkService().getRequest(
-          url: "https://api.itlab.io.kr/ping",
+          url: "${AppConfig.apiBaseUrl}/ping",
           context: safeCtx, // ✅ null 허용 가능하면 null도 OK
           timeout: const Duration(seconds: 5),
         );
 
         if (response == null && !_isShowingMaintenancePopup) {
           final retry = await NetworkService().getRequest(
-            url: "https://api.itlab.io.kr/ping",
+            url: "${AppConfig.apiBaseUrl}/ping",
             context: safeCtx,
             timeout: const Duration(seconds: 5),
           );

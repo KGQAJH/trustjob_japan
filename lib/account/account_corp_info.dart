@@ -9,8 +9,7 @@ import 'dart:convert';
 import 'dart:async'; // ✅ Timer 클래스가 여기 정의됨
 import 'package:http/http.dart' as http;
 import '../components/popup/msgbox.dart';
-
-const String kApiBase = 'https://api.itlab.io.kr';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class AccountCorpInfo extends StatefulWidget {
   const AccountCorpInfo({super.key});
@@ -182,7 +181,7 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
 
     try {
       final uri =
-          Uri.parse('$kApiBase/company/check-username?username=$username');
+          Uri.parse('${AppConfig.apiBaseUrl}/company/check-username?username=$username');
       final response = await http.get(uri); // ✅ 수정된 부분
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -206,7 +205,7 @@ class _AccountCorpInfoState extends State<AccountCorpInfo> {
 
   Future<Map<String, dynamic>> registerCorp() async {
     final prefs = await SharedPreferences.getInstance();
-    final uri = Uri.parse("$kApiBase/company");
+    final uri = Uri.parse("${AppConfig.apiBaseUrl}/company");
 
     final body = {
       // 약관

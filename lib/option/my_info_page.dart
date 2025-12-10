@@ -12,6 +12,7 @@ import '../cash/SubscriptionPage.dart'; // ✅ 기업용 구독/충전 페이지
 import '../cash/SubscriptionPageUser.dart'; // ✅ 개인용 구독/충전 페이지
 import '../my_profile/user/profile_user.dart'; // ✅ 프로필 페이지
 import '../my_profile/corp/profile_corp.dart'; // ✅ 기업 프로필 페이지
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class MyInfoPage extends StatefulWidget {
   final String userId;
@@ -68,7 +69,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     }
     try {
       final url = Uri.parse(
-        'https://api.itlab.io.kr/purchase/corp/total_balance?corp_id=$cid',
+        '${AppConfig.apiBaseUrl}/purchase/corp/total_balance?corp_id=$cid',
       );
       final res = await http.get(url);
       if (res.statusCode == 200) {
@@ -97,7 +98,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     }
     try {
       final url = Uri.parse(
-        'https://api.itlab.io.kr/purchase/user/total_balance?user_id=$cid',
+        '${AppConfig.apiBaseUrl}/purchase/user/total_balance?user_id=$cid',
       );
       final res = await http.get(url);
       if (res.statusCode == 200) {
@@ -154,7 +155,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     if (widget.userId.isEmpty) return;
     try {
       final url = Uri.parse(
-          'https://api.itlab.io.kr/InquireUser/count?user_id=${widget.userId}');
+          '${AppConfig.apiBaseUrl}/InquireUser/count?user_id=${widget.userId}');
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final json = jsonDecode(res.body);
@@ -191,7 +192,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     }
     try {
       final url =
-          Uri.parse('https://api.itlab.io.kr/InquireCorp/count?corp_id=$cid');
+          Uri.parse('${AppConfig.apiBaseUrl}/InquireCorp/count?corp_id=$cid');
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final json = jsonDecode(res.body);
@@ -222,7 +223,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     if (widget.userId.isEmpty) return;
     try {
       final url = Uri.parse(
-          'https://api.itlab.io.kr/favorites_corp/count/user?user_id=${widget.userId}');
+          '${AppConfig.apiBaseUrl}/favorites_corp/count/user?user_id=${widget.userId}');
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final json = jsonDecode(res.body);
@@ -245,7 +246,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     if (cid.isEmpty || cid == '0') return;
     try {
       final url = Uri.parse(
-          'https://api.itlab.io.kr/user_apply/count/corp?corp_id=$cid');
+          '${AppConfig.apiBaseUrl}/user_apply/count/corp?corp_id=$cid');
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final json = jsonDecode(res.body);
@@ -265,7 +266,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
     try {
       if (widget.currentUserType == 'corp') {
         final res = await http.get(
-          Uri.parse('https://api.itlab.io.kr/InquireCorp/${widget.corpId}'),
+          Uri.parse('${AppConfig.apiBaseUrl}/InquireCorp/${widget.corpId}'),
         );
         final json = jsonDecode(res.body);
         final userData = json['data']['users']; // ✅ userData 정의 필요
@@ -278,7 +279,7 @@ class _MyInfoPageState extends State<MyInfoPage> {
           final userRes = await http
               .get(
                 Uri.parse(
-                    'https://api.itlab.io.kr/InquireUser/${widget.userId}'),
+                    '${AppConfig.apiBaseUrl}/InquireUser/${widget.userId}'),
               )
               .timeout(const Duration(seconds: 10)); // 타임아웃 추가
 

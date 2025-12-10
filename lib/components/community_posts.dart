@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:lottie/lottie.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 /// ───────────────────────── 커뮤니티 인기글 위젯 ─────────────────────────
 /// 페이지 진입 시 랜덤으로 1개의 게시글을 선택하여 note_type.png 배경 위에 표시합니다.
@@ -18,7 +19,7 @@ class CommunityPosts extends StatefulWidget {
 
 class _CommunityPostsState extends State<CommunityPosts>
     with TickerProviderStateMixin {
-  static const String baseUrl = 'https://api.itlab.io.kr';
+  static final String baseUrl = '${AppConfig.apiBaseUrl}';
   Map<String, dynamic>? _selectedPost; // 랜덤으로 선택된 1개의 게시글
   bool _isLoading = true;
   String? _error;

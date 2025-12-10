@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 /// 직잡 리뷰 섹션 위젯
 /// 게시자(seller)로서 받은 리뷰와 지원자(buyer)로서 받은 리뷰를 각각 표시
@@ -35,7 +36,7 @@ class _JobReviewSectionState extends State<JobReviewSection> {
     try {
       // 리뷰 통계 조회
       final statsUrl = Uri.parse(
-          'https://api.itlab.io.kr/job_review/stats/${widget.targetType}/${widget.targetId}');
+          '${AppConfig.apiBaseUrl}/job_review/stats/${widget.targetType}/${widget.targetId}');
       final statsResponse = await http.get(statsUrl);
 
       if (statsResponse.statusCode == 200) {
@@ -51,9 +52,9 @@ class _JobReviewSectionState extends State<JobReviewSection> {
       // 리뷰 목록 조회
       final reviewsUrl = widget.targetType == 'user'
           ? Uri.parse(
-              'https://api.itlab.io.kr/job_review/user/${widget.targetId}?limit=10')
+              '${AppConfig.apiBaseUrl}/job_review/user/${widget.targetId}?limit=10')
           : Uri.parse(
-              'https://api.itlab.io.kr/job_review/corp/${widget.targetId}?limit=10');
+              '${AppConfig.apiBaseUrl}/job_review/corp/${widget.targetId}?limit=10');
       final reviewsResponse = await http.get(reviewsUrl);
 
       if (reviewsResponse.statusCode == 200) {

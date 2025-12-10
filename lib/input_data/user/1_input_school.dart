@@ -16,6 +16,7 @@ import 'package:table_calendar/table_calendar.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class UserEducationInput extends StatefulWidget {
   final String userId;
@@ -71,7 +72,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
   List<Map<String, String?>> educationData = [];
 
   // 서버 URL
-  final String serverUrl = "https://api.itlab.io.kr/user_career_input1"; // TODO: 프로덕션 배포 시 변경 필요
+  final String serverUrl = "${AppConfig.apiBaseUrl}/user_career_input1"; // TODO: 프로덕션 배포 시 변경 필요
 
   bool _isSaving = false;
   bool _isEducationFileSavedToDB = false; // 졸업증명서 DB 저장 여부 플래그
@@ -328,7 +329,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
       debugPrint('🔍 [1_input_school] DB에서 학력 데이터 조회 시작: $userId');
 
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/user_career_input1/getEducation/$userId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input1/getEducation/$userId'),
       );
 
       debugPrint('📥 [1_input_school] 학력 조회 응답: ${response.statusCode} - ${response.body}');
@@ -489,7 +490,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
       if (validEduList.isNotEmpty) {
         // 수정 모드면 수정 API 호출, 아니면 저장 API 호출
         final url = widget.isEditMode
-            ? Uri.parse('https://api.itlab.io.kr/update_user/$userId')
+            ? Uri.parse('${AppConfig.apiBaseUrl}/update_user/$userId')
             : Uri.parse('$serverUrl/saveEducation');
 
         final body = widget.isEditMode
@@ -1173,7 +1174,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
                       final userId = prefs.getString('userId') ?? widget.userId;
 
                       final response = await http.delete(
-                        Uri.parse('https://api.itlab.io.kr/user_career_input1/deleteFile/$userId/education'),
+                        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input1/deleteFile/$userId/education'),
                       );
 
                       if (response.statusCode == 200) {
@@ -1224,7 +1225,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
       debugPrint('📥 DB에서 졸업증명서 조회 시작 - userId: $userId');
 
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/user_career_input1/getFiles/$userId/education'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input1/getFiles/$userId/education'),
       );
 
       if (response.statusCode == 200) {
@@ -1271,7 +1272,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
 
     var request = http.MultipartRequest(
       'POST',
-      Uri.parse('https://api.itlab.io.kr/user_career_input4/uploadFiles'),
+      Uri.parse('${AppConfig.apiBaseUrl}/user_career_input4/uploadFiles'),
     );
 
     request.fields['userId'] = userId;
@@ -1394,7 +1395,7 @@ class UserEducationInputState extends State<UserEducationInput> with TickerProvi
 
       final request = http.MultipartRequest(
         'POST',
-        Uri.parse('https://api.itlab.io.kr/checkDocumentType'),
+        Uri.parse('${AppConfig.apiBaseUrl}/checkDocumentType'),
       );
 
       request.fields['requiredDocType'] = requiredDocType;

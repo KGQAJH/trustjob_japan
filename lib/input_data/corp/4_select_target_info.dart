@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class CorpCareerInputTarget extends StatefulWidget {
   final int? initialStep; // 초기 스텝 설정
@@ -383,7 +384,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
 
     try {
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/corp-data/all?corpId=$corpId'),
       );
 
       if (response.statusCode == 200) {
@@ -516,7 +517,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
     try {
       final response = await http.post(
         Uri.parse(
-            'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'), // 실제 서버 주소
+            '${AppConfig.apiBaseUrl}/corp_career_input3/saveWorkConditions'), // 실제 서버 주소
         headers: {
           'Content-Type': 'application/json',
         },
@@ -872,7 +873,7 @@ class CorpCareerInputTargetState extends State<CorpCareerInputTarget>
       if (payload.length > 1) {
         final res = await http.post(
           Uri.parse(
-              'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+              '${AppConfig.apiBaseUrl}/corp_career_input3/saveWorkConditions'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(payload),
         );

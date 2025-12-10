@@ -12,6 +12,7 @@ import 'search/category_corp_page.dart';
 import 'cash/SubscriptionPage.dart';
 import 'cash/SubscriptionPageUser.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 /// 통합 검색 페이지 (니어 + 검색)
 /// 상단에 탭이 있고, 하단에는 바텀 네비게이션이 있음
@@ -90,7 +91,7 @@ class _SearchMainPageState extends State<SearchMainPage>
 
       final response = await http.get(
         Uri.parse(
-            'https://api.itlab.io.kr/purchase/corp/check_purchase?corp_id=$corpId&usage_type=검색 열기'),
+            '${AppConfig.apiBaseUrl}/purchase/corp/check_purchase?corp_id=$corpId&usage_type=검색 열기'),
       );
 
       if (response.statusCode == 200) {

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/main_container.dart'; // ✅ MainContainer 사용
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class BottomNavigationBarWidget extends StatefulWidget {
   final String selectedMenu;
@@ -65,7 +66,7 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
     try {
       // 1. 읽지 않은 알림 체크
       final notifParam = userType == 'user' ? 'user_id=$targetId' : 'corp_id=$targetId';
-      final notifUrl = Uri.parse("https://api.itlab.io.kr/notifications?$notifParam");
+      final notifUrl = Uri.parse("${AppConfig.apiBaseUrl}/notifications?$notifParam");
       final notifResponse = await http.get(notifUrl);
 
       bool hasUnreadNotif = false;
@@ -82,8 +83,8 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
 
       // 2. 읽지 않은 채팅 체크
       final chatUrl = userType == 'user'
-          ? Uri.parse('https://api.itlab.io.kr/chat_rooms/user?userId=$targetId')
-          : Uri.parse('https://api.itlab.io.kr/chat_rooms?corpId=$targetId');
+          ? Uri.parse('${AppConfig.apiBaseUrl}/chat_rooms/user?userId=$targetId')
+          : Uri.parse('${AppConfig.apiBaseUrl}/chat_rooms?corpId=$targetId');
 
       final chatResponse = await http.get(chatUrl);
 
@@ -169,9 +170,9 @@ class _BottomNavigationBarWidgetState extends State<BottomNavigationBarWidget> {
 
     if (userType == 'corp') {
       url = Uri.parse(
-          "https://api.itlab.io.kr/matching_corp_user/company?corpId=$id");
+          "${AppConfig.apiBaseUrl}/matching_corp_user/company?corpId=$id");
     } else {
-      url = Uri.parse("https://api.itlab.io.kr/matching_user_corp?userId=$id");
+      url = Uri.parse("${AppConfig.apiBaseUrl}/matching_user_corp?userId=$id");
     }
 
     try {

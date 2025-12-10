@@ -1,14 +1,16 @@
+require('dotenv').config();
 const express = require("express");
 const router = express.Router();
 const mysql = require("mysql2/promise"); // Promise 기반으로 사용
 const bcrypt = require("bcrypt");
 
-// MySQL 연결 풀 생성
+// MySQL 연결 풀 생성 (환경변수 사용)
 const pool = mysql.createPool({
-  host: "trustjob-database.cluster-cv6y2yi2eg5b.ap-northeast-2.rds.amazonaws.com", // DB 서버 주소
-  user: "strike123", // DB 사용자명
-  password: "Ssibal0708!", // DB 비밀번호
-  database: "trustjob_db", // DB 이름
+  host: process.env.DB_HOST,
+  port: process.env.DB_PORT || 3306,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0

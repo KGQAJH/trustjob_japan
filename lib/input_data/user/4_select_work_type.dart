@@ -7,6 +7,7 @@ import 'dart:convert';
 import '../../components/top_navigation_bar_nomal_form.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class UserCareerInputJobType extends StatefulWidget {
   final bool isEditMode;
@@ -151,7 +152,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
 
     try {
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/user_career_input2/saveJobData'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input2/saveJobData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(jobData),
       );
@@ -263,7 +264,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
       debugPrint('🔍 [4_select_work_type] DB에서 데이터 조회 시작: $userId');
       final response = await http.get(
         Uri.parse(
-            'https://api.itlab.io.kr/user_career_input2/getJobData/$userId'),
+            '${AppConfig.apiBaseUrl}/user_career_input2/getJobData/$userId'),
       );
 
       if (response.statusCode == 200) {

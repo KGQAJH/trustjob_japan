@@ -6,6 +6,7 @@ import 'package:lottie/lottie.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'components/top_navigation_bar_nomal_form_main.dart';
 import 'widgets/skeleton_loading.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class ProposalHistoryPage extends StatefulWidget {
   final String currentUserType;
@@ -61,7 +62,7 @@ class _ProposalHistoryPageState extends State<ProposalHistoryPage> {
 
       final response = await http.get(
         Uri.parse(
-            'https://api.itlab.io.kr/proposals?proposer_id=$proposerId&proposer_type=$currentUserType'),
+            '${AppConfig.apiBaseUrl}/proposals?proposer_id=$proposerId&proposer_type=$currentUserType'),
       );
 
       if (response.statusCode == 200) {
@@ -359,7 +360,7 @@ class _ProposalHistoryPageState extends State<ProposalHistoryPage> {
   Future<void> _cancelProposal(String proposalId) async {
     try {
       final response = await http.delete(
-        Uri.parse('https://api.itlab.io.kr/proposals/$proposalId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/proposals/$proposalId'),
       );
 
       if (response.statusCode == 200) {

@@ -8,6 +8,7 @@ import '../components/top_navigation_bar_nomal_form_main.dart';
 import '../components/popup/msgbox.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class CommunicationHubPage extends StatefulWidget {
   final String userId;
@@ -108,7 +109,7 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
 
       if (settingsParam != null) {
         final settingsUrl =
-            Uri.parse("https://api.itlab.io.kr/alarm_settings?$settingsParam");
+            Uri.parse("${AppConfig.apiBaseUrl}/alarm_settings?$settingsParam");
         final settingsRes = await http.get(settingsUrl);
 
         if (settingsRes.statusCode == 200) {
@@ -139,7 +140,7 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
 
       if (notifParam != null) {
         final notifUrl =
-            Uri.parse("https://api.itlab.io.kr/notifications?$notifParam");
+            Uri.parse("${AppConfig.apiBaseUrl}/notifications?$notifParam");
         final notifResponse = await http.get(notifUrl);
 
         if (notifResponse.statusCode == 200) {
@@ -180,7 +181,7 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
 
       if (settingsParam != null) {
         final settingsUrl =
-            Uri.parse("https://api.itlab.io.kr/alarm_settings?$settingsParam");
+            Uri.parse("${AppConfig.apiBaseUrl}/alarm_settings?$settingsParam");
         final settingsRes = await http.get(settingsUrl);
 
         if (settingsRes.statusCode == 200) {
@@ -204,10 +205,10 @@ class _CommunicationHubPageState extends State<CommunicationHubPage>
       // 2. 채팅방 목록 및 읽지 않은 메시지 확인
       Uri? url;
       if (widget.currentUserType == 'corp' && corpId.isNotEmpty) {
-        url = Uri.parse('https://api.itlab.io.kr/chat_rooms?corpId=$corpId');
+        url = Uri.parse('${AppConfig.apiBaseUrl}/chat_rooms?corpId=$corpId');
       } else if (widget.currentUserType == 'user' && userId.isNotEmpty) {
         url =
-            Uri.parse('https://api.itlab.io.kr/chat_rooms/user?userId=$userId');
+            Uri.parse('${AppConfig.apiBaseUrl}/chat_rooms/user?userId=$userId');
       } else {
         print('[오류] currentUserType에 따른 ID가 없습니다.');
         return;

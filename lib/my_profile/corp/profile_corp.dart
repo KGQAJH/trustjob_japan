@@ -14,6 +14,7 @@ import '../../input_data/corp/7_select_target_personality.dart';
 import '../../input_data/corp/8_select_target_additional_data_etc.dart';
 import '../../input_data/corp/1_select_info.dart';
 import '../../widgets/job_review_section.dart'; // ✅ 리뷰 섹션 추가
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class CorpProfile extends StatefulWidget {
   final String corpId;
@@ -78,12 +79,12 @@ class _CorpProfileState extends State<CorpProfile>
       isLoading = true;
     });
     
-    final url = Uri.parse('https://api.itlab.io.kr/InquireCorp/$corpId');
+    final url = Uri.parse('${AppConfig.apiBaseUrl}/InquireCorp/$corpId');
 
     // corp_target 데이터를 별도로 가져오기
     Map<String, dynamic> corpTargetData = {};
     try {
-      final corpTargetUrl = Uri.parse('https://api.itlab.io.kr/corp_target/$corpId');
+      final corpTargetUrl = Uri.parse('${AppConfig.apiBaseUrl}/corp_target/$corpId');
       final corpTargetResponse = await http.get(corpTargetUrl);
 
       if (corpTargetResponse.statusCode == 200) {

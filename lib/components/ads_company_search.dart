@@ -6,6 +6,7 @@ import 'package:trustjob/components/vip_ribbon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/maching_card/corp/match_card_user.dart';
 import 'dart:async';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class AdComponentSearch extends StatefulWidget {
   final String corpId; // 미래 확장용
@@ -69,7 +70,7 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
     _loadingCorpImages.add(corpId);
     try {
       final uri = Uri.parse(
-          'https://api.itlab.io.kr/ads/company_images?corp_id=$corpId');
+          '${AppConfig.apiBaseUrl}/ads/company_images?corp_id=$corpId');
       final res = await http.get(uri, headers: {'Accept': 'application/json'});
       if (res.statusCode != 200) return const [];
       final decoded = json.decode(res.body);
@@ -98,7 +99,7 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
 
   Future<List<Map<String, dynamic>>> _fetchByType(String type) async {
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/ads/active?ad_type=$type');
+      final url = Uri.parse('${AppConfig.apiBaseUrl}/ads/active?ad_type=$type');
       final res = await http.get(url, headers: {'Accept': 'application/json'});
 
       if (res.statusCode == 404) return []; // 광고 없음

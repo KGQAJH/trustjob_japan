@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../components/popup/proposal_received_popup.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class ProposalNotificationService {
   static bool _isListening = false;
@@ -30,7 +31,7 @@ class ProposalNotificationService {
       
       // 제안받은 항목들 확인
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/proposals/received?receiver_id=${currentUserType == 'corp' ? corpId : userId}&receiver_type=$currentUserType'),
+        Uri.parse('${AppConfig.apiBaseUrl}/proposals/received?receiver_id=${currentUserType == 'corp' ? corpId : userId}&receiver_type=$currentUserType'),
       );
       
       if (response.statusCode == 200) {
@@ -118,7 +119,7 @@ class ProposalNotificationService {
     try {
       // 채팅방 생성 API 호출
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/chat_rooms'),
+        Uri.parse('${AppConfig.apiBaseUrl}/chat_rooms'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'corp_id': proposerType == 'corp' ? proposerId : receiverId,
@@ -160,7 +161,7 @@ class ProposalNotificationService {
     try {
       final proposalId = proposal['id']?.toString() ?? '';
       final response = await http.put(
-        Uri.parse('https://api.itlab.io.kr/proposals/$proposalId/reject'),
+        Uri.parse('${AppConfig.apiBaseUrl}/proposals/$proposalId/reject'),
       );
       
       if (response.statusCode == 200) {

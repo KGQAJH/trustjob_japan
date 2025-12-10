@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_naver_map/flutter_naver_map.dart';
 import '../components/top_navigation_bar_nomal_form.dart';
 import '../components/popup/msgbox.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class JobPostDetailPage extends StatefulWidget {
   final String postId;
@@ -130,7 +131,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
       try {
         final resp = await http.get(
           Uri.parse(
-              'https://api.itlab.io.kr/job_posts/${widget.postId}/applications/$currentUserId'),
+              '${AppConfig.apiBaseUrl}/job_posts/${widget.postId}/applications/$currentUserId'),
           headers: {'Content-Type': 'application/json'},
         ).timeout(Duration(seconds: 3)); // 3초 타임아웃
 
@@ -177,7 +178,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
         : prefs.getString('corpId'); // ✅ 'corp_id' → 'corpId' 수정
 
     // user_id와 user_type을 쿼리 파라미터로 추가
-    final uri = Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}')
+    final uri = Uri.parse('${AppConfig.apiBaseUrl}/job_posts/${widget.postId}')
         .replace(queryParameters: {
       if (userId != null && userId.isNotEmpty) 'user_id': userId,
       if (widget.currentUserType.isNotEmpty)
@@ -590,7 +591,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
     String imageUrl = '';
     if (originalImageUrl.isNotEmpty && imageKey.isNotEmpty) {
       final encodedKey = Uri.encodeComponent(imageKey);
-      imageUrl = 'https://api.itlab.io.kr/job_posts/image/$encodedKey';
+      imageUrl = '${AppConfig.apiBaseUrl}/job_posts/image/$encodedKey';
     }
 
     return GestureDetector(
@@ -1377,7 +1378,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
     // 캐시에 없으면 API 호출
     try {
       final uri = Uri.parse(
-          'https://api.itlab.io.kr/map/geocode?q=${Uri.encodeComponent(address)}');
+          '${AppConfig.apiBaseUrl}/map/geocode?q=${Uri.encodeComponent(address)}');
       final res = await http.get(uri);
 
       if (res.statusCode == 200) {
@@ -1503,7 +1504,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
   Future<void> _deletePost(BuildContext context) async {
     try {
       final response = await http.delete(
-        Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}'),
+        Uri.parse('${AppConfig.apiBaseUrl}/job_posts/${widget.postId}'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'user_id': widget.currentUserType == 'user'
@@ -1788,7 +1789,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
       };
 
       final resp = await http.post(
-        Uri.parse('https://api.itlab.io.kr/proposals'),
+        Uri.parse('${AppConfig.apiBaseUrl}/proposals'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
@@ -1829,7 +1830,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
       };
 
       final resp = await http.post(
-        Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}/apply'),
+        Uri.parse('${AppConfig.apiBaseUrl}/job_posts/${widget.postId}/apply'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
@@ -1943,7 +1944,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
         print('🔔 [알림 요청 데이터] $notificationBody');
 
         final notificationResp = await http.post(
-          Uri.parse('https://api.itlab.io.kr/notifications/send'),
+          Uri.parse('${AppConfig.apiBaseUrl}/notifications/send'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(notificationBody),
         );
@@ -1980,7 +1981,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
         print('🔔 [알림 요청 데이터] $notificationBody');
 
         final notificationResp = await http.post(
-          Uri.parse('https://api.itlab.io.kr/notifications/send'),
+          Uri.parse('${AppConfig.apiBaseUrl}/notifications/send'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(notificationBody),
         );
@@ -2016,7 +2017,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
       };
 
       final resp = await http.post(
-        Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}/apply'),
+        Uri.parse('${AppConfig.apiBaseUrl}/job_posts/${widget.postId}/apply'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       );
@@ -2224,7 +2225,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
 
       final response = await http.post(
         Uri.parse(
-            'https://api.itlab.io.kr/job_posts/apply/$applyId/request-payment'),
+            '${AppConfig.apiBaseUrl}/job_posts/apply/$applyId/request-payment'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'user_id': userId,
@@ -2264,7 +2265,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
 
       final response = await http.post(
         Uri.parse(
-            'https://api.itlab.io.kr/job_posts/apply/$applyId/confirm-payment'),
+            '${AppConfig.apiBaseUrl}/job_posts/apply/$applyId/confirm-payment'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'user_id': userId,
@@ -2342,8 +2343,8 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
           : prefs.getString('corpId');
 
       final endpoint = isWorker
-          ? 'https://api.itlab.io.kr/job_posts/apply/$applyId/complete-worker-review'
-          : 'https://api.itlab.io.kr/job_posts/apply/$applyId/complete-employer-review';
+          ? '${AppConfig.apiBaseUrl}/job_posts/apply/$applyId/complete-worker-review'
+          : '${AppConfig.apiBaseUrl}/job_posts/apply/$applyId/complete-employer-review';
 
       final response = await http.post(
         Uri.parse(endpoint),
@@ -2461,7 +2462,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
 
       final response = await http.post(
         Uri.parse(
-            'https://api.itlab.io.kr/job_posts/apply/$applyId/complete-transaction'),
+            '${AppConfig.apiBaseUrl}/job_posts/apply/$applyId/complete-transaction'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'user_id': userId,
@@ -2516,7 +2517,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
 
           final response = await http.post(
             Uri.parse(
-                'https://api.itlab.io.kr/job_posts/apply/$applyId/cancel-transaction'),
+                '${AppConfig.apiBaseUrl}/job_posts/apply/$applyId/cancel-transaction'),
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({
               'user_id': userId,
@@ -2590,7 +2591,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
       };
 
       final notificationResp = await http.post(
-        Uri.parse('https://api.itlab.io.kr/notifications/create'),
+        Uri.parse('${AppConfig.apiBaseUrl}/notifications/create'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'target_type': targetType,
@@ -2625,7 +2626,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
       final currentUserType = widget.currentUserType;
 
       final notificationResp = await http.post(
-        Uri.parse('https://api.itlab.io.kr/notifications/create'),
+        Uri.parse('${AppConfig.apiBaseUrl}/notifications/create'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'target_type': currentUserType,
@@ -2661,7 +2662,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
           : prefs.getString('corpId') ?? '';
 
       final notificationResp = await http.post(
-        Uri.parse('https://api.itlab.io.kr/notifications/create'),
+        Uri.parse('${AppConfig.apiBaseUrl}/notifications/create'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'target_type': targetType,
@@ -2893,7 +2894,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
 
     try {
       final response = await http.patch(
-        Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}/status'),
+        Uri.parse('${AppConfig.apiBaseUrl}/job_posts/${widget.postId}/status'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'status': 'closed'}),
       );
@@ -2946,7 +2947,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
 
     try {
       final response = await http.patch(
-        Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}/status'),
+        Uri.parse('${AppConfig.apiBaseUrl}/job_posts/${widget.postId}/status'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'status': 'open'}),
       );
@@ -2999,7 +3000,7 @@ class _JobPostDetailPageState extends State<JobPostDetailPage>
 
     try {
       final response = await http.patch(
-        Uri.parse('https://api.itlab.io.kr/job_posts/${widget.postId}/status'),
+        Uri.parse('${AppConfig.apiBaseUrl}/job_posts/${widget.postId}/status'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'status': 'completed'}),
       );

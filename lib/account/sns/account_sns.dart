@@ -10,6 +10,7 @@ import '../../api/address_search.dart'; // 주소 가져오기 api
 import 'package:http/http.dart' as http;
 import '../../account/sns/signup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 /// [구글 로그인 전용] 개인회원 가입 화면
 class AccountSnsForm extends StatelessWidget {
@@ -166,7 +167,7 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
   Future<void> _sendRegisterRequest(Map<String, dynamic> data) async {
     // 실제 가입 로직은 register API로
     // 여기서는 예시로 /register_google_user 라고 가정
-    final apiUrl = 'https://api.itlab.io.kr/login_google/register_google_user';
+    final apiUrl = '${AppConfig.apiBaseUrl}/login_google/register_google_user';
 
     try {
       final response = await http.post(
@@ -201,7 +202,6 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
   Future<void> _saveUserId(String userId) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('userId', userId);
-    debugPrint("유저 ID 저장 완료: $userId");
   }
 
   Widget _buildToggleButton(

@@ -18,6 +18,7 @@ import 'package:video_player/video_player.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import '../../widgets/job_review_section.dart'; // ✅ 리뷰 섹션 추가
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class UserProfile extends StatefulWidget {
   final String userId;
@@ -189,7 +190,7 @@ class _UserProfileState extends State<UserProfile>
       isLoading = true;
     });
     
-    final url = Uri.parse('https://api.itlab.io.kr/InquireUser/$userId');
+    final url = Uri.parse('${AppConfig.apiBaseUrl}/InquireUser/$userId');
     try {
       final response = await http.get(url);
       debugPrint('📥 사용자 데이터 조회 응답: ${response.statusCode}');
@@ -1635,7 +1636,7 @@ class _UserProfileState extends State<UserProfile>
           .toList();
 
       // user_career_input1/career API 사용 (빈 배열도 처리 가능)
-      final url = Uri.parse('https://api.itlab.io.kr/user_career_input1/career');
+      final url = Uri.parse('${AppConfig.apiBaseUrl}/user_career_input1/career');
 
       final data = {
         'userId': widget.userId,
@@ -2255,7 +2256,7 @@ class _UserProfileState extends State<UserProfile>
       // final prefs = await SharedPreferences.getInstance();
       // final userId = prefs.getString('userId') ?? widget.userId;
       // final response = await http.delete(
-      //   Uri.parse('https://api.itlab.io.kr/user_career_input0/shortform?userId=$userId'),
+      //   Uri.parse('${AppConfig.apiBaseUrl}/user_career_input0/shortform?userId=$userId'),
       // );
       
       if (mounted) {
@@ -2309,7 +2310,7 @@ class _UserProfileState extends State<UserProfile>
       final userId = prefs.getString('userId') ?? widget.userId;
       
       final response = await http.delete(
-        Uri.parse('https://api.itlab.io.kr/user_career_input4/files/$fileId?userId=$userId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input4/files/$fileId?userId=$userId'),
       );
       
       debugPrint('📥 파일 삭제 응답: ${response.statusCode} - ${response.body}');

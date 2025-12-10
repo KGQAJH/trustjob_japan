@@ -5,7 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/account/sns/account_sns_apple.dart';
 import 'package:trustjob/maching_card/user/match_card_all_list.dart';
-import 'package:trustjob/input_data/user/0_upload_shape.dart'; // ✅ 추가
+import 'package:trustjob/input_data/user/0_upload_shape.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class AppleLoginService {
   Future<void> loginWithApple(BuildContext context, {String memberType = 'user'}) async {
@@ -41,20 +42,7 @@ class AppleLoginService {
       final String identityToken = credential.identityToken ?? '';
       final String? authorizationCode = credential.authorizationCode;
 
-      // ✅ 애플 로그인 수집 정보 전체 로그
-      debugPrint('========================================');
-      debugPrint('🍎 [애플 로그인] 수집된 정보:');
-      debugPrint('========================================');
-      debugPrint('사용자 식별자 (userIdentifier): ${userIdentifier ?? '(수집되지 않음)'}');
-      debugPrint('이메일 (email): ${email ?? '(수집되지 않음 또는 Hide My Email)'}');
-      debugPrint('이름 (givenName): ${givenName ?? '(수집되지 않음)'}');
-      debugPrint('성 (familyName): ${familyName ?? '(수집되지 않음)'}');
-      debugPrint('전체 이름: ${'${givenName ?? ''} ${familyName ?? ''}'.trim()}');
-      debugPrint('실명 여부 확인: ${credential.state ?? '(수집되지 않음)'}');
-      debugPrint('========================================');
-      debugPrint('Identity Token: $identityToken');
-      debugPrint('Authorization Code: ${authorizationCode ?? '(수집되지 않음)'}');
-      debugPrint('========================================');
+      // 애플 로그인 성공 (개인정보 로그 제거됨)
 
       // userIdentifier는 null이 거의 없으나 혹시 대비
       if (userIdentifier == null || userIdentifier.isEmpty) {
@@ -65,9 +53,8 @@ class AppleLoginService {
       }
 
       // 3) 서버로 token/사용자 정보 전달 → 가입 여부 조회 (Google 예시와 유사한 흐름)
-      const String url =
-          'https://api.itlab.io.kr/login_apple/check_apple_account';
-      // 위 URL은 예시입니다. 실제 서버 라우트에 맞춰 변경하세요.
+      final String url =
+          '${AppConfig.apiBaseUrl}/login_apple/check_apple_account';
 
       final response = await http.post(
         Uri.parse(url),
@@ -89,9 +76,6 @@ class AppleLoginService {
 
         if (!isRegistered) {
           // 가입 이력 없음 → 회원가입 페이지로
-          // 예: /account_sns_apple (Apple 전용 가입)
-          debugPrint('이동 전 arguments.appleUid: ${credential.userIdentifier}');
-
           Navigator.pushReplacementNamed(
             context,
             '/account_tcu',
@@ -147,11 +131,8 @@ class AppleLoginService {
       }
     } on SignInWithAppleAuthorizationException catch (e) {
       // Apple 로그인 특정 예외 처리
-      debugPrint('Apple 로그인 예외: ${e.code} - ${e.message}');
-
       if (e.code == AuthorizationErrorCode.canceled) {
-        // 사용자가 취소한 경우 - 조용히 처리 (스낵바 표시 안 함)
-        debugPrint('사용자가 Apple 로그인을 취소했습니다.');
+        // 사용자가 취소한 경우 - 조용히 처리
         return;
       } else if (e.code == AuthorizationErrorCode.failed) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -175,8 +156,6 @@ class AppleLoginService {
         );
       }
     } catch (error) {
-      debugPrint('Apple 로그인 오류: $error');
-
       // 사용자에게 더 친절한 에러 메시지 제공
       String errorMessage = 'Apple 로그인 실패';
       if (error.toString().contains('timeout') || error.toString().contains('시간')) {
@@ -201,7 +180,7 @@ class AppleLoginService {
         const SnackBar(content: Text('Apple 로그아웃 처리 완료')),
       );
     } catch (error) {
-      debugPrint('Apple 로그아웃 오류: $error');
+      // 로그아웃 오류 (로그 제거됨)
     }
   }
 }

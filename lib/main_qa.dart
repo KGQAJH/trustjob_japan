@@ -1,8 +1,8 @@
 /// QA 환경 진입점
-/// 
+///
 /// 실행 방법:
 ///   flutter run --flavor=qa -t lib/main_qa.dart
-/// 
+///
 /// 또는 Android Studio/VS Code에서:
 ///   - Run Configuration에 --flavor=qa 추가
 ///   - Target file: lib/main_qa.dart
@@ -13,11 +13,15 @@ import 'main_common.dart';
 import 'app_routes.dart';
 import 'utils/http_client.dart';
 import 'services/app_navigator.dart';
+import 'config/app_config.dart';
 
 void main() async {
-  // Flavor를 QA로 설정 (Android/iOS 빌드 시 자동 설정됨)
-  // 명시적으로 설정하려면: --dart-define=FLAVOR=qa
-  
+  // QA 환경 강제 설정
+  AppConfigOverride.setOverride(
+    apiBaseUrl: 'http://52.79.203.61:3000',
+    environment: 'qa',
+  );
+
   // 공통 초기화 실행
   await initializeApp();
 

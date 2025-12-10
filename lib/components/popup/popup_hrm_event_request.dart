@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class PopupEventRequest extends StatefulWidget {
   final String corpId;
@@ -33,7 +34,7 @@ class _PopupEventRequestState extends State<PopupEventRequest>
 
   Future<void> _loadRequests() async {
     final res = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/hrm/calendar/requests?corpId=${widget.corpId}'));
+        '${AppConfig.apiBaseUrl}/hrm/calendar/requests?corpId=${widget.corpId}'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       setState(() {
@@ -44,7 +45,7 @@ class _PopupEventRequestState extends State<PopupEventRequest>
 
   Future<void> _approve(int requestId) async {
     final res = await http.post(
-      Uri.parse('https://api.itlab.io.kr/hrm/calendar/approve'),
+      Uri.parse('${AppConfig.apiBaseUrl}/hrm/calendar/approve'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'requestId': requestId}),
     );
@@ -55,7 +56,7 @@ class _PopupEventRequestState extends State<PopupEventRequest>
 
   Future<void> _reject(int requestId) async {
     final res = await http.post(
-      Uri.parse('https://api.itlab.io.kr/hrm/calendar/reject'),
+      Uri.parse('${AppConfig.apiBaseUrl}/hrm/calendar/reject'),
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'requestId': requestId}),
     );

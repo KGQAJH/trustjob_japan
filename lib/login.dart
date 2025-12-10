@@ -18,6 +18,7 @@ import 'components/sns_login_btn.dart';
 import 'components/popup/msgbox.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'services/find_account_page.dart'; // 아이디/비밀번호 찾기 페이지 import
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 void main() {
   runApp(const LoginApp());
@@ -42,8 +43,7 @@ class LoginApp extends StatelessWidget {
   }
 }
 
-const baseUrl = String.fromEnvironment('API_BASE_URL',
-    defaultValue: 'https://api.itlab.io.kr');
+String get baseUrl => AppConfig.apiBaseUrl;
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -328,7 +328,7 @@ class _LoginFormState extends State<LoginForm> {
       print('🔍 Corp ID: $corpId');
 
       if (fcmToken != null && fcmToken.isNotEmpty) {
-        final url = 'https://api.itlab.io.kr/fcm_token/register';
+        final url = '${AppConfig.apiBaseUrl}/fcm_token/register';
         print('🔍 요청 URL: $url');
 
         // ✅ 서버 파라미터에 맞게 수정

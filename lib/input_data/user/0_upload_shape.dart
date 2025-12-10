@@ -16,6 +16,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 enum CareerInputStep { images, shortform }
 
@@ -79,7 +80,7 @@ class UserCareerInputImageState extends State<UserCareerImage> {
   final int groupLimit = 2;
 
   // 서버 URL
-  final String serverUrl = "https://api.itlab.io.kr/user_career_input0";
+  final String serverUrl = "${AppConfig.apiBaseUrl}/user_career_input0";
 
   bool _isSaving = false;
   late CareerInputStep _currentStep;

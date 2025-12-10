@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class PopupHrmEvent extends StatefulWidget {
   final DateTime date;
@@ -40,7 +41,7 @@ class _PopupHrmEventState extends State<PopupHrmEvent> {
 
   Future<void> _submitEvent() async {
     final dateStr = widget.date.toIso8601String().split("T")[0];
-    final url = Uri.parse("https://api.itlab.io.kr/hrm/calendar/request");
+    final url = Uri.parse("${AppConfig.apiBaseUrl}/hrm/calendar/request");
     final startTime = _convertTo24Hour(_startHour, _startMinute, _startPeriod);
     final endTime = _convertTo24Hour(_endHour, _endMinute, _endPeriod);
 

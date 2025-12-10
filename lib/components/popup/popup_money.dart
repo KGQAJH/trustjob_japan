@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class PopupAddSalary extends StatefulWidget {
   final Map<String, dynamic> salaryInfo;
@@ -54,7 +55,7 @@ class _PopupAddSalaryState extends State<PopupAddSalary>
     final monthParam = "$year-$monthStr";
 
     final url =
-        "https://api.itlab.io.kr/hrm/salary-detail/$userId?month=$monthParam";
+        "${AppConfig.apiBaseUrl}/hrm/salary-detail/$userId?month=$monthParam";
     try {
       final res = await http.get(Uri.parse(url));
       if (res.statusCode == 200) {

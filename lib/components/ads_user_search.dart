@@ -8,6 +8,7 @@ import 'package:trustjob/maching_card/user/match_card_corp.dart'; // 페이지 i
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class AdComponentUserSearch extends StatefulWidget {
   final String userId; // 필요하면 확장
@@ -79,7 +80,7 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
     _loadingUserImages.add(userId);
     try {
       final uri = Uri.parse(
-          'https://api.itlab.io.kr/ads_user/ads/user_images?user_id=$userId');
+          '${AppConfig.apiBaseUrl}/ads_user/ads/user_images?user_id=$userId');
       final res = await http.get(uri);
       if (res.statusCode != 200) return const [];
       final decoded = json.decode(res.body);
@@ -143,7 +144,7 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
   Future<List<Map<String, dynamic>>> _fetchByType(String type) async {
     try {
       final url =
-          Uri.parse('https://api.itlab.io.kr/ads_user/active?ad_type=$type');
+          Uri.parse('${AppConfig.apiBaseUrl}/ads_user/active?ad_type=$type');
       final res = await http.get(url, headers: {'Accept': 'application/json'});
 
       if (res.statusCode == 404) return []; // 광고 없음

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 /// 사업자 등록번호 체크 함수
 /// [businessNumber]: 입력된 사업자 등록번호
@@ -15,7 +16,7 @@ Future<void> checkBusinessRegistration({
     return;
   }
 
-  const url = 'https://api.itlab.io.kr/api/check-business-number';
+  final url = '${AppConfig.apiBaseUrl}/api/check-business-number';
 
   try {
     final response = await http.post(

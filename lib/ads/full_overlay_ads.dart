@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:lottie/lottie.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 
 typedef VoidCb = void Function();
@@ -79,7 +80,7 @@ class _NetImageWithSingleSpinnerState extends State<_NetImageWithSingleSpinner> 
 
 
 class OverlayFullAdsLoader extends StatefulWidget {
-  final String endpoint; // ex) https://api.itlab.io.kr/overlay-ad
+  final String endpoint; // ex) ${AppConfig.apiBaseUrl}/overlay-ad
   final String assetFallback; // 네트워크 실패 시 에셋 이미지
 
   const OverlayFullAdsLoader({

@@ -13,6 +13,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart'; // ✅ 추가
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class AccountCorpCertification extends StatefulWidget {
   const AccountCorpCertification({super.key});
@@ -336,7 +337,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
 
     try {
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/auth/otp/request'),
+        Uri.parse('${AppConfig.apiBaseUrl}/auth/otp/request'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'phone': rawPhone}),
       );
@@ -389,7 +390,7 @@ class _AccountCorpCertificationState extends State<AccountCorpCertification> {
 
     try {
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/auth/otp/verify'),
+        Uri.parse('${AppConfig.apiBaseUrl}/auth/otp/verify'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'phone': rawPhone, 'code': code}),
       );

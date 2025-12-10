@@ -4,10 +4,11 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 // ⚠️ Google Vision API 키를 제거하고 백엔드로 이동했습니다.
 // 백엔드 API 엔드포인트
-const String backendApiUrl = 'https://api.itlab.io.kr/vision_api/validate';
+final String backendApiUrl = '${AppConfig.apiBaseUrl}/vision_api/validate';
 
 class UploadImg extends StatefulWidget {
   final String main; // 예: 증명사진

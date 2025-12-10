@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class CorpCareerInput extends StatefulWidget {
   final String corpId; // ✅ corpId 필드 추가
@@ -291,7 +292,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
       // 1. corp_information 저장
       final response1 = await http.post(
         Uri.parse(
-            'https://api.itlab.io.kr/corp_career_input1/saveCorpInformation'),
+            '${AppConfig.apiBaseUrl}/corp_career_input1/saveCorpInformation'),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -320,7 +321,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
 
         final response2 = await http.post(
           Uri.parse(
-              'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+              '${AppConfig.apiBaseUrl}/corp_career_input3/saveWorkConditions'),
           headers: {
             'Content-Type': 'application/json',
           },
@@ -408,7 +409,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
 
     try {
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/corp-data/all?corpId=$corpId'),
       );
 
       if (response.statusCode == 200) {
@@ -701,7 +702,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
       if (infoData.length > 1) {
         final res1 = await http.post(
           Uri.parse(
-              'https://api.itlab.io.kr/corp_career_input1/saveCorpInformation'),
+              '${AppConfig.apiBaseUrl}/corp_career_input1/saveCorpInformation'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(infoData),
         );
@@ -719,7 +720,7 @@ class CorpCareerInputState extends State<CorpCareerInput>
       if (targetData.length > 1) {
         final res2 = await http.post(
           Uri.parse(
-              'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+              '${AppConfig.apiBaseUrl}/corp_career_input3/saveWorkConditions'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(targetData),
         );

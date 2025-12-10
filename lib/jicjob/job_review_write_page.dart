@@ -5,6 +5,7 @@ import 'dart:convert';
 import '../components/top_navigation_bar_nomal_form.dart';
 import '../components/popup/msgbox.dart';
 import 'package:lottie/lottie.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class JobReviewWritePage extends StatefulWidget {
   final int matchId;
@@ -43,7 +44,7 @@ class _JobReviewWritePageState extends State<JobReviewWritePage> {
     try {
       final response = await http.get(
         Uri.parse(
-          'https://api.itlab.io.kr/job_review/check/${widget.matchId}/${widget.currentUserType}',
+          '${AppConfig.apiBaseUrl}/job_review/check/${widget.matchId}/${widget.currentUserType}',
         ),
       );
 
@@ -111,7 +112,7 @@ class _JobReviewWritePageState extends State<JobReviewWritePage> {
 
     try {
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/job_review'),
+        Uri.parse('${AppConfig.apiBaseUrl}/job_review'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({
           'matchId': widget.matchId,

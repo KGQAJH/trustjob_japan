@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
 import '../maching_card/user/match_card_corp.dart';
 import '../components/popup/popup_sort.dart';
 import 'dart:async';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class CategoryUserPage extends StatefulWidget {
   final Function(String)? onSearchChanged;
@@ -143,7 +144,7 @@ class _CategoryUserPageState extends State<CategoryUserPage>
   Future<void> _fetchCompanies() async {
     try {
       final response =
-          await http.get(Uri.parse('https://api.itlab.io.kr/alluser'));
+          await http.get(Uri.parse('${AppConfig.apiBaseUrl}/alluser'));
 
       if (!mounted) return; // ⬅️ 추가! 페이지가 살아있을 때만 진행
 
@@ -172,7 +173,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     if (!_hasSearched) {
       return CustomScrollView(
         slivers: [
-          SliverToBoxAdapter(child: _buildSortChips()),
           SliverToBoxAdapter(child: SizedBox(height: 10)),
           SliverToBoxAdapter(
             child: Padding(
@@ -207,7 +207,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
 
     return CustomScrollView(
       slivers: [
-        SliverToBoxAdapter(child: _buildSortChips()),
         SliverToBoxAdapter(child: SizedBox(height: 10)),
         SliverToBoxAdapter(
           child: Padding(
@@ -256,133 +255,6 @@ class _CategoryUserPageState extends State<CategoryUserPage>
     if (widget.onSearchChanged != null) {
       widget.onSearchChanged!(keyword);
     }
-  }
-
-  Widget _buildSortChips() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Wrap(
-          spacing: 8,
-          children: [
-            _buildDropdownChip('초기화'),
-            _buildDropdownChip('업종'),
-            _buildDropdownChip('지역'), //  파라미터 1개로 단순화
-            _buildDropdownChip('나이'),
-            _buildDropdownChip('성별'),
-            _buildDropdownChip('경력'),
-            _buildDropdownChip('국적'),
-            _buildDropdownChip('근무형태'),
-            _buildDropdownChip('최소근무'),
-            _buildDropdownChip('출근날짜'),
-            _buildDropdownChip('경험'),
-            _buildDropdownChip('성격'),
-            _buildDropdownChip('성격유형검사'),
-            _buildDropdownChip('급여'),
-            _buildDropdownChip('흡연'),
-            _buildDropdownChip('음주'),
-            _buildDropdownChip('종교'),
-            _buildDropdownChip('특기'),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDropdownChip(String label) {
-    return ActionChip(
-      label: Text(
-        label,
-        style: const TextStyle(color: Colors.white),
-      ),
-      backgroundColor: Color.fromARGB(255, 234, 179, 73),
-      side: BorderSide.none, // ✅ 테두리 제거
-      onPressed: () async {
-        /* ───────────── 초기화 전용 처리 ───────────── */
-        if (label == '초기화') {
-          setState(() {
-            _selectedFilters.clear(); // 모든 필터 해제
-            _hasSearched = false; // 검색 전 상태
-            _userList = []; // 빈 화면 유지
-          });
-          return; // 팝업 열지 않고 종료
-        }
-        /* ───────────── 기본(필터) 처리 ───────────── */
-        // 1) 팝업을 열고, 결과(Map<String,dynamic>)를 바로 받음
-        final result = await showDialog<Map<String, dynamic>>(
-          context: context,
-          barrierDismissible: false,
-          builder: (_) => PopupSort(
-            initialSection: _labelToSection(label), // ← 첫 탭 지정
-          ),
-        );
-
-        // 2) 사용자가 '닫기'만 눌렀거나, 이미 페이지가 dispose 된 경우
-        if (result == null || !mounted) return;
-
-        // 3) 영문 키 → 한글 라벨 매핑 후 필터 저장
-        setState(() {
-          result.forEach((key, value) {
-            switch (key) {
-              case 'workType':
-                _selectedFilters['근무형태'] = value;
-                break;
-              case 'city':
-                _selectedFilters['지역'] = value;
-                break;
-              case 'job':
-                _selectedFilters['업종'] = value;
-                break;
-              case 'gender':
-                _selectedFilters['성별'] = value;
-                break;
-              case 'career':
-                _selectedFilters['경력'] = value;
-                break;
-              case 'nationality':
-                _selectedFilters['국적'] = value;
-                break;
-              case 'minwork':
-                _selectedFilters['최소근무'] = value;
-                break;
-              case 'age':
-                _selectedFilters['나이'] = value;
-                break;
-              case 'jobExperience':
-                _selectedFilters['경험'] = value;
-                break;
-              case 'appealStatus':
-                _selectedFilters['성격'] = value;
-                break;
-              case 'mbti':
-                _selectedFilters['성격유형검사'] = value;
-                break;
-              case 'salary':
-                _selectedFilters['급여'] = value;
-                break;
-              case 'smoke':
-                _selectedFilters['흡연'] = value;
-                break;
-              case 'drunk':
-                _selectedFilters['음주'] = value;
-                break;
-              case 'religion':
-                _selectedFilters['종교'] = value;
-                break;
-              case 'specialty':
-                _selectedFilters['특기'] = value;
-                break;
-            }
-          });
-        });
-        // 사용자가 필터를 적용했으므로 검색 상태로 전환하고 목록 로드
-        setState(() {
-          _hasSearched = true;
-        });
-        _fetchCompanies();
-      },
-    );
   }
 
   /// 회사(또는 유저) 목록 출력: 선택된 필터 조건에 따라 _userList를 필터링

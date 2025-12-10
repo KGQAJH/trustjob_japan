@@ -470,6 +470,14 @@
               <input type="hidden" id="noticeId" value="">
 
               <div class="form-group">
+                <label>카테고리</label>
+                <select id="noticeCategory" required>
+                  <option value="notice">공지사항</option>
+                  <option value="event">이벤트</option>
+                </select>
+              </div>
+
+              <div class="form-group">
                 <label>대상 타입</label>
                 <select id="noticeTargetType" required>
                   <option value="all">전체 (개인 + 기업)</option>
@@ -3933,6 +3941,7 @@
         <thead>
           <tr style="background: #f8f9fa; border-bottom: 2px solid #dee2e6;">
             <th style="padding: 12px; text-align: left;">ID</th>
+            <th style="padding: 12px; text-align: left;">카테고리</th>
             <th style="padding: 12px; text-align: left;">대상</th>
             <th style="padding: 12px; text-align: left;">제목</th>
             <th style="padding: 12px; text-align: center;">조회수</th>
@@ -3946,6 +3955,11 @@
       `;
 
       notices.forEach(notice => {
+        const categoryBadge = {
+          'notice': '<span style="background: #17a2b8; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px;">공지</span>',
+          'event': '<span style="background: #e83e8c; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px;">이벤트</span>'
+        };
+
         const targetBadge = {
           'all': '<span style="background: #667eea; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px;">전체</span>',
           'user': '<span style="background: #28a745; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px;">개인</span>',
@@ -3957,6 +3971,7 @@
         html += `
           <tr style="border-bottom: 1px solid #dee2e6;">
             <td style="padding: 12px;">${notice.id}</td>
+            <td style="padding: 12px;">${categoryBadge[notice.category] || categoryBadge['notice']}</td>
             <td style="padding: 12px;">${targetBadge[notice.target_type] || notice.target_type}</td>
             <td style="padding: 12px; max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
               ${notice.title}
@@ -3983,8 +3998,9 @@
 
     // 공지사항 폼 표시
     function showNoticeForm() {
-      document.getElementById('notice-form-title').textContent = '✏️ 새 공지사항 작성';
+      document.getElementById('notice-form-title').textContent = '✏️ 새 공지사항/이벤트 작성';
       document.getElementById('noticeId').value = '';
+      document.getElementById('noticeCategory').value = 'notice';
       document.getElementById('noticeTargetType').value = 'all';
       document.getElementById('noticeTitle').value = '';
       document.getElementById('noticeContent').value = '';
@@ -4012,8 +4028,9 @@
         }
 
         const notice = data.item;
-        document.getElementById('notice-form-title').textContent = '✏️ 공지사항 수정';
+        document.getElementById('notice-form-title').textContent = '✏️ 공지사항/이벤트 수정';
         document.getElementById('noticeId').value = notice.id;
+        document.getElementById('noticeCategory').value = notice.category || 'notice';
         document.getElementById('noticeTargetType').value = notice.target_type;
         document.getElementById('noticeTitle').value = notice.title;
         document.getElementById('noticeContent').value = notice.content;
@@ -4035,6 +4052,7 @@
       event.preventDefault();
 
       const id = document.getElementById('noticeId').value;
+      const category = document.getElementById('noticeCategory').value;
       const title = document.getElementById('noticeTitle').value.trim();
       const content = document.getElementById('noticeContent').value.trim();
       const target_type = document.getElementById('noticeTargetType').value;
@@ -4053,13 +4071,14 @@
         const response = await fetch(url, {
           method: method,
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title, content, target_type, display_order, is_active })
+          body: JSON.stringify({ title, content, target_type, category, display_order, is_active })
         });
 
         const data = await response.json();
 
         if (data.success) {
-          showNoticeAlert(id ? '공지사항이 수정되었습니다' : '공지사항이 등록되었습니다', 'success');
+          const typeLabel = category === 'event' ? '이벤트' : '공지사항';
+          showNoticeAlert(id ? `${typeLabel}이(가) 수정되었습니다` : `${typeLabel}이(가) 등록되었습니다`, 'success');
           closeNoticeForm();
           loadNotices();
         } else {
