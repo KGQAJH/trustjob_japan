@@ -882,29 +882,29 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         SizedBox(height: 16.h),
         // 버튼 Row
         LayoutBuilder(
-          builder: (context, constraints) {
-            final screenW = MediaQuery.of(context).size.width;
-            const hPad = 10;
-            const spacing = 10;
-            const ratio = 0.50;
-            final cardWidth = (screenW - hPad * 2 - spacing) / 2;
-            final cardHeight = cardWidth / ratio;
-            final buttonH = cardHeight * 0.5;
+      builder: (context, constraints) {
+        final screenW = MediaQuery.of(context).size.width;
+        const hPad = 10;
+        const spacing = 10;
+        const ratio = 0.50;
+        final cardWidth = (screenW - hPad * 2 - spacing) / 2;
+        final cardHeight = cardWidth / ratio;
+        final buttonH = cardHeight * 0.5;
 
-            return Row(
-              children: [
+        return Row(
+          children: [
                 // 주변 검색 버튼 (노란색-초록색 그라데이션)
-                Expanded(
+            Expanded(
                   child: _LiquidGlassButton(
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const SearchMainPage(
-                          currentUserType: 'user',
-                          initialTabIndex: 0,
-                        ),
-                      ),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const SearchMainPage(
+                      currentUserType: 'user',
+                      initialTabIndex: 0,
                     ),
+                  ),
+                ),
                     gradientColors: [
                       const Color(0xFFEAB349), // 노란색
                       const Color(0xFF4CAF50), // 초록색
@@ -916,16 +916,16 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                 ),
                 SizedBox(width: 10.w),
                 // 직잡 검색 버튼 (파란색-보라색 그라데이션)
-                Expanded(
+            Expanded(
                   child: _LiquidGlassButton(
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => JobPostListPage(
-                          currentUserType: 'user',
-                        ),
-                      ),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => JobPostListPage(
+                      currentUserType: 'user',
                     ),
+                  ),
+                ),
                     gradientColors: [
                       const Color(0xFF2196F3), // 파란색
                       const Color(0xFF9C27B0), // 보라색
@@ -933,9 +933,9 @@ class _MatchCardAllListState extends State<MatchCardAllList>
                     height: buttonH,
                     icon: Image.asset('assets/icon_img/gicjob/with.png', fit: BoxFit.contain),
                     label: '직잡 검색',
-                  ),
-                ),
-              ],
+                          ),
+                        ),
+                      ],
             );
           },
         ),
@@ -1120,7 +1120,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       children: [
         // 섹션 헤더
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 12.h),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -1492,7 +1492,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
               children: [
                 // ✅ 상단 영역: 타이머만 표시 (오른쪽 정렬)
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20.w),
+                  padding: EdgeInsets.symmetric(horizontal: 8.w),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -1528,7 +1528,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 16),
-            child: AdSliderDb(horizontalPadding: 10),
+            child: AdSliderDb(horizontalPadding: 0),
           ),
         ),
         SliverToBoxAdapter(
@@ -1835,7 +1835,7 @@ class _MatchCardCarouselState extends State<_MatchCardCarousel> {
                 onPageChanged: (index) => setState(() => _current = index),
                 itemBuilder: (context, index) {
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: EdgeInsets.symmetric(horizontal: 8.w),
                     child:
                         widget.itemBuilder(context, widget.items[index], index),
                   );

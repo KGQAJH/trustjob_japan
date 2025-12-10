@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../input_data/user/5_select_personality.dart' as input_data;
 
 class WorkInputKeyWordWrap extends StatefulWidget {
   final Function({
@@ -112,28 +113,7 @@ class _WorkInputKeyWordWrapState extends State<WorkInputKeyWordWrap> {
       children: [
         _buildButtonGroup(
           title: '💼 업직종 관련 경험',
-          options: [
-            "개발",
-            "데이터 분석",
-            "디자인",
-            "기획/PM",
-            "마케팅/광고",
-            "영업/CS",
-            "금융/회계",
-            "법률/정책",
-            "의료/보건",
-            "교육/강사",
-            "제조/엔지니어",
-            "건축/설계",
-            "부동산",
-            "물류/운송",
-            "예술/미디어",
-            "스포츠/트레이너",
-            "요식업/푸드",
-            "패션/뷰티",
-            "서비스업",
-            "관광/항공"
-          ],
+          options: input_data.UserCareerInputKeyWordState.experienceOptions,
           selectedValues: selectedexperience,
           onTap: (value) {
             setState(() {
@@ -176,31 +156,7 @@ class _WorkInputKeyWordWrapState extends State<WorkInputKeyWordWrap> {
         ),
         _buildButtonGroup(
           title: '😊 성격',
-          options: [
-            '차분한',
-            '쿨한',
-            '현실적인',
-            '신중한',
-            '상냥한',
-            '자상한',
-            '꼼꼼한',
-            '센스있는',
-            '창의적인',
-            '도도한',
-            '열정적인',
-            '낙천적인',
-            '리더형',
-            '유머있는',
-            '귀여운',
-            '조용한',
-            '신뢰적인',
-            '사교적인',
-            '성실한',
-            '느긋한',
-            '논리적인',
-            '센치한',
-            '사고적인'
-          ],
+          options: input_data.UserCareerInputKeyWordState.appealOptions,
           selectedValues: selectedStatuses,
           onTap: (value) {
             setState(() {

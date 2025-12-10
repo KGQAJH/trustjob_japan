@@ -454,17 +454,21 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp>
                       text: snippetText,
                       style: TextStyle(
                         fontSize: 13.sp,
-                        color: Colors.black87,
+      color: Colors.black87,
                         fontFamily: 'NotoSansKR',
-                        height: 1.4,
+      height: 1.4,
                       ),
                     ),
                     maxLines: null,
                     textDirection: TextDirection.ltr,
                   );
                   textPainter.layout(maxWidth: cardWidth - finalX - 10 - 32.r); // right 여백 + 좌우 패딩
-                  final contentHeight = textPainter.size.height + (currentCircleSize / 2 + 16.r) + 16.r; // top padding + bottom padding (여유 공간 제거)
-                  final grayBoxHeight = contentHeight;
+                  // 실제 패딩: top = circleSize / 2 + 16.r, bottom = 16.r
+                  // 텍스트 높이에 패딩을 더하되, 불필요한 여유 공간 제거
+                  final textHeight = textPainter.size.height;
+                  final topPadding = currentCircleSize / 2 + 16.r;
+                  final bottomPadding = 16.r;
+                  final grayBoxHeight = textHeight + topPadding + bottomPadding;
                   
                   // 전체 카드 높이 = 회색 박스 시작 위치 + 회색 박스 높이
                   final totalCardHeight = tipRectangleMiddle + grayBoxHeight;
@@ -492,7 +496,10 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp>
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(12.r),
-                              child: _buildContent(post, currentCircleSize),
+                              child: SizedBox(
+                                height: grayBoxHeight,
+                                child: _buildContent(post, currentCircleSize),
+                              ),
                             ),
                           ),
                         ),
@@ -535,18 +542,18 @@ class _CommunityPostsCorpState extends State<CommunityPostsCorp>
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: Colors.white, // 흰색 배경
-                        border: Border.all(
+        border: Border.all(
                           color: Color(0xFFEAB349), // 노란색 외곽선
                           width: 2.0,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
+        ),
+        boxShadow: [
+          BoxShadow(
                             color: Colors.black.withOpacity(0.2),
-                            blurRadius: 8,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
                       child: Center(
                         child: SvgPicture.asset(
                           'assets/daily/teach.svg',

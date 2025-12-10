@@ -821,7 +821,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 0.w, vertical: 16.h),
-              child: const AdSliderDb(horizontalPadding: 10),
+              child: const AdSliderDb(horizontalPadding: 0),
             ),
           ),
           SliverToBoxAdapter(
@@ -877,7 +877,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
               children: [
                 // ✅ 상단 영역: 타이머만 표시 (오른쪽 정렬)
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 20.w),
+                  padding: EdgeInsets.symmetric(horizontal: 8.w),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -917,7 +917,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
         SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 0.w, vertical: 16.h),
-            child: const AdSliderDb(horizontalPadding: 10),
+            child: const AdSliderDb(horizontalPadding: 0),
           ),
         ),
         SliverToBoxAdapter(
@@ -1100,7 +1100,7 @@ class _MatchCardAllListCorpState extends State<MatchCardAllListCorp>
       children: [
         // 섹션 헤더
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 12.h),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -1860,7 +1860,7 @@ class _MatchCardCarouselState extends State<_MatchCardCarousel> {
           onPageChanged: (index) => setState(() => _current = index),
           itemBuilder: (context, index) {
             return Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12.w),
+              padding: EdgeInsets.symmetric(horizontal: 8.w),
               child: widget.itemBuilder(context, widget.items[index], index),
             );
           },

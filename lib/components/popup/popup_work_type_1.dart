@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../input_data/user/4_select_work_type.dart' as input_data;
 
 class WorkInputtypedWrap extends StatefulWidget {
   final Function({
@@ -76,22 +77,7 @@ class _WorkInputUnifiedWraptypeState extends State<WorkInputtypedWrap> {
       children: [
         _buildButtonGroup(
           title: '🧭근무형태 (최대 4개)',
-          options: [
-            '정규직',
-            '계약직',
-            '아르바이트',
-            '프리랜서',
-            '인턴',
-            '재택근무',
-            '교대근무',
-            '야간근무',
-            '탄력근무',
-            '외근',
-            '상주근무',
-            '단기근무',
-            '시간선택제',
-            '자율근무제',
-          ],
+          options: input_data.UserCareerInputJobTypeState.workTypeOptions,
           selectedValues: selectedWorkType,
           onTap: (value) {
             setState(() {

@@ -40,7 +40,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
   final Map<String, AnimationController> _checkAnimationControllers = {};
 
   // 근무 형태 옵션
-  final List<String> _workTypeOptions = [
+  static final List<String> workTypeOptions = [
     '정규직',
     '계약직',
     '아르바이트',
@@ -414,7 +414,7 @@ class UserCareerInputJobTypeState extends State<UserCareerInputJobType>
           ),
         ),
         SizedBox(height: 20.h),
-        ..._workTypeOptions.map((workType) {
+        ...workTypeOptions.map((workType) {
           final isSelected = _selectedWorkTypes.contains(workType);
           return _buildCheckboxItem(
             label: workType,
