@@ -1505,31 +1505,31 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                           margin: const EdgeInsets.only(bottom: 0), // 하단 margin 제거하여 버튼 영역까지 채움
                           padding: EdgeInsets.only(
                             top: 24,
-                            bottom: 24 + _bottomButtonTotalHeight + MediaQuery.of(context).padding.bottom, // 버튼 영역 뒤까지 이어지도록
+                            bottom: _bottomButtonTotalHeight + MediaQuery.of(context).padding.bottom, // 버튼 영역 뒤까지 이어지도록
                             left: 16,
                             right: 16,
                           ),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topRight,
-                              end: Alignment.bottomLeft,
-                              colors: [
-                                const Color(0xFF6B46C1), // 어두운 보라색
-                                const Color(0xFF3B82F6), // 진한 파란색
-                                const Color(0xFF1E40AF), // 더 진한 파란색
-                              ],
-                              stops: const [0.0, 0.5, 1.0],
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFF3B82F6).withOpacity(0.4),
-                                blurRadius: 40,
-                                spreadRadius: 0,
-                                offset: const Offset(0, 15),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topRight,
+                                end: Alignment.bottomLeft,
+                                colors: [
+                                  const Color(0xFF6B46C1), // 어두운 보라색
+                                  const Color(0xFF3B82F6), // 진한 파란색
+                                  const Color(0xFF1E40AF), // 더 진한 파란색
+                                ],
+                                stops: const [0.0, 0.5, 1.0],
                               ),
-                            ],
-                          ),
-                          child: LayoutBuilder(
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF3B82F6).withOpacity(0.4),
+                                  blurRadius: 40,
+                                  spreadRadius: 0,
+                                  offset: const Offset(0, 15),
+                                ),
+                              ],
+                            ),
+                            child: LayoutBuilder(
                             builder: (context, constraints) {
                               // 프레임 크기 체크 (unbounded 처리)
                               final frameWidth = constraints.maxWidth.isFinite && constraints.maxWidth > 0 
@@ -1540,8 +1540,10 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                                 return const SizedBox.shrink();
                               }
                               
-                              return Stack(
-                                clipBehavior: Clip.none,
+                              return ClipRRect(
+                                borderRadius: BorderRadius.zero,
+                                child: Stack(
+                                  clipBehavior: Clip.hardEdge,
                                 children: [
                                     // ✅ 3개의 공 (노란색, 초록색, 파란색) - 함께 이동하며 합쳐진 느낌
                                     ...List.generate(3, (index) {
@@ -1980,14 +1982,14 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
                                     ],
                                   ),
                                 ],
-                              );
+                              ),
+                            );
                             },
                           ),
                         ),
                       ],
                     );
                   }),
-                  const SizedBox(height: 20),
                 ],
               ),
             ),

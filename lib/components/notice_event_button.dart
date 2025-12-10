@@ -1,131 +1,203 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+import 'dart:math' as math;
 import '../services/in_app_notic_and_event.dart';
+import '../config/app_config.dart';
+import '../comunity/notice_detail_page.dart';
 
 /// 공지사항/이벤트 페이지로 이동하는 버튼
 ///
-/// • SearchNearbyButton과 동일한 스타일
-/// • 점선 테두리, 흰색 배경
+/// • 연한 노란색 배경
+/// • 좌측에 notice.svg 아이콘
+/// • 우측에 공지사항 제목 랜덤 표시
 /// • 탭하면 InAppNoticAndEvent 페이지로 이동
-class NoticeEventButton extends StatelessWidget {
+class NoticeEventButton extends StatefulWidget {
   final String currentUserType;
+  final int? tabIndex; // 탭 인덱스 (변경 시 공지사항 재로드)
 
   const NoticeEventButton({
     super.key,
     required this.currentUserType,
+    this.tabIndex,
   });
 
-  /// 버튼 높이 계산 (기존의 절반)
-  double _calculateButtonHeight(double screenWidth) {
-    const hPad = 10;
-    const spacing = 10;
-    const ratio = 0.50;
+  @override
+  State<NoticeEventButton> createState() => _NoticeEventButtonState();
+}
 
-    final cardWidth = (screenWidth - hPad * 2 - spacing) / 2;
-    final cardHeight = cardWidth / ratio;
-    return cardHeight * 0.25; // 기존 0.5의 절반
+class _NoticeEventButtonState extends State<NoticeEventButton> {
+  String? _randomNoticeTitle;
+  Map<String, dynamic>? _selectedNotice; // 선택된 공지사항 전체 정보 저장
+  bool _isLoading = true;
+  int? _lastTabIndex; // 마지막 탭 인덱스 저장
+
+  @override
+  void initState() {
+    super.initState();
+    _lastTabIndex = widget.tabIndex;
+    _loadRandomNotice();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final screenW = MediaQuery.of(context).size.width;
-    final buttonH = _calculateButtonHeight(screenW);
+  void didUpdateWidget(NoticeEventButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 탭 인덱스가 변경되었고, 데일리 탭(인덱스 0)으로 돌아온 경우 공지사항 다시 로드
+    if (widget.tabIndex != null && 
+        widget.tabIndex != _lastTabIndex && 
+        widget.tabIndex == 0) {
+      _lastTabIndex = widget.tabIndex;
+      _loadRandomNotice();
+    }
+  }
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: () => Navigator.push(
+  /// 공지사항 목록을 불러와서 랜덤으로 하나 선택
+  Future<void> _loadRandomNotice() async {
+    try {
+      // 실제 사용자 타입 확인 (SharedPreferences에서)
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getString('userId');
+      final corpId = prefs.getString('corpId');
+      
+      String actualUserType = widget.currentUserType;
+      if (userId != null && userId.isNotEmpty) {
+        actualUserType = 'user';
+      } else if (corpId != null && corpId.isNotEmpty) {
+        actualUserType = 'corp';
+      }
+      
+      // API 호출
+      final response = await http.get(
+        Uri.parse('${AppConfig.apiBaseUrl}/notice-board?type=$actualUserType'),
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        if (data['success'] && data['items'] != null) {
+          final List<dynamic> items = data['items'];
+          if (items.isNotEmpty) {
+            // 랜덤으로 하나 선택
+            final randomIndex = math.Random().nextInt(items.length);
+            final selectedNotice = Map<String, dynamic>.from(items[randomIndex]);
+            setState(() {
+              _selectedNotice = selectedNotice;
+              _randomNoticeTitle = selectedNotice['title'] ?? '공지사항 / 이벤트 확인하기';
+              _isLoading = false;
+            });
+            return;
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('❌ 공지사항 로드 실패: $e');
+    }
+    
+    // 실패 시 기본 텍스트 표시
+    setState(() {
+      _randomNoticeTitle = '공지사항 / 이벤트 확인하기';
+      _isLoading = false;
+    });
+  }
+
+  /// 선택된 공지사항 상세 페이지로 이동
+  void _navigateToNoticeDetail() async {
+    if (_selectedNotice == null) {
+      // 공지사항이 없으면 전체 목록 페이지로 이동
+      Navigator.push(
         context,
         MaterialPageRoute(
           builder: (_) => InAppNoticAndEvent(
-            currentUserType: currentUserType,
+            currentUserType: widget.currentUserType,
           ),
         ),
-      ),
-      child: CustomPaint(
-        painter: _DashedBorderPainter(
-          color: Colors.grey,
-          strokeWidth: 2,
-          borderRadius: 12,
-          dashWidth: 5,
-          dashSpace: 3,
-        ),
-        child: Container(
-          height: buttonH,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.campaign_outlined,
-                size: buttonH * 0.5,
-                color: const Color(0xFFEAB349),
-              ),
-              const SizedBox(width: 12),
-              const Text(
-                '공지사항 / 이벤트 확인하기',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black,
-                ),
-              ),
-            ],
-          ),
+      );
+      return;
+    }
+
+    // 조회수 증가 API 호출 (백그라운드)
+    try {
+      await http.get(
+        Uri.parse('${AppConfig.apiBaseUrl}/notice-board/${_selectedNotice!['id']}'),
+      );
+    } catch (e) {
+      debugPrint('조회수 증가 실패: $e');
+    }
+
+    // 상세 페이지로 이동
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => NoticeDetailPage(
+          post: {
+            'id': _selectedNotice!['id'],
+            'title': _selectedNotice!['title'],
+            'content': _selectedNotice!['content'],
+            'created_at': _selectedNotice!['created_at'],
+          },
         ),
       ),
     );
   }
-}
-
-/// 점선 테두리를 그리는 CustomPainter
-class _DashedBorderPainter extends CustomPainter {
-  final Color color;
-  final double strokeWidth;
-  final double borderRadius;
-  final double dashWidth;
-  final double dashSpace;
-
-  _DashedBorderPainter({
-    required this.color,
-    required this.strokeWidth,
-    required this.borderRadius,
-    required this.dashWidth,
-    required this.dashSpace,
-  });
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = strokeWidth
-      ..style = PaintingStyle.stroke;
-
-    final path = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, 0, size.width, size.height),
-        Radius.circular(borderRadius),
-      ));
-
-    final dashPath = Path();
-    for (final metric in path.computeMetrics()) {
-      double distance = 0;
-      while (distance < metric.length) {
-        final start = distance;
-        final end = (distance + dashWidth).clamp(0, metric.length);
-        dashPath.addPath(
-          metric.extractPath(start, end.toDouble()),
-          Offset.zero,
-        );
-        distance += dashWidth + dashSpace;
-      }
-    }
-
-    canvas.drawPath(dashPath, paint);
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAB349).withOpacity(0.15), // 연한 노란색 배경
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          // 좌측 아이콘
+          SvgPicture.asset(
+            'assets/daily/notice.svg',
+            width: 24,
+            height: 24,
+          ),
+          const SizedBox(width: 12),
+          // 중앙 제목
+          Expanded(
+            child: InkWell(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => InAppNoticAndEvent(
+                    currentUserType: widget.currentUserType,
+                  ),
+                ),
+              ),
+              child: Text(
+                _isLoading ? '공지사항 / 이벤트 확인하기' : (_randomNoticeTitle ?? '공지사항 / 이벤트 확인하기'),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          // 우측 > 버튼
+          if (_selectedNotice != null)
+            InkWell(
+              onTap: _navigateToNoticeDetail,
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                child: const Icon(
+                  Icons.chevron_right,
+                  color: Colors.black87,
+                  size: 20,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

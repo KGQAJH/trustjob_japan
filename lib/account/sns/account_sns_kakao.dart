@@ -10,6 +10,7 @@ import '../../api/address_search.dart'; // 주소 가져오기 api
 import 'package:http/http.dart' as http;
 import '../../account/sns/signup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../config/app_config.dart'; // ✅ 환경 설정 import
 
 /// [구글 로그인 전용] 개인회원 가입 화면
 class AccountSnsFormKakao extends StatelessWidget {
@@ -50,7 +51,7 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
 
   // 필드별 서브 텍스트
   final Map<String, String> _placeholders = {
-    '이메일': '사용할 아이디',
+    '이메일': '카카오 이메일',
     '이름': '이름 입력',
     '생년월일': 'YYYYMMDD (- 제외)',
     '휴대전화': '- 제외하고 번호만 입력',
@@ -61,36 +62,72 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
   @override
   void initState() {
     super.initState();
-    _loadGoogleEmailIfExists();
-    _loadGoogleNameIfExists();
+    _loadKakaoInfoIfExists();
   }
 
-  /// 라우트 arguments에서 구글 이메일이 넘어온 경우, 해당 값을 이메일 필드에 세팅
-  void _loadGoogleEmailIfExists() {
+  /// 라우트 arguments에서 카카오 로그인 정보가 넘어온 경우 자동 적용
+  void _loadKakaoInfoIfExists() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final args = ModalRoute.of(context)?.settings.arguments;
       if (args is Map) {
-        final googleEmail = args['googleEmail'] as String?;
-        if (googleEmail != null && googleEmail.isNotEmpty) {
-          setState(() {
-            _controllers['이메일']?.text = googleEmail;
-          });
-        }
-      }
-    });
-  }
+        debugPrint('========================================');
+        debugPrint('🟡 [카카오 회원가입] 전달받은 정보:');
+        debugPrint('args: $args');
+        debugPrint('========================================');
 
-  /// 라우트 arguments에서 구글 이메일이 넘어온 경우, 해당 값을 이메일 필드에 세팅
-  void _loadGoogleNameIfExists() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final args = ModalRoute.of(context)?.settings.arguments;
-      if (args is Map) {
-        final googleDisplayName = args['googleDisplayName'] as String?;
-        if (googleDisplayName != null && googleDisplayName.isNotEmpty) {
+        // 이메일
+        final email = args['email'] as String?;
+        if (email != null && email.isNotEmpty) {
+          _controllers['이메일']?.text = email;
+        }
+
+        // 이름 (실명 우선, 없으면 닉네임)
+        final name = args['name'] as String?;
+        if (name != null && name.isNotEmpty) {
+          _controllers['이름']?.text = name;
+        } else {
+          final displayName = args['googleDisplayName'] as String?;
+          if (displayName != null && displayName.isNotEmpty) {
+            _controllers['이름']?.text = displayName;
+          }
+        }
+
+        // 생년월일 (birthyear + birthday 조합)
+        final birthyear = args['birthyear'] as String?;
+        final birthday = args['birthday'] as String?; // MMDD 형식
+        if (birthyear != null && birthyear.isNotEmpty) {
+          if (birthday != null && birthday.isNotEmpty) {
+            // YYYYMMDD 형식으로 조합
+            _controllers['생년월일']?.text = '$birthyear$birthday';
+          } else {
+            _controllers['생년월일']?.text = birthyear;
+          }
+        }
+
+        // 성별 ('male' -> '0', 'female' -> '1')
+        final gender = args['gender'] as String?;
+        if (gender != null && gender.isNotEmpty) {
           setState(() {
-            _controllers['이름']?.text = googleDisplayName;
+            if (gender.toLowerCase() == 'male') {
+              _selectedGender = '0';
+            } else if (gender.toLowerCase() == 'female') {
+              _selectedGender = '1';
+            }
           });
         }
+
+        // 휴대전화 (국가코드 제거 및 하이픈 제거)
+        final phone = args['phone'] as String?;
+        if (phone != null && phone.isNotEmpty) {
+          // +82 10-1234-5678 형식에서 01012345678 형식으로 변환
+          String cleanPhone = phone.replaceAll(RegExp(r'[^0-9]'), '');
+          if (cleanPhone.startsWith('82')) {
+            cleanPhone = '0${cleanPhone.substring(2)}';
+          }
+          _controllers['휴대전화']?.text = cleanPhone;
+        }
+
+        setState(() {}); // UI 업데이트
       }
     });
   }
@@ -172,9 +209,8 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
 
   // 서버에 가입 데이터 전송
   Future<void> _sendRegisterRequest(Map<String, dynamic> data) async {
-    // 실제 가입 로직은 register API로
-    // 여기서는 예시로 /register_google_user 라고 가정
-    final apiUrl = 'https://api.itlab.io.kr/login_kakao/register_kakao_user';
+    // AppConfig에서 API 서버 주소 가져오기
+    final apiUrl = '${AppConfig.apiBaseUrl}/login_kakao/register_kakao_user';
 
     try {
       final response = await http.post(

@@ -54,7 +54,8 @@
       "WebFetch(domain:play.google.com)",
       "WebSearch",
       "Bash(chmod:*)",
-      "Bash(git fetch:*)"
+      "Bash(git fetch:*)",
+      "Bash(ls:*)"
     ],
     "deny": [],
     "ask": []

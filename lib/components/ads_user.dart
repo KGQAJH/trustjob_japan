@@ -200,7 +200,7 @@ class _AdComponentUserState extends State<AdComponentUser> {
       eAds.sort(_dateDesc);
       fAds.sort(_dateDesc);
 
-      // ③ 합치기: A → B → C → D → E → F (빈 슬롯은 플레이스홀더 추가)
+      // ③ 합치기: A → B → C → D → E → F (빈 슬롯은 제외)
       final seen = <String>{};
       final ordered = <Map<String, dynamic>>[];
 
@@ -210,13 +210,6 @@ class _AdComponentUserState extends State<AdComponentUser> {
           final key = '${ad['userId']}';
           if (seen.add(key)) ordered.add(ad);
         }
-      } else {
-        ordered.add({
-          'isPlaceholder': true,
-          'adType': 'A',
-          'slotName': '🔥 탑 쇼케이스A',
-          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
-        });
       }
 
       // B 슬롯
@@ -225,13 +218,6 @@ class _AdComponentUserState extends State<AdComponentUser> {
           final key = '${ad['userId']}';
           if (seen.add(key)) ordered.add(ad);
         }
-      } else {
-        ordered.add({
-          'isPlaceholder': true,
-          'adType': 'B',
-          'slotName': '🔥 탑 쇼케이스B',
-          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
-        });
       }
 
       // C 슬롯
@@ -240,13 +226,6 @@ class _AdComponentUserState extends State<AdComponentUser> {
           final key = '${ad['userId']}';
           if (seen.add(key)) ordered.add(ad);
         }
-      } else {
-        ordered.add({
-          'isPlaceholder': true,
-          'adType': 'C',
-          'slotName': '🌟 쇼케이스C',
-          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
-        });
       }
 
       // D 슬롯
@@ -255,13 +234,6 @@ class _AdComponentUserState extends State<AdComponentUser> {
           final key = '${ad['userId']}';
           if (seen.add(key)) ordered.add(ad);
         }
-      } else {
-        ordered.add({
-          'isPlaceholder': true,
-          'adType': 'D',
-          'slotName': '🌟 쇼케이스D',
-          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
-        });
       }
 
       // E 슬롯
@@ -270,13 +242,6 @@ class _AdComponentUserState extends State<AdComponentUser> {
           final key = '${ad['userId']}';
           if (seen.add(key)) ordered.add(ad);
         }
-      } else {
-        ordered.add({
-          'isPlaceholder': true,
-          'adType': 'E',
-          'slotName': '💚 라이트E',
-          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
-        });
       }
 
       // F 슬롯
@@ -285,13 +250,6 @@ class _AdComponentUserState extends State<AdComponentUser> {
           final key = '${ad['userId']}';
           if (seen.add(key)) ordered.add(ad);
         }
-      } else {
-        ordered.add({
-          'isPlaceholder': true,
-          'adType': 'F',
-          'slotName': '💚 라이트F',
-          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
-        });
       }
 
       if (!mounted) return;
@@ -307,11 +265,23 @@ class _AdComponentUserState extends State<AdComponentUser> {
         pages.add(page);
       }
 
+      // 플레이스홀더 제거 (빈 슬롯은 표시하지 않음)
+      final filteredAds = ordered.where((ad) => ad['isPlaceholder'] != true).toList();
+      final filteredPages = <List<Map<String, dynamic>>>[];
+      for (int i = 0; i < filteredAds.length; i += 2) {
+        final page = <Map<String, dynamic>>[];
+        page.add(filteredAds[i]);
+        if (i + 1 < filteredAds.length) {
+          page.add(filteredAds[i + 1]);
+        }
+        filteredPages.add(page);
+      }
+      
       setState(() {
         _ads
           ..clear()
-          ..addAll(ordered);
-        _adPages = pages;
+          ..addAll(filteredAds);
+        _adPages = filteredPages;
         _currentCardIndex = 0;
       });
       debugPrint('▶ ads length = ${_ads.length}, pages = ${pages.length}');

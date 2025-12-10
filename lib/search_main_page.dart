@@ -10,6 +10,7 @@ import 'search/nearmap_corp.dart';
 import 'search/category_user_page.dart';
 import 'search/category_corp_page.dart';
 import 'cash/SubscriptionPage.dart';
+import 'cash/SubscriptionPageUser.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 
 /// 통합 검색 페이지 (니어 + 검색)
@@ -38,6 +39,7 @@ class _SearchMainPageState extends State<SearchMainPage>
   bool _hasSearchUnlock = false;
   bool _isCheckingAccess = true;
   String? _corpId;
+  String? _userId;
 
   @override
   void initState() {
@@ -51,6 +53,17 @@ class _SearchMainPageState extends State<SearchMainPage>
       _checkSearchAccess();
     } else {
       _isCheckingAccess = false;
+      _loadUserInfo();
+    }
+  }
+
+  Future<void> _loadUserInfo() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getString('userId');
+    if (mounted) {
+      setState(() {
+        _userId = userId;
+      });
     }
   }
 
@@ -58,6 +71,7 @@ class _SearchMainPageState extends State<SearchMainPage>
     try {
       final prefs = await SharedPreferences.getInstance();
       final corpId = prefs.getString('corpId');
+      final userId = prefs.getString('userId');
 
       if (corpId == null || corpId.isEmpty) {
         setState(() {
@@ -69,6 +83,7 @@ class _SearchMainPageState extends State<SearchMainPage>
 
       setState(() {
         _corpId = corpId;
+        _userId = userId;
       });
 
       final response = await http.get(
@@ -132,6 +147,30 @@ class _SearchMainPageState extends State<SearchMainPage>
             ],
             tabController: _tabController,
             isScrolled: false,
+            onShop: () {
+              // 상점 페이지로 이동
+              if (widget.currentUserType == 'user') {
+                Navigator.pushNamed(
+                  context,
+                  '/SubscriptionPageUser',
+                  arguments: {
+                    'userId': _userId ?? '',
+                    'corpId': _corpId ?? '',
+                    'currentUserType': 'user',
+                  },
+                );
+              } else {
+                Navigator.pushNamed(
+                  context,
+                  '/SubscriptionPage',
+                  arguments: {
+                    'userId': _userId ?? '',
+                    'corpId': _corpId ?? '',
+                    'currentUserType': 'corp',
+                  },
+                );
+              }
+            },
           ),
 
           // 검색 입력창 (검색 탭에서만 표시)
