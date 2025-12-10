@@ -133,18 +133,60 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
       }
 
       // 휴대폰 번호 자동 입력 (SNS에서 제공하는 경우)
+      String? rawPhone;
       if (snsUserInfo['mobile']?.isNotEmpty == true) {
-        // 네이버: mobile
-        phoneController.text = snsUserInfo['mobile'].replaceAll(RegExp(r'[^0-9]'), '');
-        phoneAutoFilled = true;
+        rawPhone = snsUserInfo['mobile'];
       } else if (snsUserInfo['phoneNumber']?.isNotEmpty == true) {
-        // 카카오: phoneNumber (형식: +82 10-1234-5678)
-        phoneController.text = snsUserInfo['phoneNumber'].replaceAll(RegExp(r'[^0-9]'), '');
-        phoneAutoFilled = true;
+        rawPhone = snsUserInfo['phoneNumber'];
       } else if (snsUserInfo['phone']?.isNotEmpty == true) {
-        // 구글/애플: phone
-        phoneController.text = snsUserInfo['phone'].replaceAll(RegExp(r'[^0-9]'), '');
+        rawPhone = snsUserInfo['phone'];
+      }
+
+      if (rawPhone != null) {
+        // 숫자만 추출
+        String cleanPhone = rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
+        // 국가코드 82로 시작하면 0으로 변환 (821012345678 -> 01012345678)
+        if (cleanPhone.startsWith('82') && cleanPhone.length > 10) {
+          cleanPhone = '0${cleanPhone.substring(2)}';
+        }
+        phoneController.text = cleanPhone;
         phoneAutoFilled = true;
+      }
+
+      // ✅ 성별 자동 입력
+      final gender = snsUserInfo['gender'];
+      if (gender != null && gender.toString().isNotEmpty) {
+        final genderStr = gender.toString().toLowerCase();
+        if (genderStr == 'male' || genderStr == 'm') {
+          selectedGender = 'male';
+        } else if (genderStr == 'female' || genderStr == 'f') {
+          selectedGender = 'female';
+        }
+      }
+
+      // ✅ 생년월일 자동 입력
+      final birthYear = snsUserInfo['birthYear'] ?? snsUserInfo['birthyear'];
+      final birthday = snsUserInfo['birthday'];
+
+      if (birthYear != null && birthYear.toString().isNotEmpty) {
+        try {
+          int year = int.parse(birthYear.toString());
+          int month = 1;
+          int day = 1;
+
+          if (birthday != null && birthday.toString().isNotEmpty) {
+            // 카카오: MMDD, 네이버: MM-DD
+            String bdStr = birthday.toString().replaceAll('-', '');
+            if (bdStr.length >= 4) {
+              month = int.parse(bdStr.substring(0, 2));
+              day = int.parse(bdStr.substring(2, 4));
+            }
+          }
+
+          birthDate = DateTime(year, month, day);
+        } catch (e) {
+          debugPrint('생년월일 파싱 오류: $e');
+        }
       }
 
       // 카카오의 경우 닉네임을 아이디로 사용하거나 별도 생성
@@ -161,6 +203,16 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
       if (snsType == 'naver' && idController.text.isEmpty) {
         idController.text = 'naver_${snsId}';
       }
+
+      // ✅ 디버그 로그
+      debugPrint('========================================');
+      debugPrint('📋 [SNS 회원가입] 자동 입력된 정보:');
+      debugPrint('snsUserInfo: $snsUserInfo');
+      debugPrint('이름: ${nameController.text}');
+      debugPrint('전화번호: ${phoneController.text}');
+      debugPrint('성별: $selectedGender');
+      debugPrint('생년월일: $birthDate');
+      debugPrint('========================================');
     });
   }
 
@@ -297,6 +349,52 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
               SizedBox(width: 8.w),
               Text('${_getSnsDisplayName()}에서 가져온 휴대폰: ${phoneController.text}',
                   style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR', color: Colors.green.shade700)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // ✅ 생년월일 자동 입력 표시
+    if (birthDate != null && (snsUserInfo['birthYear'] != null || snsUserInfo['birthyear'] != null)) {
+      autoFields.add(
+        Container(
+          padding: EdgeInsets.all(12.w),
+          margin: EdgeInsets.only(bottom: 8.h),
+          decoration: BoxDecoration(
+            color: Colors.purple.shade50,
+            borderRadius: BorderRadius.circular(8.r),
+            border: Border.all(color: Colors.purple.shade200),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.purple, size: 20.sp),
+              SizedBox(width: 8.w),
+              Text('${_getSnsDisplayName()}에서 가져온 생년월일: ${birthDate!.year}.${birthDate!.month.toString().padLeft(2, '0')}.${birthDate!.day.toString().padLeft(2, '0')}',
+                  style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR', color: Colors.purple.shade700)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // ✅ 성별 자동 입력 표시
+    if (selectedGender != null && snsUserInfo['gender'] != null) {
+      autoFields.add(
+        Container(
+          padding: EdgeInsets.all(12.w),
+          margin: EdgeInsets.only(bottom: 8.h),
+          decoration: BoxDecoration(
+            color: Colors.orange.shade50,
+            borderRadius: BorderRadius.circular(8.r),
+            border: Border.all(color: Colors.orange.shade200),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.orange, size: 20.sp),
+              SizedBox(width: 8.w),
+              Text('${_getSnsDisplayName()}에서 가져온 성별: ${selectedGender == 'male' ? '남성' : '여성'}',
+                  style: TextStyle(fontSize: 14.sp, fontFamily: 'NotoSansKR', color: Colors.orange.shade700)),
             ],
           ),
         ),
