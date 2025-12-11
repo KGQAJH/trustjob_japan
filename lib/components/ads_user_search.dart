@@ -200,7 +200,7 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
       eAds.sort(_dateDesc);
       fAds.sort(_dateDesc);
 
-      // ③ 합치기: A → B → C → D → E → F (빈 슬롯은 플레이스홀더 추가)
+      // ③ 합치기: A → B → C → D → E → F (빈 슬롯은 추가하지 않음)
       final seen = <String>{};
       final ordered = <Map<String, dynamic>>[];
 
@@ -210,13 +210,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
           final key = '${ad['userId']}';
           if (seen.add(key)) ordered.add(ad);
         }
-      } else {
-        ordered.add({
-          'isPlaceholder': true,
-          'adType': 'SEARCH_A',
-          'slotName': '🔍 검색 프리미어A',
-          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
-        });
       }
 
       // SEARCH_B 슬롯
@@ -225,13 +218,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
           final key = '${ad['userId']}';
           if (seen.add(key)) ordered.add(ad);
         }
-      } else {
-        ordered.add({
-          'isPlaceholder': true,
-          'adType': 'SEARCH_B',
-          'slotName': '🔍 검색 프리미어B',
-          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
-        });
       }
 
       // SEARCH_C 슬롯
@@ -240,13 +226,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
           final key = '${ad['userId']}';
           if (seen.add(key)) ordered.add(ad);
         }
-      } else {
-        ordered.add({
-          'isPlaceholder': true,
-          'adType': 'SEARCH_C',
-          'slotName': '🔍 검색 부스터C',
-          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
-        });
       }
 
       // SEARCH_D 슬롯
@@ -255,13 +234,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
           final key = '${ad['userId']}';
           if (seen.add(key)) ordered.add(ad);
         }
-      } else {
-        ordered.add({
-          'isPlaceholder': true,
-          'adType': 'SEARCH_D',
-          'slotName': '🔍 검색 부스터D',
-          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
-        });
       }
 
       // SEARCH_E 슬롯
@@ -270,13 +242,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
           final key = '${ad['userId']}';
           if (seen.add(key)) ordered.add(ad);
         }
-      } else {
-        ordered.add({
-          'isPlaceholder': true,
-          'adType': 'SEARCH_E',
-          'slotName': '🔍 검색 추천E',
-          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
-        });
       }
 
       // SEARCH_F 슬롯
@@ -285,13 +250,6 @@ class _AdComponentUserSearchState extends State<AdComponentUserSearch> {
           final key = '${ad['userId']}';
           if (seen.add(key)) ordered.add(ad);
         }
-      } else {
-        ordered.add({
-          'isPlaceholder': true,
-          'adType': 'SEARCH_F',
-          'slotName': '🔍 검색 추천F',
-          'slotDesc': '현재 광고가 등록되어 있지 않습니다.',
-        });
       }
 
       if (!mounted) return;

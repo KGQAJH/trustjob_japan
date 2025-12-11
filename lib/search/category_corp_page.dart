@@ -2,19 +2,14 @@
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'dart:ui';
 import 'dart:convert';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lottie/lottie.dart';
 import '../components/big_ads2.dart';
 import '../components/ads_company_search.dart';
 import '../components/watermarked_image.dart';
-import '../my_profile/corp/profile_corp.dart';
-import 'nearmap.dart';
-import '../components/bottom_nv.dart';
-import '../components/popup/popup_select_job_search.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
 import '../maching_card/corp/match_card_user.dart';
-import '../components/popup/popup_sort.dart';
 import '../components/popup/popup_single_filter.dart';
 
 class CategoryCorpPage extends StatefulWidget {
@@ -31,71 +26,48 @@ class CategoryCorpPage extends StatefulWidget {
   _CategoryCorpPageState createState() => _CategoryCorpPageState();
 }
 
+class _FilterHeaderDelegate extends SliverPersistentHeaderDelegate {
+  _FilterHeaderDelegate({required this.child, required this.height});
+  final Widget child;
+  final double height;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return SizedBox(
+      height: height,
+      child: Material(
+        color: Colors.white,
+        elevation: overlapsContent ? 2 : 0,
+        child: child,
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _FilterHeaderDelegate oldDelegate) {
+    return oldDelegate.child != child || oldDelegate.height != height;
+  }
+}
+
 class _CategoryCorpPageState extends State<CategoryCorpPage>
     with SingleTickerProviderStateMixin {
-  TextEditingController _searchController = TextEditingController();
   List<Map<String, dynamic>> _companyList = [];
   // _selectedFilters: 드롭다운 및 간단한 칩에서 선택한 필터 조건을 저장 (예: {"지역": "서울", "업종": "요식업"})
   Map<String, dynamic> _selectedFilters = {};
-  String _jobCategory = ''; // 대분류
-  String _jobSubCategory = ''; // 중분류
-  String _jobItem = ''; // 소분류(leaf)
   String? _userId;
   // 최초 진입 시에는 검색 전 상태
   bool _hasSearched = false;
   // 무한 스크롤 관련
   int _displayedCount = 5; // 현재 표시된 회사 수
   bool _isLoading = false; // 로딩 상태
+  bool _isScrolled = false; // 상/하 스크롤 감지
   final ScrollController _scrollController = ScrollController();
-
-  /// ── 키 범주(‘170 이상 ~ 175 미만’ 등) 매칭 함수 ──────────────────
-  bool _matchHeight(String rawHeight, List<String> ranges) {
-    // 유저 키 → 숫자(double)로 변환
-    final hNum = double.tryParse(
-        rawHeight.replaceAll(RegExp(r'[^0-9.]'), '')); // '172cm'→172
-    if (hNum == null) return false;
-
-    for (final r in ranges) {
-      // 숫자만 추출
-
-      // ✔️ 최종: 백슬래시 하나만
-      final nums = RegExp(r'\d+')
-          .allMatches(r)
-          .map((m) => int.parse(m.group(0)!))
-          .toList();
-
-      if (r.contains('미만') && nums.length == 1) {
-        if (hNum < nums[0]) return true; // '150 미만'
-      } else if (r.contains('이상') && !r.contains('미만') && nums.length == 1) {
-        if (hNum >= nums[0]) return true; // '180 이상'
-      } else if (r.contains('이상') && r.contains('미만') && nums.length == 2) {
-        if (hNum >= nums[0] && hNum < nums[1]) return true; // '170 이상 ~ 175 미만'
-      }
-    }
-    return false;
-  }
-
-  // + 라벨 → PopupSort 섹션 키 매핑
-  String? _labelToSection(String label) {
-    switch (label) {
-      case '직종':
-        return 'job';
-      case '지역':
-        return 'city';
-      case '경력':
-        return 'usercareer';
-      case '급여':
-        return 'workinput1';
-      case '근무형태':
-        return 'workType';
-      case '복지':
-        return 'workinput2'; // 복지 + 휴무일 포함
-      case '규모':
-        return 'corpinfo'; // 인원수 기반
-      default:
-        return null;
-    }
-  }
 
   @override
   void initState() {
@@ -194,11 +166,52 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     final filtered = _getFilteredCompanyList();
     final displayedList = filtered.take(_displayedCount).toList();
     final hasMore = _displayedCount < filtered.length;
+    final adIndex = displayedList.length >= 5 ? 5 : -1; // 5번째 항목 아래 노출
+    final totalCount = displayedList.length + (adIndex != -1 ? 1 : 0);
 
-    return CustomScrollView(
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        // 수직 스크롤만 감지 (CustomScrollView의 스크롤만)
+        if (notification.metrics.axis == Axis.vertical) {
+          final isScrolled = notification.metrics.pixels > 10;
+          if (_isScrolled != isScrolled) {
+            setState(() {
+              _isScrolled = isScrolled;
+            });
+          }
+        }
+        return false; // 이벤트 전파 허용
+      },
+      child: CustomScrollView(
       controller: _scrollController,
       slivers: [
-        SliverToBoxAdapter(child: _buildSortChips()),
+        SliverPersistentHeader(
+          pinned: true,
+          floating: false,
+          delegate: _FilterHeaderDelegate(
+            child: SizedBox(height: 56, child: _buildSortChips()),
+            height: 56,
+          ),
+        ),
+        // 스크롤 감지 그라데이션 (필터 칩 프레임 아래에 노출)
+        SliverToBoxAdapter(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            height: _isScrolled ? 8 : 0,
+            decoration: BoxDecoration(
+              gradient: _isScrolled
+                  ? LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.08), // 프레임 바로 아래에서 시작
+                        Colors.transparent,
+                      ],
+                    )
+                  : null,
+            ),
+          ),
+        ),
         SliverToBoxAdapter(child: SizedBox(height: 10)),
         SliverToBoxAdapter(
           child: Padding(
@@ -211,8 +224,16 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         if (displayedList.isNotEmpty)
           SliverList(
             delegate: SliverChildBuilderDelegate(
-              (context, index) => _buildCompanyCard(displayedList[index], index),
-              childCount: displayedList.length,
+              (context, index) {
+                if (adIndex != -1 && index == adIndex) {
+                  // 광고 슬롯 (광고 없으면 내부에서 shrink)
+                  return const AdSlider2();
+                }
+                final dataIndex =
+                    (adIndex != -1 && index > adIndex) ? index - 1 : index;
+                return _buildCompanyCard(displayedList[dataIndex], dataIndex);
+              },
+              childCount: totalCount,
             ),
           ),
         // 로딩 UI (더 불러올 항목이 있을 때만 표시)
@@ -259,15 +280,8 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               ),
             ),
           ),
-        SliverToBoxAdapter(child: SizedBox(height: 10)),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
-            child: AdSlider2(horizontalPadding: 10),
-          ),
-        ),
-        SliverToBoxAdapter(child: SizedBox(height: 20)),
       ],
+      ),
     );
   }
 
@@ -297,18 +311,21 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     }
   }
 
-  // 선택된 필터 개수 계산
+  // 선택된 필터 개수 계산 (한글 키만 카운트하여 중복 방지)
   int get _selectedFilterCount {
     int count = 0;
-    _selectedFilters.forEach((key, value) {
-      if (key != 'keyword' && value != null) {
+    // 한글 키만 카운트 (영문 키는 중복이므로 제외)
+    final koreanKeys = ['직종', '지역', '경력', '급여', '근무형태', '복지', '규모'];
+    for (final key in koreanKeys) {
+      final value = _selectedFilters[key];
+      if (value != null) {
         if (value is List) {
           if (value.isNotEmpty) count++;
         } else if (value.toString().isNotEmpty) {
           count++;
         }
       }
-    });
+    }
     return count;
   }
 
@@ -316,62 +333,76 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     // 필터가 선택되면 '전체' 칩을 숨김
     final bool hasSelectedFilters = _selectedFilterCount > 0;
     
-    return Padding(
+    return Container(
+      color: Color(0xFFF5F5F5), // 연한 회색 배경
+      child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: Row(
         children: [
-          // 필터 아이콘 (가장 좌측, 전체 칩이 있던 위치)
+          // 필터 아이콘 (가장 좌측, 3D 뉴모피즘 스타일)
           if (hasSelectedFilters)
             Container(
               margin: EdgeInsets.only(right: 8),
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  ActionChip(
-                    avatar: Icon(
-                      Icons.filter_list,
-                      color: Color(0xFFEAB349),
-                      size: 20,
-                    ),
-                    label: Text(
-                      '필터',
-                      style: TextStyle(
-                        color: Color(0xFFEAB349),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    backgroundColor: Color(0xFFEAB349).withOpacity(0.1),
-                    side: BorderSide(
-                      color: Color(0xFFEAB349),
-                      width: 1,
-                    ),
-                    onPressed: () {
+                  GestureDetector(
+                    onTap: () {
                       // 필터 아이콘 클릭 시 전체 필터 팝업 열기
                       _showAllFiltersPopup();
                     },
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: Color(0xFFE8E8E8),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          // 외곽 어두운 그림자 (오른쪽 아래)
+                          BoxShadow(
+                            color: Colors.grey.shade400,
+                            offset: Offset(4, 4),
+                            blurRadius: 8,
+                            spreadRadius: 1,
+                          ),
+                          // 외곽 밝은 그림자 (왼쪽 위)
+                          BoxShadow(
+                            color: Colors.white,
+                            offset: Offset(-4, -4),
+                            blurRadius: 8,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: Icon(
+                          Icons.tune,
+                          color: Colors.grey[700],
+                          size: 24,
+                        ),
+                      ),
+                    ),
                   ),
                   // 필터 개수 배지
                   Positioned(
                     top: -4,
                     right: -4,
                     child: Container(
-                      padding: EdgeInsets.all(4),
+                      width: 20,
+                      height: 20,
                       decoration: BoxDecoration(
                         color: Colors.red,
                         shape: BoxShape.circle,
                       ),
-                      constraints: BoxConstraints(
-                        minWidth: 20,
-                        minHeight: 20,
-                      ),
-                      child: Center(
+                      alignment: Alignment.center,
                         child: Text(
                           '$_selectedFilterCount',
+                        textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 10,
+                          fontSize: 11,
                             fontWeight: FontWeight.bold,
-                          ),
+                          height: 1,
                         ),
                       ),
                     ),
@@ -385,21 +416,16 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
               child: Wrap(
                 spacing: 8,
                 children: [
-                  // 전체(초기화) 칩은 필터가 없을 때만 표시
-                  if (!hasSelectedFilters)
-                    _buildDropdownChip('전체'),
                   _buildDropdownChip('직종'),
                   _buildDropdownChip('지역'),
-                  _buildDropdownChip('경력'),
-                  _buildDropdownChip('급여'),
-                  _buildDropdownChip('근무형태'),
-                  _buildDropdownChip('복지'),
-                  _buildDropdownChip('규모'),
+                  _buildDropdownChip('채용조건'),
+                  _buildDropdownChip('회사 정보'),
                 ],
               ),
             ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -408,13 +434,25 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   void _showAllFiltersPopup() async {
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
-      barrierDismissible: false,
-      builder: (_) => PopupSort(
-        initialSection: null, // 첫 탭 지정 없음
+      barrierDismissible: true,
+      barrierColor: Colors.transparent,
+      builder: (_) => PopupSingleFilter(
+        filterType: '전체 필터',
+        initialValues: _selectedFilters,
       ),
     );
 
     if (result == null || !mounted) return;
+
+    // 모두 초기화 처리
+    if (result.containsKey('_reset') && result['_reset'] == true) {
+      setState(() {
+        _selectedFilters.clear();
+        _hasSearched = false;
+        _displayedCount = 5;
+      });
+      return;
+    }
 
     // 필터 결과 처리
     setState(() {
@@ -479,17 +517,14 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         return _selectedFilters.containsKey('업종') || _selectedFilters.containsKey('job');
       case '지역':
         return _selectedFilters.containsKey('지역') || _selectedFilters.containsKey('city');
-      case '경력':
-        return _selectedFilters.containsKey('경력') || _selectedFilters.containsKey('career');
-      case '급여':
-        return _selectedFilters.containsKey('급여') || _selectedFilters.containsKey('salary');
-      case '근무형태':
-        return _selectedFilters.containsKey('근무형태') || _selectedFilters.containsKey('workType');
-      case '복지':
+      case '채용조건':
+        return _selectedFilters.containsKey('경력') || _selectedFilters.containsKey('career') ||
+               _selectedFilters.containsKey('급여') || _selectedFilters.containsKey('salary') ||
+               _selectedFilters.containsKey('근무형태') || _selectedFilters.containsKey('workType');
+      case '회사 정보':
         return _selectedFilters.containsKey('복지') || _selectedFilters.containsKey('benefits') || 
-               _selectedFilters.containsKey('휴무일') || _selectedFilters.containsKey('holiday');
-      case '규모':
-        return _selectedFilters.containsKey('규모') || _selectedFilters.containsKey('employee');
+               _selectedFilters.containsKey('휴무일') || _selectedFilters.containsKey('holiday') ||
+               _selectedFilters.containsKey('규모') || _selectedFilters.containsKey('employee');
       default:
         return false;
     }
@@ -498,19 +533,50 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   Widget _buildDropdownChip(String label) {
     final bool isSelected = _isFilterSelected(label);
     
-    return ActionChip(
-      label: Text(
+    return GestureDetector(
+      onTap: () async {
+        await _handleChipTap(label);
+      },
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: Color(0xFFE8E8E8),
+          borderRadius: BorderRadius.circular(25),
+          boxShadow: [
+            // 외곽 어두운 그림자 (오른쪽 아래)
+            BoxShadow(
+              color: Colors.grey.shade400,
+              offset: Offset(3, 3),
+              blurRadius: 6,
+              spreadRadius: 1,
+            ),
+            // 외곽 밝은 그림자 (왼쪽 위)
+            BoxShadow(
+              color: Colors.white,
+              offset: Offset(-3, -3),
+              blurRadius: 6,
+              spreadRadius: 1,
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
         label,
         style: TextStyle(
-          color: isSelected ? Colors.black : Colors.white,
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                color: isSelected ? Color(0xFFEAB349) : Colors.grey[700],
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                fontSize: 14,
+              ),
+            ),
+          ],
         ),
       ),
-      backgroundColor: isSelected 
-          ? Color(0xFFEAB349) // 노란색
-          : Color.fromARGB(255, 234, 179, 73),
-      side: BorderSide.none, // ✅ 테두리 제거
-      onPressed: () async {
+    );
+  }
+
+  Future<void> _handleChipTap(String label) async {
         /* ───────────── 전체(초기화) 전용 처리 ───────────── */
         if (label == '전체') {
           setState(() {
@@ -595,8 +661,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
           _displayedCount = 5; // 필터 적용 시 표시 개수 초기화
         });
         _fetchCompanies();
-      },
-    );
   }
 
   /// 회사 목록 출력: 선택된 필터 조건에 따라 _companyList를 필터링합니다.
@@ -1368,26 +1432,6 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     }
     final String worktypeText = worktypeList.join(", ");
 
-    String rawWorkPeriod = company["workPeriod"] ?? '';
-    List<String> workperiodList = [];
-    if (rawWorkPeriod.isNotEmpty) {
-      try {
-        final List<dynamic> decoded = jsonDecode(rawWorkPeriod);
-        workperiodList = decoded.map((e) => e.toString()).toList();
-      } catch (e) {
-        workperiodList = [rawWorkPeriod];
-      }
-    }
-    final String workperiodText = workperiodList.join(", ");
-    final natCode = company["nationality"] ?? 4;
-    final natText = switch (natCode) {
-      0 => "한국인",
-      1 => "중국인",
-      2 => "일본인",
-      3 => "미국인",
-      4 => "이외 국가",
-      _ => "미설정",
-    };
     final List<String> images = (company['corp_images'] as List<dynamic>?)
             ?.map((e) => e.toString())
             .toList() ??
@@ -1396,6 +1440,143 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
     int index = _companyList.indexOf(company); // ✅ currentIndex 지정용
     final newItem = Map<String, dynamic>.from(company);
     newItem['corpId'] = company['corpId']; // ✅ 키 이름 맞춰줌
+
+    String _asText(dynamic v) {
+      if (v == null) return '-';
+      if (v is List) {
+        // 빈 문자열 필터링
+        final filtered = v.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
+        if (filtered.isEmpty) return '-';
+        return filtered.join(', ');
+      }
+      return v.toString();
+    }
+
+    final nameText = company["corpName"] ?? company["name"] ?? "회사명 없음";
+    final addrText =
+        company["corpAdrees"] ?? company["address"] ?? company["corpAddress"] ?? "-";
+    
+    String _scaleLabel(String raw) {
+      if (raw.isEmpty || raw == '-') return '-';
+      
+      // 규모 값 치환 로직
+      final trimmed = raw.trim();
+      
+      // 쉼표로 구분된 여러 값이 있을 수 있음
+      final parts = trimmed.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+      
+      // 각 부분을 확인하여 치환
+      final has500 = parts.any((p) => p.contains('500명 이상'));
+      final has300 = parts.any((p) => p.contains('300명 이상'));
+      final has30 = parts.any((p) => p.contains('30명 이상'));
+      final has50 = parts.any((p) => p.contains('50명 이상'));
+      final has100 = parts.any((p) => p.contains('100명 이상') || p.contains('인원 수 100명 이상'));
+      final has10Over = parts.any((p) => p.contains('10명 이상'));
+      final has10Under = parts.any((p) => p.contains('10명 미만'));
+      
+      // 우선순위: 대기업 > 중견기업 > 중소기업 > 스타트업 > 업체
+      if (has500) {
+        return '#대기업';
+      }
+      
+      if (has300) {
+        return '#중견기업';
+      }
+      
+      if (has30 || has50 || has100) {
+        return '#중소기업';
+      }
+      
+      if (has10Over) {
+        return '#스타트업';
+      }
+      
+      if (has10Under) {
+        return '#업체';
+      }
+      
+      // 매칭되지 않으면 원본 반환
+      return raw;
+    }
+
+    String _jobFromTarget(Map<String, dynamic> data) {
+      // /allcorp API는 corpJobs 키로 직종을 반환
+      final rawJobs = data['corpJobs'] ?? data['jobs'];
+      
+      if (rawJobs == null) return '-';
+      
+      List<String> jobList = [];
+      
+      // JSON 문자열인 경우 파싱
+      if (rawJobs is String) {
+        try {
+          final decoded = jsonDecode(rawJobs);
+          if (decoded is List) {
+            jobList = decoded.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
+          } else if (decoded.toString().trim().isNotEmpty) {
+            jobList = [decoded.toString()];
+          }
+        } catch (_) {
+          // JSON 파싱 실패 시 쉼표로 구분된 문자열로 처리
+          if (rawJobs.trim().isNotEmpty) {
+            jobList = rawJobs.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+          }
+        }
+      } else if (rawJobs is List) {
+        // 이미 List인 경우
+        jobList = rawJobs.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
+      } else if (rawJobs.toString().trim().isNotEmpty) {
+        jobList = [rawJobs.toString()];
+      }
+      
+      // 빈 리스트인 경우
+      if (jobList.isEmpty) return '-';
+      
+      // 텍스트와 쉼표만으로 구성된 문자열 반환
+      return jobList.join(', ');
+    }
+
+    // /allcorp API는 corpemployee 키로 규모를 반환
+    final rawScale = _asText(company["corpemployee"] ?? company["employee"] ?? company["corpEmp"] ?? company["scale"]);
+    final scaleText = _scaleLabel(rawScale);
+    final jobText = _jobFromTarget(company);
+    String _salaryText(String raw) {
+      if (raw.isEmpty || raw == '-') return '-';
+      
+      // JSON 문자열인 경우 파싱 (빈 값 필터링)
+      final trimmed = raw.trim();
+      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+        try {
+          final decoded = jsonDecode(trimmed);
+          if (decoded is List) {
+            final filtered = decoded.map((e) => e.toString()).where((e) => e.trim().isNotEmpty).toList();
+            if (filtered.isEmpty) return '-';
+            final joined = filtered.join(', ');
+            if (joined.contains('협의')) return '회사 내규에 따라 협의';
+            return joined;
+          }
+        } catch (_) {
+          // JSON 파싱 실패 시 일반 문자열로 처리
+        }
+      }
+      
+      // 쉼표로 구분된 문자열에서 빈 값 제거
+      if (trimmed.contains(',')) {
+        final parts = trimmed.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        if (parts.isEmpty) return '-';
+        final joined = parts.join(', ');
+        if (joined.contains('협의')) return '회사 내규에 따라 협의';
+        return joined;
+      }
+      
+      if (trimmed.isEmpty) return '-';
+      if (trimmed.contains('협의')) return '회사 내규에 따라 협의';
+      return trimmed;
+    }
+
+    final salaryText =
+        _salaryText(_asText(company["salary"] ?? company["corpSalary"] ?? company["workPay"]));
+    final contractText = worktypeText.isNotEmpty ? worktypeText : "-";
 
     return GestureDetector(
       onTap: () {
@@ -1413,199 +1594,235 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
         );
       },
       child: Container(
-        margin: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(0),
+          borderRadius: BorderRadius.circular(12),
           boxShadow: const [
             BoxShadow(
-              color: Color.fromARGB(60, 0, 0, 0),
-              blurRadius: 15,
-              offset: Offset(0, 0),
+              color: Color.fromARGB(40, 0, 0, 0),
+              blurRadius: 14,
+              offset: Offset(0, 6),
             ),
           ],
         ),
-        child: Column(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              const double imageHeight = 220; // 이미지 높이
+              const double panelMaxHeight = 200; // 패널 최대 높이
+              // 이미지 + 패널 높이 합산하여 Stack의 유한 높이 보장
+              final double totalHeight = imageHeight + panelMaxHeight;
+              return Stack(
           children: [
-            // 🔽 상단 이미지 영역
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 왼쪽 큰 이미지
-                Expanded(
-                  flex: 2,
-                  child: Container(
-                    height: 200,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey),
-                      color: Colors.grey[300],
-                    ),
-                    child: images.length > 0
+                  SizedBox(
+                    width: double.infinity,
+                    height: totalHeight, // 이미지 + 패널 영역 높이
+                    child: images.isNotEmpty
                         ? WatermarkedNetworkImage(
                             imageUrl: images[0],
                             fit: BoxFit.cover,
-                            errorWidget: Center(
-                              child: Icon(Icons.image_not_supported,
-                                  color: Colors.grey[600]),
+                            errorWidget: Container(
+                              color: Colors.grey[800],
+                              alignment: Alignment.center,
+                              child: Image.asset(
+                                'assets/icon_img/match/no_img_corp.png',
+                                fit: BoxFit.contain,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Icon(Icons.image_not_supported,
+                                      color: Colors.grey[400]);
+                                },
+                              ),
                             ),
                           )
-                        : Center(
-                            child: Icon(Icons.image_not_supported,
-                                color: Colors.grey[600]),
+                        : Container(
+                            color: Colors.grey[800],
+                            alignment: Alignment.center,
+                            child: Image.asset(
+                              'assets/icon_img/match/no_img_corp.png',
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Icon(Icons.image_not_supported,
+                                    color: Colors.grey[400]);
+                              },
+                            ),
                           ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                // 오른쪽 작은 이미지 2개
-                Expanded(
-                  flex: 1,
-                  child: Column(
-                    children: [
-                      Container(
-                        height: 96,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey),
-                          color: Colors.grey[300],
-                        ),
-                        child: images.length > 1
-                            ? WatermarkedNetworkImage(
-                                imageUrl: images[1],
-                                fit: BoxFit.cover,
-                                errorWidget: Center(
-                                  child: Icon(Icons.image_not_supported,
-                                      size: 24, color: Colors.grey[600]),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: imageHeight, // 이미지 하단부터 시작
+                    child: SizedBox(
+                      height: panelMaxHeight,
+                      width: double.infinity,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Stack(
+                          children: [
+                            // 블러 레이어 (글래스와 동일 크기)
+                            Positioned.fill(
+                              child: BackdropFilter(
+                                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                                child: Container(
+                                  color: Colors.white.withOpacity(0.08),
                                 ),
-                              )
-                            : Center(
-                                child: Icon(Icons.image_not_supported,
-                                    size: 24, color: Colors.grey[600]),
                               ),
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        height: 96,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey),
-                          color: Colors.grey[300],
-                        ),
-                        child: images.length > 2
-                            ? WatermarkedNetworkImage(
-                                imageUrl: images[2],
-                                fit: BoxFit.cover,
-                                errorWidget: Center(
-                                  child: Icon(Icons.image_not_supported,
-                                      size: 24, color: Colors.grey[600]),
+                            ),
+                            // 글래스 패널
+                            Positioned.fill(
+                              child: BackdropFilter(
+                                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.35),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: Colors.grey.shade700,
+                                      width: 1.2,
+                                    ),
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [
+                                        Colors.white.withOpacity(0.35),
+                                        Colors.white.withOpacity(0.18),
+                                        Colors.white.withOpacity(0.35),
+                                      ],
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              nameText,
+                                              style: const TextStyle(
+                                                fontSize: 20,
+                                                fontWeight: FontWeight.w800,
+                                                color: Colors.white,
+                                              ),
+                                              textAlign: TextAlign.left,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            scaleText,
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                            ),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        addrText,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          color: Colors.white,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 10),
+                                      const Text(
+                                        '#채용 정보',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Row(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            '[직군] ',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          Expanded(
+                                            child: Text(
+                                              jobText,
+                                              style: const TextStyle(
+                                                fontSize: 14,
+                                                color: Colors.white,
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Row(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            '[급여] ',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          Expanded(
+                                            child: Text(
+                                              salaryText,
+                                              style: const TextStyle(
+                                                fontSize: 14,
+                                                color: Colors.white,
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Row(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            '[형태] ',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          Expanded(
+                                            child: Text(
+                                              contractText,
+                                              style: const TextStyle(
+                                                fontSize: 14,
+                                                color: Colors.white,
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              )
-                            : Center(
-                                child: Icon(Icons.image_not_supported,
-                                    size: 24, color: Colors.grey[600]),
                               ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-
-            Padding(
-              padding: const EdgeInsets.all(12.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    company["corpName"] ?? "회사명 없음",
-                    style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Icon(Icons.score_outlined, color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Text(company["workerAge"] ?? "나이 없음",
-                          style: TextStyle(color: Colors.black)),
-                      SizedBox(width: 10),
-                      Icon(Icons.location_on, color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Text(company["corpAdrees"] ?? "지역 없음",
-                          style: TextStyle(color: Colors.black)),
-                      SizedBox(width: 10),
-                    ],
-                  ),
-                  SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.category, color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          company["category"] ?? "카테고리 없음",
-                          style: TextStyle(color: Colors.black),
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.not_started_outlined,
-                          color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          "근무형태: $worktypeText",
-                          style: TextStyle(color: Colors.black),
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.date_range_outlined,
-                          color: Colors.blue, size: 16),
-                      SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          "근무기간: $workperiodText",
-                          style: TextStyle(color: Colors.black),
-                          overflow: TextOverflow.ellipsis,
-                          maxLines: 1,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 8),
-                  if ((company['badge'] ?? '').isNotEmpty) ...[
-                    SizedBox(height: 8),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.red.shade100,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        company['badge'],
-                        style: TextStyle(
-                            color: Colors.red,
-                            fontSize: 12,
-                            fontFamily: 'NotoSansKR'),
                       ),
                     ),
-                  ],
-                  SizedBox(height: 12),
-                ],
-              ),
-            ),
+                  ),
           ],
+              );
+            },
+              ),
         ),
       ),
     );

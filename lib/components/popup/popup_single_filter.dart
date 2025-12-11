@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'popup_select_job.dart';
-import 'popup_welfare_filter.dart';
-import 'popup_scale_filter.dart';
 
 /// 단일 필터 팝업 (해당 필터만 표시)
 class PopupSingleFilter extends StatefulWidget {
-  final String filterType; // '직종', '지역', '경력', '급여', '근무형태', '복지', '규모'
+  final String filterType; // '직종', '지역', '채용조건', '회사 정보'
   final Map<String, dynamic>? initialValues; // 초기 선택 값
 
   const PopupSingleFilter({
@@ -20,6 +18,18 @@ class PopupSingleFilter extends StatefulWidget {
 
 class _PopupSingleFilterState extends State<PopupSingleFilter> {
   List<String> _selectedValues = [];
+  
+  // 채용조건용 개별 선택값
+  List<String> _selectedCareer = [];
+  List<String> _selectedSalary = [];
+  List<String> _selectedWorkType = [];
+  
+  // 회사 정보용 개별 선택값
+  List<String> _selectedScale = [];
+  List<String> _selectedWelfare = [];
+  
+  // 초기값이 있는지 확인 (필터가 이미 추가된 상태인지)
+  bool get _hasInitialValues => widget.initialValues != null && widget.initialValues!.isNotEmpty;
 
   @override
   void initState() {
@@ -29,41 +39,72 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
 
   void _loadInitialValues() {
     if (widget.initialValues != null) {
-      // 필터 타입에 따라 키 매핑
-      String? key;
       switch (widget.filterType) {
         case '직종':
-          key = 'job';
+          final jobValue = widget.initialValues!['job'];
+          if (jobValue != null) {
+            _selectedValues = jobValue is List ? List<String>.from(jobValue) : [jobValue.toString()];
+          }
           break;
         case '지역':
-          key = 'city';
-          break;
-        case '경력':
-          key = 'career';
-          break;
-        case '급여':
-          key = 'salary';
-          break;
-        case '근무형태':
-          key = 'workType';
-          break;
-        case '복지':
-          key = 'benefits';
-          break;
-        case '규모':
-          key = 'employee';
-          break;
-      }
-
-      if (key != null) {
-        final value = widget.initialValues![key] ?? widget.initialValues![widget.filterType];
-        if (value != null) {
-          if (value is List) {
-            _selectedValues = List<String>.from(value);
-          } else {
-            _selectedValues = [value.toString()];
+          final cityValue = widget.initialValues!['city'];
+          if (cityValue != null) {
+            _selectedValues = cityValue is List ? List<String>.from(cityValue) : [cityValue.toString()];
           }
-        }
+          break;
+        case '채용조건':
+          // 경력, 급여, 근무형태 각각 로드
+          final careerValue = widget.initialValues!['career'];
+          if (careerValue != null) {
+            _selectedCareer = careerValue is List ? List<String>.from(careerValue) : [careerValue.toString()];
+          }
+          final salaryValue = widget.initialValues!['salary'];
+          if (salaryValue != null) {
+            _selectedSalary = salaryValue is List ? List<String>.from(salaryValue) : [salaryValue.toString()];
+          }
+          final workTypeValue = widget.initialValues!['workType'];
+          if (workTypeValue != null) {
+            _selectedWorkType = workTypeValue is List ? List<String>.from(workTypeValue) : [workTypeValue.toString()];
+          }
+          break;
+        case '회사 정보':
+          // 규모, 복지 각각 로드
+          final scaleValue = widget.initialValues!['employee'];
+          if (scaleValue != null) {
+            _selectedScale = scaleValue is List ? List<String>.from(scaleValue) : [scaleValue.toString()];
+          }
+          final welfareValue = widget.initialValues!['benefits'];
+          if (welfareValue != null) {
+            _selectedWelfare = welfareValue is List ? List<String>.from(welfareValue) : [welfareValue.toString()];
+          }
+          break;
+        case '전체 필터':
+          // 모든 필터 값 로드
+          final jobValue = widget.initialValues!['job'];
+          if (jobValue != null) {
+            _selectedValues = jobValue is List ? List<String>.from(jobValue) : [jobValue.toString()];
+          }
+          final careerVal = widget.initialValues!['career'];
+          if (careerVal != null) {
+            _selectedCareer = careerVal is List ? List<String>.from(careerVal) : [careerVal.toString()];
+          }
+          final salaryVal = widget.initialValues!['salary'];
+          if (salaryVal != null) {
+            _selectedSalary = salaryVal is List ? List<String>.from(salaryVal) : [salaryVal.toString()];
+          }
+          final workTypeVal = widget.initialValues!['workType'];
+          if (workTypeVal != null) {
+            _selectedWorkType = workTypeVal is List ? List<String>.from(workTypeVal) : [workTypeVal.toString()];
+          }
+          final scaleVal = widget.initialValues!['employee'];
+          if (scaleVal != null) {
+            _selectedScale = scaleVal is List ? List<String>.from(scaleVal) : [scaleVal.toString()];
+          }
+          final welfareVal = widget.initialValues!['benefits'];
+          if (welfareVal != null) {
+            _selectedWelfare = welfareVal is List ? List<String>.from(welfareVal) : [welfareVal.toString()];
+          }
+          break;
       }
     }
   }
@@ -73,40 +114,60 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
 
     switch (widget.filterType) {
       case '직종':
-        result['job'] = _selectedValues;
+        if (_selectedValues.isNotEmpty) result['job'] = _selectedValues;
         break;
       case '지역':
-        // 지역은 "서울특별시 강남구" 형식이므로 앞 2글자만 추출
-        // 또는 이미 "서울" 형식일 수도 있음
+        if (_selectedValues.isNotEmpty) {
         result['city'] = _selectedValues.map((c) {
           if (c.contains(' ')) {
-            // "서울특별시 강남구" -> "서울"
             return c.split(' ')[0].substring(0, 2);
           } else if (c.length >= 2) {
-            // "서울" -> "서울"
             return c.substring(0, 2);
           }
           return c;
         }).toList();
+        }
         break;
-      case '경력':
-        result['career'] = _selectedValues;
+      case '채용조건':
+        if (_selectedCareer.isNotEmpty) result['career'] = _selectedCareer;
+        if (_selectedSalary.isNotEmpty) result['salary'] = _selectedSalary;
+        if (_selectedWorkType.isNotEmpty) result['workType'] = _selectedWorkType;
         break;
-      case '급여':
-        result['salary'] = _selectedValues;
-        break;
-      case '근무형태':
-        result['workType'] = _selectedValues;
-        break;
-      case '복지':
-        result['benefits'] = _selectedValues;
-        break;
-      case '규모':
-        result['employee'] = _selectedValues;
+      case '회사 정보':
+        if (_selectedScale.isNotEmpty) result['employee'] = _selectedScale;
+        if (_selectedWelfare.isNotEmpty) result['benefits'] = _selectedWelfare;
         break;
     }
 
     return result;
+  }
+  
+  void _resetAllFilters() {
+    setState(() {
+      _selectedValues.clear();
+      _selectedCareer.clear();
+      _selectedSalary.clear();
+      _selectedWorkType.clear();
+      _selectedScale.clear();
+      _selectedWelfare.clear();
+    });
+    
+    // 전체 필터에서는 초기화 후 빈 결과 반환하여 필터 삭제
+    if (widget.filterType == '전체 필터') {
+      Navigator.pop(context, <String, dynamic>{'_reset': true});
+    }
+  }
+  
+  // 모든 선택된 항목 목록 (표시용)
+  List<String> get _allSelectedItems {
+    switch (widget.filterType) {
+      case '채용조건':
+        return [..._selectedCareer, ..._selectedSalary, ..._selectedWorkType];
+      case '회사 정보':
+        return [..._selectedScale, ..._selectedWelfare];
+      default:
+        return _selectedValues;
+    }
   }
 
   void _applyFilters() {
@@ -116,6 +177,12 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
 
   @override
   Widget build(BuildContext context) {
+    // 전체 필터는 아래에서 올라오는 형태
+    if (widget.filterType == '전체 필터') {
+      return _buildAllFiltersBottomSheet(context);
+    }
+    
+    // 나머지 필터는 기존 Dialog 형태
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: EdgeInsets.zero,
@@ -130,63 +197,236 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
           children: [
             // 헤더
             Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    widget.filterType,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Center(
+                child: Text(
+                  widget.filterType,
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFFEAB349),
                   ),
-                  IconButton(
-                    icon: Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
+                ),
               ),
             ),
-            Divider(),
             // 필터 내용
             Expanded(
               child: _buildFilterContent(),
             ),
-            // 하단 버튼
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.pop(context),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.grey[300],
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      child: Text('취소'),
-                    ),
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: _applyFilters,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Color(0xFFEAB349),
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      child: Text(
-                        '적용',
-                        style: TextStyle(color: Colors.white),
-                      ),
-                    ),
-                  ),
-                ],
+            // 선택된 항목 표시 영역
+            if (_allSelectedItems.isNotEmpty)
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                color: Color(0xFFFFF8E1),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _allSelectedItems.map((value) {
+                    return _buildSelectedChip(value);
+                  }).toList(),
+                ),
               ),
+            // 하단 버튼
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    style: TextButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.zero,
+                      ),
+                    ),
+                    child: Text(
+                      '닫기',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey[700],
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: TextButton(
+                    onPressed: _applyFilters,
+                    style: TextButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.zero,
+                      ),
+                    ),
+                    child: Text(
+                      '추가',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFFEAB349),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
+      ),
+    );
+  }
+  
+  // 전체 필터 팝업 (아래에서 올라오는 형태, 동적 높이, 딤드 없음)
+  Widget _buildAllFiltersBottomSheet(BuildContext context) {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: TweenAnimationBuilder<double>(
+        duration: Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+        tween: Tween(begin: 1.0, end: 0.0),
+        builder: (context, value, child) {
+          return Transform.translate(
+            offset: Offset(0, value * 300),
+            child: child,
+          );
+        },
+        child: Material(
+          color: Colors.transparent,
+          child: Container(
+            width: MediaQuery.of(context).size.width,
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(32),
+                topRight: Radius.circular(32),
+              ),
+              boxShadow: [
+                // 상단에만 그림자 효과
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.15),
+                  offset: Offset(0, -8),
+                  blurRadius: 20,
+                  spreadRadius: 0,
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 헤더 (중앙 정렬)
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+                  child: Center(
+                    child: Text(
+                      widget.filterType,
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFFEAB349),
+                      ),
+                    ),
+                  ),
+                ),
+                // 필터 내용
+                Flexible(
+                  child: _buildFilterContent(),
+                ),
+                // 하단 버튼
+                SafeArea(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextButton(
+                          onPressed: () => _applyFilters(),
+                          style: TextButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.zero,
+                            ),
+                          ),
+                          child: Text(
+                            '닫기',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.grey[700],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: TextButton(
+                          onPressed: _resetAllFilters,
+                          style: TextButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.zero,
+                            ),
+                          ),
+                          child: Text(
+                            '모두 초기화',
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFFEAB349),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+  
+  Widget _buildSelectedChip(String value) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Color(0xFFEAB349),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          SizedBox(width: 6),
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _selectedValues.remove(value);
+                _selectedCareer.remove(value);
+                _selectedSalary.remove(value);
+                _selectedWorkType.remove(value);
+                _selectedScale.remove(value);
+                _selectedWelfare.remove(value);
+              });
+            },
+            child: Icon(
+              Icons.close,
+              size: 16,
+              color: Colors.white,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -197,18 +437,400 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
         return _buildCityFilter();
       case '직종':
         return _buildJobFilter();
-      case '경력':
-        return _buildCareerFilter();
-      case '급여':
-        return _buildSalaryFilter();
-      case '근무형태':
-        return _buildWorkTypeFilter();
-      case '복지':
-        return _buildWelfareFilter();
-      case '규모':
-        return _buildScaleFilter();
+      case '채용조건':
+        return _buildRecruitmentConditionFilter();
+      case '회사 정보':
+        return _buildCompanyInfoFilter();
+      case '전체 필터':
+        return _buildAllFiltersView();
       default:
         return Center(child: Text('지원하지 않는 필터입니다.'));
+    }
+  }
+  
+  // 전체 필터 보기 (현재 적용된 필터 표시)
+  Widget _buildAllFiltersView() {
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 직종
+          if (_selectedValues.isNotEmpty && widget.initialValues?.containsKey('job') == true) ...[
+            _buildSectionTitle('직종'),
+            _buildSelectedChips(_selectedValues, (value) {
+              setState(() => _selectedValues.remove(value));
+            }),
+            SizedBox(height: 16),
+          ],
+          
+          // 지역
+          if (widget.initialValues?.containsKey('city') == true) ...[
+            _buildSectionTitle('지역'),
+            _buildSelectedChips(
+              widget.initialValues!['city'] is List 
+                ? List<String>.from(widget.initialValues!['city']) 
+                : [widget.initialValues!['city'].toString()],
+              (value) {
+                setState(() {
+                  if (widget.initialValues!['city'] is List) {
+                    (widget.initialValues!['city'] as List).remove(value);
+                  }
+                });
+              },
+            ),
+            SizedBox(height: 16),
+          ],
+          
+          // 경력
+          if (_selectedCareer.isNotEmpty || widget.initialValues?.containsKey('career') == true) ...[
+            _buildSectionTitle('경력'),
+            _buildSelectedChips(
+              _selectedCareer.isNotEmpty ? _selectedCareer : 
+                (widget.initialValues?['career'] is List 
+                  ? List<String>.from(widget.initialValues!['career']) 
+                  : widget.initialValues?['career'] != null ? [widget.initialValues!['career'].toString()] : []),
+              (value) {
+                setState(() => _selectedCareer.remove(value));
+              },
+            ),
+            SizedBox(height: 16),
+          ],
+          
+          // 급여
+          if (_selectedSalary.isNotEmpty || widget.initialValues?.containsKey('salary') == true) ...[
+            _buildSectionTitle('급여'),
+            _buildSelectedChips(
+              _selectedSalary.isNotEmpty ? _selectedSalary :
+                (widget.initialValues?['salary'] is List 
+                  ? List<String>.from(widget.initialValues!['salary']) 
+                  : widget.initialValues?['salary'] != null ? [widget.initialValues!['salary'].toString()] : []),
+              (value) {
+                setState(() => _selectedSalary.remove(value));
+              },
+            ),
+            SizedBox(height: 16),
+          ],
+          
+          // 근무형태
+          if (_selectedWorkType.isNotEmpty || widget.initialValues?.containsKey('workType') == true) ...[
+            _buildSectionTitle('근무형태'),
+            _buildSelectedChips(
+              _selectedWorkType.isNotEmpty ? _selectedWorkType :
+                (widget.initialValues?['workType'] is List 
+                  ? List<String>.from(widget.initialValues!['workType']) 
+                  : widget.initialValues?['workType'] != null ? [widget.initialValues!['workType'].toString()] : []),
+              (value) {
+                setState(() => _selectedWorkType.remove(value));
+              },
+            ),
+            SizedBox(height: 16),
+          ],
+          
+          // 복지
+          if (_selectedWelfare.isNotEmpty || widget.initialValues?.containsKey('benefits') == true) ...[
+            _buildSectionTitle('복지'),
+            _buildSelectedChips(
+              _selectedWelfare.isNotEmpty ? _selectedWelfare :
+                (widget.initialValues?['benefits'] is List 
+                  ? List<String>.from(widget.initialValues!['benefits']) 
+                  : widget.initialValues?['benefits'] != null ? [widget.initialValues!['benefits'].toString()] : []),
+              (value) {
+                setState(() => _selectedWelfare.remove(value));
+              },
+            ),
+            SizedBox(height: 16),
+          ],
+          
+          // 규모
+          if (_selectedScale.isNotEmpty || widget.initialValues?.containsKey('employee') == true) ...[
+            _buildSectionTitle('규모'),
+            _buildSelectedChips(
+              _selectedScale.isNotEmpty ? _selectedScale :
+                (widget.initialValues?['employee'] is List 
+                  ? List<String>.from(widget.initialValues!['employee']) 
+                  : widget.initialValues?['employee'] != null ? [widget.initialValues!['employee'].toString()] : []),
+              (value) {
+                setState(() => _selectedScale.remove(value));
+              },
+            ),
+            SizedBox(height: 16),
+          ],
+          
+          // 선택된 필터가 없을 때
+          if (_allSelectedItems.isEmpty && !_hasInitialValues)
+            Center(
+              child: Padding(
+                padding: EdgeInsets.all(32),
+                child: Text(
+                  '적용된 필터가 없습니다.',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.grey[600],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+  
+  Widget _buildSelectedChips(List<String> items, Function(String) onRemove) {
+    if (items.isEmpty) return SizedBox.shrink();
+    
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: items.map((item) {
+          return Container(
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Color(0xFFEAB349),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  item,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                SizedBox(width: 6),
+                GestureDetector(
+                  onTap: () => onRemove(item),
+                  child: Icon(
+                    Icons.close,
+                    size: 16,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+  
+  // 채용조건 필터 (경력 + 급여 + 근무형태 통합)
+  Widget _buildRecruitmentConditionFilter() {
+    final careerOptions = ['신입', '경력 1~3년', '경력 3~5년', '경력 5년 이상', '경력 무관'];
+    final salaryOptions = ['협의', '최저시급 이상', '200만원 이상', '250만원 이상', '300만원 이상', '상관없음'];
+    final workTypeOptions = ['정규직', '계약직', '아르바이트', '프리랜서', '인턴'];
+    
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 경력
+          _buildSectionTitle('경력'),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: careerOptions.map((option) {
+                final isSelected = _selectedCareer.contains(option);
+                return _buildFilterChip(
+                  label: option,
+                  isSelected: isSelected,
+                  onTap: () {
+                    setState(() {
+                      if (isSelected) {
+                        _selectedCareer.remove(option);
+                      } else if (_getTotalSelectedCount() < 3) {
+                        _selectedCareer = [option]; // 단일 선택
+                      }
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+          SizedBox(height: 24),
+          
+          // 급여
+          _buildSectionTitle('급여'),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: salaryOptions.map((option) {
+                final isSelected = _selectedSalary.contains(option);
+                return _buildFilterChip(
+                  label: option,
+                  isSelected: isSelected,
+                  onTap: () {
+                    setState(() {
+                      if (isSelected) {
+                        _selectedSalary.remove(option);
+                      } else if (_getTotalSelectedCount() < 3) {
+                        _selectedSalary = [option]; // 단일 선택
+                      }
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+          SizedBox(height: 24),
+          
+          // 근무형태
+          _buildSectionTitle('근무형태'),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: workTypeOptions.map((option) {
+                final isSelected = _selectedWorkType.contains(option);
+                return _buildFilterChip(
+                  label: option,
+                  isSelected: isSelected,
+                  onTap: () {
+                    setState(() {
+                      if (isSelected) {
+                        _selectedWorkType.remove(option);
+                      } else if (_getTotalSelectedCount() < 3) {
+                        _selectedWorkType = [option]; // 단일 선택
+                      }
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  // 회사 정보 필터 (규모 + 복지 통합)
+  Widget _buildCompanyInfoFilter() {
+    final scaleOptions = ['대기업', '중견기업', '중소기업', '스타트업', '업체'];
+    final welfareOptions = ['4대보험', '퇴직금', '연차', '인센티브', '식대 지원', '교통비 지원', '주거 지원', '자기계발 지원'];
+    
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 규모
+          _buildSectionTitle('규모'),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: scaleOptions.map((option) {
+                final isSelected = _selectedScale.contains(option);
+                return _buildFilterChip(
+                  label: option,
+                  isSelected: isSelected,
+                  onTap: () {
+                    setState(() {
+                      if (isSelected) {
+                        _selectedScale.remove(option);
+                      } else if (_getTotalSelectedCount() < 3) {
+                        _selectedScale.add(option);
+                      }
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+          SizedBox(height: 24),
+          
+          // 복지
+          _buildSectionTitle('복지'),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: welfareOptions.map((option) {
+                final isSelected = _selectedWelfare.contains(option);
+                return _buildFilterChip(
+                  label: option,
+                  isSelected: isSelected,
+                  onTap: () {
+                    setState(() {
+                      if (isSelected) {
+                        _selectedWelfare.remove(option);
+                      } else if (_getTotalSelectedCount() < 3) {
+                        _selectedWelfare.add(option);
+                      }
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+  
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+          color: Colors.black87,
+        ),
+      ),
+    );
+  }
+  
+  Widget _buildFilterChip({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: isSelected ? Color(0xFFEAB349) : Colors.white,
+          border: Border.all(
+            color: isSelected ? Color(0xFFEAB349) : Colors.grey[300]!,
+          ),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? Colors.white : Colors.black,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+  
+  int _getTotalSelectedCount() {
+    switch (widget.filterType) {
+      case '채용조건':
+        return _selectedCareer.length + _selectedSalary.length + _selectedWorkType.length;
+      case '회사 정보':
+        return _selectedScale.length + _selectedWelfare.length;
+      default:
+        return _selectedValues.length;
     }
   }
 
@@ -281,38 +903,39 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
     };
 
     final categories = cityData.keys.toList();
-    final Map<String, bool> expandedCategories = {};
+    String? expandedCategory;
 
     return StatefulBuilder(
       builder: (context, setStateLocal) {
-        // 각 항목과 그 하위 항목을 함께 묶어서 배치
-        return SingleChildScrollView(
-          padding: EdgeInsets.all(16),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.start,
-            children: categories.map((category) {
-              final isExpanded = expandedCategories[category] ?? false;
-              final subItems = cityData[category] ?? [];
+        // 확장된 카테고리의 인덱스 찾기
+        final expandedIndex = expandedCategory != null 
+            ? categories.indexOf(expandedCategory!) 
+            : -1;
+        final subItems = expandedCategory != null 
+            ? (cityData[expandedCategory] ?? []) 
+            : <String>[];
 
-              return IntrinsicWidth(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                  // 상위 항목
-                  GestureDetector(
+        return SingleChildScrollView(
+          padding: EdgeInsets.only(top: 16, bottom: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 상위 항목들 (확장된 항목까지 포함)
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: expandedCategory == null ? 8 : 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+                  children: categories.sublist(0, expandedIndex >= 0 ? expandedIndex + 1 : categories.length).map((category) {
+                final isExpanded = expandedCategory == category;
+                    return GestureDetector(
                     onTap: () {
                       setStateLocal(() {
-                        // 다른 항목들을 모두 닫기
-                        expandedCategories.forEach((key, value) {
-                          if (key != category) {
-                            expandedCategories[key] = false;
-                          }
-                        });
-                        // 현재 항목 토글
-                        expandedCategories[category] = !isExpanded;
+                        if (expandedCategory == category) {
+                          expandedCategory = null;
+                        } else {
+                          expandedCategory = category;
+                        }
                       });
                     },
                     child: Container(
@@ -334,20 +957,17 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
                         ),
                       ),
                     ),
-                  ),
-                  // 하위 항목 (회색 배경) - 바로 아래 표시
-                  ClipRect(
-                    child: AnimatedAlign(
-                      duration: Duration(milliseconds: 200),
-                      alignment: Alignment.topCenter,
-                      heightFactor: isExpanded ? 1.0 : 0.0,
-                      child: Container(
-                        margin: EdgeInsets.only(top: 8),
-                        padding: EdgeInsets.all(12),
-                        decoration: BoxDecoration(
+                    );
+                  }).toList(),
+                ),
+              ),
+              // 하위 항목 컨테이너 (전체 너비)
+              if (expandedCategory != null) ...[
+                SizedBox(height: 8),
+                Container(
+                      width: double.infinity,
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                           color: Colors.grey[200],
-                          borderRadius: BorderRadius.circular(20),
-                        ),
                         child: Wrap(
                           spacing: 8,
                           runSpacing: 8,
@@ -359,8 +979,7 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
                                   if (isSelected) {
                                     _selectedValues.remove(subItem);
                                   } else {
-                                    // 두 개 선택 가능
-                                    if (_selectedValues.length < 2) {
+                                    if (_selectedValues.length < 3) {
                                       _selectedValues.add(subItem);
                                     }
                                   }
@@ -368,7 +987,7 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
                                 setState(() {});
                               },
                               child: Container(
-                                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                                 decoration: BoxDecoration(
                                   color: isSelected ? Color(0xFFEAB349) : Colors.white,
                                   border: Border.all(
@@ -380,7 +999,8 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
                                   subItem,
                                   style: TextStyle(
                                     color: isSelected ? Colors.white : Colors.black,
-                                    fontSize: 14,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),
@@ -388,12 +1008,50 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
                           }).toList(),
                         ),
                       ),
-                    ),
-                  ),
-                  ],
+                SizedBox(height: 8),
+              ],
+              // 상위 항목들 (확장된 항목 이후)
+              if (expandedIndex >= 0 && expandedIndex < categories.length - 1)
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: categories.sublist(expandedIndex + 1).map((category) {
+                      return GestureDetector(
+                        onTap: () {
+                          setStateLocal(() {
+                            if (expandedCategory == category) {
+                              expandedCategory = null;
+                            } else {
+                              expandedCategory = category;
+                            }
+                          });
+                        },
+                        child: Container(
+                          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            border: Border.all(
+                              color: Colors.grey[300]!,
+                              width: 1,
+                            ),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            category,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.black,
+                            ),
+                          ),
+                        ),
+                      );
+              }).toList(),
+            ),
                 ),
-              );
-            }).toList(),
+            ],
           ),
         );
       },
@@ -404,39 +1062,51 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
   Widget _buildJobFilter() {
     final jobData = PopupSelectJob.categorizedItems;
     final categories = jobData.keys.toList();
-    final Map<String, bool> expandedCategories = {};
-    final Map<String, bool> expandedSubCategories = {};
+    String? expandedCategory;
+    String? expandedSubCategory;
 
     return StatefulBuilder(
       builder: (context, setStateLocal) {
-        // 각 항목과 그 하위 항목을 함께 묶어서 배치
-        return SingleChildScrollView(
-          padding: EdgeInsets.all(16),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.start,
-            children: categories.map((category) {
-              final isExpanded = expandedCategories[category] ?? false;
-              final subCategories = jobData[category] ?? {};
+        // 확장된 대분류의 인덱스 찾기
+        final expandedIndex = expandedCategory != null 
+            ? categories.indexOf(expandedCategory!) 
+            : -1;
+        final subCategories = expandedCategory != null 
+            ? (jobData[expandedCategory] ?? {}) 
+            : <String, List<String>>{};
+        final subCategoryKeys = subCategories.keys.toList();
+        
+        // 확장된 중분류의 인덱스 찾기
+        final expandedSubIndex = expandedSubCategory != null 
+            ? subCategoryKeys.indexOf(expandedSubCategory!) 
+            : -1;
+        final items = expandedSubCategory != null 
+            ? (subCategories[expandedSubCategory] ?? []) 
+            : <String>[];
 
-              return IntrinsicWidth(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                  // 상위 항목
-                  GestureDetector(
+        return SingleChildScrollView(
+          padding: EdgeInsets.only(top: 16, bottom: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 대분류 항목들 (확장된 항목까지 포함)
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: expandedCategory == null ? 8 : 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+                  children: categories.sublist(0, expandedIndex >= 0 ? expandedIndex + 1 : categories.length).map((category) {
+                final isExpanded = expandedCategory == category;
+                    return GestureDetector(
                     onTap: () {
                       setStateLocal(() {
-                        // 다른 항목들을 모두 닫기
-                        expandedCategories.forEach((key, value) {
-                          if (key != category) {
-                            expandedCategories[key] = false;
-                          }
-                        });
-                        // 현재 항목 토글
-                        expandedCategories[category] = !isExpanded;
+                        if (expandedCategory == category) {
+                          expandedCategory = null;
+                          expandedSubCategory = null;
+                        } else {
+                          expandedCategory = category;
+                          expandedSubCategory = null;
+                        }
                       });
                     },
                     child: Container(
@@ -458,304 +1128,199 @@ class _PopupSingleFilterState extends State<PopupSingleFilter> {
                         ),
                       ),
                     ),
-                  ),
-                  // 하위 항목 (회색 배경) - 바로 아래 표시
-                  ClipRect(
-                    child: AnimatedAlign(
-                      duration: Duration(milliseconds: 200),
-                      alignment: Alignment.topCenter,
-                      heightFactor: isExpanded ? 1.0 : 0.0,
-                      child: Container(
-                        margin: EdgeInsets.only(top: 8),
-                        padding: EdgeInsets.all(12),
-                        decoration: BoxDecoration(
+                    );
+                  }).toList(),
+                ),
+              ),
+              // 중분류 컨테이너 (전체 너비)
+              if (expandedCategory != null) ...[
+                SizedBox(height: 8),
+                Container(
+                      width: double.infinity,
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                           color: Colors.grey[200],
-                          borderRadius: BorderRadius.circular(20),
-                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // 중분류들을 Wrap으로 배치
+                      // 중분류 항목들 (확장된 항목까지)
                             Wrap(
                               spacing: 8,
                               runSpacing: 8,
-                              children: subCategories.entries.map((subEntry) {
-                                final subCategory = subEntry.key;
-                                final isSubExpanded = expandedSubCategories[subCategory] ?? false;
-
-                                return GestureDetector(
-                                  onTap: () {
-                                    setStateLocal(() {
-                                      // 다른 중분류들을 모두 닫기
-                                      expandedSubCategories.forEach((key, value) {
-                                        if (key != subCategory) {
-                                          expandedSubCategories[key] = false;
+                        children: subCategoryKeys.sublist(0, expandedSubIndex >= 0 ? expandedSubIndex + 1 : subCategoryKeys.length).map((subCategory) {
+                                final isSubExpanded = expandedSubCategory == subCategory;
+                          return GestureDetector(
+                                    onTap: () {
+                                      setStateLocal(() {
+                                        if (expandedSubCategory == subCategory) {
+                                          expandedSubCategory = null;
+                                        } else {
+                                          expandedSubCategory = subCategory;
                                         }
                                       });
-                                      // 현재 중분류 토글
-                                      expandedSubCategories[subCategory] = !isSubExpanded;
-                                    });
-                                  },
-                                  child: Container(
-                                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      border: Border.all(
-                                        color: isSubExpanded ? Color(0xFFEAB349) : Colors.grey[300]!,
-                                        width: isSubExpanded ? 2 : 1,
+                                    },
+                                    child: Container(
+                              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        border: Border.all(
+                                          color: isSubExpanded ? Color(0xFFEAB349) : Colors.grey[300]!,
+                                          width: isSubExpanded ? 2 : 1,
+                                        ),
+                                        borderRadius: BorderRadius.circular(20),
                                       ),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Text(
-                                      subCategory,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
-                                        color: isSubExpanded ? Color(0xFFEAB349) : Colors.black,
+                                      child: Text(
+                                        subCategory,
+                                        style: TextStyle(
+                                  fontSize: 16,
+                                          fontWeight: FontWeight.w500,
+                                          color: isSubExpanded ? Color(0xFFEAB349) : Colors.black,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                            SizedBox(height: 12),
-                            // 소분류들
-                            ...subCategories.entries.map((subEntry) {
-                              final subCategory = subEntry.key;
-                              final items = subEntry.value;
-                              final isSubExpanded = expandedSubCategories[subCategory] ?? false;
-
-                              return ClipRect(
-                                child: AnimatedAlign(
-                                  duration: Duration(milliseconds: 200),
-                                  alignment: Alignment.topCenter,
-                                  heightFactor: isSubExpanded ? 1.0 : 0.0,
-                                  child: Padding(
-                                    padding: EdgeInsets.only(bottom: 12),
-                                    child: Wrap(
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: items.map((item) {
-                                        final isSelected = _selectedValues.contains(item);
-                                        return GestureDetector(
-                                          onTap: () {
-                                            setStateLocal(() {
-                                              if (isSelected) {
-                                                _selectedValues.remove(item);
-                                              } else {
-                                                // 두 개 선택 가능
-                                                if (_selectedValues.length < 2) {
-                                                  _selectedValues.add(item);
-                                                }
-                                              }
-                                            });
-                                            setState(() {});
-                                          },
-                                          child: Container(
-                                            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                            decoration: BoxDecoration(
-                                              color: isSelected ? Color(0xFFEAB349) : Colors.white,
-                                              border: Border.all(
-                                                color: isSelected ? Color(0xFFEAB349) : Colors.grey[300]!,
-                                              ),
-                                              borderRadius: BorderRadius.circular(20),
-                                            ),
-                                            child: Text(
-                                              item,
-                                              style: TextStyle(
-                                                color: isSelected ? Colors.white : Colors.black,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                      }).toList(),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                          ],
-                        ),
+                          );
+                        }).toList(),
                       ),
-                    ),
-                  ),
-                  ],
-                ),
-              );
-            }).toList(),
+                      // 소분류 컨테이너
+                      if (expandedSubCategory != null && items.isNotEmpty) ...[
+                        SizedBox(height: 8),
+                        Container(
+                                      width: double.infinity,
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                                          color: Colors.grey[100],
+                                        child: Wrap(
+                                          spacing: 8,
+                                          runSpacing: 8,
+                                          children: items.map((item) {
+                                            final isSelected = _selectedValues.contains(item);
+                                            return GestureDetector(
+                                              onTap: () {
+                                                setStateLocal(() {
+                                                  if (isSelected) {
+                                                    _selectedValues.remove(item);
+                                                  } else {
+                                                    if (_selectedValues.length < 3) {
+                                                      _selectedValues.add(item);
+                                                    }
+                                                  }
+                                                });
+                                                setState(() {});
+                                              },
+                                              child: Container(
+                                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                                decoration: BoxDecoration(
+                                                  color: isSelected ? Color(0xFFEAB349) : Colors.white,
+                                                  border: Border.all(
+                                                    color: isSelected ? Color(0xFFEAB349) : Colors.grey[300]!,
+                                                  ),
+                                                  borderRadius: BorderRadius.circular(20),
+                                                ),
+                                                child: Text(
+                                                  item,
+                                                  style: TextStyle(
+                                                    color: isSelected ? Colors.white : Colors.black,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                              ),
+                                            );
+                                          }).toList(),
+                                        ),
+                        ),
+                      ],
+                      // 중분류 항목들 (확장된 항목 이후)
+                      if (expandedSubIndex >= 0 && expandedSubIndex < subCategoryKeys.length - 1) ...[
+                        SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: subCategoryKeys.sublist(expandedSubIndex + 1).map((subCategory) {
+                            return GestureDetector(
+                              onTap: () {
+                                setStateLocal(() {
+                                  if (expandedSubCategory == subCategory) {
+                                    expandedSubCategory = null;
+                                  } else {
+                                    expandedSubCategory = subCategory;
+                                  }
+                                });
+                              },
+                              child: Container(
+                                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  border: Border.all(
+                                    color: Colors.grey[300]!,
+                                    width: 1,
+                                  ),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  subCategory,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.black,
+                                  ),
+            ),
           ),
         );
-      },
-    );
-  }
-
-  // 공통 버튼 그룹 빌더
-  Widget _buildButtonGroup({
-    required String title,
-    required List<String> options,
-    required List<String> selectedValues,
-    required Function(String) onTap,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        SizedBox(height: 12),
-        Wrap(
+                          }).toList(),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                SizedBox(height: 8),
+              ],
+              // 대분류 항목들 (확장된 항목 이후)
+              if (expandedIndex >= 0 && expandedIndex < categories.length - 1)
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
+                  child: Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: options.map((option) {
-            final isSelected = selectedValues.contains(option);
+                    children: categories.sublist(expandedIndex + 1).map((category) {
             return GestureDetector(
-              onTap: () => onTap(option),
+                        onTap: () {
+                          setStateLocal(() {
+                            if (expandedCategory == category) {
+                              expandedCategory = null;
+                              expandedSubCategory = null;
+                            } else {
+                              expandedCategory = category;
+                              expandedSubCategory = null;
+                            }
+                          });
+                        },
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: isSelected ? Color(0xFFEAB349) : Colors.white,
+                            color: Colors.white,
                   border: Border.all(
-                    color: isSelected ? Color(0xFFEAB349) : Colors.grey[300]!,
+                              color: Colors.grey[300]!,
+                              width: 1,
                   ),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  option,
+                            category,
                   style: TextStyle(
-                    color: isSelected ? Colors.white : Colors.black,
-                    fontSize: 14,
+                              fontSize: 16,
                     fontWeight: FontWeight.w500,
+                              color: Colors.black,
                   ),
                 ),
               ),
             );
           }).toList(),
         ),
-        SizedBox(height: 24),
-      ],
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 
-  // 경력 필터
-  Widget _buildCareerFilter() {
-    final options = [
-      '신입 입니다.',
-      '처음 이직해요!',
-      '2번째 이직이에요!',
-      '여러번 이직했어요!',
-    ];
-
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(16),
-      child: _buildButtonGroup(
-        title: '경력',
-        options: options,
-        selectedValues: _selectedValues,
-        onTap: (value) {
-          setState(() {
-            if (_selectedValues.contains(value)) {
-              _selectedValues.remove(value);
-            } else {
-              _selectedValues = [value]; // 단일 선택
-            }
-          });
-        },
-      ),
-    );
-  }
-
-  // 급여 필터
-  Widget _buildSalaryFilter() {
-    final options = [
-      '협의',
-      '최저시급 이상',
-      '상관없음',
-    ];
-
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(16),
-      child: _buildButtonGroup(
-        title: '급여',
-        options: options,
-        selectedValues: _selectedValues,
-        onTap: (value) {
-          setState(() {
-            if (_selectedValues.contains(value)) {
-              _selectedValues.remove(value);
-            } else {
-              _selectedValues = [value]; // 단일 선택
-            }
-          });
-        },
-      ),
-    );
-  }
-
-  // 근무형태 필터
-  Widget _buildWorkTypeFilter() {
-    // input_data에서 근무형태 옵션 가져오기
-    final options = [
-      '정규직',
-      '계약직',
-      '아르바이트',
-      '프리랜서',
-      '인턴',
-    ];
-
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(16),
-      child: _buildButtonGroup(
-        title: '근무형태',
-        options: options,
-        selectedValues: _selectedValues,
-        onTap: (value) {
-          setState(() {
-            if (_selectedValues.contains(value)) {
-              _selectedValues.remove(value);
-            } else {
-              _selectedValues = [value]; // 단일 선택
-            }
-          });
-        },
-      ),
-    );
-  }
-
-  // 복지 필터
-  Widget _buildWelfareFilter() {
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(16),
-      child: WelfareFilterWrap(
-        onChanged: ({
-          required List<String> benefits,
-          required List<String> holidays,
-        }) {
-          setState(() {
-            _selectedValues = benefits;
-          });
-        },
-        initialBenefits: _selectedValues,
-      ),
-    );
-  }
-
-  // 규모 필터
-  Widget _buildScaleFilter() {
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(16),
-      child: ScaleFilterWrap(
-        onChanged: ({required List<String> scale}) {
-          setState(() {
-            _selectedValues = scale;
-          });
-        },
-        initialScale: _selectedValues,
-      ),
-    );
-  }
 }
