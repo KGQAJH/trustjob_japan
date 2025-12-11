@@ -7,21 +7,21 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:http/http.dart' as http;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
-const String _kBase = 'https://api.itlab.io.kr';
-const String _kEndpoint =
-    '$_kBase/post-ads?type=big&target=big_ads&active=1&order=recent&limit=10';
+String get _kBase => AppConfig.apiBaseUrl;
+String get _kEndpoint => '$_kBase/post-ads?type=big&target=big_ads&active=1&order=recent&limit=10';
 
 class AdSliderDb extends StatefulWidget {
   const AdSliderDb({
     super.key,
-    this.endpoint = _kEndpoint,
+    this.endpoint,
     this.height = 170,
     this.interval = const Duration(seconds: 5),
     this.horizontalPadding = 20,
   });
 
-  final String endpoint;
+  final String? endpoint;
   final double height;
   final Duration interval;
   final double horizontalPadding;
@@ -61,7 +61,7 @@ class _AdSliderDbState extends State<AdSliderDb> {
     setState(() => _loading = true);
     try {
       final res = await http
-          .get(Uri.parse(widget.endpoint))
+          .get(Uri.parse(widget.endpoint ?? _kEndpoint))
           .timeout(const Duration(seconds: 6));
 
       if (res.statusCode != 200) {
@@ -461,6 +461,6 @@ class AdSlider extends AdSliderDb {
     super.key,
     super.height = 130,
     super.interval = const Duration(seconds: 5),
-    super.endpoint = _kEndpoint,
+    super.endpoint,
   });
 }

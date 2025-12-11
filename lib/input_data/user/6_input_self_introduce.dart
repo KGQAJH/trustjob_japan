@@ -9,6 +9,7 @@ import '../../components/top_navigation_bar_nomal_form.dart';
 import '../../maching_card/user/match_card_all_list.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class UserCareerInputSelfIntro extends StatefulWidget {
   final bool isEditMode;
@@ -147,7 +148,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
 
     try {
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/user_career_input3/getKeywordData/$userId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/getKeywordData/$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -199,7 +200,7 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
 
     try {
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/user_career_input3/saveKeywordData'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/saveKeywordData'),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -513,7 +514,8 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
             // "아니오" 클릭 시 진행 상태 삭제 후 홈으로 이동
             final prefs = await SharedPreferences.getInstance();
             await prefs.remove('selfintro_input_progress_$userId');
-            debugPrint('🗑️ 자기소개 진행 상태 삭제');
+            await prefs.remove('career_input_progress_$userId'); // ✅ 경력 입력 진행 상태도 삭제
+            debugPrint('🗑️ 자기소개/경력 입력 진행 상태 삭제');
 
             if (mounted) {
               Navigator.of(context).pushAndRemoveUntil(
@@ -616,6 +618,11 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
         hasInput = false;
     }
 
+    // ✅ self_intro 세 개 모두 입력되어야 저장 가능
+    final bool hasAllSelfIntro = _introController1.text.trim().isNotEmpty &&
+        _introController2.text.trim().isNotEmpty &&
+        _introController3.text.trim().isNotEmpty;
+
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
@@ -663,8 +670,9 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                 child: ElevatedButton(
                   onPressed: _isSaving
                       ? null
+                      // ✅ 마지막 스텝에서는 self_intro 세 개 모두 입력되어야 저장 가능
                       : (isLastStep
-                          ? (hasInput
+                          ? (hasAllSelfIntro
                               ? () async {
                                   if (_isSaving) return;
                                   setState(() {
@@ -708,7 +716,8 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                                         // "아니오" 클릭 시 진행 상태 삭제 후 홈으로 이동
                                         final prefs = await SharedPreferences.getInstance();
                                         await prefs.remove('selfintro_input_progress_$userId');
-                                        debugPrint('🗑️ 자기소개 진행 상태 삭제');
+                                        await prefs.remove('career_input_progress_$userId'); // ✅ 경력 입력 진행 상태도 삭제
+                                        debugPrint('🗑️ 자기소개/경력 입력 진행 상태 삭제');
 
                                         if (mounted) {
                                           Navigator.of(context)
@@ -740,7 +749,8 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                                     );
                                   }
                                 }
-                              : _skipStep)
+                              // ✅ self_intro가 하나도 없으면 버튼 비활성화
+                              : null)
                           : (hasInput ? _nextStep : _skipStep)),
                   style: ButtonStyle(
                     elevation: MaterialStateProperty.all(0),
@@ -768,7 +778,8 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
                         )
                       : Text(
                           isLastStep
-                              ? (hasInput ? "저장" : "생략하기")
+                              // ✅ 마지막 스텝: self_intro 세 개 모두 입력되어야 저장 가능
+                              ? (hasAllSelfIntro ? "저장" : "입력 필요")
                               : (hasInput ? "다음" : "생략하기"),
                           style: TextStyle(
                             fontSize: 16.sp,
@@ -867,6 +878,8 @@ class UserCareerInputSelfIntroState extends State<UserCareerInputSelfIntro> {
             child: TopNavigationBarNomalForm(
               title: '프로필 정보',
               isScrolled: false,
+              currentStep: 7,
+              totalSteps: 8,
             ),
           ),
         ],

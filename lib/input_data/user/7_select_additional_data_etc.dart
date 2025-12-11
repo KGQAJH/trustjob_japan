@@ -6,6 +6,7 @@ import '../../components/top_navigation_bar_nomal_form.dart';
 import '../../maching_card/user/match_card_all_list.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class UserCareerbasicState extends StatefulWidget {
   final bool isEditMode;
@@ -177,7 +178,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
 
     try {
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/user_career_input3/getKeywordData/$userId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/getKeywordData/$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -248,7 +249,7 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
 
     try {
       final res = await http.post(
-        Uri.parse('https://api.itlab.io.kr/user_career_input3/saveKeywordData'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/saveKeywordData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
@@ -802,6 +803,8 @@ class UserCareerInputbasicState extends State<UserCareerbasicState> with TickerP
             child: TopNavigationBarNomalForm(
               title: '프로필 정보',
               isScrolled: false,
+              currentStep: 8,
+              totalSteps: 8,
             ),
           ),
         ],

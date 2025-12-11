@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:lottie/lottie.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class ProfileEditBasicInfo extends StatefulWidget {
   final String userId;
@@ -140,7 +141,7 @@ class _ProfileEditBasicInfoState extends State<ProfileEditBasicInfo> {
 
     try {
       final url =
-          Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
+          Uri.parse('${AppConfig.apiBaseUrl}/update_user/${widget.userId}');
 
       final data = {
         'name': nameController.text.trim(),

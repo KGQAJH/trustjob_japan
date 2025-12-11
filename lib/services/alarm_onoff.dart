@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import '../components/top_navigation_bar_nomal_form.dart';
 import '../components/popup/option_marketing_terms.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class AlarmOnoff extends StatefulWidget {
   final String userId;
@@ -89,7 +90,7 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
 
       // 1. 알람 설정 로드
       final url =
-          Uri.parse('https://api.itlab.io.kr/alarm_settings?$queryParam');
+          Uri.parse('${AppConfig.apiBaseUrl}/alarm_settings?$queryParam');
       final response = await http.get(url);
 
       if (response.statusCode == 200) {
@@ -122,8 +123,8 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
 
       // 2. 광고성 정보 알림 설정 로드 (users/company 테이블에서)
       String userDataUrl = isUser
-          ? 'https://api.itlab.io.kr/user-data?userId=${widget.userId}'
-          : 'https://api.itlab.io.kr/corp-data?corpId=${_corpId ?? widget.corpId}';
+          ? '${AppConfig.apiBaseUrl}/user-data?userId=${widget.userId}'
+          : '${AppConfig.apiBaseUrl}/corp-data?corpId=${_corpId ?? widget.corpId}';
 
       final userDataResponse = await http.get(Uri.parse(userDataUrl));
 
@@ -169,7 +170,7 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
     });
 
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/alarm_settings/update');
+      final url = Uri.parse('${AppConfig.apiBaseUrl}/alarm_settings/update');
       final body = <String, dynamic>{
         'chat_alarm_enabled': _chatAlarmEnabled,
         'push_alarm_enabled': _pushAlarmEnabled,
@@ -286,7 +287,7 @@ class _AlarmOnoffState extends State<AlarmOnoff> {
   Future<void> _saveMarketingSettings(bool value) async {
     try {
       final url =
-          Uri.parse('https://api.itlab.io.kr/marketing-settings/update');
+          Uri.parse('${AppConfig.apiBaseUrl}/marketing-settings/update');
       final body = <String, dynamic>{
         'marketing_terms': value,
       };

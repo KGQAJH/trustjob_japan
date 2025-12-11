@@ -32,6 +32,7 @@ import '../server_monitor.dart';
 import '../ads/ads_repository.dart';
 import 'proposal_notification_service.dart';
 import 'socket_service.dart'; // ✅ 글로벌 Socket.io 서비스
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 
 
@@ -92,8 +93,8 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
           barrierDismissible: true,
           barrierColor: Colors.transparent,
           pageBuilder: (_, __, ___) {
-            return const OverlayFullAdsLoader(
-              endpoint: 'https://api.itlab.io.kr/post-ads/overlay',
+            return OverlayFullAdsLoader(
+              endpoint: '${AppConfig.apiBaseUrl}/post-ads/overlay',
             );
           },
           transitionDuration: const Duration(milliseconds: 180),
@@ -118,7 +119,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       debugPrint('📦 앱 버전: $appVersion');
 
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/ping'),
+        Uri.parse('${AppConfig.apiBaseUrl}/ping'),
         headers: {'app-version': appVersion},
       ).timeout(const Duration(seconds: 10));
 
@@ -239,7 +240,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       // 경력/학력 정보 체크
       try {
         final response = await http
-            .get(Uri.parse('https://api.itlab.io.kr/user-data?userId=$userId'))
+            .get(Uri.parse('${AppConfig.apiBaseUrl}/user-data?userId=$userId'))
             .timeout(const Duration(seconds: 10));
 
         if (response.statusCode == 200) {
@@ -282,7 +283,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       // 기업 정보 체크
       try {
         final response = await http
-            .get(Uri.parse('https://api.itlab.io.kr/corp-data?corpId=$corpId'))
+            .get(Uri.parse('${AppConfig.apiBaseUrl}/corp-data?corpId=$corpId'))
             .timeout(const Duration(seconds: 10));
 
         if (response.statusCode == 200) {
@@ -296,7 +297,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
 
           // ✅ DB에서 실제 데이터 확인 (필수 필드 체크)
           final corpAllDataResponse = await http
-              .get(Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'))
+              .get(Uri.parse('${AppConfig.apiBaseUrl}/corp-data/all?corpId=$corpId'))
               .timeout(const Duration(seconds: 10));
 
           if (corpAllDataResponse.statusCode == 200) {
@@ -402,7 +403,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       try {
         final response = await http
             .get(
-              Uri.parse('https://api.itlab.io.kr/user-data?userId=$userId'),
+              Uri.parse('${AppConfig.apiBaseUrl}/user-data?userId=$userId'),
             )
             .timeout(const Duration(seconds: 10));
 
@@ -476,7 +477,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
       try {
         final response = await http
             .get(
-              Uri.parse('https://api.itlab.io.kr/corp-data?corpId=$corpId'),
+              Uri.parse('${AppConfig.apiBaseUrl}/corp-data?corpId=$corpId'),
             )
             .timeout(const Duration(seconds: 10));
 
@@ -488,7 +489,7 @@ class _AppEntryScreenState extends State<AppEntryScreen> {
 
           // ✅ DB에서 실제 데이터 확인하여 적절한 페이지로 이동
           final corpAllDataResponse = await http
-              .get(Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'))
+              .get(Uri.parse('${AppConfig.apiBaseUrl}/corp-data/all?corpId=$corpId'))
               .timeout(const Duration(seconds: 10));
 
           if (corpAllDataResponse.statusCode == 200) {

@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import 'components/top_navigation_bar_nomal_form.dart'; // ✅ 추가
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class QuestionsPage extends StatefulWidget {
   final String userId;
@@ -39,15 +40,8 @@ class _InquiryPageState extends State<QuestionsPage> {
   }
 
   static const int _maxLen = 200;
-  static const String _endpoint = String.fromEnvironment('API_BASE_URL',
-      defaultValue: 'https://api.itlab.io.kr'
-          '/questions');
-
-  // ✅ ENV를 쓰든 기본값을 쓰든 항상 /questions가 붙도록 분리
-  static const String _baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'https://api.itlab.io.kr',
-  );
+  static String get _endpoint => '${AppConfig.apiBaseUrl}/questions';
+  static String get _baseUrl => AppConfig.apiBaseUrl;
 
   @override
   void initState() {

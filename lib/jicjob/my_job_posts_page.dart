@@ -6,6 +6,7 @@ import 'package:lottie/lottie.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../components/top_navigation_bar_nomal_form.dart';
 import '../components/bottom_nv.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class MyJobPostsPage extends StatefulWidget {
   final String currentUserType;
@@ -54,7 +55,7 @@ class _MyJobPostsPageState extends State<MyJobPostsPage> {
       }
 
       // 내가 작성한 게시글만 가져오기 (수정된 엔드포인트)
-      final url = 'https://api.itlab.io.kr/job_posts?author_type=$currentUserType&author_id=$authorId';
+      final url = '${AppConfig.apiBaseUrl}/job_posts?author_type=$currentUserType&author_id=$authorId';
       print('📋 API 호출 URL: $url');
 
       final response = await http.get(Uri.parse(url));
@@ -296,7 +297,7 @@ class _MyJobPostsPageState extends State<MyJobPostsPage> {
     if (originalImageUrl.isNotEmpty) {
       final imageKey = jobPost['image_key']?.toString() ?? '';
       final encodedKey = Uri.encodeComponent(imageKey);
-      imageUrl = 'https://api.itlab.io.kr/job_posts/image/$encodedKey';
+      imageUrl = '${AppConfig.apiBaseUrl}/job_posts/image/$encodedKey';
     }
 
     final title = jobPost['title']?.toString() ?? '제목 없음';

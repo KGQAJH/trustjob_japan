@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'package:lottie/lottie.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 /// 서버 베이스 URL
-const String _kServerBase = 'https://api.itlab.io.kr';
+final String _kServerBase = '${AppConfig.apiBaseUrl}';
 
 class MsgBoxCardHide extends StatefulWidget {
   /// 외부에서 빈 문자열로 넘겨도 내부에서 SharedPreferences로 보강

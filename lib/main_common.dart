@@ -105,9 +105,12 @@ Future<void> initializeApp() async {
 
     // Firebase 초기화
     try {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
+      // 이미 초기화되어 있으면 스킵
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
+      }
 
       // FCM 초기화
       await _initializeFCM();

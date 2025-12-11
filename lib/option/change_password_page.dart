@@ -6,6 +6,7 @@ import 'package:lottie/lottie.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../components/top_navigation_bar_nomal_form.dart';
 import '../services/find_account_page.dart'; // ✅ FindAccountPage import 추가
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class ChangePasswordPage extends StatefulWidget {
   final String? userId; // null 허용
@@ -90,7 +91,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   Future<void> _fetchCredentials() async {
     try {
       final res = await http.get(
-        Uri.parse('https://api.itlab.io.kr/alluser?id=$_userId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/alluser?id=$_userId'),
       );
       final data = jsonDecode(res.body);
       final user = (data['data'] as List).first;
@@ -135,7 +136,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
     try {
       final res = await http.post(
-        Uri.parse('https://api.itlab.io.kr/change_password'),
+        Uri.parse('${AppConfig.apiBaseUrl}/change_password'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'userId': _userId,

@@ -11,6 +11,7 @@ import '../components/watermarked_image.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // corpId 저장소
 import '../maching_card/corp/match_card_user.dart';
 import '../components/popup/popup_single_filter.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class CategoryCorpPage extends StatefulWidget {
   final Function(String)? onSearchChanged;
@@ -138,7 +139,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   Future<void> _fetchCompanies() async {
     try {
       final response =
-          await http.get(Uri.parse('https://api.itlab.io.kr/allcorp'));
+          await http.get(Uri.parse('${AppConfig.apiBaseUrl}/allcorp'));
 
       if (!mounted) return; // ⬅️ 추가! 페이지가 살아있을 때만 진행
 
@@ -163,6 +164,40 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
   }
 
   Widget _buildScrollView() {
+    // 검색 전: 빈 화면 + 안내 문구
+    if (!_hasSearched) {
+      return CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(child: SizedBox(height: 10)),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: const AdComponentSearch(corpId: '', userId: ''),
+            ),
+          ),
+          SliverToBoxAdapter(child: SizedBox(height: 10)),
+          SliverFillRemaining(
+            child: Center(
+              child: Text(
+                '검색을 진행해 주세요',
+                style: TextStyle(
+                    color: Colors.black54,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(child: SizedBox(height: 10)),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
+              child: AdSlider2(horizontalPadding: 0),
+            ),
+          ),
+        ],
+      );
+    }
+
     final filtered = _getFilteredCompanyList();
     final displayedList = filtered.take(_displayedCount).toList();
     final hasMore = _displayedCount < filtered.length;
@@ -254,7 +289,7 @@ class _CategoryCorpPageState extends State<CategoryCorpPage>
             ),
           ),
         // 검색 전 상태 안내 (필터가 없고 회사 목록이 비어있을 때)
-        if (!_hasSearched && _companyList.isEmpty && _selectedFilterCount == 0)
+        if (!_hasSearched && _companyList.isEmpty && _selectedFilters.isEmpty)
           SliverFillRemaining(
             child: Center(
               child: Column(

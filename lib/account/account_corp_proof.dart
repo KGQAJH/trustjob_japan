@@ -14,6 +14,7 @@ import 'dart:convert';
 import '../api/services/ocr_service.dart';
 import '../api/services/ocr_result.dart';
 import 'package:trustjob/components/popup/msgbox_ocr.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class AccountCorpProof extends StatefulWidget {
   const AccountCorpProof({super.key});
@@ -48,7 +49,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   bool _addressAutoLaunched = false; // 클래스 필드에 추가
   int _proofOk = 0; // ✅ 사업자등록증 인증 상태: 0(미등록/0-1개 일치), 2(2개 일치), 3(3개 일치)
 
-  final _ocrService = OcrService(serverBase: 'https://api.itlab.io.kr');
+  late final OcrService _ocrService;
 
   // 전각 공백(\u3000)까지 모두 제거한 "붙인문자열" 기준으로 선두 라벨 제거
   String _stripLeadingLabel(String? s) {
@@ -79,6 +80,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   @override
   void initState() {
     super.initState();
+    _ocrService = OcrService(serverBase: AppConfig.apiBaseUrl);
     corpnameFocusNode.requestFocus();
 
     corpCodeController.addListener(() {
@@ -382,69 +384,70 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
 
       case 5:
         focusLabel.value = '사업자 등록증을\n첨부해주세요! 📝';
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (pickedFile != null)
-              Container(
-                height: 300.h,
-                width: double.infinity,
-                padding: EdgeInsets.all(8.w),
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade400),
-                  borderRadius: BorderRadius.circular(4.r),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // 왼쪽 썸네일 / 아이콘
-                    if (['jpg', 'jpeg', 'png']
-                        .contains(pickedFile!.extension?.toLowerCase()))
-                      Image.file(
-                        File(pickedFile!.path!),
-                        height: 280.h,
-                        width: 180.w,
-                        fit: BoxFit.cover,
-                      )
-                    else
-                      Icon(Icons.insert_drive_file,
-                          size: 180.w, color: Colors.grey),
+        return SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (pickedFile != null)
+                Container(
+                  height: 300.h,
+                  width: double.infinity,
+                  padding: EdgeInsets.all(8.w),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey.shade400),
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // 왼쪽 썸네일 / 아이콘
+                      if (['jpg', 'jpeg', 'png']
+                          .contains(pickedFile!.extension?.toLowerCase()))
+                        Image.file(
+                          File(pickedFile!.path!),
+                          height: 280.h,
+                          width: 180.w,
+                          fit: BoxFit.cover,
+                        )
+                      else
+                        Icon(Icons.insert_drive_file,
+                            size: 180.w, color: Colors.grey),
 
-                    SizedBox(width: 12.w),
+                      SizedBox(width: 12.w),
 
-                    // 오른쪽 텍스트
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            "${pickedFile!.name} (${(pickedFile!.size / 1024).toStringAsFixed(1)} KB)",
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontFamily: 'NotoSansKR',
-                              fontWeight: FontWeight.w500,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          SizedBox(height: 4.h),
-                          if (uploadedAt != null)
+                      // 오른쪽 텍스트
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
                             Text(
-                              "업로드: ${uploadedAt!.year}-${uploadedAt!.month.toString().padLeft(2, '0')}-${uploadedAt!.day.toString().padLeft(2, '0')} "
-                              "${uploadedAt!.hour.toString().padLeft(2, '0')}:${uploadedAt!.minute.toString().padLeft(2, '0')}:${uploadedAt!.second.toString().padLeft(2, '0')}",
+                              "${pickedFile!.name} (${(pickedFile!.size / 1024).toStringAsFixed(1)} KB)",
                               style: TextStyle(
-                                fontSize: 12.sp,
+                                fontSize: 14.sp,
                                 fontFamily: 'NotoSansKR',
-                                color: Colors.grey,
+                                fontWeight: FontWeight.w500,
                               ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                        ],
+                            SizedBox(height: 4.h),
+                            if (uploadedAt != null)
+                              Text(
+                                "업로드: ${uploadedAt!.year}-${uploadedAt!.month.toString().padLeft(2, '0')}-${uploadedAt!.day.toString().padLeft(2, '0')} "
+                                "${uploadedAt!.hour.toString().padLeft(2, '0')}:${uploadedAt!.minute.toString().padLeft(2, '0')}:${uploadedAt!.second.toString().padLeft(2, '0')}",
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontFamily: 'NotoSansKR',
+                                  color: Colors.grey,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            SizedBox(height: 12.h),
+              SizedBox(height: 12.h),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
@@ -554,7 +557,8 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
                         decoration: TextDecoration.underline)),
               ),
             ),
-          ],
+            ],
+          ),
         );
 
       default:
@@ -587,7 +591,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
       final fileName = pickedFile!.name;
 
       final uploadReq = http.MultipartRequest(
-          'POST', Uri.parse('https://api.itlab.io.kr/ocr/uploadProof'));
+          'POST', Uri.parse('${AppConfig.apiBaseUrl}/ocr/uploadProof'));
 
       // ✅ contentType 명시 - 서버가 파일 타입을 올바르게 인식하도록
       final mimeType = fileName.toLowerCase().endsWith('.pdf')
@@ -620,7 +624,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
 
       // OCR
       final ocrRes = await http.post(
-        Uri.parse('https://api.itlab.io.kr/ocr/inferByUrl'),
+        Uri.parse('${AppConfig.apiBaseUrl}/ocr/inferByUrl'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({'fileUrl': fileUrl}), // corpId 불필요
       );
@@ -764,7 +768,7 @@ class _AccountCorpProofState extends State<AccountCorpProof> {
   }
 
   Future<bool> _checkBizNoDuplicate(String digits) async {
-    final uri = Uri.parse('https://api.itlab.io.kr/company/check-bizno')
+    final uri = Uri.parse('${AppConfig.apiBaseUrl}/company/check-bizno')
         .replace(queryParameters: {'bizNo': digits});
     final res = await http.get(uri);
 

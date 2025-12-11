@@ -14,6 +14,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl/intl.dart';
 import 'package:trustjob/components/top_navigation_bar_nomal_form_main.dart';
 import 'package:trustjob/components/popup/msgbox.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 // ───────────────────────────────────────────────────────────────────────────────
 class SubscriptionPage extends StatefulWidget {
@@ -373,7 +374,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
     try {
       // 메인 광고 만료 시간 조회
       final mainRes = await http.get(Uri.parse(
-          'https://api.itlab.io.kr/ads/my_active?corp_id=$corpId&group=MAIN'));
+          '${AppConfig.apiBaseUrl}/ads/my_active?corp_id=$corpId&group=MAIN'));
       if (mainRes.statusCode == 200) {
         final data = jsonDecode(mainRes.body);
         if (data['expires_at'] != null) {
@@ -383,7 +384,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
 
       // 검색 광고 만료 시간 조회
       final searchRes = await http.get(Uri.parse(
-          'https://api.itlab.io.kr/ads/my_active?corp_id=$corpId&group=SEARCH'));
+          '${AppConfig.apiBaseUrl}/ads/my_active?corp_id=$corpId&group=SEARCH'));
       if (searchRes.statusCode == 200) {
         final data = jsonDecode(searchRes.body);
         if (data['expires_at'] != null) {
@@ -505,7 +506,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
 
   Future<bool> checkSearchPurchased(String corpId) async {
     final res = await http.get(Uri.parse(
-      'https://api.itlab.io.kr/purchase/corp/check_purchase?corp_id=$corpId&usage_type=검색 열기',
+      '${AppConfig.apiBaseUrl}/purchase/corp/check_purchase?corp_id=$corpId&usage_type=검색 열기',
     ));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
@@ -521,7 +522,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
             ? '서치B광고'
             : '서치C광고';
     final res = await http.get(Uri.parse(
-      'https://api.itlab.io.kr/purchase/corp/check_purchase?corp_id=$corpId&usage_type=$usageType',
+      '${AppConfig.apiBaseUrl}/purchase/corp/check_purchase?corp_id=$corpId&usage_type=$usageType',
     ));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
@@ -542,7 +543,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
 
     try {
       final url = Uri.parse(
-          'https://api.itlab.io.kr/purchase/corp/total_balance?corp_id=$_corpId');
+          '${AppConfig.apiBaseUrl}/purchase/corp/total_balance?corp_id=$_corpId');
       final res = await http.get(url);
 
       if (res.statusCode == 200) {
@@ -567,7 +568,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
     // 잠금 여부와 만료 시간을 함께 반환
     Future<Map<String, dynamic>> checkLock(String type) async {
       final url = Uri.parse(
-          'https://api.itlab.io.kr/ads/lock_info?ad_type=$type&corp_id=$myCorpId');
+          '${AppConfig.apiBaseUrl}/ads/lock_info?ad_type=$type&corp_id=$myCorpId');
       final res = await http.get(url);
       if (res.statusCode != 200) return {'locked': false, 'expires_at': null};
       final data = jsonDecode(res.body);
@@ -699,7 +700,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
       // ⏱️ 타임아웃 설정: 15초
       final res = await http
           .post(
-        Uri.parse('https://api.itlab.io.kr/purchase/corp/use'),
+        Uri.parse('${AppConfig.apiBaseUrl}/purchase/corp/use'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       )
@@ -731,7 +732,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
           if (adType.isNotEmpty) {
             await http
                 .post(
-              Uri.parse('https://api.itlab.io.kr/ads/activate'),
+              Uri.parse('${AppConfig.apiBaseUrl}/ads/activate'),
               headers: {'Content-Type': 'application/json'},
               body: jsonEncode({
                 'corp_id': corpId,
@@ -1074,7 +1075,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
     try {
       // ① 서버에 A광고 활성화 요청
       await http.post(
-        Uri.parse('https://api.itlab.io.kr/ads/activate'),
+        Uri.parse('${AppConfig.apiBaseUrl}/ads/activate'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'corp_id': corpId, 'ad_type': 'A'}),
       );
@@ -1113,8 +1114,8 @@ class _SubscriptionPageState extends State<SubscriptionPage>
     };
 
     final url = isCorp
-        ? 'https://api.itlab.io.kr/purchase/corp'
-        : 'https://api.itlab.io.kr/purchase/user';
+        ? '${AppConfig.apiBaseUrl}/purchase/corp'
+        : '${AppConfig.apiBaseUrl}/purchase/user';
 
     debugPrint('📤 [IAP] 서버 URL: $url');
     debugPrint('📤 [IAP] Body: ${jsonEncode(body).substring(0, 200)}...');
@@ -1137,7 +1138,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
 
   Future<bool> checkAPurchased(String corpId) async {
     final response = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/purchase/corp/check_purchase?corp_id=$corpId&usage_type=A광고'));
+        '${AppConfig.apiBaseUrl}/purchase/corp/check_purchase?corp_id=$corpId&usage_type=A광고'));
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
@@ -1149,7 +1150,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
 
   Future<bool> checkBPurchased(String corpId) async {
     final res = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/purchase/corp/check_purchase?corp_id=$corpId&usage_type=B광고'));
+        '${AppConfig.apiBaseUrl}/purchase/corp/check_purchase?corp_id=$corpId&usage_type=B광고'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       return data['purchased'] == true;
@@ -1159,7 +1160,7 @@ class _SubscriptionPageState extends State<SubscriptionPage>
 
   Future<bool> checkCPurchased(String corpId) async {
     final res = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/purchase/corp/check_purchase?corp_id=$corpId&usage_type=C광고'));
+        '${AppConfig.apiBaseUrl}/purchase/corp/check_purchase?corp_id=$corpId&usage_type=C광고'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       return data['purchased'] == true;

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 
 /// 광고 데이터 (UI 그대로 사용)
@@ -117,7 +118,7 @@ List<Shadow> _kTextShadows(Color base) => [
 
 
 /// 서버 URL
-const String _kBaseUrl = 'https://api.itlab.io.kr'; // 운영 서버
+final String _kBaseUrl = '${AppConfig.apiBaseUrl}'; // 운영 서버
 
 // 상대경로 → 절대경로 (http 유지)
 String _absHttp(String? url) {

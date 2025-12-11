@@ -71,10 +71,7 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final args = ModalRoute.of(context)?.settings.arguments;
       if (args is Map) {
-        debugPrint('========================================');
-        debugPrint('🔵 [네이버 회원가입] 전달받은 정보:');
-        debugPrint('args: $args');
-        debugPrint('========================================');
+        // 개인정보 로그 제거됨
 
         // naverId 저장
         _naverId = args['naverId'] as String?;
@@ -240,7 +237,6 @@ class _AccountGoogleScreenState extends State<AccountGoogleScreen> {
   Future<void> _saveUserId(String userId) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('userId', userId);
-    debugPrint("유저 ID 저장 완료: $userId");
   }
 
   Widget _buildToggleButton(

@@ -7,6 +7,7 @@ import '../../components/top_navigation_bar_nomal_form.dart';
 import '6_input_self_introduce.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class UserCareerInputKeyWord extends StatefulWidget {
   final bool isEditMode;
@@ -238,7 +239,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
     try {
       debugPrint('🔍 [5_select_personality] DB에서 데이터 조회 시작: $userId');
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/user_career_input3/getKeywordData/$userId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/getKeywordData/$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -349,7 +350,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
 
     try {
       final res = await http.post(
-        Uri.parse('https://api.itlab.io.kr/user_career_input3/saveKeywordData'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/saveKeywordData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
@@ -807,7 +808,7 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
 
     try {
       final res = await http.post(
-        Uri.parse('https://api.itlab.io.kr/user_career_input3/saveKeywordData'),
+        Uri.parse('${AppConfig.apiBaseUrl}/user_career_input3/saveKeywordData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
@@ -1075,6 +1076,8 @@ class UserCareerInputKeyWordState extends State<UserCareerInputKeyWord> with Tic
             child: TopNavigationBarNomalForm(
               title: '프로필 정보',
               isScrolled: false,
+              currentStep: 6,
+              totalSteps: 8,
             ),
           ),
         ],

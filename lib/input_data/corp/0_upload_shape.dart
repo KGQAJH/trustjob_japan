@@ -11,6 +11,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class _PreviewItem {
   final bool isRequired;
@@ -56,7 +57,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
   final int groupLimit = 2;
 
   // 서버 URL
-  final String serverUrl = "https://api.itlab.io.kr/corp_career_input0";
+  final String serverUrl = "${AppConfig.apiBaseUrl}/corp_career_input0";
 
   bool _isSaving = false;
 
@@ -430,7 +431,7 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
 
     try {
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/corp_career_input0/getImages?corpId=$corpId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/corp_career_input0/getImages?corpId=$corpId'),
       );
 
       if (response.statusCode == 200) {
@@ -1209,6 +1210,8 @@ class CorpCareerInputImageState extends State<CorpCareerImage> {
             child: TopNavigationBarNomalForm(
               title: '기업 정보 등록',
               isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
+              currentStep: 1,
+              totalSteps: 9,
             ),
           ),
 

@@ -10,6 +10,7 @@ import '../../components/watermarked_image.dart';
 import '../../comunity/chat_detail_page.dart'; // ✅ 채팅 상세 페이지 import (경로 맞게 조정)
 import 'package:trustjob/utils/summary_cache.dart'; // ⬅️ 추가
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class MatchUserCardUnified extends StatefulWidget {
   final Map<String, dynamic> item;
@@ -192,7 +193,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     _inFlightForCorpId = cid;
     try {
       final res = await http.post(
-        Uri.parse('https://api.itlab.io.kr/InquireCorp/view'),
+        Uri.parse('${AppConfig.apiBaseUrl}/InquireCorp/view'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'corp_id': cid}), // ✅ 정확한 corp_id 전송
       );
@@ -267,7 +268,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     if (corpId.isEmpty) return;
 
     final url = Uri.parse(
-        "https://api.itlab.io.kr/matching_user_corp?corpId=$corpId&userId=${widget.userId}");
+        "${AppConfig.apiBaseUrl}/matching_user_corp?corpId=$corpId&userId=${widget.userId}");
 
     final res = await http.get(url);
 
@@ -291,7 +292,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     final userId = widget.userId;
     final corpId = widget.item['corpId'].toString();
     final url =
-        Uri.parse("https://api.itlab.io.kr/matching_user_corp?userId=$userId");
+        Uri.parse("${AppConfig.apiBaseUrl}/matching_user_corp?userId=$userId");
 
     try {
       final response = await http.get(url);
@@ -322,7 +323,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
   }
 
   Future<void> applyToFavorite() async {
-    final url = Uri.parse("https://api.itlab.io.kr/user_apply/apply");
+    final url = Uri.parse("${AppConfig.apiBaseUrl}/user_apply/apply");
     final response = await http.post(
       url,
       headers: {'Content-Type': 'application/json'},
@@ -423,7 +424,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     try {
       debugPrint('[AI-REQ] key=$_cacheKey');
       final response = await http.post(
-        Uri.parse("https://api.itlab.io.kr/ai/summarize_corp"),
+        Uri.parse("${AppConfig.apiBaseUrl}/ai/summarize_corp"),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           // === 기업 정보 ===
@@ -496,7 +497,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
       if (corpId.isEmpty) return;
 
       final url = Uri.parse(
-          "https://api.itlab.io.kr/favorites_corp/corp?corp_id=$corpId");
+          "${AppConfig.apiBaseUrl}/favorites_corp/corp?corp_id=$corpId");
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final data = jsonDecode(utf8.decode(res.bodyBytes));
@@ -536,7 +537,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
     final userId = widget.userId;
     final corpId = widget.item['corpId'].toString();
     final url = Uri.parse(
-        "https://api.itlab.io.kr/user_apply/check?user_id=$userId&corp_id=$corpId");
+        "${AppConfig.apiBaseUrl}/user_apply/check?user_id=$userId&corp_id=$corpId");
     try {
       final response = await http.get(url);
       if (response.statusCode == 200) {
@@ -977,7 +978,7 @@ class _MatchUserCardUnifiedState extends State<MatchUserCardUnified>
   }
 
   Future<void> cancelApply() async {
-    final url = Uri.parse("https://api.itlab.io.kr/user_apply/apply");
+    final url = Uri.parse("${AppConfig.apiBaseUrl}/user_apply/apply");
     final response = await http.delete(
       url,
       headers: {'Content-Type': 'application/json'},

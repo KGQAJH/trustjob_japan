@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class CorpCareerInputKeyWord extends StatefulWidget {
   final bool isEditMode; // 수정 모드 여부
@@ -584,7 +585,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
 
     try {
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/corp-data/all?corpId=$corpId'),
       );
 
       if (response.statusCode == 200) {
@@ -688,7 +689,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
         };
         await http.post(
           Uri.parse(
-              'https://api.itlab.io.kr/corp_career_input3/saveWorkConditions'),
+              '${AppConfig.apiBaseUrl}/corp_career_input3/saveWorkConditions'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(locationPayload),
         );
@@ -696,7 +697,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
 
       final response = await http.post(
         Uri.parse(
-            'https://api.itlab.io.kr/corp_career_input4/saveCorpKeywordData'),
+            '${AppConfig.apiBaseUrl}/corp_career_input4/saveCorpKeywordData'),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -1597,7 +1598,7 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
       if (payload.length > 1) {
         final res = await http.post(
           Uri.parse(
-              'https://api.itlab.io.kr/corp_career_input4/saveCorpKeywordData'),
+              '${AppConfig.apiBaseUrl}/corp_career_input4/saveCorpKeywordData'),
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode(payload),
         );
@@ -1927,6 +1928,8 @@ class CorpCareerInputKeyWordState extends State<CorpCareerInputKeyWord>
               title: '기업 정보 등록',
               isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
               onBack: null, // 헤더의 뒤로 버튼 제거
+              currentStep: 8,
+              totalSteps: 9,
             ),
           ),
 

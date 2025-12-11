@@ -517,6 +517,19 @@ class FigmaToCodeApp extends StatelessWidget {
         progressIndicatorTheme:
             const ProgressIndicatorThemeData(color: Colors.black),
         scaffoldBackgroundColor: const Color.fromARGB(255, 18, 32, 47),
+        // ✅ 스낵바 테마 - 대표색상 배경
+        snackBarTheme: const SnackBarThemeData(
+          backgroundColor: Color(0xFFEAB349), // 앱 대표 색상
+          contentTextStyle: TextStyle(
+            color: Colors.white,
+            fontFamily: 'NotoSansKR',
+            fontWeight: FontWeight.w500,
+          ),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+        ),
         // 입력 필드 테마 지정
         inputDecorationTheme: InputDecorationTheme(
           // 🔹 포커스가 없는 기본 상태

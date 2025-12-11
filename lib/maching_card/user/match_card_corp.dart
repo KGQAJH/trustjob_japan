@@ -19,6 +19,15 @@ import '../../widgets/safe_network_image.dart';
 import 'package:url_launcher/url_launcher.dart'; // ✅ 포트폴리오 다운로드용
 import '../../portfolio_viewer_page.dart'; // ✅ 포트폴리오 뷰어
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
+
+/// 이름 마스킹 함수: 첫 글자만 보이고 나머지는 '*'로 표시
+/// 예: "홍길동" → "홍**", "김철수" → "김**"
+String _maskUserName(String? name) {
+  if (name == null || name.isEmpty) return '익명';
+  if (name.length == 1) return name;
+  return '${name[0]}${'*' * (name.length - 1)}';
+}
 
 class MatchUserCardFromCorp extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -267,7 +276,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     _inFlightForUserId = uid;
     try {
       final res = await http.post(
-        Uri.parse('https://api.itlab.io.kr/InquireUser/view'),
+        Uri.parse('${AppConfig.apiBaseUrl}/InquireUser/view'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'user_id': widget.userId}),
       );
@@ -395,7 +404,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
 
   Future<void> _fetchDetailFromServer() async {
     final url = Uri.parse(
-        "https://api.itlab.io.kr/matching_corp_user/company?corpId=${widget.corpId}");
+        "${AppConfig.apiBaseUrl}/matching_corp_user/company?corpId=${widget.corpId}");
     final res = await http.get(url);
     if (res.statusCode == 200) {
       final list = jsonDecode(res.body) as List;
@@ -619,7 +628,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     try {
       debugPrint('[AI-REQ] key=$_cacheKey');
       final response = await http.post(
-        Uri.parse("https://api.itlab.io.kr/ai/summarize"),
+        Uri.parse("${AppConfig.apiBaseUrl}/ai/summarize"),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           // === 유저 정보 ===
@@ -689,7 +698,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       final corpId = widget.corpId;
       if (userId == null || userId.isEmpty) return;
       final url = Uri.parse(
-          "https://api.itlab.io.kr/user_apply/check?user_id=$userId&corp_id=$corpId");
+          "${AppConfig.apiBaseUrl}/user_apply/check?user_id=$userId&corp_id=$corpId");
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
@@ -711,7 +720,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       if (userId.isEmpty || corpId.isEmpty) return;
 
       final url = Uri.parse(
-          "https://api.itlab.io.kr/favorites_corp/corp?corp_id=$corpId");
+          "${AppConfig.apiBaseUrl}/favorites_corp/corp?corp_id=$corpId");
       final res = await http.get(url);
       if (res.statusCode == 200) {
         final data = jsonDecode(utf8.decode(res.bodyBytes));
@@ -957,7 +966,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
 
     // 백엔드 프록시 API 사용
     final portfolioApiUrl =
-        'https://api.itlab.io.kr/portfolio/download/${widget.userId}';
+        '${AppConfig.apiBaseUrl}/portfolio/download/${widget.userId}';
 
     debugPrint('[PORTFOLIO] Opening viewer for userId=${widget.userId}');
     debugPrint('[PORTFOLIO] API URL: $portfolioApiUrl');
@@ -966,7 +975,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
       MaterialPageRoute(
         builder: (_) => PortfolioViewerPage(
           userId: widget.userId.toString(),
-          userName: '구직자 ${widget.userId}', // ✅ "구직자 {userId}" 형태로 표시
+          userName: _maskUserName(widget.userData['userName']?.toString()), // ✅ 이름 마스킹 처리
         ),
       ),
     );
@@ -983,7 +992,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
     final corpId = widget.corpId;
     if (userId == null || userId.isEmpty) return;
 
-    final url = Uri.parse("https://api.itlab.io.kr/favorites_corp");
+    final url = Uri.parse("${AppConfig.apiBaseUrl}/favorites_corp");
 
     try {
       final response = await (isLiked
@@ -1471,7 +1480,7 @@ class _MatchUserCardFromCorpState extends State<MatchUserCardFromCorp>
                     content: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildTextItem("이름", '구직자 ${widget.userId}'), // ✅ "구직자 {userId}" 형태로 표시
+                        _buildTextItem("이름", _maskUserName(widget.userData['userName']?.toString())), // ✅ 이름 마스킹 처리
                         _buildTextItem("성별", genderToString(_user['gender'])),
                         _buildTextItem("나이",
                             _user['age'] != null ? '${_user['age']}세' : null),

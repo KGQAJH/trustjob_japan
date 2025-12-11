@@ -27,9 +27,12 @@ import '../../components/ads_company.dart';
 import '../../widgets/report_dialog.dart';
 import '../../cash/SubscriptionPageUser.dart'; // ✅ 구독 페이지 import
 import '../../widgets/skeleton_loading.dart'; // ✅ 스켈레톤 UI import
-import '../../components/notice_event_button.dart'; // ✅ 공지사항/이벤트 버튼
+import '../../components/notice_event_button.dart'; // ✅ 이벤트 버튼
+import '../../components/notice_notification_button.dart'; // ✅ 공지사항 버튼
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 const Duration kCacheDuration = Duration(hours: 12);
+const Duration kCycleResetDuration = Duration(days: 3); // 3일 후 전체 리셋
 
 class MatchCardAllList extends StatefulWidget {
   final String title;
@@ -144,67 +147,155 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     return value.toString();
   }
 
+  /// 카드 리스트 표시 로직
+  /// 1. 매칭 점수 기준 상위 3명 + 하위 3명 = 6명 노출
+  /// 2. 12시간 후 이전에 보여진 기업 제외하고 동일 조건 6명 노출
+  /// 3. 3일간 2번 반복, 4일째 전체 리셋 후 1번부터 재시작
+  /// 4. 보여줄 기업이 없으면 즉시 리셋 후 1번부터 진행
   List<Map<String, dynamic>> _getDisplayRecommended(
       List<Map<String, dynamic>> recommendedList) {
+    debugPrint('[USER MATCH] 🎯 _getDisplayRecommended called');
+    debugPrint('[USER MATCH]    Input list: ${recommendedList.length} items');
+
+    final now = DateTime.now();
+    final nowMs = now.millisecondsSinceEpoch;
+
+    // ✅ 12시간 캐시 확인 - 캐시가 유효하면 기존 리스트 반환
     if (_cacheTime != null &&
-        DateTime.now().difference(_cacheTime!) < kCacheDuration) {
+        now.difference(_cacheTime!) < kCacheDuration &&
+        _cachedRecommendedList.isNotEmpty) {
+      debugPrint(
+          '[USER MATCH]    ⚡ Using cached list: ${_cachedRecommendedList.length} items');
       return _cachedRecommendedList;
     }
 
-    _cacheTime = DateTime.now();
-
-    // 24시간 이내 보여진 카드 ID 목록 가져오기
-    final shownCardsJson = _prefs.getString('shown_cards_${widget.userId}');
-    Map<String, int> shownCards = {};
-    if (shownCardsJson != null) {
-      try {
-        final decoded = jsonDecode(shownCardsJson) as Map<String, dynamic>;
-        shownCards = decoded.map((key, value) => MapEntry(key, value as int));
-      } catch (_) {}
+    // ✅ 사이클 시작 시간 확인 (3일 리셋용)
+    final cycleStartMs = _prefs.getInt('cycle_start_${widget.userId}');
+    DateTime? cycleStart;
+    if (cycleStartMs != null) {
+      cycleStart = DateTime.fromMillisecondsSinceEpoch(cycleStartMs);
     }
 
-    // 24시간 지난 카드 제거
-    final now = DateTime.now().millisecondsSinceEpoch;
-    shownCards.removeWhere((key, timestamp) {
-      return now - timestamp > 24 * 60 * 60 * 1000; // 24시간
-    });
+    // ✅ 3일(72시간) 경과 시 전체 리셋
+    bool shouldFullReset = false;
+    if (cycleStart == null ||
+        now.difference(cycleStart) >= kCycleResetDuration) {
+      debugPrint('[USER MATCH]    🔄 3일 경과 - 전체 리셋 진행');
+      shouldFullReset = true;
+    }
 
-    // 24시간 이내 보여지지 않은 카드 필터링
+    // ✅ 보여진 카드 목록 가져오기
+    Map<String, int> shownCards = {};
+    if (!shouldFullReset) {
+      final shownCardsJson = _prefs.getString('shown_cards_${widget.userId}');
+      if (shownCardsJson != null) {
+        try {
+          final decoded = jsonDecode(shownCardsJson) as Map<String, dynamic>;
+          shownCards = decoded.map((key, value) => MapEntry(key, value as int));
+        } catch (_) {}
+      }
+    }
+    debugPrint('[USER MATCH]    Previously shown: ${shownCards.length} cards');
+
+    // ✅ 아직 보여지지 않은 카드 필터링
     final availableCards = recommendedList.where((item) {
       final corpId = item['corpId']?.toString() ?? '';
       return !shownCards.containsKey(corpId);
     }).toList();
 
-    // 필터링 후 카드가 5개 미만이면 전체 카드 사용
-    final cardsToShuffle =
-        availableCards.length >= 5 ? availableCards : recommendedList;
+    debugPrint('[USER MATCH]    Available cards: ${availableCards.length}');
 
-    final shuffled = List<Map<String, dynamic>>.from(cardsToShuffle)..shuffle();
-    final list10 = shuffled.take(5).toList();
-    _cachedRecommendedList = list10;
+    // ✅ 조건4: 보여줄 기업이 6개 미만이면 전체 리셋
+    if (availableCards.length < 6 && !shouldFullReset) {
+      debugPrint(
+          '[USER MATCH]    ⚠️ 남은 기업 부족 (${availableCards.length}개) - 전체 리셋');
+      shouldFullReset = true;
+      shownCards.clear();
+    }
 
-    // 선택된 카드를 보여진 카드 목록에 추가
-    for (var card in list10) {
-      final corpId = card['corpId']?.toString() ?? '';
-      if (corpId.isNotEmpty) {
-        shownCards[corpId] = now;
+    // ✅ 전체 리셋 시 사이클 시작 시간 갱신
+    if (shouldFullReset) {
+      _prefs.setInt('cycle_start_${widget.userId}', nowMs);
+      shownCards.clear();
+      _prefs.setString('shown_cards_${widget.userId}', jsonEncode({}));
+    }
+
+    // ✅ 리셋 후 사용 가능한 카드 목록 재계산
+    final cardsToUse = shouldFullReset ? recommendedList : availableCards;
+
+    // ✅ 매칭 점수로 정렬 (높은 순)
+    final sortedByScore = List<Map<String, dynamic>>.from(cardsToUse);
+    sortedByScore.sort((a, b) {
+      final scoreA = _getMatchScoreTotal(a);
+      final scoreB = _getMatchScoreTotal(b);
+      return scoreB.compareTo(scoreA); // 내림차순
+    });
+
+    debugPrint('[USER MATCH]    Sorted cards: ${sortedByScore.length}');
+
+    // ✅ 조건1: 상위 3개 + 하위 3개 선택
+    List<Map<String, dynamic>> selectedCards = [];
+
+    if (sortedByScore.length <= 6) {
+      // 6개 이하면 전체 사용
+      selectedCards = sortedByScore;
+    } else {
+      // 상위 3개
+      final top3 = sortedByScore.take(3).toList();
+      // 하위 3개
+      final bottom3 = sortedByScore.reversed.take(3).toList();
+
+      // 중복 제거 (6개 미만일 경우 대비)
+      final Set<String> addedIds = {};
+      for (var card in top3) {
+        final corpId = card['corpId']?.toString() ?? '';
+        if (!addedIds.contains(corpId)) {
+          selectedCards.add(card);
+          addedIds.add(corpId);
+        }
+      }
+      for (var card in bottom3) {
+        final corpId = card['corpId']?.toString() ?? '';
+        if (!addedIds.contains(corpId)) {
+          selectedCards.add(card);
+          addedIds.add(corpId);
+        }
       }
     }
 
-    // 보여진 카드 목록 저장
-    _prefs.setString(
-      'shown_cards_${widget.userId}',
-      jsonEncode(shownCards),
-    );
+    debugPrint(
+        '[USER MATCH]    ✅ Selected ${selectedCards.length} cards (top3 + bottom3)');
 
+    // ✅ 선택된 카드를 보여진 목록에 추가
+    for (var card in selectedCards) {
+      final corpId = card['corpId']?.toString() ?? '';
+      if (corpId.isNotEmpty) {
+        shownCards[corpId] = nowMs;
+      }
+    }
+
+    // ✅ 캐시 저장
+    _cacheTime = now;
+    _cachedRecommendedList = selectedCards;
+
+    _prefs.setString('shown_cards_${widget.userId}', jsonEncode(shownCards));
     _prefs.setInt(
         'cache_time_${widget.userId}', _cacheTime!.millisecondsSinceEpoch);
     _prefs.setString(
-      'cache_list_${widget.userId}',
-      jsonEncode(_cachedRecommendedList),
-    );
+        'cache_list_${widget.userId}', jsonEncode(_cachedRecommendedList));
 
     return _cachedRecommendedList;
+  }
+
+  /// 매칭 점수 total 값 추출 헬퍼
+  int _getMatchScoreTotal(Map<String, dynamic> item) {
+    final matchScore = item['matchScore'];
+    if (matchScore is Map) {
+      return (matchScore['total'] as num?)?.toInt() ?? 0;
+    } else if (matchScore is num) {
+      return matchScore.toInt();
+    }
+    return 0;
   }
 
   @override
@@ -235,7 +326,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     try {
       final resetParam = reset ? '&reset=true' : '';
       final url = Uri.parse(
-          'https://api.itlab.io.kr/matching_user_corp?userId=${widget.userId}$resetParam');
+          '${AppConfig.apiBaseUrl}/matching_user_corp?userId=${widget.userId}$resetParam');
       final response = await http.get(url);
 
       if (response.statusCode == 200) {
@@ -301,7 +392,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       debugPrint('💰 [카드섞기] 씨앗 조회 시작: userId=${widget.userId}');
       final response = await http.get(
         Uri.parse(
-            'https://api.itlab.io.kr/purchase/user/total_balance?user_id=${widget.userId}'),
+            '${AppConfig.apiBaseUrl}/purchase/user/total_balance?user_id=${widget.userId}'),
       );
       debugPrint('💰 [카드섞기] 서버 응답: ${response.statusCode}');
       if (response.statusCode == 200) {
@@ -321,7 +412,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
   Future<bool> _deductSeeds(int amount) async {
     try {
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/purchase/user/use'),
+        Uri.parse('${AppConfig.apiBaseUrl}/purchase/user/use'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'user_id': widget.userId,
@@ -356,7 +447,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           borderRadius: BorderRadius.circular(16.r),
         ),
         title: Text(
-          '카드 섞기',
+          '다시 뽑기',
           style: TextStyle(
             fontSize: 18.sp,
             fontWeight: FontWeight.bold,
@@ -380,7 +471,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
             Text(
               '보유 씨앗: $balance',
               style: TextStyle(
-                fontSize: 12.sp,
+                fontSize: 16.sp,
                 fontFamily: 'NotoSansKR',
                 color: Color(0xFFEAB349),
                 fontWeight: FontWeight.w600,
@@ -412,7 +503,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
               ),
             ),
             child: Text(
-              '카드섞기',
+              '다시 뽑기',
               style: TextStyle(
                 fontSize: 14.sp,
                 fontFamily: 'NotoSansKR',
@@ -499,14 +590,16 @@ class _MatchCardAllListState extends State<MatchCardAllList>
     );
   }
 
-  // ✅ 카드 섞기 실행
+  // ✅ 카드 섞기 실행 (2번 조건: 이전에 보여진 카드 제외하고 새로운 6명 선택)
   Future<void> _executeCardShuffle() async {
     // 씨앗 차감
     final success = await _deductSeeds(100);
     if (!success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('씨앗 차감에 실패했습니다. 다시 시도해주세요.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('씨앗 차감에 실패했습니다. 다시 시도해주세요.')),
+        );
+      }
       return;
     }
 
@@ -515,39 +608,33 @@ class _MatchCardAllListState extends State<MatchCardAllList>
       _isShuffling = true;
     });
 
-    // 24시간 내 보여진 카드 목록 초기화 (새로운 카드를 받기 위해)
-    final shownCardsJson = _prefs.getString('shown_cards_${widget.userId}');
-    Map<String, int> shownCards = {};
-    if (shownCardsJson != null) {
-      try {
-        final decoded = jsonDecode(shownCardsJson) as Map<String, dynamic>;
-        shownCards = decoded.map((key, value) => MapEntry(key, value as int));
-      } catch (_) {}
-    }
-
-    // 캐시 초기화
+    // ✅ 12시간 캐시만 초기화 (shown_cards는 유지 → 2번 조건 실행)
     _cacheTime = null;
     _cachedRecommendedList.clear();
     await _prefs.remove('cache_time_${widget.userId}');
     await _prefs.remove('cache_list_${widget.userId}');
 
-    // 잠시 대기 (애니메이션 효과)
-    await Future.delayed(Duration(milliseconds: 800));
+    debugPrint('[USER MATCH] 🔄 다시 뽑기 - 캐시 초기화 (shown_cards 유지)');
 
-    // 새 데이터 로드 (shuffle=true 파라미터로 새 카드 요청)
-    await _fetchDataFromServer(reset: true);
+    // 잠시 대기 (애니메이션 효과)
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    // ✅ 서버 데이터 다시 로드 (reset: false → 2번 조건 유지)
+    await _fetchDataFromServer(reset: false);
 
     // 셔플 애니메이션 종료
     setState(() {
       _isShuffling = false;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('새로운 추천 카드가 준비되었습니다!'),
-        backgroundColor: Color(0xFFEAB349),
-      ),
-    );
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('새로운 추천 카드가 준비되었습니다!'),
+          backgroundColor: Color(0xFFEAB349),
+        ),
+      );
+    }
   }
 
   // ✅ 셔플 애니메이션 위젯
@@ -835,7 +922,7 @@ class _MatchCardAllListState extends State<MatchCardAllList>
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 16),
-              child: AdSliderDb(horizontalPadding: 10),
+              child: AdSliderDb(horizontalPadding: 0),
             ),
           ),
           SliverToBoxAdapter(
@@ -882,60 +969,62 @@ class _MatchCardAllListState extends State<MatchCardAllList>
         SizedBox(height: 16.h),
         // 버튼 Row
         LayoutBuilder(
-      builder: (context, constraints) {
-        final screenW = MediaQuery.of(context).size.width;
-        const hPad = 10;
-        const spacing = 10;
-        const ratio = 0.50;
-        final cardWidth = (screenW - hPad * 2 - spacing) / 2;
-        final cardHeight = cardWidth / ratio;
-        final buttonH = cardHeight * 0.5;
+          builder: (context, constraints) {
+            final screenW = MediaQuery.of(context).size.width;
+            const hPad = 10;
+            const spacing = 10;
+            const ratio = 0.50;
+            final cardWidth = (screenW - hPad * 2 - spacing) / 2;
+            final cardHeight = cardWidth / ratio;
+            final buttonH = cardHeight * 0.5;
 
-        return Row(
-          children: [
+            return Row(
+              children: [
                 // 주변 검색 버튼 (노란색-초록색 그라데이션)
-            Expanded(
+                Expanded(
                   child: _LiquidGlassButton(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const SearchMainPage(
-                      currentUserType: 'user',
-                      initialTabIndex: 0,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const SearchMainPage(
+                          currentUserType: 'user',
+                          initialTabIndex: 0,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
                     gradientColors: [
                       const Color(0xFFEAB349), // 노란색
                       const Color(0xFF4CAF50), // 초록색
                     ],
                     height: buttonH,
-                    icon: Image.asset('assets/daily/near_map.png', fit: BoxFit.contain),
+                    icon: Image.asset('assets/daily/near_map.png',
+                        fit: BoxFit.contain),
                     label: '주변 기업 검색',
                   ),
                 ),
                 SizedBox(width: 10.w),
                 // 직잡 검색 버튼 (파란색-보라색 그라데이션)
-            Expanded(
+                Expanded(
                   child: _LiquidGlassButton(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => JobPostListPage(
-                      currentUserType: 'user',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => JobPostListPage(
+                          currentUserType: 'user',
+                        ),
+                      ),
                     ),
-                  ),
-                ),
                     gradientColors: [
                       const Color(0xFF2196F3), // 파란색
                       const Color(0xFF9C27B0), // 보라색
                     ],
                     height: buttonH,
-                    icon: Image.asset('assets/icon_img/gicjob/with.png', fit: BoxFit.contain),
+                    icon: Image.asset('assets/icon_img/gicjob/with.png',
+                        fit: BoxFit.contain),
                     label: '직잡 검색',
-                          ),
-                        ),
-                      ],
+                  ),
+                ),
+              ],
             );
           },
         ),
@@ -1000,12 +1089,12 @@ class _MatchCardAllListState extends State<MatchCardAllList>
 
       // 함께해요 게시글 로드
       final togetherResponse = await http.get(
-        Uri.parse('https://api.itlab.io.kr/job_posts?post_mode=함께해요&size=50'),
+        Uri.parse('${AppConfig.apiBaseUrl}/job_posts?post_mode=함께해요&size=50'),
       );
 
       // 도와드림 게시글 로드
       final helpResponse = await http.get(
-        Uri.parse('https://api.itlab.io.kr/job_posts?post_mode=도와드림&size=50'),
+        Uri.parse('${AppConfig.apiBaseUrl}/job_posts?post_mode=도와드림&size=50'),
       );
 
       debugPrint('📡 함께해요 응답: ${togetherResponse.statusCode}');
@@ -1552,6 +1641,17 @@ class _MatchCardAllListState extends State<MatchCardAllList>
             child: NoticeEventButton(
               currentUserType: 'user',
               tabIndex: _tabController.index, // 탭 인덱스 전달
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(child: SizedBox(height: 8.h)),
+        // ✅ 공지사항 버튼 (블루 컬러)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: NoticeNotificationButton(
+              currentUserType: 'user',
+              tabIndex: _tabController.index,
             ),
           ),
         ),
@@ -2300,14 +2400,16 @@ class _ShuffleIconButtonState extends State<_ShuffleIconButton>
               border: widget.isShuffling
                   ? null
                   : Border.all(
-                      color: const Color(0xFFEAB349).withOpacity(highlightOpacity),
+                      color:
+                          const Color(0xFFEAB349).withOpacity(highlightOpacity),
                       width: borderWidth,
                     ),
               boxShadow: widget.isShuffling
                   ? null
                   : [
                       BoxShadow(
-                        color: const Color(0xFFEAB349).withOpacity(highlightOpacity * 0.5),
+                        color: const Color(0xFFEAB349)
+                            .withOpacity(highlightOpacity * 0.5),
                         blurRadius: widget.isLarge ? 10 : 6,
                         spreadRadius: widget.isLarge ? 1 : 0,
                       ),

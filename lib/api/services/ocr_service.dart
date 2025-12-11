@@ -2,10 +2,11 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:file_picker/file_picker.dart';
 import '/api/services/ocr_result.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 /// OCR 업로드 + 항목 비교 유틸
 class OcrService {
-  OcrService({this.serverBase = 'https://api.itlab.io.kr'});
+  OcrService({String? serverBase}) : serverBase = serverBase ?? AppConfig.apiBaseUrl;
   final String serverBase;
 
   // -------------------------

@@ -6,6 +6,7 @@ import '../../components/top_navigation_bar_nomal_form.dart';
 import '../../maching_card/corp/match_card_all_list_corp.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart'; // ⬅️ Lottie 애니메이션
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class corpCareerbasicState extends StatefulWidget {
   final bool isEditMode; // 수정 모드 여부
@@ -62,9 +63,9 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerP
 
   void setData(Map<String, dynamic> keywordData) {
     setState(() {
-      selectedSmoke = List<String>.from(keywordData['smoke'] ?? []);
-      selectedDrunk = List<String>.from(keywordData['drunk'] ?? []);
-      selectedReligion = List<String>.from(keywordData['religion'] ?? []);
+      selectedSmoke = _parseList(keywordData['smoke']);
+      selectedDrunk = _parseList(keywordData['drunk']);
+      selectedReligion = _parseList(keywordData['religion']);
     });
   }
 
@@ -122,7 +123,7 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerP
       debugPrint('📡 DB에서 추가 정보 불러오기 시작: corpId=$corpId');
 
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/corp-data/all?corpId=$corpId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/corp-data/all?corpId=$corpId'),
       );
 
       if (response.statusCode == 200) {
@@ -217,7 +218,7 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerP
 
     try {
       final res = await http.post(
-        Uri.parse('https://api.itlab.io.kr/corp_career_input4/saveCorpKeywordData'),
+        Uri.parse('${AppConfig.apiBaseUrl}/corp_career_input4/saveCorpKeywordData'),
         headers: const {'Content-Type': 'application/json'},
         body: jsonEncode(payload),
       );
@@ -722,6 +723,8 @@ class corpCareerInputbasicState extends State<corpCareerbasicState> with TickerP
               title: '기업 정보 등록',
               isScrolled: false, // 내부 그라데이션 비활성화 (별도 그라데이션 오버레이 사용)
               onBack: null, // 헤더의 뒤로 버튼 제거
+              currentStep: 9,
+              totalSteps: 9,
             ),
           ),
 

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/maching_card/corp/match_card_user.dart';
 import 'package:trustjob/components/watermarked_image.dart';
 import 'dart:async';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class AdComponentSearch extends StatefulWidget {
   final String corpId; // 미래 확장용
@@ -29,6 +30,12 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
   Timer? _autoSlideTimer;
   int _currentCardIndex = 0;
 
+  // 이미지 캐시 관련
+  final Map<int, List<String>> _corpImages = {};
+  final Set<int> _loadingCorpImages = {};
+  final Map<int, int> _currentPage = {};
+  String? _userId;
+
 
   @override
   void initState() {
@@ -43,10 +50,43 @@ class _AdComponentSearchState extends State<AdComponentSearch> {
     super.dispose();
   }
 
+  Future<List<String>> _fetchCompanyImages(int corpId) async {
+    // 캐시 히트
+    if (_corpImages.containsKey(corpId)) return _corpImages[corpId]!;
+    if (_loadingCorpImages.contains(corpId)) return const [];
+    _loadingCorpImages.add(corpId);
+    try {
+      final uri = Uri.parse(
+          '${AppConfig.apiBaseUrl}/ads/company_images?corp_id=$corpId');
+      final res = await http.get(uri, headers: {'Accept': 'application/json'});
+      if (res.statusCode != 200) return const [];
+      final decoded = json.decode(res.body);
+      final List images = (decoded is Map && decoded['images'] is List)
+          ? decoded['images'] as List
+          : <dynamic>[];
+      final urls = images
+          .map((e) => e?.toString() ?? '')
+          .where((s) => s.isNotEmpty)
+          .cast<String>()
+          .toList();
+      _corpImages[corpId] = urls;
+      _currentPage.putIfAbsent(corpId, () => 0);
+      return urls;
+    } catch (_) {
+      return const [];
+    } finally {
+      _loadingCorpImages.remove(corpId);
+    }
+  }
+
+  Future<void> _loadUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() => _userId = prefs.getString('userId'));
+  }
 
   Future<List<Map<String, dynamic>>> _fetchByType(String type) async {
     try {
-      final url = Uri.parse('https://api.itlab.io.kr/ads/active?ad_type=$type');
+      final url = Uri.parse('${AppConfig.apiBaseUrl}/ads/active?ad_type=$type');
       final res = await http.get(url, headers: {'Accept': 'application/json'});
 
       if (res.statusCode == 404) return []; // 광고 없음

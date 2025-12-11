@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart'; //  로그아웃용
 import 'package:lottie/lottie.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class MsgBoxDelete extends StatefulWidget {
   final String userId;
@@ -72,7 +73,7 @@ class _MsgBoxDeleteState extends State<MsgBoxDelete> {
                   try {
                     // 1️⃣ 탈퇴 요청 (정식 엔드포인트)
                     final url = Uri.parse(
-                      'https://api.itlab.io.kr/user_delete/delete-request/${widget.userId}',
+                      '${AppConfig.apiBaseUrl}/user_delete/delete-request/${widget.userId}',
                     );
                     final res = await http.post(
                       url,

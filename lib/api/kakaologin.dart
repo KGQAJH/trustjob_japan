@@ -73,26 +73,7 @@ class KakaoLoginService {
       final String kakaoId = user.id.toString();
       final String kakaoAccessToken = token.accessToken;
 
-      // ✅ 카카오 로그인 수집 정보 전체 로그
-      debugPrint('========================================');
-      debugPrint('🟡 [카카오 로그인] 수집된 정보:');
-      debugPrint('========================================');
-      debugPrint('ID (고유값): $kakaoId');
-      debugPrint('닉네임 (nickname): ${nickname ?? '(수집되지 않음)'}');
-      debugPrint('이름 (name): ${name ?? '(수집되지 않음)'}');
-      debugPrint('성별 (gender): ${gender ?? '(수집되지 않음)'}');
-      debugPrint('출생연도 (birthyear): ${birthyear ?? '(수집되지 않음)'}');
-      debugPrint('생일 (birthday): ${user.kakaoAccount?.birthday ?? '(수집되지 않음)'}');
-      debugPrint('이메일 (email): ${user.kakaoAccount?.email ?? '(수집되지 않음)'}');
-      debugPrint('휴대폰 번호 (phoneNumber): ${user.kakaoAccount?.phoneNumber ?? '(수집되지 않음)'}');
-      debugPrint('나이대 (ageRange): ${user.kakaoAccount?.ageRange ?? '(수집되지 않음)'}');
-      debugPrint('프로필 이미지 URL: ${user.kakaoAccount?.profile?.profileImageUrl ?? '(수집되지 않음)'}');
-      debugPrint('썸네일 이미지 URL: ${user.kakaoAccount?.profile?.thumbnailImageUrl ?? '(수집되지 않음)'}');
-      debugPrint('이메일 인증 여부: ${user.kakaoAccount?.isEmailValid ?? '(수집되지 않음)'}');
-      debugPrint('이메일 수신 동의: ${user.kakaoAccount?.isEmailVerified ?? '(수집되지 않음)'}');
-      debugPrint('========================================');
-      debugPrint('Access Token: $kakaoAccessToken');
-      debugPrint('========================================');
+      // 카카오 로그인 성공 (개인정보 로그 제거됨)
 
       // ✅ 서버로 가입 여부 조회
       final String url =

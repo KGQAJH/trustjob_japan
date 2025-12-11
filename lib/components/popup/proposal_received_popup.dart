@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'msgbox.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class ProposalReceivedPopup {
   static Future<void> show(
@@ -68,7 +69,7 @@ class ProposalReceivedPopup {
   static Future<void> _acceptProposal(String postId) async {
     try {
       final response = await http.put(
-        Uri.parse('https://api.itlab.io.kr/proposals/$postId/accept'),
+        Uri.parse('${AppConfig.apiBaseUrl}/proposals/$postId/accept'),
         headers: {'Content-Type': 'application/json'},
       );
       
@@ -83,7 +84,7 @@ class ProposalReceivedPopup {
   static Future<void> _rejectProposal(String postId) async {
     try {
       final response = await http.put(
-        Uri.parse('https://api.itlab.io.kr/proposals/$postId/reject'),
+        Uri.parse('${AppConfig.apiBaseUrl}/proposals/$postId/reject'),
         headers: {'Content-Type': 'application/json'},
       );
       
@@ -99,7 +100,7 @@ class ProposalReceivedPopup {
     try {
       // 제안 정보에서 제안자와 수신자 정보 가져오기
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/proposals/$postId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/proposals/$postId'),
       );
       
       if (response.statusCode == 200) {
@@ -140,7 +141,7 @@ class ProposalReceivedPopup {
     try {
       // 채팅방 생성 API 호출
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/chat_rooms'),
+        Uri.parse('${AppConfig.apiBaseUrl}/chat_rooms'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'corp_id': proposerType == 'corp' ? proposerId : receiverId,

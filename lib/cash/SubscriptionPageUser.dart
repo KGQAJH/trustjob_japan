@@ -14,6 +14,7 @@ import 'package:trustjob/components/popup/msgbox.dart';
 import 'package:flutter_svg/flutter_svg.dart'; // flutter_svg 패키지 import
 import 'package:intl/intl.dart';
 import 'dart:ui';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 // ───────────────────────────────────────────────────────────────────────────────
 class SubscriptionPageUser extends StatefulWidget {
@@ -399,7 +400,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
     try {
       // 메인 광고 만료 시간 조회
       final mainRes = await http.get(Uri.parse(
-          'https://api.itlab.io.kr/ads_user/my_active?user_id=$userId&group=MAIN'));
+          '${AppConfig.apiBaseUrl}/ads_user/my_active?user_id=$userId&group=MAIN'));
       if (mainRes.statusCode == 200) {
         final data = jsonDecode(mainRes.body);
         if (data['expires_at'] != null) {
@@ -409,7 +410,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
 
       // 검색 광고 만료 시간 조회
       final searchRes = await http.get(Uri.parse(
-          'https://api.itlab.io.kr/ads_user/my_active?user_id=$userId&group=SEARCH'));
+          '${AppConfig.apiBaseUrl}/ads_user/my_active?user_id=$userId&group=SEARCH'));
       if (searchRes.statusCode == 200) {
         final data = jsonDecode(searchRes.body);
         if (data['expires_at'] != null) {
@@ -588,7 +589,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
 
     try {
       final url = Uri.parse(
-          'https://api.itlab.io.kr/purchase/user/total_balance?user_id=$_userId');
+          '${AppConfig.apiBaseUrl}/purchase/user/total_balance?user_id=$_userId');
       final res = await http.get(url);
 
       debugPrint("💰 [COIN] 서버 응답: ${res.statusCode}");
@@ -617,7 +618,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
     // 잠금 여부와 만료 시간을 함께 반환
     Future<Map<String, dynamic>> checkLock(String type) async {
       final url = Uri.parse(
-          'https://api.itlab.io.kr/ads_user/lock_info?ad_type=$type&user_id=$myUserId');
+          '${AppConfig.apiBaseUrl}/ads_user/lock_info?ad_type=$type&user_id=$myUserId');
       final res = await http.get(url);
       if (res.statusCode != 200) return {'locked': false, 'expires_at': null};
       final data = jsonDecode(res.body);
@@ -834,7 +835,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
       // ⏱️ 구매 API 호출 (15초 타임아웃)
       final res = await http
           .post(
-        Uri.parse('https://api.itlab.io.kr/purchase/user/use'),
+        Uri.parse('${AppConfig.apiBaseUrl}/purchase/user/use'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(body),
       )
@@ -851,7 +852,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
         try {
           await http
               .post(
-                Uri.parse('https://api.itlab.io.kr/ads_user/activate'),
+                Uri.parse('${AppConfig.apiBaseUrl}/ads_user/activate'),
                 headers: {'Content-Type': 'application/json'},
                 body: jsonEncode({
                   'user_id': userId,
@@ -1254,7 +1255,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
     try {
       // ① 서버에 A광고 활성화 요청
       await http.post(
-        Uri.parse('https://api.itlab.io.kr/ads_user/activate'),
+        Uri.parse('${AppConfig.apiBaseUrl}/ads_user/activate'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'user_id': userId, 'ad_type': 'A'}),
       );
@@ -1293,7 +1294,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
     };
 
     // ✅ 유저는 user API로 보내야 함
-    final url = 'https://api.itlab.io.kr/purchase/user';
+    final url = '${AppConfig.apiBaseUrl}/purchase/user';
 
     debugPrint('📤 [IAP] 서버 URL: $url');
     debugPrint('📤 [IAP] Body: ${jsonEncode(body).substring(0, 200)}...');
@@ -1316,7 +1317,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
 
   Future<bool> checkAPurchased(String userId) async {
     final response = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/purchase/user/check_purchase?user_id=$userId&usage_type=A광고'));
+        '${AppConfig.apiBaseUrl}/purchase/user/check_purchase?user_id=$userId&usage_type=A광고'));
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
@@ -1328,7 +1329,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
 
   Future<bool> checkBPurchased(String userId) async {
     final res = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/purchase/user/check_purchase?user_id=$userId&usage_type=B광고'));
+        '${AppConfig.apiBaseUrl}/purchase/user/check_purchase?user_id=$userId&usage_type=B광고'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       return data['purchased'] == true;
@@ -1338,7 +1339,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
 
   Future<bool> checkCPurchased(String userId) async {
     final res = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/purchase/user/check_purchase?user_id=$userId&usage_type=C광고'));
+        '${AppConfig.apiBaseUrl}/purchase/user/check_purchase?user_id=$userId&usage_type=C광고'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       return data['purchased'] == true;
@@ -1348,7 +1349,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
 
   Future<bool> checkDPurchased(String userId) async {
     final res = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/purchase/user/check_purchase?user_id=$userId&usage_type=D광고'));
+        '${AppConfig.apiBaseUrl}/purchase/user/check_purchase?user_id=$userId&usage_type=D광고'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       return data['purchased'] == true;
@@ -1358,7 +1359,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
 
   Future<bool> checkEPurchased(String userId) async {
     final res = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/purchase/user/check_purchase?user_id=$userId&usage_type=E광고'));
+        '${AppConfig.apiBaseUrl}/purchase/user/check_purchase?user_id=$userId&usage_type=E광고'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       return data['purchased'] == true;
@@ -1368,7 +1369,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
 
   Future<bool> checkFPurchased(String userId) async {
     final res = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/purchase/user/check_purchase?user_id=$userId&usage_type=F광고'));
+        '${AppConfig.apiBaseUrl}/purchase/user/check_purchase?user_id=$userId&usage_type=F광고'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       return data['purchased'] == true;
@@ -1392,7 +1393,7 @@ class _SubscriptionPageState extends State<SubscriptionPageUser>
       usageType = '서치F광고';
 
     final res = await http.get(Uri.parse(
-        'https://api.itlab.io.kr/purchase/user/check_purchase?user_id=$userId&usage_type=$usageType'));
+        '${AppConfig.apiBaseUrl}/purchase/user/check_purchase?user_id=$userId&usage_type=$usageType'));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);
       return data['purchased'] == true;

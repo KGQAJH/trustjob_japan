@@ -6,6 +6,7 @@ import 'chat_detail_page.dart';
 import '../maching_card/user/match_card_corp.dart';
 import '../maching_card/corp/match_card_user.dart';
 import '../main_container.dart'; // ✅ 메인 컨테이너 (하단 네비게이션 포함)
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class ChatAlarmRedirectPage extends StatefulWidget {
   final String? userId;
@@ -50,9 +51,9 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
     Uri? url;
     if (userId != null && userId.isNotEmpty) {
-      url = Uri.parse('https://api.itlab.io.kr/chat_rooms/user?userId=$userId');
+      url = Uri.parse('${AppConfig.apiBaseUrl}/chat_rooms/user?userId=$userId');
     } else if (corpId != null && corpId.isNotEmpty) {
-      url = Uri.parse('https://api.itlab.io.kr/chat_rooms?corpId=$corpId');
+      url = Uri.parse('${AppConfig.apiBaseUrl}/chat_rooms?corpId=$corpId');
     }
 
     if (url == null) return;
@@ -97,7 +98,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
     if (queryParam == null) return;
 
-    final url = Uri.parse("https://api.itlab.io.kr/notifications?$queryParam");
+    final url = Uri.parse("${AppConfig.apiBaseUrl}/notifications?$queryParam");
 
     final res = await http.get(url);
     print('🔔 알림 조회 API 호출: $url');
@@ -129,7 +130,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
         // ✅ 알림 전체 읽음 처리 요청 추가
         final readAllUrl =
-            Uri.parse("https://api.itlab.io.kr/notifications/read_all");
+            Uri.parse("${AppConfig.apiBaseUrl}/notifications/read_all");
 
         final readAllBody = (userId != null && userId.isNotEmpty)
             ? {'user_id': int.tryParse(userId) ?? userId}
@@ -193,7 +194,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       if (senderType == 'user') {
         // 사용자 프로필 정보 가져오기
         final response = await http.get(
-          Uri.parse('https://api.itlab.io.kr/InquireUser/$senderId'),
+          Uri.parse('${AppConfig.apiBaseUrl}/InquireUser/$senderId'),
         );
         if (response.statusCode == 200) {
           final data = jsonDecode(response.body);
@@ -205,7 +206,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       } else if (senderType == 'corp') {
         // 기업 프로필 정보 가져오기
         final response = await http.get(
-          Uri.parse('https://api.itlab.io.kr/InquireCorp/$senderId'),
+          Uri.parse('${AppConfig.apiBaseUrl}/InquireCorp/$senderId'),
         );
         if (response.statusCode == 200) {
           final data = jsonDecode(response.body);
@@ -227,7 +228,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
       Map<String, dynamic> reviewStats = {};
       try {
         final reviewResponse = await http.get(
-          Uri.parse('https://api.itlab.io.kr/job_review/stats/$senderType/$senderId'),
+          Uri.parse('${AppConfig.apiBaseUrl}/job_review/stats/$senderType/$senderId'),
         );
         if (reviewResponse.statusCode == 200) {
           final reviewData = jsonDecode(reviewResponse.body);
@@ -655,7 +656,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
           '🔔 [요청 데이터] current_user_id: $currentUserIdForApi, current_user_type: $currentUserType, sender_id: $senderId, sender_type: $senderType, job_post_id: $jobPostId');
 
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/notifications/reject'),
+        Uri.parse('${AppConfig.apiBaseUrl}/notifications/reject'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({
           'current_user_id': currentUserIdForApi,
@@ -728,7 +729,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
           '🔔 [요청 데이터] current_user_id: $currentUserIdForApi, current_user_type: $currentUserType, sender_id: $senderId, sender_type: $senderType, job_post_id: $jobPostId');
 
       final response = await http.post(
-        Uri.parse('https://api.itlab.io.kr/notifications/accept'),
+        Uri.parse('${AppConfig.apiBaseUrl}/notifications/accept'),
         headers: {'Content-Type': 'application/json'},
         body: json.encode({
           'current_user_id': currentUserIdForApi,
@@ -881,7 +882,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
       // ✅ 매칭 API를 사용하여 유저 데이터 가져오기 (찜/지원 상태 포함)
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/matching_corp_user?corpId=$corpId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/matching_corp_user?corpId=$corpId'),
       );
 
       if (response.statusCode == 200) {
@@ -917,7 +918,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
           // 매칭 목록에 없으면 기본 API로 조회
           debugPrint('🔔 [유저 카드] 매칭 목록에 없음, 기본 API 사용');
           final basicResponse = await http.get(
-            Uri.parse('https://api.itlab.io.kr/InquireUser/$userId'),
+            Uri.parse('${AppConfig.apiBaseUrl}/InquireUser/$userId'),
           );
           if (basicResponse.statusCode == 200) {
             final data = jsonDecode(basicResponse.body);
@@ -969,7 +970,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
       // ✅ 매칭 API를 사용하여 기업 데이터 가져오기 (지원 상태 포함)
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/matching_user_corp?userId=$userId'),
+        Uri.parse('${AppConfig.apiBaseUrl}/matching_user_corp?userId=$userId'),
       );
 
       if (response.statusCode == 200) {
@@ -1000,7 +1001,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
           // 매칭 목록에 없으면 기본 API로 조회
           debugPrint('🔔 [기업 카드] 매칭 목록에 없음, 기본 API 사용');
           final basicResponse = await http.get(
-            Uri.parse('https://api.itlab.io.kr/InquireCorp/$corpId'),
+            Uri.parse('${AppConfig.apiBaseUrl}/InquireCorp/$corpId'),
           );
           if (basicResponse.statusCode == 200) {
             final data = jsonDecode(basicResponse.body);
@@ -1054,7 +1055,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
   Future<String?> _checkApplyStatus(String jobPostId, String applicantId, String applicantType) async {
     try {
       final response = await http.get(
-        Uri.parse('https://api.itlab.io.kr/job_posts/$jobPostId/apply_status?user_id=$applicantId&user_type=$applicantType'),
+        Uri.parse('${AppConfig.apiBaseUrl}/job_posts/$jobPostId/apply_status?user_id=$applicantId&user_type=$applicantType'),
       );
 
       if (response.statusCode == 200) {
@@ -1119,7 +1120,7 @@ class _ChatAlarmRedirectPageState extends State<ChatAlarmRedirectPage> {
 
             // ✅ 알림 읽음 처리
             await http.patch(
-              Uri.parse("https://api.itlab.io.kr/notifications/$alarmId/read"),
+              Uri.parse("${AppConfig.apiBaseUrl}/notifications/$alarmId/read"),
             );
 
             // ✅ 바텀 네비 빨간점 제거 콜백 호출

@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 /// SNS 통합 회원가입 화면 (일반회원용)
 /// 구글, 네이버, 애플, 카카오에서 제공받은 정보는 자동 입력되고
@@ -204,15 +205,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
         idController.text = 'naver_${snsId}';
       }
 
-      // ✅ 디버그 로그
-      debugPrint('========================================');
-      debugPrint('📋 [SNS 회원가입] 자동 입력된 정보:');
-      debugPrint('snsUserInfo: $snsUserInfo');
-      debugPrint('이름: ${nameController.text}');
-      debugPrint('전화번호: ${phoneController.text}');
-      debugPrint('성별: $selectedGender');
-      debugPrint('생년월일: $birthDate');
-      debugPrint('========================================');
+      // 개인정보 로그 제거됨
     });
   }
 
@@ -277,7 +270,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
 
   Future<void> _checkUsernameDuplicate(String username) async {
     try {
-      final uri = Uri.parse('https://api.itlab.io.kr/user/check-username?username=$username');
+      final uri = Uri.parse('${AppConfig.apiBaseUrl}/user/check-username?username=$username');
       final response = await http.get(uri);
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -827,7 +820,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
 
       switch (snsType) {
         case 'kakao':
-          endpoint = 'https://api.itlab.io.kr/login_kakao/register_kakao_user';
+          endpoint = '${AppConfig.apiBaseUrl}/login_kakao/register_kakao_user';
           requestBody = {
             'kakaoId': snsId,
             'nickname': snsUserInfo['nickname'] ?? nameController.text.trim(),
@@ -843,7 +836,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           break;
 
         case 'naver':
-          endpoint = 'https://api.itlab.io.kr/login_naver/register_naver_user';
+          endpoint = '${AppConfig.apiBaseUrl}/login_naver/register_naver_user';
           requestBody = {
             'naverId': snsId,
             'name': nameController.text.trim(),
@@ -858,7 +851,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           break;
 
         case 'google':
-          endpoint = 'https://api.itlab.io.kr/login_google/register_google_user';
+          endpoint = '${AppConfig.apiBaseUrl}/login_google/register_google_user';
           requestBody = {
             'email': snsUserInfo['googleEmail'] ?? snsUserInfo['email'] ?? '',
             'googleUid': snsId,
@@ -874,7 +867,7 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           break;
 
         case 'apple':
-          endpoint = 'https://api.itlab.io.kr/login_apple/register_apple_user';
+          endpoint = '${AppConfig.apiBaseUrl}/login_apple/register_apple_user';
           requestBody = {
             'appleUid': snsId,
             'email': snsUserInfo['email'] ?? '',
@@ -893,23 +886,17 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
           throw Exception('지원하지 않는 SNS 타입입니다: $snsType');
       }
 
-      print('회원가입 요청 데이터: $requestBody');
-
       final response = await http.post(
         Uri.parse(endpoint),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(requestBody),
       );
 
-      print('회원가입 응답 상태: ${response.statusCode}');
-      print('회원가입 응답 내용: ${response.body}');
-
       if (response.statusCode == 200 || response.statusCode == 201) {
         final responseData = jsonDecode(response.body);
         if (responseData['message']?.contains('성공') == true || responseData['id'] != null) {
           // 회원가입 성공 - userId 저장 후 경력 입력 페이지로 이동
           final userId = responseData['id']?.toString() ?? '';
-          print('회원가입 성공! userId: $userId');
 
           // ✅ userId와 isLoggedIn을 SharedPreferences에 저장
           final prefs = await SharedPreferences.getInstance();
@@ -930,7 +917,6 @@ class _AccountSnsUnifiedState extends State<AccountSnsUnified> {
         throw Exception(errorData['message'] ?? '서버 오류가 발생했습니다.');
       }
     } catch (e) {
-      print('회원가입 에러: $e');
       await _showError('회원가입 실패\n${e.toString()}');
     }
   }

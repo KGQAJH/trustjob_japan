@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trustjob/account/sns/account_sns.dart';
 import 'package:trustjob/input_data/user/0_upload_shape.dart';
 import 'package:trustjob/maching_card/user/match_card_all_list.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class GoogleLoginService {
   final GoogleSignIn _googleSignIn = GoogleSignIn(
@@ -35,25 +36,13 @@ class GoogleLoginService {
       final String? photoUrl = account.photoUrl;
       final String? id = account.id;
 
-      // ✅ 구글 로그인 수집 정보 전체 로그
-      debugPrint('========================================');
-      debugPrint('🔴 [구글 로그인] 수집된 정보:');
-      debugPrint('========================================');
-      debugPrint('ID (고유값): ${id ?? '(수집되지 않음)'}');
-      debugPrint('이메일 (email): $email');
-      debugPrint('이름 (displayName): $displayName');
-      debugPrint('프로필 사진 URL: ${photoUrl ?? '(수집되지 않음)'}');
-      debugPrint('서버 인증 코드: ${account.serverAuthCode ?? '(수집되지 않음)'}');
-      debugPrint('========================================');
-      debugPrint('ID Token: $googleIdToken');
-      debugPrint('Access Token: $googleAccessToken');
-      debugPrint('========================================');
+      // 구글 로그인 성공 (개인정보 로그 제거됨)
 
       // ---------------------------------------
       // 1) 서버로 가입 여부 조회 API 호출 (개인 회원)
       // ---------------------------------------
-      const String url =
-          'https://api.itlab.io.kr/login_google/check_google_account';
+      final String url =
+          '${AppConfig.apiBaseUrl}/login_google/check_google_account';
 
       final response = await http.post(
         Uri.parse(url),
@@ -130,7 +119,7 @@ class GoogleLoginService {
         );
       }
     } catch (error) {
-      print('Google 로그인 오류: $error');
+      // 로그인 오류 처리 (로그 제거됨)
 
       String errorMessage = 'Google 로그인 실패';
       if (error.toString().contains('ApiException: 10')) {
@@ -155,7 +144,7 @@ class GoogleLoginService {
         const SnackBar(content: Text('Google 로그아웃 성공')),
       );
     } catch (error) {
-      print('Google 로그아웃 오류: $error');
+      // 로그아웃 오류 (로그 제거됨)
     }
   }
 }

@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import '../components/top_navigation_bar_nomal_form.dart';
 import 'package:lottie/lottie.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class JobReviewListPage extends StatefulWidget {
   final String targetType; // 'user' or 'corp'
@@ -55,7 +56,7 @@ class _JobReviewListPageState extends State<JobReviewListPage> {
     try {
       final response = await http.get(
         Uri.parse(
-          'https://api.itlab.io.kr/job_review/${widget.targetType}/${widget.targetId}?page=$_page&limit=$_limit',
+          '${AppConfig.apiBaseUrl}/job_review/${widget.targetType}/${widget.targetId}?page=$_page&limit=$_limit',
         ),
       );
 
@@ -95,7 +96,7 @@ class _JobReviewListPageState extends State<JobReviewListPage> {
     try {
       final response = await http.get(
         Uri.parse(
-          'https://api.itlab.io.kr/job_review/${widget.targetType}/${widget.targetId}?page=$_page&limit=$_limit',
+          '${AppConfig.apiBaseUrl}/job_review/${widget.targetType}/${widget.targetId}?page=$_page&limit=$_limit',
         ),
       );
 

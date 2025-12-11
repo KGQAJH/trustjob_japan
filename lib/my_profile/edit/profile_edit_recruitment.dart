@@ -4,6 +4,7 @@ import '../../components/top_navigation_bar_nomal_form.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:lottie/lottie.dart';
+import 'package:trustjob/config/app_config.dart'; // ✅ 환경 설정 import
 
 class ProfileEditRecruitment extends StatefulWidget {
   final String userId;
@@ -198,7 +199,7 @@ class _ProfileEditRecruitmentState extends State<ProfileEditRecruitment> {
 
     try {
       final url =
-          Uri.parse('https://api.itlab.io.kr/update_user/${widget.userId}');
+          Uri.parse('${AppConfig.apiBaseUrl}/update_user/${widget.userId}');
 
       final jobPreferences = {
         'work_types': selectedWorkTypes,
